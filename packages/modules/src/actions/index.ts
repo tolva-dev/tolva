@@ -2,7 +2,7 @@ import type { Module } from '@tolva/core';
 import { missingPermissions } from './missing-permissions.ts';
 import { pullRequestTargetCheckout } from './pull-request-target.ts';
 import { unpinnedAction } from './unpinned-action.ts';
-import { workflows } from './workflows.ts';
+import { workflows } from '../shared/github-workflows.ts';
 
 export const actions: Module = {
   id: 'actions',

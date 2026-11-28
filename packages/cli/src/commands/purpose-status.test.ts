@@ -95,7 +95,8 @@ describe('quality:check with a purpose', () => {
       '.github/workflows/ci.yml': 'on: push\npermissions: {}\njobs: {}\n',
     });
     const { out } = await output(['check', '--json'], root);
-    const security = JSON.parse(out).result.aspects[0];
+    const aspects = JSON.parse(out).result.aspects;
+    const security = aspects.find((aspect: { id: string }) => aspect.id === 'security');
     expect(security).toMatchObject({ id: 'security', weight: 'critical' });
     expect(security.indicators[0].tolerance).toBe(0);
   });
