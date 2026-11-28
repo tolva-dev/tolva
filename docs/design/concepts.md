@@ -1,8 +1,11 @@
 # Concepts
 
+The nouns tolva works with. What they are for is described in the [model](model/README.md).
+
 ## Signal
 
-A problem found by a deterministic check.
+A piece of a gap found by a deterministic check: a broken rule, or part of the distance between an
+[indicator](model/quality.md) and its target.
 
 ```yaml
 rule: unused/export          # which rule found it
@@ -21,8 +24,8 @@ A unit of work with an origin and a done condition.
 
 | Origin | Created from | Done when |
 | --- | --- | --- |
-| `spec` | A spec the owner approved in Build | Its acceptance criteria pass and the owner accepts the change |
-| `signal` | One signal (Improve) | Re-running the rule no longer reports the fingerprint |
+| `feature` | A feature in `goal` status (Build) | Its claims pass and the feature becomes `invariant` |
+| `signal` | One signal or signal group (Improve) | Re-running the rule no longer reports the fingerprints |
 
 ## Change
 
@@ -69,5 +72,6 @@ Policy assigns a level per kind of work. Raising a level is a policy change back
 
 ## Run log
 
-An append-only record of every signal, task, verdict, action, and human override. It is the
-evidence behind trust levels and the history the web UI shows.
+An append-only record of every signal, task, verdict, action, human override, and indicator value
+on the default branch. It is the evidence behind trust levels, indicator trends, and
+[learning](model/learning.md), and the history the web UI shows.

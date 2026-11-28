@@ -11,8 +11,8 @@ verification, the real bottleneck once agents write code, gets a stage of its ow
 
 | | Build | Improve | Verify | Land |
 | --- | --- | --- | --- | --- |
-| Starts from | An idea | A signal | A pull request head | A verified head |
-| Produces | A spec, then pull requests | A pull request | Verdicts and a report | A merge, or an escalation |
+| Starts from | An idea, checked against the purpose | A signal from a rule or indicator | A pull request head | A verified head |
+| Produces | Feature changes, then pull requests | A pull request | Verdicts and a report | A merge, or an escalation |
 | Writes code | Yes | Yes | Never | Only to update the base |
 | Who decides | The owner, through discussion | Policy and rules | Checks, then policy | Policy |
 | Done is proven by | Approved spec, then its acceptance criteria | The rule no longer fires | All required verdicts on the exact head | Merged head equals verified head |

@@ -1,0 +1,45 @@
+# M5 Daemon and web
+
+Run tolva continuously across many repositories, keep a history, show it, and add the runtime
+verification methods that need a long-running process.
+
+## Tasks
+
+### Daemon
+
+- [ ] All loops from [architecture.md](../design/system/architecture.md) with per-repository
+      serialization and a global job limit
+- [ ] Graceful drain on stop, recovery of in-flight work on start
+- [ ] systemd unit and a container image; health endpoint
+- [ ] Notifications for decisions the owner must make
+
+### Run log
+
+- [ ] SQLite store for signals, verdicts, actions, overrides, and agent usage
+- [ ] State rebuild from GitHub when the store is lost
+- [ ] `tolva log`
+
+### Web
+
+- [ ] Repositories, open changes by stage, signals, pending decisions, run log
+- [ ] Owner actions: approve, choose an approach, park; implemented as CLI operations
+- [ ] Per-module and per-origin merge, revert, and override rates for trust decisions
+- [ ] Indicator charts with high-water marks, drawdown, and trend; features by status
+- [ ] Learning from verdict overrides and review dismissals; deterministic, agent, and person shares
+
+### Runtime verification
+
+- [ ] App setup recorded by `tolva init` (agent investigation) and refreshed by `init --update`
+- [ ] Behavior verification, differential testing, smoke runs
+      ([runtime.md](../design/stages/verify/runtime.md))
+- [ ] Differential testing as the Improve behavior guard
+
+## Exit criteria
+
+- tolva runs unattended for two weeks on every repository the factory covers today.
+- Losing the database loses history only; the next pass rebuilds current state from GitHub.
+- Behavior verification catches a deliberately broken change that static methods pass.
+
+## Out of scope
+
+Build (M6), multi-user access, hosted deployment.
