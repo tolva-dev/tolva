@@ -36,7 +36,8 @@ verifies and lands every pull request through one gate, whoever opened it.
 | --- | --- |
 | [stages/](stages/README.md) | Why work is split into Build, Improve, Verify, and Land |
 | [stages/build.md](stages/build.md) | Build: new features, from an idea through planning rounds to a spec |
-| [stages/improve.md](stages/improve.md) | Improve: behavior-preserving changes that start from signals |
+| [stages/improve/](stages/improve/README.md) | Improve: behavior-preserving changes that start from signals |
+| [stages/improve/catalog.md](stages/improve/catalog.md) | Modules by concern: hygiene, tests, metrics, licenses, security, ... |
 | [stages/verify/](stages/verify/README.md) | Verify: judging any pull request head, with evidence |
 | [stages/verify/static.md](stages/verify/static.md) | Static methods run in PR CI |
 | [stages/verify/runtime.md](stages/verify/runtime.md) | Runtime methods: behavior, differential, visual, smoke |
@@ -51,5 +52,5 @@ verifies and lands every pull request through one gate, whoever opened it.
 | --- | --- |
 | [system/architecture.md](system/architecture.md) | Packages, daemon, web server, execution and state |
 | [system/cli.md](system/cli.md) | Command surface and per-repository setup |
-| [system/rules.md](system/rules.md) | Rules: detect, fix, and verify as one unit |
+| [system/modules.md](system/modules.md) | Modules and rules: the unit of extension for Improve and Verify |
 | [system/ci-contract.md](system/ci-contract.md) | What CI must publish for tolva to read |

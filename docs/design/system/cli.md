@@ -6,7 +6,8 @@ Every capability is a CLI command first. The daemon and the web UI call the same
 
 ```
 tolva init                 Set up a repository (below)
-tolva check [rule..]       Detect: print signals as a table, JSON, or SARIF
+tolva check [module|rule..] Detect: print signals as a table, JSON, or SARIF
+tolva modules              List available and enabled modules and their requirements
 tolva fix [signal..]       Fix: deterministic fixes; --agent also handles the residue
 tolva improve              Run one Improve pass: detect, select, fix, verify, open a pull request
 tolva verify <pr>          Run Verify on a pull request head: all layers, report, verdicts
@@ -30,7 +31,7 @@ branch.
 | --- | --- | --- |
 | Detect facts | Deterministic | Languages, package managers, test runners, existing CI, release setup |
 | Investigate | Agent | How to start the app, critical paths, how coverage can be measured |
-| Configure | Deterministic | `.tolva/config.yml`: enabled rules, thresholds, commands, policy overrides |
+| Configure | Deterministic | `.tolva/config.yml`: enabled modules, thresholds, commands, policy overrides |
 | Record knowledge | Agent | `.tolva/knowledge.md`: architecture notes and conventions for agents |
 | Labels | Deterministic | Create the labels tolva uses |
 | CI | Deterministic | Add the reusable workflows, or map existing jobs to the CI contract |
@@ -42,7 +43,7 @@ branch.
 
 | Layer | Location | Contents |
 | --- | --- | --- |
-| Repository | `.tolva/config.yml` in the repository | Rules, thresholds, commands, repository policy |
+| Repository | `.tolva/config.yml` in the repository | Modules, thresholds, ratchet baselines, commands, repository policy |
 | Owner | `~/.config/tolva/config.yml` | Repositories, agents, global policy, notifications, limits |
 | Secrets | Environment | Tokens and API keys |
 
