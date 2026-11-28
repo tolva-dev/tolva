@@ -23,10 +23,10 @@ The daemon owns no logic of its own. It runs these loops:
 
 | Loop | Trigger | Calls |
 | --- | --- | --- |
-| Detect | Schedule per repository, and after merges | `check`, then `improve` while below WIP |
-| Verify | New pull request heads (polling) | `verify` on each new head |
-| Reconcile | Verdicts, check events, and a periodic sweep | `land` on verified changes, `revise` on failed external ones |
-| Build | Replies in planning discussions | `build` to take the next discussion round |
+| Detect | Schedule per repository, and after merges | `quality:check`, then `stage:improve` while below WIP |
+| Verify | New pull request heads (polling) | `stage:verify` on each new head |
+| Reconcile | Verdicts, check events, and a periodic sweep | `stage:land` on verified changes, `stage:revise` on failed external ones |
+| Build | Replies in planning discussions | `stage:build` to take the next discussion round |
 
 It polls GitHub instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
 serialized per repository where invariants require it (merges) and bounded globally by a job limit.

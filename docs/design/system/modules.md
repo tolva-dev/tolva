@@ -4,14 +4,18 @@ A module is the unit of extension. It packages the deterministic knowledge about
 as licenses, unused code, or code metrics, as a set of rules. tolva's core knows nothing about any
 concern; everything Improve detects and much of what Verify checks comes from modules.
 
-## Module, rule, signal
+## Module, provider, rule, signal
 
 ```
-module  license          one concern, one package, its own config
-  rule  license/incompatible-dependency
-  rule  license/missing-file
+module    license          one concern, one package, its own config
+  provider  sbom           runs a tool or reads a CI artifact, once per commit
+  rule      license/incompatible-dependency   pure function over provider output
+  rule      license/missing-file
     signal  { rule, target: "pkg:npm/foo@1.2.0", value: { license: "GPL-3.0" }, fingerprint }
 ```
+
+Providers do the I/O; rules only interpret. One tool run serves every rule that needs it, results
+are cached per commit, and rules are tested with fixture data alone.
 
 ## Contract
 
@@ -21,13 +25,22 @@ interface Module {
   configSchema: Schema;                        // validated section in .tolva/config.yml
   requires: Requirement[];                     // tools, CI artifacts, or ecosystems it needs
   appliesTo(facts: RepoFacts): boolean;        // e.g. only repositories with a manifest
+  providers: Provider<unknown>[];
   rules: Rule[];
+}
+
+interface Provider<T> {
+  id: string;                                  // "sbom", "knip", "coverage", "sarif"
+  appliesTo(facts: RepoFacts): boolean;        // e.g. one provider per ecosystem
+  requires: Requirement[];
+  run(ctx: ProviderContext): Promise<T>;       // cached by provider, commit, tool version, config
 }
 
 interface Rule {
   id: string;                                  // "license/incompatible-dependency"
   severity: "low" | "medium" | "high";
-  detect(ctx: Context): Promise<Signal[]>;
+  uses: string[];                              // provider ids
+  detect(input: RuleInput): Signal[];          // pure: provider output, facts, config
   fix?(ctx: Context, signal: Signal): Promise<FixResult>;     // deterministic fix
   agentFix?: AgentBrief;                                       // brief for the residue
   verify?(ctx: Context, signal: Signal): Promise<Verdict>;    // defaults to re-running detect
@@ -54,6 +67,20 @@ metric such as coverage or complexity. The indicator's high-water mark, drawdown
 trend are handled by tolva, not by the module, so a repository with years of debt can adopt a module
 on day one without a wall of failures. Each module declares which quality aspect its indicators
 belong to.
+
+## Languages
+
+tolva is written in TypeScript but checks repositories in any language. Two things make that work:
+
+- **Standard formats.** Providers read JUnit, lcov or Cobertura, SARIF, and CycloneDX, which every
+  ecosystem's tools can produce ([CI contract](ci-contract.md)).
+- **Providers per ecosystem behind one rule.** A rule such as `unused/dependency` consumes a
+  normalized result, and providers for each ecosystem produce it: knip for Node, cargo-machete for
+  Rust, debride for Ruby, detekt for Kotlin.
+
+Polyglot tools (syft, osv-scanner, Semgrep, lizard, jscpd, gitleaks, actionlint) come first, since
+one provider then covers every repository. tolva does not bundle tools; repositories install them
+through their own toolchain, and `repo:init` proposes the setup.
 
 ## Requirements
 

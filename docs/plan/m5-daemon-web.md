@@ -17,7 +17,7 @@ verification methods that need a long-running process.
 
 - [ ] SQLite store for signals, verdicts, actions, overrides, and agent usage
 - [ ] State rebuild from GitHub when the store is lost
-- [ ] `tolva log`
+- [ ] `operate:log`
 
 ### Web
 

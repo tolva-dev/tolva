@@ -1,0 +1,60 @@
+# `stage` commands
+
+Each command moves one idea or pull request one step through a [stage](../../stages/README.md).
+All have scope `github`, support `--dry-run`, and exit with 3 when they stop to wait.
+
+## `stage:build <idea>` (alias `build`)
+
+Takes the next round of a planning discussion: research, options, questions, or a spec draft.
+
+`result`: discussion state, what this round produced, decisions and open questions so far, and the
+feature changes in the current spec draft. `effects`: a comment; a `feature:propose` pull request
+once the spec is approved.
+
+## `stage:improve` (alias `improve`)
+
+Runs one Improve pass: `quality:check`, select by indicator pressure within WIP and budgets,
+`quality:fix`, self-check, guard, then open a pull request.
+
+`result`: the selected signal group and why it won, fix outcome, self-check, and the pull request;
+or why nothing was opened (WIP full, nothing fixable, all suppressed).
+
+## `stage:verify <pr>` (alias `verify`)
+
+Judges the pull request head and posts the report.
+
+```jsonc
+{
+  "head": "9a1b2c3",
+  "verdict": "fail",                       // pass | fail | needs-human
+  "checks": {
+    "features":   { "status": "pass", "goals": [{ "id": "order-cancel", "passing": 2, "total": 3 }] },
+    "indicators": { "status": "fail", "breaches": [{ "id": "security/vulnerable-dependencies", "from": "ok", "to": "breach" }] },
+    "transition": { "status": "pass", "findings": [] }
+  },
+  "methods": [
+    { "id": "static/ci", "status": "pass" },
+    { "id": "model/review", "status": "pass", "findings": [] },
+    { "id": "runtime/behavior", "status": "skipped", "reason": "no app setup" }
+  ],
+  "lookHere": [{ "path": "Gemfile.lock", "line": 88, "why": "faraday 2.7.0 has a known CVE" }],
+  "route": "revise"                        // on fail: build | improve | revise
+}
+```
+
+`effects`: check runs bound to the head, the report comment.
+
+## `stage:revise <pr>`
+
+Repairs a pull request tolva did not produce after it failed Verify: deterministic repairs first,
+then an agent, within the attempt limit.
+
+`result`: failure causes, repairs made, attempt count. `effects`: pushes or a replacement pull
+request, a comment.
+
+## `stage:land <pr>` (alias `land`)
+
+Brings the base into a verified pull request and merges it, one merge per repository at a time.
+
+`result`: the state transition (`verified` → `updating` → `merging` → `merged`, or `needs-human`)
+and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
