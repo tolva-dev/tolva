@@ -18,7 +18,7 @@ Set up the repository so later milestones only add behavior.
 - [x] `cli` skeleton: `category:command` naming with aliases, the JSON envelope with `effects`,
       exit codes, `--json`, `--dry-run`, `--input`, config loading from the three layers, and
       `repo:doctor` as the first command
-- [ ] Publish `tolva@0.0.1` on npm with a working `tolva --version` to claim the name
+- [ ] Publish `@tolva/cli@0.0.1` on npm with a working `tolva --version`
 - [x] CONTRIBUTING.md with the development loop
 
 ## Decisions
@@ -32,12 +32,15 @@ Set up the repository so later milestones only add behavior.
 - Configuration and core types are validated with zod 4, which also generates the JSON schemas;
   YAML is parsed with `yaml`.
 - Node.js 24 is the minimum supported version; development uses the version in `.node-version`.
+- The npm package is `@tolva/cli`: npm rejects the unscoped name `tolva` as too similar to
+  `konva` and `polka`. The command is still `tolva`, and the `@tolva` scope also holds future
+  packages such as a module API.
 
 ## Exit criteria
 
 - `pnpm install && pnpm test` passes on a fresh clone.
 - CI is green on `main` and uploads the contract artifacts.
-- `npx tolva --version` works from the registry.
+- `npx @tolva/cli --version` works from the registry.
 
 ## Out of scope
 
