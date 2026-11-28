@@ -1,61 +1,84 @@
-import { detectFacts, runCheck, type CheckReport, type FileSystem, type Module } from '@tolva/core';
+import {
+  detectFacts,
+  diffReports,
+  newSignals,
+  runCheck,
+  type CheckReport,
+  type DiffReport,
+  type FileSystem,
+  type Module,
+} from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { nodeFileSystem } from '../../filesystem.ts';
+import { gitFileSystem } from '../../git-filesystem.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 
+export interface CheckSources {
+  workingTree(root: string): FileSystem;
+  revision(root: string, revision: string): Promise<FileSystem>;
+}
+
 const formats = ['table', 'json', 'sarif'];
-const thresholds = ['none', 'any', 'breach'];
+const thresholds = ['none', 'any', 'breach', 'new'];
+const defaultSources: CheckSources = { workingTree: nodeFileSystem, revision: gitFileSystem };
 
 export function checkCommand(
   modules: Module[] = builtinModules,
-  fileSystem: (root: string) => FileSystem = nodeFileSystem,
-): Command<CheckReport> {
+  sources: CheckSources = defaultSources,
+): Command<CheckReport | DiffReport> {
   return {
     name: 'quality:check',
     aliases: ['check'],
     scope: 'read',
     summary: 'Measure quality aspects, indicators, and signals',
-    options: { format: { type: 'string' }, 'fail-on': { type: 'string' } },
+    options: {
+      format: { type: 'string' },
+      'fail-on': { type: 'string' },
+      diff: { type: 'string' },
+    },
     async run(context) {
-      const { format, threshold } = parseOptions(context);
-      const fs = fileSystem(context.cwd);
-      const facts = await detectFacts(fs);
-      const config = context.config.repo?.modules;
-      const select = context.positionals;
-      const report = await runCheck({ modules, fs, facts, select, ...(config && { config }) });
+      const { format, threshold, base } = parseOptions(context);
+      const measure = (fs: FileSystem) => measureWith(fs, modules, context);
+      const head = await measure(sources.workingTree(context.cwd));
+      const report = base
+        ? diffReports(await measure(await sources.revision(context.cwd, base)), head, base)
+        : head;
       const exitCode = failed(report, threshold) ? exitCodes.negative : exitCodes.ok;
-      return {
-        result: report,
-        effects: [],
-        exitCode,
-        ...(format === 'sarif' && { output: toSarif(report) }),
-      };
+      const output = format === 'sarif' ? { output: toSarif(report) } : {};
+      return { result: report, effects: [], exitCode, ...output };
     },
     render: renderReport,
   };
 }
 
+async function measureWith(fs: FileSystem, modules: Module[], context: CommandContext) {
+  const facts = await detectFacts(fs);
+  const config = context.config.repo?.modules;
+  const select = context.positionals;
+  return runCheck({ modules, fs, facts, select, ...(config && { config }) });
+}
+
 function parseOptions({ values }: CommandContext) {
   const format = String(values.format ?? 'table');
   const threshold = String(values['fail-on'] ?? 'none');
+  const base = typeof values.diff === 'string' ? values.diff : undefined;
   if (!formats.includes(format)) {
     throw new CliError(`--format must be one of ${formats.join(', ')}`);
-  }
-  if (threshold === 'new') {
-    throw new CliError('--fail-on new needs --diff, which is not available yet');
   }
   if (!thresholds.includes(threshold)) {
     throw new CliError(`--fail-on must be one of ${thresholds.join(', ')}`);
   }
-  return { format, threshold };
+  if (threshold === 'new' && !base) throw new CliError('--fail-on new needs --diff <base>');
+  return { format, threshold, base };
 }
 
-function failed(report: CheckReport, threshold: string): boolean {
+function failed(report: CheckReport | DiffReport, threshold: string): boolean {
   const indicators = report.aspects.flatMap((aspect) => aspect.indicators);
   if (threshold === 'any') return indicators.some((indicator) => indicator.value > 0);
   if (threshold === 'breach') return indicators.some((indicator) => indicator.status === 'breach');
+  if (threshold === 'new') return 'base' in report && newSignals(report).length > 0;
   return false;
 }

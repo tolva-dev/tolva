@@ -1,11 +1,16 @@
-import type { CheckReport, IndicatorReport, Signal } from '@tolva/core';
+import type { CheckReport, DiffReport, Signal } from '@tolva/core';
 import { version } from '../../version.ts';
 
 const levels = { high: 'error', medium: 'warning', low: 'note' } as const;
 const schema = 'https://json.schemastore.org/sarif-2.1.0.json';
 
-export function toSarif(report: CheckReport): string {
-  const indicators = report.aspects.flatMap((aspect) =>
+interface Entry {
+  aspect: string;
+  indicator: { id: string; summary: string; status: string; signals: Signal[] };
+}
+
+export function toSarif(report: CheckReport | DiffReport): string {
+  const indicators: Entry[] = report.aspects.flatMap((aspect) =>
     aspect.indicators.map((indicator) => ({ aspect: aspect.id, indicator })),
   );
   const driver = {
@@ -18,25 +23,21 @@ export function toSarif(report: CheckReport): string {
     })),
   };
   const results = indicators.flatMap(({ aspect, indicator }) =>
-    indicator.signals.map((signal) => toResult(signal, aspect, indicator)),
+    indicator.signals.map((signal) => toResult(signal, aspect, indicator.status)),
   );
   const sarif = { $schema: schema, version: '2.1.0', runs: [{ tool: { driver }, results }] };
   return JSON.stringify(sarif, null, 2);
 }
 
-function toResult(signal: Signal, aspect: string, indicator: IndicatorReport) {
+function toResult(signal: Signal & { diff?: string }, aspect: string, indicatorStatus: string) {
   return {
     ruleId: signal.rule,
     level: levels[signal.severity],
     message: { text: signal.message },
     locations: signal.location ? [physicalLocation(signal.location)] : [],
     partialFingerprints: { tolva: signal.fingerprint },
-    properties: {
-      module: signal.module,
-      aspect,
-      indicatorStatus: indicator.status,
-      fixable: signal.fixable,
-    },
+    ...(signal.diff && { baselineState: signal.diff }),
+    properties: { module: signal.module, aspect, indicatorStatus, fixable: signal.fixable },
   };
 }
 

@@ -26,7 +26,8 @@ Everything in M1 is deterministic; no agent is called.
 ### Commands
 
 - [x] `tolva check [module|rule..]` with table, JSON, and SARIF output, and `--fail-on any|breach`
-- [ ] `tolva check --diff <base>`: only new signals compared with a base, for Verify in M2
+- [x] `tolva check --diff <base>`: new, unchanged, and resolved signals against a git revision,
+      with `--fail-on new`
 - [ ] `repo:modules` and `repo:doctor`: modules, requirements, and setup problems
 - [ ] `tolva init` deterministic part: facts, `.tolva/config.yml`, labels, CI workflow suggestion,
       initial high-water marks, all written to a branch and opened as a pull request
@@ -43,7 +44,8 @@ Everything in M1 is deterministic; no agent is called.
 ### CI
 
 - [ ] `tolva-dev/actions` repository with `test.yml`, `lint.yml`, `audit.yml` reusable workflows
-- [ ] A `tolva check --diff` action that comments new signals on a pull request
+- [ ] A `tolva check --diff` action that comments new signals on a pull request (tolva runs it on
+      itself in CI already)
 
 ## Exit criteria
 

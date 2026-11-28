@@ -13,7 +13,9 @@ const workflow = [
 ].join('\n');
 
 const files = { '.github/workflows/ci.yml': workflow };
-const commands = [checkCommand(builtinModules, () => memoryFs(files))];
+const baseFiles = { '.github/workflows/ci.yml': workflow.split('\n').slice(0, 9).join('\n') };
+const sources = { workingTree: () => memoryFs(files), revision: async () => memoryFs(baseFiles) };
+const commands = [checkCommand(builtinModules, sources)];
 
 async function check(argv: string[], io = fakeIo()) {
   const code = await run(['check', ...argv], commands as never, io);
@@ -60,7 +62,7 @@ describe('quality:check', () => {
 
   it.each([
     [['--format', 'xml'], '--format must be one of'],
-    [['--fail-on', 'new'], 'needs --diff'],
+    [['--fail-on', 'new'], 'needs --diff <base>'],
     [['--fail-on', 'some'], '--fail-on must be one of'],
   ])('rejects %j', async (argv, message) => {
     const { code, err } = await check(argv);
@@ -75,9 +77,51 @@ describe('quality:check', () => {
   });
 
   it('says so when no module applies', async () => {
-    const empty = [checkCommand(builtinModules, () => memoryFs({}))];
+    const empty = [checkCommand(builtinModules, { ...sources, workingTree: () => memoryFs({}) })];
     const io = fakeIo();
     await run(['check'], empty as never, io);
     expect(io.out[0]).toBe('Skipped modules:\n  actions (not applicable)');
+  });
+});
+
+describe('quality:check --diff', () => {
+  it('marks signals new against the base and lists them first', async () => {
+    const { out } = await check(['--diff', 'main']);
+    expect(out).toContain('Compared with main');
+    expect(out).toMatch(/actions\/unpinned-action\s+6 \(base 5\)/);
+    expect(out).toContain('+ medium .github/workflows/ci.yml:10  example/action-5');
+  });
+
+  it('carries diff details in JSON and SARIF', async () => {
+    const report = JSON.parse((await check(['--diff', 'main', '--json'])).out).result;
+    expect(report.base).toBe('main');
+    expect(report.aspects[0].indicators[0].baseStatus).toBe('ok');
+    const sarif = JSON.parse((await check(['--diff', 'main', '--format', 'sarif'])).out);
+    const states = sarif.runs[0].results.map((r: { baselineState: string }) => r.baselineState);
+    expect(states.filter((state: string) => state === 'new')).toHaveLength(1);
+  });
+
+  it('fails on new signals only when there are any', async () => {
+    expect((await check(['--diff', 'main', '--fail-on', 'new'])).code).toBe(1);
+    const same = { ...sources, revision: async () => memoryFs(files) };
+    const io = fakeIo();
+    expect(
+      await run(
+        ['check', '--diff', 'main', '--fail-on', 'new'],
+        [checkCommand(builtinModules, same)] as never,
+        io,
+      ),
+    ).toBe(0);
+  });
+
+  it('lists signals resolved since the base', async () => {
+    const reversed = {
+      workingTree: () => memoryFs(baseFiles),
+      revision: async () => memoryFs(files),
+    };
+    const io = fakeIo();
+    await run(['check', '--diff', 'main'], [checkCommand(builtinModules, reversed)] as never, io);
+    expect(io.out[0]).toContain('Resolved (1)');
+    expect(io.out[0]).toContain('    - medium .github/workflows/ci.yml:10  example/action-5');
   });
 });
