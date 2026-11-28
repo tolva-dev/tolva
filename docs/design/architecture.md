@@ -1,0 +1,55 @@
+# Architecture
+
+## Packages
+
+```
+packages/
+  core     Signal, Task, Change, Verdict, Policy, run log, stage state machines
+  rules    Built-in rules, grouped by ecosystem and category
+  agents   Adapters for coding agents (Claude Code, Codex, ...) behind one interface
+  forge    GitHub access: pull requests, checks, labels, artifacts
+  cli      Commands; the only entry point that wires the packages together
+  daemon   Scheduler and reconcile loops that call cli operations
+  web      Web UI and HTTP API over the run log and current state
+actions/   Reusable GitHub Actions workflows for the CI contract
+```
+
+Dependencies point inward: `cli`, `daemon`, and `web` depend on `core`; `core` depends on nothing
+that touches the network or the file system directly.
+
+## Daemon
+
+The daemon owns no logic of its own. It runs three loops:
+
+| Loop | Trigger | Calls |
+| --- | --- | --- |
+| Detect | Schedule per repository, and after merges | `check`, then `improve` while below WIP |
+| Reconcile | Pull request and check events (polling), plus a periodic sweep | `land` on each changed pull request |
+| Build | Issue events | `build` on newly accepted issues |
+
+It polls GitHub instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
+serialized per repository where invariants require it (merges) and bounded globally by a job limit.
+
+## Execution
+
+Agents and behavior verification run in isolated worktrees on the owner's machine. Heavy or
+environment-specific work can be routed to a self-hosted runner later without changing commands,
+because every step is a CLI operation with JSON input and output.
+
+## State
+
+| State | Lives in | Why |
+| --- | --- | --- |
+| Stage of a change | Labels and the summary comment on the pull request | Visible, survives restarts, no extra storage |
+| Suppressed fingerprints | Local database | Needs queries and expiry |
+| Run log | Local database | Append-only history for the web UI and trust decisions |
+| Repository config and knowledge | `.tolva/` in the repository | Versioned with the code |
+
+The local database is SQLite by default; it is a cache plus a log, and losing it loses history but
+not correctness, because the current stage can be rebuilt from GitHub.
+
+## Web server
+
+Read-mostly: repositories, open changes by stage, signals, the run log, and pending decisions.
+Writes are limited to owner decisions (approve, choose an approach, park) and call the same
+operations as the CLI.

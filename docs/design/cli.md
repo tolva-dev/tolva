@@ -1,0 +1,48 @@
+# CLI
+
+Every capability is a CLI command first. The daemon and the web UI call the same operations.
+
+## Commands
+
+```
+tolva init                 Set up a repository (below)
+tolva check [rule..]       Detect: print signals as a table, JSON, or SARIF
+tolva fix [signal..]       Fix: deterministic fixes; --agent also handles the residue
+tolva improve              Run one Improve pass: detect, select, fix, verify, open a pull request
+tolva verify <pr>          Behavior verification of a pull request
+tolva land <pr>            Run Land steps on a pull request until it waits or finishes
+tolva build <issue>        Run Build on an accepted issue
+tolva daemon               Run the scheduler and the reconcile loops
+tolva serve                Run the web UI and API
+tolva log [--repo]         Show the run log
+```
+
+Every command that changes something supports `--dry-run`, and every command can print JSON so CI
+and the daemon consume the same output a person reads.
+
+## `tolva init`
+
+Sets a repository up once and opens the result as a pull request; it never pushes to the default
+branch.
+
+| Step | Kind | Result |
+| --- | --- | --- |
+| Detect facts | Deterministic | Languages, package managers, test runners, existing CI, release setup |
+| Investigate | Agent | How to start the app, critical paths, how coverage can be measured |
+| Configure | Deterministic | `.tolva/config.yml`: enabled rules, thresholds, commands, policy overrides |
+| Record knowledge | Agent | `.tolva/knowledge.md`: architecture notes and conventions for agents |
+| Labels | Deterministic | Create the labels tolva uses |
+| CI | Deterministic | Add the reusable workflows, or map existing jobs to the CI contract |
+| Baseline | Deterministic | Run `tolva check` and report the initial signals in the pull request |
+
+`tolva init --update` re-runs detection and proposes changes when the repository has drifted.
+
+## Configuration layers
+
+| Layer | Location | Contents |
+| --- | --- | --- |
+| Repository | `.tolva/config.yml` in the repository | Rules, thresholds, commands, repository policy |
+| Owner | `~/.config/tolva/config.yml` | Repositories, agents, global policy, notifications, limits |
+| Secrets | Environment | Tokens and API keys |
+
+Repository config travels with the code; owner config never enters a repository.
