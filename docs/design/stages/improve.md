@@ -6,7 +6,7 @@ the code and judging what looks valuable; it works off signals.
 ## Pipeline
 
 ```
-detect ──► signals ──► select ──► fix ──► verify ──► pull request ──► Land
+detect ──► signals ──► select ──► fix ──► self-check ──► pull request ──► Verify ──► Land
 (script)    (dedupe,   (WIP,      (script   (re-run
             suppress)  priority)  first,    the rule)
                                   agent
@@ -20,13 +20,13 @@ detect ──► signals ──► select ──► fix ──► verify ──�
 | Suppress | Deterministic | Drop fingerprints whose change was closed unmerged within the cool-down |
 | Select | Deterministic | Highest-priority signal while below the repository's WIP limit |
 | Fix | Script, then agent | Run the rule's deterministic fix; call an agent only if it is `fixable: agent` |
-| Verify | Deterministic | Re-run the rule: the fingerprint must be gone or the value improved |
-| Guard | Deterministic | Reject if behavior changed (see below) |
+| Self-check | Deterministic | Re-run the rule before opening: the fingerprint must be gone or the value improved |
+| Guard | Deterministic | Reject if behavior changed (see below); Verify runs the same guard again |
 | Open | Deterministic | One pull request per signal, with before and after in the body |
 
 ## Behavior guard
 
-A change is not Improve, and is filed as a Build issue instead, when it:
+A change is not Improve, and is filed as a Build idea instead, when it:
 
 - changes the expectation of an existing test,
 - changes an exported API or CLI interface,

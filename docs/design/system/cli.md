@@ -9,9 +9,10 @@ tolva init                 Set up a repository (below)
 tolva check [rule..]       Detect: print signals as a table, JSON, or SARIF
 tolva fix [signal..]       Fix: deterministic fixes; --agent also handles the residue
 tolva improve              Run one Improve pass: detect, select, fix, verify, open a pull request
-tolva verify <pr>          Behavior verification of a pull request
-tolva land <pr>            Run Land steps on a pull request until it waits or finishes
-tolva build <issue>        Run Build on an accepted issue
+tolva verify <pr>          Run Verify on a pull request head: all layers, report, verdicts
+tolva revise <pr>          Fix a change tolva did not produce after it failed Verify
+tolva land <pr>            Run Land steps on a verified pull request until it waits or finishes
+tolva build <idea>         Start or continue the planning discussion for an idea
 tolva daemon               Run the scheduler and the reconcile loops
 tolva serve                Run the web UI and API
 tolva log [--repo]         Show the run log

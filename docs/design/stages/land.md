@@ -1,0 +1,35 @@
+# Land
+
+Land merges heads that Verify passed. It judges nothing: it keeps verified changes mergeable and
+merges them one at a time. It is a reconcile loop: each pass reads the change's state, takes at
+most one step, records it, and stops.
+
+## States
+
+```
+verified ─► updating ─► merging ─► merged
+   ▲            │
+   │            ▼ new head
+   └──────── Verify
+              │
+              └────► needs-human
+```
+
+## Steps
+
+| Step | Kind | Notes |
+| --- | --- | --- |
+| Assess | Deterministic | Policy entry, required verdicts present on the head, mergeability, base freshness |
+| Update | Deterministic | Bring the base in; regenerate lockfiles and generated files instead of merging them |
+| Resolve conflicts | Script, then routed | Generated files are regenerated; source conflicts go to the producer or Revise |
+| Merge | Deterministic | Merge commit, never squash; only the verified head; one merge per repository at a time |
+| Escalate | Deterministic | Label, what was tried, and the decision the owner must make |
+
+## Invariants
+
+- **Only verified heads merge.** If the head differs from the one Verify passed, Land sends it back.
+- **Merges are serial per repository.** Back-to-back merges corrupt lockfiles; the next change is
+  updated onto the new base and verified again.
+- **History is never rewritten.** Where force pushes are blocked, a replacement branch and pull
+  request supersede the old one.
+- **Policy decides the action.** At L0 Land only reports that a change is ready; at L2 it merges.

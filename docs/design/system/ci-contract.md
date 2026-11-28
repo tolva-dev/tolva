@@ -7,10 +7,10 @@ standard formats. tolva reads those results; it does not care which CI produced 
 
 | Artifact name | Format | Read by |
 | --- | --- | --- |
-| `tolva-tests` | JUnit XML | Land (failing tests), Improve (flaky tests) |
-| `tolva-coverage` | lcov or Cobertura | Improve (coverage gaps), Land (coverage change) |
+| `tolva-tests` | JUnit XML | Verify (failing tests), Improve (flaky tests) |
+| `tolva-coverage` | lcov or Cobertura | Improve (coverage gaps), Verify (coverage change) |
 | `tolva-findings` | SARIF | Improve (lint, security, analysis findings) |
-| `tolva-sbom` | CycloneDX | Improve and Land (dependency and vulnerability rules) |
+| `tolva-sbom` | CycloneDX | Improve and Verify (dependency and vulnerability rules) |
 
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.

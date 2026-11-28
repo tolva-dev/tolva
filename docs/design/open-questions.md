@@ -10,4 +10,5 @@
 | Agent sandboxing | Worktree only; container per run | Worktree first, container as an option |
 | How is behavior verification described per repository? | Agent investigates every time; recorded in `.tolva/config.yml` by `init` | Recorded by `init`, refreshed by `init --update` |
 | What does the run log store? | Decisions only; full agent transcripts | Decisions and verdicts; transcripts by reference with retention |
-| How does Build accept intent? | Labels on issues; web UI only; both | Labels, mirrored in the web UI |
+| Where do Build discussions happen? | Issue comments; web UI; chat; mirrored | Undecided |
+| How does Build implement an approved spec? | One agent per planned issue; one agent per spec | Undecided |

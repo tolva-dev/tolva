@@ -19,13 +19,14 @@ that touches the network or the file system directly.
 
 ## Daemon
 
-The daemon owns no logic of its own. It runs three loops:
+The daemon owns no logic of its own. It runs these loops:
 
 | Loop | Trigger | Calls |
 | --- | --- | --- |
 | Detect | Schedule per repository, and after merges | `check`, then `improve` while below WIP |
-| Reconcile | Pull request and check events (polling), plus a periodic sweep | `land` on each changed pull request |
-| Build | Issue events | `build` on newly accepted issues |
+| Verify | New pull request heads (polling) | `verify` on each new head |
+| Reconcile | Verdicts, check events, and a periodic sweep | `land` on verified changes, `revise` on failed external ones |
+| Build | Replies in planning discussions | `build` to take the next discussion round |
 
 It polls GitHub instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
 serialized per repository where invariants require it (merges) and bounded globally by a job limit.

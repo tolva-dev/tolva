@@ -1,0 +1,58 @@
+# Build
+
+Build turns an idea into new behavior: new features, new capabilities, changes to what the product
+does. Its hard part is not writing code but agreeing on what to build, so Build is centered on a
+planning conversation between the owner and tolva that takes as many rounds as it needs.
+
+## Phases
+
+```
+idea ──► discuss ◄──► owner ──► spec ──► plan ──► implement ──► Verify ──► Land
+          (rounds)              (agreed) (issues)  (undecided)
+```
+
+| Phase | Who leads | Output |
+| --- | --- | --- |
+| Idea | Owner, or tolva as a proposal | A short statement of a want or a problem |
+| Discuss | tolva researches and asks; the owner answers and decides | A thread of rounds that narrows the idea |
+| Spec | tolva drafts; the owner approves | An agreed spec with scope, non-goals, and acceptance criteria |
+| Plan | tolva | Issues, each small enough for one pull request, linked to the spec |
+| Implement | Undecided | Pull requests that enter Verify with origin `build` |
+
+## Discussion rounds
+
+Each round, tolva does one of:
+
+- research: read the code, prior issues, upstream docs, and similar products, and report findings;
+- offer options: two or three approaches with their trade-offs and a recommendation;
+- ask: the smallest set of questions that blocks progress;
+- draft: a spec revision showing what changed since the last round.
+
+The owner replies in free form. tolva keeps a running summary of decisions made and questions
+still open at the top of the thread, so either side can resume after days.
+
+A discussion ends when the owner approves a spec, parks the idea, or drops it.
+
+## Spec
+
+The spec is the contract between discussion and implementation:
+
+- the problem and who has it,
+- scope and explicit non-goals,
+- the chosen approach and rejected alternatives,
+- acceptance criteria that can be verified, preferably as test cases or behavior checks
+  `tolva verify` can run,
+- open risks.
+
+## Rules
+
+- **Nothing is implemented without an approved spec.**
+- **tolva may propose ideas but never approves them.** A proposal is an idea like any other and
+  waits for the owner.
+- **Discussion state is explicit:** discussing, waiting for the owner, spec approved, parked, dropped.
+
+## Undecided
+
+- Where the discussion happens: issue comments, the web UI, chat, or all of them mirrored.
+- How implementation runs: one agent per planned issue, or one agent carrying the whole spec.
+- Whether acceptance criteria become required verdicts in Verify automatically.

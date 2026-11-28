@@ -21,12 +21,13 @@ A unit of work with an origin and a done condition.
 
 | Origin | Created from | Done when |
 | --- | --- | --- |
-| `intent` | An issue a person wrote or accepted (Build) | The owner accepts the change |
+| `spec` | A spec the owner approved in Build | Its acceptance criteria pass and the owner accepts the change |
 | `signal` | One signal (Improve) | Re-running the rule no longer reports the fingerprint |
 
 ## Change
 
-A pull request in any state, regardless of who opened it. Land works on changes, not on tasks.
+A pull request in any state, regardless of who opened it. Verify and Land work on changes, not on
+tasks.
 A change records its origin (`build`, `improve`, `dependency`, `human`) because policy depends on it.
 
 ## Verdict

@@ -40,4 +40,4 @@ to find work.
 ## Priority
 
 Signals are ranked by rule severity, then by how often the target changes, then by age. Rules in
-a repository are enabled in the category order in [improve.md](improve.md).
+a repository are enabled in the category order in [improve.md](../stages/improve.md).
