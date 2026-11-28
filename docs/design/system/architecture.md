@@ -5,7 +5,7 @@
 ```
 packages/
   core     Signal, Task, Change, Verdict, Policy, run log, stage state machines
-  rules    Built-in rules, grouped by ecosystem and category
+  modules  Built-in modules, one package per concern (license, metrics, unused, ...)
   agents   Adapters for coding agents (Claude Code, Codex, ...) behind one interface
   forge    GitHub access: pull requests, checks, labels, artifacts
   cli      Commands; the only entry point that wires the packages together

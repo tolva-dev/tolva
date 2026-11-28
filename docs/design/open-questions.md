@@ -2,7 +2,6 @@
 
 | Question | Options | Leaning |
 | --- | --- | --- |
-| How are rules extended? | Built in only; npm packages loaded from config; both | Built in first, plugin interface kept stable enough to open later |
 | Where does change state live? | Pull request labels and comment; local database; both | Pull request as source of truth, database as cache and log |
 | Which forges? | GitHub only; GitHub and GitLab | GitHub only, behind the `forge` interface |
 | Agent sandboxing | Worktree only; container per run | Worktree first, container as an option |
@@ -17,3 +16,4 @@
 | --- | --- |
 | Implementation language | TypeScript |
 | License | ISC |
+| How Improve and Verify are extended | Modules: built-in packages, npm `tolva-module-*`, and repository-local rules |
