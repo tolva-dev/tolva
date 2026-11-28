@@ -26,6 +26,13 @@ repositories can get a tolva report, even before tolva merges anything.
 - [ ] Method selection from change facts and policy ([selection.md](../design/stages/verify/selection.md))
 - [ ] Layer ordering with early stop and per-change agent budget
 
+### Model checks
+
+- [ ] Feature file format and claim parsing ([features.md](../design/model/features.md))
+- [ ] Indicator breach check: drawdown and trend after the change, against default-branch history
+- [ ] Transition checks separated from state checks in method selection and the report
+- [ ] `tolva init` agent part: draft purpose and features for the owner to correct
+
 ### Report and command
 
 - [ ] Report rendering per [report.md](../design/stages/verify/report.md)

@@ -22,12 +22,26 @@ verifies and lands every pull request through one gate, whoever opened it.
    state. Nothing is possible only through the daemon.
 7. **Trust is declared and earned.** Each kind of work has an explicit trust level, raised only
    when its recorded merge and revert rates justify it.
+8. **People own the what, machines own the how.** The owner decides the purpose and the features;
+   tolva owns the evidence, the measurements, and the code. People review feature changes, not diffs.
+9. **Trending up beats perfect.** Quality indicators are proxies; a dip is fine while the trend
+   holds, and the purpose decides how much dip each quality can take.
 
 ## Documents
 
 | Document | Contents |
 | --- | --- |
 | [concepts.md](concepts.md) | Signal, Task, Change, Verdict, Policy, trust levels |
+
+### Model
+
+| Document | Contents |
+| --- | --- |
+| [model/](model/README.md) | What a repository should be: purpose, features, quality |
+| [model/purpose.md](model/purpose.md) | Why the product exists and which qualities matter |
+| [model/features.md](model/features.md) | Features, acceptance claims, evidence, and their lifecycle |
+| [model/quality.md](model/quality.md) | Quality aspects and indicators with drawdown and trend |
+| [model/learning.md](model/learning.md) | Compiling human decisions into the model |
 | [open-questions.md](open-questions.md) | Decisions not made yet |
 
 ### Stages

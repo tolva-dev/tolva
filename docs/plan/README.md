@@ -21,7 +21,7 @@ every milestone is useful on its own and tolva runs on real repositories as earl
 | [M1 Check](m1-check.md) | Module runtime, first modules, `check`, `init` (deterministic part) | Running checks locally and in CI |
 | [M2 Verify](m2-verify.md) | Static and model methods, report, `verify` | Reports on any pull request |
 | [M3 Land](m3-land.md) | Policy, `land`, `revise`, minimal reconcile loop | Merging verified Dependabot, Renovate, and own pull requests |
-| [M4 Improve](m4-improve.md) | Signal pipeline, fixes, ratchets, `improve` | Unattended behavior-preserving pull requests |
+| [M4 Improve](m4-improve.md) | Signal pipeline, fixes, indicator-driven selection, `improve` | Unattended behavior-preserving pull requests |
 | [M5 Daemon and web](m5-daemon-web.md) | Full daemon, run log, web UI, runtime methods | Running tolva continuously across repositories |
 | [M6 Build](m6-build.md) | Planning discussions, specs, implementation | New features from ideas |
 

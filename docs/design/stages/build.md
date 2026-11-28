@@ -15,7 +15,7 @@ idea ──► discuss ◄──► owner ──► spec ──► plan ──�
 | --- | --- | --- |
 | Idea | Owner, or tolva as a proposal | A short statement of a want or a problem |
 | Discuss | tolva researches and asks; the owner answers and decides | A thread of rounds that narrows the idea |
-| Spec | tolva drafts; the owner approves | An agreed spec with scope, non-goals, and acceptance criteria |
+| Spec | tolva drafts; the owner approves | An agreed spec, and the feature files it adds, changes, or retires as `goal` |
 | Plan | tolva | Issues, each small enough for one pull request, linked to the spec |
 | Implement | Undecided | Pull requests that enter Verify with origin `build` |
 
@@ -41,12 +41,16 @@ The spec is the contract between discussion and implementation:
 - scope and explicit non-goals,
 - the chosen approach and rejected alternatives,
 - acceptance criteria that can be verified, preferably as test cases or behavior checks
-  `tolva verify` can run,
+  `tolva verify` can run; they become the claims of the [features](../model/features.md) the spec
+  touches,
 - open risks.
 
 ## Rules
 
-- **Nothing is implemented without an approved spec.**
+- **Nothing is implemented without an approved spec.** Approval moves its features to `goal`;
+  implementation is done when their claims pass and they become `invariant`.
+- **Ideas are checked against the [purpose](../model/purpose.md)** before discussion starts; an
+  idea that hits a non-goal says so in the first round.
 - **tolva may propose ideas but never approves them.** A proposal is an idea like any other and
   waits for the owner.
 - **Discussion state is explicit:** discussing, waiting for the owner, spec approved, parked, dropped.

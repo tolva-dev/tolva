@@ -42,17 +42,18 @@ only `agentFix` does, `none` when it is report-only.
 
 | Used by | Question | Scope |
 | --- | --- | --- |
-| Verify | Did this change introduce a new violation? | Signals on changed lines or added packages, compared with base |
+| Verify | Did this change introduce a new violation, or breach an indicator? | Signals on changed lines or added packages, compared with base |
 | Improve | Which existing violations should be fixed next? | All signals in the repository |
 
 A module written once both blocks regressions and burns down existing debt.
 
-## Thresholds and ratchets
+## Measurements
 
-Metric rules compare a value with a threshold. A threshold can be fixed (`maxComplexity: 15`) or a
-**ratchet**: tolva records the current baseline, Verify fails changes that make it worse, and
-Improve tightens it each time a change makes it better. A repository with years of debt can adopt
-a module on day one without a wall of failures.
+A module can also measure an [indicator](../model/quality.md): a rule that counts violations, or a
+metric such as coverage or complexity. The indicator's high-water mark, drawdown tolerance, and
+trend are handled by tolva, not by the module, so a repository with years of debt can adopt a module
+on day one without a wall of failures. Each module declares which quality aspect its indicators
+belong to.
 
 ## Requirements
 

@@ -14,13 +14,18 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 - [ ] Agent fixes from narrow briefs for `fixable: agent` signals
 - [ ] Self-check by re-running the rule; behavior guard
 - [ ] Pull request body with module, rule, fingerprints, values before and after, commands
-- [ ] Ratchet tightening after a merged improvement
+- [ ] Selection by indicator pressure: closeness to a breach weighted by the purpose
 - [ ] `tolva fix [signal..]` and `tolva improve`
 
 ### Modules
 
 - [ ] Fixes for the M1 modules
 - [ ] Slots for further modules in the catalog's adoption order (choice deferred)
+
+### Learning
+
+- [ ] Compile closed Improve pull requests into suppressions or module settings, proposed as
+      pull requests to `.tolva/` ([learning.md](../design/model/learning.md))
 
 ### Loop
 

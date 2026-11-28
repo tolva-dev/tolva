@@ -23,6 +23,8 @@ stay open in the design, so M6 starts by settling them.
 ### Spec and plan
 
 - [ ] Spec format with scope, non-goals, approach, acceptance criteria, risks
+- [ ] Approval moves the spec's features to `goal`; `goal` becomes `invariant` when claims pass
+- [ ] Ideas checked against the purpose before discussion starts
 - [ ] Splitting an approved spec into issues linked to it
 
 ### Implementation

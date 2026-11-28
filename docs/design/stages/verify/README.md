@@ -7,6 +7,16 @@ attention goes, so it is the core of tolva.
 No single method is enough. Verify combines many methods of different cost and strength, chosen
 per change by risk, and stacks them so cheap deterministic evidence comes first.
 
+## What Verify checks
+
+| Check | Source | Fails when |
+| --- | --- | --- |
+| Features | Claims of `invariant` [features](../../model/features.md) | Any claim breaks |
+| Indicators | [Quality](../../model/quality.md) history | The change causes a drawdown or trend breach |
+| Transition | The change and its origin | It does more or other than it claims, weakens tests, exceeds its budget, or touches protected paths |
+
+Feature claims of `goal` features are reported as progress, never as failures.
+
 ## Methods
 
 | Family | What it proves | Runs in | Document |

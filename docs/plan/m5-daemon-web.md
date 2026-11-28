@@ -24,6 +24,8 @@ verification methods that need a long-running process.
 - [ ] Repositories, open changes by stage, signals, pending decisions, run log
 - [ ] Owner actions: approve, choose an approach, park; implemented as CLI operations
 - [ ] Per-module and per-origin merge, revert, and override rates for trust decisions
+- [ ] Indicator charts with high-water marks, drawdown, and trend; features by status
+- [ ] Learning from verdict overrides and review dismissals; deterministic, agent, and person shares
 
 ### Runtime verification
 

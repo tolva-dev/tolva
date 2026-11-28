@@ -33,7 +33,7 @@ says how a signal is resolved: **D** deterministic, **A** agent, **R** report on
 | Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A |
 | Coupling (fan-in, fan-out) | Import graph | R |
 
-Metric rules use ratchets by default; see [modules.md](../../system/modules.md).
+Metrics are indicators with drawdown tolerances from the purpose; see [quality.md](../../model/quality.md).
 
 ## Types
 

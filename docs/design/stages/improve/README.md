@@ -27,12 +27,17 @@ modules ──► signals ──► select ──► fix ──► self-check �
 
 ## Selection
 
+Improve keeps [indicators](../../model/quality.md) trending up. Indicators closest to a breach,
+weighted by how much the purpose cares about their aspect, come first: Improve buys the dip before
+anyone has to be asked.
+
 - **WIP limit** per repository bounds open Improve pull requests in total.
 - **Budgets** per module bound how many of them one module may hold, so a noisy module cannot
   starve the others.
 - **Grouping** lets a rule put related signals in one pull request (all unused exports in one
   directory, every action pin in one workflow) when one per signal would be noise.
-- **Priority** ranks by rule severity, then by how often the target changes, then by age.
+- **Priority** ranks by indicator pressure (closeness to a breach × aspect weight), then rule
+  severity, then how often the target changes, then age.
 
 ## Behavior guard
 

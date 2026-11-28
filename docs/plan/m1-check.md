@@ -12,7 +12,8 @@ Everything in M1 is deterministic; no agent is called.
 - [ ] Per-module config sections validated against each module's schema
 - [ ] Requirement checks: missing tools or artifacts become conformance signals
 - [ ] Fingerprinting and stable signal ordering
-- [ ] Ratchet baselines stored in `.tolva/baseline.json`
+- [ ] Indicators: values per default-branch commit, high-water marks, drawdown, and trend
+      ([quality.md](../design/model/quality.md)), with the history store decided first
 
 ### Repository facts
 
@@ -25,7 +26,9 @@ Everything in M1 is deterministic; no agent is called.
 - [ ] `tolva check --diff <base>`: only new signals compared with a base, for Verify in M2
 - [ ] `tolva modules`: available and enabled modules with requirement status
 - [ ] `tolva init` deterministic part: facts, `.tolva/config.yml`, labels, CI workflow suggestion,
-      baseline, all written to a branch and opened as a pull request
+      initial high-water marks, all written to a branch and opened as a pull request
+- [ ] Purpose file format and quality weights mapped to default tolerances; `normal` until written
+- [ ] `tolva status`: indicators with drawdown and trend
 
 ### First modules
 
