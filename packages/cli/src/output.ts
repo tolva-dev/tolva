@@ -3,6 +3,7 @@ import type { Command, Outcome } from './command.ts';
 
 export function render(command: Command, outcome: Outcome<unknown>, json: boolean): string {
   if (json) return JSON.stringify(toEnvelope(command, outcome), null, 2);
+  if (outcome.output !== undefined) return outcome.output;
   return [command.render(outcome.result), renderEffects(outcome.effects)]
     .filter(Boolean)
     .join('\n\n');

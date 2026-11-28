@@ -54,9 +54,15 @@ async function execute(command: Command, args: string[], io: Io): Promise<ExitCo
   const config = await configFor(command, io);
   const input = typeof values.input === 'string' ? await readInput(values.input, io) : undefined;
   const dryRun = values['dry-run'] === true;
-  const context = { positionals, values, dryRun, input, config, system: io.system };
+  const context = { cwd: io.cwd, positionals, values, dryRun, input, config, system: io.system };
   const outcome = await command.run(context);
-  io.stdout(render(command, outcome, values.json === true));
+  io.stdout(
+    render(
+      command,
+      outcome,
+      values.json === true || (values as Record<string, unknown>).format === 'json',
+    ),
+  );
   return outcome.exitCode;
 }
 

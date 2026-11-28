@@ -29,9 +29,11 @@ export interface Outcome<Result> {
   result: Result;
   effects: Effect[];
   exitCode: ExitCode;
+  output?: string;
 }
 
 export interface CommandContext {
+  cwd: string;
   positionals: string[];
   values: Record<string, unknown>;
   dryRun: boolean;
