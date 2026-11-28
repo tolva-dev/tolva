@@ -34,6 +34,7 @@ export interface Outcome<Result> {
 
 export interface CommandContext {
   cwd: string;
+  env: Record<string, string | undefined>;
   positionals: string[];
   values: Record<string, unknown>;
   dryRun: boolean;

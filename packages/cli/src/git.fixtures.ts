@@ -21,6 +21,9 @@ export async function repositoryWithRemote(files: Record<string, string>) {
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
   execFileSync('git', ['clone', '-q', remote, root], { stdio: 'ignore' });
   const git = gitIn(root);
+  git('config', 'user.name', 't');
+  git('config', 'user.email', 't@t');
+  git('config', 'commit.gpgsign', 'false');
   await writeFiles(root, files);
   git('add', '.');
   git('commit', '-qm', 'initial');

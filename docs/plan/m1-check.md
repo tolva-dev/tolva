@@ -30,8 +30,10 @@ Everything in M1 is deterministic; no agent is called.
       with `--fail-on new`
 - [x] `repo:modules` and `repo:doctor`: modules, facts, rules, and setup problems (requirements
       come with the first module that needs an external tool)
-- [ ] `tolva init` deterministic part: facts, `.tolva/config.yml`, labels, CI workflow suggestion,
-      initial high-water marks, all written to a branch and opened as a pull request
+- [x] `tolva init` deterministic part: facts, `.tolva/config.yml`, a purpose draft from the README,
+      a pinned workflow running `check --diff` on pull requests and `quality:record` on the default
+      branch, and the baseline in the pull request body; committed with a temporary index and opened as
+      a pull request without touching the checkout (labels come with M3, which first uses them)
 - [x] Purpose file format and quality weights mapped to default tolerances; `normal` until written;
       `purpose:show`, and purpose issues in `repo:doctor`
 - [x] `tolva status`: purpose state and indicators with drawdown and trend from history (features and
