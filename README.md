@@ -7,6 +7,10 @@ one gate.
 Status: design phase. Start with [docs/design](docs/design/README.md); the roadmap is in
 [docs/plan](docs/plan/README.md).
 
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [ISC](LICENSE)
