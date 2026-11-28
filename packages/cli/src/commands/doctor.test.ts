@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { commands } from '../registry.ts';
+import { fakeIo } from '../io.fixtures.ts';
+import { run } from '../run.ts';
+
+async function doctor(io = fakeIo()) {
+  const code = await run(['repo:doctor', '--json'], commands, io);
+  return { code, checks: JSON.parse(io.out[0] as string).result.checks };
+}
+
+describe('repo:doctor', () => {
+  it('passes when everything is in place', async () => {
+    const { code, checks } = await doctor();
+    expect(code).toBe(0);
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(['ok', 'ok', 'ok']);
+  });
+
+  it('reports an old Node.js and a missing git', async () => {
+    const system = { nodeVersion: '22.1.0', commandExists: () => false };
+    const { code, checks } = await doctor(fakeIo({}, { system }));
+    expect(code).toBe(1);
+    expect(checks.slice(0, 2).map((check: { fix: string }) => check.fix)).toEqual([
+      'Install Node.js 24 or later',
+      'Install git',
+    ]);
+  });
+
+  it('reports configuration issues instead of failing', async () => {
+    const { code, checks } = await doctor(fakeIo({ '/work/.tolva/config.yml': 'nope: 1' }));
+    expect(code).toBe(1);
+    expect(checks[2].detail).toContain('/work/.tolva/config.yml');
+  });
+
+  it('renders one line per check', async () => {
+    const io = fakeIo();
+    await run(['repo:doctor'], commands, io);
+    expect(io.out[0]?.split('\n')).toHaveLength(3);
+  });
+});
