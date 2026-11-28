@@ -1,4 +1,8 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { writeFiles } from '../git.fixtures.ts';
 import { commands } from '../registry.ts';
 import { fakeIo } from '../io.fixtures.ts';
 import { run } from '../run.ts';
@@ -12,7 +16,12 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(checks.map((check: { status: string }) => check.status)).toEqual([
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+    ]);
   });
 
   it('reports an old Node.js and a missing git', async () => {
@@ -34,6 +43,18 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = fakeIo();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(3);
+    expect(io.out[0]?.split('\n')).toHaveLength(4);
+  });
+
+  it('reports purpose issues', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    await writeFiles(root, { '.tolva/purpose.md': '# Purpose\n\n## Qualities\n\n- speed: high\n' });
+    const { code, checks } = await doctor(fakeIo({}, { cwd: root }));
+    expect(code).toBe(1);
+    expect(
+      checks
+        .filter((c: { id: string }) => c.id === 'purpose')
+        .map((c: { detail: string }) => c.detail),
+    ).toContain('.tolva/purpose.md: unknown quality "speed"');
   });
 });
