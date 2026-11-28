@@ -9,35 +9,35 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 
 ## What Verify checks
 
-| Check | Source | Fails when |
-| --- | --- | --- |
-| Features | Claims of `invariant` [features](../../model/features.md) | Any claim breaks |
-| Indicators | [Quality](../../model/quality.md) history | The change causes a drawdown or trend breach |
-| Transition | The change and its origin | It does more or other than it claims, weakens tests, exceeds its budget, or touches protected paths |
+| Check      | Source                                                    | Fails when                                                                                          |
+| ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Features   | Claims of `invariant` [features](../../model/features.md) | Any claim breaks                                                                                    |
+| Indicators | [Quality](../../model/quality.md) history                 | The change causes a drawdown or trend breach                                                        |
+| Transition | The change and its origin                                 | It does more or other than it claims, weakens tests, exceeds its budget, or touches protected paths |
 
 Feature claims of `goal` features are reported as progress, never as failures.
 
 ## Methods
 
-| Family | What it proves | Runs in | Document |
-| --- | --- | --- | --- |
-| Static | The code is well-formed, safe, and within declared limits, without running it | PR CI | [static.md](static.md) |
-| Runtime | The system behaves as expected when it runs | Local, or CI for existing suites | [runtime.md](runtime.md) |
-| Model | The change does what it claims, and nothing else, by reasoning over it | Local | [model.md](model.md) |
-| Human | The owner agrees, using the report to spend as little attention as possible | — | [report.md](report.md) |
+| Family  | What it proves                                                                | Runs in                          | Document                 |
+| ------- | ----------------------------------------------------------------------------- | -------------------------------- | ------------------------ |
+| Static  | The code is well-formed, safe, and within declared limits, without running it | PR CI                            | [static.md](static.md)   |
+| Runtime | The system behaves as expected when it runs                                   | Local, or CI for existing suites | [runtime.md](runtime.md) |
+| Model   | The change does what it claims, and nothing else, by reasoning over it        | Local                            | [model.md](model.md)     |
+| Human   | The owner agrees, using the report to spend as little attention as possible   | —                                | [report.md](report.md)   |
 
 Which methods a change needs is decided by [selection.md](selection.md).
 
 ## Inputs
 
-| Input | Always | From |
-| --- | --- | --- |
-| The head commit and its diff | Yes | The pull request |
-| CI artifacts | When CI publishes them | [ci-contract.md](../../system/ci-contract.md) |
-| Repository knowledge | When `repo:init` recorded it | `.tolva/config.yml`, `.tolva/knowledge.md` |
-| Acceptance criteria | Build changes | The approved spec |
-| The signal and its rule | Improve changes | The signal fingerprint |
-| The base commit | Yes | For differential methods that compare base and head |
+| Input                        | Always                       | From                                                |
+| ---------------------------- | ---------------------------- | --------------------------------------------------- |
+| The head commit and its diff | Yes                          | The pull request                                    |
+| CI artifacts                 | When CI publishes them       | [ci-contract.md](../../system/ci-contract.md)       |
+| Repository knowledge         | When `repo:init` recorded it | `.tolva/config.yml`, `.tolva/knowledge.md`          |
+| Acceptance criteria          | Build changes                | The approved spec                                   |
+| The signal and its rule      | Improve changes              | The signal fingerprint                              |
+| The base commit              | Yes                          | For differential methods that compare base and head |
 
 ## Order
 

@@ -26,19 +26,22 @@ Judges the pull request head and posts the report.
 ```jsonc
 {
   "head": "9a1b2c3",
-  "verdict": "fail",                       // pass | fail | needs-human
+  "verdict": "fail", // pass | fail | needs-human
   "checks": {
-    "features":   { "status": "pass", "goals": [{ "id": "order-cancel", "passing": 2, "total": 3 }] },
-    "indicators": { "status": "fail", "breaches": [{ "id": "security/vulnerable-dependencies", "from": "ok", "to": "breach" }] },
-    "transition": { "status": "pass", "findings": [] }
+    "features": { "status": "pass", "goals": [{ "id": "order-cancel", "passing": 2, "total": 3 }] },
+    "indicators": {
+      "status": "fail",
+      "breaches": [{ "id": "security/vulnerable-dependencies", "from": "ok", "to": "breach" }],
+    },
+    "transition": { "status": "pass", "findings": [] },
   },
   "methods": [
     { "id": "static/ci", "status": "pass" },
     { "id": "model/review", "status": "pass", "findings": [] },
-    { "id": "runtime/behavior", "status": "skipped", "reason": "no app setup" }
+    { "id": "runtime/behavior", "status": "skipped", "reason": "no app setup" },
   ],
   "lookHere": [{ "path": "Gemfile.lock", "line": 88, "why": "faraday 2.7.0 has a known CVE" }],
-  "route": "revise"                        // on fail: build | improve | revise
+  "route": "revise", // on fail: build | improve | revise
 }
 ```
 

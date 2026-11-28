@@ -17,13 +17,13 @@ verified ─► updating ─► merging ─► merged
 
 ## Steps
 
-| Step | Kind | Notes |
-| --- | --- | --- |
-| Assess | Deterministic | Policy entry, required verdicts present on the head, mergeability, base freshness |
-| Update | Deterministic | Bring the base in; regenerate lockfiles and generated files instead of merging them |
-| Resolve conflicts | Script, then routed | Generated files are regenerated; source conflicts go to the producer or Revise |
-| Merge | Deterministic | Merge commit, never squash; only the verified head; one merge per repository at a time |
-| Escalate | Deterministic | Label, what was tried, and the decision the owner must make |
+| Step              | Kind                | Notes                                                                                  |
+| ----------------- | ------------------- | -------------------------------------------------------------------------------------- |
+| Assess            | Deterministic       | Policy entry, required verdicts present on the head, mergeability, base freshness      |
+| Update            | Deterministic       | Bring the base in; regenerate lockfiles and generated files instead of merging them    |
+| Resolve conflicts | Script, then routed | Generated files are regenerated; source conflicts go to the producer or Revise         |
+| Merge             | Deterministic       | Merge commit, never squash; only the verified head; one merge per repository at a time |
+| Escalate          | Deterministic       | Label, what was tried, and the decision the owner must make                            |
 
 ## Invariants
 

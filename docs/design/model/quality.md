@@ -9,16 +9,16 @@ fine while the trend holds.
 tolva groups indicators by the quality characteristics of ISO/IEC 25010, so the purpose can weight
 them and modules have an agreed place:
 
-| Aspect | Example indicators |
-| --- | --- |
-| Functional suitability | Feature claims passing, acceptance coverage of goals |
-| Reliability | Test pass rate, flaky tests, error handling findings |
-| Security | Vulnerable dependencies, SAST findings, workflow hardening |
-| Maintainability | Coverage of changed code, complexity, duplication, unused code, type escapes |
-| Performance efficiency | Benchmarks, bundle or binary size |
-| Compatibility | Public API breaks, schema breaks, supported runtimes |
-| Usability | Accessibility findings, documentation completeness |
-| Portability | Unsupported platforms or images |
+| Aspect                 | Example indicators                                                           |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| Functional suitability | Feature claims passing, acceptance coverage of goals                         |
+| Reliability            | Test pass rate, flaky tests, error handling findings                         |
+| Security               | Vulnerable dependencies, SAST findings, workflow hardening                   |
+| Maintainability        | Coverage of changed code, complexity, duplication, unused code, type escapes |
+| Performance efficiency | Benchmarks, bundle or binary size                                            |
+| Compatibility          | Public API breaks, schema breaks, supported runtimes                         |
+| Usability              | Accessibility findings, documentation completeness                           |
+| Portability            | Unsupported platforms or images                                              |
 
 License compliance and repository conformance sit under security and maintainability.
 
@@ -26,12 +26,12 @@ License compliance and repository conformance sit under security and maintainabi
 
 ```yaml
 id: maintainability/coverage
-direction: up                 # up or down is better
-value: 58.2                   # on the latest default-branch commit
-high: 62.0                    # high-water mark
-tolerance: 3.0                # allowed drawdown from the high-water mark
-trend: { window: 30, slope: +0.08 }   # over the last 30 merges
-target: 80                    # optional; a goal, never a gate
+direction: up # up or down is better
+value: 58.2 # on the latest default-branch commit
+high: 62.0 # high-water mark
+tolerance: 3.0 # allowed drawdown from the high-water mark
+trend: { window: 30, slope: +0.08 } # over the last 30 merges
+target: 80 # optional; a goal, never a gate
 ```
 
 ## Rules

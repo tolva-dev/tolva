@@ -8,11 +8,11 @@ A piece of a gap found by a deterministic check: a broken rule, or part of the d
 [indicator](model/quality.md) and its target.
 
 ```yaml
-rule: unused/export          # which rule found it
+rule: unused/export # which rule found it
 target: src/legacy/format.ts # file, symbol, package, workflow, or repository
 value: { exports: [formatDate] }
-fingerprint: 3f9c…           # stable hash of rule + target + normalized value
-fixable: deterministic       # deterministic | agent | none
+fingerprint: 3f9c… # stable hash of rule + target + normalized value
+fixable: deterministic # deterministic | agent | none
 ```
 
 A signal is the only way Improve work starts. The fingerprint identifies the same problem across
@@ -22,10 +22,10 @@ runs, so tolva can deduplicate tasks and remember rejected ones.
 
 A unit of work with an origin and a done condition.
 
-| Origin | Created from | Done when |
-| --- | --- | --- |
-| `feature` | A feature in `goal` status (Build) | Its claims pass and the feature becomes `invariant` |
-| `signal` | One signal or signal group (Improve) | Re-running the rule no longer reports the fingerprints |
+| Origin    | Created from                         | Done when                                              |
+| --------- | ------------------------------------ | ------------------------------------------------------ |
+| `feature` | A feature in `goal` status (Build)   | Its claims pass and the feature becomes `invariant`    |
+| `signal`  | One signal or signal group (Improve) | Re-running the rule no longer reports the fingerprints |
 
 ## Change
 
@@ -39,9 +39,9 @@ The result of one verification against one exact commit.
 
 ```yaml
 check: tolva/verify
-sha: 9a1b2c…        # verdicts never carry over to another commit
-result: pass        # pass | fail | error
-evidence: [...]     # commands, outputs, findings, signal before/after
+sha: 9a1b2c… # verdicts never carry over to another commit
+result: pass # pass | fail | error
+evidence: [...] # commands, outputs, findings, signal before/after
 ```
 
 ## Policy
@@ -52,7 +52,7 @@ Declarative rules that map a change or task to required verdicts and an allowed 
 - match: { origin: dependency, update: [patch, minor] }
   require: [ci, verify]
   action: merge
-- match: { origin: improve, rule: "unused/*" }
+- match: { origin: improve, rule: 'unused/*' }
   require: [ci, rule-resolved]
   action: merge
 - match: { origin: human }
@@ -62,11 +62,11 @@ Declarative rules that map a change or task to required verdicts and an allowed 
 
 ## Trust level
 
-| Level | tolva may | Typical use |
-| --- | --- | --- |
-| L0 | Comment | Reviews, audit reports on releases |
-| L1 | Set a required status that blocks merging | Behavior verification |
-| L2 | Act on its own: push fixes, merge | Dependency updates, unused-code removal |
+| Level | tolva may                                 | Typical use                             |
+| ----- | ----------------------------------------- | --------------------------------------- |
+| L0    | Comment                                   | Reviews, audit reports on releases      |
+| L1    | Set a required status that blocks merging | Behavior verification                   |
+| L2    | Act on its own: push fixes, merge         | Dependency updates, unused-code removal |
 
 Policy assigns a level per kind of work. Raising a level is a policy change backed by the run log.
 

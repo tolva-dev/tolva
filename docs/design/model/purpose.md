@@ -14,37 +14,40 @@ have to ask about.
 A CLI for trading on bitFlyer from the terminal, for individual traders.
 
 ## Users and use
+
 People who place and monitor orders by hand or from shell scripts.
 
 ## Qualities
-- security: critical      # credentials and orders; never regress
-- reliability: high       # a failed order must never look successful
-- compatibility: high     # scripts depend on the output format
+
+- security: critical # credentials and orders; never regress
+- reliability: high # a failed order must never look successful
+- compatibility: high # scripts depend on the output format
 - maintainability: normal
 - performance: low
 
 ## Non-goals
+
 A trading bot, a GUI, other exchanges.
 ```
 
 ## What it drives
 
-| Decision | How the purpose decides it |
-| --- | --- |
+| Decision             | How the purpose decides it                                                         |
+| -------------------- | ---------------------------------------------------------------------------------- |
 | Indicator tolerances | Each quality weight maps to default drawdown tolerances ([quality.md](quality.md)) |
-| Improve priority | Gaps in heavily weighted qualities are fixed first |
-| Verify selection | Heavily weighted qualities add methods to every change that touches them |
-| Build proposals | An idea is checked against users, use, and non-goals before discussion starts |
-| Escalation | Breaching a critical quality always needs a person |
+| Improve priority     | Gaps in heavily weighted qualities are fixed first                                 |
+| Verify selection     | Heavily weighted qualities add methods to every change that touches them           |
+| Build proposals      | An idea is checked against users, use, and non-goals before discussion starts      |
+| Escalation           | Breaching a critical quality always needs a person                                 |
 
 ## Weights
 
-| Weight | Meaning | Default tolerance |
-| --- | --- | --- |
-| critical | Must never get worse | Drawdown 0 |
-| high | Small, short dips only | Tight drawdown, short trend window |
-| normal | Dips are fine while the trend is up | Moderate drawdown |
-| low | Measured and reported, rarely acted on | Wide drawdown, no escalation |
+| Weight   | Meaning                                | Default tolerance                  |
+| -------- | -------------------------------------- | ---------------------------------- |
+| critical | Must never get worse                   | Drawdown 0                         |
+| high     | Small, short dips only                 | Tight drawdown, short trend window |
+| normal   | Dips are fine while the trend is up    | Moderate drawdown                  |
+| low      | Measured and reported, rarely acted on | Wide drawdown, no escalation       |
 
 Weights are defaults, not a cage: any indicator can override its tolerance in `.tolva/config.yml`.
 
