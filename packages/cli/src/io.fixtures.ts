@@ -1,3 +1,5 @@
+import { matchesGlob } from 'node:path';
+import type { FileSystem } from '@tolva/core';
 import { exitCodes, type Command } from './command.ts';
 import type { Io } from './run.ts';
 
@@ -40,3 +42,13 @@ export const echo: Command<{ positionals: string[]; dryRun: boolean; input: unkn
   }),
   render: ({ positionals }) => positionals.join(' '),
 };
+
+export function memoryFs(files: Record<string, string>): FileSystem {
+  return {
+    read: async (path) => files[path],
+    glob: async (pattern) =>
+      Object.keys(files)
+        .filter((path) => matchesGlob(path, pattern))
+        .sort(),
+  };
+}

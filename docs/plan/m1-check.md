@@ -7,23 +7,25 @@ Everything in M1 is deterministic; no agent is called.
 
 ### Module runtime
 
-- [ ] Module, Provider, and Rule contract from [modules.md](../design/system/modules.md) in `core`
+- [x] Module, Provider, and Rule contract from [modules.md](../design/system/modules.md) in `core`
 - [ ] Provider cache keyed by provider, commit, tool version, and config
-- [ ] Loader for built-in modules and repository-local rules (`.tolva/rules/`); npm modules later
+- [ ] Loader for built-in modules (done) and repository-local rules (`.tolva/rules/`); npm modules
+      later
 - [ ] Per-module config sections validated against each module's schema
 - [ ] Requirement checks: missing tools or artifacts become conformance signals
-- [ ] Fingerprinting and stable signal ordering
+- [x] Fingerprinting and stable signal ordering
 - [ ] Indicators: values per default-branch commit, high-water marks, drawdown, and trend
+      (evaluation done; history store pending)
       ([quality.md](../design/model/quality.md)), with the history store decided first
 
 ### Repository facts
 
-- [ ] Detect languages, package managers, test runners, CI provider, release setup
+- [x] Detect languages, package managers, test runners, and CI provider from marker files
 - [ ] Read CI contract artifacts from a local path or from the latest GitHub Actions run
 
 ### Commands
 
-- [ ] `tolva check [module|rule..]` with table, JSON, and SARIF output
+- [x] `tolva check [module|rule..]` with table, JSON, and SARIF output, and `--fail-on any|breach`
 - [ ] `tolva check --diff <base>`: only new signals compared with a base, for Verify in M2
 - [ ] `repo:modules` and `repo:doctor`: modules, requirements, and setup problems
 - [ ] `tolva init` deterministic part: facts, `.tolva/config.yml`, labels, CI workflow suggestion,
@@ -33,7 +35,9 @@ Everything in M1 is deterministic; no agent is called.
 
 ### First modules
 
-- [ ] Slots for three to five modules whose fixes are mostly deterministic (choice deferred; see the
+- [x] `actions`: unpinned actions, missing token permissions, `pull_request_target` checkouts of
+      pull request code; needs no external tool, so it applies to every repository on GitHub Actions
+- [ ] Two to four more modules whose fixes are mostly deterministic (see the
       [catalog](../design/stages/improve/catalog.md))
 
 ### CI

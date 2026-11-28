@@ -199,6 +199,9 @@ importers:
       '@tolva/core':
         specifier: workspace:*
         version: link:../core
+      '@tolva/modules':
+        specifier: workspace:*
+        version: link:../modules
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -214,6 +217,15 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/modules:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../core
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
 packages:
 

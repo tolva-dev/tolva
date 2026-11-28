@@ -79,8 +79,8 @@ tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
 
 ### Formats
 
-- **table**: one block per aspect, one line per indicator; signals expanded only under `near` and
-  `breach` indicators.
+- **table**: one block per aspect, one line per indicator, and the first five signals under each
+  indicator; `--json` has all of them.
 - **sarif**: signals only, with `partialFingerprints` from the fingerprint and module, aspect, and
   indicator status in `properties`, for GitHub code scanning and inline annotations.
 

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { detectFacts } from './facts-detect.ts';
+import { fingerprint } from './fingerprint.ts';
+import { memoryFs } from './fs.fixtures.ts';
+
+describe('detectFacts', () => {
+  it('detects languages, package managers, test runners, and CI from marker files', async () => {
+    const fs = memoryFs({
+      'package.json': '{}',
+      'tsconfig.json': '{}',
+      'pnpm-lock.yaml': '',
+      'vitest.config.ts': '',
+      '.github/workflows/ci.yml': '',
+      '.circleci/config.yml': '',
+    });
+    expect(await detectFacts(fs)).toEqual({
+      languages: ['javascript', 'typescript'],
+      packageManagers: ['pnpm'],
+      testRunners: ['vitest'],
+      ci: ['circleci', 'github-actions'],
+    });
+  });
+
+  it('returns empty facts for an empty repository', async () => {
+    expect(await detectFacts(memoryFs({}))).toEqual({
+      languages: [],
+      packageManagers: [],
+      testRunners: [],
+      ci: [],
+    });
+  });
+});
+
+describe('fingerprint', () => {
+  it('is stable, short, and sensitive to every part', () => {
+    expect(fingerprint('a', 'b')).toBe(fingerprint('a', 'b'));
+    expect(fingerprint('a', 'b')).toHaveLength(16);
+    expect(fingerprint('ab')).not.toBe(fingerprint('a', 'b'));
+  });
+});
