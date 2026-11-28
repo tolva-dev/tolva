@@ -1,6 +1,7 @@
 export * from './aspect.ts';
 export * from './change.ts';
 export * from './check.ts';
+export * from './diff.ts';
 export * from './envelope.ts';
 export * from './facts-detect.ts';
 export * from './facts.ts';

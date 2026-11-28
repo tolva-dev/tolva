@@ -1,38 +1,55 @@
-import type { AspectReport, CheckReport, IndicatorReport, Signal } from '@tolva/core';
+import type { CheckReport, DiffReport, Signal } from '@tolva/core';
+
+type AnyReport = CheckReport | DiffReport;
+type AnyAspect = AnyReport['aspects'][number];
+type AnyIndicator = AnyAspect['indicators'][number];
+type AnySignal = Signal & { diff?: 'new' | 'unchanged' };
 
 const shownSignals = 5;
 
-export function renderReport(report: CheckReport): string {
+export function renderReport(report: AnyReport): string {
+  const header = 'base' in report ? `Compared with ${report.base}` : '';
   const aspects = report.aspects.map(renderAspect);
+  const resolved = 'base' in report ? renderResolved(report.resolved) : '';
   const skipped = report.modules
     .filter((module) => module.status === 'skipped')
     .map((module) => `  ${module.id} (${module.reason})`);
   const modules = skipped.length > 0 ? ['Skipped modules:', ...skipped].join('\n') : '';
-  return [...aspects, modules].filter(Boolean).join('\n\n') || 'No applicable modules.';
+  const sections = [header, ...aspects, resolved, modules].filter(Boolean);
+  return sections.length > (header ? 1 : 0) ? sections.join('\n\n') : 'No applicable modules.';
 }
 
-function renderAspect(aspect: AspectReport): string {
-  return [`${aspect.id} (${aspect.weight})`, ...aspect.indicators.flatMap(renderIndicator)].join(
-    '\n',
-  );
+function renderAspect(aspect: AnyAspect): string {
+  const indicators = aspect.indicators.flatMap(renderIndicator);
+  return [`${aspect.id} (${aspect.weight})`, ...indicators].join('\n');
 }
 
-function renderIndicator(indicator: IndicatorReport): string[] {
+function renderIndicator(indicator: AnyIndicator): string[] {
   const tolerance = indicator.tolerance ?? '∞';
+  const base = 'base' in indicator ? ` (base ${indicator.base})` : '';
   const head = [
     `  ${indicator.id.padEnd(40)}`,
-    String(indicator.value).padStart(4),
+    `${indicator.value}${base}`.padStart(4),
     `  drawdown ${indicator.drawdown}/${tolerance}`.padEnd(18),
     indicator.status,
   ].join('');
-  const signals = indicator.signals.slice(0, shownSignals).map(renderSignal);
-  const more = indicator.signals.length - shownSignals;
-  return [head, ...signals, ...(more > 0 ? [`      … ${more} more (use --json)`] : [])];
+  const ordered = (indicator.signals as AnySignal[]).toSorted(
+    (a, b) => Number(b.diff === 'new') - Number(a.diff === 'new'),
+  );
+  const more = ordered.length - shownSignals;
+  const rest = more > 0 ? [`      … ${more} more (use --json)`] : [];
+  return [head, ...ordered.slice(0, shownSignals).map((signal) => renderSignal(signal)), ...rest];
 }
 
-function renderSignal(signal: Signal): string {
+function renderResolved(signals: Signal[]): string {
+  if (signals.length === 0) return '';
+  const lines = signals.slice(0, shownSignals).map((signal) => renderSignal(signal, '- '));
+  return [`Resolved (${signals.length})`, ...lines].join('\n');
+}
+
+function renderSignal(signal: AnySignal, mark = signal.diff === 'new' ? '+ ' : '  '): string {
   const where = signal.location
     ? `${signal.location.path}:${signal.location.startLine ?? 1}`
     : signal.target.id;
-  return `      ${signal.severity.padEnd(7)}${where}  ${signal.message}  [${signal.fixable}]`;
+  return `    ${mark}${signal.severity.padEnd(7)}${where}  ${signal.message}  [${signal.fixable}]`;
 }

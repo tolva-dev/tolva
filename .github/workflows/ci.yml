@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -29,6 +31,9 @@ jobs:
       - run: pnpm build
       - name: Smoke test the bundled CLI
         run: node packages/cli/dist/tolva.js repo:doctor
+      - name: Fail on signals this pull request introduces
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node packages/cli/dist/tolva.js quality:check --diff "origin/$GITHUB_BASE_REF" --fail-on new
       - name: Check tolva with tolva (CI contract findings)
         run: node packages/cli/dist/tolva.js quality:check --format sarif > reports/tolva.sarif
       - name: Upload test results (CI contract)
