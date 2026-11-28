@@ -28,7 +28,8 @@ Everything in M1 is deterministic; no agent is called.
 - [x] `tolva check [module|rule..]` with table, JSON, and SARIF output, and `--fail-on any|breach`
 - [x] `tolva check --diff <base>`: new, unchanged, and resolved signals against a git revision,
       with `--fail-on new`
-- [ ] `repo:modules` and `repo:doctor`: modules, requirements, and setup problems
+- [x] `repo:modules` and `repo:doctor`: modules, facts, rules, and setup problems (requirements
+      come with the first module that needs an external tool)
 - [ ] `tolva init` deterministic part: facts, `.tolva/config.yml`, labels, CI workflow suggestion,
       initial high-water marks, all written to a branch and opened as a pull request
 - [x] Purpose file format and quality weights mapped to default tolerances; `normal` until written;
@@ -40,7 +41,9 @@ Everything in M1 is deterministic; no agent is called.
 
 - [x] `actions`: unpinned actions, missing token permissions, `pull_request_target` checkouts of
       pull request code; needs no external tool, so it applies to every repository on GitHub Actions
-- [ ] Two to four more modules whose fixes are mostly deterministic (see the
+- [x] `repository`: missing license or README, ecosystems no Dependabot or Renovate config covers
+- [x] `ci`: CircleCI config 2.0, disabled workflow commands such as `::set-output`, retired runners
+- [ ] Modules that need external tools (licenses of dependencies, unused code, coverage) (see the
       [catalog](../design/stages/improve/catalog.md))
 
 ### CI

@@ -1,5 +1,5 @@
 import { fingerprint, outputOf, type Rule, type Signal } from '@tolva/core';
-import { workflows, type Workflow } from './workflows.ts';
+import { workflows, type Workflow } from '../shared/github-workflows.ts';
 
 const usesLine = /^\s*(?:-\s*)?uses:\s*['"]?([^'"\s#]+)/;
 const commitSha = /^[0-9a-f]{40}$/;

@@ -1,4 +1,4 @@
-import { builtinModules } from '@tolva/modules';
+import { actions } from '@tolva/modules';
 import { describe, expect, it } from 'vitest';
 import { fakeIo, memoryFs } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
@@ -19,7 +19,7 @@ const sources = {
   revision: async () => memoryFs(baseFiles),
   history: async () => [],
 };
-const commands = [checkCommand(builtinModules, sources)];
+const commands = [checkCommand([actions], sources)];
 
 async function check(argv: string[], io = fakeIo()) {
   const code = await run(['check', ...argv], commands as never, io);
@@ -81,7 +81,7 @@ describe('quality:check', () => {
   });
 
   it('says so when no module applies', async () => {
-    const empty = [checkCommand(builtinModules, { ...sources, workingTree: () => memoryFs({}) })];
+    const empty = [checkCommand([actions], { ...sources, workingTree: () => memoryFs({}) })];
     const io = fakeIo();
     await run(['check'], empty as never, io);
     expect(io.out[0]).toBe('Skipped modules:\n  actions (not applicable)');
@@ -112,7 +112,7 @@ describe('quality:check --diff', () => {
     expect(
       await run(
         ['check', '--diff', 'main', '--fail-on', 'new'],
-        [checkCommand(builtinModules, same)] as never,
+        [checkCommand([actions], same)] as never,
         io,
       ),
     ).toBe(0);
@@ -125,7 +125,7 @@ describe('quality:check --diff', () => {
       revision: async () => memoryFs(files),
     };
     const io = fakeIo();
-    await run(['check', '--diff', 'main'], [checkCommand(builtinModules, reversed)] as never, io);
+    await run(['check', '--diff', 'main'], [checkCommand([actions], reversed)] as never, io);
     expect(io.out[0]).toContain('Resolved (1)');
     expect(io.out[0]).toContain('    - medium .github/workflows/ci.yml:10  example/action-5');
   });
@@ -138,11 +138,7 @@ describe('quality:check with history', () => {
       { commit: 'b', recordedAt: '', values: { 'actions/unpinned-action': 2 } },
     ];
     const io = fakeIo();
-    await run(
-      ['check', '--json'],
-      [checkCommand(builtinModules, { ...sources, history })] as never,
-      io,
-    );
+    await run(['check', '--json'], [checkCommand([actions], { ...sources, history })] as never, io);
     const indicator = JSON.parse(io.out[0] as string).result.aspects[0].indicators[0];
     expect(indicator).toMatchObject({ value: 6, best: 2, drawdown: 4, status: 'breach' });
   });

@@ -1,5 +1,5 @@
 import { fingerprint, outputOf, type Rule, type Signal } from '@tolva/core';
-import { lineOf, workflows, type Workflow } from './workflows.ts';
+import { lineOf, workflows, type Workflow } from '../shared/github-workflows.ts';
 
 export const missingPermissions: Rule = {
   id: 'actions/missing-permissions',

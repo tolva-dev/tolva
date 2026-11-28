@@ -20,7 +20,7 @@ describe('quality:record', () => {
     const head = git('rev-parse', 'HEAD');
     const first = await record(root);
     expect(first.code).toBe(0);
-    expect(first.out).toContain(`Recorded 3 indicators for ${head.slice(0, 7)}`);
+    expect(first.out).toMatch(new RegExp(`Recorded \\d+ indicators for ${head.slice(0, 7)}`));
     expect(first.out).toMatch(/done +push tolva\/history/);
     expect((await readHistory(root))[0]).toMatchObject({
       commit: head,
