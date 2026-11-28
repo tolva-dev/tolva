@@ -13,12 +13,12 @@ Set up the repository so later milestones only add behavior.
 - [x] CI publishes `tolva-tests` (JUnit), `tolva-coverage` (lcov), and `tolva-sbom` (CycloneDX);
       `tolva-findings` waits for `quality:check --format sarif` in M1
 - [x] Dependabot for npm and GitHub Actions, with actions pinned to commit SHAs
-- [ ] Branch protection on `main` requiring the CI check
+- [x] Branch protection on `main` requiring the CI check
 - [x] `core` types: Signal, Task, Change, Verdict, Policy, RepoFacts, Envelope, with JSON schemas
 - [x] `cli` skeleton: `category:command` naming with aliases, the JSON envelope with `effects`,
       exit codes, `--json`, `--dry-run`, `--input`, config loading from the three layers, and
       `repo:doctor` as the first command
-- [ ] Publish `@tolva/cli@0.0.1` on npm with a working `tolva --version`
+- [x] Publish `@tolva/cli@0.0.1` on npm with a working `tolva --version`
 - [x] CONTRIBUTING.md with the development loop
 
 ## Decisions
