@@ -24,12 +24,14 @@ node packages/cli/src/main.ts repo:doctor
 
 ## Layout
 
-| Path            | Contents                                                    |
-| --------------- | ----------------------------------------------------------- |
-| `packages/core` | Shared types and JSON schemas: Signal, Verdict, Change, ... |
-| `packages/cli`  | The `tolva` command, published to npm as one bundled file   |
-| `docs/design`   | What tolva is and why                                       |
-| `docs/plan`     | Milestones and their tasks                                  |
+| Path               | Contents                                                    |
+| ------------------ | ----------------------------------------------------------- |
+| `packages/core`    | Shared types and JSON schemas: Signal, Verdict, Change, ... |
+| `packages/cli`     | The `tolva` command, published to npm as one bundled file   |
+| `packages/modules` | Built-in modules: providers and rules for each concern      |
+| `packages/forge`   | GitHub access: repository, pull requests, tokens            |
+| `docs/design`      | What tolva is and why                                       |
+| `docs/plan`        | Milestones and their tasks                                  |
 
 Further packages from the [architecture](docs/design/system/architecture.md) are added when a
 milestone needs them.

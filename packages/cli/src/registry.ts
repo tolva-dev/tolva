@@ -1,12 +1,14 @@
 import type { Command } from './command.ts';
 import { checkCommand } from './commands/check/index.ts';
 import { doctor } from './commands/doctor.ts';
+import { initCommand } from './commands/init/index.ts';
 import { modulesCommand } from './commands/modules.ts';
 import { purposeShow } from './commands/purpose-show.ts';
 import { recordCommand } from './commands/record.ts';
 import { statusCommand } from './commands/status.ts';
 
 export const commands: Command[] = [
+  initCommand() as Command,
   statusCommand() as Command,
   doctor as Command,
   modulesCommand() as Command,
