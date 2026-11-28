@@ -11,6 +11,7 @@ import {
   pushHistory,
   readHistory,
 } from '../history-store.ts';
+import { loadPurpose } from '../purpose.ts';
 import { measure } from './check/measure.ts';
 
 export interface RecordResult {
@@ -45,7 +46,9 @@ async function record(context: CommandContext, modules: Module[]) {
   if (history.some((entry) => entry.commit === commit)) {
     return { result: { commit, recorded: false, values: {} }, effects: [], exitCode: exitCodes.ok };
   }
-  const report = await measure(nodeFileSystem(root), modules, context, seriesOf(history));
+  const fs = nodeFileSystem(root);
+  const weights = (await loadPurpose(fs))?.weights ?? {};
+  const report = await measure(fs, { modules, context, history: seriesOf(history), weights });
   const entry = entryFromReport(report, commit, new Date().toISOString());
   const effects = await write(root, entry, context);
   return {

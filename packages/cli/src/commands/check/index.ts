@@ -14,6 +14,7 @@ import { CliError } from '../../errors.ts';
 import { nodeFileSystem } from '../../filesystem.ts';
 import { gitFileSystem } from '../../git-filesystem.ts';
 import { readHistory } from '../../history-store.ts';
+import { loadPurpose } from '../../purpose.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
@@ -48,9 +49,11 @@ export function checkCommand(
     },
     async run(context) {
       const { format, threshold, base } = parseOptions(context);
+      const workingTree = sources.workingTree(context.cwd);
       const history = seriesOf(await sources.history(context.cwd));
-      const measureAt = (fs: FileSystem) => measure(fs, modules, context, history);
-      const head = await measureAt(sources.workingTree(context.cwd));
+      const weights = (await loadPurpose(workingTree))?.weights ?? {};
+      const measureAt = (fs: FileSystem) => measure(fs, { modules, context, history, weights });
+      const head = await measureAt(workingTree);
       const report = base
         ? diffReports(await measureAt(await sources.revision(context.cwd, base)), head, base)
         : head;
