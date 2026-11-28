@@ -25,12 +25,12 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 - [ ] Deterministic repairs first: formatter, lint autofix, lockfile regeneration, Dependabot rebase
 - [ ] Agent repair for failing tests, source conflicts, and accepted review findings
 - [ ] Bounded attempts, then needs-human; respect policy on pushing to an author's branch
-- [ ] `tolva revise <pr>`
+- [ ] `stage:revise <pr>`
 
 ### Minimal loop
 
-- [ ] `tolva daemon --loops verify,land` polling open pull requests of configured repositories and
-      running `verify`, `land`, and `revise` with a global job limit
+- [ ] `operate:daemon --loops verify,land` polling open pull requests of configured repositories
+      and running `stage:verify`, `stage:land`, and `stage:revise` with a global job limit
 
 ## Exit criteria
 

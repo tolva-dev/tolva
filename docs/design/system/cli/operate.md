@@ -1,0 +1,31 @@
+# `operate` commands
+
+Commands that run the others continuously and keep their record.
+
+## `operate:daemon`
+
+Scope `process`. Runs the loops from [architecture.md](../architecture.md) over the repositories in
+the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
+
+```
+tolva operate:daemon [--loops verify,land,improve,build] [--repo <owner/name>..]
+```
+
+Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
+work before exiting.
+
+## `operate:serve`
+
+Scope `process`. Serves the web UI and an HTTP API whose responses are the same envelopes the CLI
+prints. Owner actions in the UI call the same commands.
+
+## `operate:log`
+
+Scope `read`. Reads the run log.
+
+```
+tolva operate:log [--repo <owner/name>] [--since <date>] [--command <name>] [--pr <n>]
+```
+
+`result`: entries with the command, its effects and verdicts, overrides, and who resolved each
+decision (rule, agent, or person).

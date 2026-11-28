@@ -34,7 +34,7 @@ Which methods a change needs is decided by [selection.md](selection.md).
 | --- | --- | --- |
 | The head commit and its diff | Yes | The pull request |
 | CI artifacts | When CI publishes them | [ci-contract.md](../../system/ci-contract.md) |
-| Repository knowledge | When `init` recorded it | `.tolva/config.yml`, `.tolva/knowledge.md` |
+| Repository knowledge | When `repo:init` recorded it | `.tolva/config.yml`, `.tolva/knowledge.md` |
 | Acceptance criteria | Build changes | The approved spec |
 | The signal and its rule | Improve changes | The signal fingerprint |
 | The base commit | Yes | For differential methods that compare base and head |

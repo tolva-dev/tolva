@@ -12,7 +12,8 @@ Set up the repository so later milestones only add behavior.
       start, so tolva verifies itself in M2
 - [ ] Dependabot for npm and GitHub Actions; branch protection on `main`
 - [ ] `core` types: Signal, Task, Change, Verdict, Policy, RepoFacts, with JSON schemas
-- [ ] `cli` skeleton: argument parsing, `--json`, `--dry-run`, config loading from the three layers
+- [ ] `cli` skeleton: `category:command` naming with aliases, the JSON envelope with `effects`,
+      exit codes, `--json`, `--dry-run`, `--input`, config loading from the three layers
 - [ ] Publish `tolva@0.0.1` on npm with a working `tolva --version` to claim the name
 - [ ] CONTRIBUTING.md with the development loop
 
@@ -20,7 +21,8 @@ Set up the repository so later milestones only add behavior.
 
 - Whether internal packages are published under an npm scope or bundled into `tolva`. Leaning:
   bundle into `tolva` until third-party modules need a published module API package.
-- CLI argument parser and config schema library.
+- CLI argument parser and config schema library. oclif is the first candidate: it supports
+  `category:command` topics, aliases, and topic help ([CLI](../design/system/cli/README.md)).
 
 ## Exit criteria
 

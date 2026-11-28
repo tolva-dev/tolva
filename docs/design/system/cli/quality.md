@@ -1,0 +1,81 @@
+# `quality` commands
+
+Commands about [quality](../../model/quality.md): measuring aspects, indicators, and signals, and
+fixing signals.
+
+## `quality:check` (alias `check`)
+
+Scope `read`. Measures a commit and reports it as the model's tree: aspects, their indicators with
+value, high-water mark, drawdown, tolerance, trend, and status, and the signals under each
+indicator. It observes and evaluates; it does not decide what to do about the result.
+
+```
+tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
+            [--format table|json|sarif] [--fail-on new|breach|any] [--record]
+```
+
+### How it runs
+
+1. Load configuration layers and collect repository facts.
+2. Resolve modules: built-in and repository-local, filtered by `appliesTo`, requirements checked.
+3. Run providers once per commit, cached by provider, commit, tool version, and config. Providers
+   run tools or read CI contract artifacts; `--run-tools` lets them run tools locally when an
+   artifact is missing.
+4. Evaluate rules as pure functions over provider output, producing signals.
+5. Compute indicator values; read the history store for high-water marks and trend.
+6. Print the result.
+
+### Result
+
+```jsonc
+{
+  "base": "4d5e6f7",                         // with --diff
+  "aspects": [{
+    "id": "maintainability", "weight": "normal",
+    "indicators": [{
+      "id": "maintainability/coverage", "direction": "up",
+      "value": 58.2, "base": 59.0, "best": 62.0,
+      "tolerance": 5.0, "drawdown": 3.8,
+      "trend": { "window": 30, "slope": 0.08, "heading": "better" },
+      "target": 80,
+      "status": "near", "baseStatus": "dip", // ok | dip | near | breach
+      "signals": [{
+        "rule": "coverage/gap", "target": "lib/bitflyer/order.rb",
+        "location": null, "severity": "medium",
+        "value": { "covered": 41.0, "churn": 18 },
+        "fingerprint": "3f9c1e…", "fixable": "agent", "diff": "new"
+      }]
+    }]
+  }],
+  "resolved": [{ "rule": "…", "fingerprint": "…" }], // with --diff
+  "modules": [{ "id": "unused", "status": "skipped", "reason": "debride not found" }]
+}
+```
+
+- Every signal belongs to an indicator. For a rule, the indicator counts its signals; for a metric,
+  signals split the gap to its target into fixable pieces, most valuable first.
+- `status`: `ok` near the high-water mark, `dip` within tolerance, `near` close to the tolerance,
+  `breach` beyond it or with the trend turned the wrong way.
+- With `--diff`, signals are `new` or `unchanged` against the base, `resolved` lists those gone, and
+  each indicator carries `baseStatus`. Fingerprints exclude line numbers, so moved code is not new.
+- Without history, the current value is the high-water mark and the drawdown is zero.
+- `--record` appends indicator values to the history store; only default-branch runs use it.
+
+### Formats
+
+- **table**: one block per aspect, one line per indicator; signals expanded only under `near` and
+  `breach` indicators.
+- **sarif**: signals only, with `partialFingerprints` from the fingerprint and module, aspect, and
+  indicator status in `properties`, for GitHub code scanning and inline annotations.
+
+## `quality:fix` (alias `fix`)
+
+Scope `worktree`. Fixes signals in a working tree: the rule's deterministic fix first, then an
+agent for `fixable: agent` signals when `--agent` is given. It re-runs the affected rules afterwards.
+
+```
+tolva fix [fingerprint..] [--input <check.json|->] [--agent] [--dry-run]
+```
+
+`result`: per signal, `fixed` (deterministic or agent), `unchanged`, or `failed` with the reason,
+and the re-check outcome. It never commits or pushes; `stage:improve` does that.

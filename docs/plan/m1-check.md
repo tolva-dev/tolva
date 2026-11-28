@@ -7,7 +7,8 @@ Everything in M1 is deterministic; no agent is called.
 
 ### Module runtime
 
-- [ ] Module and Rule contract from [modules.md](../design/system/modules.md) in `core`
+- [ ] Module, Provider, and Rule contract from [modules.md](../design/system/modules.md) in `core`
+- [ ] Provider cache keyed by provider, commit, tool version, and config
 - [ ] Loader for built-in modules and repository-local rules (`.tolva/rules/`); npm modules later
 - [ ] Per-module config sections validated against each module's schema
 - [ ] Requirement checks: missing tools or artifacts become conformance signals
@@ -24,7 +25,7 @@ Everything in M1 is deterministic; no agent is called.
 
 - [ ] `tolva check [module|rule..]` with table, JSON, and SARIF output
 - [ ] `tolva check --diff <base>`: only new signals compared with a base, for Verify in M2
-- [ ] `tolva modules`: available and enabled modules with requirement status
+- [ ] `repo:modules` and `repo:doctor`: modules, requirements, and setup problems
 - [ ] `tolva init` deterministic part: facts, `.tolva/config.yml`, labels, CI workflow suggestion,
       initial high-water marks, all written to a branch and opened as a pull request
 - [ ] Purpose file format and quality weights mapped to default tolerances; `normal` until written
