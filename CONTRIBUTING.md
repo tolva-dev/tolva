@@ -34,6 +34,17 @@ node packages/cli/src/main.ts repo:doctor
 Further packages from the [architecture](docs/design/system/architecture.md) are added when a
 milestone needs them.
 
+## Releasing
+
+`@tolva/cli` is published by the [release workflow](.github/workflows/release.yml) through npm
+trusted publishing, with provenance and no stored tokens.
+
+1. Bump `version` in `packages/cli/package.json` in a pull request and merge it.
+2. Tag the merge commit on `main` and push the tag: `git tag v0.1.0 && git push origin v0.1.0`.
+
+The workflow checks that the tag matches the package version, tests, builds, publishes, and
+creates the GitHub release with generated notes.
+
 ## Conventions
 
 - Conventional commit messages; pull requests are merged with merge commits.
