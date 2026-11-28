@@ -1,11 +1,11 @@
 import {
-  detectFacts,
   diffReports,
   newSignals,
-  runCheck,
+  seriesOf,
   type CheckReport,
   type DiffReport,
   type FileSystem,
+  type HistoryEntry,
   type Module,
 } from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
@@ -13,17 +13,24 @@ import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { nodeFileSystem } from '../../filesystem.ts';
 import { gitFileSystem } from '../../git-filesystem.ts';
+import { readHistory } from '../../history-store.ts';
+import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
   revision(root: string, revision: string): Promise<FileSystem>;
+  history(root: string): Promise<HistoryEntry[]>;
 }
 
 const formats = ['table', 'json', 'sarif'];
 const thresholds = ['none', 'any', 'breach', 'new'];
-const defaultSources: CheckSources = { workingTree: nodeFileSystem, revision: gitFileSystem };
+export const defaultSources: CheckSources = {
+  workingTree: nodeFileSystem,
+  revision: gitFileSystem,
+  history: readHistory,
+};
 
 export function checkCommand(
   modules: Module[] = builtinModules,
@@ -41,10 +48,11 @@ export function checkCommand(
     },
     async run(context) {
       const { format, threshold, base } = parseOptions(context);
-      const measure = (fs: FileSystem) => measureWith(fs, modules, context);
-      const head = await measure(sources.workingTree(context.cwd));
+      const history = seriesOf(await sources.history(context.cwd));
+      const measureAt = (fs: FileSystem) => measure(fs, modules, context, history);
+      const head = await measureAt(sources.workingTree(context.cwd));
       const report = base
-        ? diffReports(await measure(await sources.revision(context.cwd, base)), head, base)
+        ? diffReports(await measureAt(await sources.revision(context.cwd, base)), head, base)
         : head;
       const exitCode = failed(report, threshold) ? exitCodes.negative : exitCodes.ok;
       const output = format === 'sarif' ? { output: toSarif(report) } : {};
@@ -52,13 +60,6 @@ export function checkCommand(
     },
     render: renderReport,
   };
-}
-
-async function measureWith(fs: FileSystem, modules: Module[], context: CommandContext) {
-  const facts = await detectFacts(fs);
-  const config = context.config.repo?.modules;
-  const select = context.positionals;
-  return runCheck({ modules, fs, facts, select, ...(config && { config }) });
 }
 
 function parseOptions({ values }: CommandContext) {

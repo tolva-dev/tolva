@@ -9,14 +9,14 @@
 | What does the run log store?                           | Decisions only; full agent transcripts                                        | Decisions and verdicts; transcripts by reference with retention |
 | Where do Build discussions happen?                     | Issue comments; web UI; chat; mirrored                                        | Undecided                                                       |
 | How does Build implement an approved spec?             | One agent per planned issue; one agent per spec                               | Undecided                                                       |
-| Where does indicator history live?                     | Local database; an orphan branch in the repository; check run outputs         | Orphan branch, so CI and local runs share it                    |
 | Feature file format                                    | One Markdown file per feature; one YAML list                                  | One Markdown file per feature                                   |
 | How are claims linked to evidence?                     | Annotations in tests; a mapping file; inferred by tolva                       | Undecided                                                       |
 
 ## Decided
 
-| Question                            | Decision                                                                     |
-| ----------------------------------- | ---------------------------------------------------------------------------- |
-| Implementation language             | TypeScript                                                                   |
-| License                             | ISC                                                                          |
-| How Improve and Verify are extended | Modules: built-in packages, npm `tolva-module-*`, and repository-local rules |
+| Question                            | Decision                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| Implementation language             | TypeScript                                                                           |
+| License                             | ISC                                                                                  |
+| How Improve and Verify are extended | Modules: built-in packages, npm `tolva-module-*`, and repository-local rules         |
+| Where indicator history lives       | `indicators.jsonl` on the orphan branch `tolva/history`, shared by CI and local runs |

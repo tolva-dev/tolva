@@ -7,6 +7,7 @@ export * from './facts-detect.ts';
 export * from './facts.ts';
 export * from './filesystem.ts';
 export * from './fingerprint.ts';
+export * from './history.ts';
 export * from './indicator.ts';
 export * from './module.ts';
 export * from './policy.ts';

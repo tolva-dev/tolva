@@ -56,4 +56,5 @@ when a breach happens or the owner wants a different trade-off.
 ## History
 
 Every merge to the default branch records each indicator's value. Drawdown and trend are computed
-from this history, so it has to be shared by local runs and CI; where it lives is an open question.
+from this history, so local runs and CI share it: it lives in `indicators.jsonl` on the orphan
+branch `tolva/history`, written by `quality:record` and read by `quality:check`.
