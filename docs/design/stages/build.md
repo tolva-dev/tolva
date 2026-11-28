@@ -11,13 +11,13 @@ idea ──► discuss ◄──► owner ──► spec ──► plan ──�
           (rounds)              (agreed) (issues)  (undecided)
 ```
 
-| Phase | Who leads | Output |
-| --- | --- | --- |
-| Idea | Owner, or tolva as a proposal | A short statement of a want or a problem |
-| Discuss | tolva researches and asks; the owner answers and decides | A thread of rounds that narrows the idea |
-| Spec | tolva drafts; the owner approves | An agreed spec, and the feature files it adds, changes, or retires as `goal` |
-| Plan | tolva | Issues, each small enough for one pull request, linked to the spec |
-| Implement | Undecided | Pull requests that enter Verify with origin `build` |
+| Phase     | Who leads                                                | Output                                                                       |
+| --------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Idea      | Owner, or tolva as a proposal                            | A short statement of a want or a problem                                     |
+| Discuss   | tolva researches and asks; the owner answers and decides | A thread of rounds that narrows the idea                                     |
+| Spec      | tolva drafts; the owner approves                         | An agreed spec, and the feature files it adds, changes, or retires as `goal` |
+| Plan      | tolva                                                    | Issues, each small enough for one pull request, linked to the spec           |
+| Implement | Undecided                                                | Pull requests that enter Verify with origin `build`                          |
 
 ## Discussion rounds
 

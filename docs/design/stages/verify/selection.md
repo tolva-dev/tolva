@@ -7,30 +7,30 @@ through. Verify chooses methods per change from facts about it, then policy can 
 
 Collected deterministically from the diff and metadata:
 
-| Fact | Examples |
-| --- | --- |
-| Origin | build, improve, dependency, human |
-| Size | Lines and files changed |
-| Areas | Paths matched to areas in `.tolva/config.yml`: UI, API, data, infrastructure, docs |
-| Contracts touched | Public API, schemas, migrations, configuration defaults |
-| Dependencies | Added, removed, or upgraded packages, and the semver jump |
-| Coverage | Whether the changed lines are covered by existing tests |
+| Fact              | Examples                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| Origin            | build, improve, dependency, human                                                  |
+| Size              | Lines and files changed                                                            |
+| Areas             | Paths matched to areas in `.tolva/config.yml`: UI, API, data, infrastructure, docs |
+| Contracts touched | Public API, schemas, migrations, configuration defaults                            |
+| Dependencies      | Added, removed, or upgraded packages, and the semver jump                          |
+| Coverage          | Whether the changed lines are covered by existing tests                            |
 
 The model risk assessment adds a qualitative risk level and the parts it considers riskiest.
 
 ## Default selection
 
-| Change | Static | Runtime | Model |
-| --- | --- | --- | --- |
-| Docs only | Format, links | — | — |
-| Improve, unused code | All | Smoke run | — |
-| Improve, tests | All, with mutation | — | Test adequacy |
-| Improve, refactoring | All | Differential testing | Intent conformance |
-| Dependency, patch or minor | All, with dependency review | Smoke run | — |
-| Dependency, major | All, with dependency review | Smoke run, differential testing | Code review of the migration |
-| Build | All | Behavior verification, visual for UI | Review, intent, acceptance, test adequacy |
-| Human, external | All | Behavior verification | Review, intent |
-| Touches contracts or migrations | Contract methods | Preview deploy when available | Review |
+| Change                          | Static                      | Runtime                              | Model                                     |
+| ------------------------------- | --------------------------- | ------------------------------------ | ----------------------------------------- |
+| Docs only                       | Format, links               | —                                    | —                                         |
+| Improve, unused code            | All                         | Smoke run                            | —                                         |
+| Improve, tests                  | All, with mutation          | —                                    | Test adequacy                             |
+| Improve, refactoring            | All                         | Differential testing                 | Intent conformance                        |
+| Dependency, patch or minor      | All, with dependency review | Smoke run                            | —                                         |
+| Dependency, major               | All, with dependency review | Smoke run, differential testing      | Code review of the migration              |
+| Build                           | All                         | Behavior verification, visual for UI | Review, intent, acceptance, test adequacy |
+| Human, external                 | All                         | Behavior verification                | Review, intent                            |
+| Touches contracts or migrations | Contract methods            | Preview deploy when available        | Review                                    |
 
 ## Policy
 
@@ -41,10 +41,10 @@ verify:
   require:
     - match: { areas: [payments] }
       add: [behavior, review, human]
-    - match: { origin: improve, rule: "unused/*" }
+    - match: { origin: improve, rule: 'unused/*' }
       skip: [model]
   budget:
-    agentMinutes: 20      # per change; methods beyond it are reported as skipped
+    agentMinutes: 20 # per change; methods beyond it are reported as skipped
 ```
 
 ## Escalation to a person

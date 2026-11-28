@@ -3,15 +3,15 @@
 Methods that run the application and observe what it does. They catch what static methods cannot:
 wrong behavior that still compiles, passes lint, and passes the tests someone happened to write.
 
-| Method | What runs | Fails when | Best for |
-| --- | --- | --- | --- |
-| Behavior verification | Cases derived from the diff and spec, against the running app | A case does not meet its expected result | Build, external changes |
-| Differential testing | The same inputs against base and head | Outputs differ where no difference was intended | Improve, refactoring, dependency updates |
-| Existing end-to-end suites | The repository's e2e tests | Any failure | Every change touching covered flows |
-| Visual comparison | Screenshots of affected screens on base and head | Unintended visual differences | UI changes, CSS and component updates |
-| Generated properties | Property-based or fuzz tests written for changed functions | A counterexample is found | Parsers, calculations, data transforms |
-| Smoke run | Start the app or CLI and exercise its entry points | It fails to start or a basic command fails | Dependency updates, configuration changes |
-| Preview deploy | Deploy head to a preview environment and health-check it | Deploy or health checks fail | Infrastructure and deployment changes |
+| Method                     | What runs                                                     | Fails when                                      | Best for                                  |
+| -------------------------- | ------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
+| Behavior verification      | Cases derived from the diff and spec, against the running app | A case does not meet its expected result        | Build, external changes                   |
+| Differential testing       | The same inputs against base and head                         | Outputs differ where no difference was intended | Improve, refactoring, dependency updates  |
+| Existing end-to-end suites | The repository's e2e tests                                    | Any failure                                     | Every change touching covered flows       |
+| Visual comparison          | Screenshots of affected screens on base and head              | Unintended visual differences                   | UI changes, CSS and component updates     |
+| Generated properties       | Property-based or fuzz tests written for changed functions    | A counterexample is found                       | Parsers, calculations, data transforms    |
+| Smoke run                  | Start the app or CLI and exercise its entry points            | It fails to start or a basic command fails      | Dependency updates, configuration changes |
+| Preview deploy             | Deploy head to a preview environment and health-check it      | Deploy or health checks fail                    | Infrastructure and deployment changes     |
 
 ## Behavior verification
 

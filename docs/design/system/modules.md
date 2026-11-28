@@ -21,30 +21,30 @@ are cached per commit, and rules are tested with fixture data alone.
 
 ```ts
 interface Module {
-  id: string;                                  // "license"
-  configSchema: Schema;                        // validated section in .tolva/config.yml
-  requires: Requirement[];                     // tools, CI artifacts, or ecosystems it needs
-  appliesTo(facts: RepoFacts): boolean;        // e.g. only repositories with a manifest
+  id: string; // "license"
+  configSchema: Schema; // validated section in .tolva/config.yml
+  requires: Requirement[]; // tools, CI artifacts, or ecosystems it needs
+  appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
 }
 
 interface Provider<T> {
-  id: string;                                  // "sbom", "knip", "coverage", "sarif"
-  appliesTo(facts: RepoFacts): boolean;        // e.g. one provider per ecosystem
+  id: string; // "sbom", "knip", "coverage", "sarif"
+  appliesTo(facts: RepoFacts): boolean; // e.g. one provider per ecosystem
   requires: Requirement[];
-  run(ctx: ProviderContext): Promise<T>;       // cached by provider, commit, tool version, config
+  run(ctx: ProviderContext): Promise<T>; // cached by provider, commit, tool version, config
 }
 
 interface Rule {
-  id: string;                                  // "license/incompatible-dependency"
-  severity: "low" | "medium" | "high";
-  uses: string[];                              // provider ids
-  detect(input: RuleInput): Signal[];          // pure: provider output, facts, config
-  fix?(ctx: Context, signal: Signal): Promise<FixResult>;     // deterministic fix
-  agentFix?: AgentBrief;                                       // brief for the residue
-  verify?(ctx: Context, signal: Signal): Promise<Verdict>;    // defaults to re-running detect
-  group?: (signal: Signal) => string;                          // signals with one key share a PR
+  id: string; // "license/incompatible-dependency"
+  severity: 'low' | 'medium' | 'high';
+  uses: string[]; // provider ids
+  detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
+  fix?(ctx: Context, signal: Signal): Promise<FixResult>; // deterministic fix
+  agentFix?: AgentBrief; // brief for the residue
+  verify?(ctx: Context, signal: Signal): Promise<Verdict>; // defaults to re-running detect
+  group?: (signal: Signal) => string; // signals with one key share a PR
 }
 ```
 
@@ -53,10 +53,10 @@ only `agentFix` does, `none` when it is report-only.
 
 ## One rule, two uses
 
-| Used by | Question | Scope |
-| --- | --- | --- |
-| Verify | Did this change introduce a new violation, or breach an indicator? | Signals on changed lines or added packages, compared with base |
-| Improve | Which existing violations should be fixed next? | All signals in the repository |
+| Used by | Question                                                           | Scope                                                          |
+| ------- | ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Verify  | Did this change introduce a new violation, or breach an indicator? | Signals on changed lines or added packages, compared with base |
+| Improve | Which existing violations should be fixed next?                    | All signals in the repository                                  |
 
 A module written once both blocks regressions and burns down existing debt.
 

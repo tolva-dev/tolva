@@ -11,13 +11,15 @@ the evidence.
 ```markdown
 ---
 id: order-cancel
-status: invariant          # proposed | goal | invariant | retired
+status: invariant # proposed | goal | invariant | retired
 ---
+
 # Cancel an order
 
 Users can cancel an open order by id.
 
 ## Claims
+
 - Cancelling an open order removes it from `orders list`.
 - Cancelling an unknown id exits non-zero and prints the API error.
 - Cancelling never sends a request when credentials are missing.

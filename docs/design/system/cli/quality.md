@@ -29,26 +29,42 @@ tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
 
 ```jsonc
 {
-  "base": "4d5e6f7",                         // with --diff
-  "aspects": [{
-    "id": "maintainability", "weight": "normal",
-    "indicators": [{
-      "id": "maintainability/coverage", "direction": "up",
-      "value": 58.2, "base": 59.0, "best": 62.0,
-      "tolerance": 5.0, "drawdown": 3.8,
-      "trend": { "window": 30, "slope": 0.08, "heading": "better" },
-      "target": 80,
-      "status": "near", "baseStatus": "dip", // ok | dip | near | breach
-      "signals": [{
-        "rule": "coverage/gap", "target": "lib/bitflyer/order.rb",
-        "location": null, "severity": "medium",
-        "value": { "covered": 41.0, "churn": 18 },
-        "fingerprint": "3f9c1e…", "fixable": "agent", "diff": "new"
-      }]
-    }]
-  }],
+  "base": "4d5e6f7", // with --diff
+  "aspects": [
+    {
+      "id": "maintainability",
+      "weight": "normal",
+      "indicators": [
+        {
+          "id": "maintainability/coverage",
+          "direction": "up",
+          "value": 58.2,
+          "base": 59.0,
+          "best": 62.0,
+          "tolerance": 5.0,
+          "drawdown": 3.8,
+          "trend": { "window": 30, "slope": 0.08, "heading": "better" },
+          "target": 80,
+          "status": "near",
+          "baseStatus": "dip", // ok | dip | near | breach
+          "signals": [
+            {
+              "rule": "coverage/gap",
+              "target": "lib/bitflyer/order.rb",
+              "location": null,
+              "severity": "medium",
+              "value": { "covered": 41.0, "churn": 18 },
+              "fingerprint": "3f9c1e…",
+              "fixable": "agent",
+              "diff": "new",
+            },
+          ],
+        },
+      ],
+    },
+  ],
   "resolved": [{ "rule": "…", "fingerprint": "…" }], // with --diff
-  "modules": [{ "id": "unused", "status": "skipped", "reason": "debride not found" }]
+  "modules": [{ "id": "unused", "status": "skipped", "reason": "debride not found" }],
 }
 ```
 

@@ -29,44 +29,44 @@ verifies and lands every pull request through one gate, whoever opened it.
 
 ## Documents
 
-| Document | Contents |
-| --- | --- |
+| Document                   | Contents                                            |
+| -------------------------- | --------------------------------------------------- |
 | [concepts.md](concepts.md) | Signal, Task, Change, Verdict, Policy, trust levels |
 
 ### Model
 
-| Document | Contents |
-| --- | --- |
-| [model/](model/README.md) | What a repository should be: purpose, features, quality |
-| [model/purpose.md](model/purpose.md) | Why the product exists and which qualities matter |
+| Document                               | Contents                                                   |
+| -------------------------------------- | ---------------------------------------------------------- |
+| [model/](model/README.md)              | What a repository should be: purpose, features, quality    |
+| [model/purpose.md](model/purpose.md)   | Why the product exists and which qualities matter          |
 | [model/features.md](model/features.md) | Features, acceptance claims, evidence, and their lifecycle |
-| [model/quality.md](model/quality.md) | Quality aspects and indicators with drawdown and trend |
-| [model/learning.md](model/learning.md) | Compiling human decisions into the model |
-| [open-questions.md](open-questions.md) | Decisions not made yet |
+| [model/quality.md](model/quality.md)   | Quality aspects and indicators with drawdown and trend     |
+| [model/learning.md](model/learning.md) | Compiling human decisions into the model                   |
+| [open-questions.md](open-questions.md) | Decisions not made yet                                     |
 
 ### Stages
 
-| Document | Contents |
-| --- | --- |
-| [stages/](stages/README.md) | Why work is split into Build, Improve, Verify, and Land |
-| [stages/build.md](stages/build.md) | Build: new features, from an idea through planning rounds to a spec |
-| [stages/improve/](stages/improve/README.md) | Improve: behavior-preserving changes that start from signals |
-| [stages/improve/catalog.md](stages/improve/catalog.md) | Modules by concern: hygiene, tests, metrics, licenses, security, ... |
-| [stages/verify/](stages/verify/README.md) | Verify: judging any pull request head, with evidence |
-| [stages/verify/static.md](stages/verify/static.md) | Static methods run in PR CI |
-| [stages/verify/runtime.md](stages/verify/runtime.md) | Runtime methods: behavior, differential, visual, smoke |
-| [stages/verify/model.md](stages/verify/model.md) | Model methods: review, intent, acceptance, test adequacy |
-| [stages/verify/selection.md](stages/verify/selection.md) | Choosing methods per change |
-| [stages/verify/report.md](stages/verify/report.md) | The report a person reads |
-| [stages/land.md](stages/land.md) | Land: keeping verified changes mergeable and merging them serially |
+| Document                                                 | Contents                                                             |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| [stages/](stages/README.md)                              | Why work is split into Build, Improve, Verify, and Land              |
+| [stages/build.md](stages/build.md)                       | Build: new features, from an idea through planning rounds to a spec  |
+| [stages/improve/](stages/improve/README.md)              | Improve: behavior-preserving changes that start from signals         |
+| [stages/improve/catalog.md](stages/improve/catalog.md)   | Modules by concern: hygiene, tests, metrics, licenses, security, ... |
+| [stages/verify/](stages/verify/README.md)                | Verify: judging any pull request head, with evidence                 |
+| [stages/verify/static.md](stages/verify/static.md)       | Static methods run in PR CI                                          |
+| [stages/verify/runtime.md](stages/verify/runtime.md)     | Runtime methods: behavior, differential, visual, smoke               |
+| [stages/verify/model.md](stages/verify/model.md)         | Model methods: review, intent, acceptance, test adequacy             |
+| [stages/verify/selection.md](stages/verify/selection.md) | Choosing methods per change                                          |
+| [stages/verify/report.md](stages/verify/report.md)       | The report a person reads                                            |
+| [stages/land.md](stages/land.md)                         | Land: keeping verified changes mergeable and merging them serially   |
 
 ### System
 
-| Document | Contents |
-| --- | --- |
-| [system/architecture.md](system/architecture.md) | Packages, daemon, web server, execution and state |
-| [system/cli/](system/cli/README.md) | Command naming, aliases, effect scopes, output envelope, exit codes |
-| [system/cli/quality.md](system/cli/quality.md) | `quality:check` and `quality:fix` in detail |
-| [system/cli/stage.md](system/cli/stage.md) | `stage:*` commands and their results |
-| [system/modules.md](system/modules.md) | Modules and rules: the unit of extension for Improve and Verify |
-| [system/ci-contract.md](system/ci-contract.md) | What CI must publish for tolva to read |
+| Document                                         | Contents                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------- |
+| [system/architecture.md](system/architecture.md) | Packages, daemon, web server, execution and state                   |
+| [system/cli/](system/cli/README.md)              | Command naming, aliases, effect scopes, output envelope, exit codes |
+| [system/cli/quality.md](system/cli/quality.md)   | `quality:check` and `quality:fix` in detail                         |
+| [system/cli/stage.md](system/cli/stage.md)       | `stage:*` commands and their results                                |
+| [system/modules.md](system/modules.md)           | Modules and rules: the unit of extension for Improve and Verify     |
+| [system/ci-contract.md](system/ci-contract.md)   | What CI must publish for tolva to read                              |
