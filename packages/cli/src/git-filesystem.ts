@@ -1,11 +1,7 @@
-import { execFile } from 'node:child_process';
 import { matchesGlob } from 'node:path';
-import { promisify } from 'node:util';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from './errors.ts';
-
-const run = promisify(execFile);
-const maxBuffer = 64 * 1024 * 1024;
+import { git } from './git.ts';
 
 export async function gitFileSystem(root: string, revision: string): Promise<FileSystem> {
   const commit = await resolveCommit(root, revision);
@@ -25,8 +21,4 @@ async function resolveCommit(root: string, revision: string): Promise<string> {
   } catch {
     throw new CliError(`cannot resolve "${revision}" to a commit`);
   }
-}
-
-async function git(root: string, args: string[]): Promise<string> {
-  return (await run('git', args, { cwd: root, maxBuffer, encoding: 'utf8' })).stdout;
 }

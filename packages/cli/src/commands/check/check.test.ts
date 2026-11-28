@@ -14,7 +14,11 @@ const workflow = [
 
 const files = { '.github/workflows/ci.yml': workflow };
 const baseFiles = { '.github/workflows/ci.yml': workflow.split('\n').slice(0, 9).join('\n') };
-const sources = { workingTree: () => memoryFs(files), revision: async () => memoryFs(baseFiles) };
+const sources = {
+  workingTree: () => memoryFs(files),
+  revision: async () => memoryFs(baseFiles),
+  history: async () => [],
+};
 const commands = [checkCommand(builtinModules, sources)];
 
 async function check(argv: string[], io = fakeIo()) {
@@ -116,6 +120,7 @@ describe('quality:check --diff', () => {
 
   it('lists signals resolved since the base', async () => {
     const reversed = {
+      ...sources,
       workingTree: () => memoryFs(baseFiles),
       revision: async () => memoryFs(files),
     };
@@ -123,5 +128,22 @@ describe('quality:check --diff', () => {
     await run(['check', '--diff', 'main'], [checkCommand(builtinModules, reversed)] as never, io);
     expect(io.out[0]).toContain('Resolved (1)');
     expect(io.out[0]).toContain('    - medium .github/workflows/ci.yml:10  example/action-5');
+  });
+});
+
+describe('quality:check with history', () => {
+  it('measures drawdown and status against recorded values', async () => {
+    const history = async () => [
+      { commit: 'a', recordedAt: '', values: { 'actions/unpinned-action': 6 } },
+      { commit: 'b', recordedAt: '', values: { 'actions/unpinned-action': 2 } },
+    ];
+    const io = fakeIo();
+    await run(
+      ['check', '--json'],
+      [checkCommand(builtinModules, { ...sources, history })] as never,
+      io,
+    );
+    const indicator = JSON.parse(io.out[0] as string).result.aspects[0].indicators[0];
+    expect(indicator).toMatchObject({ value: 6, best: 2, drawdown: 4, status: 'breach' });
   });
 });

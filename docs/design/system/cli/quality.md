@@ -11,7 +11,7 @@ indicator. It observes and evaluates; it does not decide what to do about the re
 
 ```
 tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
-            [--format table|json|sarif] [--fail-on new|breach|any] [--record]
+            [--format table|json|sarif] [--fail-on new|breach|any]
 ```
 
 ### How it runs
@@ -75,7 +75,7 @@ tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
 - With `--diff`, signals are `new` or `unchanged` against the base, `resolved` lists those gone, and
   each indicator carries `baseStatus`. Fingerprints exclude line numbers, so moved code is not new.
 - Without history, the current value is the high-water mark and the drawdown is zero.
-- `--record` appends indicator values to the history store; only default-branch runs use it.
+- Indicator history is read from the `tolva/history` branch; `quality:record` writes it.
 
 ### Formats
 
@@ -83,6 +83,20 @@ tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
   indicator; `--json` has all of them.
 - **sarif**: signals only, with `partialFingerprints` from the fingerprint and module, aspect, and
   indicator status in `properties`, for GitHub code scanning and inline annotations.
+
+## `quality:record`
+
+Scope `github`. Measures `HEAD` and appends each indicator's value to `indicators.jsonl` on the
+orphan branch `tolva/history`, then pushes the branch. It refuses a dirty working tree, does
+nothing when `HEAD` is already recorded, and `--local` skips the push. CI runs it after every merge
+to the default branch; history commits are authored by `tolva` and never touch the working tree.
+
+```
+tolva quality:record [--local] [--dry-run]
+```
+
+`result`: the commit, whether it was recorded, and the recorded values. `effects`:
+`record-history` and `push`.
 
 ## `quality:fix` (alias `fix`)
 

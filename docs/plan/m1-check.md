@@ -14,9 +14,9 @@ Everything in M1 is deterministic; no agent is called.
 - [ ] Per-module config sections validated against each module's schema
 - [ ] Requirement checks: missing tools or artifacts become conformance signals
 - [x] Fingerprinting and stable signal ordering
-- [ ] Indicators: values per default-branch commit, high-water marks, drawdown, and trend
-      (evaluation done; history store pending)
-      ([quality.md](../design/model/quality.md)), with the history store decided first
+- [x] Indicators: values per default-branch commit in `tolva/history`, high-water marks, drawdown,
+      and trend; `quality:record` runs in CI after every merge
+      ([quality.md](../design/model/quality.md))
 
 ### Repository facts
 

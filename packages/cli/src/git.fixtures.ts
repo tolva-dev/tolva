@@ -1,0 +1,36 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
+
+export function gitIn(root: string) {
+  return (...args: string[]) =>
+    execFileSync('git', [...identity, ...args], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+}
+
+export async function repositoryWithRemote(files: Record<string, string>) {
+  const base = await mkdtemp(join(tmpdir(), 'tolva-repo-'));
+  const remote = join(base, 'remote.git');
+  const root = join(base, 'work');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
+  execFileSync('git', ['clone', '-q', remote, root], { stdio: 'ignore' });
+  const git = gitIn(root);
+  await writeFiles(root, files);
+  git('add', '.');
+  git('commit', '-qm', 'initial');
+  git('push', '-q', 'origin', 'main');
+  return { root, remote, git };
+}
+
+export async function writeFiles(root: string, files: Record<string, string>) {
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  }
+}
