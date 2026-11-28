@@ -5,3 +5,7 @@ they can, coding agents handle only the rest, and every pull request is verified
 one gate.
 
 Status: design phase. Start with [docs/design](docs/design/README.md).
+
+## License
+
+[ISC](LICENSE)
