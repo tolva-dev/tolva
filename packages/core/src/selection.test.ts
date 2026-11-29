@@ -30,13 +30,6 @@ describe('selectReview', () => {
       { origin: 'human', files: files('docs/x.md', 'LICENSE', 'CHANGELOG.md') },
       'documentation only',
     ],
-    [
-      {
-        origin: 'dependency',
-        files: files('package.json', 'pnpm-lock.yaml', 'app/build.gradle.kts'),
-      },
-      'dependency manifests only',
-    ],
   ] as const)('skips %j', (input, reason) => {
     expect(selectReview({ ...input, files: [...input.files], failedBefore: [] })).toEqual({
       run: false,
@@ -44,11 +37,11 @@ describe('selectReview', () => {
     });
   });
 
-  it('reviews dependency updates that touch code, such as migrations', () => {
+  it('always reviews dependency updates, which get a dependency review', () => {
     expect(
       selectReview({
         origin: 'dependency',
-        files: files('package.json', 'src/a.ts'),
+        files: files('package.json', 'pnpm-lock.yaml'),
         failedBefore: [],
       }).run,
     ).toBe(true);

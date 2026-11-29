@@ -31,6 +31,10 @@ export interface ReviewInput {
   cwd: string;
   pull: PullContext;
   deadline?: number;
+  /** Replaces the code review prompt, as the dependency review does. */
+  prompt?: string;
+  /** Findings established deterministically; they need no refutation. */
+  confirmed?: ModelFinding[];
 }
 
 type Verdict = 'confirmed' | 'refuted' | 'unverified';
@@ -40,7 +44,7 @@ export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
   const names = { reviewer: reviewer.name, refuter: refuter.name };
   const result = await reviewer.run({
     cwd,
-    prompt: reviewPrompt(pull),
+    prompt: input.prompt ?? reviewPrompt(pull),
     ...timeout(input.deadline),
   });
   const parsed = result.ok ? findings.safeParse(extractJson(result.message)) : undefined;
@@ -57,7 +61,10 @@ export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
     ...names,
     ...(summary && { summary }),
     ...(risk && { risk }),
-    findings: candidates.filter((_, index) => checked[index]?.verdict === 'confirmed'),
+    findings: [
+      ...(input.confirmed ?? []),
+      ...candidates.filter((_, index) => checked[index]?.verdict === 'confirmed'),
+    ],
     refuted: count('refuted'),
     unverified: count('unverified'),
     usage: usageOf([result, ...checked.map((check) => check.result)]),

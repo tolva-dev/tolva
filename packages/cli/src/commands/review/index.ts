@@ -1,15 +1,15 @@
-import { parseUnifiedDiff, selectReview, type ReviewOutcome } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import { parseUnifiedDiff, selectReview, type DiffFile, type ReviewOutcome } from '@tolva/core';
+import type { Forge } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../command.ts';
+import type { Command, CommandContext, ExitCode } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
 import { git } from '../../git.ts';
-import { withWorktree } from '../../worktree.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
+import { defaultRunner, type Runner } from './dependency/facts.ts';
+import { codeReview, dependencyReview } from './kinds.ts';
 import { reviewPost } from './publish.ts';
-import { runReview } from './review.ts';
 
 export type ReviewVerdict = 'pass' | 'fail' | 'skipped' | 'waiting' | 'error';
 
@@ -29,13 +29,19 @@ export type ForgeFactory = (
 
 export const reviewContext = 'tolva/review';
 const blocking = new Set(['medium', 'high']);
-const defaultBudgetMinutes = 20;
-const exits = { pass: 0, fail: 1, skipped: 0, waiting: 3, error: 2 } as const;
+const exits: Record<ReviewVerdict, ExitCode> = {
+  pass: 0,
+  fail: 1,
+  skipped: 0,
+  waiting: 3,
+  error: 2,
+};
 const states = { pass: 'success', fail: 'failure', skipped: 'success', error: 'error' } as const;
 
 export function reviewCommand(
   forgeFor: ForgeFactory = originForge,
   agentsFor: AgentPicker = pickAgents,
+  runner: Runner = defaultRunner,
 ) {
   const command: Command<ReviewResult> = {
     name: 'stage:review',
@@ -43,14 +49,19 @@ export function reviewCommand(
     scope: 'github',
     summary: 'Review a pull request the gate passed, as an external reviewer would',
     options: { force: { type: 'boolean' } },
-    run: (ctx) => review(ctx, forgeFor, agentsFor),
+    run: (ctx) => review(ctx, forgeFor, agentsFor, runner),
     render: (r) =>
       `#${r.number} @ ${r.head.slice(0, 7)}: ${r.verdict}${r.reason ? ` (${r.reason})` : ''}${r.url ? `\n${r.url}` : ''}`,
   };
   return command;
 }
 
-async function review(ctx: CommandContext, forgeFor: ForgeFactory, agentsFor: AgentPicker) {
+async function review(
+  ctx: CommandContext,
+  forgeFor: ForgeFactory,
+  agentsFor: AgentPicker,
+  runner: Runner,
+) {
   const number = Number(ctx.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:review <pull request number>');
@@ -61,21 +72,23 @@ async function review(ctx: CommandContext, forgeFor: ForgeFactory, agentsFor: Ag
   const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
+  const skip = (reason: string) =>
+    finish(ctx, forge, { number, head, verdict: 'skipped', reason }, files);
   const decision = selectReview({ origin: originOf(pull), files, failedBefore: [] });
-  if (!decision.run)
-    return finish(
-      ctx,
-      forge,
-      { number, head, verdict: 'skipped', reason: decision.reason ?? '' },
-      files,
-    );
-  const outcome = await reviewWith(ctx, agentsFor, head, { ...pull, diff });
-  const verdict: ReviewVerdict =
-    outcome.status === 'error'
-      ? 'error'
-      : outcome.findings.some((f) => blocking.has(f.severity))
-        ? 'fail'
-        : 'pass';
+  if (!decision.run) return skip(decision.reason ?? '');
+  const request = {
+    ctx,
+    agentsFor,
+    forge,
+    runner,
+    head,
+    pull: { title: pull.title, body: pull.body, diff },
+    files,
+  };
+  const outcome =
+    originOf(pull) === 'dependency' ? await dependencyReview(request) : await codeReview(request);
+  if (!outcome) return skip('no npm or GitHub Actions update found');
+  const verdict = verdictOf(outcome);
   return finish(
     ctx,
     forge,
@@ -84,68 +97,47 @@ async function review(ctx: CommandContext, forgeFor: ForgeFactory, agentsFor: Ag
   );
 }
 
+function verdictOf(outcome: ReviewOutcome): ReviewVerdict {
+  if (outcome.status === 'error') return 'error';
+  return outcome.findings.some((finding) => blocking.has(finding.severity)) ? 'fail' : 'pass';
+}
+
 async function notReady(
   forge: Forge,
   head: string,
 ): Promise<Pick<ReviewResult, 'verdict' | 'reason'> | undefined> {
   const checks = await forge.checks(head);
-  const done = checks.some((c) => c.name === reviewContext && c.conclusion !== 'pending');
-  if (done) return { verdict: 'skipped', reason: 'this head is already reviewed' };
+  if (checks.some((c) => c.name === reviewContext && c.conclusion !== 'pending')) {
+    return { verdict: 'skipped', reason: 'this head is already reviewed' };
+  }
   const gated = checks.some((c) => c.name === 'tolva/verify' && c.conclusion === 'success');
   return gated
     ? undefined
     : { verdict: 'waiting', reason: 'waiting for tolva/verify to pass on this head' };
 }
 
-async function reviewWith(
-  ctx: CommandContext,
-  agentsFor: AgentPicker,
-  head: string,
-  pull: Pick<PullRequestDetails, 'title' | 'body'> & { diff: string },
-) {
-  const agents = agentsFor(ctx.config.owner?.agents?.order, ctx.system);
-  const minutes = ctx.config.repo?.review?.budgetMinutes ?? defaultBudgetMinutes;
-  const deadline = Date.now() + minutes * 60_000;
-  const context = { title: pull.title, body: pull.body, diff: pull.diff };
-  return withWorktree(ctx.cwd, head, (cwd) =>
-    runReview({ ...agents, cwd, pull: context, deadline }),
-  );
-}
-
-async function finish(
-  ctx: CommandContext,
-  forge: Forge,
-  result: ReviewResult,
-  files: ReturnType<typeof parseUnifiedDiff>,
-) {
+async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, files: DiffFile[]) {
   const state = states[result.verdict as keyof typeof states];
   const target = `#${result.number}@${result.head.slice(0, 7)}`;
   if (ctx.dryRun || !state)
     return done(result, state ? [{ kind: 'status', target, applied: false }] : []);
-  await forge.setStatus(
-    result.head,
-    reviewContext,
-    state,
-    `tolva review: ${result.verdict}${result.reason ? ` (${result.reason})` : ''}`,
-  );
-  if (!result.outcome || result.outcome.status !== 'ran')
-    return done(result, [{ kind: 'status', target, applied: true, ref: state }]);
-  const post = reviewPost(result.outcome, files, result.verdict);
-  const url = await forge.createReview(result.number, { commitId: result.head, ...post });
-  const effects = [
-    { kind: 'status', target, applied: true, ref: state },
+  const description = `tolva review: ${result.verdict}${result.reason ? ` (${result.reason})` : ''}`;
+  await forge.setStatus(result.head, reviewContext, state, description);
+  const status = { kind: 'status', target, applied: true, ref: state };
+  if (result.outcome?.status !== 'ran') return done(result, [status]);
+  const url = await forge.createReview(result.number, {
+    commitId: result.head,
+    ...reviewPost(result.outcome, files, result.verdict),
+  });
+  return done({ ...result, url }, [
+    status,
     { kind: 'review', target: `#${result.number}`, applied: true, ref: url },
-  ];
-  return done({ ...result, url }, effects);
+  ]);
 }
 
 function done(
   result: ReviewResult,
   effects: { kind: string; target: string; applied: boolean; ref?: string }[],
 ) {
-  return {
-    result,
-    effects,
-    exitCode: exits[result.verdict] as (typeof exitCodes)[keyof typeof exitCodes],
-  };
+  return { result, effects, exitCode: exits[result.verdict] };
 }

@@ -58,6 +58,12 @@ documentation-only changes, and asks agents for a code review with a refutation 
 agents fail) and a pull request review: findings on added lines as line comments, the rest, the
 summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
 
+Dependabot and Renovate pull requests get a **dependency review** instead: tolva finds the
+updated npm packages and GitHub Actions from the manifest and workflow diffs, gathers the diff
+between the published npm versions (`npm diff`) or the action's tags, new install hooks and
+dependencies, and the places this repository uses them, and asks the agent whether the update
+breaks that usage or adds anything suspicious. New install hooks are findings without refutation.
+
 ## `stage:revise <pr>`
 
 Repairs a pull request tolva did not produce after it failed Verify: deterministic repairs first,
