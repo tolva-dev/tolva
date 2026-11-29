@@ -61,7 +61,7 @@ An answer counts only when all of these hold:
 | Rule      | Check                                                                                   |
 | --------- | --------------------------------------------------------------------------------------- |
 | Authority | The author has write access to the repository (`spec` and `idea`: the owners in policy) |
-| Not tolva | The comment carries none of tolva's markers ([issues](issues.md#rules))                 |
+| Not tolva | The comment carries none of tolva's markers ([issues](../structure/issues.md#rules))    |
 | Current   | Written after the version it answers existed (for a head: after its committer date)     |
 | Open      | The decision is still asked: its version is current and it has not been answered        |
 
@@ -95,7 +95,7 @@ A pure function turns a decision, the comments on its subject, the writers, and 
 | `defaulted`  | The deadline passed with no answer           | Applies the default and says so where it was asked |
 | `superseded` | The version moved (a push, a new spec draft) | Drops it; the next pass asks again if still needed |
 
-Resolution runs inside the [reconcile](reconcile.md) snapshot: answers are facts read from the forge,
+Resolution runs inside the [reconcile](../structure/reconcile.md) snapshot: answers are facts read from the forge,
 and the decided option is an input to `decide`, like a verdict.
 
 ## Asking
@@ -103,7 +103,7 @@ and the decided option is an input to `decide`, like a verdict.
 - **One open decision per topic and subject.** The id makes asking idempotent; a pass that would ask
   again updates the existing question instead.
 - **Questions stay where the work is.** A decision about a pull request is asked in its verify report
-  and summary comment; an issue is opened only when no pull request fits ([issues](issues.md#decision)).
+  and summary comment; an issue is opened only when no pull request fits ([issues](../structure/issues.md#decision)).
 - **Quiet by default.** At most one new decision issue per repository per day, and none while one is
   open for the same subject.
 - **The default is always stated.** Every question says what tolva will do without an answer, and
@@ -113,5 +113,5 @@ and the decided option is an input to `decide`, like a verdict.
 
 Asking, every answer (valid or not, with the reason it was ignored), and the resolution go to the run
 log with the decision id. Answers per topic, origin, and module are the evidence for tuning
-[verdict](verdicts.md) rules and for raising [trust levels](../concepts.md#trust-level): a kind of
+[verdict](verdicts.md) rules and for raising [trust levels](../overview/concepts.md#trust-level): a kind of
 change that people always accept is a candidate for `inform`.

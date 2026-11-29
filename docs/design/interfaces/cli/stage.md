@@ -118,7 +118,7 @@ Brings the base into a verified pull request and merges it, one merge per reposi
 `result`: the state transition (`verified` → `updating` → `merging` → `merged`, or `needs-human`)
 and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
 
-Each run is one [reconcile](../reconcile.md) pass: it reads the pull request, decides at most one
+Each run is one [reconcile](../../structure/reconcile.md) pass: it reads the pull request, decides at most one
 action (update the base, merge, or escalate) with a pure function, re-reads the head and base, and
 drops the action if either moved. `result.pass` carries the snapshot digest and the outcome
 (`none`, `planned`, `stale`, `applied`).

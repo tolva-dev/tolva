@@ -4,7 +4,7 @@ Commands that run the others continuously and keep their record.
 
 ## `operate:daemon`
 
-Scope `process`. Runs the loops from [architecture.md](../architecture.md) over the repositories in
+Scope `process`. Runs the loops from [architecture.md](../../structure/architecture.md) over the repositories in
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
 
 ```

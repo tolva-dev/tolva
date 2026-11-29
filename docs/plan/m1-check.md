@@ -7,7 +7,7 @@ Everything in M1 is deterministic; no agent is called.
 
 ### Module runtime
 
-- [x] Module, Provider, and Rule contract from [modules.md](../design/system/modules.md) in `core`
+- [x] Module, Provider, and Rule contract from [modules.md](../design/interfaces/modules.md) in `core`
 - [ ] Provider cache keyed by provider, commit, tool version, and config
 - [ ] Loader for built-in modules (done) and repository-local rules (`.tolva/rules/`); npm modules
       later

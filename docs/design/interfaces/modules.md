@@ -92,7 +92,7 @@ by adding the tool or the CI job.
 
 When a rule needs an agent, the brief is narrow: the signal, the files involved, the constraints
 (behavior guard, size limit), and the verify command the result must pass. The agent is never asked
-to find work. A brief runs as a bounded edit ([LLM boundaries](llm.md)).
+to find work. A brief runs as a bounded edit ([LLM boundaries](../structure/llm.md)).
 
 ## Plugins
 

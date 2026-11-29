@@ -1,5 +1,6 @@
 import {
   areasOf,
+  generatedPaths,
   outsideBudget,
   parseUnifiedDiff,
   transitionFindings,
@@ -12,6 +13,7 @@ import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git, gitOrUndefined } from '../../git.ts';
 import { readVerdictAnswers } from '../../overrides.ts';
+import { summarizeChange } from './change-summary.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
@@ -42,12 +44,17 @@ export async function gatherChange(
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
-  const transition = transitionFindings(
-    files,
-    budgetFor(origin, ctx.config.repo?.verify?.budget),
-    outsideBudget(attributes),
-  );
+  const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
+  const outside = outsideBudget(attributes);
+  const transition = transitionFindings(files, budget, outside);
   const configured = ctx.config.repo?.areas;
+  const summary = summarizeChange(
+    files,
+    { generated: generatedPaths(attributes), outside },
+    budget,
+    configured,
+  );
+  const policy = await gitOrUndefined(root, ['rev-parse', `origin/${pull.baseRef}`]);
   const areas = configured
     ? areasOf(
         files.map((file) => file.path),
@@ -68,6 +75,8 @@ export async function gatherChange(
     origin,
     diff,
     files,
+    summary,
+    policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
     ignoredAnswers: answers.ignored,
     inputs: {
       quality,
