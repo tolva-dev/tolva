@@ -8,13 +8,15 @@ Scope `process`. Runs the loops from [architecture.md](../architecture.md) over 
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
 
 ```
-tolva operate:daemon [--loops verify,land,improve,build] [--repo <owner/name>..]
+tolva operate:daemon [--loops record,review,revise,land,learn,improve] [--jobs <n>] [--interval <s>] [--once]
 ```
 
 Loops are `record`, `review`, `revise`, `land`, `learn`, and `improve`; `learn` and `improve` open
 pull requests, so they run only when listed. Each pass records the default branch, runs the pull
 request loops on every open pull request, then runs `stage:learn` and `stage:improve` once each;
-`stage:improve` opens nothing while the repository is at its WIP limit.
+`stage:improve` opens nothing while the repository is at its WIP limit. `--jobs` (default 1) works
+on that many repositories at once; commands for one repository always run one at a time. On each
+pass the clone drops worktrees a killed run left behind, so work restarts from GitHub state.
 
 Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
 work before exiting.

@@ -77,7 +77,7 @@ async function fixCandidate(
 }
 
 async function commitAndPush(path: string, branch: string, message: string) {
-  await git(path, ['checkout', '--quiet', '-b', branch]);
+  await git(path, ['checkout', '--quiet', '-B', branch]);
   await git(path, ['add', '-A']);
   await git(path, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', message], {
     env: botIdentity,

@@ -34,7 +34,12 @@ export function daemonCommandWith(dependencies: DaemonDependencies): Command<Dae
     aliases: [],
     scope: 'process',
     summary: 'Review and land pull requests of the configured repositories continuously',
-    options: { once: { type: 'boolean' }, interval: { type: 'string' }, loops: { type: 'string' } },
+    options: {
+      once: { type: 'boolean' },
+      interval: { type: 'string' },
+      loops: { type: 'string' },
+      jobs: { type: 'string' },
+    },
     run: async (ctx) => ({
       result: await daemon(ctx, dependencies),
       effects: [],
@@ -52,6 +57,7 @@ async function daemon(
   if (repositories.length === 0)
     throw new CliError('no repositories in the owner configuration (~/.config/tolva/config.yml)');
   const loops = parseLoops(ctx.values.loops);
+  const jobs = parseJobs(ctx.values.jobs);
   const interval = Number(ctx.values.interval ?? defaultInterval) * 1000;
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
@@ -59,6 +65,7 @@ async function daemon(
   const deps = {
     repositories,
     loops,
+    jobs,
     dryRun: ctx.dryRun,
     clone: (slug: string) => dependencies.clone(root, slug),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
@@ -89,6 +96,12 @@ function logEvent(ctx: CommandContext, runLog: RunLog, event: Record<string, unk
     code: Number(code),
     envelope,
   });
+}
+
+function parseJobs(value: unknown): number {
+  const jobs = Number(value ?? 1);
+  if (!Number.isInteger(jobs) || jobs < 1) throw new CliError('--jobs must be a positive integer');
+  return jobs;
 }
 
 function parseLoops(value: unknown): Loop[] {

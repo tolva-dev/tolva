@@ -18,6 +18,7 @@ function deps(overrides: Partial<PassDependencies> = {}) {
   const base: PassDependencies = {
     repositories: ['o/r'],
     loops: ['review', 'land'],
+    jobs: 1,
     dryRun: false,
     clone: vi.fn(async (slug: string) => `/clones/${slug}`),
     forgeFor: vi.fn(async () => forge),
@@ -75,6 +76,31 @@ describe('runPass', () => {
     ]);
   });
 
+  it('works on several repositories at once with --jobs, one command at a time per repository', async () => {
+    const running = new Map<string, number>();
+    let peak = 0;
+    const runCommand = vi.fn(async (_argv: string[], cwd: string) => {
+      running.set(cwd, (running.get(cwd) ?? 0) + 1);
+      peak = Math.max(
+        peak,
+        [...running.values()].reduce((sum, n) => sum + n, 0),
+      );
+      expect(running.get(cwd)).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running.set(cwd, (running.get(cwd) ?? 1) - 1);
+      return { code: 0, output: '{}' };
+    });
+    const { deps: d } = deps({
+      repositories: ['o/a', 'o/b', 'o/c'],
+      loops: ['review', 'land'],
+      jobs: 2,
+      runCommand,
+    });
+    await runPass(d);
+    expect(runCommand).toHaveBeenCalledTimes(6);
+    expect(peak).toBe(2);
+  });
+
   it('runs improve once per repository after the pull request loops', async () => {
     const { deps: d } = deps({ loops: ['improve', 'learn', 'land'] });
     await runPass(d);
@@ -122,6 +148,11 @@ describe('operate:daemon', () => {
     expect(configured.err[0]).toContain(
       'unknown loops: merge; use record, review, revise, land, learn, improve',
     );
+    const jobs = fakeIo({ '/home/user/.config/tolva/config.yml': 'repositories: [o/r]\n' });
+    expect(
+      await run(['operate:daemon', '--once', '--jobs', '0'], [daemonCommand as Command], jobs),
+    ).toBe(2);
+    expect(jobs.err[0]).toContain('--jobs must be a positive integer');
   });
 });
 
@@ -209,5 +240,20 @@ describe('ensureClone', () => {
     await ensureClone(root, 'o/r', remote);
     const { readFile } = await import('node:fs/promises');
     expect(await readFile(join(path, 'a.txt'), 'utf8')).toBe('two');
+  });
+
+  it('removes worktrees a killed run left behind', async () => {
+    const { ensureClone } = await import('./clone.ts');
+    const { repositoryWithRemote, gitIn } = await import('../../git.fixtures.ts');
+    const { mkdtemp } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { remote } = await repositoryWithRemote({ 'a.txt': 'one' });
+    const root = await mkdtemp(join(tmpdir(), 'tolva-clones-'));
+    const path = await ensureClone(root, 'o/r', remote);
+    const stale = join(await mkdtemp(join(tmpdir(), 'tolva-review-')), 'tree');
+    gitIn(path)('worktree', 'add', '-q', '-b', 'tolva/improve/x', stale);
+    await ensureClone(root, 'o/r', remote);
+    expect(gitIn(path)('worktree', 'list').split('\n')).toHaveLength(1);
   });
 });
