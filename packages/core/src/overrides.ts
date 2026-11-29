@@ -14,12 +14,17 @@ export type OverrideCandidate = OverrideComment & { command: OverrideCommand };
 /** The `/tolva accept [fingerprint]` or `/tolva reject [reason]` line in a comment, if any. */
 export function parseOverride(body: string): OverrideCommand | undefined {
   if (body.includes(tolvaMarker)) return undefined;
-  const match = commandPattern.exec(body);
-  if (!match) return undefined;
-  const rest = (match[2] ?? '').trim();
-  if (match[1] === 'reject') return { action: 'reject', ...(rest && { reason: rest }) };
-  const fingerprint = rest.split(/\s+/)[0];
-  return { action: 'accept', ...(fingerprint && { fingerprint }) };
+  const words = body
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .find(
+      ([command, action]) => command === '/tolva' && (action === 'accept' || action === 'reject'),
+    );
+  if (!words) return undefined;
+  const [, action, ...rest] = words;
+  if (action === 'reject')
+    return { action: 'reject', ...(rest.length > 0 && { reason: rest.join(' ') }) };
+  return { action: 'accept', ...(rest[0] && { fingerprint: rest[0] }) };
 }
 
 /** Override commands written after the head was pushed, so they were given on this head. */
@@ -51,5 +56,4 @@ export function bindOverrides(
     }));
 }
 
-const commandPattern = /^[ \t]*\/tolva[ \t]+(accept|reject)\b[ \t]*(.*)$/m;
 const tolvaMarker = '<!-- tolva:';
