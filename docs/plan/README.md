@@ -25,6 +25,9 @@ every milestone is useful on its own and tolva runs on real repositories as earl
 | [M5 Daemon and web](m5-daemon-web.md) | Full daemon, run log, web UI, runtime methods                       | Running tolva continuously across repositories               |
 | [M6 Build](m6-build.md)               | Planning discussions, specs, implementation                         | New features from ideas                                      |
 
+Modules, languages, and external tools are planned across milestones in
+[modules-and-tools.md](modules-and-tools.md).
+
 ```
 M0 ─► M1 ─► M2 ─► M3 ─┬─► M4 ─┐
                       │       ├─► M6
