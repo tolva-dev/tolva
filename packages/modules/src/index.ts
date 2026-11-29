@@ -11,6 +11,7 @@ import { metrics } from './metrics/index.ts';
 import { repository } from './repository/index.ts';
 import { runtime } from './runtime/index.ts';
 import { sarif } from './sarif/index.ts';
+import { secrets } from './secrets/index.ts';
 import { tests } from './tests/index.ts';
 import { types } from './types/index.ts';
 
@@ -27,6 +28,7 @@ export {
   repository,
   runtime,
   sarif,
+  secrets,
   tests,
   types,
 };
@@ -49,6 +51,7 @@ const modules: Module[] = [
   lockfile,
   tests,
   sarif,
+  secrets,
 ];
 
 /** tolva's own modules, loaded like any plugin. */
