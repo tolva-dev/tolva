@@ -59,12 +59,13 @@ export function changedLines(files: DiffFile[]): number {
 export function transitionFindings(
   files: DiffFile[],
   budget: number | null,
-  generated: (path: string) => boolean = () => false,
+  outside: (path: string) => boolean = () => false,
 ): TransitionFinding[] {
-  const written = files.filter((file) => !generated(file.path));
+  const written = files.filter((file) => !outside(file.path));
   const size = changedLines(written);
   const skipped = changedLines(files) - size;
-  const note = skipped > 0 ? ` (${skipped} more in generated files and lockfiles)` : '';
+  const note =
+    skipped > 0 ? ` (${skipped} more in tests, documentation, generated files, and lockfiles)` : '';
   const overBudget: TransitionFinding[] =
     budget !== null && size > budget
       ? [

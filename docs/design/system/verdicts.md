@@ -44,13 +44,21 @@ Checks only produce findings; none of them decides pass or fail.
 | `indicators` | `indicators/drawdown`         | A dip within tolerance                                     | `inform`                                      |
 | `signals`    | `signals/new`                 | A signal the base did not have                             | `inform`                                      |
 | `coverage`   | `coverage/patch-below`        | Patch coverage under `verify.patchCoverage`                | `block`                                       |
-| `transition` | `transition/over-budget`      | The diff exceeds the budget for its origin                 | `decide`                                      |
+| `transition` | `transition/over-budget`      | Product code changed exceeds the budget for its origin     | `decide`                                      |
 | `transition` | `transition/tests-reduced`    | Assertions removed or tests skipped                        | `inform`                                      |
 | `review`     | `review/finding`              | A confirmed model or external review finding               | by severity: `high` → `decide`, else `inform` |
 | `review`     | `review/unavailable`          | The reviewer failed or was rate limited                    | `decide`                                      |
 
-Lockfiles and files the base branch's `.gitattributes` marks `linguist-generated` do not count toward
-the diff budget; the finding says how many lines it left out.
+The diff budget bounds how much product code a person has to review in a change tolva or a Build
+agent made: 300 changed lines for `improve`, 1,000 for `build`, and no limit for people and
+dependency updates. Tests, documentation (`docs/`, Markdown and similar, `linguist-documentation`),
+lockfiles, and files the base branch's `.gitattributes` marks `linguist-generated` do not count; the
+finding says how many lines it left out. A repository sets its own limits, `null` removing one:
+
+```yaml
+verify:
+  budget: { improve: 500, human: 2000 }
+```
 
 New signals are `inform` because the indicator they feed already carries the tolerance the purpose
 set; blocking on each one would turn every tolerance into zero.

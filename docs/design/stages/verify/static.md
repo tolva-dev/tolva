@@ -43,12 +43,12 @@ most reproducible evidence Verify has.
 
 ## Budgets
 
-| Method                | Example tools                    | Fails when                                    |
-| --------------------- | -------------------------------- | --------------------------------------------- |
-| Diff budget           | Diff statistics                  | The change exceeds the size its origin allows |
-| Bundle or binary size | size-limit, bloaty               | Size grows past the budget                    |
-| Benchmarks            | The repository's benchmark suite | Regression beyond noise on tracked benchmarks |
-| Protected paths       | CODEOWNERS, path rules           | Changes to paths policy reserves for people   |
+| Method                | Example tools                    | Fails when                                          |
+| --------------------- | -------------------------------- | --------------------------------------------------- |
+| Diff budget           | Diff statistics                  | Product code changed exceeds what its origin allows |
+| Bundle or binary size | size-limit, bloaty               | Size grows past the budget                          |
+| Benchmarks            | The repository's benchmark suite | Regression beyond noise on tracked benchmarks       |
+| Protected paths       | CODEOWNERS, path rules           | Changes to paths policy reserves for people         |
 
 ## Notes
 

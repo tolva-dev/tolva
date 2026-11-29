@@ -6,6 +6,8 @@ export interface ChangedFile {
   added: number;
   removed: number;
   generated: boolean;
+  /** Counts toward the diff budget: product code, not tests, documentation, or generated files. */
+  counted: boolean;
   test: boolean;
   deleted: boolean;
   /** The first configured area whose patterns match, or `other`; absent without `areas:`. */
@@ -21,26 +23,28 @@ export interface ChangeSummary {
 
 type Areas = Readonly<Record<string, readonly string[]>>;
 
+export interface PathKinds {
+  generated: (path: string) => boolean;
+  outside: (path: string) => boolean;
+}
+
 export function summarizeChange(
   files: readonly DiffFile[],
-  generated: (path: string) => boolean,
+  kinds: PathKinds,
   budget: number | null,
   areas?: Areas,
 ): ChangeSummary {
-  return { files: files.map((file) => changedFile(file, generated, areas)), budget };
+  return { files: files.map((file) => changedFile(file, kinds, areas)), budget };
 }
 
-function changedFile(
-  file: DiffFile,
-  generated: (path: string) => boolean,
-  areas?: Areas,
-): ChangedFile {
+function changedFile(file: DiffFile, kinds: PathKinds, areas?: Areas): ChangedFile {
   const area = areas && areaOf(file.path, areas);
   return {
     path: file.path,
     added: file.added.length,
     removed: file.removed.length,
-    generated: generated(file.path),
+    generated: kinds.generated(file.path),
+    counted: !kinds.outside(file.path),
     test: testFilePattern.test(file.path),
     deleted: file.deleted === true,
     ...(area && { area }),
