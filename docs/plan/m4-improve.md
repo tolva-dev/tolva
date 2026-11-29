@@ -26,7 +26,7 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 
 - [x] Fixes for the M1 modules: pin actions to the SHA of their tag, rewrite disabled workflow
       commands, replace retired runners, add missing ecosystems to the Dependabot config
-- [ ] Slots for further modules in the catalog's adoption order (choice deferred)
+- [ ] Further modules in the order of [modules-and-tools.md](modules-and-tools.md)
 
 ### Learning
 

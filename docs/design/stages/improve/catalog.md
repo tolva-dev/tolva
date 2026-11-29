@@ -1,7 +1,9 @@
 # Module catalog
 
 Modules tolva could ship, grouped by concern. Each row is a rule or a small family of rules. Fix
-says how a signal is resolved: **D** deterministic, **A** agent, **R** report only.
+says how a signal is resolved: **D** deterministic, **A** agent, **R** report only. Which rows ship
+when, for which languages, and through which tools is planned in
+[modules-and-tools.md](../../../plan/modules-and-tools.md).
 
 ## Hygiene
 
