@@ -1,6 +1,12 @@
-import { outputOf, signalOf, type HistoryEntry, type Provider, type Rule } from '@tolva/core';
+import {
+  outputOf,
+  signalOf,
+  testId,
+  type HistoryEntry,
+  type Provider,
+  type Rule,
+} from '@tolva/core';
 import { junit } from './provider.ts';
-import { testId, type TestCase } from './junit.ts';
 
 export const flakyTests: Rule = {
   id: 'tests/flaky',
@@ -46,8 +52,4 @@ function alternates(id: string, failedNow: boolean, records: readonly HistoryEnt
   const firstFail = outcomes.indexOf(true);
   const pass = outcomes.indexOf(false, firstFail + 1);
   return firstFail !== -1 && pass !== -1 && outcomes.indexOf(true, pass + 1) !== -1;
-}
-
-export function failedTestIds(tests: TestCase[]): string[] {
-  return tests.filter((test) => test.failed).map(testId);
 }

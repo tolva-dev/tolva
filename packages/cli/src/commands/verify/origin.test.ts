@@ -17,20 +17,19 @@ describe('budgetFor', () => {
 });
 
 describe('originOf', () => {
-  it('asks the built-in update bots, then reads tolva branches', () => {
-    expect(originOf({ author: 'dependabot[bot]', headRef: 'dependabot/npm/x' })).toBe('dependency');
-    expect(originOf({ author: 'renovate[bot]', headRef: 'renovate/x' })).toBe('dependency');
-    expect(originOf({ author: 'tolva[bot]', headRef: 'tolva/improve/x' })).toBe('improve');
-    expect(originOf({ author: 'someone', headRef: 'tolva/build/x' })).toBe('build');
-    expect(originOf({ author: 'someone', headRef: 'feature' })).toBe('human');
+  const snyk = {
+    id: 'snyk',
+    owns: (pull: { headRef: string }) => pull.headRef.startsWith('snyk-'),
+  };
+
+  it('asks the registered update bots, then reads tolva branches', () => {
+    expect(originOf({ author: 'someone', headRef: 'snyk-fix-1' }, [snyk])).toBe('dependency');
+    expect(originOf({ author: 'tolva[bot]', headRef: 'tolva/improve/x' }, [snyk])).toBe('improve');
+    expect(originOf({ author: 'someone', headRef: 'tolva/build/x' }, [snyk])).toBe('build');
+    expect(originOf({ author: 'someone', headRef: 'feature' }, [snyk])).toBe('human');
   });
 
-  it('gives the dependency origin to any registered bot', () => {
-    const snyk = {
-      id: 'snyk',
-      owns: (pull: { headRef: string }) => pull.headRef.startsWith('snyk-'),
-    };
-    expect(originOf({ author: 'someone', headRef: 'snyk-fix-1' }, [snyk])).toBe('dependency');
-    expect(originOf({ author: 'dependabot[bot]', headRef: 'x' }, [snyk])).toBe('human');
+  it('gives no pull request the dependency origin without a bot that owns it', () => {
+    expect(originOf({ author: 'someone', headRef: 'snyk-fix-1' }, [])).toBe('human');
   });
 });

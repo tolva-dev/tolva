@@ -14,7 +14,7 @@ import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git, gitOrUndefined } from '../../git.ts';
 import { readVerdictAnswers } from '../../overrides.ts';
-import { resolveEcosystems } from '../../plugins.ts';
+import { loadRegistry } from '../../plugins.ts';
 import { summarizeChange } from './change-summary.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
@@ -33,7 +33,8 @@ export async function gatherChange(
   const root = ctx.cwd;
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
-  const origin = originOf(pull);
+  const registry = await loadRegistry(ctx);
+  const origin = originOf(pull, registry.bots);
   const local = ctx.values.artifacts;
   const artifacts =
     typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : forgeArtifacts(forge, head);
@@ -47,7 +48,7 @@ export async function gatherChange(
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
-  const lockfiles = lockfileNames(await resolveEcosystems(ctx));
+  const lockfiles = lockfileNames(registry.ecosystems);
   const outside = outsideBudget(attributes, lockfiles);
   const transition = transitionFindings(files, budget, outside);
   const configured = ctx.config.repo?.areas;

@@ -1,4 +1,4 @@
-import type { ReviewOutcome } from '@tolva/core';
+import type { CheckedFinding, ModelFinding, ReviewOutcome } from '@tolva/core';
 import { refute, usageOf, type ReviewInput } from '../review.ts';
 
 const maxFindings = 10;
@@ -19,6 +19,15 @@ export async function refuteExternal(
     findings: [...kept, ...outcome.findings.slice(maxFindings)],
     refuted: count('refuted'),
     unverified: count('unverified'),
+    checked: candidates.map((finding, index) => checkedOf(finding, checked[index])),
     usage: usageOf(checked.flatMap((check) => check.results)),
   };
+}
+
+function checkedOf(
+  finding: ModelFinding,
+  check: Awaited<ReturnType<typeof refute>> | undefined,
+): CheckedFinding {
+  const verdict = check?.verdict ?? 'unverified';
+  return { finding, verdict, ...(check && 'reason' in check && { reason: check.reason }) };
 }

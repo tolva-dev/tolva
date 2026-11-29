@@ -62,7 +62,7 @@ describe('quality:record', () => {
 
 describe('quality:record artifacts', () => {
   it('downloads the commit CI artifacts when no directory is given', async () => {
-    const { builtinModules } = await import('@tolva/modules');
+    const { builtinModules } = await import('../runtime/builtins/index.ts');
     const { fakeForge } = await import('../forge.fixtures.ts');
     const { recordCommand } = await import('./record.ts');
     const { root, git } = await repositoryWithRemote({ 'src/a.ts': 'export const a = 1;\n' });

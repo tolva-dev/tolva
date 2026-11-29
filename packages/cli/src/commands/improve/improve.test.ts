@@ -1,12 +1,12 @@
 import { join } from 'node:path';
 import { outputOf, type Module, type ProviderContext } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../forge.fixtures.ts';
 import { repositoryWithRemote } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { improveCommand } from './index.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 const files = {
   '.github/workflows/ci.yml':

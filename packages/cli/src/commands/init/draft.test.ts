@@ -1,6 +1,5 @@
 import type { Agent } from '@tolva/agents';
 import { parseFeature, parsePurpose } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { describe, expect, it } from 'vitest';
 import { fakeForge } from '../../forge.fixtures.ts';
 import { repositoryWithRemote } from '../../git.fixtures.ts';
@@ -8,6 +7,7 @@ import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { draftModel } from './draft.ts';
 import { initCommand } from './index.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 const draft = {
   purpose: {

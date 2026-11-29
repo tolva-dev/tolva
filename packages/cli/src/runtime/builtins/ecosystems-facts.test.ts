@@ -16,7 +16,7 @@ describe('built-in ecosystem facts', () => {
       '.github/workflows/ci.yml': '',
       '.circleci/config.yml': '',
     });
-    expect(await detectFacts(fs, ecosystems)).toEqual({
+    expect(await detectFacts(fs, { ecosystems, ci: builtins.ci })).toEqual({
       languages: ['javascript', 'typescript'],
       packageManagers: ['pnpm'],
       testRunners: ['vitest'],
@@ -26,7 +26,9 @@ describe('built-in ecosystem facts', () => {
 
   it('detects TypeScript in a monorepo without a root tsconfig.json', async () => {
     const fs = memoryFs({ 'tsconfig.base.json': '{}', 'packages/cli/tsconfig.json': '{}' });
-    expect((await detectFacts(fs, ecosystems)).languages).toEqual(['typescript']);
+    expect((await detectFacts(fs, { ecosystems, ci: builtins.ci })).languages).toEqual([
+      'typescript',
+    ]);
   });
 
   it('detects Python, Go, Maven, PHP, .NET, and Docker package managers', async () => {
@@ -39,7 +41,7 @@ describe('built-in ecosystem facts', () => {
       'src/App/App.csproj': '',
       'deploy/Dockerfile': '',
     });
-    expect(await detectFacts(fs, ecosystems)).toMatchObject({
+    expect(await detectFacts(fs, { ecosystems, ci: builtins.ci })).toMatchObject({
       languages: ['python', 'go', 'jvm', 'php', 'csharp'],
       packageManagers: ['pip', 'uv', 'gomod', 'maven', 'composer', 'nuget', 'docker'],
     });

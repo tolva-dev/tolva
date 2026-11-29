@@ -1,40 +1,31 @@
-import { runCheck, staticArtifacts } from '@tolva/core';
+import { runCheck } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { noFacts } from '../check.fixtures.ts';
 import { memoryFs } from '../fs.fixtures.ts';
+import { reportsOf } from '../reports.fixtures.ts';
 import { coverage } from './index.ts';
-import { parseLcov, relativeTo } from './lcov.ts';
 
-const lcov = [
-  'TN:',
-  'SF:/home/runner/work/app/app/src/a.ts',
-  'DA:1,1',
-  'DA:2,0',
-  'DA:3,0',
-  'LF:3',
-  'LH:1',
-  'end_of_record',
-  'SF:src/b.ts',
-  'DA:1,1',
-  'DA:5,0',
-  'end_of_record',
-  'SF:/elsewhere/vendor.ts',
-  'DA:1,0',
-  'end_of_record',
-].join('\n');
+const records = [
+  {
+    path: '/home/runner/work/app/app/src/a.ts',
+    found: 3,
+    hit: 1,
+    uncovered: [2, 3],
+    covered: [1],
+  },
+  { path: 'src/b.ts', found: 2, hit: 1, uncovered: [5], covered: [1] },
+  { path: '/elsewhere/vendor.ts', found: 1, hit: 0, uncovered: [1], covered: [] },
+];
 
 const fs = memoryFs({ 'src/a.ts': '', 'src/b.ts': '' });
 
 describe('coverage module', () => {
   it('reports line coverage as a metric and files with gaps as signals', async () => {
-    const artifacts = staticArtifacts({
-      'tolva-coverage': { 'lcov.info': lcov, 'other.txt': 'x' },
-    });
     const report = await runCheck({
       modules: [coverage],
       fs,
       facts: noFacts,
-      artifacts,
+      ...reportsOf({ 'tolva-coverage': records }),
       history: new Map([['coverage/lines', [60]]]),
     });
     const indicator = report.aspects[0]?.indicators[0];
@@ -63,24 +54,9 @@ describe('coverage module', () => {
   });
 
   it('omits the indicator when the artifact has no measurable lines', async () => {
-    const artifacts = staticArtifacts({ 'tolva-coverage': { 'lcov.info': '' } });
+    const reports = reportsOf({ 'tolva-coverage': [] });
     expect(
-      (await runCheck({ modules: [coverage], fs, facts: noFacts, artifacts })).aspects,
+      (await runCheck({ modules: [coverage], fs, facts: noFacts, ...reports })).aspects,
     ).toEqual([]);
-  });
-});
-
-describe('lcov', () => {
-  it('derives totals from DA lines when LF and LH are absent', () => {
-    expect(parseLcov('SF:x\nDA:1,2\nDA:2,0\nend_of_record')).toEqual([
-      { path: 'x', found: 2, hit: 1, uncovered: [2], covered: [1] },
-    ]);
-  });
-
-  it('maps absolute and Windows paths onto repository files', () => {
-    const files = new Set(['src/a.ts']);
-    expect(relativeTo('/ci/work/repo/src/a.ts', files)).toBe('src/a.ts');
-    expect(relativeTo('C:\\work\\repo\\src\\a.ts', files)).toBe('src/a.ts');
-    expect(relativeTo('/nope.ts', files)).toBeUndefined();
   });
 });

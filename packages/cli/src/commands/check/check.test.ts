@@ -1,8 +1,12 @@
-import { actions } from '@tolva/modules';
+import type { Module } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { fakeIo, memoryFs } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
+import { builtins } from '../../runtime/builtins/index.ts';
+import { entryOf } from '../../runtime/registry.ts';
 import { checkCommand } from './index.ts';
+
+const actions = entryOf(builtins, 'modules', 'actions') as Module;
 
 const workflow = [
   'on: push',

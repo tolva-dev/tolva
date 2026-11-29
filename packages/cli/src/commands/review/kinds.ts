@@ -3,7 +3,7 @@ import type { Forge } from '@tolva/forge';
 import type { AgentPicker } from '../../agents.ts';
 import type { CommandContext } from '../../command.ts';
 import { withWorktree } from '../../worktree.ts';
-import { gatherFacts, type Runner } from './dependency/facts.ts';
+import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import { dependencyPrompt, upstreamContext } from './dependency/prompt.ts';
 import type { PullContext } from './prompts.ts';
 import { runReview, type ReviewInput } from './review.ts';
@@ -36,7 +36,8 @@ export async function dependencyReview(request: ReviewRequest): Promise<ReviewOu
     prompt: dependencyPrompt(facts, pull.body),
     confirmed: facts.flatMap((fact) => fact.findings),
   };
-  return reviewWith(request, context, extra);
+  const outcome = await reviewWith(request, context, extra);
+  return { ...outcome, upstream: facts.map(upstreamSummary) };
 }
 
 async function reviewWith(

@@ -7,7 +7,8 @@ export function decideRevise(snapshot: ReviseSnapshot): Step {
   const subject = `#${snapshot.pull.number}`;
   const expected = { head: snapshot.head };
   if (!snapshot.pushable) {
-    const repair = repairFor(snapshot.pull, snapshot.revisedThisHead ? snapshot.head : undefined);
+    const requestedFor = snapshot.revisedThisHead ? snapshot.head : undefined;
+    const repair = repairFor(snapshot.pull, requestedFor, snapshot.rebase);
     if (repair.kind === 'none') return { action: undefined, reason: repair.reason };
     return {
       action: {

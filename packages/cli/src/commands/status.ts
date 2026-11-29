@@ -7,12 +7,12 @@ import {
   type Module,
   type QualityStatus,
 } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { readHistory } from '../history-store.ts';
 import { loadPurpose } from '../purpose.ts';
 import { resolveModules } from '../plugins.ts';
+import { builtinModules } from '../runtime/builtins/index.ts';
 
 export interface StatusView {
   purpose: { written: boolean; issues: string[] };

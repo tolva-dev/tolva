@@ -1,33 +1,28 @@
 import {
   fingerprint,
   outputOf,
+  relativeTo,
+  reportArtifacts,
   type Module,
   type Provider,
   type Rule,
   type RuleInput,
   type Signal,
+  type ToolFinding,
 } from '@tolva/core';
-import { relativeTo } from '../coverage/lcov.ts';
-import { parseSarif, type SarifFinding } from './parse.ts';
 
-export const findingsArtifact = 'tolva-findings';
-
-export interface LocatedFinding extends SarifFinding {
+export interface LocatedFinding extends ToolFinding {
   path: string | undefined;
 }
 
 export const sarifFindings: Provider<LocatedFinding[]> = {
   id: 'sarif-findings',
-  async run({ artifacts, fs }) {
-    const files = (await artifacts.get(findingsArtifact)) ?? new Map<string, string>();
+  async run({ reports, fs }) {
     const known = new Set(await fs.glob('**/*'));
-    return [...files.entries()]
-      .filter(([name]) => name.endsWith('.sarif') || name.endsWith('.json'))
-      .flatMap(([, text]) => safely(() => parseSarif(text)))
-      .map((finding) => ({
-        ...finding,
-        path: finding.uri && (relativeTo(finding.uri, known) ?? finding.uri),
-      }));
+    return (await reports.read(reportArtifacts.findings)).map((finding) => ({
+      ...finding,
+      path: finding.uri && (relativeTo(finding.uri, known) ?? finding.uri),
+    }));
   },
 };
 
@@ -52,7 +47,7 @@ export const sarif: Module = {
   summary:
     'Findings of any SARIF-producing tool from the tolva-findings artifact (CodeQL, ESLint, RuboCop, clippy, ...)',
   appliesTo: () => true,
-  requires: { artifacts: [findingsArtifact] },
+  requires: { artifacts: [reportArtifacts.findings] },
   providers: [sarifFindings],
   rules: [sarifSecurity, sarifOther],
 };
@@ -86,12 +81,4 @@ function toSignal(rule: string, finding: LocatedFinding): Signal {
     fingerprint: fingerprint(rule, finding.tool, finding.ruleId, finding.path ?? '', anchor),
     fixable: 'agent',
   };
-}
-
-function safely<T>(parse: () => T[]): T[] {
-  try {
-    return parse();
-  } catch {
-    return [];
-  }
 }

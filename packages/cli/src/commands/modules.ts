@@ -5,10 +5,10 @@ import {
   type Module,
   type RepoFacts,
 } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { resolveEcosystems, resolveModules } from '../plugins.ts';
+import { builtinModules, builtins } from '../runtime/builtins/index.ts';
 
 export interface ModuleView {
   id: string;
@@ -30,7 +30,7 @@ export function modulesCommand(
     options: {},
     async run(context) {
       const ecosystems = await resolveEcosystems(context);
-      const facts = await detectFacts(fileSystem(context.cwd), ecosystems);
+      const facts = await detectFacts(fileSystem(context.cwd), { ecosystems, ci: builtins.ci });
       const active = await resolveModules(context, modules);
       const views = active.map((module) => toView(module, { facts, ecosystems }, context));
       return { result: { facts, modules: views }, effects: [], exitCode: exitCodes.ok };

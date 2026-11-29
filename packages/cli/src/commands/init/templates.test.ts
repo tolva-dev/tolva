@@ -1,11 +1,11 @@
-import { parsePurpose, runCheck, type RepoFacts } from '@tolva/core';
-import { actions } from '@tolva/modules';
+import { parsePurpose, runCheck, type Module, type RepoFacts } from '@tolva/core';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { purposeTemplate } from './templates.ts';
 import { memoryFs } from '../../io.fixtures.ts';
-import { workflowTemplate } from './workflow.ts';
 import { builtins } from '../../runtime/builtins/index.ts';
+import { entryOf } from '../../runtime/registry.ts';
+import { renderWorkflow, type WorkflowInputs } from './workflow.ts';
 
 const { ecosystems } = builtins;
 
@@ -36,6 +36,14 @@ const facts = (overrides: Partial<RepoFacts>): RepoFacts => ({
   ci: ['github-actions'],
   ...overrides,
 });
+
+const actions = entryOf(builtins, 'modules', 'actions') as Module;
+
+function workflowTemplate(inputs: WorkflowInputs & { pins: ReadonlyMap<string, string> }) {
+  const ci = builtins.ci.find((provider) => inputs.facts.ci.includes(provider.id));
+  if (!ci?.workflow) throw new Error('no CI with a workflow');
+  return renderWorkflow(ci.workflow, inputs);
+}
 
 async function workflow(files: Record<string, string>, repoFacts: RepoFacts) {
   return workflowTemplate({

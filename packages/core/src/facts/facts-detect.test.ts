@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectFacts } from './facts-detect.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { memoryFs } from '../contracts/fs.fixtures.ts';
+import type { FileSystem } from '../contracts/filesystem.ts';
 import type { Ecosystem } from '../contracts/plugin.ts';
 
 const toy: Ecosystem = {
@@ -14,31 +15,37 @@ const toy: Ecosystem = {
   ],
 };
 
+const ciMarker = (id: string, file: string) => ({
+  id,
+  detect: async (fs: FileSystem) => (await fs.read(file)) !== undefined,
+});
+
 describe('detectFacts', () => {
-  it("detects the ecosystems' markers, then CI services and Docker", async () => {
+  it("detects the ecosystems' markers, Docker, and the CI providers that detect themselves", async () => {
     const fs = memoryFs({
       'toy.json': '{}',
       'toy.lock': '',
       'toy.config': '',
-      '.github/workflows/ci.yml': '',
-      '.circleci/config.yml': '',
       'deploy/Dockerfile': '',
+      'b.ci': '',
+      'a.ci': '',
     });
-    expect(await detectFacts(fs, [toy])).toEqual({
+    const ci = [ciMarker('b', 'b.ci'), ciMarker('c', 'c.ci'), ciMarker('a', 'a.ci')];
+    expect(await detectFacts(fs, { ecosystems: [toy], ci })).toEqual({
       languages: ['toy'],
       packageManagers: ['toypm', 'docker'],
       testRunners: ['toytest'],
-      ci: ['circleci', 'github-actions'],
+      ci: ['b', 'a'],
     });
   });
 
   it('detects glob markers anywhere in the tree', async () => {
     const fs = memoryFs({ 'src/a/b.toyproj': '' });
-    expect((await detectFacts(fs, [toy])).languages).toEqual(['toy']);
+    expect((await detectFacts(fs, { ecosystems: [toy] })).languages).toEqual(['toy']);
   });
 
   it('returns empty facts for an empty repository', async () => {
-    expect(await detectFacts(memoryFs({}), [toy])).toEqual({
+    expect(await detectFacts(memoryFs({}), { ecosystems: [toy] })).toEqual({
       languages: [],
       packageManagers: [],
       testRunners: [],

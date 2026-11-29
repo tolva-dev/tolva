@@ -7,6 +7,7 @@ import type {
   UpdateBot,
 } from './providers.ts';
 import type { Ecosystem } from './ecosystem.ts';
+import type { ReportSource } from './reports.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -92,6 +93,8 @@ export interface ProviderContext {
   /** Every registered ecosystem, in load order. */
   ecosystems: readonly Ecosystem[];
   artifacts: ArtifactSource;
+  /** The CI contract artifacts parsed by the registered report formats. */
+  reports: ReportSource;
   /** Recorded history of the default branch, oldest first. */
   records: readonly HistoryEntry[];
 }

@@ -6,4 +6,6 @@ export * from './ecosystem.ts';
 export * from './ecosystem-helpers.ts';
 export * from './helpers.ts';
 export * from './providers.ts';
+export * from './report-source.ts';
+export * from './reports.ts';
 export * from './validate.ts';

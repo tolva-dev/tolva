@@ -25,8 +25,26 @@ describe('refuteExternal', () => {
       refuted: 0,
       unverified: 1,
       refuter: 'claude',
+      checked: [{ finding, verdict: 'unverified' }],
     });
     const error: ReviewOutcome = { ...outcome, status: 'error', findings: [] };
     expect(await refuteExternal(error, { refuter: failing, cwd: '.', pull })).toBe(error);
+  });
+
+  it('records what the refuter said about each finding and why', async () => {
+    const refuting: Agent = {
+      name: 'codex',
+      run: async () => ({
+        agent: 'codex',
+        ok: true,
+        message: JSON.stringify({ verdict: 'refuted', reason: 'guarded above' }),
+      }),
+    };
+    const checked = await refuteExternal(outcome, { refuter: refuting, cwd: '.', pull });
+    expect(checked).toMatchObject({
+      findings: [],
+      refuted: 1,
+      checked: [{ finding, verdict: 'refuted', reason: 'guarded above' }],
+    });
   });
 });

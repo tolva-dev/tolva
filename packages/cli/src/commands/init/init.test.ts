@@ -1,4 +1,3 @@
-import { builtinModules } from '@tolva/modules';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../forge.fixtures.ts';
@@ -6,6 +5,7 @@ import { repositoryWithRemote } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { initCommand } from './index.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 const readme = '# demo\n\n[![badge](x)](y)\n\nA tiny demo\nfor tests.\n\n## Usage\n';
 
@@ -46,10 +46,11 @@ describe('repo:init', () => {
     );
     expect(git('show', 'origin/tolva/init:.tolva/purpose.md')).toContain('A tiny demo for tests.');
     expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
-      'apply to this repository: repository, features, actions, ci, coverage',
+      'apply to this repository: repository, features, coverage',
     );
     const [input] = vi.mocked(forge.createPullRequest).mock.calls[0] ?? [];
     expect(input).toMatchObject({ head: 'tolva/init', base: 'main', title: 'chore: set up tolva' });
+    expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain('licenses, actions, ci\n');
     expect(input?.body).toContain('| security | `actions/missing-permissions` | 1 |');
   });
 

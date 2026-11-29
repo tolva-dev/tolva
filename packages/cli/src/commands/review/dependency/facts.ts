@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { DependencyUpdate, ModelFinding } from '@tolva/core';
+import type { DependencyUpdate, ModelFinding, UpstreamSummary } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { gitOrUndefined } from '../../../git.ts';
 
@@ -33,6 +33,17 @@ export async function gatherFacts(
   if (update.ecosystem === 'github-actions')
     return { ...base, ...(await actionFacts(update, forge)) };
   return { ...base, ...(await npmFacts(update, runner)) };
+}
+
+export function upstreamSummary({
+  update,
+  upstreamDiff,
+  notes,
+  usage,
+}: DependencyFacts): UpstreamSummary {
+  const { name, ecosystem, from, to } = update;
+  const diffLines = upstreamDiff.split('\n').length;
+  return { name, ecosystem, from, to, notes, references: usage.length, diffLines };
 }
 
 async function npmFacts({ name, from, to }: DependencyUpdate, runner: Runner) {

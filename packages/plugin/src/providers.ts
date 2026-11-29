@@ -11,10 +11,49 @@ export interface ForgeProvider<Repo = unknown, Credential = unknown, Forge = unk
   open(repo: Repo, credential: Credential): Forge;
 }
 
-/** A CI service; it starts with detection and grows artifacts, events, and recipes. */
+/** A CI service: whether a repository uses it, what a run of it is about, and its tolva workflow. */
 export interface CiProvider {
   id: string;
+  /** Feeds `RepoFacts.ci` with this provider's id. */
   detect(fs: FileSystem): Promise<boolean>;
+  /** For `--ci`: the run this process is part of, when it runs in this CI. */
+  event?(env: CiEnv): Promise<CiEvent | undefined>;
+  /** Writes the job summary, when this CI has one and the process runs in it. */
+  summary?(env: CiEnv, markdown: string): Promise<void>;
+  /** The workflow `tolva init` proposes in this CI's syntax. */
+  workflow?: CiWorkflow;
+}
+
+export type CiEnv = Record<string, string | undefined>;
+
+export interface CiEvent {
+  /** The pull request the run is for, if any. */
+  pull?: number;
+}
+
+export interface CiWorkflow {
+  /** Where the workflow is written. */
+  path: string;
+  /** References the workflow itself uses; init pins them before rendering. */
+  uses: string[];
+  /** Pins known without a lookup, by reference. */
+  pins: Record<string, string>;
+  render(input: WorkflowInput): string;
+}
+
+export interface WorkflowInput {
+  defaultBranch: string;
+  /** Pinned references by name; a missing one could not be resolved. */
+  pins: ReadonlyMap<string, string>;
+  /** The steps that test the repository's ecosystem, rendered with the same pins. */
+  recipe?: WorkflowRecipe;
+}
+
+export interface WorkflowRecipe {
+  id: string;
+  steps: string[];
+  /** Report paths the steps write. */
+  reports: { lcov?: string; junit?: string };
 }
 
 /** A coding agent that runs the agent contract; `create` returns the host's `Agent`. */
@@ -22,6 +61,9 @@ export interface AgentRunner<Agent = unknown> {
   id: string;
   /** Must be on the PATH for the agent to be picked. */
   command: string;
+  /** Prefixes of the agent's own login and configuration variables, such as `ANTHROPIC_`. */
+  envPrefixes?: readonly string[];
+  /** `env` is the agent environment: no forge credentials, only this runner's own prefixes. */
   create(env: Record<string, string>): Agent;
 }
 
@@ -51,10 +93,13 @@ export interface UpdateBot {
   rebase?(pull: BotPullRequest): RebaseRequest | undefined;
 }
 
-/** A file format one CI contract artifact may arrive in. */
-export interface ReportFormat {
+/** A file format one CI contract artifact may arrive in; `Record` is that artifact's normalized shape. */
+export interface ReportFormat<Record = unknown> {
   id: string;
+  /** The CI contract artifact it reads, such as `tolva-coverage`. */
   artifact: string;
+  /** Whether a file of the artifact is in this format, by its path and content. */
   sniff(path: string, text: string): boolean;
-  parse(text: string): unknown;
+  /** The records of one file; a throw counts as none. */
+  parse(text: string): Record[];
 }

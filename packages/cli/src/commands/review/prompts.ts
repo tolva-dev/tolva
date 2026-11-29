@@ -31,6 +31,8 @@ export function reviewPrompt({ title, body, diff }: PullContext): string {
     'less common path; low for a minor defect.',
     'For each finding give the file path, the line in the new version, the severity, a one-line title,',
     'the reasoning that shows it is wrong, and a reproduction when you can describe one.',
+    'When the fix is a concrete replacement of that one line, also give `suggestion`: the exact new',
+    'text for that line (it may span several lines), without a code fence.',
     'Reply with only a JSON object:',
     '{"summary":"...","risk":{"level":"low","riskiest":[{"path":"src/a.ts","why":"..."}]},',
     ' "findings":[{"path":"src/a.ts","line":1,"severity":"medium","title":"...","reasoning":"...","reproduction":"..."}]}',

@@ -1,8 +1,8 @@
-import { builtinModules } from '@tolva/modules';
 import { describe, expect, it } from 'vitest';
 import { fakeIo, memoryFs } from '../io.fixtures.ts';
 import { run } from '../run.ts';
 import { modulesCommand } from './modules.ts';
+import { builtinModules } from '../runtime/builtins/index.ts';
 
 const files = { 'Gemfile.lock': '', '.circleci/config.yml': 'version: 2.1\n' };
 const commands = [modulesCommand(builtinModules, () => memoryFs(files))];
@@ -16,7 +16,8 @@ describe('repo:modules', () => {
     expect(out).toContain('  languages        -');
     expect(out).toContain('repository (disabled)');
     expect(out).toContain('actions (does not apply)');
-    expect(out).toContain('ci (applies)');
+    expect(out).toContain('circleci (applies)');
+    expect(out).toContain('ci (does not apply)');
     expect(out).toMatch(/ci\/circleci-legacy-config\s+reliability\s+high/);
   });
 
@@ -27,8 +28,6 @@ describe('repo:modules', () => {
     expect(result.modules.map((m: { id: string; applies: boolean }) => [m.id, m.applies])).toEqual([
       ['repository', true],
       ['features', true],
-      ['actions', false],
-      ['ci', true],
       ['coverage', true],
       ['types', false],
       ['metrics', true],
@@ -42,6 +41,9 @@ describe('repo:modules', () => {
       ['secrets', true],
       ['community', true],
       ['licenses', true],
+      ['circleci', true],
+      ['actions', false],
+      ['ci', false],
     ]);
   });
 });

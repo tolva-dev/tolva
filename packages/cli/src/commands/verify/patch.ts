@@ -1,5 +1,12 @@
-import type { ArtifactSource, DiffFile, FileSystem, PatchCoverageOutcome } from '@tolva/core';
-import { coverageArtifact, patchCoverage } from '@tolva/modules';
+import {
+  reportArtifacts,
+  type ArtifactSource,
+  type DiffFile,
+  type FileSystem,
+  type PatchCoverageOutcome,
+} from '@tolva/core';
+import { reportsIn } from '../../runtime/reports.ts';
+import { patchCoverage } from './patch-coverage.ts';
 
 export async function patchOutcome(
   files: DiffFile[],
@@ -7,9 +14,9 @@ export async function patchOutcome(
   headFs: FileSystem,
   threshold: number | undefined,
 ): Promise<PatchCoverageOutcome | undefined> {
-  const coverage = await artifacts.get(coverageArtifact);
-  if (!coverage) return undefined;
-  const measured = patchCoverage(files, coverage, new Set(await headFs.glob('**/*')));
+  if (!(await artifacts.get(reportArtifacts.coverage))) return undefined;
+  const records = await reportsIn(artifacts).read(reportArtifacts.coverage);
+  const measured = patchCoverage(files, records, new Set(await headFs.glob('**/*')));
   const limit = threshold ?? null;
   const status =
     measured.percent === null || limit === null

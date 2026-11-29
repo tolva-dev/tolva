@@ -1,6 +1,5 @@
 import { decideVerify, type Module, type Override, type VerifyOutcome } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
@@ -9,6 +8,7 @@ import { gatherChange, statusContext, type Change } from './gather.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
 import { resolveModules } from '../../plugins.ts';
 import { basePolicy } from '../../policy.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 export interface VerifyResult extends ReportInput {
   number: number;
