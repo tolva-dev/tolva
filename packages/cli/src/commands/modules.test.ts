@@ -26,6 +26,7 @@ describe('repo:modules', () => {
     const result = JSON.parse(io.out[0] as string).result;
     expect(result.modules.map((m: { id: string; applies: boolean }) => [m.id, m.applies])).toEqual([
       ['repository', true],
+      ['features', true],
       ['actions', false],
       ['ci', true],
       ['coverage', true],

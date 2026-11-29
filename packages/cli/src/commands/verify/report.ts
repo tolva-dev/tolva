@@ -1,4 +1,4 @@
-import type { DiffReport, VerifyOutcome } from '@tolva/core';
+import type { DiffReport, FeatureChange, VerifyOutcome } from '@tolva/core';
 import { newSignals } from '@tolva/core';
 
 export interface ReportInput {
@@ -22,6 +22,7 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     `| CI | ${ciSummary(outcome)} |`,
     `| Indicators | ${indicatorSummary(outcome)} |`,
     `| Transition | ${outcome.transition.findings.length === 0 ? 'pass' : `${outcome.transition.findings.length} finding(s)`} |`,
+    `| Features | ${featureSummary(outcome)} |`,
     `| Review | ${reviewSummary(outcome)} |`,
     '',
     ...lookHere(outcome, quality),
@@ -31,6 +32,15 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
 function ciSummary({ ci }: VerifyOutcome): string {
   if (ci.failing.length > 0) return `${ci.failing.length} failing`;
   return ci.pending.length > 0 ? `${ci.pending.length} pending` : 'pass';
+}
+
+function featureSummary({ features }: VerifyOutcome): string {
+  if (!features) return 'not checked';
+  const parts = [
+    ...(features.lostEvidence.length > 0 ? [`evidence removed for ${features.lostEvidence.length} invariant(s)`] : []),
+    ...(features.changes.length > 0 ? [`${features.changes.length} change(s)${features.needsOwner ? ' for the owner' : ''}`] : []),
+  ];
+  return parts.length === 0 ? 'pass' : parts.join(', ');
 }
 
 function reviewSummary({ review }: VerifyOutcome): string {
@@ -65,10 +75,21 @@ function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
     ...outcome.transition.findings.map(
       (f) => `- ${f.path ? `\`${f.path}\` ` : ''}${f.message} (\`${f.check}\`)`,
     ),
+    ...(outcome.features?.lostEvidence ?? []).map(
+      (lost) => `- \`${lost.path}\` lost ${lost.removed} test(s) backing invariant feature \`${lost.feature}\``,
+    ),
+    ...(outcome.features?.changes ?? []).map((change) => `- Feature \`${change.id}\`: ${describeChange(change)}`),
     ...(outcome.review?.findings ?? []).map(
       (f) =>
         `- \`${f.path}${f.line ? `:${f.line}` : ''}\` **${f.title}** (${f.severity}): ${f.reasoning}`,
     ),
   ];
   return items.length === 0 ? ['Nothing needs a person.'] : ['### Look here first', '', ...items];
+}
+
+function describeChange(change: FeatureChange): string {
+  if (change.kind === 'added') return `added as ${change.to}`;
+  if (change.kind === 'removed') return 'removed';
+  if (change.kind === 'status') return `${change.from} → ${change.to}`;
+  return 'claims changed';
 }

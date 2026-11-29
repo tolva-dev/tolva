@@ -46,7 +46,7 @@ describe('repo:init', () => {
     );
     expect(git('show', 'origin/tolva/init:.tolva/purpose.md')).toContain('A tiny demo for tests.');
     expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
-      'apply to this repository: repository, actions, ci',
+      'apply to this repository: repository, features, actions, ci, coverage',
     );
     const [input] = vi.mocked(forge.createPullRequest).mock.calls[0] ?? [];
     expect(input).toMatchObject({ head: 'tolva/init', base: 'main', title: 'chore: set up tolva' });
