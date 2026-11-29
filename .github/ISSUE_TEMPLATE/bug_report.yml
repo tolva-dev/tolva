@@ -1,0 +1,36 @@
+name: Bug report
+description: tolva did something wrong
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `tolva --version`, or the commit you built from
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The command you ran, for example `tolva check --diff origin/main`
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the output, or the `--json` envelope if it helps
+    validations:
+      required: true
+  - type: textarea
+    id: repository
+    attributes:
+      label: Repository setup
+      description: Languages, package managers, CI, and relevant `.tolva/config.yml`

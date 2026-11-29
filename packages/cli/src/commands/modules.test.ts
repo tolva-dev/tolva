@@ -40,6 +40,7 @@ describe('repo:modules', () => {
       ['tests', true],
       ['sarif', true],
       ['secrets', true],
+      ['community', true],
     ]);
   });
 });
