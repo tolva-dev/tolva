@@ -29,7 +29,7 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 
 ### Learning
 
-- [ ] Compile closed Improve pull requests into suppressions or module settings, proposed as
+- [x] Compile closed Improve pull requests into suppressions or module settings, proposed as
       pull requests to `.tolva/` ([learning.md](../design/model/learning.md))
 
 ### Loop

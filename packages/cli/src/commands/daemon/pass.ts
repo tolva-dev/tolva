@@ -1,8 +1,8 @@
 import type { Forge } from '@tolva/forge';
 
-export type Loop = 'record' | 'review' | 'revise' | 'land' | 'improve';
+export type Loop = 'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve';
 
-const repositoryLoops: Loop[] = ['record', 'improve'];
+const repositoryLoops: Loop[] = ['record', 'learn', 'improve'];
 
 export interface PassDependencies {
   repositories: string[];
@@ -52,8 +52,10 @@ async function passRepository(slug: string, deps: PassDependencies): Promise<voi
       });
     }
   }
-  if (deps.loops.includes('improve') && !deps.stopping())
-    await step(deps, slug, path, ['stage:improve']);
+  for (const loop of (['learn', 'improve'] as const).filter((each) => deps.loops.includes(each))) {
+    if (deps.stopping()) return;
+    await step(deps, slug, path, [`stage:${loop}`]);
+  }
 }
 
 function parse(output: string): unknown {

@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge } from '../../forge.fixtures.ts';
+import { repositoryWithRemote } from '../../git.fixtures.ts';
+import { fakeIo } from '../../io.fixtures.ts';
+import { run } from '../../run.ts';
+import { improveMarker } from '../improve/marker.ts';
+import { lessonsFrom, type ClosedPull } from './compile.ts';
+import { withIgnores } from './config-edit.ts';
+import { learnCommand } from './index.ts';
+
+function declined(
+  number: number,
+  rule: string,
+  fingerprints: string[],
+  closedAt = '2026-11-20T00:00:00Z',
+): ClosedPull {
+  const headRef = `tolva/improve/${rule.replace('/', '-')}`;
+  return {
+    number,
+    headRef,
+    body: `${improveMarker({ rule, fingerprints })}\nImproves`,
+    merged: false,
+    closedAt,
+  };
+}
+
+describe('lessonsFrom', () => {
+  it('ignores the fingerprints of one declined improvement and the whole rule after two', () => {
+    const closed = [
+      declined(1, 'a/one', ['f1', 'f2']),
+      declined(2, 'b/two', ['f3']),
+      declined(3, 'b/two', ['f4']),
+    ];
+    expect(lessonsFrom(closed, [])).toEqual([
+      { rule: 'a/one', fingerprint: 'f1', reason: 'improvement closed unmerged: #1' },
+      { rule: 'a/one', fingerprint: 'f2', reason: 'improvement closed unmerged: #1' },
+      { rule: 'b/two', reason: 'improvements closed unmerged: #2, #3' },
+    ]);
+  });
+
+  it('skips merged, known, and already-decided improvements', () => {
+    const learned = {
+      number: 9,
+      headRef: 'tolva/learn/improve',
+      body: '',
+      merged: false,
+      closedAt: '2026-11-25T00:00:00Z',
+    };
+    const closed = [
+      { ...declined(1, 'a/one', ['f1']), merged: true },
+      declined(2, 'c/three', ['f5']),
+      declined(4, 'd/four', ['f6'], '2026-11-24T00:00:00Z'),
+      declined(5, 'e/five', ['f7'], '2026-11-26T00:00:00Z'),
+      learned,
+    ];
+    expect(lessonsFrom(closed, [{ fingerprint: 'f5' }])).toEqual([
+      { rule: 'e/five', fingerprint: 'f7', reason: 'improvement closed unmerged: #5' },
+    ]);
+  });
+});
+
+describe('withIgnores', () => {
+  it('appends to an existing list and keeps the rest of the config', () => {
+    const existing = '# tolva\nimprove:\n  wip: 1\n  ignore:\n    - rule: x/y\n';
+    const updated = withIgnores(existing, [{ rule: 'a/b', fingerprint: 'f', reason: 'r' }]);
+    expect(updated).toBe(
+      '# tolva\nimprove:\n  wip: 1\n  ignore:\n    - rule: x/y\n    - rule: a/b\n      fingerprint: f\n      reason: r\n',
+    );
+    expect(withIgnores(undefined, [{ rule: 'a/b' }])).toBe(
+      'improve:\n  ignore:\n    - rule: a/b\n',
+    );
+    expect(withIgnores('land: []\n', [{ rule: 'a/b' }])).toBe(
+      'land: []\nimprove:\n  ignore:\n    - rule: a/b\n',
+    );
+  });
+});
+
+describe('stage:learn', () => {
+  it('pushes the ignore entries to a learn branch and opens a pull request', async () => {
+    const { root, git } = await repositoryWithRemote({
+      '.tolva/config.yml': 'improve:\n  wip: 1\n',
+    });
+    const forge = fakeForge({
+      closedPullRequests: vi.fn(async () => [declined(4, 'a/one', ['f1'])]),
+      createPullRequest: vi.fn(async () => ({ number: 5, url: 'pull/5' })),
+    });
+    const io = fakeIo({}, { cwd: root });
+    expect(
+      await run(['stage:learn', '--json'], [learnCommand(async () => forge)] as never, io),
+    ).toBe(0);
+    expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
+      outcome: 'opened',
+      url: 'pull/5',
+    });
+    expect(git('show', 'origin/tolva/learn/improve:.tolva/config.yml')).toContain(
+      'fingerprint: f1',
+    );
+    expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain('`f1` of `a/one`');
+  });
+
+  it('waits while a learn pull request is open, and plans on --dry-run', async () => {
+    const open = [{ number: 1, headSha: 'a', headRef: 'tolva/learn/improve', draft: false }];
+    const closedPullRequests = vi.fn(async () => [declined(4, 'a/one', ['f1'])]);
+    const busy = fakeIo();
+    await run(
+      ['stage:learn', '--json'],
+      [
+        learnCommand(async () =>
+          fakeForge({ openPullRequests: vi.fn(async () => open), closedPullRequests }),
+        ),
+      ] as never,
+      busy,
+    );
+    expect(JSON.parse(busy.out.join('\n')).result.outcome).toBe('idle');
+    const planned = fakeIo();
+    await run(
+      ['stage:learn', '--dry-run'],
+      [learnCommand(async () => fakeForge({ closedPullRequests }))] as never,
+      planned,
+    );
+    expect(planned.out.join('\n')).toContain('planned: would open a pull request\n`f1` of `a/one`');
+  });
+});

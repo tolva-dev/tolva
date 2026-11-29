@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { outputOf, type Module, type ProviderContext } from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
 import { describe, expect, it, vi } from 'vitest';
@@ -135,7 +136,13 @@ describe('stage:improve', () => {
     });
     const closedAt = new Date().toISOString();
     const declined = [
-      { number: 3, headRef: 'tolva/improve/actions-unpinned-action', merged: false, closedAt },
+      {
+        number: 3,
+        headRef: 'tolva/improve/actions-unpinned-action',
+        body: '',
+        merged: false,
+        closedAt,
+      },
     ];
     const cooled = await improve(
       root,
@@ -143,6 +150,24 @@ describe('stage:improve', () => {
       '--dry-run',
     );
     expect(cooled.envelope.result.outcome).toBe('idle');
+  });
+
+  it('leaves out ignored rules and fingerprints', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const config = 'improve:\n  ignore:\n    - rule: actions/unpinned-action\n';
+    const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root });
+    await run(
+      ['improve', '--json', '--dry-run'],
+      [
+        improveCommand(
+          builtinModules,
+          async () => forgeWith(),
+          () => undefined,
+        ),
+      ] as never,
+      io,
+    );
+    expect(JSON.parse(io.out.join('\n')).result.outcome).toBe('idle');
   });
 
   it('refuses fixes that touch tests', async () => {

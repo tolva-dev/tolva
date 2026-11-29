@@ -6,7 +6,7 @@ import { git } from '../../git.ts';
 import { readHistory } from '../../history-store.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
-import { candidatesOf, choose, type PullState } from './select.ts';
+import { candidatesOf, choose, type Candidate, type PullState } from './select.ts';
 
 export interface Inputs {
   base: string;
@@ -44,7 +44,26 @@ export async function planIn(
     cooldownDays: ctx.config.repo?.improve?.cooldownDays ?? 30,
   };
   const briefs = options.agents ? briefsOf(modules) : new Map<string, string>();
-  return choose(candidatesOf(report, briefs), inputs.pulls, settings, new Date());
+  const candidates = withoutIgnored(
+    candidatesOf(report, briefs),
+    ctx.config.repo?.improve?.ignore ?? [],
+  );
+  return choose(candidates, inputs.pulls, settings, new Date());
+}
+
+function withoutIgnored(
+  candidates: Candidate[],
+  ignore: { rule?: string | undefined; fingerprint?: string | undefined }[],
+) {
+  const rules = new Set(ignore.flatMap((entry) => (entry.fingerprint ? [] : (entry.rule ?? []))));
+  const fingerprints = new Set(ignore.flatMap((entry) => entry.fingerprint ?? []));
+  return candidates
+    .filter((candidate) => !rules.has(candidate.rule))
+    .map((candidate) => ({
+      ...candidate,
+      signals: candidate.signals.filter((s) => !fingerprints.has(s.fingerprint)),
+    }))
+    .filter((candidate) => candidate.signals.length > 0);
 }
 
 function briefsOf(modules: Module[]): Map<string, string> {

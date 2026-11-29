@@ -30,6 +30,17 @@ ok), then the aspect weight, then signal severity, deterministic over agent fixe
 `result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
 `planned` (on `--dry-run`), `idle` (and why), `unfixed`, or `refused`.
 
+Rules and fingerprints listed under `improve.ignore` in `.tolva/config.yml` are never selected.
+
+## `stage:learn`
+
+Compiles improvement pull requests closed without merging, since the last learn pull request, into
+`improve.ignore` entries: the fingerprints of a rule declined once, or the whole rule once it is
+declined twice. It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
+keeping the file's comments, and waits while that pull request is open.
+
+`result`: `outcome` `opened`, `planned`, or `idle`, the entries, and the pull request URL.
+
 ## `stage:verify <pr>` (alias `verify`)
 
 Judges the pull request head and posts the report. With `--ci` it runs as the gate inside a

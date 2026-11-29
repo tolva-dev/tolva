@@ -57,7 +57,7 @@ export interface Forge {
     { number: number; headSha: string; headRef: string; draft: boolean }[]
   >;
   closedPullRequests(): Promise<
-    { number: number; headRef: string; merged: boolean; closedAt: string }[]
+    { number: number; headRef: string; body: string; merged: boolean; closedAt: string }[]
   >;
   comment(number: number, body: string): Promise<string>;
   comments(number: number): Promise<string[]>;
@@ -149,6 +149,7 @@ export function githubForge(options: GitHubOptions): Forge {
       ).map((pull) => ({
         number: pull.number,
         headRef: pull.head.ref,
+        body: pull.body ?? '',
         merged: Boolean(pull.merged_at),
         closedAt: pull.closed_at ?? '',
       })),
