@@ -1,6 +1,8 @@
-import { parsePurpose } from '@tolva/core';
+import { parsePurpose, runCheck, type RepoFacts } from '@tolva/core';
+import { actions } from '@tolva/modules';
 import { describe, expect, it } from 'vitest';
 import { purposeTemplate } from './templates.ts';
+import { memoryFs } from '../../io.fixtures.ts';
 import { workflowTemplate } from './workflow.ts';
 
 describe('purposeTemplate', () => {
@@ -12,12 +14,96 @@ describe('purposeTemplate', () => {
   });
 });
 
+const sha = (n: string) => n.repeat(40);
+const pins = new Map([
+  ['actions/checkout', `actions/checkout@${sha('a')} # v7`],
+  ['anchore/sbom-action', `anchore/sbom-action@${sha('b')} # v0`],
+  ['actions/setup-node', `actions/setup-node@${sha('c')} # v7`],
+  ['pnpm/action-setup', `pnpm/action-setup@${sha('d')} # v6`],
+  ['actions/setup-python', `actions/setup-python@${sha('e')} # v6`],
+  ['actions/setup-go', `actions/setup-go@${sha('f')} # v6`],
+  ['astral-sh/setup-uv', `astral-sh/setup-uv@${sha('1')} # v7`],
+  ['tolva-dev/tolva', `tolva-dev/tolva@${sha('2')} # v0.1.0`],
+]);
+const facts = (overrides: Partial<RepoFacts>): RepoFacts => ({
+  languages: [],
+  packageManagers: [],
+  testRunners: [],
+  ci: ['github-actions'],
+  ...overrides,
+});
+
+async function workflow(files: Record<string, string>, repoFacts: RepoFacts) {
+  return workflowTemplate({ defaultBranch: 'main', fs: memoryFs(files), facts: repoFacts, pins });
+}
+
+async function actionSignals(text: string) {
+  const report = await runCheck({
+    modules: [actions],
+    fs: memoryFs({ '.github/workflows/tolva.yml': text }),
+    facts: facts({}),
+  });
+  return report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals)).map((s) => s.rule);
+}
+
 describe('workflowTemplate', () => {
-  it('gates pull requests with the tolva action and pinned checkout', () => {
-    const workflow = workflowTemplate();
-    expect(workflow).toMatch(/actions\/checkout@[0-9a-f]{40}/);
-    expect(workflow).toContain('fetch-depth: 0');
-    expect(workflow).toContain('- uses: tolva-dev/tolva@v0');
-    expect(workflow).toContain('statuses: write');
+  it('writes a minimal gate when no recipe applies, and passes tolva’s own workflow rules', async () => {
+    const text = await workflow({}, facts({}));
+    expect(text).toContain(`actions/checkout@${sha('a')} # v7`);
+    expect(text).toContain('    branches: [main]');
+    expect(text).toContain(`      - uses: tolva-dev/tolva@${sha('2')} # v0.1.0\n`);
+    expect(text).not.toContain('lcov:');
+    expect(await actionSignals(text)).toEqual([]);
+  });
+
+  it('tests JavaScript with vitest, writes an SBOM, and passes the reports to tolva', async () => {
+    const files = {
+      'package.json': JSON.stringify({
+        devDependencies: { vitest: '5', '@vitest/coverage-v8': '5' },
+      }),
+      '.node-version': '24\n',
+    };
+    const text = await workflow(
+      files,
+      facts({ languages: ['javascript'], packageManagers: ['pnpm'] }),
+    );
+    expect(text).toContain(`uses: pnpm/action-setup@${sha('d')} # v6`);
+    expect(text).toContain('node-version-file: .node-version');
+    expect(text).toContain('run: pnpm install --frozen-lockfile');
+    expect(text).toContain(
+      '--outputFile.junit=reports/junit.xml --coverage.enabled --coverage.reporter=lcov',
+    );
+    expect(text).toContain('artifact-name: tolva-sbom');
+    expect(text).toContain('          lcov: reports/coverage/lcov.info');
+    expect(await actionSignals(text)).toEqual([]);
+  });
+
+  it('tests Python with pytest through uv or pip, and Go with gotestsum', async () => {
+    const uv = await workflow(
+      { 'pyproject.toml': '[dependency-groups]\ndev = ["pytest"]\n' },
+      facts({ languages: ['python'], packageManagers: ['uv'] }),
+    );
+    expect(uv).toContain('uv run --with pytest-cov pytest --junitxml=reports/junit.xml');
+    const pip = await workflow(
+      { 'requirements.txt': 'pytest\n' },
+      facts({ languages: ['python'], packageManagers: ['pip'] }),
+    );
+    expect(pip).toContain('pip install -r requirements.txt pytest pytest-cov');
+    const go = await workflow({ 'go.mod': 'module x\n' }, facts({ packageManagers: ['gomod'] }));
+    expect(go).toContain('go-version-file: go.mod');
+    expect(go).toContain('gcov2lcov');
+    expect(await actionSignals(go)).toEqual([]);
+  });
+
+  it('falls back to the minimal gate when an action could not be pinned', async () => {
+    const text = await workflowTemplate({
+      defaultBranch: 'trunk',
+      fs: memoryFs({ 'go.mod': '' }),
+      facts: facts({ packageManagers: ['gomod'] }),
+      pins: new Map([['actions/checkout', pins.get('actions/checkout') ?? '']]),
+    });
+    expect(text).not.toContain('setup-go');
+    expect(text).toContain('      - uses: tolva-dev/tolva@v0\n');
+    expect(text).toContain('branches: [trunk]');
   });
 });

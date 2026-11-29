@@ -96,7 +96,8 @@ from the repository under review, so a pull request cannot change what tolva exe
       packages is reported once; pnpm projects need a license-aware SBOM step (open)
 - [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
       run) and from runner retry markers
-- [ ] `init` writes the artifact steps per built-in ecosystem
+- [ ] `init` writes the artifact steps per built-in ecosystem: JavaScript/TypeScript (vitest), Python
+      (pytest), and Go done; Java/Kotlin, Rust, .NET, PHP, and Ruby next (#69)
 
 ### Phase C: local tools
 
