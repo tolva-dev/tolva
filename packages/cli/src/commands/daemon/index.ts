@@ -4,7 +4,9 @@ import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
 import { openDefaultRunLog, type RunLog, type RunLogOpener } from '../../run-log.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
+import { healthState, startHealth } from './health.ts';
 import { runPass, type Loop } from './pass.ts';
+import { stopSignal } from './stop.ts';
 
 export interface DaemonResult {
   passes: number;
@@ -39,6 +41,7 @@ export function daemonCommandWith(dependencies: DaemonDependencies): Command<Dae
       interval: { type: 'string' },
       loops: { type: 'string' },
       jobs: { type: 'string' },
+      health: { type: 'string' },
     },
     run: async (ctx) => ({
       result: await daemon(ctx, dependencies),
@@ -57,11 +60,14 @@ async function daemon(
   if (repositories.length === 0)
     throw new CliError('no repositories in the owner configuration (~/.config/tolva/config.yml)');
   const loops = parseLoops(ctx.values.loops);
-  const jobs = parseJobs(ctx.values.jobs);
+  const jobs = parsePositive('jobs', ctx.values.jobs, 1);
   const interval = Number(ctx.values.interval ?? defaultInterval) * 1000;
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
+  const port = parsePositive('health', ctx.values.health, 0);
   const runLog = dependencies.openLog(ctx.env, ctx.home);
+  const health = healthState();
+  const server = port > 0 ? await startHealth(port, health, interval) : undefined;
   const deps = {
     repositories,
     loops,
@@ -70,15 +76,24 @@ async function daemon(
     clone: (slug: string) => dependencies.clone(root, slug),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     runCommand: (argv: string[], cwd: string) => ctx.invoke(argv, cwd),
-    log: (event: Record<string, unknown>) => logEvent(ctx, runLog, event),
+    log: (event: Record<string, unknown>) => {
+      if (event.event === 'error') health.errors += 1;
+      logEvent(ctx, runLog, event);
+    },
     stopping: stop.stopping,
   };
   let passes = 0;
   do {
     await runPass(deps);
     passes += 1;
+    Object.assign(health, {
+      passes,
+      lastPassAt: new Date().toISOString(),
+      stopping: stop.stopping(),
+    });
   } while (!ctx.values.once && !stop.stopping() && (await stop.wait(interval)));
   stop.dispose();
+  server?.close();
   runLog.close();
   return { passes };
 }
@@ -98,10 +113,12 @@ function logEvent(ctx: CommandContext, runLog: RunLog, event: Record<string, unk
   });
 }
 
-function parseJobs(value: unknown): number {
-  const jobs = Number(value ?? 1);
-  if (!Number.isInteger(jobs) || jobs < 1) throw new CliError('--jobs must be a positive integer');
-  return jobs;
+function parsePositive(name: string, value: unknown, fallback: number): number {
+  if (value === undefined) return fallback;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 1)
+    throw new CliError(`--${name} must be a positive integer`);
+  return number;
 }
 
 function parseLoops(value: unknown): Loop[] {
@@ -112,30 +129,4 @@ function parseLoops(value: unknown): Loop[] {
   if (unknown.length > 0)
     throw new CliError(`unknown loops: ${unknown.join(', ')}; use ${knownLoops.join(', ')}`);
   return loops as Loop[];
-}
-
-function stopSignal() {
-  let stopped = false;
-  let wake: (() => void) | undefined;
-  const stop = () => {
-    stopped = true;
-    wake?.();
-  };
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
-  return {
-    stopping: () => stopped,
-    wait: (ms: number) =>
-      new Promise<boolean>((resolve) => {
-        const timer = setTimeout(() => resolve(true), ms);
-        wake = () => {
-          clearTimeout(timer);
-          resolve(false);
-        };
-      }),
-    dispose: () => {
-      process.off('SIGINT', stop);
-      process.off('SIGTERM', stop);
-    },
-  };
 }

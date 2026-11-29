@@ -11,7 +11,8 @@ verification methods that need a long-running process.
       serialization and a global job limit
 - [x] Graceful drain on stop (the running command finishes), recovery of in-flight work on start
       (stale worktrees removed; stage state comes from GitHub)
-- [ ] systemd unit and a container image; health endpoint
+- [x] systemd unit and health endpoint
+- [ ] Container image (needs the agents' logins inside it)
 - [ ] Notifications for decisions the owner must make
 
 ### Run log
