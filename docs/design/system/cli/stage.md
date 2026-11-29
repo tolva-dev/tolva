@@ -21,7 +21,9 @@ or why nothing was opened (WIP full, nothing fixable, all suppressed).
 
 ## `stage:verify <pr>` (alias `verify`)
 
-Judges the pull request head and posts the report.
+Judges the pull request head and posts the report. With `--ci` it runs as the gate inside a
+repository's CI: the pull request comes from the event, reports from `--artifacts <dir>`, CI
+results are left to the checks themselves, and the report also goes to the job summary.
 
 ```jsonc
 {

@@ -1,7 +1,9 @@
 import { entryFromReport, seriesOf, type Module } from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
-import { artifactsFrom } from '../artifacts.ts';
+import type { Forge } from '@tolva/forge';
+import { artifactsFrom, forgeArtifacts } from '../artifacts.ts';
+import { originForge } from '../forge.ts';
 import { CliError } from '../errors.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { git } from '../git.ts';
@@ -21,14 +23,22 @@ export interface RecordResult {
   values: Record<string, number>;
 }
 
-export function recordCommand(modules: Module[] = builtinModules): Command<RecordResult> {
+export type ForgeFactory = (
+  root: string,
+  env: Record<string, string | undefined>,
+) => Promise<Forge>;
+
+export function recordCommand(
+  modules: Module[] = builtinModules,
+  forgeFor: ForgeFactory = originForge,
+): Command<RecordResult> {
   return {
     name: 'quality:record',
     aliases: [],
     scope: 'github',
     summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
     options: { local: { type: 'boolean' }, artifacts: { type: 'string' } },
-    run: (context) => record(context, modules),
+    run: (context) => record(context, modules, forgeFor),
     render: ({ commit, recorded, values }) =>
       recorded
         ? `Recorded ${Object.keys(values).length} indicators for ${commit.slice(0, 7)}`
@@ -36,7 +46,7 @@ export function recordCommand(modules: Module[] = builtinModules): Command<Recor
   };
 }
 
-async function record(context: CommandContext, modules: Module[]) {
+async function record(context: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
   const root = context.cwd;
   if ((await git(root, ['status', '--porcelain'])).trim()) {
     throw new CliError('the working tree has uncommitted changes; quality:record measures HEAD');
@@ -49,7 +59,7 @@ async function record(context: CommandContext, modules: Module[]) {
   }
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const artifacts = artifactsFrom(root, context.values.artifacts);
+  const artifacts = await artifactsFor(context, forgeFor, commit);
   const options = { modules, context, history: seriesOf(history), weights, artifacts };
   const report = await measure(fs, options);
   const entry = entryFromReport(report, commit, new Date().toISOString());
@@ -77,4 +87,11 @@ async function write(
   return push
     ? [...recorded, { kind: 'push', target: historyBranch, applied: true, ref }]
     : recorded;
+}
+
+async function artifactsFor(context: CommandContext, forgeFor: ForgeFactory, commit: string) {
+  const local = context.values.artifacts;
+  if (typeof local === 'string') return artifactsFrom(context.cwd, local);
+  const forge = await forgeFor(context.cwd, context.env).catch(() => undefined);
+  return forge ? forgeArtifacts(forge, commit) : artifactsFrom(context.cwd, undefined);
 }

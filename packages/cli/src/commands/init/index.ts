@@ -62,7 +62,7 @@ async function init(
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
   const fs = await gitFileSystem(root, base);
   const facts = await detectFacts(fs);
-  const templates = await proposedFiles(fs, modules, facts, defaultBranch);
+  const templates = await proposedFiles(fs, modules, facts);
   const drafted = context.values.draft
     ? await draftWith(context, agentsFor, root, base)
     : undefined;
@@ -117,7 +117,6 @@ async function proposedFiles(
   fs: FileSystem,
   modules: Module[],
   facts: Awaited<ReturnType<typeof detectFacts>>,
-  defaultBranch: string,
 ) {
   const [readmePath] = await fs.glob('README*');
   const readme = readmePath ? await fs.read(readmePath) : undefined;
@@ -126,10 +125,7 @@ async function proposedFiles(
     { path: '.tolva/purpose.md', content: purposeTemplate(readme) },
   ];
   if (!facts.ci.includes('github-actions')) return files;
-  return [
-    ...files,
-    { path: '.github/workflows/tolva.yml', content: workflowTemplate(defaultBranch) },
-  ];
+  return [...files, { path: '.github/workflows/tolva.yml', content: workflowTemplate() }];
 }
 
 async function planned(fs: FileSystem, file: FileChange): Promise<PlannedFile> {

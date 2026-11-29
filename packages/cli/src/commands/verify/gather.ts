@@ -1,11 +1,12 @@
 import { parseUnifiedDiff, transitionFindings, type Module } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
+import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git } from '../../git.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
-import { forgeArtifacts, patchOutcome } from './patch.ts';
+import { patchOutcome } from './patch.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -21,14 +22,17 @@ export async function gatherChange(
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const origin = originOf(pull);
-  const artifacts = forgeArtifacts(forge, head);
+  const local = ctx.values.artifacts;
+  const artifacts =
+    typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : forgeArtifacts(forge, head);
   const measured = await measureChange(root, { head, base, origin, artifacts }, modules, ctx);
   const { quality, features } = measured;
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const threshold = ctx.config.repo?.verify?.patchCoverage;
   const patch = await patchOutcome(files, artifacts, measured.headFs, threshold);
-  const checks = await settledChecks(forge, head, waitSeconds(ctx.values.wait));
+  const skipChecks = ctx.values.ci === true;
+  const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const transition = transitionFindings(files, budgetFor(origin));
   return {
     pull: pull as PullRequestDetails,
@@ -37,7 +41,14 @@ export async function gatherChange(
     origin,
     diff,
     files,
-    inputs: { quality, checks, transition, features, ...(patch && { patchCoverage: patch }) },
+    inputs: {
+      quality,
+      checks,
+      transition,
+      features,
+      skipChecks,
+      ...(patch && { patchCoverage: patch }),
+    },
   };
 }
 

@@ -32,6 +32,7 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
 }
 
 function ciSummary({ ci }: VerifyOutcome): string {
+  if (ci.status === 'skipped') return 'judged by the CI checks themselves';
   if (ci.failing.length > 0) return `${ci.failing.length} failing`;
   return ci.pending.length > 0 ? `${ci.pending.length} pending` : 'pass';
 }

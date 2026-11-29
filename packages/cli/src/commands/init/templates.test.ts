@@ -13,11 +13,11 @@ describe('purposeTemplate', () => {
 });
 
 describe('workflowTemplate', () => {
-  it('pins actions and runs check on pull requests and record on the default branch', () => {
-    const workflow = workflowTemplate('trunk');
-    expect(workflow).toContain('branches: [trunk]');
+  it('gates pull requests with the tolva action and pinned checkout', () => {
+    const workflow = workflowTemplate();
     expect(workflow).toMatch(/actions\/checkout@[0-9a-f]{40}/);
-    expect(workflow).toContain('quality:check --diff "origin/$GITHUB_BASE_REF" --fail-on new');
-    expect(workflow).toContain('quality:record');
+    expect(workflow).toContain('fetch-depth: 0');
+    expect(workflow).toContain('- uses: tolva-dev/tolva@v0');
+    expect(workflow).toContain('statuses: write');
   });
 });

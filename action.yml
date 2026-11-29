@@ -1,0 +1,79 @@
+name: tolva
+description: Run tolva's gate on pull requests and keep CI reports for tolva on the default branch
+author: tolva-dev
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  lcov:
+    description: Path to an lcov coverage report produced by this job
+    required: false
+  junit:
+    description: Path to a JUnit test report produced by this job
+    required: false
+  sarif:
+    description: Path to a SARIF findings report produced by this job
+    required: false
+  artifacts:
+    description: Directory already holding reports as tolva-coverage/, tolva-tests/, tolva-findings/
+    required: false
+  token:
+    description: Token that posts the tolva/verify status and report
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: ${{ github.action_path }}/package.json
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+    - name: Build tolva
+      shell: bash
+      run: |
+        pnpm --dir "$GITHUB_ACTION_PATH" install --frozen-lockfile --silent
+        pnpm --dir "$GITHUB_ACTION_PATH" build > /dev/null
+    - name: Collect reports
+      id: reports
+      shell: bash
+      env:
+        LCOV: ${{ inputs.lcov }}
+        JUNIT: ${{ inputs.junit }}
+        SARIF: ${{ inputs.sarif }}
+        ARTIFACTS: ${{ inputs.artifacts }}
+      run: |
+        dir="${ARTIFACTS:-$RUNNER_TEMP/tolva-reports}"
+        mkdir -p "$dir"
+        collect() { if [ -n "$2" ]; then mkdir -p "$dir/$1" && cp "$2" "$dir/$1/"; fi; }
+        collect tolva-coverage "$LCOV"
+        collect tolva-tests "$JUNIT"
+        collect tolva-findings "$SARIF"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+    - name: Verify the pull request
+      if: ${{ github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPORTS: ${{ steps.reports.outputs.dir }}
+      run: node "$GITHUB_ACTION_PATH/packages/cli/dist/tolva.js" stage:verify --ci --artifacts "$REPORTS"
+    - name: Keep coverage for tolva
+      if: ${{ github.event_name == 'push' && inputs.lcov != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: tolva-coverage
+        path: ${{ inputs.lcov }}
+    - name: Keep test results for tolva
+      if: ${{ github.event_name == 'push' && inputs.junit != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: tolva-tests
+        path: ${{ inputs.junit }}
+    - name: Keep findings for tolva
+      if: ${{ github.event_name == 'push' && inputs.sarif != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: tolva-findings
+        path: ${{ inputs.sarif }}
