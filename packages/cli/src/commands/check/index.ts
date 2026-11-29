@@ -10,6 +10,7 @@ import {
 } from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
+import { artifactsFrom } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { nodeFileSystem } from '../../filesystem.ts';
 import { gitFileSystem } from '../../git-filesystem.ts';
@@ -46,17 +47,19 @@ export function checkCommand(
       format: { type: 'string' },
       'fail-on': { type: 'string' },
       diff: { type: 'string' },
+      artifacts: { type: 'string' },
     },
     async run(context) {
       const { format, threshold, base } = parseOptions(context);
       const workingTree = sources.workingTree(context.cwd);
       const history = seriesOf(await sources.history(context.cwd));
       const weights = (await loadPurpose(workingTree))?.weights ?? {};
-      const measureAt = (fs: FileSystem) => measure(fs, { modules, context, history, weights });
-      const head = await measureAt(workingTree);
-      const report = base
-        ? diffReports(await measureAt(await sources.revision(context.cwd, base)), head, base)
-        : head;
+      const artifacts = artifactsFrom(context.cwd, context.values.artifacts);
+      const options = { modules, context, history, weights };
+      const head = await measure(workingTree, { ...options, artifacts });
+      const baseReport =
+        base && (await measure(await sources.revision(context.cwd, base), options));
+      const report = base && baseReport ? diffReports(baseReport, head, base) : head;
       const exitCode = failed(report, threshold) ? exitCodes.negative : exitCodes.ok;
       const output = format === 'sarif' ? { output: toSarif(report) } : {};
       return { result: report, effects: [], exitCode, ...output };

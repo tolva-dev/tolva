@@ -1,5 +1,8 @@
 node_modules/
 dist/
-coverage/
-reports/
+/coverage/
+/reports/
 *.tsbuildinfo
+
+# Global ignore files often list "coverage"; the coverage module lives here.
+!packages/modules/src/coverage/

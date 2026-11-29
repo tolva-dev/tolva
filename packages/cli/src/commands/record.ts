@@ -1,6 +1,7 @@
 import { entryFromReport, seriesOf, type Module } from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
+import { artifactsFrom } from '../artifacts.ts';
 import { CliError } from '../errors.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { git } from '../git.ts';
@@ -26,7 +27,7 @@ export function recordCommand(modules: Module[] = builtinModules): Command<Recor
     aliases: [],
     scope: 'github',
     summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
-    options: { local: { type: 'boolean' } },
+    options: { local: { type: 'boolean' }, artifacts: { type: 'string' } },
     run: (context) => record(context, modules),
     render: ({ commit, recorded, values }) =>
       recorded
@@ -48,7 +49,9 @@ async function record(context: CommandContext, modules: Module[]) {
   }
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const report = await measure(fs, { modules, context, history: seriesOf(history), weights });
+  const artifacts = artifactsFrom(root, context.values.artifacts);
+  const options = { modules, context, history: seriesOf(history), weights, artifacts };
+  const report = await measure(fs, options);
   const entry = entryFromReport(report, commit, new Date().toISOString());
   const effects = await write(root, entry, context);
   return {

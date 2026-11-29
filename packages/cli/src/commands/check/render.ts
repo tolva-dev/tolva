@@ -3,7 +3,7 @@ import type { CheckReport, DiffReport, Signal } from '@tolva/core';
 type AnyReport = CheckReport | DiffReport;
 type AnyAspect = AnyReport['aspects'][number];
 type AnyIndicator = AnyAspect['indicators'][number];
-type AnySignal = Signal & { diff?: 'new' | 'unchanged' };
+type AnySignal = Signal & { diff?: 'new' | 'unchanged' | 'unknown' };
 
 const shownSignals = 5;
 
@@ -26,7 +26,7 @@ function renderAspect(aspect: AnyAspect): string {
 
 function renderIndicator(indicator: AnyIndicator): string[] {
   const tolerance = indicator.tolerance ?? '∞';
-  const base = 'base' in indicator ? ` (base ${indicator.base})` : '';
+  const base = 'base' in indicator ? ` (base ${indicator.base ?? '-'})` : '';
   const head = [
     `  ${indicator.id.padEnd(40)}`,
     `${indicator.value}${base}`.padStart(4),

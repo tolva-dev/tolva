@@ -10,7 +10,7 @@ value, high-water mark, drawdown, tolerance, trend, and status, and the signals 
 indicator. It observes and evaluates; it does not decide what to do about the result.
 
 ```
-tolva check [module|rule..] [--commit <sha>] [--diff <base>] [--run-tools]
+tolva check [module|rule..] [--diff <base>] [--artifacts <dir>] [--run-tools]
             [--format table|json|sarif] [--fail-on new|breach|any]
 ```
 

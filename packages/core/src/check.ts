@@ -1,3 +1,4 @@
+import { noArtifacts, type ArtifactSource } from './artifacts.ts';
 import type { Aspect } from './aspect.ts';
 import type { RepoFacts } from './facts.ts';
 import type { FileSystem } from './filesystem.ts';
@@ -14,6 +15,7 @@ export interface CheckOptions {
   select?: readonly string[];
   history?: ReadonlyMap<string, readonly number[]>;
   weights?: Readonly<Partial<Record<Aspect, Weight>>>;
+  artifacts?: ArtifactSource;
 }
 
 export interface ModuleStatus {
@@ -30,30 +32,42 @@ export interface CheckReport {
 export interface Finding {
   rule: Rule;
   signals: Signal[];
+  metric: number | undefined;
 }
 
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
-  const statuses = options.modules.map((module) => moduleStatus(module, options));
+  const artifacts = options.artifacts ?? noArtifacts;
+  const statuses = await Promise.all(
+    options.modules.map((m) => moduleStatus(m, options, artifacts)),
+  );
   const active = options.modules.filter((_, index) => statuses[index]?.status === 'ran');
-  const outputs = await runProviders(active, options);
+  const outputs = await runProviders(active, options, artifacts);
   const findings = active.flatMap((module) =>
-    selectedRules(module, options.select).map((rule) => ({
-      rule,
-      signals: sortSignals(
-        rule.detect({ outputs, facts: options.facts, config: options.config?.[module.id] }),
-      ),
-    })),
+    selectedRules(module, options.select).map((rule) => {
+      const input = { outputs, facts: options.facts, config: options.config?.[module.id] };
+      const detected = rule.detect(input);
+      const signals = rule.metric ? detected : sortSignals(detected);
+      return { rule, signals, metric: rule.metric?.value(input) };
+    }),
   );
   return { aspects: buildAspects(findings, options), modules: statuses };
 }
 
-function moduleStatus(module: Module, { config, facts, select }: CheckOptions): ModuleStatus {
+async function moduleStatus(
+  module: Module,
+  { config, facts, select }: CheckOptions,
+  artifacts: ArtifactSource,
+): Promise<ModuleStatus> {
   if (config?.[module.id] === false)
     return { id: module.id, status: 'skipped', reason: 'disabled' };
   if (!module.appliesTo(facts))
     return { id: module.id, status: 'skipped', reason: 'not applicable' };
   if (selectedRules(module, select).length === 0) {
     return { id: module.id, status: 'skipped', reason: 'not selected' };
+  }
+  const missing = await missingArtifacts(module, artifacts);
+  if (missing.length > 0) {
+    return { id: module.id, status: 'skipped', reason: `missing artifact ${missing.join(', ')}` };
   }
   return { id: module.id, status: 'ran' };
 }
@@ -63,11 +77,25 @@ function selectedRules(module: Module, select: readonly string[] | undefined): R
   return module.rules.filter((rule) => select.includes(rule.id));
 }
 
-async function runProviders(modules: Module[], { fs, facts }: CheckOptions) {
+async function missingArtifacts(module: Module, artifacts: ArtifactSource): Promise<string[]> {
+  const names = module.requires?.artifacts ?? [];
+  const present = await Promise.all(
+    names.map(async (name) => (await artifacts.get(name)) !== undefined),
+  );
+  return names.filter((_, index) => !present[index]);
+}
+
+async function runProviders(
+  modules: Module[],
+  { fs, facts }: CheckOptions,
+  artifacts: ArtifactSource,
+) {
   const providers = [
     ...new Map(modules.flatMap((m) => m.providers).map((p) => [p.id, p])).values(),
   ];
-  const outputs = await Promise.all(providers.map((provider) => provider.run({ fs, facts })));
+  const outputs = await Promise.all(
+    providers.map((provider) => provider.run({ fs, facts, artifacts })),
+  );
   return new Map(providers.map((provider, index) => [provider.id, outputs[index]]));
 }
 
