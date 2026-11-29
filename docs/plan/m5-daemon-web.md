@@ -7,7 +7,7 @@ verification methods that need a long-running process.
 
 ### Daemon
 
-- [x] All loops from [architecture.md](../design/system/architecture.md) with per-repository
+- [x] All loops from [architecture.md](../design/structure/architecture.md) with per-repository
       serialization and a global job limit
 - [x] Graceful drain on stop (the running command finishes), recovery of in-flight work on start
       (stale worktrees removed; stage state comes from GitHub)
@@ -41,7 +41,7 @@ verification methods that need a long-running process.
 ### Integrations
 
 - [x] Adapters that read external components behind stage contracts
-      ([integrations.md](../design/system/integrations.md)), starting with external reviewers such as
+      ([integrations.md](../design/interfaces/integrations.md)), starting with external reviewers such as
       CodeRabbit for `tolva/review`, confirmed against their real output first
 - [x] Optional refutation of external review findings (`review.refuteExternal`)
 

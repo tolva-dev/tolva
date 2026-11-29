@@ -35,14 +35,14 @@ pull request.
 Escalations about a pull request stay on that pull request. An issue is opened only for decisions
 with no pull request to hang them on: an indicator in breach that no rule can fix, a module that
 keeps failing, a learned suppression that needs a yes. The body states the options and what tolva
-will do by default; the owner answers by comment, as every [decision](decisions.md) is answered.
+will do by default; the owner answers by comment, as every [decision](../interfaces/decisions.md) is answered.
 
 ## Ledger
 
 Signals marked `fixable: none` and work tolva has planned but not opened are listed in one issue per
 rule or plan, updated in place and closed when their fingerprints are gone. A ledger issue is a
 view; the run log and `quality:check` stay the source of truth, so deleting one loses nothing.
-[`repo:ledger`](cli/repo.md#repoledger) writes them.
+[`repo:ledger`](../interfaces/cli/repo.md#repoledger) writes them.
 
 ## Rules
 
@@ -51,7 +51,7 @@ view; the run log and `quality:check` stay the source of truth, so deleting one 
   fingerprint and its role label instead of opening another.
 - **tolva marks its own text.** Bodies and comments tolva writes carry a hidden marker
   (`<!-- tolva:own -->`); any text holding a `<!-- tolva:` marker is never read back as a person's
-  answer. Content is rendered as in [text that leaves the machine](agent-contract.md#text-that-leaves-the-machine)
+  answer. Content is rendered as in [text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine)
   first, so a model or a commenter cannot forge a marker.
 - **Only people with write access steer.** Comments from others are read as context, never as
   approvals, decisions, or instructions; a model treats all issue text as data.

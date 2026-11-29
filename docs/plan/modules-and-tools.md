@@ -35,7 +35,7 @@ set.
 
 Prefer the first route, then the second. CI artifacts keep the gate and local checks on the same
 evidence and put the tool's version under the repository's control. A local tool is the fallback
-when nothing in CI produces the evidence. Any route can live in a [plugin](../design/system/modules.md#plugins),
+when nothing in CI produces the evidence. Any route can live in a [plugin](../design/interfaces/modules.md#plugins),
 and a repository can add its own pattern rules without one.
 
 ### CI artifacts

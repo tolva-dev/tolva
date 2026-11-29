@@ -76,7 +76,7 @@ For the app, tolva signs a short-lived JWT with the private key, looks up the ap
 the repository, and mints an installation token, which it reuses until shortly before it expires.
 The bot author is `<slug>[bot]` with the email `<bot user id>+<slug>[bot]@users.noreply.github.com`.
 Environment variables override the owner config. tolva never puts the private key or a token in a
-prompt ([llm.md](../llm.md)); the full setup guide is a separate page.
+prompt ([llm.md](../../structure/llm.md)); the full setup guide is a separate page.
 
 ## `repo:modules`
 
@@ -85,7 +85,7 @@ enabled, and the status of each requirement and provider.
 
 ## `repo:ledger`
 
-Scope `github`. Keeps the [ledger](../issues.md#ledger) issues in step with the default branch:
+Scope `github`. Keeps the [ledger](../../structure/issues.md#ledger) issues in step with the default branch:
 it runs `quality:check` on a worktree of it and keeps one open `tolva:report` issue per rule whose
 signals are all `fixable: none`, its body the list of current signals (location and message, the
 first hundred). Issues are matched by the fingerprint `ledger/rule/<rule id>`, updated in place, and
@@ -100,7 +100,7 @@ it; until then the command lists rules only.
 tolva repo:ledger [--dry-run]
 ```
 
-The ledger only reports, so `tolva:hold` does not stop it ([reconcile](../reconcile.md#hold)).
+The ledger only reports, so `tolva:hold` does not stop it ([reconcile](../../structure/reconcile.md#hold)).
 
 `result`: the default branch and, per issue, the fingerprint, the issue number, and `outcome`
 `created`, `updated`, `unchanged`, `deferred`, or `closed`. `effects`: `open-issue`, `edit-issue`,

@@ -174,7 +174,7 @@ API as `plugins:`.
 Every entry is code running with the caller's permissions, and the [module plugin](modules.md#trust)
 rule applies unchanged: `improve`, `land`, and the daemon load plugins from the owner config and the
 default branch's `.tolva/config.yml`, so only merged plugin code runs. Forge and bot entries return
-normalized values and intents; every write still goes through the [writer](writes.md).
+normalized values and intents; every write still goes through the [writer](../structure/writes.md).
 
 ## Vendor strings stay at the boundary
 

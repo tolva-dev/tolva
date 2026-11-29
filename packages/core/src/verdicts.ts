@@ -59,7 +59,7 @@ export interface Judgment {
   findings: Judged[];
 }
 
-/** The defaults from docs/design/system/verdicts.md; repository rules come first. */
+/** The defaults from docs/design/interfaces/verdicts.md; repository rules come first. */
 export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'ci/failed' }, effect: 'block' },
   { match: { kind: 'features/claim-broken' }, effect: 'block' },
