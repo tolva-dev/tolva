@@ -1,6 +1,7 @@
 import { definePlugin, type Module } from '@tolva/core';
 import { actions } from './actions/index.ts';
 import { ci } from './ci/index.ts';
+import { community } from './community/index.ts';
 import { container } from './container/index.ts';
 import { coverage } from './coverage/index.ts';
 import { docs } from './docs/index.ts';
@@ -18,6 +19,7 @@ import { types } from './types/index.ts';
 export {
   actions,
   ci,
+  community,
   container,
   coverage,
   docs,
@@ -52,6 +54,7 @@ const modules: Module[] = [
   tests,
   sarif,
   secrets,
+  community,
 ];
 
 /** tolva's own modules, loaded like any plugin. */
