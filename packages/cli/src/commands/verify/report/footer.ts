@@ -1,6 +1,6 @@
 import { version } from '../../../version.ts';
 import type { ReportInput } from './input.ts';
-import { commitUrl } from './links.ts';
+import { commitUrl } from '../../../report/links.ts';
 
 /** Which tolva and which policy judged the head, and how to judge it again. */
 export function footer({ repo, policy, number }: ReportInput): string[] {

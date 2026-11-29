@@ -1,6 +1,6 @@
 import type { FeatureChange, FeatureOutcome, LostEvidence } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { at, type Links } from './links.ts';
+import { at, type Links } from '../../../report/links.ts';
 
 export function featureSection(input: ReportInput): Section {
   const { features } = input.outcome;
