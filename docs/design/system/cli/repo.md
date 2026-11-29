@@ -49,6 +49,35 @@ Scope `read`. Diagnoses everything tolva needs: tools for enabled modules, GitHu
 and permissions, agent availability, CI contract artifacts on the latest default-branch run, and
 the history store. Each problem comes with the fix, and the conformance signal it maps to.
 
+The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
+its installation, or the source of the user token. An app that is configured but not installed on
+the repository is a problem; tolva then falls back to the user token. No credentials at all is a
+warning that does not fail doctor. `result.identity` carries the same identity, never the
+credential.
+
+### Identity
+
+tolva acts on GitHub as one of two identities, resolved per repository:
+
+| Identity              | Configured by                                                                         | Acts as                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| User token (default)  | `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`                                 | The token's user; commits tolva makes are authored by `tolva`                         |
+| GitHub App (when set) | `github.app` in the owner config, or `TOLVA_APP_ID` with `TOLVA_APP_PRIVATE_KEY_PATH` | The app; comments and statuses show as the app, commits are authored by `<slug>[bot]` |
+
+```yaml
+# ~/.config/tolva/config.yml
+github:
+  app:
+    id: 123456
+    privateKeyPath: ~/.config/tolva/app.pem
+```
+
+For the app, tolva signs a short-lived JWT with the private key, looks up the app's installation on
+the repository, and mints an installation token, which it reuses until shortly before it expires.
+The bot author is `<slug>[bot]` with the email `<bot user id>+<slug>[bot]@users.noreply.github.com`.
+Environment variables override the owner config. tolva never puts the private key or a token in a
+prompt ([llm.md](../llm.md)); the full setup guide is a separate page.
+
 ## `repo:modules`
 
 Scope `read`. Lists available modules, whether each applies to the repository, whether it is

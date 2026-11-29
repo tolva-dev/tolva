@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig, ownerConfigPath } from './config.ts';
+import { loadConfig, loadOwnerConfig, ownerConfigPath } from './config.ts';
 import { fakeIo } from './io.fixtures.ts';
 
 describe('loadConfig', () => {
@@ -15,6 +15,15 @@ describe('loadConfig', () => {
     const config = await loadConfig(io);
     expect(config.repo?.commands).toEqual({ test: 'pnpm test' });
     expect(config.owner?.repositories).toEqual(['o/r']);
+  });
+
+  it('reads the GitHub App from the owner layer alone', async () => {
+    const owner = 'github:\n  app:\n    id: 123\n    privateKeyPath: ~/tolva.pem\n';
+    const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });
+    expect(await loadOwnerConfig(io)).toEqual({
+      github: { app: { id: 123, privateKeyPath: '~/tolva.pem' } },
+    });
+    expect(await loadOwnerConfig(fakeIo())).toBeUndefined();
   });
 
   it('reports invalid YAML and unknown keys as issues', async () => {

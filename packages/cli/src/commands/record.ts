@@ -1,7 +1,7 @@
 import { entryFromReport, seriesOf, type Module } from '@tolva/core';
 import { builtinModules, failedTestIds, testsArtifact, testsIn } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
-import type { Forge } from '@tolva/forge';
+import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../artifacts.ts';
 import { originForge } from '../forge.ts';
 import { CliError } from '../errors.ts';
@@ -60,7 +60,8 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   }
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const artifacts = await artifactsFor(context, forgeFor, commit);
+  const forge = await forgeOf(context, forgeFor);
+  const artifacts = await artifactsFor(context, forge, commit);
   const options = {
     modules,
     context,
@@ -75,7 +76,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     ...entryFromReport(report, commit, new Date().toISOString()),
     ...(failed && { failedTests: failed }),
   };
-  const effects = await write(root, entry, context);
+  const effects = await write(root, entry, context, commitAuthor(forge?.identity));
   return {
     result: { commit, recorded: true, values: entry.values },
     effects,
@@ -87,13 +88,14 @@ async function write(
   root: string,
   entry: Parameters<typeof appendHistory>[1],
   context: CommandContext,
+  author: GitAuthor | undefined,
 ) {
   const push = context.values.local !== true;
   if (context.dryRun) {
     const planned = [{ kind: 'record-history', target: historyBranch, applied: false }];
     return push ? [...planned, { kind: 'push', target: historyBranch, applied: false }] : planned;
   }
-  const ref = await appendHistory(root, entry);
+  const ref = await appendHistory(root, entry, author);
   if (push) await pushHistory(root);
   const recorded = [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
   return push
@@ -101,10 +103,14 @@ async function write(
     : recorded;
 }
 
-async function artifactsFor(context: CommandContext, forgeFor: ForgeFactory, commit: string) {
+async function forgeOf(context: CommandContext, forgeFor: ForgeFactory) {
+  if (typeof context.values.artifacts === 'string') return undefined;
+  return forgeFor(context.cwd, context.env).catch(() => undefined);
+}
+
+async function artifactsFor(context: CommandContext, forge: Forge | undefined, commit: string) {
   const local = context.values.artifacts;
   if (typeof local === 'string') return artifactsFrom(context.cwd, local);
-  const forge = await forgeFor(context.cwd, context.env).catch(() => undefined);
   return forge ? forgeArtifacts(forge, commit) : artifactsFrom(context.cwd, undefined);
 }
 
