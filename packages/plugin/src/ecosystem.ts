@@ -1,0 +1,71 @@
+import type { FileSystem, RepoFacts } from './contract.ts';
+
+/** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
+export interface Ecosystem {
+  id: string;
+  /** Files whose presence sets a repository fact. */
+  markers?: Marker[];
+  runtimes?: RuntimeSpec[];
+  lockfiles?: LockfileSpec[];
+  linters?: LinterSpec[];
+  /** Package manager fact → the ecosystem name dependency update tools use. */
+  updateEcosystems?: Record<string, string>;
+  ciRecipes?: CiRecipe[];
+}
+
+/** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */
+export type Marker = ({ file: string } | { glob: string }) & {
+  fact: keyof RepoFacts;
+  value: string;
+};
+
+/** One language runtime: where repositories pin it, how to read a release line, and when lines end. */
+export interface RuntimeSpec {
+  id: string;
+  /** Files that hold only a version, or a reader that finds it in the file. */
+  files: { path: string; read?: (text: string) => string | undefined }[];
+  /** The setup action input, as in `node-version:`. */
+  setupKey: string;
+  /** Container images by name; the tag carries the version. */
+  images: string[];
+  /** Names in .tool-versions. */
+  tools: string[];
+  lineOf(version: string): string | undefined;
+  /** End-of-life dates by release line; lines missing here are not judged. */
+  endOfLife: Record<string, string>;
+}
+
+export interface Locked {
+  name: string;
+  version: string;
+}
+
+/** A lockfile by name; tolva reads the packages of those with a parser. */
+export interface LockfileSpec {
+  path: string;
+  /** The package manager fact that writes it. */
+  packageManager: string;
+  parse?(text: string): Locked[];
+}
+
+export interface LinterSpec {
+  /** The language fact it lints. */
+  language: string;
+  /** Other language facts the same linters cover, as `typescript` for `javascript`. */
+  covers?: string[];
+  /** File name globs of its configuration files anywhere in the repository. */
+  configs: string[];
+  /** Whether the settings live inside another file instead, as `[tool.ruff]` in pyproject.toml. */
+  inline?(fs: FileSystem): Promise<boolean>;
+}
+
+/** CI steps that test one ecosystem and write the reports tolva reads; steps are YAML lines. */
+export interface CiRecipe {
+  id: string;
+  applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
+  /** Actions the steps use, pinned when the workflow is written. */
+  actions: string[];
+  steps(fs: FileSystem, facts: RepoFacts, pin: (action: string) => string): Promise<string[]>;
+  /** Report paths the steps write; a recipe may produce only some. */
+  reports(fs: FileSystem): Promise<{ lcov?: string; junit?: string }>;
+}

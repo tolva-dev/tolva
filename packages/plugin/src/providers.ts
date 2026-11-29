@@ -107,11 +107,6 @@ export interface UpdateBot {
   rebase?(pull: BotPullRequest): RebaseRequest | undefined;
 }
 
-/** The language-specific parts of one ecosystem; the parts arrive as they move out of tolva's tables. */
-export interface Ecosystem {
-  id: string;
-}
-
 /** A file format one CI contract artifact may arrive in; `Record` is that artifact's normalized shape. */
 export interface ReportFormat<Record = unknown> {
   id: string;

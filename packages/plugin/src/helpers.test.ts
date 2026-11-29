@@ -38,6 +38,7 @@ describe('plugin helpers', () => {
         {
           outputs: new Map([['p', 1]]),
           facts: { languages: [], packageManagers: [], testRunners: [], ci: [] },
+          ecosystems: [],
           config: undefined,
         },
         provider,
@@ -48,6 +49,7 @@ describe('plugin helpers', () => {
         {
           outputs: new Map(),
           facts: { languages: [], packageManagers: [], testRunners: [], ci: [] },
+          ecosystems: [],
           config: undefined,
         },
         provider,

@@ -1,8 +1,14 @@
-import type { Module, RepoFacts } from '@tolva/core';
+import type { Ecosystem, Module, RepoFacts } from '@tolva/core';
 import { aspects } from '@tolva/core';
 
-export function configTemplate(modules: Module[], facts: RepoFacts): string {
-  const applicable = modules.filter((module) => module.appliesTo(facts)).map((module) => module.id);
+export function configTemplate(
+  modules: Module[],
+  facts: RepoFacts,
+  ecosystems: readonly Ecosystem[],
+): string {
+  const applicable = modules
+    .filter((module) => module.appliesTo(facts, ecosystems))
+    .map((module) => module.id);
   return [
     '# tolva configuration: https://github.com/tolva-dev/tolva',
     `# Modules that apply to this repository: ${applicable.join(', ') || 'none'}`,

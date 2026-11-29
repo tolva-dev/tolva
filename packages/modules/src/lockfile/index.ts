@@ -1,13 +1,13 @@
-import { outputOf, type Module, type Provider, type Rule } from '@tolva/core';
+import {
+  outputOf,
+  type Ecosystem,
+  type Locked,
+  type LockfileSpec,
+  type Module,
+  type Provider,
+  type Rule,
+} from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
-import { cargoPackages, npmPackages, pnpmPackages, yarnPackages, type Locked } from './parse.ts';
-
-const parsers: [string, (text: string) => Locked[]][] = [
-  ['pnpm-lock.yaml', pnpmPackages],
-  ['package-lock.json', npmPackages],
-  ['yarn.lock', yarnPackages],
-  ['Cargo.lock', cargoPackages],
-];
 
 export interface Lockfile {
   path: string;
@@ -16,9 +16,10 @@ export interface Lockfile {
 
 export const lockfiles: Provider<Lockfile[]> = {
   id: 'lockfiles',
-  async run({ fs }) {
-    const texts = await Promise.all(parsers.map(([path]) => fs.read(path)));
-    return parsers.flatMap(([path, parse], index) => {
+  async run({ fs, ecosystems }) {
+    const parsers = parseable(ecosystems);
+    const texts = await Promise.all(parsers.map(({ path }) => fs.read(path)));
+    return parsers.flatMap(({ path, parse }, index) => {
       const text = texts[index];
       if (text === undefined) return [];
       try {
@@ -54,11 +55,18 @@ export const duplicateVersions: Rule = {
 export const lockfile: Module = {
   id: 'lockfile',
   summary: 'Lockfiles: duplicate versions a dedupe would merge',
-  appliesTo: (facts) =>
-    facts.packageManagers.some((manager) => ['pnpm', 'npm', 'yarn', 'cargo'].includes(manager)),
+  appliesTo: (facts, ecosystems) =>
+    parseable(ecosystems ?? []).some((spec) => facts.packageManagers.includes(spec.packageManager)),
   providers: [lockfiles],
   rules: [duplicateVersions],
 };
+
+/** The ecosystems' lockfiles that come with a parser. */
+function parseable(ecosystems: readonly Ecosystem[]): Required<LockfileSpec>[] {
+  return ecosystems
+    .flatMap((ecosystem) => ecosystem.lockfiles ?? [])
+    .flatMap((spec) => (spec.parse ? [{ ...spec, parse: spec.parse }] : []));
+}
 
 function duplicatesIn(packages: Locked[]) {
   const groups = Map.groupBy(packages, (pkg) => `${pkg.name}\u0000${compatible(pkg.version)}`);

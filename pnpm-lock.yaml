@@ -228,6 +228,30 @@ importers:
       '@tolva/plugin-ci-github-actions':
         specifier: workspace:*
         version: link:../plugins/ci/github-actions
+      '@tolva/plugin-ecosystems-dotnet':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/dotnet
+      '@tolva/plugin-ecosystems-go':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/go
+      '@tolva/plugin-ecosystems-javascript':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/javascript
+      '@tolva/plugin-ecosystems-jvm':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/jvm
+      '@tolva/plugin-ecosystems-php':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/php
+      '@tolva/plugin-ecosystems-python':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/python
+      '@tolva/plugin-ecosystems-ruby':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/ruby
+      '@tolva/plugin-ecosystems-rust':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/rust
       '@tolva/plugin-forge-github':
         specifier: workspace:*
         version: link:../plugins/forge/github
@@ -325,6 +349,54 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+
+  packages/plugins/ecosystems/dotnet:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/go:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/javascript:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/jvm:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/php:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/python:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/ruby:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/rust:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
 
   packages/plugins/forge/github:
     dependencies:

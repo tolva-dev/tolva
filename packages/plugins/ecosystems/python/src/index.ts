@@ -1,0 +1,38 @@
+import type { Ecosystem, FileSystem, Plugin } from '@tolva/plugin';
+import { pytestRecipe } from './recipe.ts';
+import { python as pythonRuntime } from './runtime.ts';
+
+export const python: Ecosystem = {
+  id: 'python',
+  markers: [
+    { file: 'pyproject.toml', fact: 'languages', value: 'python' },
+    { file: 'requirements.txt', fact: 'languages', value: 'python' },
+    { file: 'requirements.txt', fact: 'packageManagers', value: 'pip' },
+    { file: 'poetry.lock', fact: 'packageManagers', value: 'poetry' },
+    { file: 'uv.lock', fact: 'packageManagers', value: 'uv' },
+  ],
+  runtimes: [pythonRuntime],
+  lockfiles: [
+    { path: 'poetry.lock', packageManager: 'poetry' },
+    { path: 'uv.lock', packageManager: 'uv' },
+  ],
+  linters: [
+    {
+      language: 'python',
+      configs: ['ruff.toml', '.ruff.toml', '.flake8', '.pylintrc'],
+      inline: linterSections,
+    },
+  ],
+  updateEcosystems: { pip: 'pip', poetry: 'pip', uv: 'uv' },
+  ciRecipes: [pytestRecipe],
+};
+
+export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-python', ecosystems: [python] };
+
+export default plugin;
+
+/** Linter settings in pyproject.toml or setup.cfg. */
+async function linterSections(fs: FileSystem): Promise<boolean> {
+  const config = `${(await fs.read('pyproject.toml')) ?? ''}\n${(await fs.read('setup.cfg')) ?? ''}`;
+  return ['[tool.ruff', '[tool.pylint', '[flake8]'].some((section) => config.includes(section));
+}

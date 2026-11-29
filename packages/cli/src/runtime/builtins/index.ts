@@ -9,6 +9,7 @@ import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import githubPlugin from '@tolva/plugin-forge-github';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
 import { registryOf, type Registry } from '../registry.ts';
+import { ecosystemPlugins } from './ecosystems.ts';
 import { reportPlugins } from './reports.ts';
 
 const plugins: Plugin[] = [
@@ -22,6 +23,7 @@ const plugins: Plugin[] = [
   ...reportPlugins,
   circleciPlugin,
   githubActionsPlugin,
+  ...ecosystemPlugins,
 ];
 
 /** The registry of built-ins alone, for call sites that do not load configured plugins yet. */

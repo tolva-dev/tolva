@@ -1,0 +1,17 @@
+import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { php as phpRuntime } from './runtime.ts';
+
+export const php: Ecosystem = {
+  id: 'php',
+  markers: [
+    { file: 'composer.json', fact: 'languages', value: 'php' },
+    { file: 'composer.json', fact: 'packageManagers', value: 'composer' },
+  ],
+  runtimes: [phpRuntime],
+  lockfiles: [{ path: 'composer.lock', packageManager: 'composer' }],
+  updateEcosystems: { composer: 'composer' },
+};
+
+export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-php', ecosystems: [php] };
+
+export default plugin;

@@ -33,7 +33,6 @@ export {
   types,
 };
 export { localModule, type LocalRule } from './local/index.ts';
-export { runtimeModule, type RuntimeSpec } from './runtime/index.ts';
 
 const modules: Module[] = [
   repository,

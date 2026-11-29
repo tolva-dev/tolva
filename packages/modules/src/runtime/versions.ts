@@ -1,5 +1,4 @@
-import type { Provider } from '@tolva/core';
-import type { RuntimeSpec } from './specs.ts';
+import type { Ecosystem, Provider, RuntimeSpec } from '@tolva/core';
 
 export interface RuntimeVersion {
   runtime: string;
@@ -9,34 +8,38 @@ export interface RuntimeVersion {
 }
 
 /** Runtime versions a repository pins: version files, setup actions, and container images. */
-export function runtimeVersions(specs: RuntimeSpec[]): Provider<RuntimeVersion[]> {
-  const versionFiles = specs.flatMap((spec) =>
-    spec.files.map((file) => ({ ...file, runtime: spec.id })),
-  );
-  return {
-    id: `runtime-versions:${specs.map((spec) => spec.id).join(',')}`,
-    async run({ fs }) {
-      const scanned = [
-        ...(await fs.glob('.github/workflows/*.{yml,yaml}')),
-        ...(await fs.glob('**/{Dockerfile,*.Dockerfile,Dockerfile.*}')),
-        '.circleci/config.yml',
-        '.tool-versions',
-      ];
-      const [texts, fileTexts] = await Promise.all([
-        Promise.all(scanned.map((path) => fs.read(path))),
-        Promise.all(versionFiles.map((file) => fs.read(file.path))),
-      ]);
-      const pinned = versionFiles.flatMap((file, index) => {
-        const text = fileTexts[index];
-        const version =
-          text === undefined
-            ? undefined
-            : (file.read?.(text) ?? (file.read ? undefined : text.trim()));
-        return version ? [{ runtime: file.runtime, version, path: file.path, line: 1 }] : [];
-      });
-      return [...pinned, ...scanned.flatMap((path, index) => linesOf(specs, path, texts[index]))];
-    },
-  };
+export const runtimeVersions: Provider<RuntimeVersion[]> = {
+  id: 'runtime-versions',
+  async run({ fs, ecosystems }) {
+    const specs = runtimeSpecsOf(ecosystems);
+    const versionFiles = specs.flatMap((spec) =>
+      spec.files.map((file) => ({ ...file, runtime: spec.id })),
+    );
+    const scanned = [
+      ...(await fs.glob('.github/workflows/*.{yml,yaml}')),
+      ...(await fs.glob('**/{Dockerfile,*.Dockerfile,Dockerfile.*}')),
+      '.circleci/config.yml',
+      '.tool-versions',
+    ];
+    const [texts, fileTexts] = await Promise.all([
+      Promise.all(scanned.map((path) => fs.read(path))),
+      Promise.all(versionFiles.map((file) => fs.read(file.path))),
+    ]);
+    const pinned = versionFiles.flatMap((file, index) => {
+      const text = fileTexts[index];
+      const version =
+        text === undefined
+          ? undefined
+          : (file.read?.(text) ?? (file.read ? undefined : text.trim()));
+      return version ? [{ runtime: file.runtime, version, path: file.path, line: 1 }] : [];
+    });
+    return [...pinned, ...scanned.flatMap((path, index) => linesOf(specs, path, texts[index]))];
+  },
+};
+
+/** Every runtime the ecosystems declare, in load order. */
+export function runtimeSpecsOf(ecosystems: readonly Ecosystem[]): RuntimeSpec[] {
+  return ecosystems.flatMap((ecosystem) => ecosystem.runtimes ?? []);
 }
 
 function linesOf(specs: RuntimeSpec[], path: string, text: string | undefined): RuntimeVersion[] {

@@ -98,7 +98,7 @@ describe('runCheck', () => {
   });
 
   it('fails loudly when a rule reads a provider that did not run', () => {
-    const input = { outputs: new Map(), facts, config: undefined };
+    const input = { outputs: new Map(), facts, ecosystems: [], config: undefined };
     expect(() => outputOf(input, files)).toThrow('provider files has not run');
   });
 });
