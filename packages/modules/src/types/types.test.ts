@@ -11,7 +11,7 @@ describe('types module', () => {
       'src/a.ts': 'const a: any = 1;\n// @ts-ignore\nb();\nconst c = d as any;\n',
       'src/b.py': 'x = f()  # type: ignore\n',
       'src/c.ts':
-        'const ok: number = 1;\nconst s = ": any";\ntype AnyReport = A;\nconst r: AnyReport = x;\nconst company = 1;\n',
+        'const ok: number = 1;\nconst s = ": any";\ntype AnyReport = A;\nconst r: AnyReport = x;\nconst company = 1;\n/** The hold rule: any other action. */\n// note: any value\nconst y = 1; // ok: any\n',
       'src/a.test.ts': 'const t: any = 1;\n',
       'dist/a.ts': 'const g: any = 1;\n',
       'src/types.d.ts': 'declare const h: any;\n',

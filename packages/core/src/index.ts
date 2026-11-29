@@ -20,6 +20,7 @@ export * from './module.ts';
 export * from './plugin.ts';
 export * from './policy.ts';
 export * from './purpose.ts';
+export * from './reconcile.ts';
 export * from './report.ts';
 export * from './schemas.ts';
 export * from './selection.ts';

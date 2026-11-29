@@ -26,7 +26,7 @@ describe('pull requests and checks', () => {
       body: null,
       user: { login: 'dependabot[bot]' },
       head: { sha: 'abc', ref: 'dep' },
-      base: { ref: 'main' },
+      base: { ref: 'main', sha: 'def' },
       draft: false,
       labels: [{ name: 'deps' }],
     };
@@ -41,6 +41,7 @@ describe('pull requests and checks', () => {
       headRef: 'dep',
       headRepo: '',
       baseRef: 'main',
+      baseSha: 'def',
       draft: false,
       labels: ['deps'],
     });

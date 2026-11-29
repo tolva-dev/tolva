@@ -4,16 +4,15 @@ import { isTestFile, sourceFiles, type SourceFile } from '../shared/source-files
 import { tsconfig } from './tsconfig.ts';
 
 const typed = ['.ts', '.tsx', '.mts', '.cts', '.py'];
-const typescriptEscape = new RegExp(
-  [
-    String.raw`(?::|\bas)\s*any\b`,
-    '<any>',
-    String.raw`\bany\[\]`,
-    '@ts-ignore',
-    '@ts-nocheck',
-  ].join('|'),
-);
-const pythonEscape = /#\s*type:\s*ignore|(?::|->)\s*Any\b/;
+/** Escapes in code (`any` forms) are matched outside comments; directives live in comments. */
+const languages = {
+  typescript: {
+    code: new RegExp([String.raw`(?::|\bas)\s*any\b`, '<any>', String.raw`\bany\[\]`].join('|')),
+    directive: new RegExp(['@ts-ignore', '@ts-nocheck'].join('|')),
+    comment: '//',
+  },
+  python: { code: /(?::|->)\s*Any\b/, directive: /#\s*type:\s*ignore/, comment: '#' },
+};
 const strings = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
 
 export const typeEscapes: Rule = {
@@ -84,11 +83,20 @@ function escapesIn(files: SourceFile[]) {
       (file) => typed.some((extension) => file.path.endsWith(extension)) && !isTestFile(file.path),
     )
     .map((file) => {
-      const escape = file.path.endsWith('.py') ? pythonEscape : typescriptEscape;
+      const language = file.path.endsWith('.py') ? languages.python : languages.typescript;
       const hits = file.lines.flatMap((line, index) =>
-        escape.test(line.replaceAll(strings, '""')) ? [index + 1] : [],
+        escapes(line, language) ? [index + 1] : [],
       );
       return { path: file.path, count: hits.length, firstLine: hits[0] ?? 1 };
     })
     .filter((file) => file.count > 0);
+}
+
+function escapes(line: string, language: (typeof languages)['typescript']): boolean {
+  const text = line.replaceAll(strings, '""');
+  const trimmed = text.trimStart();
+  const inComment =
+    trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith(language.comment);
+  const code = inComment ? '' : (text.split(language.comment)[0] ?? '');
+  return language.directive.test(text) || language.code.test(code);
 }
