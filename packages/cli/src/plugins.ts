@@ -5,19 +5,24 @@ import { pluginIssues, type Module, type Plugin } from '@tolva/core';
 import { localModule } from '@tolva/modules';
 import type { CommandContext } from './command.ts';
 import { CliError } from './errors.ts';
+import { builtinPlugins } from './runtime/builtins/index.ts';
+import { registryOf, type Registry } from './runtime/registry.ts';
 
-/** The modules a command runs: the given ones, then configured plugins, then the repository's own rules. */
-export async function resolveModules(ctx: CommandContext, modules: Module[]): Promise<Module[]> {
+type PluginContext = Pick<CommandContext, 'config' | 'cwd'>;
+
+/** Built-ins first, then owner plugins, then repository plugins, then the repository's own rules. */
+export async function loadRegistry(
+  ctx: PluginContext,
+  builtins: Plugin[] = builtinPlugins(),
+): Promise<Registry> {
   const specifiers = [...(ctx.config.owner?.plugins ?? []), ...(ctx.config.repo?.plugins ?? [])];
   const plugins = await Promise.all(specifiers.map((specifier) => loadPlugin(specifier, ctx.cwd)));
-  const local = ctx.config.repo?.rules?.length ? [localModule(ctx.config.repo.rules)] : [];
-  const all = [...modules, ...plugins.flatMap((plugin) => plugin.modules), ...local];
-  const duplicate = all.find(
-    (module, index) => all.findIndex((other) => other.id === module.id) !== index,
-  );
-  if (duplicate)
-    throw new CliError(`two modules share the id ${duplicate.id}; rename one in its plugin`);
-  return all;
+  return registryOf([...builtins, ...plugins, ...repositoryRules(ctx)]);
+}
+
+/** The modules a command runs: the given ones in place of the built-in modules, then configured ones. */
+export async function resolveModules(ctx: PluginContext, modules: Module[]): Promise<Module[]> {
+  return (await loadRegistry(ctx, builtinPlugins(modules))).modules;
 }
 
 export async function loadPlugin(specifier: string, root: string): Promise<Plugin> {
@@ -30,6 +35,11 @@ export async function loadPlugin(specifier: string, root: string): Promise<Plugi
   const issues = pluginIssues(plugin);
   if (issues.length > 0) throw new CliError(`plugin ${specifier}: ${issues.join('; ')}`);
   return plugin as Plugin;
+}
+
+function repositoryRules(ctx: PluginContext): Plugin[] {
+  const rules = ctx.config.repo?.rules ?? [];
+  return rules.length ? [{ name: '.tolva/config.yml rules', modules: [localModule(rules)] }] : [];
 }
 
 /** Paths resolve from the repository root; package names from the repository's node_modules. */

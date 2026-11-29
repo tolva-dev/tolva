@@ -1,10 +1,13 @@
 import type { ReviewOutcome } from '@tolva/core';
+import { CliError } from '../../errors.ts';
+import type { Registry } from '../../runtime/registry.ts';
+import { builtins } from '../../runtime/builtins/index.ts';
 import { withWorktree } from '../../worktree.ts';
-import { coderabbitReview } from './external/coderabbit.ts';
 import { refuteExternal } from './external/refute.ts';
 import { codeReview, type ReviewRequest } from './kinds.ts';
 
-export type Reviewer = 'tolva' | 'coderabbit';
+/** `tolva`, the own reviewer, or the id of a registered external reviewer. */
+export type Reviewer = string;
 
 export interface CodeReviews {
   own?: ReviewOutcome;
@@ -16,11 +19,12 @@ export async function codeReviews(
   request: ReviewRequest,
   number: number,
   reviewers: Reviewer[],
+  registered: Registry['reviewers'] = builtins.reviewers,
 ): Promise<CodeReviews | 'waiting'> {
   const external = await Promise.all(
     reviewers
-      .filter((name) => name === 'coderabbit')
-      .map(() => coderabbitReview(request.forge, number, request.head)),
+      .filter((id) => id !== 'tolva')
+      .map((id) => reviewerOf(registered, id).read(request.forge, number, request.head)),
   );
   if (external.includes('waiting')) return 'waiting';
   const read = external.filter((outcome): outcome is ReviewOutcome => outcome !== 'waiting');
@@ -29,6 +33,13 @@ export async function codeReviews(
     : read;
   if (!reviewers.includes('tolva')) return { external: outcomes };
   return { own: await codeReview(request), external: outcomes };
+}
+
+function reviewerOf(registered: Registry['reviewers'], id: string) {
+  const reviewer = registered.find((entry) => entry.id === id);
+  if (!reviewer)
+    throw new CliError(`review.code names ${id}, but no plugin registers that reviewer`);
+  return reviewer;
 }
 
 async function refuted(request: ReviewRequest, outcomes: ReviewOutcome[]) {

@@ -77,10 +77,7 @@ const repoConfig = z.strictObject({
   review: z
     .strictObject({
       budgetMinutes: z.number().positive().optional(),
-      code: z
-        .array(z.enum(['tolva', 'coderabbit']))
-        .min(1)
-        .optional(),
+      code: z.array(z.string().min(1)).min(1).optional(),
       refuteExternal: z.boolean().optional(),
     })
     .optional(),

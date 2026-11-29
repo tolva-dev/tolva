@@ -1,3 +1,13 @@
+import type {
+  AgentRunner,
+  CiProvider,
+  Ecosystem,
+  ExternalReviewer,
+  ForgeProvider,
+  ReportFormat,
+  UpdateBot,
+} from './providers.ts';
+
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
   'functional-suitability',
@@ -124,8 +134,29 @@ export interface RuleInput {
   config: unknown;
 }
 
-/** A package of modules tolva loads from `plugins:` in its configuration. */
+/** A package tolva loads from `plugins:` in its configuration; tolva's own parts are plugins too. */
 export interface Plugin {
   name: string;
-  modules: Module[];
+  modules?: Module[];
+  forges?: ForgeProvider[];
+  ci?: CiProvider[];
+  agents?: AgentRunner[];
+  reviewers?: ExternalReviewer[];
+  bots?: UpdateBot[];
+  ecosystems?: Ecosystem[];
+  reports?: ReportFormat[];
 }
+
+export type PluginCategory = Exclude<keyof Plugin, 'name'>;
+
+/** Every category a plugin can contribute to, in the order tolva reads them. */
+export const pluginCategories = [
+  'modules',
+  'forges',
+  'ci',
+  'agents',
+  'reviewers',
+  'bots',
+  'ecosystems',
+  'reports',
+] as const satisfies readonly PluginCategory[];

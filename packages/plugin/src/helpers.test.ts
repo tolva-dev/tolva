@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Rule } from './contract.ts';
-import { definePlugin, fingerprint, outputOf, pluginIssues, signalOf } from './helpers.ts';
+import { definePlugin, fingerprint, outputOf, signalOf } from './helpers.ts';
+import { pluginIssues } from './validate.ts';
 
 const rule: Rule = {
   id: 'x/y',
@@ -30,7 +31,7 @@ describe('plugin helpers', () => {
     expect(fingerprint('a', 'b')).toHaveLength(16);
   });
 
-  it('reads provider outputs and checks plugin shapes', () => {
+  it('reads provider outputs and accepts a defined plugin', () => {
     const provider = { id: 'p', run: async () => 1 };
     expect(
       outputOf(
@@ -57,9 +58,5 @@ describe('plugin helpers', () => {
       modules: [{ id: 'm', summary: '', appliesTo: () => true, providers: [], rules: [rule] }],
     });
     expect(pluginIssues(plugin)).toEqual([]);
-    expect(pluginIssues({ name: 'q', modules: [{ id: 'm' }] })).toEqual([
-      'q module m needs id, appliesTo, providers, and rules',
-    ]);
-    expect(pluginIssues(undefined)).toEqual(['it does not export a plugin with a name']);
   });
 });

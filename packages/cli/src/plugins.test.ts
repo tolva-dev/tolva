@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { checkCommand } from './commands/check/index.ts';
 import { writeFiles } from './git.fixtures.ts';
 import { fakeIo } from './io.fixtures.ts';
+import { loadRegistry } from './plugins.ts';
 import { run } from './run.ts';
 
 const pluginSource = (name: string, id: string) => `
@@ -78,12 +79,39 @@ describe('plugins', () => {
     );
     expect(
       (await check({ 'bad.js': 'export default { name: "bad" };' }, 'plugins: [./bad.js]\n')).err,
-    ).toContain('bad has no modules array');
+    ).toContain('bad contributes nothing');
     const twice = { 'a.js': pluginSource('a', 'same'), 'b.js': pluginSource('b', 'same') };
     expect((await check(twice, 'plugins: [./a.js, ./b.js]\n')).err).toContain(
       'two modules share the id same',
     );
     const badPattern = 'rules:\n  - { id: x, summary: s, files: "*", pattern: "(" }\n';
     expect((await check({}, badPattern)).err).toContain('is not a valid regular expression');
+  });
+});
+
+const agentSource = (name: string, id: string) =>
+  `export default { name: '${name}', agents: [{ id: '${id}', command: '${id}', create: () => ({}) }] };`;
+
+async function registryWith(files: Record<string, string>, owner: string[], repo: string[]) {
+  const root = await mkdtemp(join(tmpdir(), 'tolva-registry-'));
+  await writeFiles(root, files);
+  const config = { owner: { plugins: owner }, repo: { plugins: repo }, issues: [] };
+  return loadRegistry({ cwd: root, config } as never);
+}
+
+describe('loadRegistry', () => {
+  it('loads built-ins first, then owner plugins, then repository plugins', async () => {
+    const files = { 'o.js': agentSource('owner', 'gemini'), 'r.js': agentSource('repo', 'aider') };
+    const registry = await registryWith(files, ['./o.js'], ['./r.js']);
+    const ids = registry.agents.map((runner) => runner.id);
+    expect(ids).toEqual(['claude', 'codex', 'gemini', 'aider']);
+    expect(registry.reviewers.map((reviewer) => reviewer.id)).toEqual(['coderabbit']);
+  });
+
+  it('rejects a plugin entry that reuses a built-in id', async () => {
+    const files = { 'a.js': agentSource('mine', 'claude') };
+    await expect(registryWith(files, [], ['./a.js'])).rejects.toThrow(
+      'two agents share the id claude (@tolva/agents and mine)',
+    );
   });
 });
