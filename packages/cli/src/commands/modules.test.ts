@@ -36,6 +36,8 @@ describe('repo:modules', () => {
       ['runtime', true],
       ['container', true],
       ['manifest', true],
+      ['lockfile', false],
+      ['tests', true],
     ]);
   });
 });

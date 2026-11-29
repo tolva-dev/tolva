@@ -5,10 +5,12 @@ import { container } from './container/index.ts';
 import { coverage } from './coverage/index.ts';
 import { docs } from './docs/index.ts';
 import { features } from './features/index.ts';
+import { lockfile } from './lockfile/index.ts';
 import { manifest } from './manifest/index.ts';
 import { metrics } from './metrics/index.ts';
 import { repository } from './repository/index.ts';
 import { runtime } from './runtime/index.ts';
+import { tests } from './tests/index.ts';
 import { types } from './types/index.ts';
 
 export {
@@ -18,10 +20,12 @@ export {
   coverage,
   docs,
   features,
+  lockfile,
   manifest,
   metrics,
   repository,
   runtime,
+  tests,
   types,
 };
 export { coverageArtifact } from './coverage/index.ts';
@@ -39,4 +43,6 @@ export const builtinModules: Module[] = [
   runtime,
   container,
   manifest,
+  lockfile,
+  tests,
 ];
