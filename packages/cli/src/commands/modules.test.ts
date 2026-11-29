@@ -38,6 +38,7 @@ describe('repo:modules', () => {
       ['manifest', true],
       ['lockfile', false],
       ['tests', true],
+      ['sarif', true],
     ]);
   });
 });

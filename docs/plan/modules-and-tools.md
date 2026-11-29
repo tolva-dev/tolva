@@ -70,7 +70,7 @@ from the repository under review, so a pull request cannot change what tolva exe
 
 ### Phase B: CI artifacts
 
-- [ ] sarif: every result in `tolva-findings` as a signal, grouped per tool and rule, with the
+- [x] sarif: every result in `tolva-findings` as a signal, grouped per tool and rule, with the
       tool's severity; covers CodeQL, ESLint, RuboCop, clippy, detekt, ruff, hadolint, Semgrep
 - [ ] licenses: dependency licenses from `tolva-sbom` against an allow list
 - [ ] tests: flaky tests from JUnit history on `tolva/history`
