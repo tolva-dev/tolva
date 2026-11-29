@@ -2,12 +2,13 @@ import type { Module } from '@tolva/core';
 import { actions } from './actions/index.ts';
 import { ci } from './ci/index.ts';
 import { coverage } from './coverage/index.ts';
+import { docs } from './docs/index.ts';
 import { features } from './features/index.ts';
 import { metrics } from './metrics/index.ts';
 import { repository } from './repository/index.ts';
 import { types } from './types/index.ts';
 
-export { actions, ci, coverage, features, metrics, repository, types };
+export { actions, ci, coverage, docs, features, metrics, repository, types };
 export { coverageArtifact } from './coverage/index.ts';
 export { patchCoverage, type PatchCoverage } from './coverage/patch.ts';
 
@@ -19,4 +20,5 @@ export const builtinModules: Module[] = [
   coverage,
   types,
   metrics,
+  docs,
 ];

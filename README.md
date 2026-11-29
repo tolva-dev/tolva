@@ -4,8 +4,36 @@ Keeps software repositories moving: deterministic checks find the work, determin
 they can, coding agents handle only the rest, and every pull request is verified and landed through
 one gate.
 
-Status: design phase. Start with [docs/design](docs/design/README.md); the roadmap is in
-[docs/plan](docs/plan/README.md).
+Status: in development and not released yet; the design is in [docs/design](docs/design/README.md)
+and the roadmap with each milestone's state in [docs/plan](docs/plan/README.md).
+
+## Installation
+
+tolva needs Node.js 24 or later and git. Until the first release, build it from source:
+
+```sh
+git clone https://github.com/tolva-dev/tolva && cd tolva
+npm install -g pnpm@12 && pnpm install && pnpm build
+npm link ./packages/cli   # puts `tolva` on the PATH
+```
+
+Pull request gating in CI uses the action in this repository: `tolva init` writes a workflow with
+`uses: tolva-dev/tolva@v0`.
+
+## Usage
+
+```sh
+tolva init            # write .tolva/, the gate workflow, and a draft purpose and features
+tolva check           # measure quality aspects, indicators, and signals
+tolva fix             # apply deterministic fixes in the working tree
+tolva improve         # open one pull request that fixes the most pressing signals
+tolva review <pr>     # review a pull request the gate passed
+tolva land <pr>       # merge a verified pull request under the land rules
+tolva operate:daemon  # run review, revise, land, and improve across repositories
+```
+
+Every command has `--json` for the envelope other tools read, and `--dry-run` where it writes.
+Running `tolva` without a command lists them all.
 
 ## Development
 
