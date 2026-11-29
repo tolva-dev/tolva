@@ -96,6 +96,7 @@ describe('runProcess', () => {
       cwd: '.',
       stdin: 'hello',
       timeoutMs: 5000,
+      env: {},
     });
     expect(echo).toMatchObject({ stdout: 'hello', exitCode: 0, timedOut: false });
     const slow = await runProcess({
@@ -104,6 +105,7 @@ describe('runProcess', () => {
       cwd: '.',
       stdin: '',
       timeoutMs: 100,
+      env: {},
     });
     expect(slow.timedOut).toBe(true);
     const missing = await runProcess({
@@ -112,6 +114,7 @@ describe('runProcess', () => {
       cwd: '.',
       stdin: '',
       timeoutMs: 1000,
+      env: {},
     });
     expect(missing.stderr).toContain('ENOENT');
   });

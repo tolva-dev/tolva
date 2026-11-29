@@ -6,6 +6,8 @@ export interface ProcessInput {
   cwd: string;
   stdin: string;
   timeoutMs: number;
+  /** The whole environment of the child; nothing is inherited. */
+  env: Record<string, string>;
 }
 
 export interface ProcessOutput {
@@ -21,6 +23,7 @@ export const runProcess: RunProcess = (input) =>
   new Promise((resolve) => {
     const child = spawn(input.command, input.args, {
       cwd: input.cwd,
+      env: input.env,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     const out: Buffer[] = [];
