@@ -25,7 +25,7 @@ export async function coderabbitReview(
     return { status: 'error', ...names, findings: [], error };
   }
   const current = (await forge.reviewComments(number)).filter(
-    (c) => c.author === author && c.line !== null,
+    (c) => c.author === author && c.line !== null && !c.resolved,
   );
   const findings = current.flatMap(findingOf);
   return {

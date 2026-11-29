@@ -89,25 +89,60 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
     expect(fetch.mock.calls[0]?.[0]).toContain('/pulls?state=closed&sort=updated&direction=desc');
   });
 
-  it('lists review comments with their commit and whether they are outdated', async () => {
-    const fetch = recording(() =>
-      Response.json([
-        {
-          user: { login: 'coderabbitai[bot]' },
-          path: 'a.rs',
-          line: 11,
-          original_commit_id: 'abc',
-          body: 'x',
+  it('lists review comments with their commit, outdated lines, and resolved threads', async () => {
+    const threads = {
+      data: {
+        repository: {
+          pullRequest: {
+            reviewThreads: {
+              nodes: [
+                { isResolved: true, comments: { nodes: [{ databaseId: 2 }] } },
+                { isResolved: false, comments: { nodes: [{ databaseId: 1 }] } },
+              ],
+            },
+          },
         },
-        { user: null, path: 'b.rs', line: null, original_commit_id: 'def', body: 'y' },
-      ]),
+      },
+    };
+    const fetch = recording((path) =>
+      path.endsWith('/graphql')
+        ? Response.json(threads)
+        : Response.json([
+            {
+              id: 1,
+              user: { login: 'coderabbitai[bot]' },
+              path: 'a.rs',
+              line: 11,
+              original_commit_id: 'abc',
+              body: 'x',
+            },
+            { id: 2, user: null, path: 'b.rs', line: null, original_commit_id: 'def', body: 'y' },
+          ]),
     );
     const forge = githubForge({ repo, token: 't', fetch });
     expect(await forge.reviewComments(3)).toEqual([
-      { author: 'coderabbitai[bot]', path: 'a.rs', line: 11, commitId: 'abc', body: 'x' },
-      { author: '', path: 'b.rs', line: null, commitId: 'def', body: 'y' },
+      {
+        author: 'coderabbitai[bot]',
+        path: 'a.rs',
+        line: 11,
+        commitId: 'abc',
+        body: 'x',
+        resolved: false,
+      },
+      { author: '', path: 'b.rs', line: null, commitId: 'def', body: 'y', resolved: true },
     ]);
-    expect(fetch.mock.calls[0]?.[0]).toContain('/pulls/3/comments?per_page=100');
+    const unavailable = githubForge({
+      repo,
+      token: 't',
+      fetch: recording((path) =>
+        path.endsWith('/graphql')
+          ? new Response('', { status: 504 })
+          : Response.json([
+              { id: 2, user: null, path: 'b', line: 1, original_commit_id: 'd', body: '' },
+            ]),
+      ),
+    });
+    expect((await unavailable.reviewComments(3))[0]?.resolved).toBe(false);
   });
 
   it('lists open pull requests and manages comments and bodies', async () => {

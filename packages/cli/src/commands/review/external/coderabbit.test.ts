@@ -27,6 +27,7 @@ const comment = (label: string, line: number | null = 11) => ({
   line,
   commitId: 'abc',
   body: commentBody(label),
+  resolved: false,
 });
 
 describe('findingOf', () => {
@@ -75,6 +76,7 @@ describe('coderabbitReview', () => {
       comment('Major'),
       comment('Minor', null),
       { ...comment('Minor'), author: 'someone' },
+      { ...comment('Critical'), resolved: true },
     ]);
     const outcome = await coderabbitReview(
       fakeForge({ checks: check('success', 'Finished'), reviewComments }),
