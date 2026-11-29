@@ -1,0 +1,86 @@
+import { exitCodes, type Command, type CommandContext } from '../../command.ts';
+import { CliError } from '../../errors.ts';
+import { originForge } from '../../forge.ts';
+import { cloneRoot, ensureClone } from './clone.ts';
+import { runPass, type Loop } from './pass.ts';
+
+export interface DaemonResult {
+  passes: number;
+}
+
+const knownLoops: Loop[] = ['review', 'land'];
+const defaultInterval = 300;
+
+export const daemonCommand: Command<DaemonResult> = {
+  name: 'operate:daemon',
+  aliases: [],
+  scope: 'process',
+  summary: 'Review and land pull requests of the configured repositories continuously',
+  options: { once: { type: 'boolean' }, interval: { type: 'string' }, loops: { type: 'string' } },
+  run: async (ctx) => ({ result: await daemon(ctx), effects: [], exitCode: exitCodes.ok }),
+  render: ({ passes }) => `Stopped after ${passes} pass(es)`,
+};
+
+async function daemon(ctx: CommandContext): Promise<DaemonResult> {
+  const repositories = ctx.config.owner?.repositories ?? [];
+  if (repositories.length === 0)
+    throw new CliError('no repositories in the owner configuration (~/.config/tolva/config.yml)');
+  const loops = parseLoops(ctx.values.loops);
+  const interval = Number(ctx.values.interval ?? defaultInterval) * 1000;
+  const stop = stopSignal();
+  const root = cloneRoot(ctx.env, ctx.home);
+  const deps = {
+    repositories,
+    loops,
+    dryRun: ctx.dryRun,
+    clone: (slug: string) => ensureClone(root, slug),
+    forgeFor: (path: string) => originForge(path, ctx.env),
+    runCommand: (argv: string[], cwd: string) => ctx.invoke(argv, cwd),
+    log: (event: Record<string, unknown>) =>
+      ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event })),
+    stopping: stop.stopping,
+  };
+  let passes = 0;
+  do {
+    await runPass(deps);
+    passes += 1;
+  } while (!ctx.values.once && !stop.stopping() && (await stop.wait(interval)));
+  stop.dispose();
+  return { passes };
+}
+
+function parseLoops(value: unknown): Loop[] {
+  const loops = (typeof value === 'string' ? value : knownLoops.join(','))
+    .split(',')
+    .map((loop) => loop.trim());
+  const unknown = loops.filter((loop) => !knownLoops.includes(loop as Loop));
+  if (unknown.length > 0)
+    throw new CliError(`unknown loops: ${unknown.join(', ')}; use ${knownLoops.join(', ')}`);
+  return loops as Loop[];
+}
+
+function stopSignal() {
+  let stopped = false;
+  let wake: (() => void) | undefined;
+  const stop = () => {
+    stopped = true;
+    wake?.();
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  return {
+    stopping: () => stopped,
+    wait: (ms: number) =>
+      new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(true), ms);
+        wake = () => {
+          clearTimeout(timer);
+          resolve(false);
+        };
+      }),
+    dispose: () => {
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
+    },
+  };
+}

@@ -34,8 +34,11 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 
 ### Minimal loop
 
-- [ ] `operate:daemon --loops verify,land` polling open pull requests of configured repositories
-      and running `stage:verify`, `stage:land`, and `stage:revise` with a global job limit
+- [x] `operate:daemon` over the owner's `repositories`: tolva-owned clones under
+      `~/.cache/tolva/clones`, one pass per interval (`--once` for a single pass), `stage:review`
+      then `stage:land` for each ready pull request, serial per repository, JSON Lines log, and a
+      graceful stop; `--dry-run` is passed on to every command. The gate runs in CI, so the daemon
+      does not verify
 
 ## Exit criteria
 
