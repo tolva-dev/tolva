@@ -34,6 +34,13 @@ verification methods that need a long-running process.
       ([runtime.md](../design/stages/verify/runtime.md))
 - [ ] Differential testing as the Improve behavior guard
 
+### Integrations
+
+- [ ] Adapters that read external components behind stage contracts
+      ([integrations.md](../design/system/integrations.md)), starting with external reviewers such as
+      CodeRabbit for `tolva/review`, confirmed against their real output first
+- [ ] Optional refutation of external review findings
+
 ## Exit criteria
 
 - tolva runs unattended for two weeks on every repository the factory covers today.
