@@ -38,15 +38,20 @@ milestone needs them.
 
 ## Releasing
 
-Releases run entirely in CI through the [release workflow](.github/workflows/release.yml), with npm
-trusted publishing and provenance and no stored tokens:
+Releases run entirely in CI through the [release workflow](.github/workflows/release.yml). npm
+publishing uses trusted publishing with provenance, so no npm token is stored:
 
 1. Open **Actions → Release → Run workflow** on `main` and choose `patch`, `minor`, or `major`.
-2. The workflow requires a green CI run on that commit, computes the version from the latest `v*`
-   tag, tests, builds, publishes `@tolva/cli`, and creates the tag and the GitHub release with
-   generated notes.
+2. The workflow requires a green CI run on that commit and bumps the version in
+   `packages/cli/package.json` (and `packages/plugin`, released in lockstep).
+3. It writes `CHANGELOG.md` from the Conventional Commits since the last `v*` tag, commits both as
+   `chore(release): vX.Y.Z`, tags it, and pushes to `main`.
+4. It builds and publishes `@tolva/cli` and `@tolva/plugin`, creates the GitHub release with the new
+   changelog section as notes, and moves the major tag (`v0`) the gate action is used by.
 
-The `version` in `packages/cli/package.json` is set during the release and is not committed.
+The push in step 3 goes to a protected branch, so it uses the `RELEASE_TOKEN` secret: a
+fine-grained token of a repository admin with **Contents: read and write** on `tolva-dev/tolva`.
+Admins are not held to the required checks, which the release commit cannot have yet.
 
 ## Conventions
 
