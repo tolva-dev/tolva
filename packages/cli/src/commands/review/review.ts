@@ -71,7 +71,10 @@ export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
   };
 }
 
-async function refute(finding: ModelFinding, { refuter, cwd, pull, deadline }: ReviewInput) {
+export async function refute(
+  finding: ModelFinding,
+  { refuter, cwd, pull, deadline }: Pick<ReviewInput, 'refuter' | 'cwd' | 'pull' | 'deadline'>,
+) {
   const result = await refuter.run({
     cwd,
     prompt: refutePrompt(finding, pull),
@@ -92,7 +95,7 @@ function timeout(deadline: number | undefined) {
   return deadline === undefined ? {} : { timeoutMs: Math.max(1, deadline - Date.now()) };
 }
 
-function usageOf(results: AgentResult[]): ReviewUsage {
+export function usageOf(results: AgentResult[]): ReviewUsage {
   return results.reduce(
     (total, { usage }) => ({
       calls: total.calls + 1,

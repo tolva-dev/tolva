@@ -36,6 +36,7 @@ const repoConfig = z.strictObject({
         .array(z.enum(['tolva', 'coderabbit']))
         .min(1)
         .optional(),
+      refuteExternal: z.boolean().optional(),
     })
     .optional(),
   land: landRules,

@@ -254,4 +254,22 @@ describe('stage:review with external reviewers', () => {
     expect(reviewer.run).not.toHaveBeenCalled();
     expect(forge.createReview).not.toHaveBeenCalled();
   });
+
+  it('drops CodeRabbit findings tolva’s refuter disproves when refuteExternal is set', async () => {
+    const refuting: Agent = {
+      name: 'codex',
+      run: async () => ({
+        agent: 'codex',
+        ok: true,
+        message: JSON.stringify({ verdict: 'refuted', reason: 'it multiplies' }),
+      }),
+    };
+    const config = 'review:\n  code: [coderabbit]\n  refuteExternal: true\n';
+    const { code, out } = await reviewWith('success', refuting, config);
+    expect(code).toBe(0);
+    expect(JSON.parse(out).result).toMatchObject({
+      verdict: 'pass',
+      external: [{ refuter: 'codex', refuted: 1, findings: [] }],
+    });
+  });
 });

@@ -86,7 +86,8 @@ running an agent. tolva waits (exit 3) until CodeRabbit's check run finishes on 
 skipped or rate-limited run as `error`, and takes CodeRabbit's inline comments that are not outdated
 as findings, by their Critical, Major (high), Minor (medium), or Trivial (low) label. `tolva/review`
 combines all reviewers; tolva posts a review only with its own findings, since CodeRabbit already
-commented.
+commented. With `review.refuteExternal: true`, tolva's refuter checks external findings first and
+drops the ones it disproves; findings it cannot check stay.
 
 Dependabot and Renovate pull requests get a **dependency review** instead: tolva finds the
 updated npm packages and GitHub Actions from the manifest and workflow diffs, gathers the diff
