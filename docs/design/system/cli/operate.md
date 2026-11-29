@@ -11,6 +11,10 @@ the owner config, calling `stage:*` and `quality:*` commands with a global job l
 tolva operate:daemon [--loops verify,land,improve,build] [--repo <owner/name>..]
 ```
 
+Loops are `record`, `review`, `revise`, `land`, and `improve`; all but `improve` run by default.
+Each pass records the default branch, runs the pull request loops on every open pull request, then
+runs `stage:improve` once, which opens nothing while the repository is at its WIP limit.
+
 Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
 work before exiting.
 

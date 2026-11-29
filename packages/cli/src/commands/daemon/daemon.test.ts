@@ -74,6 +74,15 @@ describe('runPass', () => {
     ]);
   });
 
+  it('runs improve once per repository after the pull request loops', async () => {
+    const { deps: d } = deps({ loops: ['improve', 'land'] });
+    await runPass(d);
+    expect(vi.mocked(d.runCommand).mock.calls.map(([argv]) => argv[0])).toEqual([
+      'stage:land',
+      'stage:improve',
+    ]);
+  });
+
   it('passes --dry-run on to every command', async () => {
     const { deps: d } = deps({ loops: ['land'], dryRun: true });
     await runPass(d);
@@ -108,7 +117,9 @@ describe('operate:daemon', () => {
         configured,
       ),
     ).toBe(2);
-    expect(configured.err[0]).toContain('unknown loops: merge; use record, review, revise, land');
+    expect(configured.err[0]).toContain(
+      'unknown loops: merge; use record, review, revise, land, improve',
+    );
   });
 });
 

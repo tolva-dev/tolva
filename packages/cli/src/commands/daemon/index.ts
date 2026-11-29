@@ -9,7 +9,8 @@ export interface DaemonResult {
   passes: number;
 }
 
-const knownLoops: Loop[] = ['record', 'review', 'revise', 'land'];
+const knownLoops: Loop[] = ['record', 'review', 'revise', 'land', 'improve'];
+const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
 
 export interface DaemonDependencies {
@@ -69,7 +70,7 @@ async function daemon(
 }
 
 function parseLoops(value: unknown): Loop[] {
-  const loops = (typeof value === 'string' ? value : knownLoops.join(','))
+  const loops = (typeof value === 'string' ? value : defaultLoops.join(','))
     .split(',')
     .map((loop) => loop.trim());
   const unknown = loops.filter((loop) => !knownLoops.includes(loop as Loop));
