@@ -1,0 +1,104 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
+import { commands } from '../../../registry.ts';
+import { run } from '../../../runtime/cli/run.ts';
+import { statusCommand } from './index.ts';
+import { builtinModules } from '../../../runtime/builtins/index.ts';
+
+const purpose = `# Purpose
+
+A trading CLI.
+
+## Users and use
+
+Traders.
+
+## Qualities
+
+- security: critical
+- performance: low
+
+## Non-goals
+
+A GUI.
+`;
+
+async function inRepo(files: Record<string, string>) {
+  const root = await mkdtemp(join(tmpdir(), 'tolva-purpose-'));
+  await writeFiles(root, files);
+  return root;
+}
+
+async function output(argv: string[], root: string, list = commands) {
+  const io = fakeIo({}, { cwd: root });
+  const code = await run(argv, list, io);
+  return { code, out: io.out.join('\n') };
+}
+
+describe('purpose:show', () => {
+  it('shows the summary and resolved tolerances', async () => {
+    const { out } = await output(['purpose:show'], await inRepo({ '.tolva/purpose.md': purpose }));
+    expect(out).toContain('A trading CLI.');
+    expect(out).toMatch(/security\s+critical\s+count tolerance 0/);
+    expect(out).toMatch(/performance-efficiency\s+low\s+count tolerance ∞/);
+  });
+
+  it('explains the defaults when there is no purpose, and lists issues', async () => {
+    expect((await output(['purpose:show'], await inRepo({}))).out).toContain(
+      'every quality uses normal',
+    );
+    const broken = await inRepo({ '.tolva/purpose.md': '# Purpose\n' });
+    expect((await output(['purpose:show'], broken)).out).toContain(
+      'Issues:\n  missing section "Users and use"',
+    );
+  });
+});
+
+describe('repo:status', () => {
+  const history = async () => [
+    { commit: 'aaaaaaaaaa', recordedAt: 't1', values: { 'actions/unpinned-action': 0 } },
+    { commit: 'bbbbbbbbbb', recordedAt: 't2', values: { 'actions/unpinned-action': 1 } },
+    { commit: 'cccccccccc', recordedAt: 't3', values: { 'actions/unpinned-action': 2 } },
+  ];
+
+  it('evaluates history with the purpose weights', async () => {
+    const root = await inRepo({ '.tolva/purpose.md': purpose });
+    const { out } = await output(['status'], root, [
+      statusCommand(builtinModules, history),
+    ] as never);
+    expect(out).toContain('Purpose: written');
+    expect(out).toContain('Features: none yet');
+    expect(out).toContain('Quality at ccccccc (t3):');
+    expect(out).toMatch(/actions\/unpinned-action\s+2 {2}drawdown 2\/0 trend worse {2}breach/);
+  });
+
+  it('reports a missing purpose, purpose issues, and missing history', async () => {
+    const empty = statusCommand(builtinModules, async () => []);
+    const { out } = await output(['status'], await inRepo({}), [empty] as never);
+    expect(out).toBe(
+      'Purpose: not written (every quality uses normal)\nFeatures: none yet\nQuality: no history yet; run quality:record on the default branch',
+    );
+    const broken = await inRepo({ '.tolva/purpose.md': '# Purpose\n' });
+    expect((await output(['status'], broken, [empty] as never)).out).toContain(
+      'Purpose: written, 3 issue(s)',
+    );
+  });
+});
+
+describe('quality:check with a purpose', () => {
+  it('uses purpose weights for tolerances', async () => {
+    const root = await inRepo({
+      '.tolva/purpose.md': purpose,
+      '.github/workflows/ci.yml': 'on: push\npermissions: {}\njobs: {}\n',
+    });
+    const { out } = await output(['check', '--json'], root);
+    const aspects = JSON.parse(out).result.aspects;
+    const security = aspects.find((aspect: { id: string }) => aspect.id === 'security');
+    expect(security).toMatchObject({ id: 'security', weight: 'critical' });
+    expect(security.indicators[0].tolerance).toBe(0);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categories } from './command.ts';
+import { categories } from './runtime/cli/command.ts';
 import { commands } from './registry.ts';
 
 describe('registry', () => {

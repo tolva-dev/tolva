@@ -1,23 +1,24 @@
-import type { Command } from './command.ts';
-import { checkCommand } from './commands/check/index.ts';
-import { daemonCommand } from './commands/daemon/index.ts';
-import { doctor } from './commands/doctor.ts';
-import { fixCommand } from './commands/fix/index.ts';
-import { improveCommand } from './commands/improve/index.ts';
-import { learnCommand } from './commands/learn/index.ts';
-import { ledgerCommand } from './commands/ledger/index.ts';
-import { featureListCommand, featureShowCommand } from './commands/feature.ts';
-import { initCommand } from './commands/init/index.ts';
-import { landCommand } from './commands/land/index.ts';
-import { logCommand } from './commands/log.ts';
-import { serveCommand } from './commands/serve/index.ts';
-import { modulesCommand } from './commands/modules.ts';
-import { purposeShow } from './commands/purpose-show.ts';
-import { recordCommand } from './commands/record.ts';
-import { reviewCommand } from './commands/review/index.ts';
-import { reviseCommand } from './commands/revise/index.ts';
-import { statusCommand } from './commands/status.ts';
-import { verifyCommand } from './commands/verify/index.ts';
+import type { Command } from './runtime/cli/command.ts';
+import { initCommand } from './commands/repo/init/index.ts';
+import { statusCommand } from './commands/repo/status/index.ts';
+import { doctor } from './commands/repo/doctor/index.ts';
+import { modulesCommand } from './commands/repo/modules/index.ts';
+import { ledgerCommand } from './commands/repo/ledger/index.ts';
+import { purposeShow } from './commands/purpose/show/index.ts';
+import { featureListCommand } from './commands/feature/list/index.ts';
+import { featureShowCommand } from './commands/feature/show/index.ts';
+import { checkCommand } from './commands/quality/check/index.ts';
+import { fixCommand } from './commands/quality/fix/index.ts';
+import { recordCommand } from './commands/quality/record/index.ts';
+import { improveCommand } from './commands/stage/improve/index.ts';
+import { learnCommand } from './commands/stage/learn/index.ts';
+import { verifyCommand } from './commands/stage/verify/index.ts';
+import { reviewCommand } from './commands/stage/review/index.ts';
+import { reviseCommand } from './commands/stage/revise/index.ts';
+import { landCommand } from './commands/stage/land/index.ts';
+import { daemonCommand } from './commands/operate/daemon/index.ts';
+import { logCommand } from './commands/operate/log/index.ts';
+import { serveCommand } from './commands/operate/serve/index.ts';
 
 export const commands: Command[] = [
   initCommand() as Command,

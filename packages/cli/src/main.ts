@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { text } from 'node:stream/consumers';
 import { commands } from './registry.ts';
-import { run } from './run.ts';
-import { system } from './system.ts';
+import { run } from './runtime/cli/run.ts';
+import { system } from './runtime/cli/system.ts';
 
 process.exitCode = await run(process.argv.slice(2), commands, {
   stdout: (output) => process.stdout.write(`${output}\n`),

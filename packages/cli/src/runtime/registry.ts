@@ -14,7 +14,7 @@ import {
   type UpdateBot,
 } from '@tolva/core';
 import type { Credential, Forge, RepoRef } from '@tolva/forge';
-import { CliError } from '../errors.ts';
+import { CliError } from './cli/errors.ts';
 
 /** Every registered entry by category, in load order: built-ins, owner plugins, repository plugins. */
 export interface Registry {

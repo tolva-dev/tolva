@@ -1,7 +1,7 @@
 import { detectFacts } from '@tolva/core';
 import { runtime } from '@tolva/plugin-checks-runtime';
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../../io.fixtures.ts';
+import { memoryFs } from '../cli/io.fixtures.ts';
 import { builtinSignals } from './ecosystems.fixtures.ts';
 import { builtins } from './index.ts';
 
