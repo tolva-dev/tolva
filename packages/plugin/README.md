@@ -56,3 +56,12 @@ export default definePlugin({ name: 'tolva-plugin-todos', modules: [module] });
 
 List the plugin under `plugins:` in `.tolva/config.yml`. The contract is described in
 [Plugins](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/modules.md#plugins).
+
+## Agent contract
+
+The package also carries the
+[agent contract](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/agent-contract.md)
+tolva uses for every model call, so another runner can implement it without depending on tolva: the
+`AgentTask`, `AgentReport`, and per-kind result types, `agentKinds` with each kind's mode and allowed
+intents, and `agentSchemas`, the JSON Schemas of the task, of the fields the model writes (`reply`),
+and of the whole report (`report`) for each kind.

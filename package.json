@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "generate:agent-schemas": "node scripts/agent-schemas.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

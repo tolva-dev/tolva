@@ -1,0 +1,95 @@
+import type { AgentResults } from './agent-results.ts';
+
+/** Every kind of agent call, with its mode and the intents its reports may propose. */
+export const agentKinds = {
+  review: { mode: 'judgment', intents: ['comment', 'suppress'] },
+  'dependency-review': { mode: 'judgment', intents: ['comment', 'suppress'] },
+  refute: { mode: 'judgment', intents: [] },
+  'draft-model': { mode: 'judgment', intents: [] },
+  'fix-signals': { mode: 'edit', intents: ['comment', 'suppress', 'decision', 'followup'] },
+  'repair-tests': { mode: 'edit', intents: ['comment', 'decision', 'followup'] },
+  'resolve-conflicts': { mode: 'edit', intents: ['comment', 'decision', 'followup'] },
+} as const satisfies Record<string, { mode: AgentMode; intents: readonly IntentKind[] }>;
+
+export const agentKindNames = Object.keys(agentKinds) as AgentKind[];
+
+export const agentStatuses = ['done', 'partial', 'blocked', 'declined'] as const;
+export const blockerKinds = [
+  'decision',
+  'information',
+  'access',
+  'environment',
+  'scope',
+  'capability',
+] as const;
+export const intentKinds = ['comment', 'suppress', 'decision', 'followup'] as const;
+export const summaryLimit = 1200;
+
+export type AgentKind = keyof typeof agentKinds;
+export type AgentMode = 'judgment' | 'edit';
+export type AgentStatus = (typeof agentStatuses)[number];
+export type BlockerKind = (typeof blockerKinds)[number];
+export type IntentKind = (typeof intentKinds)[number];
+
+/** What tolva asks a runner for (`tolva.agent-task/v1`), built entirely by code. */
+export interface AgentTask {
+  schema: 'tolva.agent-task/v1';
+  id: string;
+  kind: AgentKind;
+  mode: AgentMode;
+  goal: string;
+  instructions: string;
+  context: {
+    repository: string;
+    head: string;
+    base?: string | undefined;
+    files: { path: string; why: string }[];
+    attachments: { name: string; text: string }[];
+  };
+  constraints: string[];
+  budget: { timeoutMs?: number | undefined; maxCostUsd?: number | undefined };
+  rounds: number;
+  session?: string | undefined;
+}
+
+/** The fields of a report the model writes, constrained by the JSON Schema for its kind. */
+export interface AgentReply<K extends AgentKind = AgentKind> {
+  status: AgentStatus;
+  summary: string;
+  result: AgentResults[K];
+  changes: { path: string; why: string }[];
+  blockers: { kind: BlockerKind; detail: string }[];
+  intents: Intent[];
+}
+
+export type Intent =
+  | { kind: 'comment'; body: string }
+  | { kind: 'suppress'; fingerprint: string; reason: string }
+  | { kind: 'decision'; question: string; options: string[] }
+  | { kind: 'followup'; title: string; body: string };
+
+/** What a runner returns (`tolva.agent-report/v1`): the model's reply plus what the runner adds. */
+export interface AgentReport<K extends AgentKind = AgentKind> extends AgentReply<K> {
+  schema: 'tolva.agent-report/v1';
+  task: { id: string; kind: K };
+  run: AgentRun;
+}
+
+/** Added by the runner, never by the model. */
+export interface AgentRun {
+  agent: string;
+  model?: string | undefined;
+  session?: string | undefined;
+  rounds: number;
+  durationMs: number;
+  usage: { inputTokens: number; outputTokens: number; costUsd?: number | undefined };
+}
+
+export type JsonSchema = Record<string, unknown>;
+
+/** The JSON Schemas of the contract: the task, the model's reply, and the full report per kind. */
+export interface AgentSchemas {
+  task: JsonSchema;
+  reply: Record<AgentKind, JsonSchema>;
+  report: Record<AgentKind, JsonSchema>;
+}
