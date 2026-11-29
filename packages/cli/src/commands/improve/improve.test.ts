@@ -88,6 +88,7 @@ function forgeWith(overrides: Parameters<typeof fakeForge>[0] = {}) {
 describe('stage:improve', () => {
   it('fixes the chosen rule on a branch from the default branch and opens a pull request', async () => {
     const { root, git } = await repositoryWithRemote(files);
+    git('branch', 'tolva/improve/actions-unpinned-action');
     const forge = forgeWith();
     const { code, envelope } = await improve(root, forge);
     expect(code).toBe(0);

@@ -7,9 +7,10 @@ verification methods that need a long-running process.
 
 ### Daemon
 
-- [ ] All loops from [architecture.md](../design/system/architecture.md) with per-repository
+- [x] All loops from [architecture.md](../design/system/architecture.md) with per-repository
       serialization and a global job limit
-- [ ] Graceful drain on stop, recovery of in-flight work on start
+- [x] Graceful drain on stop (the running command finishes), recovery of in-flight work on start
+      (stale worktrees removed; stage state comes from GitHub)
 - [ ] systemd unit and a container image; health endpoint
 - [ ] Notifications for decisions the owner must make
 

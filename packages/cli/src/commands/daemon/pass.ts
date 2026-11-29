@@ -7,6 +7,8 @@ const repositoryLoops: Loop[] = ['record', 'learn', 'improve'];
 export interface PassDependencies {
   repositories: string[];
   loops: Loop[];
+  /** Repositories worked on at once; each repository's commands still run one at a time. */
+  jobs: number;
   dryRun: boolean;
   clone(slug: string): Promise<string>;
   forgeFor(path: string): Promise<Forge>;
@@ -16,8 +18,10 @@ export interface PassDependencies {
 }
 
 export async function runPass(deps: PassDependencies): Promise<void> {
-  for (const slug of deps.repositories) {
-    if (deps.stopping()) return;
+  const queue = [...deps.repositories];
+  const worker = async (): Promise<void> => {
+    const slug = queue.shift();
+    if (slug === undefined || deps.stopping()) return;
     await passRepository(slug, deps).catch((error: unknown) =>
       deps.log({
         event: 'error',
@@ -25,7 +29,9 @@ export async function runPass(deps: PassDependencies): Promise<void> {
         message: error instanceof Error ? error.message : String(error),
       }),
     );
-  }
+    return worker();
+  };
+  await Promise.all(Array.from({ length: Math.max(1, deps.jobs) }, worker));
 }
 
 async function passRepository(slug: string, deps: PassDependencies): Promise<void> {

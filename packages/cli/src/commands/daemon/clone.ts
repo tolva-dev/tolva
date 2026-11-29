@@ -20,7 +20,22 @@ export async function ensureClone(
     await mkdir(dirname(path), { recursive: true });
     await git(dirname(path), ['clone', '--quiet', url, path]);
   }
+  await removeStaleWorktrees(path);
   await git(path, ['fetch', '--quiet', 'origin']);
   await git(path, ['reset', '--quiet', '--hard', 'origin/HEAD']);
   return path;
+}
+
+/** Worktrees left by a run that was killed; the next pass starts from GitHub state instead. */
+async function removeStaleWorktrees(path: string) {
+  const listing = await git(path, ['worktree', 'list', '--porcelain']);
+  const extra = listing
+    .split('\n')
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => line.slice('worktree '.length))
+    .slice(1);
+  await Promise.all(
+    extra.map((tree) => git(path, ['worktree', 'remove', '--force', tree]).catch(() => undefined)),
+  );
+  await git(path, ['worktree', 'prune']);
 }
