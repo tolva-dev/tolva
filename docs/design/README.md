@@ -12,7 +12,7 @@ verifies and lands every pull request through one gate, whoever opened it.
 2. **Models propose, code acts.** A model call is a bounded step with typed output. It never picks
    its own work, drives the repository history, or writes to GitHub; commits, pull requests, issues,
    reviews, and merges are performed by code from the intents it returns
-   ([LLM boundaries](system/llm.md)).
+   ([LLM boundaries](structure/llm.md)).
 3. **Signals, not ticks.** Work starts because a check found something, never because a timer
    fired and an agent was asked to look around.
 4. **Explicit evidence.** Every task, pull request, and decision carries the signal that caused it
@@ -33,56 +33,45 @@ verifies and lands every pull request through one gate, whoever opened it.
 
 ## Documents
 
-| Document                     | Contents                                                 |
-| ---------------------------- | -------------------------------------------------------- |
-| [concepts.md](concepts.md)   | Signal, Task, Change, Verdict, Policy, trust levels      |
-| [prior-art.md](prior-art.md) | Similar projects, what tolva borrows, and how it differs |
+Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
 
-### Model
-
-| Document                               | Contents                                                   |
-| -------------------------------------- | ---------------------------------------------------------- |
-| [model/](model/README.md)              | What a repository should be: purpose, features, quality    |
-| [model/purpose.md](model/purpose.md)   | Why the product exists and which qualities matter          |
-| [model/features.md](model/features.md) | Features, acceptance claims, evidence, and their lifecycle |
-| [model/quality.md](model/quality.md)   | Quality aspects and indicators with drawdown and trend     |
-| [model/learning.md](model/learning.md) | Compiling human decisions into the model                   |
-| [open-questions.md](open-questions.md) | Decisions not made yet                                     |
-
-### Stages
-
-| Document                                                 | Contents                                                             |
-| -------------------------------------------------------- | -------------------------------------------------------------------- |
-| [stages/](stages/README.md)                              | Why work is split into Build, Improve, Verify, and Land              |
-| [stages/build.md](stages/build.md)                       | Build: new features, from an idea through planning rounds to a spec  |
-| [stages/improve/](stages/improve/README.md)              | Improve: behavior-preserving changes that start from signals         |
-| [stages/improve/catalog.md](stages/improve/catalog.md)   | Modules by concern: hygiene, tests, metrics, licenses, security, ... |
-| [stages/verify/](stages/verify/README.md)                | Verify: judging any pull request head, with evidence                 |
-| [stages/verify/static.md](stages/verify/static.md)       | Static methods run in PR CI                                          |
-| [stages/verify/runtime.md](stages/verify/runtime.md)     | Runtime methods: behavior, differential, visual, smoke               |
-| [stages/verify/model.md](stages/verify/model.md)         | Model methods: review, intent, acceptance, test adequacy             |
-| [stages/verify/selection.md](stages/verify/selection.md) | Choosing methods per change                                          |
-| [stages/verify/report.md](stages/verify/report.md)       | The report a person reads                                            |
-| [stages/land.md](stages/land.md)                         | Land: keeping verified changes mergeable and merging them serially   |
-
-### System
-
-| Document                                             | Contents                                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| [system/architecture.md](system/architecture.md)     | Packages, daemon, web server, execution and state                          |
-| [system/llm.md](system/llm.md)                       | Judgment calls and bounded edits; models propose, code writes              |
-| [system/agent-contract.md](system/agent-contract.md) | Task and report: the interface to every model runner                       |
-| [system/verdicts.md](system/verdicts.md)             | Findings, effects, and verdicts shared by Verify, review, and Land         |
-| [system/decisions.md](system/decisions.md)           | Questions only people answer: topics, `/tolva` commands, resolution        |
-| [system/reconcile.md](system/reconcile.md)           | Snapshot, pure decide, compare-and-set apply                               |
-| [system/scheduler.md](system/scheduler.md)           | Work items, priority tiers, concurrency limits, merge train, bounded rank  |
-| [system/writes.md](system/writes.md)                 | One writer for every outbound write: identity, hold, limits, dry run       |
-| [system/run-log.md](system/run-log.md)               | Typed run log events, retention, and the id and fingerprint convention     |
-| [system/issues.md](system/issues.md)                 | Issues as intake, Build discussion, decisions, and a ledger                |
-| [system/cli/](system/cli/README.md)                  | Command naming, aliases, effect scopes, output envelope, exit codes        |
-| [system/cli/quality.md](system/cli/quality.md)       | `quality:check` and `quality:fix` in detail                                |
-| [system/cli/stage.md](system/cli/stage.md)           | `stage:*` commands and their results                                       |
-| [system/modules.md](system/modules.md)               | Modules and rules: the unit of extension for Improve and Verify            |
-| [system/ci-contract.md](system/ci-contract.md)       | What CI must publish for tolva to read                                     |
-| [system/integrations.md](system/integrations.md)     | External components behind stage contracts, such as CodeRabbit for reviews |
-| [system/providers.md](system/providers.md)           | Registries for forges, CI, agents, reviewers, bots, ecosystems, reports    |
+- **Overview**
+  - [Concepts](overview/concepts.md): signal, task, change, verdict, policy, trust levels
+  - [Prior art](overview/prior-art.md): similar projects, what tolva borrows, how it differs
+  - [Open questions](overview/open-questions.md): decisions not made yet
+- **Model**: what a repository should be ([overview](model/README.md))
+  - [Purpose](model/purpose.md): why the product exists and which qualities matter
+  - [Features](model/features.md): features, acceptance claims, evidence, lifecycle
+  - [Quality](model/quality.md): aspects and indicators with drawdown and trend
+  - [Learning](model/learning.md): compiling human decisions into the model
+- **Stages**: what tolva does ([overview](stages/README.md))
+  - [Build](stages/build.md): new features, from an idea through planning rounds to a spec
+  - [Improve](stages/improve/README.md): behavior-preserving changes that start from signals
+    - [Catalog](stages/improve/catalog.md): modules by concern
+  - [Verify](stages/verify/README.md): judging any pull request head, with evidence
+    - Methods: [static](stages/verify/static.md), [runtime](stages/verify/runtime.md),
+      [model](stages/verify/model.md)
+    - [Selection](stages/verify/selection.md): choosing methods per change
+    - [Report](stages/verify/report.md): the comment and review a person reads
+  - [Land](stages/land.md): keeping verified changes mergeable and merging them serially
+- **Structure**: how it is built
+  - [Architecture](structure/architecture.md): packages, daemon, web server, execution, state
+  - [Layout](structure/layout.md): the source and document trees and their rules
+  - [LLM boundaries](structure/llm.md): judgment calls and bounded edits; models propose, code writes
+  - [Reconcile](structure/reconcile.md): snapshot, pure decide, compare-and-set apply
+  - [Scheduler](structure/scheduler.md): work items, priority, concurrency, merge train
+  - [Writes](structure/writes.md): one writer for every outbound write
+  - [Run log](structure/run-log.md): typed events and the id and fingerprint convention
+  - [Issues](structure/issues.md): intake, discussion, decisions, and the ledger
+- **Interfaces**: what others implement or call
+  - [Providers](interfaces/providers.md): forges, CI, agents, reviewers, bots, ecosystems, reports
+  - [Modules](interfaces/modules.md): modules and rules, the unit of checks
+  - [Agent contract](interfaces/agent-contract.md): task and report for every model runner
+  - [Verdicts](interfaces/verdicts.md): findings, effects, and verdicts
+  - [Decisions](interfaces/decisions.md): questions only people answer
+  - [CI contract](interfaces/ci-contract.md): what CI publishes for tolva to read
+  - [Integrations](interfaces/integrations.md): external components behind stage contracts
+  - [CLI](interfaces/cli/README.md): naming, effect scopes, output envelope, exit codes
+    - [stage](interfaces/cli/stage.md), [quality](interfaces/cli/quality.md),
+      [repo](interfaces/cli/repo.md), [feature](interfaces/cli/feature.md),
+      [purpose](interfaces/cli/purpose.md), [operate](interfaces/cli/operate.md)

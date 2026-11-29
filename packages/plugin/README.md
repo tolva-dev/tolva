@@ -55,4 +55,4 @@ export default definePlugin({ name: 'tolva-plugin-todos', modules: [module] });
 ```
 
 List the plugin under `plugins:` in `.tolva/config.yml`. The contract is described in
-[Plugins](https://github.com/tolva-dev/tolva/blob/main/docs/design/system/modules.md#plugins).
+[Plugins](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/modules.md#plugins).

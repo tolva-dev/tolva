@@ -33,7 +33,7 @@ node packages/cli/src/main.ts repo:doctor
 | `docs/design`      | What tolva is and why                                       |
 | `docs/plan`        | Milestones and their tasks                                  |
 
-Further packages from the [architecture](docs/design/system/architecture.md) are added when a
+Further packages from the [architecture](docs/design/structure/architecture.md) are added when a
 milestone needs them.
 
 ## Releasing

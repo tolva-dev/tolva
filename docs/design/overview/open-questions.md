@@ -11,14 +11,14 @@
 
 ## Decided
 
-| Question                            | Decision                                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Implementation language             | TypeScript                                                                                       |
-| License                             | ISC                                                                                              |
-| How Improve and Verify are extended | Modules: built-in packages, npm `tolva-module-*`, and repository-local rules                     |
-| Where indicator history lives       | `indicators.jsonl` on the orphan branch `tolva/history`, shared by CI and local runs             |
-| Feature file format                 | One Markdown file per feature under `.tolva/features`, with `id` and `status` frontmatter        |
-| How claims are linked to evidence   | Tests carry a `@feature <id>` annotation in their name or a comment                              |
-| Where Build discussions happen      | Issue comments, with the running summary in the issue body ([issues](system/issues.md))          |
-| How models are used                 | Judgment calls and bounded edits; code performs every write ([LLM boundaries](system/llm.md))    |
-| How reconcile loops decide          | A pure function over a snapshot, applied with compare-and-set ([reconcile](system/reconcile.md)) |
+| Question                            | Decision                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Implementation language             | TypeScript                                                                                             |
+| License                             | ISC                                                                                                    |
+| How Improve and Verify are extended | Modules: built-in packages, npm `tolva-module-*`, and repository-local rules                           |
+| Where indicator history lives       | `indicators.jsonl` on the orphan branch `tolva/history`, shared by CI and local runs                   |
+| Feature file format                 | One Markdown file per feature under `.tolva/features`, with `id` and `status` frontmatter              |
+| How claims are linked to evidence   | Tests carry a `@feature <id>` annotation in their name or a comment                                    |
+| Where Build discussions happen      | Issue comments, with the running summary in the issue body ([issues](../structure/issues.md))          |
+| How models are used                 | Judgment calls and bounded edits; code performs every write ([LLM boundaries](../structure/llm.md))    |
+| How reconcile loops decide          | A pure function over a snapshot, applied with compare-and-set ([reconcile](../structure/reconcile.md)) |

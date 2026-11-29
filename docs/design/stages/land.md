@@ -1,7 +1,7 @@
 # Land
 
 Land merges heads that Verify passed. It judges nothing: it keeps verified changes mergeable and
-merges them one at a time. It is a [reconcile](../system/reconcile.md) loop: each pass reads the
+merges them one at a time. It is a [reconcile](../structure/reconcile.md) loop: each pass reads the
 change's state, decides at most one step with a pure function, applies it only if the head has not
 moved, records it, and stops.
 
@@ -17,7 +17,7 @@ verified ─► queued ─► updating ─► merging ─► merged
 ```
 
 A verified pull request waits `queued` in its repository's merge train; only the head of the line is
-updated and merged ([scheduler](../system/scheduler.md#land-serialization)).
+updated and merged ([scheduler](../structure/scheduler.md#land-serialization)).
 
 ## Steps
 
@@ -33,7 +33,7 @@ updated and merged ([scheduler](../system/scheduler.md#land-serialization)).
 
 - **Only verified heads merge.** If the head differs from the one Verify passed, Land sends it back.
 - **Land reads verdicts, it does not make them.** A `pass` merges, `needs-decision` waits for the
-  owner's answer on that head, and `fail` goes back to its producer ([verdicts](../system/verdicts.md)).
+  owner's answer on that head, and `fail` goes back to its producer ([verdicts](../interfaces/verdicts.md)).
 - **Merges are serial per repository.** Back-to-back merges corrupt lockfiles; the next change is
   updated onto the new base and verified again.
 - **History is never rewritten.** Where force pushes are blocked, a replacement branch and pull

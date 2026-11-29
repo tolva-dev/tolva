@@ -58,8 +58,8 @@ The spec is the contract between discussion and implementation:
 ## Where it happens
 
 The discussion runs in the idea's GitHub issue, and planning creates one issue per planned pull
-request ([issues](../system/issues.md)). Each round's research, options, and drafts are judgment
-calls; implementing a planned issue is a bounded edit ([LLM boundaries](../system/llm.md)).
+request ([issues](../structure/issues.md)). Each round's research, options, and drafts are judgment
+calls; implementing a planned issue is a bounded edit ([LLM boundaries](../structure/llm.md)).
 
 ## Undecided
 

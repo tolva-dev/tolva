@@ -3,7 +3,7 @@
 What tolva checks today, for which ecosystems, and which tools it works with. The plan for what
 comes next is in [modules-and-tools.md](plan/modules-and-tools.md); ideas not yet planned are in the
 [module catalog](design/stages/improve/catalog.md). How new forges, CI services, agents, and
-ecosystems plug in is in [providers.md](design/system/providers.md).
+ecosystems plug in is in [providers.md](design/interfaces/providers.md).
 
 ✅ supported · 🟡 partial · ⬜ planned · — not applicable
 
@@ -40,7 +40,7 @@ ecosystem.
 ## Standard reports
 
 Tools a repository already runs in CI feed tolva through four artifacts
-([CI contract](design/system/ci-contract.md)). Any tool that writes the format works.
+([CI contract](design/interfaces/ci-contract.md)). Any tool that writes the format works.
 
 | Artifact         | Format         | Status | Read by                                   | Typical producers                                 |
 | ---------------- | -------------- | ------ | ----------------------------------------- | ------------------------------------------------- |
@@ -108,4 +108,4 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | licenses   | `licenses/unknown`                     | compatibility          | R, A | `tolva-sbom`           |
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
-Repositories add their own rules through [plugins and pattern rules](design/system/modules.md#plugins).
+Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).

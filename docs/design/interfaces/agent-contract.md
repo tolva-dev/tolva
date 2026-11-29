@@ -6,7 +6,7 @@ machine today, a hosted model API, a sandboxed remote runner, or an external ser
 adapter normalizes. Everything specific to one runner stays in its adapter; stages only see tasks and
 reports.
 
-The contract is the boundary [LLM boundaries](llm.md) describes, made concrete: code assembles the
+The contract is the boundary [LLM boundaries](../structure/llm.md) describes, made concrete: code assembles the
 task, the model fills the report, and code decides what happens next. It is versioned and published
 with the plugin types, so other runners and tools can implement it.
 
@@ -37,7 +37,7 @@ What tolva asks for. Built entirely by code.
 ```
 
 Code finds the work and gathers the context deterministically; a task never asks a model what to do
-or where to look ([LLM boundaries](llm.md#before-a-call)).
+or where to look ([LLM boundaries](../structure/llm.md#before-a-call)).
 
 ## Report
 
@@ -105,7 +105,7 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                          |
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
-pattern when their stages are built. `rank` (judgment, called by the [scheduler](scheduler.md#bounded-judgment))
+pattern when their stages are built. `rank` (judgment, called by the [scheduler](../structure/scheduler.md#bounded-judgment))
 reorders a bounded list of candidate ids code produced: `{ order: id[], reasons[] }`, where `order`
 must be exactly the input ids or the call fails and the deterministic order stands.
 
@@ -124,26 +124,26 @@ must be exactly the input ids or the call fails and the deterministic order stan
 
 ## Intents
 
-| Intent     | Fields                  | Allowed for             | Performed by                                        |
-| ---------- | ----------------------- | ----------------------- | --------------------------------------------------- |
-| `comment`  | `body`                  | edit kinds, `review`    | The stage, on the pull request, with its marker     |
-| `suppress` | `fingerprint`, `reason` | `fix-signals`, `review` | `stage:learn`, as a proposal to `.tolva/`           |
-| `decision` | `question`, `options[]` | edit kinds              | The [issues](issues.md) ledger, as a decision issue |
-| `followup` | `title`, `body`         | edit kinds              | Not performed yet; recorded in the run log          |
+| Intent     | Fields                  | Allowed for             | Performed by                                                     |
+| ---------- | ----------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `comment`  | `body`                  | edit kinds, `review`    | The stage, on the pull request, with its marker                  |
+| `suppress` | `fingerprint`, `reason` | `fix-signals`, `review` | `stage:learn`, as a proposal to `.tolva/`                        |
+| `decision` | `question`, `options[]` | edit kinds              | The [issues](../structure/issues.md) ledger, as a decision issue |
+| `followup` | `title`, `body`         | edit kinds              | Not performed yet; recorded in the run log                       |
 
 An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
-grants is dropped and recorded ([LLM boundaries](llm.md#intents-not-actions)).
+grants is dropped and recorded ([LLM boundaries](../structure/llm.md#intents-not-actions)).
 
 ## Text that leaves the machine
 
 `summary`, `blockers`, and intent bodies can end up on GitHub. Code renders them: it removes HTML
 comments (so a model cannot forge tolva's markers), turns `@mentions` into code spans, truncates to
 the field limits, and adds tolva's own marker. Text tolva wrote is never read back as an instruction
-or a person's answer ([issues](issues.md#rules)).
+or a person's answer ([issues](../structure/issues.md#rules)).
 
 ## Recording
 
-Every task and report is stored in the [run log](run-log.md) as `agent/task` and `agent/report`
+Every task and report is stored in the [run log](../structure/run-log.md) as `agent/task` and `agent/report`
 events with the stage, the subject, and the
 outcome of the checks that followed. That record is the audit trail, the cost report, and the input
 for learning: `declined` reports feed suppression proposals and `blocked` ones feed decisions.
