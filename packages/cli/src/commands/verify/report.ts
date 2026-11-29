@@ -1,4 +1,4 @@
-import type { DiffReport, FeatureChange, VerifyOutcome } from '@tolva/core';
+import type { DiffReport, FeatureChange, ReviewUsage, VerifyOutcome } from '@tolva/core';
 import { newSignals } from '@tolva/core';
 
 export interface ReportInput {
@@ -64,7 +64,8 @@ function reviewSummary({ review }: VerifyOutcome): string {
     review.reviewer === review.refuter
       ? review.reviewer
       : `${review.reviewer}, refuted by ${review.refuter}`;
-  return `${review.findings.length} confirmed, ${review.refuted} refuted (${agents})`;
+  const unverified = review.unverified ? `, ${review.unverified} unverified` : '';
+  return `${review.findings.length} confirmed, ${review.refuted} refuted${unverified} (${agents})${usageText(review.usage)}`;
 }
 
 function indicatorSummary({ indicators }: VerifyOutcome): string {
@@ -125,4 +126,11 @@ function describeChange(change: FeatureChange): string {
   if (change.kind === 'removed') return 'removed';
   if (change.kind === 'status') return `${change.from} → ${change.to}`;
   return 'claims changed';
+}
+
+function usageText(usage: ReviewUsage | undefined): string {
+  if (!usage) return '';
+  const tokens = Math.round((usage.inputTokens + usage.outputTokens) / 1000);
+  const cost = usage.costUsd > 0 ? `, $${usage.costUsd.toFixed(2)}` : '';
+  return ` · ${usage.calls} call(s), ${tokens}k tokens${cost}`;
 }

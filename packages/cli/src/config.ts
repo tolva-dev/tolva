@@ -9,6 +9,7 @@ const repoConfig = z.strictObject({
     .strictObject({
       review: z.enum(['auto', 'always', 'never']).optional(),
       patchCoverage: z.number().min(0).max(100).optional(),
+      budgetMinutes: z.number().positive().optional(),
     })
     .optional(),
 });

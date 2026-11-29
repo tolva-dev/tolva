@@ -30,6 +30,8 @@ const countTolerances: Record<Weight, number | null> = {
   low: null,
 };
 const nearShare = 0.75;
+const minTrendPoints = 10;
+const trendShare = 0.5;
 
 export function countTolerance(weight: Weight): number | null {
   return countTolerances[weight];
@@ -60,9 +62,19 @@ function statusOf(
   trend: Trend | null,
 ): IndicatorStatus {
   if (tolerance !== null && drawdown > tolerance) return 'breach';
-  if (trend?.heading === 'worse' && drawdown > 0) return 'breach';
+  if (sustainedDecline(trend, drawdown, tolerance)) return 'breach';
   if (tolerance !== null && tolerance > 0 && drawdown >= tolerance * nearShare) return 'near';
   return drawdown > 0 ? 'dip' : 'ok';
+}
+
+function sustainedDecline(
+  trend: Trend | null,
+  drawdown: number,
+  tolerance: number | null,
+): boolean {
+  if (!trend || trend.heading !== 'worse' || drawdown === 0 || tolerance === null) return false;
+  const decline = Math.abs(trend.slope) * (trend.window - 1);
+  return trend.window >= minTrendPoints && decline > tolerance * trendShare;
 }
 
 function trendOf(values: number[], direction: Direction): Trend | null {

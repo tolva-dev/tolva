@@ -38,7 +38,7 @@ describe('runReview', () => {
       }),
     );
     const outcome = await runReview({ reviewer, refuter, cwd: '/w', pull });
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       status: 'ran',
       reviewer: 'claude',
       refuter: 'codex',
@@ -139,5 +139,43 @@ describe('runReview summary and risk', () => {
       summary: 'Adds sum.',
       risk: { level: 'medium', riskiest: [{ path: 'src/sum.ts', why: 'math' }] },
     });
+  });
+});
+
+describe('runReview usage and budget', () => {
+  it('sums usage over all calls and counts failed refutations as unverified', async () => {
+    const reviewer: Agent = {
+      name: 'claude',
+      run: async () => ({
+        agent: 'claude',
+        ok: true,
+        message: JSON.stringify({ findings: [finding] }),
+        usage: { inputTokens: 1000, outputTokens: 200, costUsd: 0.03 },
+      }),
+    };
+    const refuter: Agent = {
+      name: 'codex',
+      run: vi.fn(async (task: AgentTask) => ({
+        agent: 'codex' as const,
+        ok: false,
+        message: '',
+        error: `timed out after ${task.timeoutMs}`,
+      })),
+    };
+    const outcome = await runReview({
+      reviewer,
+      refuter,
+      cwd: '/w',
+      pull,
+      deadline: Date.now() + 60_000,
+    });
+    expect(outcome).toMatchObject({ findings: [], refuted: 0, unverified: 1 });
+    expect(outcome.usage).toEqual({
+      calls: 2,
+      inputTokens: 1000,
+      outputTokens: 200,
+      costUsd: 0.03,
+    });
+    expect(vi.mocked(refuter.run).mock.calls[0]?.[0].timeoutMs).toBeLessThanOrEqual(60_000);
   });
 });
