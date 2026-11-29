@@ -1,5 +1,7 @@
 import type { LandDecision } from '@tolva/core';
+import type { Decision } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
+import type { LandSnapshot } from './snapshot.ts';
 
 export type LandState =
   | 'draft'
@@ -68,4 +70,29 @@ export function nextStep(
     action: 'merge',
     reason: 'verified on the current base and allowed by a land rule',
   };
+}
+
+const kinds = { update: 'update-base', merge: 'merge', escalate: 'escalate' } as const;
+
+/** Pure: the step for a snapshot as at most one reconcile action, expecting the head and base it saw. */
+export function decideLandStep(snapshot: LandSnapshot): Decision {
+  const step = stepOf(snapshot);
+  if (!step.action) return { action: undefined, reason: step.reason };
+  const expected =
+    step.action === 'escalate'
+      ? { head: snapshot.head }
+      : { head: snapshot.head, base: snapshot.base };
+  return {
+    action: {
+      kind: kinds[step.action],
+      subject: `#${snapshot.pull.number}`,
+      expected,
+      reason: step.reason,
+    },
+  };
+}
+
+export function stepOf(snapshot: LandSnapshot): LandStep {
+  const decision = { action: snapshot.allowed ? 'merge' : 'comment', rule: snapshot.rule } as const;
+  return nextStep(snapshot.pull, snapshot.verified, decision, snapshot.repairable);
 }
