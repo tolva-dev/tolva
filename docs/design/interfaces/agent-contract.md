@@ -94,15 +94,15 @@ check.
 
 Each kind owns a versioned result schema. Today's calls map to these kinds:
 
-| Kind                | Mode     | Called by                         | `result`                                                                                                         |
-| ------------------- | -------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] }, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction |
-| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream`: what changed upstream and whether it touches this repository's usage          |
-| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                      |
-| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`                                               |
-| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                         |
-| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                |
-| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                          |
+| Kind                | Mode     | Called by                         | `result`                                                                                                                              |
+| ------------------- | -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] }, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, optional suggestion |
+| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                      |
+| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                           |
+| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`                                                                    |
+| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                              |
+| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                     |
+| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                               |
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
 pattern when their stages are built. `rank` (judgment, called by the [scheduler](../structure/scheduler.md#bounded-judgment))
@@ -114,7 +114,9 @@ must be exactly the input ids or the call fails and the deterministic order stan
 ## Enforcement
 
 - **Schemas from code.** The report schema for a kind (envelope plus its `result`) is defined once
-  with zod and exported as JSON Schema.
+  with zod in `@tolva/core` and exported as JSON Schema: `agentReplySchema(kind)` covers only the
+  fields the model writes and is what runners constrain their output to; `agentReportSchema(kind)`
+  is the whole report, the task echo and `run` included.
 - **Native structured output first.** Adapters pass the JSON Schema to runners that support it
   (Claude Code `--json-schema`, Codex `exec --output-schema`); others get the schema in the prompt
   and the adapter extracts the JSON from the reply.
@@ -126,14 +128,15 @@ must be exactly the input ids or the call fails and the deterministic order stan
 
 ## Intents
 
-| Intent     | Fields                  | Allowed for             | Performed by                                                     |
-| ---------- | ----------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `comment`  | `body`                  | edit kinds, `review`    | The stage, on the pull request, with its marker                  |
-| `suppress` | `fingerprint`, `reason` | `fix-signals`, `review` | `stage:learn`, as a proposal to `.tolva/`                        |
-| `decision` | `question`, `options[]` | edit kinds              | The [issues](../structure/issues.md) ledger, as a decision issue |
-| `followup` | `title`, `body`         | edit kinds              | Not performed yet; recorded in the run log                       |
+| Intent     | Fields                  | Allowed for            | Performed by                                                     |
+| ---------- | ----------------------- | ---------------------- | ---------------------------------------------------------------- |
+| `comment`  | `body`                  | edit kinds, reviews    | The stage, on the pull request, with its marker                  |
+| `suppress` | `fingerprint`, `reason` | `fix-signals`, reviews | `stage:learn`, as a proposal to `.tolva/`                        |
+| `decision` | `question`, `options[]` | edit kinds             | The [issues](../structure/issues.md) ledger, as a decision issue |
+| `followup` | `title`, `body`         | edit kinds             | Not performed yet; recorded in the run log                       |
 
-An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
+Reviews are `review` and `dependency-review`; `agentKinds` in `@tolva/plugin` lists each kind's mode
+and allowed intents. An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
 grants is dropped and recorded ([LLM boundaries](../structure/llm.md#intents-not-actions)).
 
 ## Text that leaves the machine
@@ -152,7 +155,12 @@ for learning: `declined` reports feed suppression proposals and `blocked` ones f
 
 ## Versioning
 
-`schema` names the contract version and each kind's result schema carries its own version.
+`schema` names the contract version and each kind's result schema carries its own version as the
+title of its JSON Schema, such as `tolva.agent-result.review/v1`.
 Additions that old readers can ignore stay within a version; anything else is a new version, and
 adapters translate between versions so runners and stages can move separately. The JSON Schemas ship
-in `@tolva/plugin`, so an external runner can implement the contract without depending on tolva.
+in `@tolva/plugin` (`agentSchemas`, with the TypeScript types), so an external runner can implement
+the contract without depending on tolva. The plugin stays free of runtime dependencies: its
+`agent-schemas.json` is generated from core's zod schemas with `pnpm generate:agent-schemas`, a test
+fails when it is out of date, and a compile-time check keeps the zod schemas and the plugin types
+identical.
