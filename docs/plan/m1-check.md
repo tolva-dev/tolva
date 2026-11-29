@@ -12,7 +12,8 @@ Everything in M1 is deterministic; no agent is called.
 - [ ] Loader for built-in modules (done) and repository-local rules (`.tolva/rules/`); npm modules
       later
 - [ ] Per-module config sections validated against each module's schema
-- [ ] Requirement checks: missing tools or artifacts become conformance signals
+- [x] Artifact requirements: a module whose artifact is missing is skipped with the reason
+- [ ] Tool requirements, and missing requirements as conformance signals
 - [x] Fingerprinting and stable signal ordering
 - [x] Indicators: values per default-branch commit in `tolva/history`, high-water marks, drawdown,
       and trend; `quality:record` runs in CI after every merge
@@ -21,7 +22,8 @@ Everything in M1 is deterministic; no agent is called.
 ### Repository facts
 
 - [x] Detect languages, package managers, test runners, and CI provider from marker files
-- [ ] Read CI contract artifacts from a local path or from the latest GitHub Actions run
+- [x] Read CI contract artifacts from a local directory (`--artifacts <dir>`, laid out as
+      `actions/download-artifact` writes them); downloading from a GitHub Actions run comes with M2
 
 ### Commands
 
@@ -45,7 +47,9 @@ Everything in M1 is deterministic; no agent is called.
       pull request code; needs no external tool, so it applies to every repository on GitHub Actions
 - [x] `repository`: missing license or README, ecosystems no Dependabot or Renovate config covers
 - [x] `ci`: CircleCI config 2.0, disabled workflow commands such as `::set-output`, retired runners
-- [ ] Modules that need external tools (licenses of dependencies, unused code, coverage) (see the
+- [x] `coverage`: line coverage from the `tolva-coverage` artifact as an indicator that should rise,
+      with the files with the most uncovered lines as signals; skipped when the artifact is missing
+- [ ] Modules that need external tools (licenses of dependencies, unused code) (see the
       [catalog](../design/stages/improve/catalog.md))
 
 ### CI

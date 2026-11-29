@@ -1,12 +1,15 @@
+import type { ArtifactSource } from './artifacts.ts';
 import type { Aspect } from './aspect.ts';
 import type { RepoFacts } from './facts.ts';
 import type { FileSystem } from './filesystem.ts';
+import type { Direction } from './indicator.ts';
 import type { Signal } from './signal.ts';
 
 export interface Module {
   id: string;
   summary: string;
   appliesTo(facts: RepoFacts): boolean;
+  requires?: { artifacts?: string[] };
   providers: Provider[];
   rules: Rule[];
 }
@@ -19,6 +22,7 @@ export interface Provider<Output = unknown> {
 export interface ProviderContext {
   fs: FileSystem;
   facts: RepoFacts;
+  artifacts: ArtifactSource;
 }
 
 export interface Rule {
@@ -28,6 +32,15 @@ export interface Rule {
   severity: Signal['severity'];
   uses: string[];
   detect(input: RuleInput): Signal[];
+  /** Rules with a metric return signals most valuable first; others are sorted by location. */
+  metric?: Metric;
+}
+
+export interface Metric {
+  direction: Direction;
+  unit: string;
+  value(input: RuleInput): number | undefined;
+  target?: number;
 }
 
 export interface RuleInput {

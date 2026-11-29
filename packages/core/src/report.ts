@@ -19,6 +19,7 @@ export interface IndicatorReport extends IndicatorEvaluation {
   id: string;
   summary: string;
   direction: Direction;
+  unit: string;
   value: number;
   tolerance: number | null;
   target: number;
@@ -33,25 +34,33 @@ export function buildAspects(findings: Finding[], options: CheckOptions): Aspect
       return {
         id: aspect,
         weight,
-        indicators: inAspect.map((f) => countIndicator(f, weight, options)),
+        indicators: inAspect.flatMap((f) => indicatorOf(f, weight, options)),
       };
     })
     .filter((aspect) => aspect.indicators.length > 0);
 }
 
-function countIndicator({ rule, signals }: Finding, weight: Weight, options: CheckOptions) {
+function indicatorOf(finding: Finding, weight: Weight, options: CheckOptions): IndicatorReport[] {
+  const { rule, signals, metric } = finding;
+  if (rule.metric && metric === undefined) return [];
+  const direction = rule.metric?.direction ?? 'down';
+  const value = rule.metric ? (metric ?? 0) : signals.length;
+  const target = rule.metric?.target ?? (direction === 'up' ? 100 : 0);
   const tolerance = countTolerance(weight);
   const history = options.history?.get(rule.id) ?? [];
-  const value = signals.length;
-  const evaluation = evaluateIndicator({ value, direction: 'down', history, tolerance });
-  return {
-    id: rule.id,
-    summary: rule.summary,
-    direction: 'down',
-    value,
-    tolerance,
-    target: 0,
-    ...evaluation,
-    signals,
-  } satisfies IndicatorReport;
+  const evaluation = evaluateIndicator({ value, direction, history, tolerance });
+  const unit = rule.metric?.unit ?? 'signals';
+  return [
+    {
+      id: rule.id,
+      summary: rule.summary,
+      direction,
+      unit,
+      value,
+      tolerance,
+      target,
+      ...evaluation,
+      signals,
+    },
+  ];
 }

@@ -26,7 +26,7 @@ function renderAspect(aspect: AnyAspect): string {
 
 function renderIndicator(indicator: AnyIndicator): string[] {
   const tolerance = indicator.tolerance ?? '∞';
-  const base = 'base' in indicator ? ` (base ${indicator.base})` : '';
+  const base = 'base' in indicator ? ` (base ${indicator.base ?? '-'})` : '';
   const head = [
     `  ${indicator.id.padEnd(40)}`,
     `${indicator.value}${base}`.padStart(4),

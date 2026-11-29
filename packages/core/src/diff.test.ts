@@ -27,6 +27,7 @@ function report(
     id,
     summary: id,
     direction: 'down',
+    unit: 'signals',
     value: fingerprints.length,
     tolerance: 3,
     target: 0,
@@ -56,7 +57,7 @@ describe('diffReports', () => {
   it('treats indicators missing on the base as new', () => {
     const empty: CheckReport = { aspects: [], modules: [] };
     const indicator = diffReports(empty, report('r', ['a']), 'main').aspects[0]?.indicators[0];
-    expect(indicator).toMatchObject({ base: 0, baseStatus: 'ok' });
+    expect(indicator).toMatchObject({ base: null, baseStatus: null });
     expect(indicator?.signals[0]?.diff).toBe('new');
   });
 });

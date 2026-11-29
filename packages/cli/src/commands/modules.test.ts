@@ -28,6 +28,7 @@ describe('repo:modules', () => {
       ['repository', true],
       ['actions', false],
       ['ci', true],
+      ['coverage', true],
     ]);
   });
 });

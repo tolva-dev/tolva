@@ -1,3 +1,4 @@
+export * from './artifacts.ts';
 export * from './aspect.ts';
 export * from './change.ts';
 export * from './check.ts';

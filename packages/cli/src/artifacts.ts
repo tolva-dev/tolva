@@ -1,0 +1,26 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import { noArtifacts, type ArtifactSource } from '@tolva/core';
+
+export function directoryArtifacts(root: string): ArtifactSource {
+  return {
+    async get(name) {
+      const directory = join(root, name);
+      const entries = await readdir(directory, { recursive: true, withFileTypes: true }).catch(
+        () => undefined,
+      );
+      if (!entries) return undefined;
+      const files = entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name));
+      const contents = await Promise.all(files.map((file) => readFile(file, 'utf8')));
+      return new Map(
+        files.map((file, index) => [relative(directory, file), contents[index] ?? '']),
+      );
+    },
+  };
+}
+
+export function artifactsFrom(cwd: string, option: unknown): ArtifactSource {
+  return typeof option === 'string' ? directoryArtifacts(join(cwd, option)) : noArtifacts;
+}

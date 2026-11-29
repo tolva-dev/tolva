@@ -14,8 +14,8 @@ export interface DiffAspectReport extends Omit<AspectReport, 'indicators'> {
 }
 
 export interface DiffIndicatorReport extends Omit<IndicatorReport, 'signals'> {
-  base: number;
-  baseStatus: IndicatorStatus;
+  base: number | null;
+  baseStatus: IndicatorStatus | null;
   signals: DiffSignal[];
 }
 
@@ -51,7 +51,7 @@ function diffIndicator(
     ...signal,
     diff: known.has(signal.fingerprint) ? ('unchanged' as const) : ('new' as const),
   }));
-  return { ...head, base: base?.value ?? 0, baseStatus: base?.status ?? 'ok', signals };
+  return { ...head, base: base?.value ?? null, baseStatus: base?.status ?? null, signals };
 }
 
 function indicatorsOf(report: CheckReport): IndicatorReport[] {
