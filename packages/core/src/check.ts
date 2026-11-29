@@ -2,6 +2,7 @@ import { noArtifacts, type ArtifactSource } from './artifacts.ts';
 import type { Aspect } from './aspect.ts';
 import type { RepoFacts } from './facts.ts';
 import type { FileSystem } from './filesystem.ts';
+import type { HistoryEntry } from './history.ts';
 import type { Weight } from './indicator.ts';
 import type { Module, Rule } from './module.ts';
 import { buildAspects, type AspectReport } from './report.ts';
@@ -14,6 +15,7 @@ export interface CheckOptions {
   config?: Readonly<Record<string, unknown>>;
   select?: readonly string[];
   history?: ReadonlyMap<string, readonly number[]>;
+  records?: readonly HistoryEntry[];
   weights?: Readonly<Partial<Record<Aspect, Weight>>>;
   artifacts?: ArtifactSource;
 }
@@ -87,14 +89,14 @@ async function missingArtifacts(module: Module, artifacts: ArtifactSource): Prom
 
 async function runProviders(
   modules: Module[],
-  { fs, facts }: CheckOptions,
+  { fs, facts, records = [] }: CheckOptions,
   artifacts: ArtifactSource,
 ) {
   const providers = [
     ...new Map(modules.flatMap((m) => m.providers).map((p) => [p.id, p])).values(),
   ];
   const outputs = await Promise.all(
-    providers.map((provider) => provider.run({ fs, facts, artifacts })),
+    providers.map((provider) => provider.run({ fs, facts, artifacts, records })),
   );
   return new Map(providers.map((provider, index) => [provider.id, outputs[index]]));
 }

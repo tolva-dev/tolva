@@ -94,7 +94,8 @@ from the repository under review, so a pull request cannot change what tolva exe
 - [x] licenses: dependency licenses from `tolva-sbom` against an allow list (permissive by default,
       `modules.licenses.allow`); an SBOM that knows the license of fewer than half its
       packages is reported once; pnpm projects need a license-aware SBOM step (open)
-- [ ] tests: flaky tests from JUnit history on `tolva/history`
+- [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
+      run) and from runner retry markers
 - [ ] `init` writes the artifact steps per built-in ecosystem
 
 ### Phase C: local tools

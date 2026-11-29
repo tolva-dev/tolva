@@ -4,6 +4,8 @@ export interface HistoryEntry {
   commit: string;
   recordedAt: string;
   values: Record<string, number>;
+  /** Tests that failed in the run behind this commit (`classname > name`), when a JUnit report was there. */
+  failedTests?: string[];
 }
 
 export function parseHistory(text: string): HistoryEntry[] {

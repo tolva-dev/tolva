@@ -1,5 +1,5 @@
 import { entryFromReport, seriesOf, type Module } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
+import { builtinModules, failedTestIds, testsArtifact, testsIn } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import type { Forge } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../artifacts.ts';
@@ -61,9 +61,20 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
   const artifacts = await artifactsFor(context, forgeFor, commit);
-  const options = { modules, context, history: seriesOf(history), weights, artifacts };
+  const options = {
+    modules,
+    context,
+    history: seriesOf(history),
+    records: history,
+    weights,
+    artifacts,
+  };
   const report = await measure(fs, options);
-  const entry = entryFromReport(report, commit, new Date().toISOString());
+  const failed = await failedTestsIn(artifacts);
+  const entry = {
+    ...entryFromReport(report, commit, new Date().toISOString()),
+    ...(failed && { failedTests: failed }),
+  };
   const effects = await write(root, entry, context);
   return {
     result: { commit, recorded: true, values: entry.values },
@@ -95,4 +106,9 @@ async function artifactsFor(context: CommandContext, forgeFor: ForgeFactory, com
   if (typeof local === 'string') return artifactsFrom(context.cwd, local);
   const forge = await forgeFor(context.cwd, context.env).catch(() => undefined);
   return forge ? forgeArtifacts(forge, commit) : artifactsFrom(context.cwd, undefined);
+}
+
+async function failedTestsIn(artifacts: Awaited<ReturnType<typeof artifactsFor>>) {
+  const files = await artifacts.get(testsArtifact);
+  return files ? failedTestIds(testsIn(files)) : undefined;
 }

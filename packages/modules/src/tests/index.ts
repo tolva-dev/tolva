@@ -1,19 +1,11 @@
-import { outputOf, type Module, type Provider, type Rule } from '@tolva/core';
+import { outputOf, type Module, type Rule } from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
-import { parseJunit, type TestCase } from './junit.ts';
+import { flakyTests, recordsProvider } from './flaky.ts';
+import { junit, testsArtifact } from './provider.ts';
 
-export const testsArtifact = 'tolva-tests';
+export { junit, testsArtifact, testsIn } from './provider.ts';
+
 const defaultSlowSeconds = 5;
-
-export const junit: Provider<TestCase[]> = {
-  id: 'junit-tests',
-  async run({ artifacts }) {
-    const files = (await artifacts.get(testsArtifact)) ?? new Map<string, string>();
-    return [...files.entries()]
-      .filter(([name]) => name.endsWith('.xml'))
-      .flatMap(([, xml]) => parseJunit(xml));
-  },
-};
 
 export const slowTests: Rule = {
   id: 'tests/slow',
@@ -44,11 +36,11 @@ export const slowTests: Rule = {
 
 export const tests: Module = {
   id: 'tests',
-  summary: 'Tests from the tolva-tests JUnit artifact: slow tests',
+  summary: 'Tests from the tolva-tests JUnit artifact: slow and flaky tests',
   appliesTo: () => true,
   requires: { artifacts: [testsArtifact] },
-  providers: [junit],
-  rules: [slowTests],
+  providers: [junit, recordsProvider],
+  rules: [slowTests, flakyTests],
 };
 
 function slowSecondsOf(config: unknown): number {

@@ -53,11 +53,19 @@ export function checkCommand(
     async run(context) {
       const { format, threshold, base } = parseOptions(context);
       const workingTree = sources.workingTree(context.cwd);
-      const history = seriesOf(await sources.history(context.cwd));
+      const records = await sources.history(context.cwd);
+      const history = seriesOf(records);
       const weights = (await loadPurpose(workingTree))?.weights ?? {};
       const artifacts = artifactsFrom(context.cwd, context.values.artifacts);
       const active = await resolveModules(context, modules);
-      const options = { modules: active, context, history, weights, select: context.positionals };
+      const options = {
+        modules: active,
+        context,
+        history,
+        records,
+        weights,
+        select: context.positionals,
+      };
       const head = await measure(workingTree, { ...options, artifacts });
       const baseReport =
         base && (await measure(await sources.revision(context.cwd, base), options));

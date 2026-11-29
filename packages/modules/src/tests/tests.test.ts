@@ -33,6 +33,8 @@ describe('tests module', () => {
       classname: 'src/a.test.ts',
       file: undefined,
       seconds: 7.25,
+      failed: false,
+      retried: false,
     });
   });
 
@@ -46,5 +48,42 @@ describe('tests module', () => {
 
   it('takes the threshold from the module config', async () => {
     expect((await signals({ slowSeconds: 10 })).map((s) => s.value.seconds)).toEqual([12]);
+  });
+});
+
+describe('tests/flaky', () => {
+  const report = [
+    '<testsuite>',
+    '  <testcase classname="src/net.test.ts" name="fetches"><flakyFailure message="timeout"/></testcase>',
+    '  <testcase classname="src/clock.test.ts" name="ticks"><failure message="off by one"/></testcase>',
+    '  <testcase classname="src/fixed.test.ts" name="was fixed"/>',
+    '  <testcase classname="src/steady.test.ts" name="steady"/>',
+    '</testsuite>',
+  ].join('\n');
+  const entry = (failedTests?: string[]) => ({
+    commit: 'c',
+    recordedAt: '',
+    values: {},
+    ...(failedTests && { failedTests }),
+  });
+
+  it('reports retried tests and tests that fail, pass, and fail again across recorded runs', async () => {
+    const records = [
+      entry(['src/clock.test.ts > ticks', 'src/fixed.test.ts > was fixed']),
+      entry(),
+      entry([]),
+    ];
+    const result = await runCheck({
+      modules: [tests],
+      fs: memoryFs({}),
+      facts: noFacts,
+      records,
+      artifacts: staticArtifacts({ 'tolva-tests': { 'junit.xml': report } }),
+    });
+    const flaky = result.aspects.flatMap((a) => a.indicators).find((i) => i.id === 'tests/flaky');
+    expect(flaky?.signals.map((s) => s.message)).toEqual([
+      'ticks failed, passed, and failed again on the default branch',
+      'fetches passed only after a retry',
+    ]);
   });
 });
