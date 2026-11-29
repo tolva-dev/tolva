@@ -1,6 +1,6 @@
 import type { Forge } from '@tolva/forge';
 
-export type Loop = 'review' | 'revise' | 'land';
+export type Loop = 'record' | 'review' | 'revise' | 'land';
 
 export interface PassDependencies {
   repositories: string[];
@@ -32,8 +32,10 @@ async function passRepository(slug: string, deps: PassDependencies): Promise<voi
     (pull) => !pull.draft,
   );
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
+  if (deps.loops.includes('record') && !deps.stopping())
+    await step(deps, slug, path, ['quality:record']);
   for (const pull of pulls) {
-    for (const loop of deps.loops) {
+    for (const loop of deps.loops.filter((each) => each !== 'record')) {
       if (deps.stopping()) return;
       const command = `stage:${loop}`;
       const argv = [command, String(pull.number), '--json', ...(deps.dryRun ? ['--dry-run'] : [])];
@@ -56,4 +58,10 @@ function parse(output: string): unknown {
   } catch {
     return output;
   }
+}
+
+async function step(deps: PassDependencies, slug: string, path: string, command: string[]) {
+  const argv = [...command, '--json', ...(deps.dryRun ? ['--dry-run'] : [])];
+  const { code, output } = await deps.runCommand(argv, path);
+  deps.log({ event: 'command', repo: slug, command: command[0], code, envelope: parse(output) });
 }

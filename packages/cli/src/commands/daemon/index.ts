@@ -9,7 +9,7 @@ export interface DaemonResult {
   passes: number;
 }
 
-const knownLoops: Loop[] = ['review', 'revise', 'land'];
+const knownLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
 
 export interface DaemonDependencies {

@@ -65,6 +65,15 @@ describe('runPass', () => {
     expect(stopping.deps.runCommand).toHaveBeenCalledTimes(1);
   });
 
+  it('records the default branch once per repository before working on pull requests', async () => {
+    const { deps: d } = deps({ loops: ['record', 'land'] });
+    await runPass(d);
+    expect(vi.mocked(d.runCommand).mock.calls.map(([argv]) => argv[0])).toEqual([
+      'quality:record',
+      'stage:land',
+    ]);
+  });
+
   it('passes --dry-run on to every command', async () => {
     const { deps: d } = deps({ loops: ['land'], dryRun: true });
     await runPass(d);
@@ -99,7 +108,7 @@ describe('operate:daemon', () => {
         configured,
       ),
     ).toBe(2);
-    expect(configured.err[0]).toContain('unknown loops: merge; use review, revise, land');
+    expect(configured.err[0]).toContain('unknown loops: merge; use record, review, revise, land');
   });
 });
 
