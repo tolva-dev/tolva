@@ -26,12 +26,17 @@ export function decideLand(rules: LandRule[], facts: LandFacts): LandDecision {
   return rule ? { action: rule.action, rule: index } : { action: 'comment', rule: null };
 }
 
+const version = /^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})/;
+
 export function updateTypeOf(title: string): UpdateType {
-  const match = /from v?(\d+)\.(\d+)\.(\d+)\S* to v?(\d+)\.(\d+)\.(\d+)/.exec(title);
-  if (!match) return 'unknown';
-  const [, fromMajor, fromMinor, , toMajor, toMinor] = match.map(Number);
-  if (toMajor !== fromMajor) return 'major';
-  return toMinor !== fromMinor ? 'minor' : 'patch';
+  const from = title.indexOf('from ');
+  const to = title.indexOf(' to ', from);
+  if (from === -1 || to === -1) return 'unknown';
+  const before = version.exec(title.slice(from + 5));
+  const after = version.exec(title.slice(to + 4));
+  if (!before || !after) return 'unknown';
+  if (before[1] !== after[1]) return 'major';
+  return before[2] !== after[2] ? 'minor' : 'patch';
 }
 
 function matches({ match }: LandRule, facts: LandFacts): boolean {

@@ -39,6 +39,8 @@ describe('updateTypeOf', () => {
     ['chore(deps): bump vitest from 5.1.1 to 5.2.0 in /web', 'minor'],
     ['Bump actions/checkout from v6.0.1 to v7.0.0', 'major'],
     ['Bump the npm group with 3 updates', 'unknown'],
+    ['Bump x from 9.9.9' + '0'.repeat(50_000), 'unknown'],
+    ['Bump x from latest to 1.0.0', 'unknown'],
   ])('%s is %s', (title, type) => {
     expect(updateTypeOf(title)).toBe(type);
   });
