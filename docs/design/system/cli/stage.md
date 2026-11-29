@@ -49,6 +49,15 @@ results are left to the checks themselves, and the report also goes to the job s
 
 `effects`: check runs bound to the head, the report comment.
 
+## `stage:review <pr>` (alias `review`)
+
+Reviews a pull request like an external reviewer, on the owner's machine. It runs only on heads
+whose `tolva/verify` passed and that were not reviewed yet (`--force` overrides both), skips
+documentation-only changes, and asks agents for a code review with a refutation pass. It posts a
+`tolva/review` status (`success`, `failure` for confirmed medium or high findings, `error` when the
+agents fail) and a pull request review: findings on added lines as line comments, the rest, the
+summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
+
 ## `stage:revise <pr>`
 
 Repairs a pull request tolva did not produce after it failed Verify: deterministic repairs first,

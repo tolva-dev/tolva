@@ -1,14 +1,12 @@
 import { decideVerify, type DiffReport, type Module, type VerifyOutcome } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { builtinModules } from '@tolva/modules';
-import { pickAgents, type AgentPicker } from '../../agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext } from './gather.ts';
 import { verifyReport } from './report.ts';
-import { maybeReview } from './review/select.ts';
 
 export interface VerifyResult {
   number: number;
@@ -31,7 +29,6 @@ const exits = { pass: exitCodes.ok, fail: exitCodes.negative, pending: exitCodes
 export function verifyCommand(
   modules: Module[] = builtinModules,
   forgeFor: ForgeFactory = originForge,
-  agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<VerifyResult> = {
     name: 'stage:verify',
@@ -42,27 +39,20 @@ export function verifyCommand(
       ci: { type: 'boolean' },
       artifacts: { type: 'string' },
       wait: { type: 'string' },
-      review: { type: 'boolean' },
     },
-    run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),
+    run: (ctx) => verify(ctx, modules, forgeFor),
     render: (result) => verifyReport(result),
   };
   return command;
 }
 
-async function verify(
-  ctx: CommandContext,
-  modules: Module[],
-  forgeFor: ForgeFactory,
-  agentsFor: AgentPicker,
-) {
+async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
   const number = pullNumber(
     ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
   );
   const forge = await forgeFor(ctx.cwd, ctx.env);
   const change = await gatherChange(ctx, forge, number, modules);
-  const review = await maybeReview(ctx, change, agentsFor);
-  const outcome = decideVerify({ ...change.inputs, ...(review && { review }) });
+  const outcome = decideVerify(change.inputs);
   const { head, base, origin } = change;
   const result = { number, head, base, origin, outcome, quality: change.inputs.quality };
   if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));

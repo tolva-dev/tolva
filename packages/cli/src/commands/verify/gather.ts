@@ -74,7 +74,12 @@ function waitSeconds(value: unknown): number {
   return seconds;
 }
 
-async function fetchRevisions(root: string, number: number, baseRef: string, expected: string) {
+export async function fetchRevisions(
+  root: string,
+  number: number,
+  baseRef: string,
+  expected: string,
+) {
   const ref = `refs/tolva/pull/${number}`;
   await git(root, ['fetch', '--quiet', 'origin', `+refs/pull/${number}/head:${ref}`, baseRef]);
   const head = (await git(root, ['rev-parse', ref])).trim();

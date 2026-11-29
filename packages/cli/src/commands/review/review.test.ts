@@ -1,10 +1,10 @@
 import type { Agent, AgentTask } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
-import { repositoryWithRemote } from '../../../git.fixtures.ts';
-import { pickAgents } from '../../../agents.ts';
+import { repositoryWithRemote } from '../../git.fixtures.ts';
+import { pickAgents } from '../../agents.ts';
 import { refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
-import { withWorktree } from '../../../worktree.ts';
+import { withWorktree } from '../../worktree.ts';
 
 const pull = { title: 'Add sum', body: '', diff: '+const sum = (a, b) => a - b;' };
 const finding = {

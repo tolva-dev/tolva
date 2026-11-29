@@ -2,10 +2,12 @@ import { checksFor, type Check } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
 import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
+import { createReview, type ReviewInput } from './reviews.ts';
 import type { RepoRef } from './remote.ts';
 
 export type { Fetch, GitHubOptions } from './client.ts';
 export type { MergeResult } from './landing.ts';
+export type { ReviewComment, ReviewInput } from './reviews.ts';
 
 export interface PullRequestInput {
   head: string;
@@ -47,6 +49,7 @@ export interface Forge {
   updateBranch(number: number, expectedHead: string): Promise<void>;
   merge(number: number, sha: string, title: string): Promise<MergeResult>;
   addLabels(number: number, labels: string[]): Promise<void>;
+  createReview(number: number, input: ReviewInput): Promise<string>;
 }
 
 interface PullResponse {
@@ -90,6 +93,7 @@ export function githubForge(options: GitHubOptions): Forge {
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, number, sha, title),
     addLabels: (number, labels) => addLabels(request, number, labels),
+    createReview: (number, input) => createReview(request, number, input),
     setStatus: async (sha, context, state, description) => {
       await request('POST', `/statuses/${sha}`, {
         context,

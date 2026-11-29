@@ -30,7 +30,7 @@ repositories can get a tolva report, even before tolva merges anything.
       test tampering, diff budget by origin ([static.md](../design/stages/verify/static.md))
 - [x] Static: patch coverage of added executable lines from the head's `tolva-coverage` artifact,
       failing below `verify.patchCoverage` in `.tolva/config.yml`
-- [x] Model: code review with `--review` (bugs, security, edge cases, changes the description does
+- [x] Model: code review, now `stage:review` (local, after the gate) (bugs, security, edge cases, changes the description does
       not mention); confirmed medium and high findings fail the verdict
 - [x] Model: change summary, risk assessment with the riskiest places, and tests that do not assert
       the changed behavior, in the same review pass

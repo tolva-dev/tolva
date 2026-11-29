@@ -138,36 +138,6 @@ describe('originOf', () => {
   });
 });
 
-describe('stage:verify --review', () => {
-  it('fails on confirmed review findings and lists them', async () => {
-    const { root, head } = await pullRequest({
-      'src/sum.ts': 'export const sum = (a, b) => a - b;\n',
-    });
-    const finding = {
-      path: 'src/sum.ts',
-      line: 1,
-      severity: 'high',
-      title: 'Subtracts',
-      reasoning: 'uses -',
-    };
-    const reply = (message: string) => ({
-      name: 'claude' as const,
-      run: async () => ({ agent: 'claude' as const, ok: true, message }),
-    });
-    const agents = () => ({
-      reviewer: reply(JSON.stringify({ findings: [finding] })),
-      refuter: reply(JSON.stringify({ verdict: 'confirmed', reason: 'yes' })),
-    });
-    const io = fakeIo({}, { cwd: root });
-    const command = verifyCommand(builtinModules, async () => forgeFor(head), agents);
-    expect(await run(['verify', '5', '--review'], [command] as never, io)).toBe(1);
-    expect(io.out[0]).toContain(
-      '| Review | 1 confirmed, 0 refuted (claude) · 2 call(s), 0k tokens |',
-    );
-    expect(io.out[0]).toContain('- `src/sum.ts:1` **Subtracts** (high): uses -');
-  });
-});
-
 describe('stage:verify features', () => {
   const invariant = '---\nid: add\nstatus: invariant\n---\n# Add\n\n## Claims\n\n- adds\n';
 
@@ -198,61 +168,6 @@ describe('stage:verify features', () => {
     expect(code).toBe(1);
     expect(out).toContain('| Features | 1 change(s) for the owner |');
     expect(out).toContain('- Feature `new`: added as invariant');
-  });
-});
-
-describe('stage:verify review summary', () => {
-  it('leads the report with the summary, risk, and riskiest places', async () => {
-    const { root, head } = await pullRequest({
-      'src/sum.ts': 'export const sum = (a, b) => a + b;\n',
-    });
-    const review = JSON.stringify({
-      summary: 'Adds a sum helper.',
-      risk: { level: 'high', riskiest: [{ path: 'src/sum.ts', why: 'core math' }] },
-      findings: [],
-    });
-    const reviewer = {
-      name: 'claude' as const,
-      run: async () => ({ agent: 'claude' as const, ok: true, message: review }),
-    };
-    const io = fakeIo({}, { cwd: root });
-    const command = verifyCommand(
-      builtinModules,
-      async () => forgeFor(head),
-      () => ({ reviewer, refuter: reviewer }),
-    );
-    await run(['verify', '5', '--review'], [command] as never, io);
-    expect(io.out[0]).toContain('Adds a sum helper.\nRisk: **high**');
-    expect(io.out[0]).toContain('- `src/sum.ts` (risk): core math');
-  });
-});
-
-describe('stage:verify review selection', () => {
-  const never = () => {
-    throw new Error('agents should not be picked');
-  };
-
-  it('skips the review for documentation-only changes', async () => {
-    const { root, head } = await pullRequest({ 'docs/guide.md': 'hello\n' });
-    const io = fakeIo({}, { cwd: root });
-    await run(
-      ['verify', '5', '--review'],
-      [verifyCommand(builtinModules, async () => forgeFor(head), never)] as never,
-      io,
-    );
-    expect(io.out[0]).toContain('| Review | skipped (documentation only) |');
-  });
-
-  it('skips the review once cheaper checks have failed', async () => {
-    const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
-    const forge = forgeFor(head, [{ name: 'ci', conclusion: 'failure' as never }]);
-    const io = fakeIo({}, { cwd: root });
-    await run(
-      ['verify', '5', '--review'],
-      [verifyCommand(builtinModules, async () => forge, never)] as never,
-      io,
-    );
-    expect(io.out[0]).toContain('| Review | skipped (CI already failed) |');
   });
 });
 
@@ -311,34 +226,6 @@ describe('stage:verify patch coverage and policy', () => {
     const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
     expect((await verify(root, forgeFor(head), '5')).out).toContain(
       '| Patch coverage | no coverage artifact |',
-    );
-  });
-
-  it('reviews without the flag when the repository asks for it', async () => {
-    const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
-
-    const reply = JSON.stringify({ findings: [] });
-    const reviewer = {
-      name: 'codex' as const,
-      run: async () => ({ agent: 'codex' as const, ok: true, message: reply }),
-    };
-    const io = fakeIo(
-      { [`${root}/.tolva/config.yml`]: 'verify:\n  review: always\n' },
-      { cwd: root },
-    );
-    await run(
-      ['verify', '5'],
-      [
-        verifyCommand(
-          builtinModules,
-          async () => forgeFor(head),
-          () => ({ reviewer, refuter: reviewer }),
-        ),
-      ] as never,
-      io,
-    );
-    expect(io.out[0]).toContain(
-      '| Review | 0 confirmed, 0 refuted (codex) · 1 call(s), 0k tokens |',
     );
   });
 });
