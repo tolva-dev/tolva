@@ -13,6 +13,7 @@ import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git, gitOrUndefined } from '../../git.ts';
 import { readVerdictAnswers } from '../../overrides.ts';
+import { loadRegistry } from '../../plugins.ts';
 import { summarizeChange } from './change-summary.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
@@ -31,7 +32,7 @@ export async function gatherChange(
   const root = ctx.cwd;
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
-  const origin = originOf(pull);
+  const origin = originOf(pull, (await loadRegistry(ctx)).bots);
   const local = ctx.values.artifacts;
   const artifacts =
     typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : forgeArtifacts(forge, head);

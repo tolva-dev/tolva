@@ -165,17 +165,20 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin  | Entries                                                     |
-| ---------------- | ----------------------------------------------------------- |
-| `@tolva/modules` | every module in [catalog.md](../stages/improve/catalog.md)  |
-| `@tolva/forge`   | forge `github`                                              |
-| `@tolva/agents`  | agents `claude` and `codex`                                 |
-| `@tolva/cli`     | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+| Built-in plugin                      | Entries                                                    |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `@tolva/modules`                     | every module in [catalog.md](../stages/improve/catalog.md) |
+| `@tolva/forge`                       | forge `github`                                             |
+| `@tolva/agents`                      | agents `claude` and `codex`                                |
+| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit` (`packages/plugins/reviewers/`)      |
+| `@tolva/plugin-bots-dependabot`      | update bot `dependabot` (`packages/plugins/bots/`)         |
+| `@tolva/plugin-bots-renovate`        | update bot `renovate` (`packages/plugins/bots/`)           |
 
 No CI provider, ecosystem, or report format is registered yet; those categories are read once their
-tables move behind the registry. The built-in plugins wrap code that still lives in those packages
-until it moves to `packages/plugins/`, and nothing outside `packages/plugins/` may import from it
-(`no-restricted-imports` in `eslint.config.js`): concrete parts are reached through the registry.
+tables move behind the registry. The first three built-in plugins wrap code that still lives in
+those packages until it moves to `packages/plugins/`. Only the cli's built-in list
+(`cli/src/runtime/builtins/`) may import from `packages/plugins/` (`no-restricted-imports` in
+`eslint.config.js`): everything else reaches concrete parts through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
   modules today; there is no silent override.
@@ -207,8 +210,8 @@ behavior.
 | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
 | 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done with step 1; the runners still live in `@tolva/agents`)                |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)              |
-| 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
+| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)               |
+| 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). The dependabot fix stays in `modules` (no registry)    |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                        |
 | 7    | CI          | `forge.artifact`, `verify/ci.ts`, recipe rendering in `init/workflow.ts`                                                                              |

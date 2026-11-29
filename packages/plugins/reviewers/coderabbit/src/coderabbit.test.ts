@@ -1,6 +1,9 @@
+import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../forge.fixtures.ts';
 import { coderabbitReview, findingOf } from './coderabbit.ts';
+
+const fakeForge = (overrides: Partial<Forge> = {}) =>
+  ({ checks: vi.fn(async () => []), reviewComments: vi.fn(async () => []), ...overrides }) as Forge;
 
 const icon =
   '<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg" width="16" height="16" align="absmiddle" alt=""></picture>';
