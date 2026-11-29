@@ -64,7 +64,12 @@ export type Resolution =
 
 /** Stable across versions, so asking twice is a no-op. */
 export function decisionId({ topic, subject }: Decision): string {
-  return fingerprint(topic, subject.kind, String(subject.number ?? ''));
+  return fingerprint(`decision/${topic}`, subjectText(subject));
+}
+
+/** `pull/154`, `issue/9`, or `repository`. */
+export function subjectText({ kind, number }: DecisionSubject): string {
+  return number === undefined ? kind : `${kind}/${number}`;
 }
 
 /** The answers in the comments, split into those that count and those that do not, with why. */

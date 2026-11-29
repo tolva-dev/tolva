@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { answersTo, decisionId, resolve, usage, type Decision, type Topic } from './decisions.ts';
+import {
+  answersTo,
+  decisionId,
+  resolve,
+  subjectText,
+  usage,
+  type Decision,
+  type Topic,
+} from './decisions.ts';
 import { verdictDecision, verdictTopic } from './overrides.ts';
 
 const pushed = '2026-11-30T10:00:00Z';
@@ -110,6 +118,13 @@ describe('decisionId', () => {
     expect(decisionId(verdictDecision(5, 'h1', pushed))).not.toBe(
       decisionId(verdictDecision(6, 'h1', pushed)),
     );
+  });
+});
+
+describe('subjectText', () => {
+  it('names the subject the way the run log does', () => {
+    expect(subjectText({ kind: 'pull', number: 154 })).toBe('pull/154');
+    expect(subjectText({ kind: 'repository' })).toBe('repository');
   });
 });
 
