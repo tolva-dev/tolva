@@ -22,6 +22,7 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     `| CI | ${ciSummary(outcome)} |`,
     `| Indicators | ${indicatorSummary(outcome)} |`,
     `| Transition | ${outcome.transition.findings.length === 0 ? 'pass' : `${outcome.transition.findings.length} finding(s)`} |`,
+    `| Review | ${reviewSummary(outcome)} |`,
     '',
     ...lookHere(outcome, quality),
   ].join('\n');
@@ -30,6 +31,16 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
 function ciSummary({ ci }: VerifyOutcome): string {
   if (ci.failing.length > 0) return `${ci.failing.length} failing`;
   return ci.pending.length > 0 ? `${ci.pending.length} pending` : 'pass';
+}
+
+function reviewSummary({ review }: VerifyOutcome): string {
+  if (!review) return 'not run';
+  if (review.status === 'error') return `not available (${review.error})`;
+  const agents =
+    review.reviewer === review.refuter
+      ? review.reviewer
+      : `${review.reviewer}, refuted by ${review.refuter}`;
+  return `${review.findings.length} confirmed, ${review.refuted} refuted (${agents})`;
 }
 
 function indicatorSummary({ indicators }: VerifyOutcome): string {
@@ -53,6 +64,10 @@ function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
     }),
     ...outcome.transition.findings.map(
       (f) => `- ${f.path ? `\`${f.path}\` ` : ''}${f.message} (\`${f.check}\`)`,
+    ),
+    ...(outcome.review?.findings ?? []).map(
+      (f) =>
+        `- \`${f.path}${f.line ? `:${f.line}` : ''}\` **${f.title}** (${f.severity}): ${f.reasoning}`,
     ),
   ];
   return items.length === 0 ? ['Nothing needs a person.'] : ['### Look here first', '', ...items];

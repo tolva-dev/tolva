@@ -15,18 +15,24 @@ repositories can get a tolva report, even before tolva merges anything.
 
 ### Agents
 
-- [ ] `agents` package: one interface over Claude Code and Codex, running in an isolated worktree
-- [ ] Structured output parsing, timeouts, and usage accounting per call
-- [ ] Reviewer selection that prefers a model other than the change's author
+- [x] `agents` package: one interface over Claude Code and Codex with read-only tools, run in a
+      temporary worktree of the head
+- [x] Structured output parsing and timeouts
+- [ ] Usage accounting per call
+- [x] Reviewer and refuter from the owner's agent order, different agents when two are available
+- [ ] Prefer a reviewer other than the agent that authored the change (needs authored changes)
 
 ### Methods
 
 - [x] Static: CI results of the head, `check` against the merge base (new signals, new breaches),
       test tampering, diff budget by origin ([static.md](../design/stages/verify/static.md))
 - [ ] Static: patch coverage
-- [ ] Model: code review, intent conformance, test adequacy, risk assessment, change summary
+- [x] Model: code review with `--review` (bugs, security, edge cases, changes the description does
+      not mention); confirmed medium and high findings fail the verdict
+- [ ] Model: separate intent conformance, test adequacy, risk assessment, change summary
       ([model.md](../design/stages/verify/model.md))
-- [ ] Finding verification: a refutation pass, and conversion of findings into tests where possible
+- [x] Finding verification: a refutation pass by a second agent; unreadable answers count as refuted
+- [ ] Conversion of findings into tests where possible
 - [ ] Method selection from change facts and policy ([selection.md](../design/stages/verify/selection.md))
 - [ ] Layer ordering with early stop and per-change agent budget
 

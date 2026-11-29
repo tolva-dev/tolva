@@ -1,0 +1,128 @@
+import type { Agent, AgentTask } from '@tolva/agents';
+import { describe, expect, it, vi } from 'vitest';
+import { repositoryWithRemote } from '../../../git.fixtures.ts';
+import { pickAgents } from './agents.ts';
+import { refutePrompt, reviewPrompt } from './prompts.ts';
+import { runReview } from './review.ts';
+import { withWorktree } from './worktree.ts';
+
+const pull = { title: 'Add sum', body: '', diff: '+const sum = (a, b) => a - b;' };
+const finding = {
+  path: 'src/sum.ts',
+  line: 1,
+  severity: 'high',
+  title: 'Subtracts',
+  reasoning: 'uses -',
+};
+
+function agent(name: 'claude' | 'codex', reply: (task: AgentTask) => string, ok = true): Agent {
+  return {
+    name,
+    run: vi.fn(async (task: AgentTask) => ({ agent: name, ok, message: reply(task) })),
+  };
+}
+
+describe('runReview', () => {
+  it('keeps only findings the refuter confirms', async () => {
+    const reviewer = agent(
+      'claude',
+      () =>
+        '```json\n' +
+        JSON.stringify({ findings: [finding, { ...finding, title: 'Style', severity: 'low' }] }) +
+        '\n```',
+    );
+    const refuter = agent('codex', (task) =>
+      JSON.stringify({
+        verdict: task.prompt.includes('Subtracts') ? 'confirmed' : 'refuted',
+        reason: 'r',
+      }),
+    );
+    const outcome = await runReview({ reviewer, refuter, cwd: '/w', pull });
+    expect(outcome).toEqual({
+      status: 'ran',
+      reviewer: 'claude',
+      refuter: 'codex',
+      findings: [finding],
+      refuted: 1,
+    });
+    expect(vi.mocked(refuter.run).mock.calls[0]?.[0].cwd).toBe('/w');
+  });
+
+  it('treats unreadable refutations as refuted', async () => {
+    const reviewer = agent('claude', () => JSON.stringify({ findings: [finding] }));
+    const outcome = await runReview({
+      reviewer,
+      refuter: agent('codex', () => 'not sure'),
+      cwd: '/w',
+      pull,
+    });
+    expect(outcome).toMatchObject({ findings: [], refuted: 1 });
+  });
+
+  it('reports reviewer failures and unparsable findings as errors', async () => {
+    const failed: Agent = {
+      name: 'claude',
+      run: async () => ({ agent: 'claude', ok: false, message: '', error: 'timed out' }),
+    };
+    expect(await runReview({ reviewer: failed, refuter: failed, cwd: '/w', pull })).toMatchObject({
+      status: 'error',
+      error: 'timed out',
+    });
+    const prose = agent('claude', () => 'Looks good to me!');
+    expect((await runReview({ reviewer: prose, refuter: prose, cwd: '/w', pull })).error).toBe(
+      'the reviewer did not return findings as JSON',
+    );
+  });
+});
+
+describe('prompts', () => {
+  it('carry the pull request and ask for JSON', () => {
+    expect(reviewPrompt(pull)).toContain('Title: Add sum');
+    expect(reviewPrompt(pull)).toContain('Description:\n(none)');
+    expect(reviewPrompt({ ...pull, diff: 'x'.repeat(200_000) })).toContain('(diff truncated)');
+    const refute = refutePrompt({ ...finding, severity: 'high', reproduction: 'sum(1, 1)' }, pull);
+    expect(refute).toContain('Finding (high) at src/sum.ts:1: Subtracts');
+    expect(refute).toContain('Reproduction: sum(1, 1)');
+    expect(refutePrompt({ ...finding, severity: 'low', line: undefined } as never, pull)).toContain(
+      'at src/sum.ts: Subtracts',
+    );
+  });
+});
+
+describe('pickAgents', () => {
+  const system = (available: string[]) => ({
+    nodeVersion: '26',
+    commandExists: (name: string) => available.includes(name),
+  });
+
+  it('uses the first two available agents in order, or one for both roles', () => {
+    expect(
+      Object.values(pickAgents(['codex', 'claude'], system(['claude', 'codex']))).map(
+        (a) => a.name,
+      ),
+    ).toEqual(['codex', 'claude']);
+    expect(Object.values(pickAgents(undefined, system(['codex']))).map((a) => a.name)).toEqual([
+      'codex',
+      'codex',
+    ]);
+  });
+
+  it('explains when no agent is available', () => {
+    expect(() => pickAgents(['gemini', 'claude'], system([]))).toThrow(
+      'needs one of these agents on the PATH: claude',
+    );
+  });
+});
+
+describe('withWorktree', () => {
+  it('checks out a revision in a temporary worktree and removes it', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.txt': 'hello' });
+    const { readFile } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+    const path = await withWorktree(root, 'HEAD', async (cwd) => {
+      expect(await readFile(join(cwd, 'a.txt'), 'utf8')).toBe('hello');
+      return cwd;
+    });
+    expect(git('worktree', 'list')).not.toContain(path);
+  });
+});

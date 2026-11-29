@@ -10,10 +10,29 @@ export interface ExternalCheck {
   url?: string;
 }
 
+export interface ModelFinding {
+  path: string;
+  line?: number;
+  severity: 'low' | 'medium' | 'high';
+  title: string;
+  reasoning: string;
+  reproduction?: string;
+}
+
+export interface ReviewOutcome {
+  status: 'ran' | 'error';
+  reviewer: string;
+  refuter: string;
+  findings: ModelFinding[];
+  refuted: number;
+  error?: string;
+}
+
 export interface VerifyInput {
   quality: DiffReport;
   checks: ExternalCheck[];
   transition: TransitionFinding[];
+  review?: ReviewOutcome;
 }
 
 export interface VerifyOutcome {
@@ -25,9 +44,12 @@ export interface VerifyOutcome {
     breaches: { id: string; from: string | null; to: string }[];
   };
   transition: { status: 'pass' | 'fail'; findings: TransitionFinding[] };
+  review?: ReviewOutcome & { verdict: 'pass' | 'fail' };
 }
 
-export function decideVerify({ quality, checks, transition }: VerifyInput): VerifyOutcome {
+const blocking = new Set(['medium', 'high']);
+
+export function decideVerify({ quality, checks, transition, review }: VerifyInput): VerifyOutcome {
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ci = {
@@ -46,7 +68,13 @@ export function decideVerify({ quality, checks, transition }: VerifyInput): Veri
     breaches,
   } as const;
   const moves = { status: transition.length > 0 ? 'fail' : 'pass', findings: transition } as const;
-  const failed = [ci.status, indicators.status, moves.status].includes('fail');
+  const reviewed = review && {
+    ...review,
+    verdict: review.findings.some((finding) => blocking.has(finding.severity))
+      ? ('fail' as const)
+      : ('pass' as const),
+  };
+  const failed = [ci.status, indicators.status, moves.status, reviewed?.verdict].includes('fail');
   const verdict = failed ? 'fail' : ci.status === 'pending' ? 'pending' : 'pass';
-  return { verdict, ci, indicators, transition: moves };
+  return { verdict, ci, indicators, transition: moves, ...(reviewed && { review: reviewed }) };
 }
