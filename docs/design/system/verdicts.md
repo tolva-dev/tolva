@@ -95,7 +95,8 @@ is at most `decide`: a person can weigh an unexplained claim, but it cannot fail
 
 ## Overrides
 
-A person with write access can override findings for one head:
+Overrides are the `verdict` topic of [decisions](decisions.md): a person with write access answers
+for one head:
 
 - `/tolva accept` in a pull request comment turns every `block` and `decide` finding on the current
   head into `inform`, so the verdict passes.

@@ -143,7 +143,8 @@ or a person's answer ([issues](issues.md#rules)).
 
 ## Recording
 
-Every task and report is stored in the [run log](cli/operate.md) with the stage, the subject, and the
+Every task and report is stored in the [run log](run-log.md) as `agent/task` and `agent/report`
+events with the stage, the subject, and the
 outcome of the checks that followed. That record is the audit trail, the cost report, and the input
 for learning: `declined` reports feed suppression proposals and `blocked` ones feed decisions.
 

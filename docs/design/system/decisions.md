@@ -1,0 +1,117 @@
+# Decisions
+
+Some questions tolva must not answer itself: whether a change that needs a decision may land, whether
+a learned suppression is right, which approach a spec takes. Every such question is a **decision**,
+and every decision works the same way, wherever it is asked and however a person answers it.
+[Verdict](verdicts.md) overrides, decision issues, and Build approvals are kinds of decision, not
+separate mechanisms.
+
+```
+code asks ──► decision ──► people answer ──► code resolves ──► chosen option ──► reconcile acts
+ (a finding,    question,      /tolva <verb>     authority, version,   or the default
+  a breach,     options,       in a comment      first valid answer    after the deadline
+  a spec)       default
+```
+
+## Decision
+
+What tolva asks. Built entirely by code, never by a model; a model can only propose one through a
+`decision` [intent](agent-contract.md#intents), which code may drop.
+
+| Field      | Example                                  | Notes                                                                         |
+| ---------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `id`       | `9f2c…`                                  | Fingerprint of the topic and the subject; stable, so asking twice is a no-op  |
+| `topic`    | `verdict`                                | The kind of decision (below); fixes the options and who may answer            |
+| `subject`  | `{ kind: pull, number: 154 }`            | A pull request, an issue, a spec, or the repository                           |
+| `version`  | `c3f8bb0…`                               | What the answer is bound to: a head SHA, a spec revision, or none             |
+| `question` | `Accept 2,428 changed lines over 1,000?` | One line for people, rendered by code                                         |
+| `options`  | `accept`, `reject`                       | Verbs a person can answer with, each with what tolva then does                |
+| `default`  | `wait`                                   | What tolva does when nobody answers, and after how long                       |
+| `where`    | the pull request                         | Where it is asked: the subject's pull request, a decision or discussion issue |
+
+### Topics
+
+| Topic         | Asked on                                         | Version         | Options                                      | Default                |
+| ------------- | ------------------------------------------------ | --------------- | -------------------------------------------- | ---------------------- |
+| `verdict`     | A pull request with `decide` or `block` findings | Head SHA        | `accept [fingerprint]`, `reject [reason]`    | `wait`                 |
+| `suppression` | A decision issue                                 | Proposal digest | `accept`, `reject`                           | `reject` after 14 days |
+| `breach`      | A decision issue                                 | Indicator value | `accept` (raise tolerance), `hold`, `wait`   | `wait`                 |
+| `idea`        | The idea's issue                                 | none            | `discuss`, `park`, `drop`                    | `wait`                 |
+| `spec`        | The discussion issue                             | Spec revision   | `approve`, `choose <option>`, `park`, `drop` | `wait`                 |
+
+A topic is registered in code with its options, the effect of each, and its default; plugins can add
+topics the same way they add checks. Repository policy may change a default and its deadline, never
+who may answer.
+
+## Answer
+
+A person answers with a command on its own line in a comment where the decision was asked:
+
+```
+/tolva <verb> [argument] [reason…]
+```
+
+`/tolva accept 9f2c…`, `/tolva reject the budget is wrong for this change`, `/tolva choose b`. The
+first word after the verb is the argument when the option takes one; the rest is the reason, kept
+with the answer. One parser reads every command; an unknown verb or one that is not an option of an
+open decision is ignored, and the next report says which verbs the open decisions take.
+
+An answer counts only when all of these hold:
+
+| Rule      | Check                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- |
+| Authority | The author has write access to the repository (`spec` and `idea`: the owners in policy) |
+| Not tolva | The comment carries none of tolva's markers ([issues](issues.md#rules))                 |
+| Current   | Written after the version it answers existed (for a head: after its committer date)     |
+| Open      | The decision is still asked: its version is current and it has not been answered        |
+
+Valid answers on one version add up: `accept` answers for different fingerprints each count. Any
+valid `reject` on the version wins over every `accept`, because stopping is always safe; withdrawing
+it takes a new version or deleting the comment. Once tolva has acted on a decision (merged, closed
+the issue), later answers are recorded but change nothing.
+
+### Channels
+
+The forge is the source of truth for answers, so a lost run log or a second machine never loses
+one. Answers from other places become comments:
+
+| Channel        | How it reaches the forge                                        |
+| -------------- | --------------------------------------------------------------- |
+| Comment        | Directly                                                        |
+| `tolva decide` | Posts the command as a comment with the owner's own credentials |
+| Web UI (M5)    | Same as `tolva decide`                                          |
+
+Comments written with tolva's App identity never count as answers, so a channel must post as the
+person, not as tolva.
+
+## Resolution
+
+A pure function turns a decision, the comments on its subject, the writers, and `now` into one of:
+
+| State        | Means                                        | What reconcile does                                |
+| ------------ | -------------------------------------------- | -------------------------------------------------- |
+| `open`       | No valid answer, deadline not reached        | Waits; Land shows "needs a decision"               |
+| `answered`   | A valid answer chose an option               | Applies the option's effect                        |
+| `defaulted`  | The deadline passed with no answer           | Applies the default and says so where it was asked |
+| `superseded` | The version moved (a push, a new spec draft) | Drops it; the next pass asks again if still needed |
+
+Resolution runs inside the [reconcile](reconcile.md) snapshot: answers are facts read from the forge,
+and the decided option is an input to `decide`, like a verdict.
+
+## Asking
+
+- **One open decision per topic and subject.** The id makes asking idempotent; a pass that would ask
+  again updates the existing question instead.
+- **Questions stay where the work is.** A decision about a pull request is asked in its verify report
+  and summary comment; an issue is opened only when no pull request fits ([issues](issues.md#decision)).
+- **Quiet by default.** At most one new decision issue per repository per day, and none while one is
+  open for the same subject.
+- **The default is always stated.** Every question says what tolva will do without an answer, and
+  when.
+
+## Recording
+
+Asking, every answer (valid or not, with the reason it was ignored), and the resolution go to the run
+log with the decision id. Answers per topic, origin, and module are the evidence for tuning
+[verdict](verdicts.md) rules and for raising [trust levels](../concepts.md#trust-level): a kind of
+change that people always accept is a candidate for `inform`.

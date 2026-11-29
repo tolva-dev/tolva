@@ -47,6 +47,8 @@ cannot lower the bar it is judged by.
 When the expected state differs, the action is dropped and the subject is queued for another pass:
 the world moved, so the decision is stale. Merges pass the expected head SHA to the forge as well,
 so a push between the check and the merge fails the merge instead of landing an unverified head.
+Apply turns an action into [writes](writes.md) that carry its expected state; the writer performs
+the compare-and-set, the hold check, and the run log record.
 
 ## Triggers and pacing
 

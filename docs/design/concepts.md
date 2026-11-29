@@ -72,6 +72,7 @@ Policy assigns a level per kind of work. Raising a level is a policy change back
 
 ## Run log
 
-An append-only record of every signal, task, verdict, action, human override, and indicator value
-on the default branch. It is the evidence behind trust levels, indicator trends, and
-[learning](model/learning.md), and the history the web UI shows.
+An append-only, local record of every signal, task, verdict, action, human override, and indicator
+value, as typed events ([run log](system/run-log.md)). It is the evidence behind trust levels and
+[learning](model/learning.md), and the history the web UI shows; indicator trends come from the
+`tolva/history` branch, which CI shares.

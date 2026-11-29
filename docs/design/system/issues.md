@@ -35,7 +35,7 @@ pull request.
 Escalations about a pull request stay on that pull request. An issue is opened only for decisions
 with no pull request to hang them on: an indicator in breach that no rule can fix, a module that
 keeps failing, a learned suppression that needs a yes. The body states the options and what tolva
-will do by default; the owner answers by comment.
+will do by default; the owner answers by comment, as every [decision](decisions.md) is answered.
 
 ## Ledger
 
