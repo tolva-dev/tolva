@@ -69,7 +69,7 @@ that is not applied, so a later write never acts on a world the earlier one foun
 
 Pushes use the same credential as API writes, so the App is the pusher and the author (#158).
 `check-run` needs the App; with a user token the writer falls back to `status`. An `answer` is a
-person's decision posted by `tolva decide` or the web UI: it carries no tolva marker, and the writer
+person's [decision](decisions.md#channels) posted by `tolva decide` or the web UI: it carries no tolva marker, and the writer
 refuses it when the only credential is the App, because App comments never count as answers. No
 intent can produce a `person` write.
 
@@ -115,11 +115,24 @@ only perform. Each write ends as `dry-run` with its rendered payload, and `effec
 
 ## Recording
 
-Each write produces one run log record: run id, command, subject, kind, `as` and the resolved
-identity, expected and observed facts, the outcome (`applied`, `unchanged`, `stale`, `held`,
-`limited`, `dry-run`, `failed`), the forge reference (URL or SHA), a digest of the rendered payload,
-and its source. The command envelope's `effects` are built from these records, so the output and
-the log cannot disagree. Tokens never reach a record.
+Each write produces one `write` event in the [run log](run-log.md): subject, kind, `as` and the
+resolved identity, expected and observed facts, the outcome, the forge reference (URL or SHA), the
+rendered payload, and its source. The command envelope's `effects` are built from these events, so
+the output and the log cannot disagree. Tokens never reach an event.
+
+| Outcome     | Means                                                                  |
+| ----------- | ---------------------------------------------------------------------- |
+| `applied`   | Performed                                                              |
+| `unchanged` | Nothing to do: the forge already holds it                              |
+| `stale`     | An expected fact differed; the subject is queued for another pass      |
+| `held`      | Stopped by the hold                                                    |
+| `limited`   | Over a rate limit; deferred                                            |
+| `refused`   | Not allowed: an intent kind the task may not produce, or a trust level |
+| `dry-run`   | Everything but perform ran                                             |
+| `failed`    | The forge or git returned an error                                     |
+
+The rendered payload is stored as written: it is text that was meant for GitHub, so it holds nothing
+the forge does not.
 
 ## Sources
 
@@ -167,7 +180,5 @@ the issue ledger, then the push sites with #158.
 
 ## Open questions
 
-- Whether the run log keeps full rendered bodies or only digests: bodies help audits, digests keep
-  the log small and private.
 - Whether plain `comment` should stay: revise's per-pass notes could fold into one summary comment
   per pull request, leaving `answer` as the only write that adds a comment each time.
