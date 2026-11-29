@@ -2,7 +2,8 @@
 
 What tolva checks today, for which ecosystems, and which tools it works with. The plan for what
 comes next is in [modules-and-tools.md](plan/modules-and-tools.md); ideas not yet planned are in the
-[module catalog](design/stages/improve/catalog.md).
+[module catalog](design/stages/improve/catalog.md). How new forges, CI services, agents, and
+ecosystems plug in is in [providers.md](design/system/providers.md).
 
 ✅ supported · 🟡 partial · ⬜ planned · — not applicable
 
