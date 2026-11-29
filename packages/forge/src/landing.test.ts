@@ -67,3 +67,40 @@ describe('createReview', () => {
     });
   });
 });
+
+describe('pull request listing, comments, bodies, and comparisons', () => {
+  it('lists open pull requests and manages comments and bodies', async () => {
+    const fetch = recording((path) => {
+      if (path === '/pulls?state=open&per_page=100') {
+        return Response.json([{ number: 3, head: { sha: 'abc' }, draft: true }]);
+      }
+      if (path === '/issues/3/comments?per_page=100') return Response.json([{ body: 'hi' }]);
+      if (path === '/issues/3/comments') return Response.json({ html_url: 'comment' });
+      return Response.json({});
+    });
+    const forge = githubForge({ repo, token: 't', fetch });
+    expect(await forge.openPullRequests()).toEqual([{ number: 3, headSha: 'abc', draft: true }]);
+    expect(await forge.comments(3)).toEqual(['hi']);
+    expect(await forge.comment(3, '@dependabot rebase')).toBe('comment');
+    await forge.updateBody(3, 'new body');
+    const last = fetch.mock.calls.at(-1);
+    expect([
+      last?.[0].split('/repos/o/r')[1],
+      last?.[1].method,
+      JSON.parse(String(last?.[1].body)),
+    ]).toEqual(['/pulls/3', 'PATCH', { body: 'new body' }]);
+  });
+
+  it('compares refs of another repository', async () => {
+    const fetch = vi.fn<Fetch>(async (url) =>
+      url === 'https://api.github.com/repos/actions/checkout/compare/v6...v7'
+        ? Response.json({ files: [{ filename: 'action.yml', patch: '+x' }] })
+        : Response.json({}),
+    );
+    const forge = githubForge({ repo, token: 't', fetch });
+    expect(await forge.compare('actions/checkout', 'v6', 'v7')).toEqual([
+      { filename: 'action.yml', patch: '+x' },
+    ]);
+    expect(await forge.compare('actions/checkout', 'v7', 'v8')).toEqual([]);
+  });
+});

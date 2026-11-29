@@ -124,3 +124,58 @@ describe('invoke', () => {
     expect(io.out[0]).toBe('0:/elsewhere');
   });
 });
+
+describe('operate:daemon passes', () => {
+  const config = { '/home/user/.config/tolva/config.yml': 'repositories: [o/r]\n' };
+
+  it('runs one pass with --once through the injected clone and forge', async () => {
+    const { daemonCommandWith } = await import('./index.ts');
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => [{ number: 7, headSha: 'a', draft: false }]),
+    });
+    const clone = vi.fn(async (root: string, slug: string) => `${root}/${slug}`);
+    const io = fakeIo(config, { env: { XDG_CACHE_HOME: '/cache' } });
+    const command = daemonCommandWith({ clone, forgeFor: async () => forge });
+    expect(
+      await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command], io),
+    ).toBe(0);
+    expect(clone).toHaveBeenCalledWith('/cache/tolva/clones', 'o/r');
+    const lines = io.out.slice(0, -1).map((line) => JSON.parse(line));
+    expect(lines.map((line) => line.event)).toEqual(['pass', 'command']);
+    expect(lines[1]).toMatchObject({ pull: 7, command: 'stage:land', code: 2 });
+    expect(io.out.at(-1)).toBe('Stopped after 1 pass(es)');
+  });
+
+  it('waits between passes and stops on SIGTERM', async () => {
+    const { daemonCommandWith } = await import('./index.ts');
+    const forge = fakeForge();
+    const io = fakeIo(config);
+    const command = daemonCommandWith({ clone: async () => '/clone', forgeFor: async () => forge });
+    const running = run(['operate:daemon', '--interval', '3600'], [command as Command], io);
+    await vi.waitFor(() => expect(forge.openPullRequests).toHaveBeenCalledTimes(1));
+    process.emit('SIGTERM');
+    expect(await running).toBe(0);
+    expect(io.out.at(-1)).toBe('Stopped after 1 pass(es)');
+  });
+});
+
+describe('ensureClone', () => {
+  it('clones once, then fetches and resets to the remote default branch', async () => {
+    const { ensureClone } = await import('./clone.ts');
+    const { repositoryWithRemote } = await import('../../git.fixtures.ts');
+    const { mkdtemp } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { remote, root: work, git } = await repositoryWithRemote({ 'a.txt': 'one' });
+    const root = await mkdtemp(join(tmpdir(), 'tolva-clones-'));
+    const path = await ensureClone(root, 'o/r', remote);
+    expect(path).toBe(join(root, 'o/r'));
+    const { writeFiles } = await import('../../git.fixtures.ts');
+    await writeFiles(work, { 'a.txt': 'two' });
+    git('commit', '-qam', 'two');
+    git('push', '-q', 'origin', 'main');
+    await ensureClone(root, 'o/r', remote);
+    const { readFile } = await import('node:fs/promises');
+    expect(await readFile(join(path, 'a.txt'), 'utf8')).toBe('two');
+  });
+});

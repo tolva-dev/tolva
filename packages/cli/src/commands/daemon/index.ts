@@ -1,3 +1,4 @@
+import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
@@ -11,17 +12,35 @@ export interface DaemonResult {
 const knownLoops: Loop[] = ['review', 'revise', 'land'];
 const defaultInterval = 300;
 
-export const daemonCommand: Command<DaemonResult> = {
-  name: 'operate:daemon',
-  aliases: [],
-  scope: 'process',
-  summary: 'Review and land pull requests of the configured repositories continuously',
-  options: { once: { type: 'boolean' }, interval: { type: 'string' }, loops: { type: 'string' } },
-  run: async (ctx) => ({ result: await daemon(ctx), effects: [], exitCode: exitCodes.ok }),
-  render: ({ passes }) => `Stopped after ${passes} pass(es)`,
-};
+export interface DaemonDependencies {
+  clone(root: string, slug: string): Promise<string>;
+  forgeFor(path: string, env: Record<string, string | undefined>): Promise<Forge>;
+}
 
-async function daemon(ctx: CommandContext): Promise<DaemonResult> {
+const defaults: DaemonDependencies = { clone: ensureClone, forgeFor: originForge };
+
+export const daemonCommand: Command<DaemonResult> = daemonCommandWith(defaults);
+
+export function daemonCommandWith(dependencies: DaemonDependencies): Command<DaemonResult> {
+  return {
+    name: 'operate:daemon',
+    aliases: [],
+    scope: 'process',
+    summary: 'Review and land pull requests of the configured repositories continuously',
+    options: { once: { type: 'boolean' }, interval: { type: 'string' }, loops: { type: 'string' } },
+    run: async (ctx) => ({
+      result: await daemon(ctx, dependencies),
+      effects: [],
+      exitCode: exitCodes.ok,
+    }),
+    render: ({ passes }) => `Stopped after ${passes} pass(es)`,
+  };
+}
+
+async function daemon(
+  ctx: CommandContext,
+  dependencies: DaemonDependencies,
+): Promise<DaemonResult> {
   const repositories = ctx.config.owner?.repositories ?? [];
   if (repositories.length === 0)
     throw new CliError('no repositories in the owner configuration (~/.config/tolva/config.yml)');
@@ -33,8 +52,8 @@ async function daemon(ctx: CommandContext): Promise<DaemonResult> {
     repositories,
     loops,
     dryRun: ctx.dryRun,
-    clone: (slug: string) => ensureClone(root, slug),
-    forgeFor: (path: string) => originForge(path, ctx.env),
+    clone: (slug: string) => dependencies.clone(root, slug),
+    forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     runCommand: (argv: string[], cwd: string) => ctx.invoke(argv, cwd),
     log: (event: Record<string, unknown>) =>
       ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event })),
