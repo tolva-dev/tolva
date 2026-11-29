@@ -1,6 +1,6 @@
 {
   "name": "@tolva/cli",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Deterministic checks find the work, agents handle only the rest, and every pull request is verified and landed through one gate",
   "license": "ISC",
   "repository": {
