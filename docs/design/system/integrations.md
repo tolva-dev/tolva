@@ -50,4 +50,4 @@ Confirmed on real pull requests (unhappychoice/tapline, 2026-11):
   requests before writing their adapters.
 - Resolved review threads need the GraphQL API; until then a resolved but unchanged CodeRabbit
   comment still counts.
-- Whether external findings are refuted by default.
+- Whether external findings should be refuted by default; today it is opt-in.
