@@ -9,8 +9,9 @@ export default defineConfig(
   ...tseslint.configs.strict,
   { languageOptions: { globals: globals.node } },
   {
-    // Concrete plugins are loaded through the registry, never imported (docs/design/interfaces/providers.md).
-    ignores: ['packages/plugins/**'],
+    // Concrete plugins are loaded through the registry, never imported (docs/design/interfaces/providers.md);
+    // the cli's built-in list is the one place that names them.
+    ignores: ['packages/plugins/**', 'packages/cli/src/runtime/builtins/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -18,7 +19,8 @@ export default defineConfig(
           patterns: [
             {
               group: ['@tolva/plugin-*', '**/packages/plugins/**', '**/../plugins/**'],
-              message: 'Only packages/plugins may import a plugin; load it through the registry.',
+              message:
+                'Only packages/plugins and the cli built-ins may import a plugin; load it through the registry.',
             },
           ],
         },

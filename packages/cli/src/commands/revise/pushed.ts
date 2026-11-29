@@ -1,8 +1,10 @@
 import type { Agent } from '@tolva/agents';
+import type { AgentRunner } from '@tolva/core';
 import { commitAuthor, type Forge, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents } from '../../agents.ts';
 import type { CommandContext, ExitCode } from '../../command.ts';
 import { needsHumanLabel } from '../land/index.ts';
+import { loadRegistry } from '../../plugins.ts';
 import { pushRepair, type PushMode } from './push.ts';
 import { reviseMarker } from './snapshot.ts';
 
@@ -12,11 +14,14 @@ export interface PushedResult {
   exitCode: ExitCode;
 }
 
-export type RepairAgent = (ctx: CommandContext) => Agent | undefined;
+export type RepairAgent = (
+  ctx: CommandContext,
+  runners?: AgentRunner<Agent>[],
+) => Agent | undefined;
 
-export const defaultRepairAgent: RepairAgent = (ctx) => {
+export const defaultRepairAgent: RepairAgent = (ctx, runners) => {
   try {
-    return pickAgents(ctx).reviewer;
+    return pickAgents(ctx, runners).reviewer;
   } catch {
     return undefined;
   }
@@ -41,7 +46,7 @@ export async function applyPush(
     fix: settings.fix ?? [],
     lockfile: settings.lockfile,
     test: settings.test,
-    agent: repairAgent(ctx),
+    agent: repairAgent(ctx, (await loadRegistry(ctx)).agents),
     author: commitAuthor(forge.identity),
   });
   await forge.comment(

@@ -2,11 +2,15 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    projects: ['packages/*', { test: { name: 'scripts', include: ['scripts/**/*.test.ts'] } }],
+    projects: [
+      'packages/!(plugins)',
+      'packages/plugins/*/*',
+      { test: { name: 'scripts', include: ['scripts/**/*.test.ts'] } },
+    ],
     passWithNoTests: true,
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**/*.ts'],
+      include: ['packages/*/src/**/*.ts', 'packages/plugins/*/*/src/**/*.ts'],
       exclude: ['**/*.test.ts', '**/*.fixtures.ts', 'packages/cli/src/main.ts'],
       reporter: ['text-summary', 'lcov'],
     },

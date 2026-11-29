@@ -1,0 +1,104 @@
+import type { RunProcess } from '@tolva/agents';
+import { describe, expect, it, vi } from 'vitest';
+import { claudeAgent } from './claude.ts';
+import { claudePlugin } from './index.ts';
+import { parseClaude } from './parse.ts';
+
+const output = (stdout: string, exitCode: number | null = 0, timedOut = false) => ({
+  stdout,
+  stderr: 'boom',
+  exitCode,
+  timedOut,
+});
+
+const success = output(JSON.stringify({ subtype: 'success', result: 'hi' }));
+
+describe('claude', () => {
+  it('runs read-only with the prompt on stdin', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    expect(await claudeAgent(run).run({ cwd: '/w', prompt: 'p' })).toEqual({
+      agent: 'claude',
+      ok: true,
+      message: 'hi',
+    });
+    const input = run.mock.calls[0]?.[0];
+    expect(input).toMatchObject({ command: 'claude', cwd: '/w', stdin: 'p' });
+    expect(input?.args).toEqual(
+      expect.arrayContaining(['-p', '--disallowedTools', 'Bash', 'Edit', 'Write']),
+    );
+  });
+
+  it('reports errors, timeouts, and unreadable output', () => {
+    expect(
+      parseClaude(output(JSON.stringify({ subtype: 'error_max_turns', is_error: true }))),
+    ).toMatchObject({ ok: false, error: 'agent reported an error' });
+    expect(parseClaude(output('', null, true))).toMatchObject({ ok: false, error: 'timed out' });
+    expect(parseClaude(output('', 1))).toMatchObject({ ok: false, error: 'exited with 1: boom' });
+    expect(parseClaude(output('not json'))).toMatchObject({
+      ok: false,
+      error: 'unreadable output',
+    });
+  });
+
+  it('reads tokens and cost', () => {
+    const claude = parseClaude(
+      output(
+        JSON.stringify({
+          subtype: 'success',
+          result: 'x',
+          total_cost_usd: 0.12,
+          usage: { input_tokens: 10, cache_read_input_tokens: 90, output_tokens: 5 },
+        }),
+      ),
+    );
+    expect(claude.usage).toEqual({ inputTokens: 100, outputTokens: 5, costUsd: 0.12 });
+  });
+
+  it('edits without a shell in write mode', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    await claudeAgent(run).run({ cwd: '/w', prompt: 'p', mode: 'write' });
+    const args = run.mock.calls[0]?.[0].args ?? [];
+    expect(args).toEqual(
+      expect.arrayContaining(['acceptEdits', 'Read,Glob,Grep,Edit,Write,MultiEdit']),
+    );
+    expect(
+      args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--disable-slash-commands')),
+    ).toEqual(['Bash']);
+  });
+
+  it('resumes a session and reports the session it ran in', async () => {
+    const run = vi.fn<RunProcess>(async () =>
+      output(JSON.stringify({ subtype: 'success', result: 'ok', session_id: 'c-1' })),
+    );
+    const claude = await claudeAgent(run).run({ cwd: '/w', prompt: 'p', session: 'c-0' });
+    expect(claude.session).toBe('c-1');
+    expect(run.mock.calls[0]?.[0]?.args.slice(-2)).toEqual(['--resume', 'c-0']);
+  });
+});
+
+describe('claude environment', () => {
+  it('hands the agent exactly the environment it was given', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    await claudeAgent(run, { PATH: '/usr/bin' }).run({ cwd: '/w', prompt: 'p' });
+    expect(run.mock.calls[0]?.[0].env).toEqual({ PATH: '/usr/bin' });
+  });
+
+  it('builds the default environment with its own login and without forge tokens', async () => {
+    vi.stubEnv('GH_TOKEN', 'gh');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant');
+    vi.stubEnv('OPENAI_API_KEY', 'sk-openai');
+    const run = vi.fn<RunProcess>(async () => success);
+    await claudeAgent(run).run({ cwd: '/w', prompt: 'p' });
+    vi.unstubAllEnvs();
+    const env = run.mock.calls[0]?.[0].env;
+    expect(env).toMatchObject({ ANTHROPIC_API_KEY: 'sk-ant' });
+    expect(env).not.toHaveProperty('GH_TOKEN');
+    expect(env).not.toHaveProperty('OPENAI_API_KEY');
+  });
+
+  it('registers one runner that declares the Claude prefixes', () => {
+    expect(claudePlugin.agents).toMatchObject([
+      { id: 'claude', command: 'claude', envPrefixes: ['ANTHROPIC_', 'CLAUDE_'] },
+    ]);
+  });
+});

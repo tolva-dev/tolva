@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import type { Module } from '@tolva/core';
+import type { AgentRunner, Module } from '@tolva/core';
 import { builtinModules } from '@tolva/modules';
 import { pickAgents } from '../../agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
@@ -9,7 +9,9 @@ import type { ForgeFactory } from '../fix/index.ts';
 import { applyCandidate, type Applied } from './apply.ts';
 import { gatherInputs, planIn } from './plan.ts';
 import { branchFor, type Candidate } from './select.ts';
-import { resolveModules } from '../../plugins.ts';
+import { loadRegistry } from '../../plugins.ts';
+import { builtinPlugins } from '../../runtime/builtins/index.ts';
+import type { Registry } from '../../runtime/registry.ts';
 import { heldBy } from '../../hold.ts';
 
 export interface ImproveView {
@@ -22,7 +24,10 @@ export interface ImproveView {
   url?: string;
 }
 
-export type AgentFactory = (ctx: CommandContext) => Agent | undefined;
+export type AgentFactory = (
+  ctx: CommandContext,
+  runners?: AgentRunner<Agent>[],
+) => Agent | undefined;
 
 export function improveCommand(
   modules: Module[] = builtinModules,
@@ -35,7 +40,8 @@ export function improveCommand(
     scope: 'github',
     summary: 'Open one pull request that fixes the most pressing signals of one rule',
     options: {},
-    run: async (ctx) => improve(ctx, await resolveModules(ctx, modules), forgeFor, agentFor),
+    run: async (ctx) =>
+      improve(ctx, await loadRegistry(ctx, builtinPlugins(modules)), forgeFor, agentFor),
     render: (view) =>
       [view.rule && `${view.rule} → ${view.branch}`, `${view.outcome}: ${view.detail}`, view.url]
         .filter(Boolean)
@@ -46,7 +52,7 @@ export function improveCommand(
 
 async function improve(
   ctx: CommandContext,
-  modules: Module[],
+  { modules, agents }: Registry,
   forgeFor: ForgeFactory,
   agentFor: AgentFactory,
 ) {
@@ -59,7 +65,7 @@ async function improve(
       exitCode: exitCodes.waiting,
     };
   const inputs = await gatherInputs(ctx, forge);
-  const agent = agentFor(ctx);
+  const agent = agentFor(ctx, agents);
   const view = await withWorktree(
     ctx.cwd,
     `origin/${inputs.base}`,
@@ -104,10 +110,10 @@ function describe(candidate: Candidate) {
   };
 }
 
-function defaultAgent(ctx: CommandContext): Agent | undefined {
+const defaultAgent: AgentFactory = (ctx, runners) => {
   try {
-    return pickAgents(ctx).reviewer;
+    return pickAgents(ctx, runners).reviewer;
   } catch {
     return undefined;
   }
-}
+};
