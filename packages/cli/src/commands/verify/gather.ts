@@ -1,24 +1,11 @@
-import {
-  compareFeatures,
-  diffReports,
-  parseUnifiedDiff,
-  readEvidence,
-  readFeatures,
-  seriesOf,
-  transitionFindings,
-  type FileSystem,
-  type Module,
-  type Origin,
-} from '@tolva/core';
+import { parseUnifiedDiff, transitionFindings, type Module } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { git } from '../../git.ts';
-import { gitFileSystem } from '../../git-filesystem.ts';
-import { fetchHistory, readHistory } from '../../history-store.ts';
-import { loadPurpose } from '../../purpose.ts';
-import { measure } from '../check/measure.ts';
+import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
+import { forgeArtifacts, patchOutcome } from './patch.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -34,9 +21,13 @@ export async function gatherChange(
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const origin = originOf(pull);
-  const { quality, features } = await measureChange(root, { head, base, origin }, modules, ctx);
+  const artifacts = forgeArtifacts(forge, head);
+  const measured = await measureChange(root, { head, base, origin, artifacts }, modules, ctx);
+  const { quality, features } = measured;
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
+  const threshold = ctx.config.repo?.verify?.patchCoverage;
+  const patch = await patchOutcome(files, artifacts, measured.headFs, threshold);
   const checks = await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const transition = transitionFindings(files, budgetFor(origin));
   return {
@@ -46,7 +37,7 @@ export async function gatherChange(
     origin,
     diff,
     files,
-    inputs: { quality, checks, transition, features },
+    inputs: { quality, checks, transition, features, ...(patch && { patchCoverage: patch }) },
   };
 }
 
@@ -81,33 +72,4 @@ async function fetchRevisions(root: string, number: number, baseRef: string, exp
   }
   const base = (await git(root, ['merge-base', `origin/${baseRef}`, head])).trim();
   return { head, base };
-}
-
-async function measureChange(
-  root: string,
-  { head, base, origin }: { head: string; base: string; origin: Origin },
-  modules: Module[],
-  ctx: CommandContext,
-) {
-  await fetchHistory(root);
-  const history = seriesOf(await readHistory(root));
-  const [headFs, baseFs] = await Promise.all([
-    gitFileSystem(root, head),
-    gitFileSystem(root, base),
-  ]);
-  const weights = (await loadPurpose(headFs))?.weights ?? {};
-  const options = { modules, context: ctx, history, weights };
-  const [after, before] = await Promise.all([measure(headFs, options), measure(baseFs, options)]);
-  const [headFeatures, baseFeatures] = await Promise.all([
-    featureState(headFs),
-    featureState(baseFs),
-  ]);
-  return {
-    quality: diffReports(before, after, base),
-    features: compareFeatures(baseFeatures, headFeatures, origin),
-  };
-}
-
-async function featureState(fs: FileSystem) {
-  return { features: await readFeatures(fs), evidence: await readEvidence(fs) };
 }

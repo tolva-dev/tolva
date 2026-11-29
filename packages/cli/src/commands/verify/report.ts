@@ -24,6 +24,7 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     `| Indicators | ${indicatorSummary(outcome)} |`,
     `| Transition | ${outcome.transition.findings.length === 0 ? 'pass' : `${outcome.transition.findings.length} finding(s)`} |`,
     `| Features | ${featureSummary(outcome)} |`,
+    `| Patch coverage | ${patchSummary(outcome)} |`,
     `| Review | ${reviewSummary(outcome)} |`,
     '',
     ...lookHere(outcome, quality),
@@ -33,6 +34,13 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
 function ciSummary({ ci }: VerifyOutcome): string {
   if (ci.failing.length > 0) return `${ci.failing.length} failing`;
   return ci.pending.length > 0 ? `${ci.pending.length} pending` : 'pass';
+}
+
+function patchSummary({ patchCoverage }: VerifyOutcome): string {
+  if (!patchCoverage) return 'no coverage artifact';
+  if (patchCoverage.percent === null) return 'no executable lines added';
+  const limit = patchCoverage.threshold === null ? '' : ` (threshold ${patchCoverage.threshold}%)`;
+  return `${patchCoverage.percent}% of ${patchCoverage.total} added lines${limit}`;
 }
 
 function featureSummary({ features }: VerifyOutcome): string {
@@ -89,6 +97,11 @@ function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
     ...outcome.transition.findings.map(
       (f) => `- ${f.path ? `\`${f.path}\` ` : ''}${f.message} (\`${f.check}\`)`,
     ),
+    ...(outcome.patchCoverage?.status === 'fail'
+      ? outcome.patchCoverage.uncovered.map(
+          (file) => `- \`${file.path}\` lines ${file.lines.join(', ')} are not covered`,
+        )
+      : []),
     ...(outcome.features?.lostEvidence ?? []).map(
       (lost) =>
         `- \`${lost.path}\` lost ${lost.removed} test(s) backing invariant feature \`${lost.feature}\``,

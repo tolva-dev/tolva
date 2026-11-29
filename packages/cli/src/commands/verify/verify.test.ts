@@ -282,3 +282,57 @@ describe('stage:verify --wait', () => {
     );
   });
 });
+
+describe('stage:verify patch coverage and policy', () => {
+  it('reports patch coverage from the head artifact and fails below the threshold', async () => {
+    const { root, head } = await pullRequest({
+      'src/sum.ts': 'export const sum = (a, b) => {\n  return a + b;\n};\n',
+    });
+    const forge = forgeFor(head);
+    forge.artifact = vi.fn(
+      async () => new Map([['lcov.info', 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n']]),
+    );
+    const io = fakeIo(
+      { [`${root}/.tolva/config.yml`]: 'verify:\n  patchCoverage: 80\n' },
+      { cwd: root },
+    );
+    expect(
+      await run(['verify', '5'], [verifyCommand(builtinModules, async () => forge)] as never, io),
+    ).toBe(1);
+    expect(io.out[0]).toContain('| Patch coverage | 50% of 2 added lines (threshold 80%) |');
+    expect(io.out[0]).toContain('- `src/sum.ts` lines 2 are not covered');
+  });
+
+  it('says when there is no coverage artifact', async () => {
+    const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
+    expect((await verify(root, forgeFor(head), '5')).out).toContain(
+      '| Patch coverage | no coverage artifact |',
+    );
+  });
+
+  it('reviews without the flag when the repository asks for it', async () => {
+    const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
+
+    const reply = JSON.stringify({ findings: [] });
+    const reviewer = {
+      name: 'codex' as const,
+      run: async () => ({ agent: 'codex' as const, ok: true, message: reply }),
+    };
+    const io = fakeIo(
+      { [`${root}/.tolva/config.yml`]: 'verify:\n  review: always\n' },
+      { cwd: root },
+    );
+    await run(
+      ['verify', '5'],
+      [
+        verifyCommand(
+          builtinModules,
+          async () => forgeFor(head),
+          () => ({ reviewer, refuter: reviewer }),
+        ),
+      ] as never,
+      io,
+    );
+    expect(io.out[0]).toContain('| Review | 0 confirmed, 0 refuted (codex) |');
+  });
+});

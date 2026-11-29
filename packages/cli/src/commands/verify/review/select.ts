@@ -6,7 +6,9 @@ import type { Change } from '../gather.ts';
 import { runReview } from './review.ts';
 
 export async function maybeReview(ctx: CommandContext, change: Change, agentsFor: AgentPicker) {
-  if (!ctx.values.review) return undefined;
+  const mode = ctx.config.repo?.verify?.review ?? 'auto';
+  const requested = ctx.values.review === true || mode === 'always';
+  if (!requested) return undefined;
   const failedBefore = failedChecks(decideVerify(change.inputs));
   const decision = selectReview({ origin: change.origin, files: change.files, failedBefore });
   if (!decision.run) return skipped(decision.reason ?? 'not needed');

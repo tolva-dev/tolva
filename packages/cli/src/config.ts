@@ -5,6 +5,12 @@ import { z } from 'zod';
 const repoConfig = z.strictObject({
   modules: z.record(z.string(), z.unknown()).optional(),
   commands: z.record(z.string(), z.string()).optional(),
+  verify: z
+    .strictObject({
+      review: z.enum(['auto', 'always', 'never']).optional(),
+      patchCoverage: z.number().min(0).max(100).optional(),
+    })
+    .optional(),
 });
 
 const ownerConfig = z.strictObject({

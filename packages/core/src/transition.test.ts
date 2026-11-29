@@ -34,6 +34,7 @@ describe('parseUnifiedDiff', () => {
       ['old.txt', 0, 1],
     ]);
     expect(changedLines(files)).toBe(7);
+    expect(files.map((f) => f.addedLines)).toEqual([[1], [1, 2], []]);
   });
 });
 

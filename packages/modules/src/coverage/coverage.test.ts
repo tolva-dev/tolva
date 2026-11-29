@@ -73,7 +73,7 @@ describe('coverage module', () => {
 describe('lcov', () => {
   it('derives totals from DA lines when LF and LH are absent', () => {
     expect(parseLcov('SF:x\nDA:1,2\nDA:2,0\nend_of_record')).toEqual([
-      { path: 'x', found: 2, hit: 1, uncovered: [2] },
+      { path: 'x', found: 2, hit: 1, uncovered: [2], covered: [1] },
     ]);
   });
 

@@ -8,7 +8,8 @@ repositories can get a tolva report, even before tolva merges anything.
 ### Forge
 
 - [x] `forge` package: pull requests, check runs and statuses (read), commit statuses, comments
-- [ ] Labels and artifact downloads in `forge`
+- [x] Artifact downloads in `forge` (latest completed run of the head, zip read without dependencies)
+- [ ] Labels in `forge` (with M3, which first uses them)
 - [x] A `tolva/verify` commit status bound to the head SHA, and a report comment updated in place.
       Commit statuses instead of check runs: creating check runs needs a GitHub App, and tolva runs
       with the owner's token
@@ -26,7 +27,8 @@ repositories can get a tolva report, even before tolva merges anything.
 
 - [x] Static: CI results of the head, `check` against the merge base (new signals, new breaches),
       test tampering, diff budget by origin ([static.md](../design/stages/verify/static.md))
-- [ ] Static: patch coverage
+- [x] Static: patch coverage of added executable lines from the head's `tolva-coverage` artifact,
+      failing below `verify.patchCoverage` in `.tolva/config.yml`
 - [x] Model: code review with `--review` (bugs, security, edge cases, changes the description does
       not mention); confirmed medium and high findings fail the verdict
 - [x] Model: change summary, risk assessment with the riskiest places, and tests that do not assert
@@ -36,7 +38,7 @@ repositories can get a tolva report, even before tolva merges anything.
 - [ ] Conversion of findings into tests where possible
 - [x] Review selection from change facts: skipped for documentation-only changes and dependency
       manifests ([selection.md](../design/stages/verify/selection.md))
-- [ ] Policy-driven method selection
+- [x] Policy-driven review: `verify.review: auto | always | never` in `.tolva/config.yml`
 - [x] Early stop: the review is skipped once CI, indicators, transition, or feature checks fail
 - [x] `--wait <seconds>` polls until pending checks settle
 - [x] tolva verifies its own pull requests after CI (`verify.yml`, `workflow_run`)
