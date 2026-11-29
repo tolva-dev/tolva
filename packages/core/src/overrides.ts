@@ -1,3 +1,4 @@
+import { isOwn } from './markers.ts';
 import type { Override } from './verdicts.ts';
 
 /** A pull request comment as the forge reports it. */
@@ -13,7 +14,7 @@ export type OverrideCandidate = OverrideComment & { command: OverrideCommand };
 
 /** The `/tolva accept [fingerprint]` or `/tolva reject [reason]` line in a comment, if any. */
 export function parseOverride(body: string): OverrideCommand | undefined {
-  if (body.includes(tolvaMarker)) return undefined;
+  if (isOwn(body)) return undefined;
   const words = body
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
@@ -55,5 +56,3 @@ export function bindOverrides(
       at: candidate.createdAt,
     }));
 }
-
-const tolvaMarker = '<!-- tolva:';
