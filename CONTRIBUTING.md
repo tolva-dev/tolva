@@ -38,14 +38,15 @@ milestone needs them.
 
 ## Releasing
 
-`@tolva/cli` is published by the [release workflow](.github/workflows/release.yml) through npm
-trusted publishing, with provenance and no stored tokens.
+Releases run entirely in CI through the [release workflow](.github/workflows/release.yml), with npm
+trusted publishing and provenance and no stored tokens:
 
-1. Bump `version` in `packages/cli/package.json` in a pull request and merge it.
-2. Tag the merge commit on `main` and push the tag: `git tag v0.1.0 && git push origin v0.1.0`.
+1. Open **Actions → Release → Run workflow** on `main` and choose `patch`, `minor`, or `major`.
+2. The workflow requires a green CI run on that commit, computes the version from the latest `v*`
+   tag, tests, builds, publishes `@tolva/cli`, and creates the tag and the GitHub release with
+   generated notes.
 
-The workflow checks that the tag matches the package version, tests, builds, publishes, and
-creates the GitHub release with generated notes.
+The `version` in `packages/cli/package.json` is set during the release and is not committed.
 
 ## Conventions
 
