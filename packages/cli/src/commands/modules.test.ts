@@ -32,6 +32,7 @@ describe('repo:modules', () => {
       ['coverage', true],
       ['types', false],
       ['metrics', true],
+      ['docs', true],
     ]);
   });
 });
