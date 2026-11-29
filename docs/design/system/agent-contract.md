@@ -1,0 +1,153 @@
+# Agent contract
+
+Every model call in tolva goes through one interface: tolva sends a **task**, a runner returns a
+**report**. A runner is anything that can do the work: the Claude Code and Codex CLIs on the owner's
+machine today, a hosted model API, a sandboxed remote runner, or an external service whose output an
+adapter normalizes. Everything specific to one runner stays in its adapter; stages only see tasks and
+reports.
+
+The contract is the boundary [LLM boundaries](llm.md) describes, made concrete: code assembles the
+task, the model fills the report, and code decides what happens next. It is versioned and published
+with the plugin types, so other runners and tools can implement it.
+
+## Task
+
+What tolva asks for. Built entirely by code.
+
+```jsonc
+{
+  "schema": "tolva.agent-task/v1",
+  "id": "01JD…", // unique per call, echoed in the report
+  "kind": "repair-tests", // selects the instructions and the result schema
+  "mode": "edit", // judgment: read-only | edit: may change files in the worktree
+  "goal": "Make the failing tests pass without weakening them.",
+  "instructions": "…", // the prompt, written by code for this kind
+  "context": {
+    "repository": "tolva-dev/tolva",
+    "head": "9a1b2c3…",
+    "base": "f705d38…",
+    "files": [{ "path": "src/order.ts", "why": "named in the failing test" }],
+    "attachments": [{ "name": "test-output", "text": "…" }], // diffs, test output, release notes
+  },
+  "constraints": ["no-test-weakening", "no-shell", "keep-behavior"],
+  "budget": { "timeoutMs": 600000, "maxCostUsd": 1.5 },
+  "rounds": 2, // replies allowed, including corrections
+  "session": "c-41…", // optional: continue an earlier call
+}
+```
+
+Code finds the work and gathers the context deterministically; a task never asks a model what to do
+or where to look ([LLM boundaries](llm.md#before-a-call)).
+
+## Report
+
+What comes back. The model writes the first group of fields; the runner adds the second.
+
+```jsonc
+{
+  "schema": "tolva.agent-report/v1",
+  "task": { "id": "01JD…", "kind": "repair-tests" },
+
+  // Written by the model, constrained by the JSON Schema for this kind
+  "status": "blocked", // done | partial | blocked | declined
+  "summary": "The failure comes from the new rounding rule in the spec, not from a bug…",
+  "result": { "cause": "…" }, // per kind, see below
+  "changes": [{ "path": "src/order.ts", "why": "round half up as the spec says" }],
+  "blockers": [{ "kind": "decision", "detail": "Should totals round per line or per order?" }],
+  "intents": [{ "kind": "comment", "body": "…" }],
+
+  // Added by the runner, never by the model
+  "run": {
+    "agent": "claude",
+    "model": "…",
+    "session": "c-41…",
+    "rounds": 1,
+    "durationMs": 48211,
+    "usage": { "inputTokens": 21034, "outputTokens": 1880, "costUsd": 0.21 },
+  },
+}
+```
+
+| Field      | Meaning                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| `status`   | How the model sees its own outcome (below). Never makes a change pass.                             |
+| `summary`  | One paragraph for people: what it did or found, in plain Markdown. At most 1,200 characters.       |
+| `result`   | The typed answer for this kind: findings, a verdict, a draft. Empty object for pure edits.         |
+| `changes`  | Edits only: each changed file with why. Compared with the actual diff for reporting, not policing. |
+| `blockers` | Why it is not done: `decision`, `information`, `access`, `environment`, `scope`, or `capability`.  |
+| `intents`  | Proposed writes beyond the worktree (below). Code may drop any of them.                            |
+
+### Status
+
+| Status     | Means                                                          | What tolva does                                                                                    |
+| ---------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `done`     | The task is complete as asked                                  | Runs its checks (tests, rule re-run, markers). Passing checks decide; failing ones make it partial |
+| `partial`  | Some of it is done, the rest is not                            | Keeps what passes the checks; asks again in the same session while rounds remain                   |
+| `blocked`  | It cannot finish without something only a person can give      | Stops for this head without spending more rounds; tells the owner with the summary and blockers    |
+| `declined` | The task itself is wrong: a false positive, a style preference | Stops; the reason becomes evidence for a suppression proposal ([learning](../model/learning.md))   |
+
+A runner failure (timeout, crash, a reply that still breaks the schema after the last round) is not a
+status: the call ends as `failed` with the runner's reason, and the stage treats it like a failed
+check.
+
+## Result schemas
+
+Each kind owns a versioned result schema. Today's calls map to these kinds:
+
+| Kind                | Mode     | Called by                         | `result`                                                                                                         |
+| ------------------- | -------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] }, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction |
+| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream`: what changed upstream and whether it touches this repository's usage          |
+| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                      |
+| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`                                               |
+| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                         |
+| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                |
+| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                          |
+
+Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
+pattern when their stages are built.
+
+## Enforcement
+
+- **Schemas from code.** The report schema for a kind (envelope plus its `result`) is defined once
+  with zod and exported as JSON Schema.
+- **Native structured output first.** Adapters pass the JSON Schema to runners that support it
+  (Claude Code `--json-schema`, Codex `exec --output-schema`); others get the schema in the prompt
+  and the adapter extracts the JSON from the reply.
+- **Always validated.** Code validates every report. A violation goes back to the same session once
+  with the errors; after the last round the call fails.
+- **Status steers, checks decide.** No field in a report makes a change pass, merge, or skip a
+  check. A report decides only whether to ask again, what to tell people, and which intents to
+  consider.
+
+## Intents
+
+| Intent     | Fields                  | Allowed for             | Performed by                                        |
+| ---------- | ----------------------- | ----------------------- | --------------------------------------------------- |
+| `comment`  | `body`                  | edit kinds, `review`    | The stage, on the pull request, with its marker     |
+| `suppress` | `fingerprint`, `reason` | `fix-signals`, `review` | `stage:learn`, as a proposal to `.tolva/`           |
+| `decision` | `question`, `options[]` | edit kinds              | The [issues](issues.md) ledger, as a decision issue |
+| `followup` | `title`, `body`         | edit kinds              | Not performed yet; recorded in the run log          |
+
+An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
+grants is dropped and recorded ([LLM boundaries](llm.md#intents-not-actions)).
+
+## Text that leaves the machine
+
+`summary`, `blockers`, and intent bodies can end up on GitHub. Code renders them: it removes HTML
+comments (so a model cannot forge tolva's markers), turns `@mentions` into code spans, truncates to
+the field limits, and adds tolva's own marker. Text tolva wrote is never read back as an instruction
+or a person's answer ([issues](issues.md#rules)).
+
+## Recording
+
+Every task and report is stored in the [run log](cli/operate.md) with the stage, the subject, and the
+outcome of the checks that followed. That record is the audit trail, the cost report, and the input
+for learning: `declined` reports feed suppression proposals and `blocked` ones feed decisions.
+
+## Versioning
+
+`schema` names the contract version and each kind's result schema carries its own version.
+Additions that old readers can ignore stay within a version; anything else is a new version, and
+adapters translate between versions so runners and stages can move separately. The JSON Schemas ship
+in `@tolva/plugin`, so an external runner can implement the contract without depending on tolva.

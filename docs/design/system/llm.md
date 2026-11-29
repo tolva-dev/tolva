@@ -7,16 +7,18 @@ and performs every write that leaves the machine.
 
 ## Two kinds of calls
 
-|          | Judgment                                                      | Bounded edit                                                                        |
-| -------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Input    | Context assembled by code                                     | A brief: the signal or plan item, files, constraints, a command                     |
-| Tools    | Read-only                                                     | Read and edit files in one worktree, run allowed commands                           |
-| Output   | Typed JSON, validated against a schema                        | A working-tree diff and a typed claim of what it did                                |
-| Never    | Edits files                                                   | Commits, pushes, or calls the forge                                                 |
-| Examples | Reviews, refutation, issue triage, Build rounds, report prose | `fixable: agent` signals, Revise fixes, one planned Build issue, `repo:init` drafts |
+|          | Judgment                                                           | Bounded edit                                                                        |
+| -------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Input    | Context assembled by code                                          | A brief: the signal or plan item, files, constraints, a command                     |
+| Tools    | Read-only                                                          | Read and edit files in one worktree, run allowed commands                           |
+| Output   | A report with a typed result ([agent contract](agent-contract.md)) | A working-tree diff and a report of what it changed and why                         |
+| Never    | Edits files                                                        | Commits, pushes, or calls the forge                                                 |
+| Examples | Reviews, refutation, issue triage, Build rounds, report prose      | `fixable: agent` signals, Revise fixes, one planned Build issue, `repo:init` drafts |
+
+Both kinds take a task and return a report in one shared format, the [agent contract](agent-contract.md).
 
 A judgment call that would need edits to answer is a bounded edit. A bounded edit that would need
-judgment beyond its brief stops and returns that as its claim; it does not widen its own scope.
+judgment beyond its brief stops and reports `blocked` with what it needs; it does not widen its own scope.
 
 ## Intents, not actions
 
@@ -47,10 +49,10 @@ this stage, trust level, rate limits) and may be dropped; it is a proposal, neve
 
 | Check              | Applies to   | On failure                                          |
 | ------------------ | ------------ | --------------------------------------------------- |
-| Schema             | Both         | Re-prompt the same session with the violations      |
+| Schema             | Both         | Re-prompt the same session once with the violations |
 | Write allowlist    | Bounded edit | Revert files outside it, then re-prompt             |
 | Protected files    | Bounded edit | Revert; tests, `.tolva/`, CI config, lockfiles      |
-| Claim matches diff | Bounded edit | Re-prompt; a claimed file that did not change fails |
+| Changes vs diff    | Bounded edit | Shown to people when they differ; not a gate        |
 | Rule re-run, guard | Bounded edit | Re-prompt with the remaining signals                |
 | Round limit        | Both         | Stop and hand back: Revise or the owner decides     |
 
