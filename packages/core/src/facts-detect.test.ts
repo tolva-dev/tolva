@@ -21,6 +21,11 @@ describe('detectFacts', () => {
     });
   });
 
+  it('detects TypeScript in a monorepo without a root tsconfig.json', async () => {
+    const fs = memoryFs({ 'tsconfig.base.json': '{}', 'packages/cli/tsconfig.json': '{}' });
+    expect((await detectFacts(fs)).languages).toEqual(['typescript']);
+  });
+
   it('returns empty facts for an empty repository', async () => {
     expect(await detectFacts(memoryFs({}))).toEqual({
       languages: [],
