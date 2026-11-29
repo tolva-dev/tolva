@@ -14,13 +14,18 @@ once the spec is approved.
 ## `stage:improve` (alias `improve`)
 
 Runs one Improve pass on a worktree of the default branch: `quality:check`, pick one rule's
-deterministic signals, `quality:fix` them, re-check that they are gone, refuse changes to test files,
-then push `tolva/improve/<rule>` and open a pull request.
+signals, fix them, re-check that they are gone, then push `tolva/improve/<rule>` and open a pull
+request.
+
+Deterministic signals are fixed with `quality:fix`, and changes to test files are refused. A rule
+with only `fixable: agent` signals is handed to an agent in write mode, up to five signals at a time,
+with the rule's `brief`; its change is refused when it weakens tests, and kept only when the signals
+are gone and `revise.test`, if set, passes. Without an agent on the PATH, such rules are skipped.
 
 Selection skips rules with an open improvement branch and rules whose improvement was closed
 unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
 improvement pull requests are open. Among the rest it prefers indicator status (breach, near, dip,
-ok), then the aspect weight, then signal severity and count.
+ok), then the aspect weight, then signal severity, deterministic over agent fixes, and count.
 
 `result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
 `planned` (on `--dry-run`), `idle` (and why), `unfixed`, or `refused`.

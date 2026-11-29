@@ -12,7 +12,8 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
       ([improve](../design/stages/improve/README.md))
 - [x] Deterministic fixes through each rule's `fix`, composed on an overlay so several fixes to one
       file apply in order
-- [ ] Agent fixes from narrow briefs for `fixable: agent` signals
+- [x] Agent fixes from narrow briefs (`Rule.brief`) for `fixable: agent` signals; coverage
+      signals need CI artifacts to re-check and stay out until then
 - [x] Self-check by re-running the rule; behavior guard
 - [x] Pull request body with module, rule, fingerprints, values before and after, commands
 - [x] Selection by indicator pressure: closeness to a breach weighted by the purpose

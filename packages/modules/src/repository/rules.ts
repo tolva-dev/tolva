@@ -38,6 +38,8 @@ export const missingReadme: Rule = {
   aspect: 'usability',
   severity: 'low',
   uses: [repositoryFiles.id],
+  brief:
+    'Write a README.md that says what the repository is for and how to install, use, and develop it, based only on the code and its configuration.',
   detect: (input) => {
     if (outputOf(input, repositoryFiles).root.some((name) => /^readme/i.test(name))) return [];
     const spec = {

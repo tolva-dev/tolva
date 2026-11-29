@@ -78,7 +78,11 @@ async function fix(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactor
   return { result: view, effects, exitCode: exitCodes.ok };
 }
 
-async function signalsIn(root: string, ctx: CommandContext, modules: Module[]): Promise<Signal[]> {
+export async function signalsIn(
+  root: string,
+  ctx: CommandContext,
+  modules: Module[],
+): Promise<Signal[]> {
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
   const report = await measure(fs, { modules, context: ctx, history: new Map(), weights });

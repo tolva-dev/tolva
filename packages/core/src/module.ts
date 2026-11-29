@@ -34,6 +34,8 @@ export interface Rule {
   detect(input: RuleInput): Signal[];
   /** Rules with a metric return signals most valuable first; others are sorted by location. */
   metric?: Metric;
+  /** Narrow instructions an agent follows to repair signals marked `fixable: agent`. */
+  brief?: string;
   /** Deterministic repair of one signal: the files to write, or none when it cannot be fixed. */
   fix?(signal: Signal, context: FixContext): Promise<FileEdit[]>;
 }
