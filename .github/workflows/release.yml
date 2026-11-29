@@ -1,8 +1,13 @@
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump from the latest v* tag
+        type: choice
+        options: [patch, minor, major]
+        default: minor
 
 permissions:
   contents: read
@@ -12,23 +17,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  release:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the GitHub release
+      contents: write # create the tag and the GitHub release
       id-token: write # npm trusted publishing and provenance
+      checks: read # require a green CI run on the released commit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
           registry-url: https://registry.npmjs.org
-      - name: Check that the tag matches the package version
-        run: test "v$(node -p "require('./packages/cli/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Require a green CI run on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=check" --jq '.check_runs[0].conclusion')
+          test "$conclusion" = success || { echo "CI on $GITHUB_SHA is '$conclusion', not success"; exit 1; }
+      - name: Compute the next version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: node scripts/next-version.ts "$BUMP" >> "$GITHUB_OUTPUT"
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - name: Set the package version
+        working-directory: packages/cli
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version
       - run: pnpm build
       - name: Pack with workspace versions resolved
         working-directory: packages/cli
@@ -36,7 +59,8 @@ jobs:
       - name: Publish to npm with provenance
         working-directory: packages/cli
         run: npm publish tolva-cli.tgz --access public --provenance
-      - name: Create the GitHub release
+      - name: Tag and create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
