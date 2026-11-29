@@ -12,6 +12,7 @@ describe('docs module', () => {
       'img/a b.png': '',
       'CONTRIBUTING.md': 'See [release](.github/workflows/release.yml).\n',
       '.github/workflows/release.yml': '',
+      'dist/docs/copy.md': '[gone](nowhere.md)',
     };
     const signals = await signalsOf(docs, files);
     expect(signals.map((s) => [s.location?.path, s.location?.startLine, s.value.target])).toEqual([

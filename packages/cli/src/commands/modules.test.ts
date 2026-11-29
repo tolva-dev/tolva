@@ -33,6 +33,8 @@ describe('repo:modules', () => {
       ['types', false],
       ['metrics', true],
       ['docs', true],
+      ['runtime', true],
+      ['container', true],
     ]);
   });
 });

@@ -1,12 +1,13 @@
 import { outputOf, type Module, type Rule } from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
-import { sourceFiles } from '../shared/source-files.ts';
+import { isTestFile, sourceFiles } from '../shared/source-files.ts';
 
 const defaultMaxLines = 400;
 
 export const longFiles: Rule = {
   id: 'metrics/long-files',
-  summary: 'Source files longer than the line budget (modules.metrics.maxLines, default 400)',
+  summary:
+    'Non-test source files longer than the line budget (modules.metrics.maxLines, default 400)',
   aspect: 'maintainability',
   severity: 'low',
   uses: [sourceFiles.id],
@@ -15,6 +16,7 @@ export const longFiles: Rule = {
   detect: (input) => {
     const max = maxLinesOf(input.config);
     return outputOf(input, sourceFiles)
+      .filter((file) => !isTestFile(file.path))
       .map((file) => ({
         path: file.path,
         lines: file.lines.length - (file.lines.at(-1) === '' ? 1 : 0),
