@@ -94,15 +94,15 @@ check.
 
 Each kind owns a versioned result schema. Today's calls map to these kinds:
 
-| Kind                | Mode     | Called by                         | `result`                                                                                                         |
-| ------------------- | -------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] }, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction |
-| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream`: what changed upstream and whether it touches this repository's usage          |
-| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                      |
-| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`                                               |
-| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                         |
-| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                |
-| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                          |
+| Kind                | Mode     | Called by                         | `result`                                                                                                                              |
+| ------------------- | -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] }, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, optional suggestion |
+| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream`: what changed upstream and whether it touches this repository's usage                               |
+| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                           |
+| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`                                                                    |
+| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                              |
+| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                     |
+| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                               |
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
 pattern when their stages are built. `describe-change` is read-only and feeds only the verify

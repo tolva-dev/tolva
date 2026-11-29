@@ -27,6 +27,27 @@ export interface ModelFinding {
   title: string;
   reasoning: string;
   reproduction?: string;
+  /** The exact replacement for `line`, posted as a GitHub suggestion. */
+  suggestion?: string;
+}
+
+/** What a refuter said about one finding of another reviewer. */
+export interface CheckedFinding {
+  finding: ModelFinding;
+  verdict: 'confirmed' | 'refuted' | 'unverified';
+  reason?: string;
+}
+
+/** A dependency update as the dependency review saw it upstream. */
+export interface UpstreamSummary {
+  name: string;
+  ecosystem: string;
+  from: string;
+  to: string;
+  notes: string[];
+  /** Places in this repository that reference the dependency. */
+  references: number;
+  diffLines: number;
 }
 
 export interface RiskAssessment {
@@ -44,6 +65,9 @@ export interface ReviewOutcome {
   refuted: number;
   unverified?: number;
   usage?: ReviewUsage;
+  /** Each finding the refuter checked, when it checked another reviewer's findings. */
+  checked?: CheckedFinding[];
+  upstream?: UpstreamSummary[];
   error?: string;
   reason?: string;
 }

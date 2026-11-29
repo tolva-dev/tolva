@@ -1,7 +1,7 @@
 import type { ChangedFile } from '../change-summary.ts';
 import type { ReportInput, Section } from './input.ts';
-import { at, type Links } from './links.ts';
-import { more, plural, table } from './markdown.ts';
+import { at, type Links } from '../../../report/links.ts';
+import { more, plural, table } from '../../../report/markdown.ts';
 
 const maxPerGroup = 50;
 

@@ -20,12 +20,4 @@ export interface ReportInput {
   ignoredAnswers?: Answers['ignored'];
 }
 
-export type SectionStatus = 'pass' | 'fail' | 'pending' | 'info' | 'none';
-
-/** One check, rendered collapsed with its result in the summary line. */
-export interface Section {
-  status: SectionStatus;
-  title: string;
-  result: string;
-  body: string[];
-}
+export type { Section, SectionStatus } from '../../../report/markdown.ts';

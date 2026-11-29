@@ -6,6 +6,7 @@ import {
   selectReview,
   type DiffFile,
   type EffectRule,
+  type Judged,
   type Override,
   type ReviewOutcome,
 } from '@tolva/core';
@@ -23,10 +24,10 @@ import { dependencyReview } from './kinds.ts';
 import { readOverrides } from '../../overrides.ts';
 import { reconcileOnce } from '../../reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
-import { reviewPost } from './publish.ts';
+import { reviewReport, type ReviewPost, type ReviewVerdict } from './report/index.ts';
 import { codeReviews, type CodeReviews } from './reviewers.ts';
 
-export type ReviewVerdict = 'pass' | 'fail' | 'skipped' | 'waiting' | 'needs-decision';
+export type { ReviewVerdict };
 
 export interface ReviewResult {
   number: number;
@@ -144,17 +145,18 @@ async function reviewHead(
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
   const overrides = await readOverrides(forge, number, head);
+  const judged = judgmentOf(all, ctx, { pull, files, overrides });
   const result = {
     number,
     head,
-    verdict: verdictOf(all, ctx, { pull, files, overrides }),
+    verdict: judged.verdict === 'pending' ? ('waiting' as const) : judged.verdict,
     patchId,
     ...(overrides.length > 0 && { overrides }),
     ...(reviews.own && { outcome: reviews.own }),
     ...(reviews.external.length > 0 && { external: reviews.external }),
     ...(error && { reason: error }),
   };
-  return finish(ctx, forge, result, files);
+  return finish(ctx, forge, result, files, judged.findings);
 }
 
 async function reviewsFor(
@@ -184,7 +186,7 @@ async function earlierVerdict(forge: Forge, number: number, patchId: string) {
   return matching.at(-1)?.[2] as 'pass' | 'fail' | undefined;
 }
 
-function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
+function withMarker(post: ReviewPost, result: ReviewResult) {
   const reusable = !result.overrides && (result.verdict === 'pass' || result.verdict === 'fail');
   if (!result.patchId || !reusable) return post;
   return {
@@ -193,8 +195,8 @@ function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
   };
 }
 
-/** The shared verdict over every reviewer's findings, with the base branch's rules. */
-function verdictOf(
+/** The shared judgment over every reviewer's findings, with the base branch's rules. */
+function judgmentOf(
   outcomes: ReviewOutcome[],
   ctx: CommandContext,
   {
@@ -202,7 +204,7 @@ function verdictOf(
     files,
     overrides,
   }: { pull: PullRequestDetails; files: DiffFile[]; overrides: Override[] },
-): ReviewVerdict {
+) {
   const configured = ctx.config.repo?.areas;
   const areas = configured
     ? areasOf(
@@ -211,16 +213,21 @@ function verdictOf(
       )
     : [];
   const rules = (ctx.config.repo?.verdicts ?? []) as EffectRule[];
-  const judged = judge(outcomes.flatMap(reviewOutcomeFindings), {
+  return judge(outcomes.flatMap(reviewOutcomeFindings), {
     rules,
     context: { origin: originOf(pull), areas },
     head: pull.headSha,
     overrides,
   });
-  return judged.verdict === 'pending' ? 'waiting' : judged.verdict;
 }
 
-async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, files: DiffFile[]) {
+async function finish(
+  ctx: CommandContext,
+  forge: Forge,
+  result: ReviewResult,
+  files: DiffFile[],
+  judged: Judged[] = [],
+) {
   const state = states[result.verdict as keyof typeof states];
   const target = `#${result.number}@${result.head.slice(0, 7)}`;
   if (ctx.dryRun || !state)
@@ -232,12 +239,23 @@ async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, f
   if (result.outcome?.status !== 'ran') return done(result, [status]);
   const url = await forge.createReview(result.number, {
     commitId: result.head,
-    ...withMarker(reviewPost(result.outcome, files, result.verdict), result),
+    ...withMarker(reportOf(forge, result, result.outcome, { files, judged }), result),
   });
   return done({ ...result, url }, [
     status,
     { kind: 'review', target: `#${result.number}`, applied: true, ref: url },
   ]);
+}
+
+function reportOf(
+  forge: Forge,
+  result: ReviewResult,
+  outcome: ReviewOutcome,
+  rest: { files: DiffFile[]; judged: Judged[] },
+) {
+  const { number, head, verdict, external = [], overrides } = result;
+  const base = { repo: forge.repo, head, number, verdict, outcome, external };
+  return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 
 function done(
