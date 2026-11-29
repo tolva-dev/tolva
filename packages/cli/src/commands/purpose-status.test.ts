@@ -71,6 +71,7 @@ describe('repo:status', () => {
       statusCommand(builtinModules, history),
     ] as never);
     expect(out).toContain('Purpose: written');
+    expect(out).toContain('Features: none yet');
     expect(out).toContain('Quality at ccccccc (t3):');
     expect(out).toMatch(/actions\/unpinned-action\s+2 {2}drawdown 2\/0 trend worse {2}breach/);
   });
@@ -79,7 +80,7 @@ describe('repo:status', () => {
     const empty = statusCommand(builtinModules, async () => []);
     const { out } = await output(['status'], await inRepo({}), [empty] as never);
     expect(out).toBe(
-      'Purpose: not written (every quality uses normal)\nQuality: no history yet; run quality:record on the default branch',
+      'Purpose: not written (every quality uses normal)\nFeatures: none yet\nQuality: no history yet; run quality:record on the default branch',
     );
     const broken = await inRepo({ '.tolva/purpose.md': '# Purpose\n' });
     expect((await output(['status'], broken, [empty] as never)).out).toContain(

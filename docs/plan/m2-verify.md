@@ -38,8 +38,12 @@ repositories can get a tolva report, even before tolva merges anything.
 
 ### Model checks
 
-- [ ] Feature file format and claim parsing ([features.md](../design/model/features.md))
-- [ ] Indicator breach check: drawdown and trend after the change, against default-branch history
+- [x] Feature file format and claim parsing ([features.md](../design/model/features.md)), evidence
+      from `@feature <id>` annotations, the `features` module, `feature:list`, `feature:show`, and
+      feature counts in `repo:status`
+- [x] Feature check in Verify: removed evidence of invariant features fails; feature changes are
+      flagged for the owner and fail when the change is not a person's, except goal → invariant
+- [x] Indicator breach check: drawdown and trend after the change, against default-branch history
 - [x] Transition checks separated from state checks in the verdict and the report
 - [ ] `tolva init` agent part: draft purpose and features for the owner to correct
 

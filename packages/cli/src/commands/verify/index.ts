@@ -1,11 +1,16 @@
 import {
+  compareFeatures,
   decideVerify,
   diffReports,
   parseUnifiedDiff,
+  readEvidence,
+  readFeatures,
   seriesOf,
   transitionFindings,
   type DiffReport,
+  type FileSystem,
   type Module,
+  type Origin,
   type VerifyOutcome,
 } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
@@ -73,14 +78,20 @@ async function verify(
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const origin = originOf(pull);
-  const quality = await measureChange(root, head, base, modules, ctx);
+  const { quality, features } = await measureChange(root, { head, base, origin }, modules, ctx);
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const checks = (await forge.checks(head)).filter((check) => check.name !== context);
   const transition = transitionFindings(parseUnifiedDiff(diff), budgetFor(origin));
   const review = ctx.values.review
     ? await reviewChange(root, head, { ...pull, diff }, ctx, agentsFor)
     : undefined;
-  const outcome = decideVerify({ quality, checks, transition, ...(review && { review }) });
+  const outcome = decideVerify({
+    quality,
+    checks,
+    transition,
+    features,
+    ...(review && { review }),
+  });
   const result = { number, head, base, origin, outcome, quality };
   return {
     result,
@@ -120,8 +131,7 @@ async function fetchRevisions(root: string, number: number, baseRef: string, exp
 
 async function measureChange(
   root: string,
-  head: string,
-  base: string,
+  { head, base, origin }: { head: string; base: string; origin: Origin },
   modules: Module[],
   ctx: CommandContext,
 ) {
@@ -134,7 +144,18 @@ async function measureChange(
   const weights = (await loadPurpose(headFs))?.weights ?? {};
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([measure(headFs, options), measure(baseFs, options)]);
-  return diffReports(before, after, base);
+  const [headFeatures, baseFeatures] = await Promise.all([
+    featureState(headFs),
+    featureState(baseFs),
+  ]);
+  return {
+    quality: diffReports(before, after, base),
+    features: compareFeatures(baseFeatures, headFeatures, origin),
+  };
+}
+
+async function featureState(fs: FileSystem) {
+  return { features: await readFeatures(fs), evidence: await readEvidence(fs) };
 }
 
 async function publish(forge: Forge, result: VerifyResult, dryRun: boolean) {

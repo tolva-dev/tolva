@@ -1,4 +1,5 @@
 import { newSignals, type DiffReport } from './diff.ts';
+import type { FeatureOutcome } from './feature-diff.ts';
 import type { TransitionFinding } from './transition.ts';
 
 export type CheckConclusion = 'success' | 'failure' | 'pending' | 'neutral' | 'skipped';
@@ -33,6 +34,7 @@ export interface VerifyInput {
   checks: ExternalCheck[];
   transition: TransitionFinding[];
   review?: ReviewOutcome;
+  features?: FeatureOutcome;
 }
 
 export interface VerifyOutcome {
@@ -45,11 +47,13 @@ export interface VerifyOutcome {
   };
   transition: { status: 'pass' | 'fail'; findings: TransitionFinding[] };
   review?: ReviewOutcome & { verdict: 'pass' | 'fail' };
+  features?: FeatureOutcome;
 }
 
 const blocking = new Set(['medium', 'high']);
 
-export function decideVerify({ quality, checks, transition, review }: VerifyInput): VerifyOutcome {
+export function decideVerify(input: VerifyInput): VerifyOutcome {
+  const { quality, checks, transition, review, features } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ci = {
@@ -74,7 +78,14 @@ export function decideVerify({ quality, checks, transition, review }: VerifyInpu
       ? ('fail' as const)
       : ('pass' as const),
   };
-  const failed = [ci.status, indicators.status, moves.status, reviewed?.verdict].includes('fail');
+  const failed = [
+    ci.status,
+    indicators.status,
+    moves.status,
+    reviewed?.verdict,
+    features?.status,
+  ].includes('fail');
   const verdict = failed ? 'fail' : ci.status === 'pending' ? 'pending' : 'pass';
-  return { verdict, ci, indicators, transition: moves, ...(reviewed && { review: reviewed }) };
+  const optional = { ...(reviewed && { review: reviewed }), ...(features && { features }) };
+  return { verdict, ci, indicators, transition: moves, ...optional };
 }

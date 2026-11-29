@@ -47,6 +47,10 @@ every claim passes on the default branch.
 
 ## Evidence
 
+A test is evidence for a feature when it carries `@feature <id>` in its name or a comment, in any
+language. Verify fails a change that removes evidence of an `invariant` feature, and the `features`
+module reports `invariant` features no test backs.
+
 Evidence is everything that shows a claim holds: unit tests, end-to-end tests, behavior cases
 recorded by Verify. It is machine-owned:
 

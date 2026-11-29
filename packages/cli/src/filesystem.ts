@@ -1,6 +1,9 @@
 import { glob, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { FileSystem } from '@tolva/core';
+
+const skipped = new Set(['node_modules', '.git']);
+const excluded = (path: string) => skipped.has(basename(path));
 
 export function nodeFileSystem(root: string): FileSystem {
   return {
@@ -11,7 +14,7 @@ export function nodeFileSystem(root: string): FileSystem {
       }),
     glob: async (pattern) => {
       const paths: string[] = [];
-      for await (const path of glob(pattern, { cwd: root })) paths.push(path);
+      for await (const path of glob(pattern, { cwd: root, exclude: excluded })) paths.push(path);
       return paths.sort();
     },
   };

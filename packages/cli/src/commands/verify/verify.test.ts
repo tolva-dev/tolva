@@ -163,3 +163,36 @@ describe('stage:verify --review', () => {
     expect(io.out[0]).toContain('- `src/sum.ts:1` **Subtracts** (high): uses -');
   });
 });
+
+describe('stage:verify features', () => {
+  const invariant = '---\nid: add\nstatus: invariant\n---\n# Add\n\n## Claims\n\n- adds\n';
+
+  it('fails when a change removes tests backing an invariant feature', async () => {
+    const { root, git } = await repositoryWithRemote({
+      LICENSE: '',
+      'README.md': '',
+      '.tolva/features/add.md': invariant,
+      'src/add.test.ts': 'it("adds", () => {}); // @feature add\n',
+    });
+    git('switch', '-q', '-c', 'feature');
+    await writeFiles(root, { 'src/add.test.ts': 'it("adds", () => {});\n' });
+    git('commit', '-qam', 'drop annotation');
+    git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+    const head = git('rev-parse', 'HEAD');
+    git('switch', '-q', 'main');
+    const { code, out } = await verify(root, forgeFor(head), '5');
+    expect(code).toBe(1);
+    expect(out).toContain('| Features | evidence removed for 1 invariant(s) |');
+    expect(out).toContain('- `src/add.test.ts` lost 1 test(s) backing invariant feature `add`');
+  });
+
+  it("flags feature changes for the owner without failing a person's pull request", async () => {
+    const { root, head } = await pullRequest({
+      '.tolva/features/new.md': invariant.replace('id: add', 'id: new'),
+    });
+    const { code, out } = await verify(root, forgeFor(head), '5');
+    expect(code).toBe(1);
+    expect(out).toContain('| Features | 1 change(s) for the owner |');
+    expect(out).toContain('- Feature `new`: added as invariant');
+  });
+});

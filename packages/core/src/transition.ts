@@ -1,3 +1,5 @@
+import { testFilePattern as testPath } from './evidence.ts';
+
 export interface DiffFile {
   path: string;
   added: string[];
@@ -10,8 +12,6 @@ export interface TransitionFinding {
   path?: string;
 }
 
-const testPath =
-  /(^|\/)(tests?|spec|__tests__)\/|[._-](test|spec)\.[a-z]+$|_test\.go$|Test\.(kt|java)$/;
 const assertion = /\b(expect|assert\w*|should|toBe|toEqual|assert_equal|XCTAssert\w*)\b/;
 const skipped =
   /\b(it|describe|test)\.skip\(|\bx(it|describe)\(|@Disabled\b|@Ignore\b|\bskip\(|pending\(/;
