@@ -13,7 +13,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Reviewers      | none                             | `'tolva' \| 'coderabbit'` union and config enum                                            |
 | Update bots    | none                             | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes    |
 | Ecosystems     | tables in core, modules, and cli | language `if`s; dependency review npm and Actions only; `runtimeModule(extra)` id clash    |
-| Report formats | fixed artifact names             | cli imports `coverageArtifact`, `testsIn`, `patchCoverage` from modules                    |
+| Report formats | `ReportFormat` registry          | none: modules and Verify read parsed reports from the registry                             |
 
 ## Registries
 
@@ -161,16 +161,24 @@ plugin ecosystem extends them all at once.
 ### ReportFormat
 
 ```ts
-interface ReportFormat {
+interface ReportFormat<Record> {
   id: string; // 'cobertura'
-  artifact: 'tolva-coverage' | 'tolva-tests' | 'tolva-findings' | 'tolva-sbom';
+  artifact: string; // 'tolva-coverage' | 'tolva-tests' | 'tolva-findings' | 'tolva-sbom'
   sniff(path: string, text: string): boolean; // by extension and root element
-  parse(text: string): unknown; // the artifact's normalized shape
+  parse(text: string): Record[]; // the artifact's normalized shape; a throw counts as none
+}
+
+interface ReportSource {
+  read(artifact: ReportArtifact): Promise<ReportShapes[ReportArtifact][]>;
 }
 ```
 
-Example: `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch
-coverage read normalized coverage from the registry, so cli no longer imports modules' parsers.
+The artifact names (`reportArtifacts`) and their normalized shapes (`FileCoverage`, `TestCase`,
+`ToolFinding`, `SbomComponent`) are tolva's own contract and live in `@tolva/plugin`. Each file of
+an artifact is parsed by the first format of that artifact whose `sniff` accepts it. Providers read
+`ProviderContext.reports`; the cli builds the source from the registry's formats. Example:
+`tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
+normalized coverage, so neither knows a format.
 
 ## Plugins and built-ins
 
@@ -184,17 +192,20 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin                   | Entries                                                     |
-| --------------------------------- | ----------------------------------------------------------- |
-| `@tolva/modules`                  | every module in [catalog.md](../stages/improve/catalog.md)  |
-| `@tolva/forge`                    | forge `github`                                              |
-| `@tolva/plugin-agents-claude`     | agent `claude`                                              |
-| `@tolva/plugin-agents-codex`      | agent `codex`                                               |
-| `@tolva/cli`                      | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
-| `@tolva/plugin-ci-github-actions` | CI `github-actions`; modules `actions` and `ci`             |
-| `@tolva/plugin-ci-circleci`       | CI `circleci`; module `circleci`                            |
+| Built-in plugin                      | Entries                                                           |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| `@tolva/modules`                     | every module in [catalog.md](../stages/improve/catalog.md)        |
+| `@tolva/forge`                       | forge `github`                                                    |
+| `@tolva/plugin-agents-claude`        | agent `claude`                                                    |
+| `@tolva/plugin-agents-codex`         | agent `codex`                                                     |
+| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                             |
+| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                           |
+| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                             |
+| `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx` |
+| `@tolva/plugin-ci-github-actions`    | CI `github-actions`; modules `actions` and `ci`                   |
+| `@tolva/plugin-ci-circleci`          | CI `circleci`; module `circleci`                                  |
 
-No ecosystem or report format is registered yet; those categories are read once their
+No ecosystem is registered yet; that category is read once its
 tables move behind the registry. The other built-in plugins wrap code that still lives in those
 packages until it moves to `packages/plugins/`. Nothing outside `packages/plugins/` imports a plugin
 except the cli's built-in list in `cli/src/runtime/builtins/` (`no-restricted-imports` in
@@ -230,10 +241,10 @@ behavior.
 | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
 | 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                         |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)              |
-| 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
+| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)               |
+| 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). The dependabot fix stays in `modules` (no registry)    |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |
-| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                        |
+| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                    |
 | 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; `forge.artifact` waits for the forge plugin)              |
 | 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                      |
 

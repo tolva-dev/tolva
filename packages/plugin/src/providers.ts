@@ -98,10 +98,13 @@ export interface Ecosystem {
   id: string;
 }
 
-/** A file format one CI contract artifact may arrive in. */
-export interface ReportFormat {
+/** A file format one CI contract artifact may arrive in; `Record` is that artifact's normalized shape. */
+export interface ReportFormat<Record = unknown> {
   id: string;
+  /** The CI contract artifact it reads, such as `tolva-coverage`. */
   artifact: string;
+  /** Whether a file of the artifact is in this format, by its path and content. */
   sniff(path: string, text: string): boolean;
-  parse(text: string): unknown;
+  /** The records of one file; a throw counts as none. */
+  parse(text: string): Record[];
 }

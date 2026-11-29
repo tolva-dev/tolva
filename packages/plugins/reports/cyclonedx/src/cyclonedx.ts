@@ -1,10 +1,4 @@
-export interface Component {
-  name: string;
-  version: string;
-  purl: string | undefined;
-  /** SPDX ids or expressions; empty when the SBOM does not say. */
-  licenses: string[];
-}
+import type { SbomComponent } from '@tolva/plugin';
 
 interface CycloneDxComponent {
   name?: string;
@@ -14,7 +8,7 @@ interface CycloneDxComponent {
 }
 
 /** Library components of a CycloneDX JSON document; the scanned project itself has no purl. */
-export function parseCycloneDx(text: string): Component[] {
+export function parseCycloneDx(text: string): SbomComponent[] {
   const components = (JSON.parse(text) as { components?: CycloneDxComponent[] }).components ?? [];
   return components
     .filter((component) => component.purl)

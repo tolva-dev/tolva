@@ -1,15 +1,4 @@
-import type { Signal } from '@tolva/core';
-
-export interface SarifFinding {
-  tool: string;
-  ruleId: string;
-  security: boolean;
-  severity: Signal['severity'];
-  message: string;
-  uri: string | undefined;
-  line: number | undefined;
-  stableKey: string | undefined;
-}
+import type { Severity, ToolFinding } from '@tolva/plugin';
 
 interface SarifRule {
   id?: string;
@@ -33,7 +22,7 @@ interface SarifRun {
   results?: SarifResult[];
 }
 
-const levels: Record<string, Signal['severity']> = {
+const levels: Record<string, Severity> = {
   error: 'high',
   warning: 'medium',
   note: 'low',
@@ -41,12 +30,12 @@ const levels: Record<string, Signal['severity']> = {
 };
 
 /** Results of every run except tolva's own, which tolva already reports. */
-export function parseSarif(text: string): SarifFinding[] {
+export function parseSarif(text: string): ToolFinding[] {
   const runs = (JSON.parse(text) as { runs?: SarifRun[] }).runs ?? [];
   return runs.filter((run) => run.tool?.driver?.name !== 'tolva').flatMap(findingsOf);
 }
 
-function findingsOf(run: SarifRun): SarifFinding[] {
+function findingsOf(run: SarifRun): ToolFinding[] {
   const tool = run.tool?.driver?.name ?? 'unknown';
   const rules = new Map((run.tool?.driver?.rules ?? []).map((rule) => [rule.id, rule]));
   return (run.results ?? []).map((result) => {
@@ -69,6 +58,6 @@ function findingsOf(run: SarifRun): SarifFinding[] {
   });
 }
 
-function scoreSeverity(score: number): Signal['severity'] {
+function scoreSeverity(score: number): Severity {
   return score >= 7 ? 'high' : score >= 4 ? 'medium' : 'low';
 }

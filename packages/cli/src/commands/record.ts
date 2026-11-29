@@ -1,5 +1,10 @@
-import { entryFromReport, seriesOf, type Module } from '@tolva/core';
-import { failedTestIds, testsArtifact, testsIn } from '@tolva/modules';
+import {
+  entryFromReport,
+  failedTestIds,
+  reportArtifacts,
+  seriesOf,
+  type Module,
+} from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../artifacts.ts';
@@ -18,6 +23,7 @@ import { loadPurpose } from '../purpose.ts';
 import { measure } from './check/measure.ts';
 import { resolveModules } from '../plugins.ts';
 import { builtinModules } from '../runtime/builtins/index.ts';
+import { reportsIn } from '../runtime/reports.ts';
 
 export interface RecordResult {
   commit: string;
@@ -116,6 +122,6 @@ async function artifactsFor(context: CommandContext, forge: Forge | undefined, c
 }
 
 async function failedTestsIn(artifacts: Awaited<ReturnType<typeof artifactsFor>>) {
-  const files = await artifacts.get(testsArtifact);
-  return files ? failedTestIds(testsIn(files)) : undefined;
+  if (!(await artifacts.get(reportArtifacts.tests))) return undefined;
+  return failedTestIds(await reportsIn(artifacts).read(reportArtifacts.tests));
 }

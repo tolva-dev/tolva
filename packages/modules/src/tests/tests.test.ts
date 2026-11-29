@@ -1,43 +1,39 @@
-import { runCheck, staticArtifacts } from '@tolva/core';
+import { runCheck, type TestCase } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { noFacts } from '../check.fixtures.ts';
 import { memoryFs } from '../fs.fixtures.ts';
+import { reportsOf } from '../reports.fixtures.ts';
 import { tests } from './index.ts';
-import { parseJunit } from './junit.ts';
 
-const xml = `<?xml version="1.0" encoding="UTF-8" ?>
-<testsuites>
-  <testsuite name="src/a.test.ts">
-    <testcase classname="src/a.test.ts" name="a &gt; waits a lot" time="7.25"></testcase>
-    <testcase classname="src/a.test.ts" name="a &gt; is quick" time="0.01"/>
-    <testcase classname="AuthSpec" name="logs in" file="spec/auth_spec.rb" time="12"/>
-    <testcase classname="Legacy" name="no file" time="6"/>
-  </testsuite>
-</testsuites>`;
+const testCase = (classname: string, name: string, more: Partial<TestCase> = {}): TestCase => ({
+  name,
+  classname,
+  file: undefined,
+  seconds: 0,
+  failed: false,
+  retried: false,
+  ...more,
+});
+
+const cases = [
+  testCase('src/a.test.ts', 'a > waits a lot', { seconds: 7.25 }),
+  testCase('src/a.test.ts', 'a > is quick', { seconds: 0.01 }),
+  testCase('AuthSpec', 'logs in', { file: 'spec/auth_spec.rb', seconds: 12 }),
+  testCase('Legacy', 'no file', { seconds: 6 }),
+];
 
 async function signals(config?: object) {
   const report = await runCheck({
     modules: [tests],
     fs: memoryFs({}),
     facts: noFacts,
-    artifacts: staticArtifacts({ 'tolva-tests': { 'junit.xml': xml, 'notes.txt': 'x' } }),
+    ...reportsOf({ 'tolva-tests': cases }),
     ...(config && { config: { tests: config } }),
   });
   return report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals));
 }
 
 describe('tests module', () => {
-  it('parses JUnit test cases with decoded names', () => {
-    expect(parseJunit(xml)[0]).toEqual({
-      name: 'a > waits a lot',
-      classname: 'src/a.test.ts',
-      file: undefined,
-      seconds: 7.25,
-      failed: false,
-      retried: false,
-    });
-  });
-
   it('reports tests slower than five seconds, located by file or path-like class name', async () => {
     expect((await signals()).map((s) => [s.message, s.location?.path ?? null])).toEqual([
       ['no file takes 6.0s', null],
@@ -53,13 +49,11 @@ describe('tests module', () => {
 
 describe('tests/flaky', () => {
   const report = [
-    '<testsuite>',
-    '  <testcase classname="src/net.test.ts" name="fetches"><flakyFailure message="timeout"/></testcase>',
-    '  <testcase classname="src/clock.test.ts" name="ticks"><failure message="off by one"/></testcase>',
-    '  <testcase classname="src/fixed.test.ts" name="was fixed"/>',
-    '  <testcase classname="src/steady.test.ts" name="steady"/>',
-    '</testsuite>',
-  ].join('\n');
+    testCase('src/net.test.ts', 'fetches', { retried: true }),
+    testCase('src/clock.test.ts', 'ticks', { failed: true }),
+    testCase('src/fixed.test.ts', 'was fixed'),
+    testCase('src/steady.test.ts', 'steady'),
+  ];
   const entry = (failedTests?: string[]) => ({
     commit: 'c',
     recordedAt: '',
@@ -78,7 +72,7 @@ describe('tests/flaky', () => {
       fs: memoryFs({}),
       facts: noFacts,
       records,
-      artifacts: staticArtifacts({ 'tolva-tests': { 'junit.xml': report } }),
+      ...reportsOf({ 'tolva-tests': report }),
     });
     const flaky = result.aspects.flatMap((a) => a.indicators).find((i) => i.id === 'tests/flaky');
     expect(flaky?.signals.map((s) => s.message)).toEqual([

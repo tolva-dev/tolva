@@ -1,4 +1,9 @@
-import type { CiWorkflow, WorkflowInput, WorkflowRecipe } from '@tolva/core';
+import {
+  reportArtifacts,
+  type CiWorkflow,
+  type WorkflowInput,
+  type WorkflowRecipe,
+} from '@tolva/core';
 
 /** Pins tolva's own CI already uses, so most workflows need no lookups. */
 const known: Record<string, string> = {
@@ -73,7 +78,7 @@ function sbom(pin: (action: string) => string): string[] {
     `        uses: ${pin('anchore/sbom-action')}`,
     '        with:',
     '          format: cyclonedx-json',
-    '          artifact-name: tolva-sbom',
+    `          artifact-name: ${reportArtifacts.sbom}`,
   ];
 }
 

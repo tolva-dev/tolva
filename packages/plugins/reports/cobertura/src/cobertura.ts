@@ -1,4 +1,4 @@
-import type { FileCoverage } from './lcov.ts';
+import type { FileCoverage } from '@tolva/plugin';
 
 /** Per-file line coverage from Cobertura XML; classes of one file (as in Java) are merged. */
 export function parseCobertura(xml: string): FileCoverage[] {
@@ -23,10 +23,6 @@ export function parseCobertura(xml: string): FileCoverage[] {
       byFile.set(filename, lines);
     });
   return [...byFile.entries()].map(([path, lines]) => toCoverage(path, lines));
-}
-
-export function isCobertura(name: string, text: string): boolean {
-  return name.endsWith('.xml') && text.includes('<coverage');
 }
 
 function toCoverage(path: string, lines: Map<number, number>): FileCoverage {

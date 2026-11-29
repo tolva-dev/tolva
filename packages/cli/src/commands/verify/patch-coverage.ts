@@ -1,5 +1,4 @@
-import type { DiffFile } from '@tolva/core';
-import { coverageRecords, relativeTo, type FileCoverage } from './lcov.ts';
+import { relativeTo, type DiffFile, type FileCoverage } from '@tolva/core';
 
 export interface PatchCoverage {
   covered: number;
@@ -10,10 +9,10 @@ export interface PatchCoverage {
 
 export function patchCoverage(
   files: DiffFile[],
-  artifact: ReadonlyMap<string, string>,
+  records: readonly FileCoverage[],
   repositoryFiles: ReadonlySet<string>,
 ): PatchCoverage {
-  const coverage = coverageByPath(artifact, repositoryFiles);
+  const coverage = coverageByPath(records, repositoryFiles);
   const perFile = files.flatMap((file) => {
     const measured = coverage.get(file.path);
     if (!measured) return [];
@@ -35,11 +34,7 @@ export function patchCoverage(
   };
 }
 
-function coverageByPath(
-  artifact: ReadonlyMap<string, string>,
-  repositoryFiles: ReadonlySet<string>,
-) {
-  const records = coverageRecords(artifact);
+function coverageByPath(records: readonly FileCoverage[], repositoryFiles: ReadonlySet<string>) {
   return new Map(
     records.flatMap((record): [string, FileCoverage][] => {
       const path = relativeTo(record.path, repositoryFiles);

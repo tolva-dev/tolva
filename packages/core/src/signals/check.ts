@@ -5,6 +5,7 @@ import type { FileSystem } from '../contracts/filesystem.ts';
 import type { HistoryEntry } from '../model/history.ts';
 import type { Weight } from '../model/indicator.ts';
 import type { Module, Rule } from '../contracts/module.ts';
+import { noReports, type ReportSource } from '../contracts/plugin.ts';
 import { buildAspects, type AspectReport } from './report.ts';
 import type { Signal } from './signal.ts';
 
@@ -18,6 +19,7 @@ export interface CheckOptions {
   records?: readonly HistoryEntry[];
   weights?: Readonly<Partial<Record<Aspect, Weight>>>;
   artifacts?: ArtifactSource;
+  reports?: ReportSource;
 }
 
 export interface ModuleStatus {
@@ -89,14 +91,14 @@ async function missingArtifacts(module: Module, artifacts: ArtifactSource): Prom
 
 async function runProviders(
   modules: Module[],
-  { fs, facts, records = [] }: CheckOptions,
+  { fs, facts, records = [], reports = noReports }: CheckOptions,
   artifacts: ArtifactSource,
 ) {
   const providers = [
     ...new Map(modules.flatMap((m) => m.providers).map((p) => [p.id, p])).values(),
   ];
   const outputs = await Promise.all(
-    providers.map((provider) => provider.run({ fs, facts, artifacts, records })),
+    providers.map((provider) => provider.run({ fs, facts, artifacts, reports, records })),
   );
   return new Map(providers.map((provider, index) => [provider.id, outputs[index]]));
 }

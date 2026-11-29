@@ -7,6 +7,7 @@ import type {
   ReportFormat,
   UpdateBot,
 } from './providers.ts';
+import type { ReportSource } from './reports.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -89,6 +90,8 @@ export interface ProviderContext {
   fs: FileSystem;
   facts: RepoFacts;
   artifacts: ArtifactSource;
+  /** The CI contract artifacts parsed by the registered report formats. */
+  reports: ReportSource;
   /** Recorded history of the default branch, oldest first. */
   records: readonly HistoryEntry[];
 }

@@ -1,7 +1,15 @@
-import { areasOf, decideLand, updateTypeOf, type LandRule, type Observed } from '@tolva/core';
+import {
+  areasOf,
+  decideLand,
+  updateTypeOf,
+  type LandRule,
+  type Observed,
+  type UpdateBot,
+} from '@tolva/core';
 import type { Check, Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { heldBy } from '../../hold.ts';
+import { loadRegistry } from '../../plugins.ts';
 import { originOf } from '../verify/origin.ts';
 
 /** Facts about one pull request that Land decides on; policy comes from the base branch. */
@@ -23,11 +31,15 @@ export async function readLand(
   forge: Forge,
   number: number,
 ): Promise<LandSnapshot> {
-  const [pull, held] = await Promise.all([forge.pullRequest(number), heldBy(forge)]);
+  const [pull, held, { bots }] = await Promise.all([
+    forge.pullRequest(number),
+    heldBy(forge),
+    loadRegistry(ctx),
+  ]);
   const checks = await forge.checks(pull.headSha);
   const verified = checks.some((c) => c.name === 'tolva/verify' && c.conclusion === 'success');
   const waiting = waitingOn(checks);
-  const facts = await factsOf(pull, forge, ctx.config.repo?.areas);
+  const facts = await factsOf(pull, forge, ctx.config.repo?.areas, bots);
   const rules = [...(ctx.config.repo?.land ?? []), ...(ctx.config.owner?.land ?? [])] as LandRule[];
   const decision = decideLand(rules, facts);
   return {
@@ -48,10 +60,11 @@ async function factsOf(
   pull: PullRequestDetails,
   forge: Forge,
   areas: Record<string, string[]> | undefined,
+  bots: readonly UpdateBot[],
 ) {
   const changed = areas ? await forge.changedFiles(pull.number) : [];
   return {
-    origin: originOf(pull),
+    origin: originOf(pull, bots),
     update: updateTypeOf(pull.title),
     author: pull.author,
     labels: pull.labels,

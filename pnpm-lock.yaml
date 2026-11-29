@@ -216,12 +216,36 @@ importers:
       '@tolva/plugin-agents-codex':
         specifier: workspace:*
         version: link:../plugins/agents/codex
+      '@tolva/plugin-bots-dependabot':
+        specifier: workspace:*
+        version: link:../plugins/bots/dependabot
+      '@tolva/plugin-bots-renovate':
+        specifier: workspace:*
+        version: link:../plugins/bots/renovate
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
       '@tolva/plugin-ci-github-actions':
         specifier: workspace:*
         version: link:../plugins/ci/github-actions
+      '@tolva/plugin-reports-cobertura':
+        specifier: workspace:*
+        version: link:../plugins/reports/cobertura
+      '@tolva/plugin-reports-cyclonedx':
+        specifier: workspace:*
+        version: link:../plugins/reports/cyclonedx
+      '@tolva/plugin-reports-junit':
+        specifier: workspace:*
+        version: link:../plugins/reports/junit
+      '@tolva/plugin-reports-lcov':
+        specifier: workspace:*
+        version: link:../plugins/reports/lcov
+      '@tolva/plugin-reports-sarif':
+        specifier: workspace:*
+        version: link:../plugins/reports/sarif
+      '@tolva/plugin-reviewers-coderabbit':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/coderabbit
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -272,6 +296,18 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
+  packages/plugins/bots/dependabot:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/bots/renovate:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/ci/circleci:
     dependencies:
       '@tolva/core':
@@ -286,6 +322,45 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+
+  packages/plugins/reports/cobertura:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reports/cyclonedx:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reports/junit:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reports/lcov:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reports/sarif:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reviewers/coderabbit:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
 
 packages:
 
