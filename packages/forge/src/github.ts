@@ -27,6 +27,7 @@ export interface PullRequestDetails extends PullRequest {
   author: string;
   headSha: string;
   headRef: string;
+  headRepo: string;
   baseRef: string;
   draft: boolean;
   labels: string[];
@@ -70,7 +71,7 @@ interface PullResponse {
   title: string;
   body: string | null;
   user: { login: string };
-  head: { sha: string; ref: string };
+  head: { sha: string; ref: string; repo: { full_name: string } | null };
   base: { ref: string };
   draft: boolean;
   labels: { name: string }[];
@@ -172,6 +173,7 @@ function toDetails(pull: PullResponse): PullRequestDetails {
     author: pull.user.login,
     headSha: pull.head.sha,
     headRef: pull.head.ref,
+    headRepo: pull.head.repo?.full_name ?? '',
     baseRef: pull.base.ref,
     draft: pull.draft,
     labels: pull.labels.map((label) => label.name),

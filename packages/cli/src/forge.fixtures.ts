@@ -38,6 +38,7 @@ export function pullDetails(overrides: Partial<PullRequestDetails> = {}): PullRe
     author: 'dependabot[bot]',
     headSha: 'h'.repeat(40),
     headRef: 'dependabot/npm_and_yarn/vite-7.4.2',
+    headRepo: 'o/r',
     baseRef: 'main',
     draft: false,
     labels: [],

@@ -20,7 +20,7 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 - [x] State derived from the pull request: verified head, mergeability, base freshness
 - [x] Update onto the base with GitHub's update-branch against the expected head; the new head is
       verified again before it can merge
-- [ ] Regenerate lockfiles and generated files instead of merging them (Revise)
+- [x] Regenerate lockfiles instead of merging them (Revise)
 - [x] Merge commit of the verified head only (GitHub refuses a moved head); merges stay serial
       because a change merges only when it contains the current base
 - [x] No force pushes: bases are brought in by merge, never by rebase
@@ -32,10 +32,11 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 - [x] Deterministic repairs without pushing: conflicting Dependabot pull requests get
       `@dependabot rebase`, Renovate ones get their rebase box ticked, once per head; Land waits on
       them instead of escalating
-- [ ] Pushed repairs: formatter, lint autofix, lockfile regeneration (for tolva's own branches and
-      authors that allow it)
+- [x] Pushed repairs for origins in `revise.push` (default: tolva's own, `build` and `improve`) on
+      same-repository branches: `revise.fix` commands on failing heads, and base merges whose only
+      conflicts are lockfiles, regenerated with `revise.lockfile`; other conflicts escalate
+- [x] Bounded attempts (`revise.attempts`, default 3), one per head, then `tolva:needs-human`
 - [ ] Agent repair for failing tests, source conflicts, and accepted review findings
-- [ ] Bounded attempts, then needs-human; respect policy on pushing to an author's branch
 - [x] `stage:revise <pr>`, also a daemon loop (`review`, `revise`, `land`)
 
 ### Minimal loop

@@ -40,6 +40,7 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
       author: 'someone',
       headSha: head,
       headRef: 'feature',
+      headRepo: 'o/r',
       baseRef: 'main',
       draft: false,
       labels: [],

@@ -2,12 +2,13 @@ import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
+import { pushedRevise, reviseMarker } from './pushed.ts';
 import { repairFor, type Repair } from './repairs.ts';
 
 export interface ReviseResult {
   number: number;
   head: string;
-  repair: Repair['kind'];
+  repair: string;
   reason: string;
 }
 
@@ -16,14 +17,14 @@ export type ForgeFactory = (
   env: Record<string, string | undefined>,
 ) => Promise<Forge>;
 
-const marker = (head: string) => `<!-- tolva:revise ${head} -->`;
+const marker = reviseMarker;
 
 export function reviseCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<ReviseResult> = {
     name: 'stage:revise',
     aliases: [],
     scope: 'github',
-    summary: 'Repair a pull request tolva did not write, without pushing to its branch',
+    summary: 'Repair a pull request: ask bots to rebase, or push fixes where allowed',
     options: {},
     run: (ctx) => revise(ctx, forgeFor),
     render: (r) => `#${r.number} @ ${r.head.slice(0, 7)}: ${r.repair} (${r.reason})`,
@@ -37,6 +38,8 @@ async function revise(ctx: CommandContext, forgeFor: ForgeFactory) {
     throw new CliError('usage: tolva stage:revise <pull request number>');
   const forge = await forgeFor(ctx.cwd, ctx.env);
   const pull = await forge.pullRequest(number);
+  const pushed = await pushedRevise(ctx, forge, pull);
+  if (pushed) return pushed;
   const requested = await alreadyRequested(forge, number, pull.body, pull.headSha);
   const repair = repairFor(pull, requested ? pull.headSha : undefined);
   const result = { number, head: pull.headSha, repair: repair.kind, reason: repair.reason };
