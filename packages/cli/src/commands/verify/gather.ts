@@ -1,5 +1,6 @@
 import {
   areasOf,
+  generatedPaths,
   parseUnifiedDiff,
   transitionFindings,
   type EffectRule,
@@ -9,7 +10,7 @@ import type { Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
-import { git } from '../../git.ts';
+import { git, gitOrUndefined } from '../../git.ts';
 import { readOverrides } from '../../overrides.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
@@ -40,7 +41,8 @@ export async function gatherChange(
   const patch = await patchOutcome(files, artifacts, measured.headFs, threshold);
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
-  const transition = transitionFindings(files, budgetFor(origin));
+  const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
+  const transition = transitionFindings(files, budgetFor(origin), generatedPaths(attributes));
   const configured = ctx.config.repo?.areas;
   const areas = configured
     ? areasOf(
