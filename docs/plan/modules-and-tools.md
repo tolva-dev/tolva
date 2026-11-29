@@ -62,7 +62,7 @@ from the repository under review, so a pull request cannot change what tolva exe
 - [x] runtime: end-of-life Node, Ruby, and Python versions in version files, workflows, CircleCI,
       and Dockerfiles
 - [x] container: unpinned base images, no non-root `USER`
-- [ ] manifest: missing `license` in package.json (deterministic from the license file), no linter
+- [x] manifest: missing `license` in package.json (deterministic from the license file), no linter
       configured, no test script
 - [ ] lockfile: duplicate versions of a package within one major
 - [ ] tests: slow tests from the `tolva-tests` JUnit artifact

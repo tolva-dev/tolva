@@ -5,12 +5,25 @@ import { container } from './container/index.ts';
 import { coverage } from './coverage/index.ts';
 import { docs } from './docs/index.ts';
 import { features } from './features/index.ts';
+import { manifest } from './manifest/index.ts';
 import { metrics } from './metrics/index.ts';
 import { repository } from './repository/index.ts';
 import { runtime } from './runtime/index.ts';
 import { types } from './types/index.ts';
 
-export { actions, ci, container, coverage, docs, features, metrics, repository, runtime, types };
+export {
+  actions,
+  ci,
+  container,
+  coverage,
+  docs,
+  features,
+  manifest,
+  metrics,
+  repository,
+  runtime,
+  types,
+};
 export { coverageArtifact } from './coverage/index.ts';
 export { patchCoverage, type PatchCoverage } from './coverage/patch.ts';
 
@@ -25,4 +38,5 @@ export const builtinModules: Module[] = [
   docs,
   runtime,
   container,
+  manifest,
 ];
