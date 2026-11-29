@@ -91,7 +91,9 @@ from the repository under review, so a pull request cannot change what tolva exe
 
 - [x] sarif: every result in `tolva-findings` as a signal, grouped per tool and rule, with the
       tool's severity; covers CodeQL, ESLint, RuboCop, clippy, detekt, ruff, hadolint, Semgrep
-- [ ] licenses: dependency licenses from `tolva-sbom` against an allow list
+- [x] licenses: dependency licenses from `tolva-sbom` against an allow list (permissive by default,
+      `modules.licenses.allow`); an SBOM that knows the license of fewer than half its
+      packages is reported once; pnpm projects need a license-aware SBOM step (open)
 - [ ] tests: flaky tests from JUnit history on `tolva/history`
 - [ ] `init` writes the artifact steps per built-in ecosystem
 
@@ -113,4 +115,3 @@ from the repository under review, so a pull request cannot change what tolva exe
 ## Decisions left to the owner
 
 - Whether local tools may be fetched on demand (`npx`, `uvx`) or must be installed beforehand.
-- The license allow list's default.

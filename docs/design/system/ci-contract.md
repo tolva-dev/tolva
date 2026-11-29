@@ -12,6 +12,10 @@ standard formats. tolva reads those results; it does not care which CI produced 
 | `tolva-findings` | SARIF             | Improve (lint, security, analysis findings; not tolva's own run) |
 | `tolva-sbom`     | CycloneDX         | Improve and Verify (dependency and vulnerability rules)          |
 
+Generate `tolva-sbom` from installed packages: scanners read licenses from them, and most lockfiles
+carry none. syft reads a pnpm project from `pnpm-lock.yaml` even after install, so its licenses stay
+mostly unknown; tolva then reports one signal for the SBOM instead of one per package.
+
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.
 
