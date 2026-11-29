@@ -10,6 +10,14 @@ const ecosystemsByFact: Record<string, string> = {
   bundler: 'bundler',
   cargo: 'cargo',
   gradle: 'gradle',
+  maven: 'maven',
+  gomod: 'gomod',
+  pip: 'pip',
+  poetry: 'pip',
+  uv: 'uv',
+  composer: 'composer',
+  nuget: 'nuget',
+  docker: 'docker',
   'github-actions': 'github-actions',
 };
 

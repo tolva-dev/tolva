@@ -26,6 +26,22 @@ describe('detectFacts', () => {
     expect((await detectFacts(fs)).languages).toEqual(['typescript']);
   });
 
+  it('detects Python, Go, Maven, PHP, .NET, and Docker package managers', async () => {
+    const fs = memoryFs({
+      'requirements.txt': '',
+      'uv.lock': '',
+      'go.mod': '',
+      'pom.xml': '',
+      'composer.json': '{}',
+      'src/App/App.csproj': '',
+      'deploy/Dockerfile': '',
+    });
+    expect(await detectFacts(fs)).toMatchObject({
+      languages: ['go', 'jvm', 'php', 'python', 'csharp'],
+      packageManagers: ['gomod', 'maven', 'composer', 'pip', 'uv', 'nuget', 'docker'],
+    });
+  });
+
   it('returns empty facts for an empty repository', async () => {
     expect(await detectFacts(memoryFs({}))).toEqual({
       languages: [],
