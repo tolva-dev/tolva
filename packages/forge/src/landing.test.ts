@@ -104,3 +104,13 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
     expect(await forge.compare('actions/checkout', 'v7', 'v8')).toEqual([]);
   });
 });
+
+describe('changedFiles', () => {
+  it('lists the files a pull request changes', async () => {
+    const fetch = recording(() => Response.json([{ filename: 'a.ts' }, { filename: 'docs/b.md' }]));
+    expect(await githubForge({ repo, token: 't', fetch }).changedFiles(5)).toEqual([
+      'a.ts',
+      'docs/b.md',
+    ]);
+  });
+});

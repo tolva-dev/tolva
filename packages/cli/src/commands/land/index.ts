@@ -1,4 +1,4 @@
-import { decideLand, updateTypeOf, type LandRule } from '@tolva/core';
+import { areasOf, decideLand, updateTypeOf, type LandRule } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
@@ -45,8 +45,10 @@ async function land(ctx: CommandContext, forgeFor: ForgeFactory) {
   const verified = (await forge.checks(pull.headSha)).some(
     (c) => c.name === 'tolva/verify' && c.conclusion === 'success',
   );
-  const decision = decideLand((ctx.config.repo?.land ?? []) as LandRule[], factsOf(pull));
-  const step = nextStep(pull, verified, decision, factsOf(pull).origin === 'dependency');
+  const facts = await factsOf(pull, forge, ctx.config.repo?.areas);
+  const rules = [...(ctx.config.repo?.land ?? []), ...(ctx.config.owner?.land ?? [])] as LandRule[];
+  const decision = decideLand(rules, facts);
+  const step = nextStep(pull, verified, decision, facts.origin === 'dependency');
   const base = { number, head: pull.headSha, step, rule: decision.rule };
   if (!step.action) return { result: base, effects: [], exitCode: exitCodes.waiting };
   if (ctx.dryRun)
@@ -100,12 +102,18 @@ async function act(forge: Forge, pull: PullRequestDetails, step: LandStep, base:
   };
 }
 
-function factsOf(pull: PullRequestDetails) {
+async function factsOf(
+  pull: PullRequestDetails,
+  forge: Forge,
+  areas: Record<string, string[]> | undefined,
+) {
+  const changed = areas ? await forge.changedFiles(pull.number) : [];
   return {
     origin: originOf(pull),
     update: updateTypeOf(pull.title),
     author: pull.author,
     labels: pull.labels,
+    areas: areas ? areasOf(changed, areas) : [],
   };
 }
 

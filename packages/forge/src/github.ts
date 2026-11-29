@@ -54,6 +54,7 @@ export interface Forge {
   openPullRequests(): Promise<{ number: number; headSha: string; draft: boolean }[]>;
   comment(number: number, body: string): Promise<string>;
   comments(number: number): Promise<string[]>;
+  changedFiles(number: number): Promise<string[]>;
   updateBody(number: number, body: string): Promise<void>;
 }
 
@@ -107,6 +108,10 @@ export function githubForge(options: GitHubOptions): Forge {
     comment: async (number, body) =>
       (await request<{ html_url: string }>('POST', `/issues/${number}/comments`, { body }))
         .html_url,
+    changedFiles: async (number) =>
+      (await request<{ filename: string }[]>('GET', `/pulls/${number}/files?per_page=100`)).map(
+        (f) => f.filename,
+      ),
     comments: async (number) =>
       (await request<{ body: string }[]>('GET', `/issues/${number}/comments?per_page=100`)).map(
         (c) => c.body,
