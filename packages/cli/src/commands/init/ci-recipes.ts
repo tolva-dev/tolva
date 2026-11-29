@@ -7,7 +7,8 @@ export interface CiRecipe {
   /** Actions the steps use, pinned when the workflow is written. */
   actions: string[];
   steps(fs: FileSystem, facts: RepoFacts, pin: (action: string) => string): Promise<string[]>;
-  reports: { lcov: string; junit: string };
+  /** Report paths the steps write; a recipe may produce only some. */
+  reports(fs: FileSystem): Promise<{ lcov?: string; junit?: string }>;
 }
 
 const step = (lines: string[]) =>
@@ -20,7 +21,10 @@ export const ciRecipes: CiRecipe[] = [
     applies: async (facts, fs) =>
       facts.languages.includes('javascript') && (await hasDependency(fs, 'vitest')),
     actions: ['pnpm/action-setup', 'actions/setup-node'],
-    reports: { lcov: 'reports/coverage/lcov.info', junit: 'reports/junit.xml' },
+    reports: async (fs) => ({
+      junit: 'reports/junit.xml',
+      ...((await vitestCoverage(fs)) && { lcov: 'reports/coverage/lcov.info' }),
+    }),
     steps: async (fs, facts, pin) => {
       const manager =
         facts.packageManagers.find((each) => ['pnpm', 'yarn', 'npm'].includes(each)) ?? 'npm';
@@ -67,7 +71,7 @@ export const ciRecipes: CiRecipe[] = [
         'pytest',
       )),
     actions: ['actions/setup-python', 'astral-sh/setup-uv'],
-    reports: { lcov: 'reports/lcov.info', junit: 'reports/junit.xml' },
+    reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
     steps: async (fs, facts, pin) => {
       const versionFile = (await fs.read('.python-version')) !== undefined;
       const pytest =
@@ -97,7 +101,7 @@ export const ciRecipes: CiRecipe[] = [
     id: 'go',
     applies: async (facts) => facts.packageManagers.includes('gomod'),
     actions: ['actions/setup-go'],
-    reports: { lcov: 'reports/lcov.info', junit: 'reports/junit.xml' },
+    reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
     steps: async (_fs, _facts, pin) => [
       ...step([`uses: ${pin('actions/setup-go')}`, 'with:', '  go-version-file: go.mod']),
       ...run(
@@ -110,7 +114,82 @@ export const ciRecipes: CiRecipe[] = [
       ),
     ],
   },
+  {
+    id: 'rust',
+    applies: async (facts) => facts.packageManagers.includes('cargo'),
+    actions: ['taiki-e/install-action'],
+    reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
+    steps: async (_fs, _facts, pin) => [
+      ...step([
+        `uses: ${pin('taiki-e/install-action')}`,
+        'with:',
+        '  tool: cargo-nextest,cargo-llvm-cov',
+      ]),
+      ...run(
+        'Add a nextest profile that writes JUnit',
+        `mkdir -p .config reports && printf '\\n[profile.tolva.junit]\\npath = "junit.xml"\\n' >> .config/nextest.toml`,
+      ),
+      ...run(
+        'Test with JUnit and coverage',
+        'cargo llvm-cov nextest --profile tolva --lcov --output-path reports/lcov.info',
+      ),
+      ...run(
+        'Collect JUnit',
+        "find target -path '*nextest/tolva/junit.xml' -exec cp {} reports/junit.xml \\;",
+      ),
+    ],
+  },
+  {
+    id: 'dotnet',
+    applies: async (facts) => facts.languages.includes('csharp'),
+    actions: ['actions/setup-dotnet'],
+    reports: async (fs) => ({
+      ...((await projectsReference(fs, 'coverlet.collector')) && {
+        lcov: 'reports/coverage.cobertura.xml',
+      }),
+      ...((await projectsReference(fs, 'JunitXml.TestLogger')) && { junit: 'reports/junit' }),
+    }),
+    steps: async (fs, _facts, pin) => {
+      const coverage = await projectsReference(fs, 'coverlet.collector');
+      const junit = await projectsReference(fs, 'JunitXml.TestLogger');
+      const flags = [
+        coverage ? '--collect:"XPlat Code Coverage" --results-directory reports/coverage' : '',
+        junit ? '--logger "junit;LogFilePath=$PWD/reports/junit/{assembly}.xml"' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return [
+        ...step([
+          `uses: ${pin('actions/setup-dotnet')}`,
+          'with:',
+          (await fs.read('global.json')) !== undefined
+            ? '  global-json-file: global.json'
+            : "  dotnet-version: '10.0.x'",
+        ]),
+        ...run('Test with JUnit and coverage', `dotnet test ${flags}`.trim()),
+        ...(coverage
+          ? run(
+              'Collect coverage',
+              'find reports/coverage -name coverage.cobertura.xml | head -n 1 | xargs -I{} cp {} reports/coverage.cobertura.xml',
+            )
+          : []),
+      ];
+    },
+  },
 ];
+
+async function projectsReference(fs: FileSystem, packageName: string): Promise<boolean> {
+  const projects = await fs.glob('**/*.{csproj,fsproj}');
+  const texts = await Promise.all(projects.map((path) => fs.read(path)));
+  return texts.some((text) => text?.includes(`"${packageName}"`));
+}
+
+async function vitestCoverage(fs: FileSystem): Promise<boolean> {
+  return (
+    (await hasDependency(fs, '@vitest/coverage-v8')) ||
+    (await hasDependency(fs, '@vitest/coverage-istanbul'))
+  );
+}
 
 async function hasDependency(fs: FileSystem, name: string): Promise<boolean> {
   try {

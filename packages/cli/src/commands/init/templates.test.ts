@@ -1,5 +1,6 @@
 import { parsePurpose, runCheck, type RepoFacts } from '@tolva/core';
 import { actions } from '@tolva/modules';
+import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { purposeTemplate } from './templates.ts';
 import { memoryFs } from '../../io.fixtures.ts';
@@ -38,6 +39,9 @@ async function workflow(files: Record<string, string>, repoFacts: RepoFacts) {
 }
 
 async function actionSignals(text: string) {
+  const steps = (parse(text) as { jobs: { gate: { steps: { run?: string; uses?: string }[] } } })
+    .jobs.gate.steps;
+  expect(steps.every((step) => step.run !== undefined || step.uses !== undefined)).toBe(true);
   const report = await runCheck({
     modules: [actions],
     fs: memoryFs({ '.github/workflows/tolva.yml': text }),
@@ -105,5 +109,55 @@ describe('workflowTemplate', () => {
     expect(text).not.toContain('setup-go');
     expect(text).toContain('      - uses: tolva-dev/tolva@v0\n');
     expect(text).toContain('branches: [trunk]');
+  });
+});
+
+describe('workflowTemplate for Rust and .NET', () => {
+  const morePins = new Map([
+    ...pins,
+    ['taiki-e/install-action', `taiki-e/install-action@${sha('3')} # v2`],
+    ['actions/setup-dotnet', `actions/setup-dotnet@${sha('4')} # v6`],
+  ]);
+  const render = (files: Record<string, string>, repoFacts: RepoFacts) =>
+    workflowTemplate({
+      defaultBranch: 'main',
+      fs: memoryFs(files),
+      facts: repoFacts,
+      pins: morePins,
+    });
+
+  it('tests Rust with nextest and cargo-llvm-cov', async () => {
+    const text = await render(
+      { 'Cargo.toml': '' },
+      facts({ languages: ['rust'], packageManagers: ['cargo'] }),
+    );
+    expect(text).toContain('tool: cargo-nextest,cargo-llvm-cov');
+    expect(text).toContain(
+      'cargo llvm-cov nextest --profile tolva --lcov --output-path reports/lcov.info',
+    );
+    expect(text).toContain('          junit: reports/junit.xml');
+    expect(await actionSignals(text)).toEqual([]);
+  });
+
+  it('tests .NET and passes only the reports its packages can write', async () => {
+    const withCoverage = {
+      'tests/App.Tests.csproj': '<PackageReference Include="coverlet.collector" Version="6.0.4" />',
+    };
+    const text = await render(withCoverage, facts({ languages: ['csharp'] }));
+    expect(text).toContain(
+      'dotnet test --collect:"XPlat Code Coverage" --results-directory reports/coverage',
+    );
+    expect(text).toContain('          lcov: reports/coverage.cobertura.xml');
+    expect(text).not.toContain('junit:');
+    const both = await render(
+      {
+        ...withCoverage,
+        'tests/More.Tests.csproj': '<PackageReference Include="JunitXml.TestLogger" Version="4" />',
+        'global.json': '{}',
+      },
+      facts({ languages: ['csharp'] }),
+    );
+    expect(both).toContain('global-json-file: global.json');
+    expect(both).toContain('          junit: reports/junit');
   });
 });

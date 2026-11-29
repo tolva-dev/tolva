@@ -97,7 +97,8 @@ from the repository under review, so a pull request cannot change what tolva exe
 - [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
       run) and from runner retry markers
 - [ ] `init` writes the artifact steps per built-in ecosystem: JavaScript/TypeScript (vitest), Python
-      (pytest), and Go done; Java/Kotlin, Rust, .NET, PHP, and Ruby next (#69)
+      (pytest), Go, Rust (nextest, cargo-llvm-cov), and .NET (coverlet, JUnit logger) done; Java/Kotlin,
+      PHP, and Ruby need project plugins or gems first (#69)
 
 ### Phase C: local tools
 
