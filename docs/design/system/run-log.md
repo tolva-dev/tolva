@@ -33,30 +33,29 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 
 ## Kinds
 
-| Kind                | Subject, version        | Payload                                                                                               |
-| ------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the envelope's `effects` and `errors`, its `result` |
-| `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed             |
-| `agent/task`        | pull, head SHA          | The [task](agent-contract.md#task) minus prompt and attachment text: `id`, `kind`, `mode`, files, ... |
-| `agent/report`      | pull, head SHA          | The [report](agent-contract.md#report), or `failed` with the runner's reason; `run.usage` for cost    |
-| `finding`           | pull, head SHA          | The [finding](verdicts.md#finding), its `effect`, and the index of the rule that gave it              |
-| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                 |
-| `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](decisions.md))                  |
-| `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored              |
-| `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                      |
-| `write/performed`   | the written subject     | `action` (merge, push, comment, label, issue, status), `target`, `expected`, `ref`                    |
-| `write/dropped`     | same                    | Same, plus `reason`: `stale`, `held`, `trust`, `rate-limit`, `intent-not-allowed`, `dry-run`          |
-| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                          |
+| Kind                | Subject, version        | Payload                                                                                                |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the envelope's `effects` and `errors`, its `result`  |
+| `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed              |
+| `agent/task`        | pull, head SHA          | The [task](agent-contract.md#task) minus prompt and attachment text: `id`, `kind`, `mode`, files, ...  |
+| `agent/report`      | pull, head SHA          | The [report](agent-contract.md#report), or `failed` with the runner's reason; `run.usage` for cost     |
+| `finding`           | pull, head SHA          | The [finding](verdicts.md#finding), its `effect`, and the index of the rule that gave it               |
+| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                  |
+| `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](decisions.md))                   |
+| `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored               |
+| `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                       |
+| `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, rendered payload, source |
+| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                           |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 Every write a stage performs or drops, including model [intents](agent-contract.md#intents), is a
-`write/*` event; `reconcile` records its snapshot digest in the `command/run` of that pass.
+`write` event with its outcome; `reconcile` records its snapshot digest in the `command/run` of that pass.
 
 ## Readers
 
 | Reader                                     | Reads                                                                         |
 | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| [Trust levels](../concepts.md#trust-level) | `write/performed` merges and later reverts, `decision/answered` per origin    |
+| [Trust levels](../concepts.md#trust-level) | `write` merges and later reverts, `decision/answered` per origin              |
 | [Learning](../model/learning.md)           | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides  |
 | Cost report                                | `agent/report` usage per kind, stage, and repository                          |
 | Web UI and `operate:serve`                 | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
@@ -152,4 +151,3 @@ Improve pull request fixes; `revise <head>` binds an attempt to a head; `verify`
 
 - Should `review/finding` fingerprints drop the title and use path and line range instead?
 - Several machines each keep a log; ULIDs allow merging them later, but nothing does yet.
-- A `tolva runs` alias for `operate:log`, given aliases are added sparingly.
