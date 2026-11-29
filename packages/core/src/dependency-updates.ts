@@ -8,7 +8,7 @@ export interface DependencyUpdate {
   path: string;
 }
 
-const npmEntry = /^\s*"(@?[\w.-]+(?:\/[\w.-]+)?)":\s*"([^"]+)",?\s*$/;
+const npmEntry = /^"(@?[\w.-]+(?:\/[\w.-]+)?)": ?"([^"]+)",?$/;
 const manifestFields = new Set([
   'name',
   'version',
@@ -24,7 +24,7 @@ const manifestFields = new Set([
   'pnpm',
   'yarn',
 ]);
-const actionUse = /^\s*-?\s*uses:\s*['"]?([\w.-]+\/[\w./-]+)@([^\s'"#]+)['"]?\s*(?:#\s*(\S+))?/;
+const actionUse = /^(?:- )?uses: ?['"]?([\w.-]+\/[\w./-]+)@([^\s'"#]+)['"]?(?: +# ?(\S+))?/;
 
 export function dependencyUpdates(files: DiffFile[]): DependencyUpdate[] {
   return files.flatMap((file) => {
@@ -43,7 +43,7 @@ function paired(
   const versions = (lines: string[]) =>
     new Map(
       lines.flatMap((line) => {
-        const match = pattern.exec(line);
+        const match = pattern.exec(line.trim());
         return match?.[1] && match[2] ? [[match[1], match[3] ?? match[2]] as const] : [];
       }),
     );
