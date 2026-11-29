@@ -1,0 +1,137 @@
+import { builtinModules } from '@tolva/modules';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge } from '../../forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
+import { fakeIo } from '../../io.fixtures.ts';
+import { run } from '../../run.ts';
+import { verifyCommand } from './index.ts';
+import { originOf } from './origin.ts';
+
+const sha = 'a'.repeat(40);
+const workflow = (action: string) =>
+  `on: push\npermissions: {}\njobs:\n  a:\n    steps:\n      - uses: ${action}\n`;
+const test =
+  'it("adds", () => {\n  expect(add(1, 1)).toBe(2);\n  expect(add(0, 0)).toBe(0);\n});\n';
+
+async function pullRequest(change: Record<string, string>) {
+  const repo = await repositoryWithRemote({
+    LICENSE: '',
+    'README.md': '',
+    '.github/workflows/ci.yml': workflow(`actions/checkout@${sha}`),
+    'src/add.test.ts': test,
+  });
+  repo.git('switch', '-q', '-c', 'feature');
+  await writeFiles(repo.root, change);
+  repo.git('add', '.');
+  repo.git('commit', '-qm', 'change');
+  repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+  const head = repo.git('rev-parse', 'HEAD');
+  repo.git('switch', '-q', 'main');
+  return { ...repo, head };
+}
+
+function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as const }]) {
+  return fakeForge({
+    pullRequest: vi.fn(async () => ({
+      number: 5,
+      url: 'u',
+      title: 'T',
+      body: '',
+      author: 'someone',
+      headSha: head,
+      headRef: 'feature',
+      baseRef: 'main',
+      draft: false,
+      labels: [],
+    })),
+    checks: vi.fn(async () => [
+      ...checks,
+      { name: 'tolva/verify', conclusion: 'failure' as const },
+    ]),
+  });
+}
+
+async function verify(root: string, forge: ReturnType<typeof fakeForge>, ...args: string[]) {
+  const io = fakeIo({}, { cwd: root });
+  const code = await run(
+    ['verify', ...args],
+    [verifyCommand(builtinModules, async () => forge)] as never,
+    io,
+  );
+  return { code, out: io.out.join('\n'), err: io.err.join('\n') };
+}
+
+describe('stage:verify', () => {
+  it('fails a change that adds a signal and weakens tests, and posts status and report', async () => {
+    const { root, head } = await pullRequest({
+      '.github/workflows/ci.yml': workflow('actions/checkout@v7'),
+      'src/add.test.ts': 'it("adds", () => {\n  expect(add(1, 1)).toBe(2);\n});\n',
+    });
+    const forge = forgeFor(head);
+    const { code, out } = await verify(root, forge, '5');
+    expect(code).toBe(1);
+    expect(out).toContain('## tolva verify: ❌ fail');
+    expect(out).toContain('`.github/workflows/ci.yml:6` actions/checkout is pinned to "v7"');
+    expect(out).toContain('`src/add.test.ts` 1 assertion(s) removed (`test-tampering`)');
+    expect(forge.setStatus).toHaveBeenCalledWith(head, 'tolva/verify', 'failure', 'tolva: fail');
+    const [, marker, body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
+    expect(marker).toBe('<!-- tolva:verify -->');
+    expect(body).toContain('| CI | pass |');
+  });
+
+  it('passes a clean change and ignores its own previous status', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    const forge = forgeFor(head);
+    const { code, out } = await verify(root, forge, '5');
+    expect(code).toBe(0);
+    expect(out).toContain('Nothing needs a person.');
+    expect(forge.setStatus).toHaveBeenCalledWith(head, 'tolva/verify', 'success', 'tolva: pass');
+  });
+
+  it('waits while CI is pending and reports failing CI', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    expect(
+      (await verify(root, forgeFor(head, [{ name: 'ci', conclusion: 'pending' as never }]), '5'))
+        .code,
+    ).toBe(3);
+    const failing = await verify(
+      root,
+      forgeFor(head, [{ name: 'ci', conclusion: 'failure' as never }]),
+      '5',
+    );
+    expect(failing.out).toContain('- CI `ci` failed');
+  });
+
+  it('plans effects without posting on --dry-run', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    const forge = forgeFor(head);
+    const io = fakeIo({}, { cwd: root });
+    await run(
+      ['verify', '5', '--dry-run', '--json'],
+      [verifyCommand(builtinModules, async () => forge)] as never,
+      io,
+    );
+    const envelope = JSON.parse(io.out[0] as string);
+    expect(envelope.result.outcome.verdict).toBe('pass');
+    expect(envelope.effects.map((e: { kind: string }) => e.kind)).toEqual(['status', 'comment']);
+    expect(forge.setStatus).not.toHaveBeenCalled();
+  });
+
+  it('refuses a head that moved and a missing number', async () => {
+    const { root } = await pullRequest({ 'docs.md': 'hello\n' });
+    expect((await verify(root, forgeFor('b'.repeat(40)), '5')).err).toContain('moved to');
+    expect((await verify(root, forgeFor('x'))).err).toContain('usage: tolva stage:verify');
+  });
+});
+
+describe('originOf', () => {
+  it.each([
+    [{ author: 'dependabot[bot]', headRef: 'x' }, 'dependency'],
+    [{ author: 'renovate[bot]', headRef: 'x' }, 'dependency'],
+    [{ author: 'tolva', headRef: 'tolva/improve/abc' }, 'improve'],
+    [{ author: 'tolva', headRef: 'tolva/build/abc' }, 'build'],
+    [{ author: 'someone', headRef: 'feature' }, 'human'],
+  ])('classifies %j as %s', (pull, origin) => {
+    expect(originOf(pull)).toBe(origin);
+  });
+});

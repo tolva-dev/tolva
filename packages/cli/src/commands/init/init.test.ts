@@ -1,6 +1,7 @@
 import { builtinModules } from '@tolva/modules';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
+import { fakeForge } from '../../forge.fixtures.ts';
 import { repositoryWithRemote } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
@@ -8,13 +9,8 @@ import { initCommand } from './index.ts';
 
 const readme = '# demo\n\n[![badge](x)](y)\n\nA tiny demo\nfor tests.\n\n## Usage\n';
 
-function fakeForge(open?: { number: number; url: string }): Forge {
-  return {
-    repo: { owner: 'o', name: 'r' },
-    defaultBranch: async () => 'main',
-    findOpenPullRequest: vi.fn(async () => open),
-    createPullRequest: vi.fn(async () => ({ number: 3, url: 'https://github.com/o/r/pull/3' })),
-  };
+function forgeWith(open?: { number: number; url: string }): Forge {
+  return fakeForge({ findOpenPullRequest: vi.fn(async () => open) });
 }
 
 async function init(root: string, forge: Forge, ...args: string[]) {
@@ -33,7 +29,7 @@ describe('repo:init', () => {
       'README.md': readme,
       '.github/workflows/ci.yml': 'on: push\njobs:\n  a:\n    steps: []\n',
     });
-    const forge = fakeForge();
+    const forge = forgeWith();
     const { code, out } = await init(root, forge);
     expect(code).toBe(0);
     expect(out).toContain('  create  .tolva/purpose.md');
@@ -59,7 +55,7 @@ describe('repo:init', () => {
 
   it('keeps existing files and skips the workflow without GitHub Actions', async () => {
     const { root } = await repositoryWithRemote({ '.tolva/purpose.md': '# Purpose\n' });
-    const { out } = await init(root, fakeForge(), '--dry-run');
+    const { out } = await init(root, forgeWith(), '--dry-run');
     expect(out).toContain('  keep    .tolva/purpose.md');
     expect(out).not.toContain('tolva.yml');
     expect(out).toContain('Would open a pull request from tolva/init');
@@ -70,8 +66,8 @@ describe('repo:init', () => {
       '.tolva/purpose.md': '',
       '.tolva/config.yml': '',
     });
-    expect((await init(root, fakeForge())).out).toContain('Already set up:');
-    const open = await init(root, fakeForge({ number: 9, url: 'https://github.com/o/r/pull/9' }));
+    expect((await init(root, forgeWith())).out).toContain('Already set up:');
+    const open = await init(root, forgeWith({ number: 9, url: 'https://github.com/o/r/pull/9' }));
     expect(open.out).toBe('A setup pull request is already open: https://github.com/o/r/pull/9');
   });
 
@@ -80,7 +76,7 @@ describe('repo:init', () => {
     const io = fakeIo({}, { cwd: root });
     await run(
       ['init', '--dry-run', '--json'],
-      [initCommand(builtinModules, async () => fakeForge())] as never,
+      [initCommand(builtinModules, async () => forgeWith())] as never,
       io,
     );
     const effects = JSON.parse(io.out[0] as string).effects;

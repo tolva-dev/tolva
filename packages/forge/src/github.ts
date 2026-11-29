@@ -1,4 +1,8 @@
-import { slugOf, type RepoRef } from './remote.ts';
+import { checksFor, type Check } from './checks.ts';
+import { client, type GitHubOptions } from './client.ts';
+import type { RepoRef } from './remote.ts';
+
+export type { Fetch, GitHubOptions } from './client.ts';
 
 export interface PullRequestInput {
   head: string;
@@ -12,40 +16,45 @@ export interface PullRequest {
   url: string;
 }
 
+export interface PullRequestDetails extends PullRequest {
+  title: string;
+  body: string;
+  author: string;
+  headSha: string;
+  headRef: string;
+  baseRef: string;
+  draft: boolean;
+  labels: string[];
+}
+
+export type CommitState = 'pending' | 'success' | 'failure' | 'error';
+
 export interface Forge {
   repo: RepoRef;
   defaultBranch(): Promise<string>;
   findOpenPullRequest(head: string): Promise<PullRequest | undefined>;
   createPullRequest(input: PullRequestInput): Promise<PullRequest>;
+  pullRequest(number: number): Promise<PullRequestDetails>;
+  checks(sha: string): Promise<Check[]>;
+  setStatus(sha: string, context: string, state: CommitState, description: string): Promise<void>;
+  upsertComment(number: number, marker: string, body: string): Promise<string>;
 }
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
-
-export interface GitHubOptions {
-  repo: RepoRef;
-  token: string;
-  fetch?: Fetch;
-  baseUrl?: string;
+interface PullResponse {
+  number: number;
+  html_url: string;
+  title: string;
+  body: string | null;
+  user: { login: string };
+  head: { sha: string; ref: string };
+  base: { ref: string };
+  draft: boolean;
+  labels: { name: string }[];
 }
 
-export function githubForge({
-  repo,
-  token,
-  fetch = globalThis.fetch,
-  baseUrl = 'https://api.github.com',
-}: GitHubOptions) {
-  const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(`${baseUrl}/repos/${slugOf(repo)}${path}`, {
-      method,
-      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
-    });
-    if (!response.ok)
-      throw new Error(
-        `GitHub ${method} ${path} failed: ${response.status} ${await response.text()}`,
-      );
-    return (await response.json()) as T;
-  };
+export function githubForge(options: GitHubOptions): Forge {
+  const request = client(options);
+  const { repo } = options;
   const toPullRequest = (pull: { number: number; html_url: string }) => ({
     number: pull.number,
     url: pull.html_url,
@@ -55,12 +64,53 @@ export function githubForge({
     defaultBranch: async () =>
       (await request<{ default_branch: string }>('GET', '')).default_branch,
     findOpenPullRequest: async (head) => {
-      const pulls = await request<{ number: number; html_url: string }[]>(
+      const pulls = await request<PullResponse[]>(
         'GET',
         `/pulls?state=open&head=${repo.owner}:${head}`,
       );
       return pulls[0] && toPullRequest(pulls[0]);
     },
     createPullRequest: async (input) => toPullRequest(await request('POST', '/pulls', input)),
-  } satisfies Forge;
+    pullRequest: async (number) =>
+      toDetails(await request<PullResponse>('GET', `/pulls/${number}`)),
+    checks: (sha) => checksFor(request, sha),
+    setStatus: async (sha, context, state, description) => {
+      await request('POST', `/statuses/${sha}`, {
+        context,
+        state,
+        description: description.slice(0, 140),
+      });
+    },
+    upsertComment: async (number, marker, body) => {
+      const comments = await request<{ id: number; body: string; html_url: string }[]>(
+        'GET',
+        `/issues/${number}/comments?per_page=100`,
+      );
+      const existing = comments.find((comment) => comment.body.includes(marker));
+      const content = `${marker}\n${body}`;
+      const saved = existing
+        ? await request<{ html_url: string }>('PATCH', `/issues/comments/${existing.id}`, {
+            body: content,
+          })
+        : await request<{ html_url: string }>('POST', `/issues/${number}/comments`, {
+            body: content,
+          });
+      return saved.html_url;
+    },
+  };
+}
+
+function toDetails(pull: PullResponse): PullRequestDetails {
+  return {
+    number: pull.number,
+    url: pull.html_url,
+    title: pull.title,
+    body: pull.body ?? '',
+    author: pull.user.login,
+    headSha: pull.head.sha,
+    headRef: pull.head.ref,
+    baseRef: pull.base.ref,
+    draft: pull.draft,
+    labels: pull.labels.map((label) => label.name),
+  };
 }
