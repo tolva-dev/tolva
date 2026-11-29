@@ -7,6 +7,13 @@ export interface UserToken {
   source: TokenSource;
 }
 
+/** No user token is available; the owner has not configured GitHub access. */
+export class MissingTokenError extends Error {
+  constructor() {
+    super('no GitHub token: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`');
+  }
+}
+
 export async function resolveToken(
   env: Record<string, string | undefined>,
   run: RunCommand,
@@ -22,5 +29,5 @@ export async function resolveUserToken(
   if (env.GITHUB_TOKEN) return { token: env.GITHUB_TOKEN, source: 'GITHUB_TOKEN' };
   const fromGh = (await run('gh', ['auth', 'token']).catch(() => '')).trim();
   if (fromGh) return { token: fromGh, source: 'gh auth token' };
-  throw new Error('no GitHub token: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`');
+  throw new MissingTokenError();
 }

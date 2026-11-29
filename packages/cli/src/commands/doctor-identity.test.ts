@@ -1,7 +1,7 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AppAccess, AppAuth } from '@tolva/forge';
+import { MissingTokenError, type AppAccess, type AppAuth } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeIo } from '../io.fixtures.ts';
 import { run } from '../run.ts';
@@ -46,6 +46,23 @@ describe('repo:doctor identity', () => {
     expect(code).toBe(0);
     expect(check).toEqual({ id: 'identity', status: 'ok', detail: 'user token from GITHUB_TOKEN' });
     expect(auth.access).not.toHaveBeenCalled();
+  });
+
+  it('warns without failing when no GitHub credentials are configured', async () => {
+    const command = doctorCommand(
+      originProbe(
+        undefined,
+        async () => ({ owner: 'o', name: 'r' }),
+        async () => {
+          throw new MissingTokenError();
+        },
+      ),
+    );
+    const io = fakeIo();
+    expect(await run(['repo:doctor', '--json'], [command], io)).toBe(0);
+    const check = JSON.parse(io.out[0] as string).result.checks.at(-1);
+    expect(check.status).toBe('warning');
+    expect(check.detail).toBe('no GitHub credentials; commands that reach GitHub will fail');
   });
 
   it('reports an app GitHub rejects', async () => {

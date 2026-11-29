@@ -51,8 +51,9 @@ the history store. Each problem comes with the fix, and the conformance signal i
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
 its installation, or the source of the user token. An app that is configured but not installed on
-the repository is a problem; tolva then falls back to the user token. `result.identity` carries the
-same identity, never the credential.
+the repository is a problem; tolva then falls back to the user token. No credentials at all is a
+warning that does not fail doctor. `result.identity` carries the same identity, never the
+credential.
 
 ### Identity
 

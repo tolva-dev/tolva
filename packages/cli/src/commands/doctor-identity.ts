@@ -1,5 +1,6 @@
 import {
   describeIdentity,
+  MissingTokenError,
   slugOf,
   type AppAuth,
   type Credential,
@@ -22,12 +23,13 @@ export type IdentityProbe = (context: CommandContext) => Promise<IdentityReport>
 export function originProbe(
   auth?: AppAuth,
   originOf: (root: string) => Promise<RepoRef> = originRepo,
+  credentialOf: typeof repoCredential = repoCredential,
 ): IdentityProbe {
   return async ({ cwd, env, home, config }) => {
     const repo = await originOf(cwd).catch(() => undefined);
     if (!repo) return { check: { id: 'identity', status: 'ok', detail: 'no GitHub origin' } };
     const sources = { env, home, owner: config.owner, readFile: readUtf8 };
-    return identityCheck(slugOf(repo), () => repoCredential(repo, sources, auth));
+    return identityCheck(slugOf(repo), () => credentialOf(repo, sources, auth));
   };
 }
 
@@ -56,6 +58,13 @@ function checkOf(identity: Identity, repo: string): Check {
 }
 
 function unresolved(error: Error): Check {
+  if (error instanceof MissingTokenError)
+    return {
+      id: 'identity',
+      status: 'warning',
+      detail: 'no GitHub credentials; commands that reach GitHub will fail',
+      fix: 'Set GH_TOKEN, run `gh auth login`, or configure github.app in the owner config',
+    };
   return {
     id: 'identity',
     status: 'problem',

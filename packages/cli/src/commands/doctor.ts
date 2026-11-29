@@ -6,7 +6,8 @@ import { originProbe, type IdentityProbe } from './doctor-identity.ts';
 
 export interface Check {
   id: string;
-  status: 'ok' | 'problem';
+  /** A warning is reported without failing doctor. */
+  status: 'ok' | 'warning' | 'problem';
   detail: string;
   fix?: string;
 }
