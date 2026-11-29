@@ -9,6 +9,7 @@ export const flakyTests: Rule = {
   aspect: 'reliability',
   severity: 'medium',
   uses: [junit.id, 'history-records'],
+  edits: ['**/*'],
   brief:
     'Make these tests deterministic: remove dependence on timing, ordering, shared state, the network, and the current date, using fakes or fixtures. Keep every assertion; do not add retries.',
   detect: (input) => {

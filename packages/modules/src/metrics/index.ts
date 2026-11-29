@@ -11,6 +11,7 @@ export const longFiles: Rule = {
   aspect: 'maintainability',
   severity: 'low',
   uses: [sourceFiles.id],
+  edits: ['**/*'],
   brief:
     'Split this file into smaller modules along its existing responsibilities. Move code without changing behavior, keep the public exports working, and update imports.',
   detect: (input) => {

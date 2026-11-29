@@ -94,6 +94,11 @@ export interface Rule {
   metric?: Metric;
   /** Narrow instructions an agent follows to repair signals marked `fixable: agent`. */
   brief?: string;
+  /**
+   * Globs of files an agent may change for this rule besides the files its signals point to. Protected
+   * files (tests, .tolva/, CI config, lockfiles) are allowed only by a glob narrower than `**` or `**\/*`.
+   */
+  edits?: string[];
   /** Deterministic repair of one signal: the files to write, or none when it cannot be fixed. */
   fix?(signal: Signal, context: FixContext): Promise<FileEdit[]>;
 }

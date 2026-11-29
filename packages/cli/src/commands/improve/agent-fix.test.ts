@@ -96,11 +96,19 @@ describe('stage:improve with an agent', () => {
     );
   });
 
-  it('refuses changes that weaken tests and changes that resolve nothing', async () => {
-    const weakened = await improve(agentWriting({ 'NOTES.md': 'written', 'a.test.ts': '\n' }));
-    expect(weakened.result).toMatchObject({
-      outcome: 'refused',
-      detail: expect.stringContaining('weakens tests'),
+  it('reverts changes outside the scope, and refuses changes that resolve nothing', async () => {
+    const outside = await improve(
+      agentWriting({ 'NOTES.md': 'written', 'a.test.ts': '\n', 'other.md': 'x' }),
+    );
+    expect(outside.result).toMatchObject({ outcome: 'opened' });
+    expect(outside.git('show', 'origin/tolva/improve/notes-unwritten:a.test.ts')).toBe(
+      'expect(a).toBe(1);',
+    );
+    expect(() => outside.git('show', 'origin/tolva/improve/notes-unwritten:other.md')).toThrow();
+    const onlyOutside = await improve(agentWriting({ 'a.test.ts': '\n' }));
+    expect(onlyOutside.result).toMatchObject({
+      outcome: 'unfixed',
+      detail: 'the agent changed only files outside its scope (a.test.ts)',
     });
     const unresolved = await improve(agentWriting({ 'NOTES.md': 'still empty' }));
     expect(unresolved.result).toMatchObject({

@@ -14,6 +14,7 @@ export function runtimeModule(extra: RuntimeSpec[] = []): Module {
     aspect: 'security',
     severity: 'medium',
     uses: [provider.id],
+    edits: ['**/*', '.github/workflows/*', '.circleci/config.yml'],
     brief:
       'Move these pins to a supported release line: update version files, CI setup, and container images together, keep a test matrix covering the supported versions, and fix code the upgrade breaks.',
     detect: (input) => {
