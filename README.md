@@ -32,6 +32,8 @@ tolva land <pr>       # merge a verified pull request under the land rules
 tolva operate:daemon  # run review, revise, land, and improve across repositories
 ```
 
+What tolva checks, for which ecosystems and tools, is in [docs/support.md](docs/support.md).
+
 Every command has `--json` for the envelope other tools read, and `--dry-run` where it writes.
 Running `tolva` without a command lists them all.
 

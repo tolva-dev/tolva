@@ -1,8 +1,9 @@
 # Module catalog
 
 Modules tolva could ship, grouped by concern. Each row is a rule or a small family of rules. Fix
-says how a signal is resolved: **D** deterministic, **A** agent, **R** report only. **Shipped as**
-names the built-in rule when one exists; repositories add their own through
+says how a signal is resolved: **D** deterministic, **A** agent, **R** report only. **Status** is ✅
+shipped (with the built-in rule), 🟡 partly shipped, or ⬜ not yet; [support.md](../../../support.md)
+summarizes what tolva supports by ecosystem and tool. Repositories add their own rules through
 [plugins and pattern rules](../../system/modules.md#plugins), as in
 [the example plugin](../../../../examples/tolva-plugin-license-header/README.md). Which rows ship
 when, for which languages, and through which tools is planned in
@@ -10,105 +11,105 @@ when, for which languages, and through which tools is planned in
 
 ## Hygiene
 
-| Rule                                | Signal source                    | Fix                               | Shipped as |
-| ----------------------------------- | -------------------------------- | --------------------------------- | ---------- |
-| Unused exports, files, dependencies | knip, vulture, cargo-udeps       | D                                 |            |
-| Dead feature flags                  | Flags fully rolled out in config | A                                 |            |
-| Commented-out code                  | Pattern detection                | D                                 |            |
-| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete |            |
-| Duplicate code                      | jscpd                            | A                                 |            |
+| Rule                                | Signal source                    | Fix                               | Status |
+| ----------------------------------- | -------------------------------- | --------------------------------- | ------ |
+| Unused exports, files, dependencies | knip, vulture, cargo-udeps       | D                                 | ⬜     |
+| Dead feature flags                  | Flags fully rolled out in config | A                                 | ⬜     |
+| Commented-out code                  | Pattern detection                | D                                 | ⬜     |
+| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete | ⬜     |
+| Duplicate code                      | jscpd                            | A                                 | ⬜     |
 
 ## Tests
 
-| Rule                                   | Signal source                     | Fix | Shipped as                |
-| -------------------------------------- | --------------------------------- | --- | ------------------------- |
-| Coverage gaps                          | lcov weighted by change frequency | A   | `coverage/lines`          |
-| Surviving mutants                      | Mutation testing on hot files     | A   |                           |
-| Flaky tests                            | JUnit history across runs         | A   |                           |
-| Slow tests                             | JUnit durations                   | A   | `tests/slow`              |
-| Missing test harness or coverage in CI | Repository facts                  | A   | `manifest/no-test-script` |
+| Rule                                   | Signal source                     | Fix | Status                       |
+| -------------------------------------- | --------------------------------- | --- | ---------------------------- |
+| Coverage gaps                          | lcov weighted by change frequency | A   | ✅ `coverage/lines`          |
+| Surviving mutants                      | Mutation testing on hot files     | A   | ⬜                           |
+| Flaky tests                            | JUnit history across runs         | A   | ⬜                           |
+| Slow tests                             | JUnit durations                   | A   | ✅ `tests/slow`              |
+| Missing test harness or coverage in CI | Repository facts                  | A   | ✅ `manifest/no-test-script` |
 
 ## Code metrics
 
-| Rule                                     | Signal source                     | Fix | Shipped as                   |
-| ---------------------------------------- | --------------------------------- | --- | ---------------------------- |
-| Complexity (cyclomatic, cognitive)       | Language analyzers                | A   |                              |
-| Function and file length                 | AST                               | A   | `metrics/long-files` (files) |
-| Hotspots                                 | Complexity × change frequency     | A   |                              |
-| Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   |                              |
-| Coupling (fan-in, fan-out)               | Import graph                      | R   |                              |
+| Rule                                     | Signal source                     | Fix | Status                          |
+| ---------------------------------------- | --------------------------------- | --- | ------------------------------- |
+| Complexity (cyclomatic, cognitive)       | Language analyzers                | A   | ⬜                              |
+| Function and file length                 | AST                               | A   | 🟡 `metrics/long-files` (files) |
+| Hotspots                                 | Complexity × change frequency     | A   | ⬜                              |
+| Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   | ⬜                              |
+| Coupling (fan-in, fan-out)               | Import graph                      | R   | ⬜                              |
 
 Metrics are indicators with drawdown tolerances from the purpose; see [quality.md](../../model/quality.md).
 
 ## Types
 
-| Rule                                              | Signal source               | Fix | Shipped as         |
-| ------------------------------------------------- | --------------------------- | --- | ------------------ |
-| Type escapes (`any`, `ts-ignore`, `type: ignore`) | AST counts                  | A   | `types/escapes`    |
-| Strict mode not enabled                           | Compiler config             | A   | `types/strict-off` |
-| Type coverage                                     | type-coverage, mypy reports | A   |                    |
+| Rule                                              | Signal source               | Fix | Status                |
+| ------------------------------------------------- | --------------------------- | --- | --------------------- |
+| Type escapes (`any`, `ts-ignore`, `type: ignore`) | AST counts                  | A   | ✅ `types/escapes`    |
+| Strict mode not enabled                           | Compiler config             | A   | ✅ `types/strict-off` |
+| Type coverage                                     | type-coverage, mypy reports | A   | ⬜                    |
 
 ## Dependencies
 
-| Rule                                     | Signal source                                   | Fix | Shipped as                    |
-| ---------------------------------------- | ----------------------------------------------- | --- | ----------------------------- |
-| Outdated beyond what Dependabot can land | Registry and failed update pull requests        | A   |                               |
-| Deprecated or abandoned packages         | Registry metadata                               | A   |                               |
-| Duplicate versions in the lockfile       | Lockfile                                        | D   | `lockfile/duplicate-versions` |
-| Unsupported runtimes and images          | EOL data for Node, Python, runners, base images | A   | `runtime/end-of-life`         |
+| Rule                                     | Signal source                                   | Fix | Status                           |
+| ---------------------------------------- | ----------------------------------------------- | --- | -------------------------------- |
+| Outdated beyond what Dependabot can land | Registry and failed update pull requests        | A   | ⬜                               |
+| Deprecated or abandoned packages         | Registry metadata                               | A   | ⬜                               |
+| Duplicate versions in the lockfile       | Lockfile                                        | D   | ✅ `lockfile/duplicate-versions` |
+| Unsupported runtimes and images          | EOL data for Node, Python, runners, base images | A   | ✅ `runtime/end-of-life`         |
 
 ## Security
 
-| Rule                    | Signal source                                                       | Fix                                   | Shipped as                         |
-| ----------------------- | ------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- |
-| Vulnerable dependencies | Audit, OSV, Dependabot alerts                                       | D when a fixed version exists, else A |                                    |
-| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                     | `sarif/security`, `sarif/findings` |
-| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                     | `actions/*`                        |
-| Container hardening     | hadolint, root user, unpinned base images                           | D                                     | `container/*`                      |
-| Secrets in history      | gitleaks                                                            | R                                     | `secrets/committed` (working tree) |
+| Rule                    | Signal source                                                       | Fix                                   | Status                                |
+| ----------------------- | ------------------------------------------------------------------- | ------------------------------------- | ------------------------------------- |
+| Vulnerable dependencies | Audit, OSV, Dependabot alerts                                       | D when a fixed version exists, else A | ⬜                                    |
+| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                     | ✅ `sarif/security`, `sarif/findings` |
+| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                     | ✅ `actions/*`                        |
+| Container hardening     | hadolint, root user, unpinned base images                           | D                                     | ✅ `container/*`                      |
+| Secrets in history      | gitleaks                                                            | R                                     | 🟡 `secrets/committed` (working tree) |
 
 ## Licenses
 
-| Rule                                             | Signal source                               | Fix                            | Shipped as                                               |
-| ------------------------------------------------ | ------------------------------------------- | ------------------------------ | -------------------------------------------------------- |
-| Dependency license incompatible with the project | SBOM and license data against an allow list | R, or A to replace the package |                                                          |
-| Unknown or missing dependency license            | SBOM                                        | R                              |                                                          |
-| Missing license file or manifest field           | Repository facts                            | D                              | `repository/missing-license`, `manifest/missing-license` |
-| Missing attribution or NOTICE entries            | SBOM                                        | D                              |                                                          |
+| Rule                                             | Signal source                               | Fix                            | Status                                                      |
+| ------------------------------------------------ | ------------------------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| Dependency license incompatible with the project | SBOM and license data against an allow list | R, or A to replace the package | ⬜                                                          |
+| Unknown or missing dependency license            | SBOM                                        | R                              | ⬜                                                          |
+| Missing license file or manifest field           | Repository facts                            | D                              | ✅ `repository/missing-license`, `manifest/missing-license` |
+| Missing attribution or NOTICE entries            | SBOM                                        | D                              | ⬜                                                          |
 
 ## Conformance
 
-| Rule                                          | Signal source                        | Fix | Shipped as                       |
-| --------------------------------------------- | ------------------------------------ | --- | -------------------------------- |
-| Lint and format configured and enforced       | Repository facts                     | A   | `manifest/no-linter`             |
-| CI contract artifacts published               | CI runs                              | A   |                                  |
-| Deprecated CI syntax                          | Workflow and CircleCI config parsing | D   | `ci/*`                           |
-| Dependabot or Renovate covers every ecosystem | Config against detected ecosystems   | D   | `repository/uncovered-ecosystem` |
-| Manifest version matches tags                 | Manifests and tags                   | D   |                                  |
+| Rule                                          | Signal source                        | Fix | Status                              |
+| --------------------------------------------- | ------------------------------------ | --- | ----------------------------------- |
+| Lint and format configured and enforced       | Repository facts                     | A   | ✅ `manifest/no-linter`             |
+| CI contract artifacts published               | CI runs                              | A   | ⬜                                  |
+| Deprecated CI syntax                          | Workflow and CircleCI config parsing | D   | ✅ `ci/*`                           |
+| Dependabot or Renovate covers every ecosystem | Config against detected ecosystems   | D   | ✅ `repository/uncovered-ecosystem` |
+| Manifest version matches tags                 | Manifests and tags                   | D   | ⬜                                  |
 
 ## Documentation
 
-| Rule                                      | Signal source                     | Fix | Shipped as             |
-| ----------------------------------------- | --------------------------------- | --- | ---------------------- |
-| Broken links                              | Link checker                      | D   | `docs/broken-link`     |
-| Required README sections                  | Markdown structure                | A   | `docs/readme-sections` |
-| Docs drift from CLI help or config schema | Generated help compared with docs | A   |                        |
-| Undocumented public API                   | API extractor                     | A   |                        |
+| Rule                                      | Signal source                     | Fix | Status                    |
+| ----------------------------------------- | --------------------------------- | --- | ------------------------- |
+| Broken links                              | Link checker                      | D   | ✅ `docs/broken-link`     |
+| Required README sections                  | Markdown structure                | A   | ✅ `docs/readme-sections` |
+| Docs drift from CLI help or config schema | Generated help compared with docs | A   | ⬜                        |
+| Undocumented public API                   | API extractor                     | A   | ⬜                        |
 
 ## Performance and size
 
-| Rule                                        | Signal source      | Fix | Shipped as |
-| ------------------------------------------- | ------------------ | --- | ---------- |
-| Bundle or binary size over budget           | size-limit, bloaty | A   |            |
-| Benchmark regressions on the default branch | Benchmark history  | A   |            |
-| N+1 queries and blocking I/O patterns       | Static patterns    | A   |            |
+| Rule                                        | Signal source      | Fix | Status |
+| ------------------------------------------- | ------------------ | --- | ------ |
+| Bundle or binary size over budget           | size-limit, bloaty | A   | ⬜     |
+| Benchmark regressions on the default branch | Benchmark history  | A   | ⬜     |
+| N+1 queries and blocking I/O patterns       | Static patterns    | A   | ⬜     |
 
 ## Beyond code
 
-| Rule                   | Signal source                                          | Fix     | Shipped as    |
-| ---------------------- | ------------------------------------------------------ | ------- | ------------- |
-| Accessibility          | axe on rendered screens                                | A       |               |
-| Missing translations   | i18n key comparison                                    | R, or A |               |
-| Infrastructure as code | tflint, terraform validate, kube-linter                | A       |               |
-| Repository settings    | Branch protection, labels, code security configuration | D       |               |
-| Community health files | SECURITY.md, CONTRIBUTING, code of conduct, templates  | A       | `community/*` |
+| Rule                   | Signal source                                          | Fix     | Status           |
+| ---------------------- | ------------------------------------------------------ | ------- | ---------------- |
+| Accessibility          | axe on rendered screens                                | A       | ⬜               |
+| Missing translations   | i18n key comparison                                    | R, or A | ⬜               |
+| Infrastructure as code | tflint, terraform validate, kube-linter                | A       | ⬜               |
+| Repository settings    | Branch protection, labels, code security configuration | D       | ⬜               |
+| Community health files | SECURITY.md, CONTRIBUTING, code of conduct, templates  | A       | ✅ `community/*` |
