@@ -2,19 +2,11 @@ import { outputOf, type Rule, type Signal } from '@tolva/core';
 import { workflows, type Workflow } from '../shared/github-workflows.ts';
 import { signalOf } from '../shared/signal.ts';
 import { circleciConfig } from './circleci.ts';
+import { replaceRunner, replacementRunners, rewriteCommand, rewriteLine } from './fixes.ts';
 
 const legacyVersion = /^version:\s*['"]?2(\.0)?['"]?\s*(#.*)?$/;
 const deprecatedCommand = /::(set-output|save-state|set-env|add-path)\b/;
-const retiredRunners = [
-  'ubuntu-18.04',
-  'ubuntu-20.04',
-  'macos-10.15',
-  'macos-11',
-  'macos-12',
-  'macos-13',
-  'windows-2016',
-  'windows-2019',
-];
+const retiredRunners = Object.keys(replacementRunners);
 const runsOn = /^\s*runs-on:\s*['"]?([\w.-]+)/;
 
 export const circleciLegacyConfig: Rule = {
@@ -47,6 +39,7 @@ export const deprecatedWorkflowCommand: Rule = {
   uses: [workflows.id],
   detect: (input) =>
     outputOf(input, workflows).flatMap((workflow) => matching(workflow, deprecatedCommand)),
+  fix: (signal, context) => rewriteLine(signal, context, rewriteCommand),
 };
 
 export const retiredRunner: Rule = {
@@ -56,6 +49,7 @@ export const retiredRunner: Rule = {
   severity: 'medium',
   uses: [workflows.id],
   detect: (input) => outputOf(input, workflows).flatMap(retiredIn),
+  fix: (signal, context) => rewriteLine(signal, context, replaceRunner),
 };
 
 function matching(workflow: Workflow, pattern: RegExp): Signal[] {

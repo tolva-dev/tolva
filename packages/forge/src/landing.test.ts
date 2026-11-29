@@ -121,3 +121,16 @@ describe('reviews', () => {
     expect(await githubForge({ repo, token: 't', fetch }).reviews(5)).toEqual(['a', '']);
   });
 });
+
+describe('resolveRef', () => {
+  it('resolves a ref of another repository to its commit, or nothing when unknown', async () => {
+    const fetch = vi.fn<Fetch>(async (url) =>
+      url === 'https://api.github.com/repos/actions/checkout/commits/v7'
+        ? Response.json({ sha: 'abc' })
+        : new Response('{}', { status: 404 }),
+    );
+    const forge = githubForge({ repo, token: 't', fetch });
+    expect(await forge.resolveRef('actions/checkout', 'v7')).toBe('abc');
+    expect(await forge.resolveRef('actions/checkout', 'nope')).toBeUndefined();
+  });
+});

@@ -1,4 +1,5 @@
 import { outputOf, type RepoFacts, type Rule } from '@tolva/core';
+import { isSeq, parseDocument } from 'yaml';
 import { signalOf } from '../shared/signal.ts';
 import { repositoryFiles } from './files.ts';
 
@@ -75,7 +76,34 @@ export const uncoveredEcosystem: Rule = {
         }),
       );
   },
+  fix: async (signal, { fs }) => {
+    const ecosystem = String(signal.value.ecosystem ?? '');
+    if (!ecosystem) return [];
+    const [yml, yaml] = await Promise.all([
+      fs.read(dependabotPath),
+      fs.read('.github/dependabot.yaml'),
+    ]);
+    const path =
+      yml === undefined && yaml !== undefined ? '.github/dependabot.yaml' : dependabotPath;
+    return [{ path, content: withEcosystem(yml ?? yaml, ecosystem) }];
+  },
 };
+
+const dependabotPath = '.github/dependabot.yml';
+
+function withEcosystem(existing: string | undefined, ecosystem: string): string {
+  const document = parseDocument(existing ?? 'version: 2\nupdates: []\n');
+  const entry = {
+    'package-ecosystem': ecosystem,
+    directory: '/',
+    schedule: { interval: 'weekly' },
+  };
+  const updates = document.get('updates');
+  if (isSeq(updates)) updates.add(document.createNode(entry));
+  else document.set('updates', document.createNode([entry]));
+  if (isSeq(document.get('updates'))) (document.get('updates') as { flow?: boolean }).flow = false;
+  return String(document);
+}
 
 function expectedEcosystems(facts: RepoFacts): string[] {
   const markers = [...facts.packageManagers, ...facts.ci];

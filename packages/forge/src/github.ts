@@ -52,6 +52,7 @@ export interface Forge {
   addLabels(number: number, labels: string[]): Promise<void>;
   createReview(number: number, input: ReviewInput): Promise<string>;
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
+  resolveRef(slug: string, ref: string): Promise<string | undefined>;
   openPullRequests(): Promise<{ number: number; headSha: string; draft: boolean }[]>;
   comment(number: number, body: string): Promise<string>;
   comments(number: number): Promise<string[]>;
@@ -131,6 +132,15 @@ export function githubForge(options: GitHubOptions): Forge {
         headSha: pull.head.sha,
         draft: pull.draft,
       })),
+    resolveRef: async (slug, ref) => {
+      const [owner = '', name = ''] = slug.split('/');
+      const other = client({ ...options, repo: { owner, name } });
+      return (
+        await other<{ sha?: string }>('GET', `/commits/${encodeURIComponent(ref)}`).catch(() => ({
+          sha: undefined,
+        }))
+      ).sha;
+    },
     compare: async (slug, base, head) => {
       const [owner = '', name = ''] = slug.split('/');
       const other = client({ ...options, repo: { owner, name } });

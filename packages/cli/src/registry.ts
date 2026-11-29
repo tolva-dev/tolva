@@ -2,6 +2,7 @@ import type { Command } from './command.ts';
 import { checkCommand } from './commands/check/index.ts';
 import { daemonCommand } from './commands/daemon/index.ts';
 import { doctor } from './commands/doctor.ts';
+import { fixCommand } from './commands/fix/index.ts';
 import { featureListCommand, featureShowCommand } from './commands/feature.ts';
 import { initCommand } from './commands/init/index.ts';
 import { landCommand } from './commands/land/index.ts';
@@ -22,6 +23,7 @@ export const commands: Command[] = [
   featureListCommand() as Command,
   featureShowCommand() as Command,
   checkCommand() as Command,
+  fixCommand() as Command,
   recordCommand() as Command,
   verifyCommand() as Command,
   reviewCommand() as Command,

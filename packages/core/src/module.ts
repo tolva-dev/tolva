@@ -34,6 +34,20 @@ export interface Rule {
   detect(input: RuleInput): Signal[];
   /** Rules with a metric return signals most valuable first; others are sorted by location. */
   metric?: Metric;
+  /** Deterministic repair of one signal: the files to write, or none when it cannot be fixed. */
+  fix?(signal: Signal, context: FixContext): Promise<FileEdit[]>;
+}
+
+export interface FileEdit {
+  path: string;
+  content: string;
+}
+
+export interface FixContext {
+  fs: FileSystem;
+  facts: RepoFacts;
+  /** Resolves a GitHub Action reference such as a tag to its commit SHA, when tolva can reach GitHub. */
+  resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
 }
 
 export interface Metric {
