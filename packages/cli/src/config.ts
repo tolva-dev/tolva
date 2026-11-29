@@ -2,6 +2,25 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
+const oneOrMany = z.union([z.string(), z.array(z.string())]);
+
+const landRules = z
+  .array(
+    z.strictObject({
+      match: z
+        .strictObject({
+          origin: oneOrMany,
+          update: oneOrMany,
+          author: oneOrMany,
+          label: oneOrMany,
+          area: oneOrMany,
+        })
+        .partial(),
+      action: z.enum(['merge', 'comment']),
+    }),
+  )
+  .optional();
+
 const repoConfig = z.strictObject({
   modules: z.record(z.string(), z.unknown()).optional(),
   commands: z.record(z.string(), z.string()).optional(),
@@ -11,21 +30,8 @@ const repoConfig = z.strictObject({
     })
     .optional(),
   review: z.strictObject({ budgetMinutes: z.number().positive().optional() }).optional(),
-  land: z
-    .array(
-      z.strictObject({
-        match: z
-          .strictObject({
-            origin: z.union([z.string(), z.array(z.string())]),
-            update: z.union([z.string(), z.array(z.string())]),
-            author: z.union([z.string(), z.array(z.string())]),
-            label: z.union([z.string(), z.array(z.string())]),
-          })
-          .partial(),
-        action: z.enum(['merge', 'comment']),
-      }),
-    )
-    .optional(),
+  land: landRules,
+  areas: z.record(z.string(), z.array(z.string())).optional(),
 });
 
 const ownerConfig = z.strictObject({
@@ -34,6 +40,7 @@ const ownerConfig = z.strictObject({
     .strictObject({ order: z.array(z.string()) })
     .partial()
     .optional(),
+  land: landRules,
 });
 
 export interface Config {

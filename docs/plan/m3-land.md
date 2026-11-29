@@ -9,9 +9,11 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 
 - [x] Land rules in `.tolva/config.yml` (`land:`): match on origin, update type (from the title),
       author, and labels; the first match decides `merge` or `comment`
-- [ ] Match on areas and rules; trust levels
+- [x] Match on areas (`areas:` in `.tolva/config.yml`; an area matches when it covers every changed
+      file)
+- [ ] Trust levels (moved to M5, which keeps the run log they rely on)
 - [x] Defaults never merge without an explicit rule
-- [ ] Owner-level land rules
+- [x] Owner-level land rules, after the repository's
 
 ### Land
 

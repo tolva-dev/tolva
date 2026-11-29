@@ -23,6 +23,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     comment: vi.fn(async () => 'https://github.com/o/r/pull/5#issuecomment-2'),
     updateBody: vi.fn(async () => undefined),
     comments: vi.fn(async () => []),
+    changedFiles: vi.fn(async () => []),
     ...overrides,
   };
 }

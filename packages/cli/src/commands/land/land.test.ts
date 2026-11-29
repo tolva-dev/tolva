@@ -113,3 +113,29 @@ describe('stage:land', () => {
     expect(await run(['land'], [landCommand(async () => fakeForge())] as never, io)).toBe(2);
   });
 });
+
+describe('stage:land rules from areas and the owner', () => {
+  it('merges documentation-only changes when an area rule allows it', async () => {
+    const forge = fakeForge({
+      pullRequest: vi.fn(async () => pullDetails({ author: 'someone', headRef: 'docs' })),
+      checks: vi.fn(async () => verified),
+      changedFiles: vi.fn(async () => ['docs/guide.md', 'README.md']),
+    });
+    const config =
+      'areas:\n  docs: ["docs/**", "*.md"]\nland:\n  - match: { area: docs }\n    action: merge\n';
+    const io = fakeIo({ '/work/.tolva/config.yml': config });
+    expect(await run(['land', '5'], [landCommand(async () => forge)] as never, io)).toBe(0);
+    expect(forge.merge).toHaveBeenCalled();
+  });
+
+  it('falls back to land rules in the owner configuration', async () => {
+    const forge = fakeForge({
+      pullRequest: vi.fn(async () => pullDetails()),
+      checks: vi.fn(async () => verified),
+    });
+    const owner = 'land:\n  - match: { origin: dependency, update: patch }\n    action: merge\n';
+    const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });
+    expect(await run(['land', '5'], [landCommand(async () => forge)] as never, io)).toBe(0);
+    expect(forge.changedFiles).not.toHaveBeenCalled();
+  });
+});

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { decideLand, updateTypeOf } from './land-policy.ts';
+import { areasOf, decideLand, updateTypeOf } from './land-policy.ts';
 
 const facts = {
   origin: 'dependency' as const,
   update: 'minor' as const,
   author: 'dependabot[bot]',
   labels: ['deps'],
+  areas: [] as string[],
 };
 
 describe('decideLand', () => {
@@ -43,5 +44,22 @@ describe('updateTypeOf', () => {
     ['Bump x from latest to 1.0.0', 'unknown'],
   ])('%s is %s', (title, type) => {
     expect(updateTypeOf(title)).toBe(type);
+  });
+});
+
+describe('areasOf', () => {
+  const areas = { docs: ['docs/**', '**/*.md'], web: ['packages/web/**'] };
+
+  it('lists areas that cover every changed file', () => {
+    expect(areasOf(['docs/a.md', 'README.md'], areas)).toEqual(['docs']);
+    expect(areasOf(['docs/a.md', 'packages/web/x.ts'], areas)).toEqual([]);
+    expect(areasOf(['packages/web/README.md'], areas)).toEqual(['docs', 'web']);
+    expect(areasOf([], areas)).toEqual([]);
+  });
+
+  it('lets land rules match on areas', () => {
+    const rule = { match: { origin: 'human', area: 'docs' }, action: 'merge' as const };
+    expect(decideLand([rule], { ...facts, origin: 'human', areas: ['docs'] }).action).toBe('merge');
+    expect(decideLand([rule], { ...facts, origin: 'human', areas: [] }).action).toBe('comment');
   });
 });

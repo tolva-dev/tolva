@@ -1,3 +1,4 @@
+import { matchesGlob } from 'node:path';
 import type { Origin } from './change.ts';
 
 export type UpdateType = 'major' | 'minor' | 'patch' | 'unknown';
@@ -8,10 +9,11 @@ export interface LandFacts {
   update: UpdateType;
   author: string;
   labels: string[];
+  areas: string[];
 }
 
 export interface LandRule {
-  match: Partial<Record<'origin' | 'update' | 'author' | 'label', string | string[]>>;
+  match: Partial<Record<'origin' | 'update' | 'author' | 'label' | 'area', string | string[]>>;
   action: LandAction;
 }
 
@@ -45,9 +47,23 @@ function matches({ match }: LandRule, facts: LandFacts): boolean {
     update: [facts.update],
     author: [facts.author],
     label: facts.labels,
+    area: facts.areas,
   };
   return Object.entries(match).every(([key, expected]) => {
     const wanted = Array.isArray(expected) ? expected : [expected];
     return values[key as keyof typeof values].some((value) => wanted.includes(value));
   });
+}
+
+/** Areas whose patterns cover every changed file, so `area: docs` means a documentation-only change. */
+export function areasOf(
+  paths: string[],
+  areas: Readonly<Record<string, readonly string[]>>,
+): string[] {
+  if (paths.length === 0) return [];
+  return Object.entries(areas)
+    .filter(([, patterns]) =>
+      paths.every((path) => patterns.some((pattern) => matchesGlob(path, pattern))),
+    )
+    .map(([name]) => name);
 }
