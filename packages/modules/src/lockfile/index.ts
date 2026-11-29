@@ -1,11 +1,12 @@
 import { outputOf, type Module, type Provider, type Rule } from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
-import { npmPackages, pnpmPackages, yarnPackages, type Locked } from './parse.ts';
+import { cargoPackages, npmPackages, pnpmPackages, yarnPackages, type Locked } from './parse.ts';
 
 const parsers: [string, (text: string) => Locked[]][] = [
   ['pnpm-lock.yaml', pnpmPackages],
   ['package-lock.json', npmPackages],
   ['yarn.lock', yarnPackages],
+  ['Cargo.lock', cargoPackages],
 ];
 
 export interface Lockfile {
@@ -54,7 +55,7 @@ export const lockfile: Module = {
   id: 'lockfile',
   summary: 'Lockfiles: duplicate versions a dedupe would merge',
   appliesTo: (facts) =>
-    facts.packageManagers.some((manager) => ['pnpm', 'npm', 'yarn'].includes(manager)),
+    facts.packageManagers.some((manager) => ['pnpm', 'npm', 'yarn', 'cargo'].includes(manager)),
   providers: [lockfiles],
   rules: [duplicateVersions],
 };
