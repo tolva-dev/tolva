@@ -75,13 +75,16 @@ describe('stage:verify', () => {
     const { code, out } = await verify(root, forge, '5');
     expect(code).toBe(0);
     expect(out).toContain('## tolva verify: ✅ pass');
-    expect(out).toContain('### For information');
-    expect(out).toContain('`.github/workflows/ci.yml:6` actions/checkout is pinned to "v7"');
+    expect(out).toContain('<b>For information</b> · 1 finding');
+    expect(out).toContain('<b>New signals</b> · 1 new in 1 rule');
+    expect(out).toContain(
+      `[\`.github/workflows/ci.yml:6\`](https://github.com/o/r/blob/${head}/.github/workflows/ci.yml#L6) actions/checkout is pinned to "v7"`,
+    );
     expect(out).toContain('`src/add.test.ts` 1 assertion(s) removed');
     expect(forge.setStatus).toHaveBeenCalledWith(head, 'tolva/verify', 'success', 'tolva: pass');
     const [, marker, body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
     expect(marker).toBe('<!-- tolva:verify -->');
-    expect(body).toContain('| CI | pass |');
+    expect(body).toContain('<b>CI</b> · pass (1 check)');
   });
 
   it('passes a clean change and ignores its own previous status', async () => {
@@ -104,7 +107,8 @@ describe('stage:verify', () => {
       forgeFor(head, [{ name: 'ci', conclusion: 'failure' as never }]),
       '5',
     );
-    expect(failing.out).toContain('- CI `ci` failed');
+    expect(failing.out).toContain('### Blocks the merge\n\n- 🔴 high · CI `ci` failed');
+    expect(failing.out).toContain('Answer in a comment with `/tolva accept [fingerprint]`');
   });
 
   it('plans effects without posting on --dry-run', async () => {
@@ -159,8 +163,8 @@ describe('stage:verify features', () => {
     git('switch', '-q', 'main');
     const { code, out } = await verify(root, forgeFor(head), '5');
     expect(code).toBe(1);
-    expect(out).toContain('| Features | evidence removed for 1 invariant(s) |');
-    expect(out).toContain('- `src/add.test.ts` lost 1 test(s) backing invariant feature `add`');
+    expect(out).toContain('<b>Features</b> · evidence removed for 1 invariant(s)');
+    expect(out).toContain('`src/add.test.ts` lost 1 test(s) backing invariant feature `add`');
   });
 
   it("flags feature changes for the owner without failing a person's pull request", async () => {
@@ -169,8 +173,8 @@ describe('stage:verify features', () => {
     });
     const { code, out } = await verify(root, forgeFor(head), '5');
     expect(code).toBe(0);
-    expect(out).toContain('| Features | 1 change(s) for the owner |');
-    expect(out).toContain('- Feature `new`: added as invariant');
+    expect(out).toContain('<b>Features</b> · 1 change(s) for the owner');
+    expect(out).toContain('- `new`: added as invariant');
   });
 });
 
@@ -219,8 +223,9 @@ describe('stage:verify patch coverage and policy', () => {
     expect(
       await run(['verify', '5'], [verifyCommand(builtinModules, async () => forge)] as never, io),
     ).toBe(1);
-    expect(io.out[0]).toContain('| Patch coverage | 50% of 2 added lines (threshold 80%) |');
-    expect(io.out[0]).toContain('- `src/sum.ts` lines 2 are not covered');
+    expect(io.out[0]).toContain('<b>Patch coverage</b> · 50% of 2 added lines (threshold 80%)');
+    expect(io.out[0]).toContain('`src/sum.ts` lines 2 are not covered');
+    expect(io.out[0]).toContain(`| 1 | [2](https://github.com/o/r/blob/${head}/src/sum.ts#L2) |`);
   });
 
   it('judges by the base branch policy, not by a policy the pull request changes', async () => {
@@ -276,7 +281,7 @@ describe('stage:verify patch coverage and policy', () => {
   it('says when there is no coverage artifact', async () => {
     const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
     expect((await verify(root, forgeFor(head), '5')).out).toContain(
-      '| Patch coverage | no coverage artifact |',
+      '<b>Patch coverage</b> · no coverage artifact',
     );
   });
 });
@@ -311,7 +316,7 @@ describe('stage:verify --ci', () => {
     const forge = forgeFor(head, [{ name: 'ci', conclusion: 'pending' as never }]);
     const { code, out, summary } = await inCi(root, forge);
     expect(code).toBe(0);
-    expect(out).toContain('| CI | judged by the CI checks themselves |');
+    expect(out).toContain('<b>CI</b> · judged by the CI checks themselves');
     expect(forge.checks).not.toHaveBeenCalled();
     expect(summary).toContain('## tolva verify: ✅ pass');
   });
@@ -325,7 +330,7 @@ describe('stage:verify --ci', () => {
       'reports/tolva-coverage/lcov.info': 'SF:src/sum.ts\nDA:1,1\nDA:2,1\nend_of_record\n',
     });
     const { out } = await inCi(root, forgeFor(head), ['--artifacts', 'reports']);
-    expect(out).toContain('| Patch coverage | 100% of 2 added lines |');
+    expect(out).toContain('<b>Patch coverage</b> · 100% of 2 added lines');
   });
 
   it('still reports when the token cannot post, as on pull requests from forks', async () => {

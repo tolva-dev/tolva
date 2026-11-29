@@ -108,6 +108,8 @@ Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`
 pattern when their stages are built. `rank` (judgment, called by the [scheduler](scheduler.md#bounded-judgment))
 reorders a bounded list of candidate ids code produced: `{ order: id[], reasons[] }`, where `order`
 must be exactly the input ids or the call fails and the deterministic order stands.
+`describe-change` is read-only and feeds only the verify report's
+[walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict.
 
 ## Enforcement
 
