@@ -1,4 +1,13 @@
-import { parseUnifiedDiff, selectReview, type DiffFile, type ReviewOutcome } from '@tolva/core';
+import {
+  areasOf,
+  judge,
+  parseUnifiedDiff,
+  reviewOutcomeFindings,
+  selectReview,
+  type DiffFile,
+  type EffectRule,
+  type ReviewOutcome,
+} from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../command.ts';
@@ -15,7 +24,7 @@ import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from '
 import { reviewPost } from './publish.ts';
 import { codeReviews, type CodeReviews } from './reviewers.ts';
 
-export type ReviewVerdict = 'pass' | 'fail' | 'skipped' | 'waiting' | 'error';
+export type ReviewVerdict = 'pass' | 'fail' | 'skipped' | 'waiting' | 'needs-decision';
 
 export interface ReviewResult {
   number: number;
@@ -34,15 +43,19 @@ export type ForgeFactory = (
 ) => Promise<Forge>;
 
 export const reviewContext = 'tolva/review';
-const blocking = new Set(['medium', 'high']);
 const exits: Record<ReviewVerdict, ExitCode> = {
   pass: 0,
   fail: 1,
   skipped: 0,
   waiting: 3,
-  error: 2,
+  'needs-decision': 3,
 };
-const states = { pass: 'success', fail: 'failure', skipped: 'success', error: 'error' } as const;
+const states = {
+  pass: 'success',
+  fail: 'failure',
+  skipped: 'success',
+  'needs-decision': 'pending',
+} as const;
 
 export function reviewCommand(
   forgeFor: ForgeFactory = originForge,
@@ -129,7 +142,7 @@ async function reviewHead(
   const result = {
     number,
     head,
-    verdict: verdictOf(all),
+    verdict: verdictOf(all, ctx, pull, files),
     patchId,
     ...(reviews.own && { outcome: reviews.own }),
     ...(reviews.external.length > 0 && { external: reviews.external }),
@@ -173,10 +186,27 @@ function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
   };
 }
 
-function verdictOf(outcomes: ReviewOutcome[]): ReviewVerdict {
-  if (outcomes.some((outcome) => outcome.status === 'error')) return 'error';
-  const findings = outcomes.flatMap((outcome) => outcome.findings);
-  return findings.some((finding) => blocking.has(finding.severity)) ? 'fail' : 'pass';
+/** The shared verdict over every reviewer's findings, with the base branch's rules. */
+function verdictOf(
+  outcomes: ReviewOutcome[],
+  ctx: CommandContext,
+  pull: PullRequestDetails,
+  files: DiffFile[],
+): ReviewVerdict {
+  const configured = ctx.config.repo?.areas;
+  const areas = configured
+    ? areasOf(
+        files.map((file) => file.path),
+        configured,
+      )
+    : [];
+  const rules = (ctx.config.repo?.verdicts ?? []) as EffectRule[];
+  const judged = judge(outcomes.flatMap(reviewOutcomeFindings), {
+    rules,
+    context: { origin: originOf(pull), areas },
+    head: pull.headSha,
+  });
+  return judged.verdict === 'pending' ? 'waiting' : judged.verdict;
 }
 
 async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, files: DiffFile[]) {
@@ -184,7 +214,8 @@ async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, f
   const target = `#${result.number}@${result.head.slice(0, 7)}`;
   if (ctx.dryRun || !state)
     return done(result, state ? [{ kind: 'status', target, applied: false }] : []);
-  const description = `tolva review: ${result.verdict}${result.reason ? ` (${result.reason})` : ''}`;
+  const shown = result.verdict === 'needs-decision' ? 'needs a decision' : result.verdict;
+  const description = `tolva review: ${shown}${result.reason ? ` (${result.reason})` : ''}`;
   await forge.setStatus(result.head, reviewContext, state, description);
   const status = { kind: 'status', target, applied: true, ref: state };
   if (result.outcome?.status !== 'ran') return done(result, [status]);
