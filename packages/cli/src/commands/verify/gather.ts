@@ -12,6 +12,7 @@ import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git, gitOrUndefined } from '../../git.ts';
 import { readVerdictAnswers } from '../../overrides.ts';
+import { summarizeChange } from './change-summary.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
@@ -42,8 +43,11 @@ export async function gatherChange(
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
-  const transition = transitionFindings(files, budgetFor(origin), generatedPaths(attributes));
+  const generated = generatedPaths(attributes);
+  const transition = transitionFindings(files, budgetFor(origin), generated);
   const configured = ctx.config.repo?.areas;
+  const summary = summarizeChange(files, generated, budgetFor(origin), configured);
+  const policy = await gitOrUndefined(root, ['rev-parse', `origin/${pull.baseRef}`]);
   const areas = configured
     ? areasOf(
         files.map((file) => file.path),
@@ -64,6 +68,8 @@ export async function gatherChange(
     origin,
     diff,
     files,
+    summary,
+    policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
     ignoredAnswers: answers.ignored,
     inputs: {
       quality,

@@ -23,6 +23,95 @@ One comment per pull request, updated in place for each head:
 - Never repeat the diff; point into it.
 - When nothing needs a person, the report says so in one line.
 
+## Layout
+
+The `tolva/verify` comment is rendered by code from the verify outcome alone, with no model call.
+Top to bottom, a person can stop reading as soon as they know what they need:
+
+| Part              | Collapsed | Contents                                                                                                                                                                                        |
+| ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Headline          | no        | Verdict; what needs a person (`2 findings block the merge · 1 needs a decision`) and the answer commands of the [verdict](../../system/decisions.md#topics) topic, or "Nothing needs a person." |
+| Identity          | no        | Head commit (linked), base, origin, files and lines changed                                                                                                                                     |
+| Blocks / Decision | no        | One line per `block` or `decide` finding: severity badge, message, evidence link, and `/tolva accept <fingerprint>` ready to copy                                                               |
+| Overrides         | no        | Answers that applied to this head, and answers that did not count with why (wrong verb, no write access, before the push)                                                                       |
+| CI                | yes       | Every check on the head with its conclusion and a link, failing first; in `--ci` the checks judge themselves                                                                                    |
+| Indicators        | yes       | Indicators that moved: base → head, best, tolerance, base status → head status; unchanged ones only counted                                                                                     |
+| New signals       | yes       | Grouped by rule with severity, each `path:line` linked to the blob at the head; resolved signals counted                                                                                        |
+| Transition        | yes       | Written lines against the origin's budget, generated files and lockfiles apart, files and test files changed, transition findings                                                               |
+| Features          | yes       | Feature changes and invariant evidence removed                                                                                                                                                  |
+| Patch coverage    | yes       | Percentage against the threshold; per file, the uncovered added lines folded into linked ranges (`3-5`, `9`)                                                                                    |
+| For information   | yes       | `inform` findings, except new signals the signals section already lists                                                                                                                         |
+| Changed files     | yes       | Every file with lines added and removed, marked generated, test, or deleted; grouped by area when `areas:` is configured                                                                        |
+| Footer            | no        | tolva version, the base branch and commit the policy was read from, and the command to re-run                                                                                                   |
+
+Links point into the head commit (`/blob/<head>/<path>#L3-L5`), so they stay valid after later
+pushes. Each section summary carries its result, so the closed comment reads as a checklist.
+
+### Limits
+
+GitHub rejects comments over 65,536 characters. Every list is capped (25 findings per effect, 50
+informational findings, 50 checks, 30 indicators, 20 rules with 10 signals each, 30 coverage files,
+50 changed files per area) with a `… N more` line. The headline, the findings that need a person,
+and the footer always fit; collapsed sections are added in order while they fit, and any left out
+are counted in one line above the footer.
+
+### Example
+
+```markdown
+## tolva verify: ❌ fail
+
+**2 findings block the merge · 1 needs a decision.** Answer in a comment with `/tolva accept [fingerprint]` or `/tolva reject [reason]`.
+
+Head [`c3f8bb0`](…/commit/c3f8bb0…) · base `bbbbbbb` · origin `human` · 3 files +1700 −60
+
+### Blocks the merge
+
+- 🔴 high · `complexity/function-length` went from ok to breach · [view](…/blob/c3f8bb0…/src/report.ts) · `/tolva accept efa06130424e11dd`
+- 🟠 medium · `src/report.ts` lines 3, 4, 5, 9, 14 are not covered (patch 75%, threshold 80%) · [view](…#L3) · `/tolva accept 9011cb4837635a16`
+
+### Needs a decision
+
+- 🟠 medium · 1240 changed lines exceed the budget of 1000 · `/tolva accept c433e21f7a22ebe0`
+
+### Checks
+
+<details>
+<summary>❌ <b>Patch coverage</b> · 75% of 20 added lines (threshold 80%)</summary>
+
+| File                 | Uncovered | Lines                                  |
+| -------------------- | --------- | -------------------------------------- |
+| [`src/report.ts`](…) | 5         | [3-5](…#L3-L5), [9](…#L9), [14](…#L14) |
+
+</details>
+
+<!-- CI, Indicators, New signals, Transition, Features, For information, Changed files: same shape -->
+
+---
+
+<sub>tolva 0.0.2 · policy from `main` at [`ddddddd`](…) · re-run with `tolva stage:verify 5`</sub>
+```
+
+## Walkthrough (planned)
+
+A deterministic report says what the checks found, not what the change does. A walkthrough adds
+that from a model, without letting the model touch the verdict.
+
+- **Kind.** A new [agent-contract](../../system/agent-contract.md) kind `describe-change`, judgment
+  mode and read-only: it gets the diff, the changed-files table with areas, and the pull request
+  title and body, and may not edit, comment, or propose intents.
+- **Result.** `{ walkthrough: { area, summary }[], diagram?: string }`: a few sentences per area
+  (the areas from `areas:`, or top-level directories without it), and an optional Mermaid sequence
+  or flow diagram when the change moves control flow across files.
+- **Placement.** A `Walkthrough` section right below the identity line, collapsed when anything
+  needs a person so the headline and findings stay first; the diagram in its own collapsed section.
+- **Config.** Off by default, behind `verify.walkthrough: true` in the base branch policy, and only
+  for pull requests over a size floor so small changes spend no model call. One call per head,
+  cached by head SHA, so re-running Verify does not call again.
+- **Never affects the verdict.** The walkthrough produces no findings; a failure or timeout drops
+  the section with a one-line note, and the verdict and status are posted without waiting on it.
+- **Budget.** Counts against the repository's model budget like `review`; over budget it is skipped,
+  and the footer says so.
+
 ## Feedback
 
 A person with write access overrides findings for one head with `/tolva accept` or `/tolva reject`

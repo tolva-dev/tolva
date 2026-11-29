@@ -1,33 +1,19 @@
-import {
-  decideVerify,
-  type Answers,
-  type DiffReport,
-  type Module,
-  type Override,
-  type VerifyOutcome,
-} from '@tolva/core';
+import { decideVerify, type Module, type Override, type VerifyOutcome } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
-import { gatherChange, statusContext } from './gather.ts';
-import { verifyReport } from './report.ts';
+import { gatherChange, statusContext, type Change } from './gather.ts';
+import { verifyReport, type ReportInput } from './report/index.ts';
 import { resolveModules } from '../../plugins.ts';
 import { basePolicy } from '../../policy.ts';
 
-export interface VerifyResult {
+export interface VerifyResult extends ReportInput {
   number: number;
-  head: string;
-  base: string;
-  origin: string;
-  outcome: VerifyOutcome;
-  quality: DiffReport;
   /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
   overrides: Override[];
-  /** `/tolva` commands that did not count, with why. */
-  ignoredAnswers?: Answers['ignored'];
 }
 
 export type ForgeFactory = (
@@ -83,18 +69,22 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const judged = await basePolicy(ctx, (await forge.pullRequest(number)).baseRef);
   const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
   const outcome = decideVerify(change.inputs);
-  const { head, base, origin } = change;
-  const { quality, verdicts } = change.inputs;
-  const ignoredAnswers = change.ignoredAnswers;
-  const result = {
-    ...{ number, head, base, origin, outcome, quality, overrides: verdicts.overrides },
-    ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
-  };
+  const result = resultOf(number, forge, change, outcome);
   if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
   const exitCode =
     ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];
   return { result, effects: await publishIn(ctx, forge, result), exitCode };
+}
+
+function resultOf(number: number, forge: Forge, change: Change, outcome: VerifyOutcome) {
+  const { head, base, origin, summary, policy, ignoredAnswers } = change;
+  const { quality, checks, verdicts } = change.inputs;
+  return {
+    ...{ number, repo: forge.repo, head, base, origin, outcome, quality, checks, policy },
+    ...{ change: summary, overrides: verdicts.overrides },
+    ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
+  };
 }
 
 async function publishIn(ctx: CommandContext, forge: Forge, result: VerifyResult) {
