@@ -39,6 +39,7 @@ describe('pull requests and checks', () => {
       author: 'dependabot[bot]',
       headSha: 'abc',
       headRef: 'dep',
+      headRepo: '',
       baseRef: 'main',
       draft: false,
       labels: ['deps'],

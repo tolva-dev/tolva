@@ -32,6 +32,14 @@ const repoConfig = z.strictObject({
   review: z.strictObject({ budgetMinutes: z.number().positive().optional() }).optional(),
   land: landRules,
   areas: z.record(z.string(), z.array(z.string())).optional(),
+  revise: z
+    .strictObject({
+      push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
+      fix: z.array(z.string()).optional(),
+      lockfile: z.string().optional(),
+      attempts: z.number().int().positive().optional(),
+    })
+    .optional(),
 });
 
 const ownerConfig = z.strictObject({
