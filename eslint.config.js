@@ -9,7 +9,7 @@ export default defineConfig(
   ...tseslint.configs.strict,
   { languageOptions: { globals: globals.node } },
   {
-    // Concrete plugins are loaded through the registry, never imported (docs/design/system/providers.md).
+    // Concrete plugins are loaded through the registry, never imported (docs/design/interfaces/providers.md).
     ignores: ['packages/plugins/**'],
     rules: {
       'no-restricted-imports': [
