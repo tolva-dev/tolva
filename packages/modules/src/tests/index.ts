@@ -14,7 +14,6 @@ export const slowTests: Rule = {
   aspect: 'performance-efficiency',
   severity: 'low',
   uses: [junit.id],
-  edits: ['**/*'],
   brief:
     'Make these tests faster without weakening what they check: replace real waits with fake timers or events, share expensive setup, and narrow fixtures. Keep every assertion.',
   detect: (input) => {

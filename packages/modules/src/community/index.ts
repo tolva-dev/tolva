@@ -87,7 +87,6 @@ function ruleFor(file: CommunityFile): Rule {
     severity: file.severity,
     uses: [communityFiles.id],
     brief: file.brief,
-    edits: file.candidates,
     detect: (input) => {
       const { present, openSource } = outputOf(input, communityFiles);
       if (!openSource || present.includes(file.id)) return [];

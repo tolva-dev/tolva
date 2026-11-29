@@ -1,7 +1,7 @@
 import { defaultRounds, type Agent, type AgentTask } from '@tolva/agents';
 import type { Module } from '@tolva/core';
 import type { CommandContext } from '../../command.ts';
-import { enforceScope, type EditScope } from '../../edit-scope.ts';
+import { git } from '../../git.ts';
 import { signalsIn } from '../fix/index.ts';
 import { runTests, tampering } from '../revise/agent-repair.ts';
 import type { Candidate } from './select.ts';
@@ -23,13 +23,11 @@ export async function fixByAgent(
   candidate: Candidate,
   context: FixContext,
 ): Promise<FixOutcome> {
-  const scope = scopeOf(candidate, context.modules);
   return attemptFix(
     path,
     candidate,
     context,
-    scope,
-    { cwd: path, prompt: agentBrief(candidate, scope), mode: 'write' },
+    { cwd: path, prompt: agentBrief(candidate), mode: 'write' },
     1,
   );
 }
@@ -38,14 +36,13 @@ async function attemptFix(
   path: string,
   candidate: Candidate,
   context: FixContext,
-  scope: EditScope,
   task: AgentTask,
   round: number,
 ): Promise<FixOutcome> {
   const result = await context.agent.run(task);
   if (!result.ok)
     return { ok: false, outcome: 'unfixed', detail: result.error ?? 'the agent failed' };
-  const outcome = await checkFix(path, candidate, context, scope);
+  const outcome = await checkFix(path, candidate, context);
   if (outcome.ok || round >= defaultRounds || !result.session || !('remaining' in outcome))
     return withoutRemaining(outcome);
   const prompt = `These findings are still there after your change:\n${outcome.remaining.join('\n')}\nFix them within the same limits.`;
@@ -53,7 +50,6 @@ async function attemptFix(
     path,
     candidate,
     context,
-    scope,
     { ...task, session: result.session, prompt },
     round + 1,
   );
@@ -61,20 +57,10 @@ async function attemptFix(
 
 type Checked = FixOutcome | { ok: false; outcome: 'unfixed'; detail: string; remaining: string[] };
 
-async function checkFix(
-  path: string,
-  candidate: Candidate,
-  context: FixContext,
-  scope: EditScope,
-): Promise<Checked> {
-  const { kept: files, reverted } = await enforceScope(path, scope);
-  if (files.length === 0) {
-    const detail =
-      reverted.length > 0
-        ? `the agent changed only files outside its scope (${reverted.join(', ')})`
-        : 'the agent changed nothing';
-    return { ok: false, outcome: 'unfixed', detail };
-  }
+async function checkFix(path: string, candidate: Candidate, context: FixContext): Promise<Checked> {
+  const files = await changedFiles(path);
+  if (files.length === 0)
+    return { ok: false, outcome: 'unfixed', detail: 'the agent changed nothing' };
   const weakened = await tampering(path);
   if (weakened)
     return { ok: false, outcome: 'refused', detail: `the change weakens tests (${weakened})` };
@@ -108,18 +94,7 @@ function describeSignal(signal: Candidate['signals'][number]): string {
   return `- ${where}: ${signal.message}`;
 }
 
-function scopeOf(candidate: Candidate, modules: Module[]): EditScope {
-  const rule = modules.flatMap((module) => module.rules).find((each) => each.id === candidate.rule);
-  const subjects = candidate.signals.flatMap((signal) =>
-    signal.location ? [signal.location.path] : [],
-  );
-  return { subjects: [...new Set(subjects)], edits: rule?.edits ?? [] };
-}
-
-export function agentBrief(
-  candidate: Candidate,
-  scope: EditScope = { subjects: [], edits: [] },
-): string {
+export function agentBrief(candidate: Candidate): string {
   const signals = candidate.signals.map((signal) => {
     const where = signal.location
       ? `${signal.location.path}:${signal.location.startLine ?? 1}`
@@ -133,8 +108,15 @@ export function agentBrief(
     '',
     candidate.brief ?? '',
     '',
-    `Change only ${[...scope.subjects, ...scope.edits].join(', ') || 'the files above'}; anything else is reverted.`,
     'Fix only these findings, with the smallest change that keeps the behavior the same. Do not',
     'remove assertions, skip tests, or touch unrelated files. You cannot run commands; read the code.',
   ].join('\n');
+}
+
+async function changedFiles(path: string): Promise<string[]> {
+  const status = await git(path, ['status', '--porcelain', '--untracked-files=all']);
+  return status
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.slice(3));
 }

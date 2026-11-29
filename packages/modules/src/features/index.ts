@@ -49,7 +49,6 @@ export const unbackedInvariant: Rule = {
   aspect: 'functional-suitability',
   severity: 'medium',
   uses: [featureFiles.id],
-  edits: ['**/*.test.*', '**/*.spec.*', '**/test/**', '**/tests/**', '**/spec/**'],
   brief:
     'Mark the tests that check the feature’s claims with a `@feature <id>` comment, or add a test when none checks them. Do not change existing assertions.',
   detect: (input) => {

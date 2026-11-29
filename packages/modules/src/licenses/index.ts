@@ -67,7 +67,6 @@ export const unknownLicense: Rule = {
   aspect: 'compatibility',
   severity: 'low',
   uses: [sbomComponents.id],
-  edits: ['.github/workflows/*'],
   detect: (input) => {
     const components = outputOf(input, sbomComponents);
     const known = withLicenses(components).length;
