@@ -5,9 +5,8 @@ import { repoFacts } from './facts.ts';
 import { policy } from './policy.ts';
 import { signal } from './signal.ts';
 import { task } from './task.ts';
-import { verdict } from './verdict.ts';
 
-const schemas = { change, envelope, policy, repoFacts, signal, task, verdict };
+const schemas = { change, envelope, policy, repoFacts, signal, task };
 
 export type SchemaName = keyof typeof schemas;
 

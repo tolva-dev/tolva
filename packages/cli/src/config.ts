@@ -33,7 +33,27 @@ const localRule = z.strictObject({
   brief: z.string().optional(),
 });
 
+const severity = z.enum(['low', 'medium', 'high']);
+const verdictRules = z
+  .array(
+    z.strictObject({
+      match: z
+        .strictObject({
+          check: oneOrMany,
+          kind: oneOrMany,
+          severity: z.union([severity, z.array(severity)]),
+          subject: oneOrMany,
+          origin: oneOrMany,
+          area: oneOrMany,
+        })
+        .partial(),
+      effect: z.enum(['block', 'decide', 'inform']),
+    }),
+  )
+  .optional();
+
 const repoConfig = z.strictObject({
+  verdicts: verdictRules,
   plugins: z.array(z.string()).optional(),
   rules: z.array(localRule).optional(),
   modules: z.record(z.string(), z.unknown()).optional(),

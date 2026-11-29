@@ -66,18 +66,19 @@ async function verify(root: string, forge: ReturnType<typeof fakeForge>, ...args
 }
 
 describe('stage:verify', () => {
-  it('fails a change that adds a signal and weakens tests, and posts status and report', async () => {
+  it('passes a change that adds a signal and removes a test, reporting both for information', async () => {
     const { root, head } = await pullRequest({
       '.github/workflows/ci.yml': workflow('actions/checkout@v7'),
       'src/add.test.ts': 'it("adds", () => {\n  expect(add(1, 1)).toBe(2);\n});\n',
     });
     const forge = forgeFor(head);
     const { code, out } = await verify(root, forge, '5');
-    expect(code).toBe(1);
-    expect(out).toContain('## tolva verify: ❌ fail');
+    expect(code).toBe(0);
+    expect(out).toContain('## tolva verify: ✅ pass');
+    expect(out).toContain('### For information');
     expect(out).toContain('`.github/workflows/ci.yml:6` actions/checkout is pinned to "v7"');
-    expect(out).toContain('`src/add.test.ts` 1 assertion(s) removed (`test-tampering`)');
-    expect(forge.setStatus).toHaveBeenCalledWith(head, 'tolva/verify', 'failure', 'tolva: fail');
+    expect(out).toContain('`src/add.test.ts` 1 assertion(s) removed');
+    expect(forge.setStatus).toHaveBeenCalledWith(head, 'tolva/verify', 'success', 'tolva: pass');
     const [, marker, body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
     expect(marker).toBe('<!-- tolva:verify -->');
     expect(body).toContain('| CI | pass |');
@@ -167,7 +168,7 @@ describe('stage:verify features', () => {
       '.tolva/features/new.md': invariant.replace('id: add', 'id: new'),
     });
     const { code, out } = await verify(root, forgeFor(head), '5');
-    expect(code).toBe(1);
+    expect(code).toBe(0);
     expect(out).toContain('| Features | 1 change(s) for the owner |');
     expect(out).toContain('- Feature `new`: added as invariant');
   });
@@ -250,6 +251,26 @@ describe('stage:verify patch coverage and policy', () => {
       ),
     ).toBe(2);
     expect(broken.err[0]).toContain('the base branch config is invalid');
+  });
+
+  it('needs a decision when a base-branch rule says so, as a pending status', async () => {
+    const { root, head } = await pullRequest({
+      '.github/workflows/ci.yml': workflow('actions/checkout@v7'),
+    });
+    await commitOnMain(root, {
+      '.tolva/config.yml': 'verdicts:\n  - match: { kind: signals/new }\n    effect: decide\n',
+    });
+    const forge = forgeFor(head);
+    const { code, out } = await verify(root, forge, '5');
+    expect(code).toBe(3);
+    expect(out).toContain('## tolva verify: 🟡 needs a decision');
+    expect(out).toContain('### Needs a decision');
+    expect(forge.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/verify',
+      'pending',
+      'tolva: needs a decision',
+    );
   });
 
   it('says when there is no coverage artifact', async () => {

@@ -80,3 +80,41 @@ describe('transitionFindings across files', () => {
     ]);
   });
 });
+
+describe('test files deleted with their code', () => {
+  const deletion = (path: string, lines: string[]) =>
+    [
+      `diff --git a/${path} b/${path}`,
+      'deleted file mode 100644',
+      `--- a/${path}`,
+      '+++ /dev/null',
+      '@@ -1,2 +0,0 @@',
+      ...lines.map((line) => `-${line}`),
+      '',
+    ].join('\n');
+
+  it('does not count assertions in a test file deleted together with the file it tests', () => {
+    const diff = [
+      deletion('src/scope.ts', ['export const a = 1;']),
+      deletion('src/scope.test.ts', ['expect(a).toBe(1);']),
+    ].join('');
+    const files = parseUnifiedDiff(diff);
+    expect(files.map((file) => [file.path, file.deleted])).toEqual([
+      ['src/scope.ts', true],
+      ['src/scope.test.ts', true],
+    ]);
+    expect(transitionFindings(files, null)).toEqual([]);
+    const nested = [
+      deletion('src/scope.ts', ['x']),
+      deletion('src/__tests__/scope.spec.ts', ['expect(x).toBe(1);']),
+    ].join('');
+    expect(transitionFindings(parseUnifiedDiff(nested), null)).toEqual([]);
+  });
+
+  it('still counts a test file deleted while its code stays', () => {
+    const files = parseUnifiedDiff(deletion('src/order.test.ts', ['expect(total).toBe(3);']));
+    expect(transitionFindings(files, null)).toEqual([
+      { check: 'test-tampering', path: 'src/order.test.ts', message: '1 assertion(s) removed' },
+    ]);
+  });
+});

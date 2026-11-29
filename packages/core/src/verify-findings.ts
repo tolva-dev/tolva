@@ -1,0 +1,140 @@
+import { newSignals } from './diff.ts';
+import { fingerprint } from './fingerprint.ts';
+import type { Finding } from './verdicts.ts';
+import type { VerifyInput } from './verify.ts';
+
+const at = (path: string, line?: number) =>
+  line === undefined ? `\`${path}\`` : `\`${path}:${line}\``;
+
+/** Every Verify check as findings; checks report, the shared verdict decides. */
+export function verifyFindings(input: VerifyInput): Finding[] {
+  return [
+    ...ciFindings(input),
+    ...indicatorFindings(input),
+    ...coverageFindings(input),
+    ...transitionFindings(input),
+    ...featureFindings(input),
+    ...reviewFindings(input),
+  ];
+}
+
+function ciFindings({ checks, skipChecks }: VerifyInput): Finding[] {
+  if (skipChecks) return [];
+  return checks
+    .filter((check) => check.conclusion === 'failure')
+    .map((check) => ({
+      check: 'ci',
+      kind: 'ci/failed',
+      severity: 'high',
+      subject: check.name,
+      message: `CI \`${check.name}\` failed${check.url ? ` ([log](${check.url}))` : ''}`,
+      evidence: check.url ? { url: check.url } : {},
+      fingerprint: fingerprint('ci/failed', check.name),
+    }));
+}
+
+function indicatorFindings({ quality }: VerifyInput): Finding[] {
+  const indicators = quality.aspects.flatMap((aspect) => aspect.indicators);
+  const breaches = indicators
+    .filter((indicator) => indicator.status === 'breach' && indicator.baseStatus !== 'breach')
+    .map((indicator) => ({
+      check: 'indicators',
+      kind: 'indicators/breach',
+      severity: 'high' as const,
+      subject: indicator.id,
+      message: `\`${indicator.id}\` went from ${indicator.baseStatus ?? 'unmeasured'} to ${indicator.status}`,
+      evidence: { path: indicator.signals[0]?.location?.path ?? '.tolva/history' },
+      fingerprint: fingerprint('indicators/breach', indicator.id),
+    }));
+  const signals = newSignals(quality).map((signal) => ({
+    check: 'signals',
+    kind: 'signals/new',
+    severity: signal.severity,
+    subject: signal.rule,
+    message: `${signal.location ? at(signal.location.path, signal.location.startLine ?? 1) : `\`${signal.target.id}\``} ${signal.message} (\`${signal.rule}\`)`,
+    evidence: signal.location
+      ? {
+          path: signal.location.path,
+          ...(signal.location.startLine !== undefined && { line: signal.location.startLine }),
+        }
+      : {},
+    fingerprint: signal.fingerprint,
+  }));
+  return [...breaches, ...signals];
+}
+
+function coverageFindings({ patchCoverage }: VerifyInput): Finding[] {
+  if (patchCoverage?.status !== 'fail') return [];
+  return patchCoverage.uncovered.map((file) => ({
+    check: 'coverage',
+    kind: 'coverage/patch-below',
+    severity: 'medium',
+    subject: file.path,
+    message: `${at(file.path)} lines ${file.lines.join(', ')} are not covered (patch ${patchCoverage.percent}%, threshold ${patchCoverage.threshold}%)`,
+    evidence: { path: file.path, ...(file.lines[0] !== undefined && { line: file.lines[0] }) },
+    fingerprint: fingerprint('coverage/patch-below', file.path),
+  }));
+}
+
+function transitionFindings({ transition }: VerifyInput): Finding[] {
+  return transition.map((finding) => ({
+    check: 'transition',
+    kind: finding.check === 'diff-budget' ? 'transition/over-budget' : 'transition/tests-reduced',
+    severity: 'medium',
+    subject: finding.path ?? 'the change',
+    message: `${finding.path ? `${at(finding.path)} ` : ''}${finding.message}`,
+    evidence: finding.path ? { path: finding.path.split(', ')[0] ?? finding.path } : {},
+    fingerprint: fingerprint(finding.check, finding.path ?? ''),
+  }));
+}
+
+function featureFindings({ features }: VerifyInput): Finding[] {
+  if (!features) return [];
+  const lost = features.lostEvidence.map((lost) => ({
+    check: 'features',
+    kind: 'features/evidence-lost',
+    severity: 'high' as const,
+    subject: lost.feature,
+    message: `${at(lost.path)} lost ${lost.removed} test(s) backing invariant feature \`${lost.feature}\``,
+    evidence: { path: lost.path },
+    fingerprint: fingerprint('features/evidence-lost', lost.feature, lost.path),
+  }));
+  const blocked = features.status === 'fail' && features.lostEvidence.length === 0;
+  const changes = features.changes.map((change) => ({
+    check: 'features',
+    kind: blocked ? 'features/change-needs-owner' : 'features/change',
+    severity: 'medium' as const,
+    subject: change.id,
+    message: `Feature \`${change.id}\`: ${change.kind === 'status' ? `${change.from} → ${change.to}` : change.kind === 'added' ? `added as ${change.to}` : change.kind}`,
+    evidence: { path: `.tolva/features/${change.id}.md` },
+    fingerprint: fingerprint('features/change', change.id),
+  }));
+  return [...lost, ...changes];
+}
+
+function reviewFindings({ review }: VerifyInput): Finding[] {
+  if (!review) return [];
+  if (review.status === 'error')
+    return [
+      {
+        check: 'review',
+        kind: 'review/unavailable',
+        severity: 'medium',
+        subject: review.reviewer,
+        message: `The review did not run: ${review.error ?? 'unknown error'}`,
+        evidence: {},
+        fingerprint: fingerprint('review/unavailable', review.reviewer),
+        source: 'model',
+      },
+    ];
+  return review.findings.map((finding) => ({
+    check: 'review',
+    kind: 'review/finding',
+    severity: finding.severity,
+    subject: finding.path,
+    message: `${at(finding.path, finding.line)} ${finding.title}`,
+    evidence: { path: finding.path, ...(finding.line !== undefined && { line: finding.line }) },
+    fingerprint: fingerprint('review/finding', finding.path, finding.title),
+    source: 'model',
+  }));
+}

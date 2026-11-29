@@ -25,8 +25,24 @@ export type ForgeFactory = (
 ) => Promise<Forge>;
 
 const marker = '<!-- tolva:verify -->';
-const states = { pass: 'success', fail: 'failure', pending: 'pending' } as const;
-const exits = { pass: exitCodes.ok, fail: exitCodes.negative, pending: exitCodes.waiting } as const;
+const states = {
+  pass: 'success',
+  fail: 'failure',
+  pending: 'pending',
+  'needs-decision': 'pending',
+} as const;
+const exits = {
+  pass: exitCodes.ok,
+  fail: exitCodes.negative,
+  pending: exitCodes.waiting,
+  'needs-decision': exitCodes.waiting,
+} as const;
+const descriptions = {
+  pass: 'tolva: pass',
+  fail: 'tolva: fail',
+  pending: 'tolva: pending',
+  'needs-decision': 'tolva: needs a decision',
+} as const;
 
 export function verifyCommand(
   modules: Module[] = builtinModules,
@@ -59,7 +75,10 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const { head, base, origin } = change;
   const result = { number, head, base, origin, outcome, quality: change.inputs.quality };
   if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
-  return { result, effects: await publishIn(ctx, forge, result), exitCode: exits[outcome.verdict] };
+  // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
+  const exitCode =
+    ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];
+  return { result, effects: await publishIn(ctx, forge, result), exitCode };
 }
 
 async function publishIn(ctx: CommandContext, forge: Forge, result: VerifyResult) {
@@ -92,7 +111,7 @@ async function publish(forge: Forge, result: VerifyResult, dryRun: boolean) {
     ];
   }
   const verdict = result.outcome.verdict;
-  await forge.setStatus(result.head, statusContext, states[verdict], `tolva: ${verdict}`);
+  await forge.setStatus(result.head, statusContext, states[verdict], descriptions[verdict]);
   const url = await forge.upsertComment(result.number, marker, verifyReport(result));
   return [
     { kind: 'status', target, applied: true, ref: states[verdict] },

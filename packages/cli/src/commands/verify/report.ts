@@ -1,5 +1,4 @@
-import type { DiffReport, FeatureChange, VerifyOutcome } from '@tolva/core';
-import { newSignals } from '@tolva/core';
+import type { DiffReport, Judged, VerifyOutcome } from '@tolva/core';
 
 export interface ReportInput {
   outcome: VerifyOutcome;
@@ -9,11 +8,11 @@ export interface ReportInput {
   origin: string;
 }
 
-const icons = { pass: '✅', fail: '❌', pending: '⏳' } as const;
+const icons = { pass: '✅', fail: '❌', pending: '⏳', 'needs-decision': '🟡' } as const;
 
-export function verifyReport({ outcome, quality, head, base, origin }: ReportInput): string {
+export function verifyReport({ outcome, head, base, origin }: ReportInput): string {
   return [
-    `## tolva verify: ${icons[outcome.verdict]} ${outcome.verdict}`,
+    `## tolva verify: ${icons[outcome.verdict]} ${outcome.verdict === 'needs-decision' ? 'needs a decision' : outcome.verdict}`,
     '',
     `Head \`${head.slice(0, 7)}\` · base \`${base.slice(0, 7)}\` · origin \`${origin}\``,
     '',
@@ -25,7 +24,7 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     `| Features | ${featureSummary(outcome)} |`,
     `| Patch coverage | ${patchSummary(outcome)} |`,
     '',
-    ...lookHere(outcome, quality),
+    ...byEffect(outcome),
   ].join('\n');
 }
 
@@ -60,42 +59,20 @@ function indicatorSummary({ indicators }: VerifyOutcome): string {
   return `${indicators.newSignals} new signal(s), ${indicators.breaches.length} breach(es)`;
 }
 
-function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
-  const items = [
-    ...outcome.ci.failing.map(
-      (check) => `- CI \`${check.name}\` failed${check.url ? ` ([log](${check.url}))` : ''}`,
-    ),
-    ...outcome.indicators.breaches.map(
-      (b) => `- \`${b.id}\` went from ${b.from ?? 'unmeasured'} to ${b.to}`,
-    ),
-    ...newSignals(quality).map((signal) => {
-      const where = signal.location
-        ? `${signal.location.path}:${signal.location.startLine ?? 1}`
-        : signal.target.id;
-      return `- \`${where}\` ${signal.message} (\`${signal.rule}\`)`;
-    }),
-    ...outcome.transition.findings.map(
-      (f) => `- ${f.path ? `\`${f.path}\` ` : ''}${f.message} (\`${f.check}\`)`,
-    ),
-    ...(outcome.patchCoverage?.status === 'fail'
-      ? outcome.patchCoverage.uncovered.map(
-          (file) => `- \`${file.path}\` lines ${file.lines.join(', ')} are not covered`,
-        )
-      : []),
-    ...(outcome.features?.lostEvidence ?? []).map(
-      (lost) =>
-        `- \`${lost.path}\` lost ${lost.removed} test(s) backing invariant feature \`${lost.feature}\``,
-    ),
-    ...(outcome.features?.changes ?? []).map(
-      (change) => `- Feature \`${change.id}\`: ${describeChange(change)}`,
-    ),
+function byEffect({ findings }: VerifyOutcome): string[] {
+  const line = (finding: Judged) =>
+    `- ${finding.message}${finding.because ? ` (${finding.because})` : ''}`;
+  const section = (title: string, effect: Judged['effect']) => {
+    const lines = findings.filter((finding) => finding.effect === effect).map(line);
+    return lines.length === 0 ? [] : [`### ${title}`, '', ...lines, ''];
+  };
+  const attention = [
+    ...section('Blocks the merge', 'block'),
+    ...section('Needs a decision', 'decide'),
   ];
-  return items.length === 0 ? ['Nothing needs a person.'] : ['### Look here first', '', ...items];
-}
-
-function describeChange(change: FeatureChange): string {
-  if (change.kind === 'added') return `added as ${change.to}`;
-  if (change.kind === 'removed') return 'removed';
-  if (change.kind === 'status') return `${change.from} → ${change.to}`;
-  return 'claims changed';
+  const information = section('For information', 'inform');
+  return [
+    ...(attention.length === 0 ? ['Nothing needs a person.', ''] : attention),
+    ...information,
+  ];
 }

@@ -72,6 +72,7 @@ verifies and lands every pull request through one gate, whoever opened it.
 | [system/architecture.md](system/architecture.md)     | Packages, daemon, web server, execution and state                          |
 | [system/llm.md](system/llm.md)                       | Judgment calls and bounded edits; models propose, code writes              |
 | [system/agent-contract.md](system/agent-contract.md) | Task and report: the interface to every model runner                       |
+| [system/verdicts.md](system/verdicts.md)             | Findings, effects, and verdicts shared by Verify, review, and Land         |
 | [system/reconcile.md](system/reconcile.md)           | Snapshot, pure decide, compare-and-set apply                               |
 | [system/issues.md](system/issues.md)                 | Issues as intake, Build discussion, decisions, and a ledger                |
 | [system/cli/](system/cli/README.md)                  | Command naming, aliases, effect scopes, output envelope, exit codes        |
