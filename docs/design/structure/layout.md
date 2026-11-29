@@ -37,8 +37,18 @@ packages/
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
 ├─ cli/
-│  ├─ commands/<namespace>/<command>/   stage/, quality/, repo/, operate/, …
-│  └─ runtime/        config, registry, identity, writer, run log, git, worktrees
+│  ├─ main.ts         the entry point
+│  ├─ registry.ts     the command list
+│  ├─ commands/<namespace>/<command>/   repo/, purpose/, feature/, quality/, stage/, operate/
+│  └─ runtime/        the plugin registry, its loader and built-ins, agent selection
+│     ├─ cli/         command contract, argument dispatch, output, help, errors
+│     ├─ config/      configuration, the base-branch policy, the purpose file
+│     ├─ git/         git, commits, worktrees, file systems
+│     ├─ forge/       the origin forge, credentials, artifacts
+│     ├─ stage/       holds, overrides, and the reconcile pass the stage commands share
+│     ├─ issues/      report issues and their plan
+│     ├─ history/     the history branch and the run log
+│     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/
    ├─ ci/github-actions/   ci/circleci/
@@ -83,3 +93,4 @@ The eight ecosystems live in `packages/plugins/ecosystems/`; what still names a 
 them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
 plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their
 test doubles in `@tolva/core/testing`, so no check plugin imports another.
+The cli groups its commands by namespace, one folder per command, and its runtime by concern.

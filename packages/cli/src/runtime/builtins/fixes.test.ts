@@ -1,7 +1,7 @@
 import { planFixes, runCheck, type Ecosystem, type RepoFacts, type Signal } from '@tolva/core';
 import { repository } from '@tolva/plugin-checks-repository';
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../../io.fixtures.ts';
+import { memoryFs } from '../cli/io.fixtures.ts';
 import { builtins } from './index.ts';
 
 const noFacts: RepoFacts = { languages: [], packageManagers: [], testRunners: [], ci: [] };

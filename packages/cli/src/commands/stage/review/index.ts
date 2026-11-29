@@ -1,0 +1,274 @@
+import {
+  areasOf,
+  judge,
+  parseUnifiedDiff,
+  reviewOutcomeFindings,
+  selectReview,
+  type DiffFile,
+  type EffectRule,
+  type Judged,
+  type Origin,
+  type Override,
+  type ReviewOutcome,
+} from '@tolva/core';
+import type { Forge, PullRequestDetails } from '@tolva/forge';
+import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtime/agents.ts';
+import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
+import { CliError } from '../../../runtime/cli/errors.ts';
+import { basePolicy } from '../../../runtime/config/policy.ts';
+import { originForge } from '../../../runtime/forge/forge.ts';
+import { git } from '../../../runtime/git/git.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
+import type { Registry } from '../../../runtime/registry.ts';
+import { fetchRevisions } from '../verify/gather.ts';
+import { originOf } from '../verify/origin.ts';
+import { defaultRunner, type Runner } from './dependency/facts.ts';
+import { dependencyReview } from './kinds.ts';
+import { readOverrides } from '../../../runtime/stage/overrides.ts';
+import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
+import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
+import { reviewReport, type ReviewPost, type ReviewVerdict } from './report/index.ts';
+import { codeReviews, type CodeReviews } from './reviewers.ts';
+
+export type { ReviewVerdict };
+
+export interface ReviewResult {
+  number: number;
+  head: string;
+  verdict: ReviewVerdict;
+  reason?: string;
+  outcome?: ReviewOutcome;
+  external?: ReviewOutcome[];
+  url?: string;
+  patchId?: string;
+  /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
+  overrides?: Override[];
+}
+
+export type ForgeFactory = (
+  root: string,
+  env: Record<string, string | undefined>,
+) => Promise<Forge>;
+
+export const reviewContext = 'tolva/review';
+const exits: Record<ReviewVerdict, ExitCode> = {
+  pass: 0,
+  fail: 1,
+  skipped: 0,
+  waiting: 3,
+  'needs-decision': 3,
+};
+const states = {
+  pass: 'success',
+  fail: 'failure',
+  skipped: 'success',
+  'needs-decision': 'pending',
+} as const;
+
+export function reviewCommand(
+  forgeFor: ForgeFactory = originForge,
+  agentsFor: AgentPicker = pickAgents,
+  runner: Runner = defaultRunner,
+) {
+  const command: Command<ReviewResult> = {
+    name: 'stage:review',
+    aliases: ['review'],
+    scope: 'forge',
+    summary: 'Review a pull request the gate passed, as an external reviewer would',
+    options: { force: { type: 'boolean' } },
+    run: (ctx) => review(ctx, forgeFor, agentsFor, runner),
+    render: (r) =>
+      `#${r.number} @ ${r.head.slice(0, 7)}: ${r.verdict}${r.reason ? ` (${r.reason})` : ''}${r.url ? `\n${r.url}` : ''}`,
+  };
+  return command;
+}
+
+async function review(
+  context: CommandContext,
+  forgeFor: ForgeFactory,
+  agentsFor: AgentPicker,
+  runner: Runner,
+) {
+  const number = Number(context.positionals[0]);
+  if (!Number.isInteger(number) || number <= 0)
+    throw new CliError('usage: tolva stage:review <pull request number>');
+  const forge = await forgeFor(context.cwd, context.env);
+  const pull = await forge.pullRequest(number);
+  const ctx = await basePolicy(context, pull.baseRef);
+  const pass = await reconcileOnce<ReviewSnapshot, Reviewed>({
+    read: () => readReview(forge, number),
+    decide: (snapshot) => decideReview(snapshot, ctx.values.force === true),
+    apply: (_action, current) => reviewHead(ctx, forge, current.pull, { agentsFor, runner }),
+  });
+  if (pass.outcome === 'applied' && pass.result) return pass.result;
+  const verdict = pass.reason === alreadyReviewed ? 'skipped' : 'waiting';
+  return done({ number, head: pull.headSha, verdict, reason: pass.reason }, []);
+}
+
+type Reviewed = ReturnType<typeof done>;
+
+async function reviewHead(
+  ctx: CommandContext,
+  forge: Forge,
+  pull: PullRequestDetails,
+  { agentsFor, runner }: { agentsFor: AgentPicker; runner: Runner },
+): Promise<Reviewed> {
+  const { number } = pull;
+  const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
+  const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
+  const files = parseUnifiedDiff(diff);
+  const patchId = await patchIdOf(ctx.cwd, diff);
+  const skip = (reason: string) =>
+    finish(ctx, forge, { number, head, verdict: 'skipped', reason }, files);
+  const earlier = ctx.values.force ? undefined : await earlierVerdict(forge, number, patchId);
+  if (earlier) {
+    const reused = {
+      number,
+      head,
+      verdict: earlier,
+      reason: 'same change as an earlier reviewed head',
+    };
+    return finish(ctx, forge, reused, files);
+  }
+  const registry = await loadRegistry(ctx);
+  const origin = originOf(pull, registry.bots);
+  const decision = selectReview({ origin, files, failedBefore: [] });
+  if (!decision.run) return skip(decision.reason ?? '');
+  const request = {
+    ctx,
+    agentsFor: (context: AgentContext) => agentsFor(context, registry.agents),
+    forge,
+    runner,
+    head,
+    pull: { title: pull.title, body: pull.body, diff },
+    files,
+  };
+  const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
+  if (reviews === 'waiting')
+    return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
+  if (!reviews) return skip('no npm or GitHub Actions update found');
+  const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
+  const error = all.find((outcome) => outcome.error)?.error;
+  const overrides = await readOverrides(forge, number, head);
+  const judged = judgmentOf(all, ctx, { pull, files, overrides, origin });
+  const result = {
+    number,
+    head,
+    verdict: judged.verdict === 'pending' ? ('waiting' as const) : judged.verdict,
+    patchId,
+    ...(overrides.length > 0 && { overrides }),
+    ...(reviews.own && { outcome: reviews.own }),
+    ...(reviews.external.length > 0 && { external: reviews.external }),
+    ...(error && { reason: error }),
+  };
+  return finish(ctx, forge, result, files, judged.findings);
+}
+
+async function reviewsFor(
+  dependency: boolean,
+  request: Parameters<typeof dependencyReview>[0],
+  number: number,
+  registry: Registry,
+): Promise<CodeReviews | 'waiting' | undefined> {
+  if (dependency) {
+    const own = await dependencyReview(request);
+    return own && { own, external: [] };
+  }
+  const reviewers = request.ctx.config.repo?.review?.code ?? ['tolva'];
+  return codeReviews(request, number, reviewers, registry.reviewers);
+}
+
+const markerPattern = /<!-- tolva:review patch=([0-9a-f]+) verdict=(pass|fail) -->/;
+
+async function patchIdOf(root: string, diff: string): Promise<string> {
+  if (!diff.trim()) return '';
+  return (await git(root, ['patch-id', '--stable'], { input: diff })).split(' ')[0] ?? '';
+}
+
+async function earlierVerdict(forge: Forge, number: number, patchId: string) {
+  if (!patchId) return undefined;
+  const matching = (await forge.reviews(number))
+    .map((body) => markerPattern.exec(body))
+    .filter((m) => m?.[1] === patchId);
+  return matching.at(-1)?.[2] as 'pass' | 'fail' | undefined;
+}
+
+function withMarker(post: ReviewPost, result: ReviewResult) {
+  const reusable = !result.overrides && (result.verdict === 'pass' || result.verdict === 'fail');
+  if (!result.patchId || !reusable) return post;
+  return {
+    ...post,
+    body: `${post.body}\n\n<!-- tolva:review patch=${result.patchId} verdict=${result.verdict} -->`,
+  };
+}
+
+/** The shared judgment over every reviewer's findings, with the base branch's rules. */
+function judgmentOf(
+  outcomes: ReviewOutcome[],
+  ctx: CommandContext,
+  {
+    pull,
+    files,
+    overrides,
+    origin,
+  }: { pull: PullRequestDetails; files: DiffFile[]; overrides: Override[]; origin: Origin },
+) {
+  const configured = ctx.config.repo?.areas;
+  const areas = configured
+    ? areasOf(
+        files.map((file) => file.path),
+        configured,
+      )
+    : [];
+  const rules = (ctx.config.repo?.verdicts ?? []) as EffectRule[];
+  return judge(outcomes.flatMap(reviewOutcomeFindings), {
+    rules,
+    context: { origin, areas },
+    head: pull.headSha,
+    overrides,
+  });
+}
+
+async function finish(
+  ctx: CommandContext,
+  forge: Forge,
+  result: ReviewResult,
+  files: DiffFile[],
+  judged: Judged[] = [],
+) {
+  const state = states[result.verdict as keyof typeof states];
+  const target = `#${result.number}@${result.head.slice(0, 7)}`;
+  if (ctx.dryRun || !state)
+    return done(result, state ? [{ kind: 'status', target, applied: false }] : []);
+  const shown = result.verdict === 'needs-decision' ? 'needs a decision' : result.verdict;
+  const description = `tolva review: ${shown}${result.reason ? ` (${result.reason})` : ''}`;
+  await forge.setStatus(result.head, reviewContext, state, description);
+  const status = { kind: 'status', target, applied: true, ref: state };
+  if (result.outcome?.status !== 'ran') return done(result, [status]);
+  const url = await forge.createReview(result.number, {
+    commitId: result.head,
+    ...withMarker(reportOf(forge, result, result.outcome, { files, judged }), result),
+  });
+  return done({ ...result, url }, [
+    status,
+    { kind: 'review', target: `#${result.number}`, applied: true, ref: url },
+  ]);
+}
+
+function reportOf(
+  forge: Forge,
+  result: ReviewResult,
+  outcome: ReviewOutcome,
+  rest: { files: DiffFile[]; judged: Judged[] },
+) {
+  const { number, head, verdict, external = [], overrides } = result;
+  const base = { repo: forge.repo, head, number, verdict, outcome, external };
+  return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
+}
+
+function done(
+  result: ReviewResult,
+  effects: { kind: string; target: string; applied: boolean; ref?: string }[],
+) {
+  return { result, effects, exitCode: exits[result.verdict] };
+}

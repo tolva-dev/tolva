@@ -2,7 +2,7 @@
 
 The run log is the local record of what this tolva instance saw, asked, decided, and wrote. Today it
 stores one row per command with its output envelope as an opaque blob
-(`packages/cli/src/run-log.ts`); trust levels, [learning](../model/learning.md), the cost report, and
+(`packages/cli/src/runtime/history/run-log.ts`); trust levels, [learning](../model/learning.md), the cost report, and
 the web UI need to query it by what happened, so it becomes a log of typed events.
 
 ```
