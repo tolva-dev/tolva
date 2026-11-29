@@ -199,3 +199,53 @@ describe('decideLandStep', () => {
     expect(decideLandStep(input).action).toBeUndefined();
   });
 });
+
+describe('stage:land reads the shared verdicts', () => {
+  it.each([
+    [
+      'a verify decision',
+      [{ name: 'tolva/verify', conclusion: 'pending', description: 'tolva: needs a decision' }],
+      'deciding',
+      'tolva/verify needs a decision from a person',
+    ],
+    [
+      'a review decision',
+      [
+        ...verified,
+        {
+          name: 'tolva/review',
+          conclusion: 'pending',
+          description: 'tolva review: needs a decision',
+        },
+      ],
+      'deciding',
+      'tolva/review needs a decision from a person',
+    ],
+    [
+      'a running review',
+      [...verified, { name: 'tolva/review', conclusion: 'pending' }],
+      'pending',
+      'tolva/review is still running',
+    ],
+    [
+      'a failed review',
+      [...verified, { name: 'tolva/review', conclusion: 'failure' }],
+      'blocked',
+      'tolva/review failed on this head',
+    ],
+  ])('waits on %s instead of merging', async (_name, checks, state, reason) => {
+    const { code, out, forge } = await land({}, { checks: checks as never });
+    expect(code).toBe(3);
+    expect(out).toContain(`${state} (${reason})`);
+    expect(forge.merge).not.toHaveBeenCalled();
+  });
+
+  it('merges when the review passed too', async () => {
+    const { code, forge } = await land(
+      {},
+      { checks: [...verified, { name: 'tolva/review', conclusion: 'success' as const }] },
+    );
+    expect(code).toBe(0);
+    expect(forge.merge).toHaveBeenCalled();
+  });
+});

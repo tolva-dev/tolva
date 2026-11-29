@@ -122,3 +122,7 @@ Each run is one [reconcile](../reconcile.md) pass: it reads the pull request, de
 action (update the base, merge, or escalate) with a pure function, re-reads the head and base, and
 drops the action if either moved. `result.pass` carries the snapshot digest and the outcome
 (`none`, `planned`, `stale`, `applied`).
+
+Land merges only when `tolva/verify` passed and `tolva/review`, if present, passed too. It waits
+(`deciding`) while either says it needs a decision, and while a review is running or failed
+([verdicts](../verdicts.md)).

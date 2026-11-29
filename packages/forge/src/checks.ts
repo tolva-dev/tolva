@@ -8,6 +8,8 @@ export interface Check {
   url?: string;
   /** The check run's output title, such as why a reviewer skipped the head. */
   title?: string;
+  /** A commit status's description, such as "tolva: needs a decision". */
+  description?: string;
 }
 
 interface CheckRun {
@@ -22,6 +24,7 @@ interface Status {
   context: string;
   state: string;
   target_url: string | null;
+  description?: string | null;
 }
 
 export async function checksFor(request: Request, sha: string): Promise<Check[]> {
@@ -39,6 +42,7 @@ export async function checksFor(request: Request, sha: string): Promise<Check[]>
     name: status.context,
     conclusion: statusConclusion(status.state),
     ...(status.target_url && { url: status.target_url }),
+    ...(status.description && { description: status.description }),
   }));
   return [...fromRuns, ...fromStatuses];
 }

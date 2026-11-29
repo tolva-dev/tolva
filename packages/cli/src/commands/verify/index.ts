@@ -1,4 +1,10 @@
-import { decideVerify, type DiffReport, type Module, type VerifyOutcome } from '@tolva/core';
+import {
+  decideVerify,
+  type DiffReport,
+  type Module,
+  type Override,
+  type VerifyOutcome,
+} from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
@@ -17,6 +23,8 @@ export interface VerifyResult {
   origin: string;
   outcome: VerifyOutcome;
   quality: DiffReport;
+  /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
+  overrides: Override[];
 }
 
 export type ForgeFactory = (
@@ -73,7 +81,8 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
   const outcome = decideVerify(change.inputs);
   const { head, base, origin } = change;
-  const result = { number, head, base, origin, outcome, quality: change.inputs.quality };
+  const { quality, verdicts } = change.inputs;
+  const result = { number, head, base, origin, outcome, quality, overrides: verdicts.overrides };
   if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
   const exitCode =

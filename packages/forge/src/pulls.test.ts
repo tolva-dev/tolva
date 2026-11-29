@@ -73,7 +73,12 @@ describe('pull requests and checks', () => {
         '/commits/abc/status?per_page=100',
         {
           statuses: [
-            { context: 'circleci', state: 'success', target_url: 'f' },
+            {
+              context: 'circleci',
+              state: 'success',
+              target_url: 'f',
+              description: 'tolva: needs a decision',
+            },
             { context: 'legacy', state: 'pending', target_url: null },
             { context: 'broken', state: 'error', target_url: null },
           ],
@@ -92,6 +97,7 @@ describe('pull requests and checks', () => {
       ['broken', 'failure'],
     ]);
     expect(checks.find((c) => c.name === 'info')?.title).toBe('Review rate limited');
+    expect(checks.find((c) => c.name === 'circleci')?.description).toBe('tolva: needs a decision');
   });
 
   it('sets a commit status with a truncated description', async () => {

@@ -10,6 +10,7 @@ import type { CommandContext } from '../../command.ts';
 import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git } from '../../git.ts';
+import { readOverrides } from '../../overrides.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
@@ -51,6 +52,7 @@ export async function gatherChange(
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
     head,
+    overrides: await readOverrides(forge, number, head),
   };
   return {
     pull: pull as PullRequestDetails,

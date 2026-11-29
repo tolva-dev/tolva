@@ -340,3 +340,57 @@ describe('stage:verify --ci', () => {
     expect(summary).toContain('tolva verify');
   });
 });
+
+describe('stage:verify overrides', () => {
+  const comment = (body: string, author = 'owner', createdAt = '2026-11-30T11:00:00Z') => ({
+    author,
+    body,
+    createdAt,
+  });
+
+  const unpinned: Record<string, string> = {
+    '.github/workflows/ci.yml': workflow('actions/checkout@v7'),
+  };
+
+  async function verifyWithComments(comments: ReturnType<typeof comment>[], change = unpinned) {
+    const { root, head } = await pullRequest(change);
+    await commitOnMain(root, {
+      '.tolva/config.yml': 'verdicts:\n  - match: { kind: signals/new }\n    effect: decide\n',
+    });
+    const forge = forgeFor(head);
+    vi.mocked(forge.issueComments).mockResolvedValue(comments);
+    vi.mocked(forge.commitDate).mockResolvedValue('2026-11-30T10:00:00Z');
+    vi.mocked(forge.canWrite).mockImplementation(async (login) => login === 'owner');
+    const { code, out } = await verify(root, forge, '5', '--json');
+    return { code, head, forge, result: JSON.parse(out).result };
+  }
+
+  it('passes a head a person with write access accepted, and records who did', async () => {
+    const { code, head, forge, result } = await verifyWithComments([comment('/tolva accept')]);
+    expect(code).toBe(0);
+    expect(result.overrides).toEqual([
+      { head, action: 'accept', by: 'owner', at: '2026-11-30T11:00:00Z' },
+    ]);
+    expect(result.outcome.findings[0].because).toBe('accepted by owner');
+    const [, , body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
+    expect(body).toContain('### Overrides\n\n- accepted all findings (by @owner)');
+  });
+
+  it('ignores overrides from people without write access and from before the push', async () => {
+    const { code, result } = await verifyWithComments([
+      comment('/tolva accept', 'drive-by'),
+      comment('/tolva accept', 'owner', '2026-11-30T09:00:00Z'),
+    ]);
+    expect(code).toBe(3);
+    expect(result.overrides).toEqual([]);
+  });
+
+  it('fails a passing head a person rejected', async () => {
+    const { code, result } = await verifyWithComments([comment('/tolva reject too risky')], {
+      'docs.md': 'hello\n',
+    });
+    expect(code).toBe(1);
+    expect(result.outcome.verdict).toBe('fail');
+    expect(result.overrides[0]).toMatchObject({ action: 'reject', reason: 'too risky' });
+  });
+});
