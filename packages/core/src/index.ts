@@ -2,6 +2,7 @@ export * from './artifacts.ts';
 export * from './aspect.ts';
 export * from './change.ts';
 export * from './check.ts';
+export * from './dependency-updates.ts';
 export * from './diff.ts';
 export * from './envelope.ts';
 export * from './evidence.ts';

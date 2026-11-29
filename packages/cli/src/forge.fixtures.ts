@@ -18,6 +18,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     merge: vi.fn(async () => ({ merged: true, sha: 'm'.repeat(40), message: 'merged' })),
     addLabels: vi.fn(async () => undefined),
     createReview: vi.fn(async () => 'https://github.com/o/r/pull/5#pullrequestreview-1'),
+    compare: vi.fn(async () => []),
     ...overrides,
   };
 }
