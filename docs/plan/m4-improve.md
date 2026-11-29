@@ -6,19 +6,19 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 
 ### Pipeline
 
-- [ ] Dedupe against open pull requests and tasks by fingerprint
-- [ ] Suppression store for fingerprints closed unmerged, with cool-down
-- [ ] Selection: repository WIP limit, per-module budgets, grouping, priority
+- [x] Dedupe against open improvement pull requests by rule branch
+- [x] Suppression of rules whose improvement was closed unmerged, with cool-down
+- [ ] Selection: repository WIP limit, grouping per rule, and priority are done; per-module budgets
       ([improve](../design/stages/improve/README.md))
 - [x] Deterministic fixes through each rule's `fix`, composed on an overlay so several fixes to one
       file apply in order
 - [ ] Agent fixes from narrow briefs for `fixable: agent` signals
-- [ ] Self-check by re-running the rule; behavior guard
-- [ ] Pull request body with module, rule, fingerprints, values before and after, commands
-- [ ] Selection by indicator pressure: closeness to a breach weighted by the purpose
+- [x] Self-check by re-running the rule; behavior guard
+- [x] Pull request body with module, rule, fingerprints, values before and after, commands
+- [x] Selection by indicator pressure: closeness to a breach weighted by the purpose
 - [x] `tolva fix [fingerprint..]`: apply deterministic fixes in the working tree and check the
       signals are gone
-- [ ] `tolva improve`
+- [x] `tolva improve`
 
 ### Modules
 

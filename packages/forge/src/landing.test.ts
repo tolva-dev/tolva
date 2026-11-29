@@ -69,17 +69,39 @@ describe('createReview', () => {
 });
 
 describe('pull request listing, comments, bodies, and comparisons', () => {
+  it('lists recently closed pull requests with whether they merged', async () => {
+    const fetch = recording(() =>
+      Response.json([
+        {
+          number: 4,
+          head: { ref: 'a' },
+          merged_at: '2026-11-01T00:00:00Z',
+          closed_at: '2026-11-01T00:00:00Z',
+        },
+        { number: 5, head: { ref: 'b' }, merged_at: null, closed_at: '2026-11-02T00:00:00Z' },
+      ]),
+    );
+    const forge = githubForge({ repo, token: 't', fetch });
+    expect(await forge.closedPullRequests()).toEqual([
+      { number: 4, headRef: 'a', merged: true, closedAt: '2026-11-01T00:00:00Z' },
+      { number: 5, headRef: 'b', merged: false, closedAt: '2026-11-02T00:00:00Z' },
+    ]);
+    expect(fetch.mock.calls[0]?.[0]).toContain('/pulls?state=closed&sort=updated&direction=desc');
+  });
+
   it('lists open pull requests and manages comments and bodies', async () => {
     const fetch = recording((path) => {
       if (path === '/pulls?state=open&per_page=100') {
-        return Response.json([{ number: 3, head: { sha: 'abc' }, draft: true }]);
+        return Response.json([{ number: 3, head: { sha: 'abc', ref: 'x' }, draft: true }]);
       }
       if (path === '/issues/3/comments?per_page=100') return Response.json([{ body: 'hi' }]);
       if (path === '/issues/3/comments') return Response.json({ html_url: 'comment' });
       return Response.json({});
     });
     const forge = githubForge({ repo, token: 't', fetch });
-    expect(await forge.openPullRequests()).toEqual([{ number: 3, headSha: 'abc', draft: true }]);
+    expect(await forge.openPullRequests()).toEqual([
+      { number: 3, headSha: 'abc', headRef: 'x', draft: true },
+    ]);
     expect(await forge.comments(3)).toEqual(['hi']);
     expect(await forge.comment(3, '@dependabot rebase')).toBe('comment');
     await forge.updateBody(3, 'new body');

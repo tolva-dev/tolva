@@ -10,8 +10,8 @@ function deps(overrides: Partial<PassDependencies> = {}) {
   const events: Record<string, unknown>[] = [];
   const forge = fakeForge({
     openPullRequests: vi.fn(async () => [
-      { number: 1, headSha: 'a', draft: false },
-      { number: 2, headSha: 'b', draft: true },
+      { number: 1, headSha: 'a', headRef: 'x', draft: false },
+      { number: 2, headSha: 'b', headRef: 'y', draft: true },
     ]),
   });
   const base: PassDependencies = {
@@ -140,7 +140,9 @@ describe('operate:daemon passes', () => {
   it('runs one pass with --once through the injected clone and forge', async () => {
     const { daemonCommandWith } = await import('./index.ts');
     const forge = fakeForge({
-      openPullRequests: vi.fn(async () => [{ number: 7, headSha: 'a', draft: false }]),
+      openPullRequests: vi.fn(async () => [
+        { number: 7, headSha: 'a', headRef: 'x', draft: false },
+      ]),
     });
     const clone = vi.fn(async (root: string, slug: string) => `${root}/${slug}`);
     const io = fakeIo(config, { env: { XDG_CACHE_HOME: '/cache' } });

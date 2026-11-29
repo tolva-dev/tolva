@@ -32,6 +32,12 @@ const repoConfig = z.strictObject({
   review: z.strictObject({ budgetMinutes: z.number().positive().optional() }).optional(),
   land: landRules,
   areas: z.record(z.string(), z.array(z.string())).optional(),
+  improve: z
+    .strictObject({
+      wip: z.number().int().positive().optional(),
+      cooldownDays: z.number().positive().optional(),
+    })
+    .optional(),
   revise: z
     .strictObject({
       push: z.array(z.enum(['human', 'build', 'improve'])).optional(),

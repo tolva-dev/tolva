@@ -1,0 +1,153 @@
+import { outputOf, type Module, type ProviderContext } from '@tolva/core';
+import { builtinModules } from '@tolva/modules';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge } from '../../forge.fixtures.ts';
+import { repositoryWithRemote } from '../../git.fixtures.ts';
+import { fakeIo } from '../../io.fixtures.ts';
+import { run } from '../../run.ts';
+import { improveCommand } from './index.ts';
+
+const files = {
+  '.github/workflows/ci.yml':
+    'on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-node@v6\n',
+  LICENSE: '',
+  'README.md': '',
+  '.github/dependabot.yml':
+    'version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n    schedule:\n      interval: weekly\n',
+};
+
+const testFile = { id: 'test-file', run: async ({ fs }: ProviderContext) => fs.read('a.test.ts') };
+
+const testWriter: Module = {
+  id: 'tests',
+  summary: 'Rewrites a test',
+  appliesTo: () => true,
+  providers: [testFile],
+  rules: [
+    {
+      id: 'tests/rewrite',
+      summary: 'Tests to rewrite',
+      aspect: 'reliability',
+      severity: 'high',
+      uses: [testFile.id],
+      detect: (input) =>
+        outputOf(input, testFile) === 'gone'
+          ? []
+          : [
+              {
+                rule: 'tests/rewrite',
+                module: 'tests',
+                severity: 'high',
+                target: { kind: 'file', id: 'a.test.ts' },
+                location: null,
+                message: 'rewrite',
+                value: {},
+                fingerprint: 'f1',
+                fixable: 'deterministic',
+              },
+            ],
+      fix: async () => [{ path: 'a.test.ts', content: 'gone' }],
+    },
+  ],
+};
+
+async function improve(root: string, forge: ReturnType<typeof fakeForge>, ...argv: string[]) {
+  return improveWith(builtinModules, root, forge, ...argv);
+}
+
+async function improveWith(
+  modules: Module[],
+  root: string,
+  forge: ReturnType<typeof fakeForge>,
+  ...argv: string[]
+) {
+  const io = fakeIo({}, { cwd: root });
+  const code = await run(
+    ['improve', '--json', ...argv],
+    [improveCommand(modules, async () => forge)] as never,
+    io,
+  );
+  return { code, envelope: JSON.parse(io.out.join('\n')) };
+}
+
+function forgeWith(overrides: Parameters<typeof fakeForge>[0] = {}) {
+  return fakeForge({
+    defaultBranch: vi.fn(async () => 'main'),
+    createPullRequest: vi.fn(async () => ({ number: 7, url: 'pull/7' })),
+    ...overrides,
+  });
+}
+
+describe('stage:improve', () => {
+  it('fixes the chosen rule on a branch from the default branch and opens a pull request', async () => {
+    const { root, git } = await repositoryWithRemote(files);
+    const forge = forgeWith();
+    const { code, envelope } = await improve(root, forge);
+    expect(code).toBe(0);
+    expect(envelope.result).toMatchObject({
+      outcome: 'opened',
+      rule: 'actions/unpinned-action',
+      branch: 'tolva/improve/actions-unpinned-action',
+    });
+    const pinned = git(
+      'show',
+      'origin/tolva/improve/actions-unpinned-action:.github/workflows/ci.yml',
+    );
+    expect(pinned).toContain(`actions/checkout@${'c'.repeat(40)} # v7`);
+    const input = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0];
+    expect(input).toMatchObject({
+      head: 'tolva/improve/actions-unpinned-action',
+      base: 'main',
+      title: 'fix(actions): actions referenced by a tag or branch instead of a commit SHA',
+    });
+    expect(input?.body).toContain('| `actions/unpinned-action` | 2 | 0 |');
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('plans without pushing on --dry-run', async () => {
+    const { root, git } = await repositoryWithRemote(files);
+    const forge = forgeWith();
+    const { envelope } = await improve(root, forge, '--dry-run');
+    expect(envelope.result.outcome).toBe('planned');
+    expect(envelope.result.signals).toHaveLength(2);
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
+    expect(git('ls-remote', 'origin', 'tolva/improve/*')).toBe('');
+  });
+
+  it('stays idle when the WIP limit is reached or the improvement was recently declined', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const open = [1, 2].map((number) => ({
+      number,
+      headSha: 'a',
+      headRef: `tolva/improve/x${number}`,
+      draft: false,
+    }));
+    const busy = await improve(root, forgeWith({ openPullRequests: vi.fn(async () => open) }));
+    expect(busy.envelope.result).toMatchObject({
+      outcome: 'idle',
+      detail: expect.stringContaining('WIP limit of 2'),
+    });
+    const closedAt = new Date().toISOString();
+    const declined = [
+      { number: 3, headRef: 'tolva/improve/actions-unpinned-action', merged: false, closedAt },
+    ];
+    const cooled = await improve(
+      root,
+      forgeWith({ closedPullRequests: vi.fn(async () => declined) }),
+      '--dry-run',
+    );
+    expect(cooled.envelope.result.outcome).toBe('idle');
+  });
+
+  it('refuses fixes that touch tests', async () => {
+    const { root } = await repositoryWithRemote({ 'a.test.ts': 'test' });
+    const forge = forgeWith();
+    const refused = await improveWith([testWriter], root, forge);
+    expect(refused.code).toBe(1);
+    expect(refused.envelope.result).toMatchObject({
+      outcome: 'refused',
+      detail: expect.stringContaining('a.test.ts'),
+    });
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
+  });
+});
