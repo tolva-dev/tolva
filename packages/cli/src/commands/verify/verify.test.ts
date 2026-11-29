@@ -159,7 +159,9 @@ describe('stage:verify --review', () => {
     const io = fakeIo({}, { cwd: root });
     const command = verifyCommand(builtinModules, async () => forgeFor(head), agents);
     expect(await run(['verify', '5', '--review'], [command] as never, io)).toBe(1);
-    expect(io.out[0]).toContain('| Review | 1 confirmed, 0 refuted (claude) |');
+    expect(io.out[0]).toContain(
+      '| Review | 1 confirmed, 0 refuted (claude) · 2 call(s), 0k tokens |',
+    );
     expect(io.out[0]).toContain('- `src/sum.ts:1` **Subtracts** (high): uses -');
   });
 });
@@ -333,6 +335,8 @@ describe('stage:verify patch coverage and policy', () => {
       ] as never,
       io,
     );
-    expect(io.out[0]).toContain('| Review | 0 confirmed, 0 refuted (codex) |');
+    expect(io.out[0]).toContain(
+      '| Review | 0 confirmed, 0 refuted (codex) · 1 call(s), 0k tokens |',
+    );
   });
 });

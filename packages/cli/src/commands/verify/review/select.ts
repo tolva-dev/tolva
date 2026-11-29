@@ -5,6 +5,8 @@ import { withWorktree } from '../../../worktree.ts';
 import type { Change } from '../gather.ts';
 import { runReview } from './review.ts';
 
+const defaultBudgetMinutes = 20;
+
 export async function maybeReview(ctx: CommandContext, change: Change, agentsFor: AgentPicker) {
   const mode = ctx.config.repo?.verify?.review ?? 'auto';
   const requested = ctx.values.review === true || mode === 'always';
@@ -14,7 +16,9 @@ export async function maybeReview(ctx: CommandContext, change: Change, agentsFor
   if (!decision.run) return skipped(decision.reason ?? 'not needed');
   const agents = agentsFor(ctx.config.owner?.agents?.order, ctx.system);
   const pull = { title: change.pull.title, body: change.pull.body, diff: change.diff };
-  return withWorktree(ctx.cwd, change.head, (cwd) => runReview({ ...agents, cwd, pull }));
+  const minutes = ctx.config.repo?.verify?.budgetMinutes ?? defaultBudgetMinutes;
+  const deadline = Date.now() + minutes * 60_000;
+  return withWorktree(ctx.cwd, change.head, (cwd) => runReview({ ...agents, cwd, pull, deadline }));
 }
 
 function failedChecks(outcome: VerifyOutcome): string[] {

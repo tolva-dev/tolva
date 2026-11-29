@@ -116,3 +116,25 @@ describe('runProcess', () => {
     expect(missing.stderr).toContain('ENOENT');
   });
 });
+
+describe('usage', () => {
+  it('reads tokens and cost from Claude and tokens from Codex', () => {
+    const claude = parseClaude(
+      output(
+        JSON.stringify({
+          subtype: 'success',
+          result: 'x',
+          total_cost_usd: 0.12,
+          usage: { input_tokens: 10, cache_read_input_tokens: 90, output_tokens: 5 },
+        }),
+      ),
+    );
+    expect(claude.usage).toEqual({ inputTokens: 100, outputTokens: 5, costUsd: 0.12 });
+    const codex = parseCodex(
+      output(
+        JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 7, output_tokens: 3 } }),
+      ),
+    );
+    expect(codex.usage).toEqual({ inputTokens: 7, outputTokens: 3 });
+  });
+});

@@ -33,8 +33,17 @@ export interface ReviewOutcome {
   refuter: string;
   findings: ModelFinding[];
   refuted: number;
+  unverified?: number;
+  usage?: ReviewUsage;
   error?: string;
   reason?: string;
+}
+
+export interface ReviewUsage {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
 }
 
 export interface PatchCoverageOutcome {

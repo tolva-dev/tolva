@@ -1,5 +1,5 @@
-import { extractJson, type Agent } from '@tolva/agents';
-import type { ModelFinding, ReviewOutcome } from '@tolva/core';
+import { extractJson, type Agent, type AgentResult } from '@tolva/agents';
+import type { ModelFinding, ReviewOutcome, ReviewUsage } from '@tolva/core';
 import { z } from 'zod';
 import { refutePrompt, reviewPrompt, type PullContext } from './prompts.ts';
 
@@ -30,39 +30,69 @@ export interface ReviewInput {
   refuter: Agent;
   cwd: string;
   pull: PullContext;
+  deadline?: number;
 }
 
-export async function runReview({
-  reviewer,
-  refuter,
-  cwd,
-  pull,
-}: ReviewInput): Promise<ReviewOutcome> {
+type Verdict = 'confirmed' | 'refuted' | 'unverified';
+
+export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
+  const { reviewer, refuter, cwd, pull } = input;
   const names = { reviewer: reviewer.name, refuter: refuter.name };
-  const result = await reviewer.run({ cwd, prompt: reviewPrompt(pull) });
+  const result = await reviewer.run({
+    cwd,
+    prompt: reviewPrompt(pull),
+    ...timeout(input.deadline),
+  });
   const parsed = result.ok ? findings.safeParse(extractJson(result.message)) : undefined;
   if (!parsed?.success) {
     const error = result.error ?? 'the reviewer did not return findings as JSON';
-    return { status: 'error', ...names, findings: [], refuted: 0, error };
+    return { status: 'error', ...names, findings: [], refuted: 0, usage: usageOf([result]), error };
   }
   const candidates = parsed.data.findings.slice(0, maxFindings) as ModelFinding[];
-  const survived = await Promise.all(
-    candidates.map((finding) => survives(finding, refuter, cwd, pull)),
-  );
-  const confirmed = candidates.filter((_, index) => survived[index]);
+  const checked = await Promise.all(candidates.map((finding) => refute(finding, input)));
+  const count = (verdict: Verdict) => checked.filter((check) => check.verdict === verdict).length;
   const { summary, risk } = parsed.data;
   return {
     status: 'ran',
     ...names,
     ...(summary && { summary }),
     ...(risk && { risk }),
-    findings: confirmed,
-    refuted: candidates.length - confirmed.length,
+    findings: candidates.filter((_, index) => checked[index]?.verdict === 'confirmed'),
+    refuted: count('refuted'),
+    unverified: count('unverified'),
+    usage: usageOf([result, ...checked.map((check) => check.result)]),
   };
 }
 
-async function survives(finding: ModelFinding, refuter: Agent, cwd: string, pull: PullContext) {
-  const result = await refuter.run({ cwd, prompt: refutePrompt(finding, pull) });
-  const answer = result.ok ? refutation.safeParse(extractJson(result.message)) : undefined;
-  return answer?.success ? answer.data.verdict === 'confirmed' : false;
+async function refute(finding: ModelFinding, { refuter, cwd, pull, deadline }: ReviewInput) {
+  const result = await refuter.run({
+    cwd,
+    prompt: refutePrompt(finding, pull),
+    ...timeout(deadline),
+  });
+  if (!result.ok) return { verdict: 'unverified' as const, result };
+  const answer = refutation.safeParse(extractJson(result.message));
+  return {
+    verdict:
+      answer.success && answer.data.verdict === 'confirmed'
+        ? ('confirmed' as const)
+        : ('refuted' as const),
+    result,
+  };
+}
+
+function timeout(deadline: number | undefined) {
+  return deadline === undefined ? {} : { timeoutMs: Math.max(1, deadline - Date.now()) };
+}
+
+function usageOf(results: AgentResult[]): ReviewUsage {
+  return results.reduce(
+    (total, { usage }) => ({
+      calls: total.calls + 1,
+      inputTokens: total.inputTokens + (usage?.inputTokens ?? 0),
+      outputTokens: total.outputTokens + (usage?.outputTokens ?? 0),
+      costUsd: total.costUsd + (usage?.costUsd ?? 0),
+    }),
+    { calls: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
+  );
 }

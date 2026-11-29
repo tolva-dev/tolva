@@ -8,11 +8,18 @@ export interface AgentTask {
   timeoutMs?: number;
 }
 
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd?: number;
+}
+
 export interface AgentResult {
   agent: AgentName;
   ok: boolean;
   message: string;
   error?: string;
+  usage?: Usage;
 }
 
 export interface Agent {
@@ -86,25 +93,55 @@ function failure(output: ProcessOutput): string | undefined {
   return undefined;
 }
 
+interface ClaudeResult {
+  subtype?: string;
+  is_error?: boolean;
+  result?: string;
+  total_cost_usd?: number;
+  usage?: {
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_read_input_tokens?: number;
+    cache_creation_input_tokens?: number;
+  };
+}
+
+function claudeUsage({ usage, total_cost_usd: costUsd }: ClaudeResult): Usage | undefined {
+  if (!usage) return undefined;
+  const input =
+    (usage.input_tokens ?? 0) +
+    (usage.cache_read_input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0);
+  return {
+    inputTokens: input,
+    outputTokens: usage.output_tokens ?? 0,
+    ...(costUsd !== undefined && { costUsd }),
+  };
+}
+
 export function parseClaude(output: ProcessOutput): AgentResult {
   const error = failure(output);
   if (error) return { agent: 'claude', ok: false, message: '', error };
   try {
-    const result = JSON.parse(output.stdout) as {
-      subtype?: string;
-      is_error?: boolean;
-      result?: string;
-    };
+    const result = JSON.parse(output.stdout) as ClaudeResult;
     const ok = result.subtype === 'success' && result.is_error !== true;
+    const usage = claudeUsage(result);
     return {
       agent: 'claude',
       ok,
       message: result.result ?? '',
       ...(!ok && { error: 'agent reported an error' }),
+      ...(usage && { usage }),
     };
   } catch {
     return { agent: 'claude', ok: false, message: '', error: 'unreadable output' };
   }
+}
+
+interface CodexEvent {
+  type?: string;
+  item?: { type?: string; text?: string };
+  usage?: { input_tokens?: number; output_tokens?: number };
 }
 
 export function parseCodex(output: ProcessOutput): AgentResult {
@@ -112,7 +149,7 @@ export function parseCodex(output: ProcessOutput): AgentResult {
   if (error) return { agent: 'codex', ok: false, message: '', error };
   const events = output.stdout.split('\n').flatMap((line) => {
     try {
-      return [JSON.parse(line) as { type?: string; item?: { type?: string; text?: string } }];
+      return [JSON.parse(line) as CodexEvent];
     } catch {
       return [];
     }
@@ -120,12 +157,17 @@ export function parseCodex(output: ProcessOutput): AgentResult {
   const messages = events.filter(
     (e) => e.type === 'item.completed' && e.item?.type === 'agent_message',
   );
-  const completed = events.some((e) => e.type === 'turn.completed');
+  const turn = events.find((e) => e.type === 'turn.completed');
   const message = messages.at(-1)?.item?.text ?? '';
+  const usage = turn?.usage && {
+    inputTokens: turn.usage.input_tokens ?? 0,
+    outputTokens: turn.usage.output_tokens ?? 0,
+  };
   return {
     agent: 'codex',
-    ok: completed,
+    ok: turn !== undefined,
     message,
-    ...(!completed && { error: 'turn did not complete' }),
+    ...(!turn && { error: 'turn did not complete' }),
+    ...(usage && { usage }),
   };
 }

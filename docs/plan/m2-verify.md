@@ -9,7 +9,7 @@ repositories can get a tolva report, even before tolva merges anything.
 
 - [x] `forge` package: pull requests, check runs and statuses (read), commit statuses, comments
 - [x] Artifact downloads in `forge` (latest completed run of the head, zip read without dependencies)
-- [ ] Labels in `forge` (with M3, which first uses them)
+- [ ] Labels in `forge` (moved to M3, which first uses them)
 - [x] A `tolva/verify` commit status bound to the head SHA, and a report comment updated in place.
       Commit statuses instead of check runs: creating check runs needs a GitHub App, and tolva runs
       with the owner's token
@@ -19,9 +19,10 @@ repositories can get a tolva report, even before tolva merges anything.
 - [x] `agents` package: one interface over Claude Code and Codex with read-only tools, run in a
       temporary worktree of the head
 - [x] Structured output parsing and timeouts
-- [ ] Usage accounting per call
+- [x] Usage accounting per call: tokens and cost summed per review and shown in the report
 - [x] Reviewer and refuter from the owner's agent order, different agents when two are available
-- [ ] Prefer a reviewer other than the agent that authored the change (needs authored changes)
+- [ ] Prefer a reviewer other than the agent that authored the change (moved to M4, which first
+      authors changes)
 
 ### Methods
 
@@ -35,14 +36,15 @@ repositories can get a tolva report, even before tolva merges anything.
       the changed behavior, in the same review pass
       ([model.md](../design/stages/verify/model.md))
 - [x] Finding verification: a refutation pass by a second agent; unreadable answers count as refuted
-- [ ] Conversion of findings into tests where possible
+- [ ] Conversion of findings into tests where possible (moved to M3 Revise, which first writes code)
 - [x] Review selection from change facts: skipped for documentation-only changes and dependency
       manifests ([selection.md](../design/stages/verify/selection.md))
 - [x] Policy-driven review: `verify.review: auto | always | never` in `.tolva/config.yml`
 - [x] Early stop: the review is skipped once CI, indicators, transition, or feature checks fail
 - [x] `--wait <seconds>` polls until pending checks settle
 - [x] tolva verifies its own pull requests after CI (`verify.yml`, `workflow_run`)
-- [ ] Per-change agent budget
+- [x] Per-change agent budget: `verify.budgetMinutes` (default 20) bounds every agent call;
+      refutations that do not finish leave findings unverified, which never fail the verdict
 
 ### Model checks
 
@@ -62,7 +64,8 @@ repositories can get a tolva report, even before tolva merges anything.
       and what to look at first
 - [x] `tolva verify <pr>`: refuses a head that moved, posts the status and report; `--dry-run`
       prints them; exit 0 pass, 1 fail, 3 pending
-- [ ] Verdict reuse after base-only updates when inputs did not change
+- [ ] Verdict reuse after base-only updates when inputs did not change (moved to M3, where Land
+      updates bases)
 
 ## Exit criteria
 
