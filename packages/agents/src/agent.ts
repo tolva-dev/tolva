@@ -1,7 +1,8 @@
 import { agentEnv } from './env.ts';
 import { runProcess, type ProcessInput, type ProcessOutput, type RunProcess } from './process.ts';
 
-export type AgentName = 'claude' | 'codex';
+/** A registered agent runner's id, such as claude or codex. */
+export type AgentName = string;
 
 export interface AgentTask {
   cwd: string;

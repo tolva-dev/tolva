@@ -155,11 +155,27 @@ coverage read normalized coverage from the registry, so cli no longer imports mo
 
 ## Plugins and built-ins
 
-`Plugin` grows by optional fields, so existing plugins keep working:
-`{ name, modules, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports? }`, each an array
-of the contracts above. tolva's own entries are built-in plugins (`@tolva/modules`, `@tolva/forge`,
-`@tolva/agents`, and the cli's reviewers, bots, and CI providers) registered first through the same
-API as `plugins:`.
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports? }`,
+each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
+existing module plugins keep working. The contracts live in `@tolva/plugin`, which has no
+dependencies: where an entry hands back a host type (the `Forge`, an `Agent`, a `ReviewOutcome`),
+the contract takes it as a type parameter and the cli's registry fixes it.
+
+Built-ins are plugins. The cli builds one registry per command from the default set first, then
+`plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
+repository's own `rules:`; the built-ins go through the same merge as any other plugin.
+
+| Built-in plugin  | Entries                                                     |
+| ---------------- | ----------------------------------------------------------- |
+| `@tolva/modules` | every module in [catalog.md](../stages/improve/catalog.md)  |
+| `@tolva/forge`   | forge `github`                                              |
+| `@tolva/agents`  | agents `claude` and `codex`                                 |
+| `@tolva/cli`     | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+
+No CI provider, ecosystem, or report format is registered yet; those categories are read once their
+tables move behind the registry. The built-in plugins wrap code that still lives in those packages
+until it moves to `packages/plugins/`, and nothing outside `packages/plugins/` may import from it
+(`no-restricted-imports` in `eslint.config.js`): concrete parts are reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
   modules today; there is no silent override.
@@ -189,14 +205,14 @@ behavior.
 
 | Step | Category    | Bypass sites to remove                                                                                                                                |
 | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Plugin      | `Plugin` and `pluginIssues` accept the optional fields; `resolveModules` grows a registry                                                             |
-| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts`                                                                              |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum                                                                    |
-| 4    | Update bots | author regex in `verify/origin.ts`, `repairFor` in `revise/repairs.ts`, dependabot fix                                                                |
+| 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
+| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done with step 1; the runners still live in `@tolva/agents`)                |
+| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)              |
+| 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                        |
 | 7    | CI          | `forge.artifact`, `verify/ci.ts`, recipe rendering in `init/workflow.ts`                                                                              |
-| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `githubForge` in `cli/src/forge.ts`, `daemon/clone.ts` URLs, token sources |
+| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                      |
 
 The history store is left out: it is tolva's own storage, not an external component.
 

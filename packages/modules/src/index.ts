@@ -65,4 +65,4 @@ const modules: Module[] = [
 
 /** tolva's own modules, loaded like any plugin. */
 export const builtinPlugin = definePlugin({ name: '@tolva/modules', modules });
-export const builtinModules = builtinPlugin.modules;
+export const builtinModules = modules;

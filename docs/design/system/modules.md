@@ -96,8 +96,9 @@ to find work. A brief runs as a bounded edit ([LLM boundaries](llm.md)).
 
 ## Plugins
 
-A plugin is a named package of modules; tolva's own modules are the built-in plugin
-`@tolva/modules`, loaded the same way as any other.
+A plugin is a named package of modules and other parts (see [providers.md](providers.md)); tolva's
+own modules are the built-in plugin `@tolva/modules`, loaded the same way as any other. Built-ins
+are loaded first, then owner plugins, then repository plugins.
 
 ```ts
 import { definePlugin, signalOf } from '@tolva/plugin';
@@ -119,16 +120,19 @@ plugins:
 ```
 
 A plugin exports itself as the default export or as `plugin`. tolva checks its shape, and two
-modules with one id are an error rather than a silent override. Module settings and `false` to
-disable a module work for plugins as for built-in modules (`modules.<id>` in the config).
+entries with one id in one category, such as two modules, are an error rather than a silent
+override. Module settings and `false` to disable a module work for plugins as for built-in modules
+(`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
 helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`) are the `@tolva/plugin` package,
 which has no dependencies; `@tolva/core` re-exports it and checks at compile time that its schemas
 match.
 
-Plugins are planned to contribute forges, CI providers, agents, reviewers, update bots, ecosystems,
-and report formats as well; see [providers.md](providers.md).
+Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
+formats, each under its own field of `Plugin`. The default set is `@tolva/modules`, `@tolva/forge`
+(`github`), `@tolva/agents` (`claude`, `codex`), and `@tolva/cli` (reviewer `coderabbit`, update bots
+`dependabot` and `renovate`); see [providers.md](providers.md#plugins-and-built-ins).
 
 ### Repository rules
 

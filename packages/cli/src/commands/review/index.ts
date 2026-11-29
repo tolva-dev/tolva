@@ -6,16 +6,19 @@ import {
   selectReview,
   type DiffFile,
   type EffectRule,
+  type Origin,
   type Override,
   type ReviewOutcome,
 } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
-import { pickAgents, type AgentPicker } from '../../agents.ts';
+import { pickAgents, type AgentContext, type AgentPicker } from '../../agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
 import { git } from '../../git.ts';
+import { loadRegistry } from '../../plugins.ts';
+import type { Registry } from '../../runtime/registry.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
@@ -126,18 +129,20 @@ async function reviewHead(
     };
     return finish(ctx, forge, reused, files);
   }
-  const decision = selectReview({ origin: originOf(pull), files, failedBefore: [] });
+  const registry = await loadRegistry(ctx);
+  const origin = originOf(pull, registry.bots);
+  const decision = selectReview({ origin, files, failedBefore: [] });
   if (!decision.run) return skip(decision.reason ?? '');
   const request = {
     ctx,
-    agentsFor,
+    agentsFor: (context: AgentContext) => agentsFor(context, registry.agents),
     forge,
     runner,
     head,
     pull: { title: pull.title, body: pull.body, diff },
     files,
   };
-  const reviews = await reviewsFor(originOf(pull) === 'dependency', request, number);
+  const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
   if (!reviews) return skip('no npm or GitHub Actions update found');
@@ -147,7 +152,7 @@ async function reviewHead(
   const result = {
     number,
     head,
-    verdict: verdictOf(all, ctx, { pull, files, overrides }),
+    verdict: verdictOf(all, ctx, { pull, files, overrides, origin }),
     patchId,
     ...(overrides.length > 0 && { overrides }),
     ...(reviews.own && { outcome: reviews.own }),
@@ -161,12 +166,14 @@ async function reviewsFor(
   dependency: boolean,
   request: Parameters<typeof dependencyReview>[0],
   number: number,
+  registry: Registry,
 ): Promise<CodeReviews | 'waiting' | undefined> {
   if (dependency) {
     const own = await dependencyReview(request);
     return own && { own, external: [] };
   }
-  return codeReviews(request, number, request.ctx.config.repo?.review?.code ?? ['tolva']);
+  const reviewers = request.ctx.config.repo?.review?.code ?? ['tolva'];
+  return codeReviews(request, number, reviewers, registry.reviewers);
 }
 
 const markerPattern = /<!-- tolva:review patch=([0-9a-f]+) verdict=(pass|fail) -->/;
@@ -201,7 +208,8 @@ function verdictOf(
     pull,
     files,
     overrides,
-  }: { pull: PullRequestDetails; files: DiffFile[]; overrides: Override[] },
+    origin,
+  }: { pull: PullRequestDetails; files: DiffFile[]; overrides: Override[]; origin: Origin },
 ): ReviewVerdict {
   const configured = ctx.config.repo?.areas;
   const areas = configured
@@ -213,7 +221,7 @@ function verdictOf(
   const rules = (ctx.config.repo?.verdicts ?? []) as EffectRule[];
   const judged = judge(outcomes.flatMap(reviewOutcomeFindings), {
     rules,
-    context: { origin: originOf(pull), areas },
+    context: { origin, areas },
     head: pull.headSha,
     overrides,
   });
