@@ -1,13 +1,16 @@
 name: Release
 
+# Dispatched by hand on main: bumps the version, writes CHANGELOG.md from Conventional Commits,
+# commits and tags the release, publishes @tolva/cli and @tolva/plugin with npm trusted publishing,
+# creates the GitHub release, and moves the major tag the gate action is used by.
 on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Version bump from the latest v* tag
+        description: Version bump from the version in packages/cli/package.json
         type: choice
         options: [patch, minor, major]
-        default: minor
+        default: patch
 
 permissions:
   contents: read
@@ -26,9 +29,14 @@ jobs:
       id-token: write # npm trusted publishing and provenance
       checks: read # require a green CI run on the released commit
     steps:
+      - name: Require a token that may push the release commit to protected main
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: test -n "$RELEASE_TOKEN" || { echo "Set the RELEASE_TOKEN secret (see CONTRIBUTING.md)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -54,28 +62,44 @@ jobs:
         run: |
           (cd packages/cli && npm version "$VERSION" --no-git-tag-version)
           (cd packages/plugin && npm version "$VERSION" --no-git-tag-version)
+      - name: Write CHANGELOG.md and the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node scripts/changelog.ts "$VERSION" "$RUNNER_TEMP/release-notes.md"
+          pnpm exec prettier --write CHANGELOG.md packages/cli/package.json packages/plugin/package.json
+      - name: Commit, tag, and push the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md packages/cli/package.json packages/plugin/package.json
+          git commit -m "chore(release): v$VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD:main "v$VERSION"
       - run: pnpm build
-      - name: Pack with workspace versions resolved
+      - name: Publish @tolva/cli with provenance
         working-directory: packages/cli
-        run: pnpm pack --out tolva-cli.tgz
-      - name: Publish to npm with provenance
-        working-directory: packages/cli
-        run: npm publish tolva-cli.tgz --access public --provenance
-      - name: Pack and publish the plugin types
+        run: |
+          pnpm pack --out tolva-cli.tgz
+          npm publish tolva-cli.tgz --access public --provenance
+      - name: Publish @tolva/plugin with provenance
         working-directory: packages/plugin
         run: |
           pnpm pack --out tolva-plugin.tgz
           npm publish tolva-plugin.tgz --access public --provenance
-      - name: Tag and create the GitHub release
+      - name: Create the GitHub release from the changelog section
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+        run: gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
       - name: Move the major version tag used by the action
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           major="v${VERSION%%.*}"
-          gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" -X PATCH -f sha="$GITHUB_SHA" -F force=true ||
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$major" -f sha="$GITHUB_SHA"
+          sha=$(git rev-parse HEAD)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" -X PATCH -f sha="$sha" -F force=true ||
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$major" -f sha="$sha"
