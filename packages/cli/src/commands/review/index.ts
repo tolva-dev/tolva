@@ -20,6 +20,7 @@ export interface ReviewResult {
   reason?: string;
   outcome?: ReviewOutcome;
   url?: string;
+  patchId?: string;
 }
 
 export type ForgeFactory = (
@@ -72,8 +73,19 @@ async function review(
   const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
+  const patchId = await patchIdOf(ctx.cwd, diff);
   const skip = (reason: string) =>
     finish(ctx, forge, { number, head, verdict: 'skipped', reason }, files);
+  const earlier = ctx.values.force ? undefined : await earlierVerdict(forge, number, patchId);
+  if (earlier) {
+    const reused = {
+      number,
+      head,
+      verdict: earlier,
+      reason: 'same change as an earlier reviewed head',
+    };
+    return finish(ctx, forge, reused, files);
+  }
   const decision = selectReview({ origin: originOf(pull), files, failedBefore: [] });
   if (!decision.run) return skip(decision.reason ?? '');
   const request = {
@@ -92,9 +104,32 @@ async function review(
   return finish(
     ctx,
     forge,
-    { number, head, verdict, outcome, ...(outcome.error && { reason: outcome.error }) },
+    { number, head, verdict, outcome, patchId, ...(outcome.error && { reason: outcome.error }) },
     files,
   );
+}
+
+const markerPattern = /<!-- tolva:review patch=([0-9a-f]+) verdict=(pass|fail) -->/;
+
+async function patchIdOf(root: string, diff: string): Promise<string> {
+  if (!diff.trim()) return '';
+  return (await git(root, ['patch-id', '--stable'], { input: diff })).split(' ')[0] ?? '';
+}
+
+async function earlierVerdict(forge: Forge, number: number, patchId: string) {
+  if (!patchId) return undefined;
+  const matching = (await forge.reviews(number))
+    .map((body) => markerPattern.exec(body))
+    .filter((m) => m?.[1] === patchId);
+  return matching.at(-1)?.[2] as 'pass' | 'fail' | undefined;
+}
+
+function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
+  if (!result.patchId || (result.verdict !== 'pass' && result.verdict !== 'fail')) return post;
+  return {
+    ...post,
+    body: `${post.body}\n\n<!-- tolva:review patch=${result.patchId} verdict=${result.verdict} -->`,
+  };
 }
 
 function verdictOf(outcome: ReviewOutcome): ReviewVerdict {
@@ -127,7 +162,7 @@ async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, f
   if (result.outcome?.status !== 'ran') return done(result, [status]);
   const url = await forge.createReview(result.number, {
     commitId: result.head,
-    ...reviewPost(result.outcome, files, result.verdict),
+    ...withMarker(reviewPost(result.outcome, files, result.verdict), result),
   });
   return done({ ...result, url }, [
     status,

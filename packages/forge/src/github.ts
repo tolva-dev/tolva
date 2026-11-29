@@ -55,6 +55,7 @@ export interface Forge {
   comment(number: number, body: string): Promise<string>;
   comments(number: number): Promise<string[]>;
   changedFiles(number: number): Promise<string[]>;
+  reviews(number: number): Promise<string[]>;
   updateBody(number: number, body: string): Promise<void>;
 }
 
@@ -108,6 +109,10 @@ export function githubForge(options: GitHubOptions): Forge {
     comment: async (number, body) =>
       (await request<{ html_url: string }>('POST', `/issues/${number}/comments`, { body }))
         .html_url,
+    reviews: async (number) =>
+      (
+        await request<{ body: string | null }[]>('GET', `/pulls/${number}/reviews?per_page=100`)
+      ).map((r) => r.body ?? ''),
     changedFiles: async (number) =>
       (await request<{ filename: string }[]>('GET', `/pulls/${number}/files?per_page=100`)).map(
         (f) => f.filename,

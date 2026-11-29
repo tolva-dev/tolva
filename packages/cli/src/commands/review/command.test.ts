@@ -162,3 +162,29 @@ describe('stage:review', () => {
     expect(dry.setStatus).not.toHaveBeenCalled();
   });
 });
+
+describe('stage:review reuse', () => {
+  it('marks the review with the change’s patch-id and reuses it for a head with the same change', async () => {
+    const { root, head } = await pullRequest({
+      'src/mul.ts': 'export const mul = (a, b) => a * b;\n',
+    });
+    const first = forgeFor(head);
+    await review(root, first, confirmed([]));
+    const [, input] = vi.mocked(first.createReview).mock.calls[0] ?? [];
+    const marker = /<!-- tolva:review patch=([0-9a-f]+) verdict=pass -->/.exec(input?.body ?? '');
+    expect(marker?.[1]).toMatch(/^[0-9a-f]{40}$/);
+    const again = forgeFor(head);
+    again.reviews = vi.fn(async () => [input?.body ?? '']);
+    const never = { name: 'claude' as const, run: vi.fn() };
+    const { code } = await review(root, again, never as never);
+    expect(code).toBe(0);
+    expect(never.run).not.toHaveBeenCalled();
+    expect(again.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/review',
+      'success',
+      'tolva review: pass (same change as an earlier reviewed head)',
+    );
+    expect(again.createReview).not.toHaveBeenCalled();
+  });
+});

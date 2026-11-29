@@ -64,8 +64,8 @@ repositories can get a tolva report, even before tolva merges anything.
       and what to look at first
 - [x] `tolva verify <pr>`: refuses a head that moved, posts the status and report; `--dry-run`
       prints them; exit 0 pass, 1 fail, 3 pending
-- [ ] Verdict reuse after base-only updates when inputs did not change (moved to M3, where Land
-      updates bases)
+- [x] Review reuse after base-only updates: reviews carry the change's patch-id, and a head with
+      the same change gets the earlier verdict without calling agents (done in M3)
 
 ## Exit criteria
 
