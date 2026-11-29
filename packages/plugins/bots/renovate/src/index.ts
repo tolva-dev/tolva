@@ -1,4 +1,5 @@
 import type { Plugin, UpdateBot } from '@tolva/plugin';
+import { renovateConfig } from './config.ts';
 
 const rebaseCheck = /- \[ \] (<!-- rebase-check -->)/;
 
@@ -14,6 +15,7 @@ export const renovate: UpdateBot = {
           reason: 'conflicts with its base; asked Renovate to rebase',
         }
       : undefined,
+  config: renovateConfig,
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-bots-renovate', bots: [renovate] };

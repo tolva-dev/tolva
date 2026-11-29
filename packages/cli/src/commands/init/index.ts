@@ -59,7 +59,7 @@ export function initCommand(
 
 async function init(
   context: CommandContext,
-  { modules, agents, ci, ecosystems }: Registry,
+  { modules, agents, ci, ecosystems, bots }: Registry,
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
 ) {
@@ -80,7 +80,7 @@ async function init(
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
   const changes = candidates.filter((_, index) => files[index]?.action === 'create');
-  const report = await runCheck({ modules, fs, facts, ecosystems });
+  const report = await runCheck({ modules, fs, facts, ecosystems, bots });
   const draft = drafted && {
     agent: drafted.agent,
     features: drafted.draft.features.length,

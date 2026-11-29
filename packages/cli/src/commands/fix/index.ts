@@ -7,7 +7,7 @@ import { nodeFileSystem } from '../../filesystem.ts';
 import { originForge } from '../../forge.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
-import { resolveEcosystems, resolveModules } from '../../plugins.ts';
+import { loadRegistry, resolveModules } from '../../plugins.ts';
 import { builtinModules, builtins } from '../../runtime/builtins/index.ts';
 
 export interface FixView {
@@ -52,9 +52,11 @@ export async function fixIn(
     ((action: string, ref: string) =>
       options.forge?.resolveRef(action, ref) ?? Promise.resolve(undefined));
   const fs = nodeFileSystem(root);
+  const { ecosystems, bots } = await loadRegistry(ctx);
   const plan = await planFixes(modules, signals, {
     fs,
-    facts: await detectFacts(fs, { ecosystems: await resolveEcosystems(ctx), ci: builtins.ci }),
+    facts: await detectFacts(fs, { ecosystems, ci: builtins.ci }),
+    bots,
     ...(resolveActionRef && { resolveActionRef }),
   });
   if (!ctx.dryRun)

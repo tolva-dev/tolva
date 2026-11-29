@@ -5,7 +5,7 @@ import type { FileSystem } from '../contracts/filesystem.ts';
 import type { HistoryEntry } from '../model/history.ts';
 import type { Weight } from '../model/indicator.ts';
 import type { Module, Rule } from '../contracts/module.ts';
-import type { Ecosystem } from '../contracts/plugin.ts';
+import type { Ecosystem, UpdateBot } from '../contracts/plugin.ts';
 import { noReports, type ReportSource } from '../contracts/plugin.ts';
 import { buildAspects, type AspectReport } from './report.ts';
 import type { Signal } from './signal.ts';
@@ -16,6 +16,8 @@ export interface CheckOptions {
   facts: RepoFacts;
   /** The registered ecosystems, whose parts modules read; none when omitted. */
   ecosystems?: readonly Ecosystem[];
+  /** The registered update bots, whose configurations modules read; none when omitted. */
+  bots?: readonly UpdateBot[];
   config?: Readonly<Record<string, unknown>>;
   select?: readonly string[];
   history?: ReadonlyMap<string, readonly number[]>;
@@ -100,7 +102,7 @@ async function missingArtifacts(module: Module, artifacts: ArtifactSource): Prom
 
 async function runProviders(
   modules: Module[],
-  { fs, facts, ecosystems = [], records = [], reports = noReports }: CheckOptions,
+  { fs, facts, ecosystems = [], bots = [], records = [], reports = noReports }: CheckOptions,
   artifacts: ArtifactSource,
 ) {
   const providers = [
@@ -108,7 +110,7 @@ async function runProviders(
   ];
   const outputs = await Promise.all(
     providers.map((provider) =>
-      provider.run({ fs, facts, ecosystems, artifacts, reports, records }),
+      provider.run({ fs, facts, ecosystems, bots, artifacts, reports, records }),
     ),
   );
   return new Map(providers.map((provider, index) => [provider.id, outputs[index]]));

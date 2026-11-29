@@ -1,4 +1,6 @@
-import { lockfile, manifest, repository } from '@tolva/modules';
+import { lockfile } from '@tolva/plugin-checks-lockfile';
+import { manifest } from '@tolva/plugin-checks-manifest';
+import { repository } from '@tolva/plugin-checks-repository';
 import { describe, expect, it } from 'vitest';
 import { builtinSignals } from './ecosystems.fixtures.ts';
 

@@ -80,4 +80,6 @@ reports, CI, forge, then checks. The order and progress are tracked in the restr
 The agent runners are extracted to `packages/plugins/agents/`, and GitHub to
 `packages/plugins/forge/github/`.
 The eight ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
-them is listed under [Ecosystem](../interfaces/providers.md#ecosystem).
+them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
+plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their
+test doubles in `@tolva/core/testing`, so no check plugin imports another.

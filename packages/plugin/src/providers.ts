@@ -1,4 +1,4 @@
-import type { FileSystem } from './contract.ts';
+import type { FileEdit, FileSystem } from './contract.ts';
 
 /**
  * A forge tolva talks to. `Repo`, `Credential`, and `Forge` are the host's types (`@tolva/forge`);
@@ -105,6 +105,20 @@ export interface UpdateBot {
   id: string;
   owns(pull: Pick<BotPullRequest, 'author' | 'headRef'>): boolean;
   rebase?(pull: BotPullRequest): RebaseRequest | undefined;
+  /** Its configuration file, read by `repository/uncovered-ecosystem`. */
+  config?: UpdateBotConfig;
+}
+
+/** The update ecosystems a bot's configuration watches: all of them, or the listed ones. */
+export type UpdateCoverage = 'all' | { path: string; ecosystems: string[] };
+
+export interface UpdateBotConfig {
+  /** The bot's name in messages, as `Dependabot`. */
+  name: string;
+  /** What its configuration watches, or nothing when the repository has none. */
+  covers(fs: FileSystem): Promise<UpdateCoverage | undefined>;
+  /** Adds one update ecosystem to its configuration, creating the file when there is none. */
+  add?(fs: FileSystem, ecosystem: string): Promise<FileEdit[]>;
 }
 
 /** A file format one CI contract artifact may arrive in; `Record` is that artifact's normalized shape. */
