@@ -6,6 +6,7 @@ import { modulesCommand } from './commands/modules.ts';
 import { purposeShow } from './commands/purpose-show.ts';
 import { recordCommand } from './commands/record.ts';
 import { statusCommand } from './commands/status.ts';
+import { verifyCommand } from './commands/verify/index.ts';
 
 export const commands: Command[] = [
   initCommand() as Command,
@@ -15,4 +16,5 @@ export const commands: Command[] = [
   purposeShow as Command,
   checkCommand() as Command,
   recordCommand() as Command,
+  verifyCommand() as Command,
 ];

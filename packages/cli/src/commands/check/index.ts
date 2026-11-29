@@ -55,7 +55,7 @@ export function checkCommand(
       const history = seriesOf(await sources.history(context.cwd));
       const weights = (await loadPurpose(workingTree))?.weights ?? {};
       const artifacts = artifactsFrom(context.cwd, context.values.artifacts);
-      const options = { modules, context, history, weights };
+      const options = { modules, context, history, weights, select: context.positionals };
       const head = await measure(workingTree, { ...options, artifacts });
       const baseReport =
         base && (await measure(await sources.revision(context.cwd, base), options));

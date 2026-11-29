@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { githubForge, parseRemote, resolveToken, type Forge } from '@tolva/forge';
-import { CliError } from '../../errors.ts';
-import { git } from '../../git.ts';
+import { CliError } from './errors.ts';
+import { git } from './git.ts';
 
 const run = promisify(execFile);
 

@@ -7,8 +7,11 @@ repositories can get a tolva report, even before tolva merges anything.
 
 ### Forge
 
-- [ ] `forge` package: pull requests, diffs, check runs, comments, labels, artifacts via the GitHub API
-- [ ] Check runs bound to the head SHA; a summary comment updated in place
+- [x] `forge` package: pull requests, check runs and statuses (read), commit statuses, comments
+- [ ] Labels and artifact downloads in `forge`
+- [x] A `tolva/verify` commit status bound to the head SHA, and a report comment updated in place.
+      Commit statuses instead of check runs: creating check runs needs a GitHub App, and tolva runs
+      with the owner's token
 
 ### Agents
 
@@ -18,8 +21,9 @@ repositories can get a tolva report, even before tolva merges anything.
 
 ### Methods
 
-- [ ] Static: CI verdicts from contract artifacts, `tolva check --diff`, patch coverage, test
-      tampering, diff budget ([static.md](../design/stages/verify/static.md))
+- [x] Static: CI results of the head, `check` against the merge base (new signals, new breaches),
+      test tampering, diff budget by origin ([static.md](../design/stages/verify/static.md))
+- [ ] Static: patch coverage
 - [ ] Model: code review, intent conformance, test adequacy, risk assessment, change summary
       ([model.md](../design/stages/verify/model.md))
 - [ ] Finding verification: a refutation pass, and conversion of findings into tests where possible
@@ -30,13 +34,15 @@ repositories can get a tolva report, even before tolva merges anything.
 
 - [ ] Feature file format and claim parsing ([features.md](../design/model/features.md))
 - [ ] Indicator breach check: drawdown and trend after the change, against default-branch history
-- [ ] Transition checks separated from state checks in method selection and the report
+- [x] Transition checks separated from state checks in the verdict and the report
 - [ ] `tolva init` agent part: draft purpose and features for the owner to correct
 
 ### Report and command
 
-- [ ] Report rendering per [report.md](../design/stages/verify/report.md)
-- [ ] `tolva verify <pr>`: run selected methods, post check runs and the report; `--dry-run` prints them
+- [x] Report rendering per [report.md](../design/stages/verify/report.md): verdict, summary table,
+      and what to look at first
+- [x] `tolva verify <pr>`: refuses a head that moved, posts the status and report; `--dry-run`
+      prints them; exit 0 pass, 1 fail, 3 pending
 - [ ] Verdict reuse after base-only updates when inputs did not change
 
 ## Exit criteria

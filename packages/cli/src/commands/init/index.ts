@@ -6,7 +6,7 @@ import { git } from '../../git.ts';
 import { commitFiles, type FileChange } from '../../git-commit.ts';
 import { gitFileSystem } from '../../git-filesystem.ts';
 import { initBody, type PlannedFile } from './body.ts';
-import { originForge } from './forge.ts';
+import { originForge } from '../../forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { workflowTemplate } from './workflow.ts';
 

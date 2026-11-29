@@ -1,0 +1,74 @@
+export interface DiffFile {
+  path: string;
+  added: string[];
+  removed: string[];
+}
+
+export interface TransitionFinding {
+  check: 'diff-budget' | 'test-tampering';
+  message: string;
+  path?: string;
+}
+
+const testPath =
+  /(^|\/)(tests?|spec|__tests__)\/|[._-](test|spec)\.[a-z]+$|_test\.go$|Test\.(kt|java)$/;
+const assertion = /\b(expect|assert\w*|should|toBe|toEqual|assert_equal|XCTAssert\w*)\b/;
+const skipped =
+  /\b(it|describe|test)\.skip\(|\bx(it|describe)\(|@Disabled\b|@Ignore\b|\bskip\(|pending\(/;
+
+export function parseUnifiedDiff(diff: string): DiffFile[] {
+  return diff
+    .split(/^diff --git /m)
+    .slice(1)
+    .map((chunk) => {
+      const lines = chunk.split('\n');
+      const path =
+        /^\+\+\+ b\/(.+)$/m.exec(chunk)?.[1] ?? /^a\/\S+ b\/(\S+)/.exec(lines[0] ?? '')?.[1] ?? '';
+      const body = lines.filter((line) => !line.startsWith('+++') && !line.startsWith('---'));
+      return {
+        path,
+        added: body.filter((line) => line.startsWith('+')).map((line) => line.slice(1)),
+        removed: body.filter((line) => line.startsWith('-')).map((line) => line.slice(1)),
+      };
+    });
+}
+
+export function changedLines(files: DiffFile[]): number {
+  return files.reduce((sum, file) => sum + file.added.length + file.removed.length, 0);
+}
+
+export function transitionFindings(files: DiffFile[], budget: number | null): TransitionFinding[] {
+  const size = changedLines(files);
+  const overBudget: TransitionFinding[] =
+    budget !== null && size > budget
+      ? [{ check: 'diff-budget', message: `${size} changed lines exceed the budget of ${budget}` }]
+      : [];
+  return [...overBudget, ...files.filter((file) => testPath.test(file.path)).flatMap(tampering)];
+}
+
+function tampering(file: DiffFile): TransitionFinding[] {
+  const count = (lines: string[], pattern: RegExp) =>
+    lines.filter((line) => pattern.test(line)).length;
+  const lostAssertions = count(file.removed, assertion) - count(file.added, assertion);
+  const newSkips = count(file.added, skipped) - count(file.removed, skipped);
+  return [
+    ...(lostAssertions > 0
+      ? [
+          {
+            check: 'test-tampering' as const,
+            path: file.path,
+            message: `${lostAssertions} assertion(s) removed`,
+          },
+        ]
+      : []),
+    ...(newSkips > 0
+      ? [
+          {
+            check: 'test-tampering' as const,
+            path: file.path,
+            message: `${newSkips} test(s) newly skipped`,
+          },
+        ]
+      : []),
+  ];
+}

@@ -15,13 +15,13 @@ export interface MeasureOptions {
   history: ReadonlyMap<string, readonly number[]>;
   weights: Partial<Record<Aspect, Weight>>;
   artifacts?: ArtifactSource;
+  select?: string[];
 }
 
 export async function measure(fs: FileSystem, options: MeasureOptions) {
-  const { modules, context, history, weights, artifacts } = options;
+  const { modules, context, history, weights, artifacts, select = [] } = options;
   const facts = await detectFacts(fs);
   const config = context.config.repo?.modules;
-  const select = context.positionals;
   const optional = { ...(config && { config }), ...(artifacts && { artifacts }) };
   return runCheck({ modules, fs, facts, select, history, weights, ...optional });
 }

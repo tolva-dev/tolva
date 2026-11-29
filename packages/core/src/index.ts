@@ -18,4 +18,6 @@ export * from './schemas.ts';
 export * from './signal.ts';
 export * from './status.ts';
 export * from './task.ts';
+export * from './transition.ts';
 export * from './verdict.ts';
+export * from './verify.ts';
