@@ -110,21 +110,21 @@ Two kinds of id, never mixed:
   a ledger issue. They are `fingerprint(namespace, ...parts)` from `@tolva/plugin`: SHA-256 of the
   parts joined by NUL, first 16 hex characters.
 
-| Thing                    | Namespace               | Parts                                                |
-| ------------------------ | ----------------------- | ---------------------------------------------------- |
-| Signal                   | rule id                 | The rule's `key`: target id, path, symbol, ...       |
-| SARIF signal             | rule id                 | tool, tool rule id, path, stable key or line         |
-| `signals/new` finding    | reuses the signal's     |                                                      |
-| `ci/failed`              | finding kind            | check name                                           |
-| `indicators/breach`      | finding kind            | indicator id                                         |
-| `coverage/patch-below`   | finding kind            | path                                                 |
-| `transition/*`           | finding kind            | path, or none                                        |
-| `features/evidence-lost` | finding kind            | feature id, path                                     |
-| `features/change*`       | `features/change`       | feature id; both kinds share it on purpose           |
-| `review/finding`         | finding kind            | path, normalized title                               |
-| `review/unavailable`     | finding kind            | reviewer                                             |
-| Decision                 | `decision/<topic>`      | subject text (`pull/154`); one per topic and subject |
-| Ledger issue             | `ledger/<rule or plan>` | none, one issue per rule or plan                     |
+| Thing                    | Namespace           | Parts                                                |
+| ------------------------ | ------------------- | ---------------------------------------------------- |
+| Signal                   | rule id             | The rule's `key`: target id, path, symbol, ...       |
+| SARIF signal             | rule id             | tool, tool rule id, path, stable key or line         |
+| `signals/new` finding    | reuses the signal's |                                                      |
+| `ci/failed`              | finding kind        | check name                                           |
+| `indicators/breach`      | finding kind        | indicator id                                         |
+| `coverage/patch-below`   | finding kind        | path                                                 |
+| `transition/*`           | finding kind        | path, or none                                        |
+| `features/evidence-lost` | finding kind        | feature id, path                                     |
+| `features/change*`       | `features/change`   | feature id; both kinds share it on purpose           |
+| `review/finding`         | finding kind        | path, normalized title                               |
+| `review/unavailable`     | finding kind        | reviewer                                             |
+| Decision                 | `decision/<topic>`  | subject text (`pull/154`); one per topic and subject |
+| Ledger issue             | none; written as is | `ledger/rule/<rule id>` or `ledger/plan/<id>`        |
 
 Stability rules:
 

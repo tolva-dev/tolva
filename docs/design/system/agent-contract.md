@@ -105,9 +105,11 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                          |
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
-pattern when their stages are built. `describe-change` is read-only and feeds only the verify
-report's [walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict. `describe-change` is read-only and feeds only the verify
-report's [walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict.
+pattern when their stages are built. `rank` (judgment, called by the [scheduler](scheduler.md#bounded-judgment))
+reorders a bounded list of candidate ids code produced: `{ order: id[], reasons[] }`, where `order`
+must be exactly the input ids or the call fails and the deterministic order stands.
+`describe-change` is read-only and feeds only the verify report's
+[walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict.
 
 ## Enforcement
 
