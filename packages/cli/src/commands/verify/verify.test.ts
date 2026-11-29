@@ -222,3 +222,63 @@ describe('stage:verify review summary', () => {
     expect(io.out[0]).toContain('- `src/sum.ts` (risk): core math');
   });
 });
+
+describe('stage:verify review selection', () => {
+  const never = () => {
+    throw new Error('agents should not be picked');
+  };
+
+  it('skips the review for documentation-only changes', async () => {
+    const { root, head } = await pullRequest({ 'docs/guide.md': 'hello\n' });
+    const io = fakeIo({}, { cwd: root });
+    await run(
+      ['verify', '5', '--review'],
+      [verifyCommand(builtinModules, async () => forgeFor(head), never)] as never,
+      io,
+    );
+    expect(io.out[0]).toContain('| Review | skipped (documentation only) |');
+  });
+
+  it('skips the review once cheaper checks have failed', async () => {
+    const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
+    const forge = forgeFor(head, [{ name: 'ci', conclusion: 'failure' as never }]);
+    const io = fakeIo({}, { cwd: root });
+    await run(
+      ['verify', '5', '--review'],
+      [verifyCommand(builtinModules, async () => forge, never)] as never,
+      io,
+    );
+    expect(io.out[0]).toContain('| Review | skipped (CI already failed) |');
+  });
+});
+
+describe('stage:verify --wait', () => {
+  it('polls until pending checks settle', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    const forge = forgeFor(head);
+    const answers = [
+      [{ name: 'ci', conclusion: 'pending' as const }],
+      [{ name: 'ci', conclusion: 'success' as const }],
+    ];
+    forge.checks = vi.fn(async () => answers.shift() ?? []);
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const io = fakeIo({}, { cwd: root });
+    const running = run(
+      ['verify', '5', '--wait', '60'],
+      [verifyCommand(builtinModules, async () => forge)] as never,
+      io,
+    );
+    await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await running).toBe(0);
+    vi.useRealTimers();
+    expect(forge.checks).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a wait that is not a number of seconds', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    expect((await verify(root, forgeFor(head), '5', '--wait', 'soon')).err).toContain(
+      '--wait must be a number of seconds',
+    );
+  });
+});

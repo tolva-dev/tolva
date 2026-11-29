@@ -8,6 +8,8 @@ const factories: Record<AgentName, () => Agent> = {
 };
 const defaultOrder: AgentName[] = ['claude', 'codex'];
 
+export type AgentPicker = typeof pickAgents;
+
 export function pickAgents(
   order: string[] | undefined,
   system: System,

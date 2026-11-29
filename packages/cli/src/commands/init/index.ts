@@ -5,7 +5,7 @@ import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { git } from '../../git.ts';
 import { commitFiles, type FileChange } from '../../git-commit.ts';
 import { gitFileSystem } from '../../git-filesystem.ts';
-import { pickAgents } from '../../agents.ts';
+import { pickAgents, type AgentPicker } from '../../agents.ts';
 import { withWorktree } from '../../worktree.ts';
 import { initBody, type PlannedFile } from './body.ts';
 import { draftModel, type Draft } from './draft.ts';
@@ -26,8 +26,6 @@ export type ForgeFactory = (
   root: string,
   env: Record<string, string | undefined>,
 ) => Promise<Forge>;
-
-export type AgentPicker = typeof pickAgents;
 
 const branch = 'tolva/init';
 const title = 'chore: set up tolva';

@@ -51,6 +51,7 @@ function featureSummary({ features }: VerifyOutcome): string {
 function reviewSummary({ review }: VerifyOutcome): string {
   if (!review) return 'not run';
   if (review.status === 'error') return `not available (${review.error})`;
+  if (review.status === 'skipped') return `skipped (${review.reason})`;
   const agents =
     review.reviewer === review.refuter
       ? review.reviewer
