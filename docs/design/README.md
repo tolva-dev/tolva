@@ -74,6 +74,7 @@ verifies and lands every pull request through one gate, whoever opened it.
 | [system/agent-contract.md](system/agent-contract.md) | Task and report: the interface to every model runner                       |
 | [system/verdicts.md](system/verdicts.md)             | Findings, effects, and verdicts shared by Verify, review, and Land         |
 | [system/reconcile.md](system/reconcile.md)           | Snapshot, pure decide, compare-and-set apply                               |
+| [system/writes.md](system/writes.md)                 | One writer for every outbound write: identity, hold, limits, dry run       |
 | [system/issues.md](system/issues.md)                 | Issues as intake, Build discussion, decisions, and a ledger                |
 | [system/cli/](system/cli/README.md)                  | Command naming, aliases, effect scopes, output envelope, exit codes        |
 | [system/cli/quality.md](system/cli/quality.md)       | `quality:check` and `quality:fix` in detail                                |

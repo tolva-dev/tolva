@@ -33,7 +33,8 @@ Every write outside the worktree is performed by code from an intent the call re
 | Review comments, approve, request changes | `stage:review`, under the trust level the policy grants     |
 | Merge                                     | `stage:land` only, from a reconcile decision                |
 
-A model never holds the forge token. An intent it returns is validated (schema, allowed kinds for
+Each of these is a [write](writes.md) performed by one writer, which owns identity, markers, the
+hold, compare-and-set, and rate limits. A model never holds the forge token. An intent it returns is validated (schema, allowed kinds for
 this stage, trust level, rate limits) and may be dropped; it is a proposal, never an instruction.
 
 Agent CLIs run with an allowlisted environment: what they need to start and log in (`PATH`, `HOME`,
