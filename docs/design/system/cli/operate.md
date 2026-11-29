@@ -8,7 +8,8 @@ Scope `process`. Runs the loops from [architecture.md](../architecture.md) over 
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
 
 ```
-tolva operate:daemon [--loops record,review,revise,land,learn,improve] [--jobs <n>] [--interval <s>] [--once]
+tolva operate:daemon [--loops record,review,revise,land,learn,improve] [--jobs <n>] [--interval <s>]
+                     [--health <port>] [--once]
 ```
 
 Loops are `record`, `review`, `revise`, `land`, `learn`, and `improve`; `learn` and `improve` open
@@ -20,6 +21,10 @@ pass the clone drops worktrees a killed run left behind, so work restarts from G
 
 Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
 work before exiting.
+
+`--health <port>` serves `GET /health` on 127.0.0.1: the passes, the last pass time, and the error
+count, with status 503 once no pass has finished for three intervals. A user unit that runs the
+daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service).
 
 ## `operate:serve`
 

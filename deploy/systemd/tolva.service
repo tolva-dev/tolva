@@ -1,0 +1,20 @@
+# User unit for the tolva daemon.
+# Install: cp deploy/systemd/tolva.service ~/.config/systemd/user/ && systemctl --user enable --now tolva
+# Put GITHUB_TOKEN=... in ~/.config/tolva/env (mode 600); agents use their own logins.
+[Unit]
+Description=tolva daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/tolva/env
+ExecStart=/usr/bin/env tolva operate:daemon --loops record,review,revise,land --health 7878
+Restart=on-failure
+RestartSec=30
+# SIGTERM lets the running command finish before the daemon exits.
+KillSignal=SIGTERM
+TimeoutStopSec=20min
+
+[Install]
+WantedBy=default.target
