@@ -8,13 +8,16 @@ moved, records it, and stops.
 ## States
 
 ```
-verified ─► updating ─► merging ─► merged
-   ▲            │
-   │            ▼ new head
-   └──────── Verify
-              │
-              └────► needs-human
+verified ─► queued ─► updating ─► merging ─► merged
+   ▲                     │
+   │                     ▼ new head
+   └───────────────── Verify
+                         │
+                         └────► needs-human
 ```
+
+A verified pull request waits `queued` in its repository's merge train; only the head of the line is
+updated and merged ([scheduler](../system/scheduler.md#land-serialization)).
 
 ## Steps
 
