@@ -157,3 +157,31 @@ describe('write mode', () => {
     expect(codex.mock.calls[0]?.[0].args).toContain('workspace-write');
   });
 });
+
+describe('agent sessions', () => {
+  it('resumes a session and reports the session it ran in', async () => {
+    const claudeRun = vi.fn<RunProcess>(async () => ({
+      stdout: JSON.stringify({ subtype: 'success', result: 'ok', session_id: 'c-1' }),
+      stderr: '',
+      exitCode: 0,
+      timedOut: false,
+    }));
+    const claude = await claudeAgent(claudeRun).run({ cwd: '/w', prompt: 'p', session: 'c-0' });
+    expect(claude.session).toBe('c-1');
+    expect(claudeRun.mock.calls[0]?.[0]?.args.slice(-2)).toEqual(['--resume', 'c-0']);
+    const events = [
+      { type: 'thread.started', thread_id: 'x-1' },
+      { type: 'item.completed', item: { type: 'agent_message', text: 'ok' } },
+      { type: 'turn.completed', usage: {} },
+    ];
+    const codexRun = vi.fn<RunProcess>(async () => ({
+      stdout: events.map((e) => JSON.stringify(e)).join('\n'),
+      stderr: '',
+      exitCode: 0,
+      timedOut: false,
+    }));
+    const codex = await codexAgent(codexRun).run({ cwd: '/w', prompt: 'p', session: 'x-0' });
+    expect(codex.session).toBe('x-1');
+    expect(codexRun.mock.calls[0]?.[0]?.args.slice(-3)).toEqual(['resume', 'x-0', '-']);
+  });
+});

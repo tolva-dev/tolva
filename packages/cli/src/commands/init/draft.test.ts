@@ -59,8 +59,8 @@ describe('draftModel', () => {
       features: [],
       error: 'timed out',
     });
-    expect((await draftModel(agentReplying(JSON.stringify(draft)), '/w')).error).toBe(
-      'the agent did not return a draft as JSON',
+    expect((await draftModel(agentReplying(JSON.stringify(draft)), '/w')).error).toContain(
+      'the reply did not match the schema after 2 rounds',
     );
   });
 });

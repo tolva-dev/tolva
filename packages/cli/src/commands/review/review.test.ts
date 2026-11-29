@@ -48,15 +48,21 @@ describe('runReview', () => {
     expect(vi.mocked(refuter.run).mock.calls[0]?.[0].cwd).toBe('/w');
   });
 
-  it('treats unreadable refutations as refuted', async () => {
+  it('treats refutations that never parse as unverified, after asking again', async () => {
+    let calls = 0;
+    const refuterAgent = agent('codex', () => {
+      calls += 1;
+      return 'not sure';
+    });
     const reviewer = agent('claude', () => JSON.stringify({ findings: [finding] }));
     const outcome = await runReview({
       reviewer,
-      refuter: agent('codex', () => 'not sure'),
+      refuter: refuterAgent,
       cwd: '/w',
       pull,
     });
-    expect(outcome).toMatchObject({ findings: [], refuted: 1 });
+    expect(outcome).toMatchObject({ findings: [], refuted: 0, unverified: 1 });
+    expect(calls).toBe(2);
   });
 
   it('reports reviewer failures and unparsable findings as errors', async () => {
@@ -69,8 +75,8 @@ describe('runReview', () => {
       error: 'timed out',
     });
     const prose = agent('claude', () => 'Looks good to me!');
-    expect((await runReview({ reviewer: prose, refuter: prose, cwd: '/w', pull })).error).toBe(
-      'the reviewer did not return findings as JSON',
+    expect((await runReview({ reviewer: prose, refuter: prose, cwd: '/w', pull })).error).toContain(
+      'the reply did not match the schema after 2 rounds',
     );
   });
 });

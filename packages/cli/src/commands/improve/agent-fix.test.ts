@@ -136,4 +136,22 @@ describe('stage:improve with an agent', () => {
     const { result } = await improve(undefined);
     expect(result.outcome).toBe('idle');
   });
+
+  it('tells the same session which findings remain, once', async () => {
+    const tasks: AgentTask[] = [];
+    const learning: Agent = {
+      name: 'claude',
+      run: async (task) => {
+        tasks.push(task);
+        await writeFile(join(task.cwd, 'NOTES.md'), tasks.length === 1 ? 'still empty' : 'written');
+        return { agent: 'claude', ok: true, message: 'done', session: 's-9' };
+      },
+    };
+    const { result } = await improve(learning);
+    expect(result).toMatchObject({ outcome: 'opened' });
+    expect(tasks[1]).toMatchObject({
+      session: 's-9',
+      prompt: expect.stringContaining('NOTES.md:1: The notes are empty'),
+    });
+  });
 });
