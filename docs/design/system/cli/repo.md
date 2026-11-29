@@ -21,7 +21,7 @@ drifted.
 | Baseline         | Deterministic | Run `quality:check`, record initial values as high-water marks              |
 
 The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
-repository matches a CI recipe (JavaScript/TypeScript with vitest, Python with pytest, Go), the job
+repository matches a CI recipe (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
 installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action;
 otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own

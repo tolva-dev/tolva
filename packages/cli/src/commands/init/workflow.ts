@@ -26,7 +26,7 @@ export async function workflowTemplate({
     recipe &&
     (await recipe.steps(fs, facts, pin)).every((line) => !line.trimEnd().endsWith('uses:'));
   const steps = recipe && usable ? await recipe.steps(fs, facts, pin) : [];
-  const reports = recipe && usable ? recipe.reports : undefined;
+  const reports = recipe && usable ? await recipe.reports(fs) : undefined;
   return [
     'name: tolva',
     '',
@@ -57,14 +57,7 @@ export async function workflowTemplate({
     ...steps,
     ...(reports ? sbom(pin) : []),
     `      - uses: ${pins.get('tolva-dev/tolva') ?? 'tolva-dev/tolva@v0'}`,
-    ...(reports
-      ? [
-          '        if: ${{ !cancelled() }}',
-          '        with:',
-          `          lcov: ${reports.lcov}`,
-          `          junit: ${reports.junit}`,
-        ]
-      : []),
+    ...(reports ? actionInputs(reports) : []),
     '',
   ].join('\n');
 }
@@ -76,5 +69,16 @@ function sbom(pin: (action: string) => string): string[] {
     '        with:',
     '          format: cyclonedx-json',
     '          artifact-name: tolva-sbom',
+  ];
+}
+
+function actionInputs(reports: { lcov?: string; junit?: string }): string[] {
+  const inputs = [
+    reports.lcov && `          lcov: ${reports.lcov}`,
+    reports.junit && `          junit: ${reports.junit}`,
+  ].filter((line): line is string => Boolean(line));
+  return [
+    '        if: ${{ !cancelled() }}',
+    ...(inputs.length > 0 ? ['        with:', ...inputs] : []),
   ];
 }
