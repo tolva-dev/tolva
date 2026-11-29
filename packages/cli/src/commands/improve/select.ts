@@ -20,7 +20,10 @@ export interface PullState {
 export interface ImproveSettings {
   wip: number;
   cooldownDays: number;
+  budgets: Readonly<Record<string, number>>;
 }
+
+const defaultBudget = 1;
 
 export const branchPrefix = 'tolva/improve/';
 const statusRank: Record<IndicatorStatus, number> = { breach: 3, near: 2, dip: 1, ok: 0 };
@@ -72,10 +75,18 @@ export function choose(
       .map((pull) => pull.headRef),
   );
   const eligible = candidates.filter(
-    (c) => !open.includes(branchFor(c.rule)) && !suppressed.has(branchFor(c.rule)),
+    (c) =>
+      !open.includes(branchFor(c.rule)) &&
+      !suppressed.has(branchFor(c.rule)) &&
+      withinBudget(c.module, open, settings.budgets),
   );
   const [candidate] = eligible.toSorted((a, b) => score(b) - score(a));
-  return candidate ? { candidate } : { reason: 'nothing deterministic to improve' };
+  return candidate ? { candidate } : { reason: 'nothing to improve within the module budgets' };
+}
+
+function withinBudget(module: string, open: string[], budgets: ImproveSettings['budgets']) {
+  const held = open.filter((ref) => ref.startsWith(branchFor(`${module}/`))).length;
+  return held < (budgets[module] ?? defaultBudget);
 }
 
 function score(candidate: Candidate): number {
