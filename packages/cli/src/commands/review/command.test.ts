@@ -1,0 +1,164 @@
+import type { Agent } from '@tolva/agents';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge, pullDetails } from '../../forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
+import { fakeIo } from '../../io.fixtures.ts';
+import { run } from '../../run.ts';
+import { reviewCommand } from './index.ts';
+
+async function pullRequest(change: Record<string, string>) {
+  const repo = await repositoryWithRemote({
+    'src/sum.ts': 'export const sum = (a, b) => a + b;\n',
+  });
+  repo.git('switch', '-q', '-c', 'feature');
+  await writeFiles(repo.root, change);
+  repo.git('add', '.');
+  repo.git('commit', '-qm', 'change');
+  repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+  const head = repo.git('rev-parse', 'HEAD');
+  repo.git('switch', '-q', 'main');
+  return { ...repo, head };
+}
+
+function forgeFor(
+  head: string,
+  checks = [{ name: 'tolva/verify', conclusion: 'success' as const }],
+) {
+  return fakeForge({
+    pullRequest: vi.fn(async () =>
+      pullDetails({ headSha: head, author: 'someone', headRef: 'feature', title: 'Add mul' }),
+    ),
+    checks: vi.fn(async () => checks),
+  });
+}
+
+function agent(message: string, ok = true): Agent {
+  return {
+    name: 'claude',
+    run: async () => ({ agent: 'claude', ok, message, ...(!ok && { error: 'timed out' }) }),
+  };
+}
+
+async function review(
+  root: string,
+  forge: ReturnType<typeof fakeForge>,
+  reviewer: Agent,
+  ...args: string[]
+) {
+  const io = fakeIo({}, { cwd: root });
+  const command = reviewCommand(
+    async () => forge,
+    () => ({ reviewer, refuter: reviewer }),
+  );
+  const code = await run(['review', '5', ...args], [command] as never, io);
+  return { code, out: io.out.join('\n') };
+}
+
+const finding = {
+  path: 'src/mul.ts',
+  line: 1,
+  severity: 'high',
+  title: 'Adds instead of multiplying',
+  reasoning: 'uses +',
+};
+const confirmed = (findings: unknown[]) => ({
+  ...agent(''),
+  run: vi.fn(async (task: { prompt: string }) => ({
+    agent: 'claude' as const,
+    ok: true,
+    message: task.prompt.includes('Another reviewer')
+      ? JSON.stringify({ verdict: 'confirmed', reason: 'yes' })
+      : JSON.stringify({ summary: 'Adds mul.', findings }),
+  })),
+});
+
+describe('stage:review', () => {
+  it('posts line comments and a failing status for confirmed findings on added lines', async () => {
+    const { root, head } = await pullRequest({
+      'src/mul.ts': 'export const mul = (a, b) => a + b;\n',
+    });
+    const forge = forgeFor(head);
+    const { code, out } = await review(
+      root,
+      forge,
+      confirmed([finding, { ...finding, path: 'src/sum.ts', title: 'Old code' }]),
+    );
+    expect(code).toBe(1);
+    expect(out).toContain('fail');
+    expect(forge.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/review',
+      'failure',
+      'tolva review: fail',
+    );
+    const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
+    expect(input?.commitId).toBe(head);
+    expect(input?.comments).toEqual([
+      { path: 'src/mul.ts', line: 1, body: '**Adds instead of multiplying** (high)\n\nuses +' },
+    ]);
+    expect(input?.body).toContain('## tolva review: fail\n\nAdds mul.');
+    expect(input?.body).toContain('- `src/sum.ts:1` **Old code** (high)');
+  });
+
+  it('waits until the gate passes on the head, and skips heads already reviewed', async () => {
+    const { root, head } = await pullRequest({ 'src/mul.ts': 'x\n' });
+    const waiting = await review(
+      root,
+      forgeFor(head, [{ name: 'tolva/verify', conclusion: 'pending' as never }]),
+      agent(''),
+    );
+    expect(waiting).toMatchObject({
+      code: 3,
+      out: expect.stringContaining('waiting for tolva/verify'),
+    });
+    const reviewed = forgeFor(head, [
+      { name: 'tolva/verify', conclusion: 'success' as const },
+      { name: 'tolva/review', conclusion: 'success' as const },
+    ]);
+    expect((await review(root, reviewed, agent(''))).out).toContain('already reviewed');
+    expect(reviewed.setStatus).not.toHaveBeenCalled();
+  });
+
+  it('passes documentation-only changes without calling an agent', async () => {
+    const { root, head } = await pullRequest({ 'docs/guide.md': 'hi\n' });
+    const forge = forgeFor(head);
+    const never = { name: 'claude' as const, run: vi.fn() };
+    const { code } = await review(root, forge, never as never);
+    expect(code).toBe(0);
+    expect(never.run).not.toHaveBeenCalled();
+    expect(forge.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/review',
+      'success',
+      'tolva review: skipped (documentation only)',
+    );
+  });
+
+  it('marks agent failures as an error status without a review', async () => {
+    const { root, head } = await pullRequest({ 'src/mul.ts': 'x\n' });
+    const forge = forgeFor(head);
+    expect((await review(root, forge, agent('', false))).code).toBe(2);
+    expect(forge.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/review',
+      'error',
+      'tolva review: error (timed out)',
+    );
+    expect(forge.createReview).not.toHaveBeenCalled();
+  });
+
+  it('passes with no blocking findings, reviews anyway with --force, and plans on --dry-run', async () => {
+    const { root, head } = await pullRequest({ 'src/mul.ts': 'x\n' });
+    const forge = forgeFor(head, []);
+    expect((await review(root, forge, confirmed([]), '--force')).code).toBe(0);
+    expect(forge.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/review',
+      'success',
+      'tolva review: pass',
+    );
+    const dry = forgeFor(head);
+    await review(root, dry, confirmed([]), '--dry-run');
+    expect(dry.setStatus).not.toHaveBeenCalled();
+  });
+});

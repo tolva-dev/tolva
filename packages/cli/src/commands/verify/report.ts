@@ -1,4 +1,4 @@
-import type { DiffReport, FeatureChange, ReviewUsage, VerifyOutcome } from '@tolva/core';
+import type { DiffReport, FeatureChange, VerifyOutcome } from '@tolva/core';
 import { newSignals } from '@tolva/core';
 
 export interface ReportInput {
@@ -17,7 +17,6 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     '',
     `Head \`${head.slice(0, 7)}\` · base \`${base.slice(0, 7)}\` · origin \`${origin}\``,
     '',
-    ...summaryLines(outcome),
     '| Check | Result |',
     '| --- | --- |',
     `| CI | ${ciSummary(outcome)} |`,
@@ -25,7 +24,6 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     `| Transition | ${outcome.transition.findings.length === 0 ? 'pass' : `${outcome.transition.findings.length} finding(s)`} |`,
     `| Features | ${featureSummary(outcome)} |`,
     `| Patch coverage | ${patchSummary(outcome)} |`,
-    `| Review | ${reviewSummary(outcome)} |`,
     '',
     ...lookHere(outcome, quality),
   ].join('\n');
@@ -57,29 +55,9 @@ function featureSummary({ features }: VerifyOutcome): string {
   return parts.length === 0 ? 'pass' : parts.join(', ');
 }
 
-function reviewSummary({ review }: VerifyOutcome): string {
-  if (!review) return 'not run';
-  if (review.status === 'error') return `not available (${review.error})`;
-  if (review.status === 'skipped') return `skipped (${review.reason})`;
-  const agents =
-    review.reviewer === review.refuter
-      ? review.reviewer
-      : `${review.reviewer}, refuted by ${review.refuter}`;
-  const unverified = review.unverified ? `, ${review.unverified} unverified` : '';
-  return `${review.findings.length} confirmed, ${review.refuted} refuted${unverified} (${agents})${usageText(review.usage)}`;
-}
-
 function indicatorSummary({ indicators }: VerifyOutcome): string {
   if (indicators.status === 'pass') return 'pass';
   return `${indicators.newSignals} new signal(s), ${indicators.breaches.length} breach(es)`;
-}
-
-function summaryLines({ review }: VerifyOutcome): string[] {
-  const lines = [
-    ...(review?.summary ? [review.summary] : []),
-    ...(review?.risk ? [`Risk: **${review.risk.level}**`] : []),
-  ];
-  return lines.length === 0 ? [] : [...lines, ''];
 }
 
 function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
@@ -111,13 +89,6 @@ function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
     ...(outcome.features?.changes ?? []).map(
       (change) => `- Feature \`${change.id}\`: ${describeChange(change)}`,
     ),
-    ...(outcome.review?.risk?.riskiest ?? []).map(
-      (spot) => `- \`${spot.path}\` (risk): ${spot.why}`,
-    ),
-    ...(outcome.review?.findings ?? []).map(
-      (f) =>
-        `- \`${f.path}${f.line ? `:${f.line}` : ''}\` **${f.title}** (${f.severity}): ${f.reasoning}`,
-    ),
   ];
   return items.length === 0 ? ['Nothing needs a person.'] : ['### Look here first', '', ...items];
 }
@@ -127,11 +98,4 @@ function describeChange(change: FeatureChange): string {
   if (change.kind === 'removed') return 'removed';
   if (change.kind === 'status') return `${change.from} → ${change.to}`;
   return 'claims changed';
-}
-
-function usageText(usage: ReviewUsage | undefined): string {
-  if (!usage) return '';
-  const tokens = Math.round((usage.inputTokens + usage.outputTokens) / 1000);
-  const cost = usage.costUsd > 0 ? `, $${usage.costUsd.toFixed(2)}` : '';
-  return ` · ${usage.calls} call(s), ${tokens}k tokens${cost}`;
 }

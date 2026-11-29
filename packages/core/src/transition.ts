@@ -59,32 +59,26 @@ export function transitionFindings(files: DiffFile[], budget: number | null): Tr
     budget !== null && size > budget
       ? [{ check: 'diff-budget', message: `${size} changed lines exceed the budget of ${budget}` }]
       : [];
-  return [...overBudget, ...files.filter((file) => testPath.test(file.path)).flatMap(tampering)];
+  const tests = files.filter((file) => testPath.test(file.path));
+  return [...overBudget, ...lostAssertions(tests), ...tests.flatMap(newSkips)];
 }
 
-function tampering(file: DiffFile): TransitionFinding[] {
-  const count = (lines: string[], pattern: RegExp) =>
-    lines.filter((line) => pattern.test(line)).length;
-  const lostAssertions = count(file.removed, assertion) - count(file.added, assertion);
-  const newSkips = count(file.added, skipped) - count(file.removed, skipped);
+const count = (lines: string[], pattern: RegExp) =>
+  lines.filter((line) => pattern.test(line)).length;
+
+/** Assertions are counted across all test files, so tests moved between files are not tampering. */
+function lostAssertions(tests: DiffFile[]): TransitionFinding[] {
+  const lost = (file: DiffFile) => count(file.removed, assertion) - count(file.added, assertion);
+  const net = tests.reduce((sum, file) => sum + lost(file), 0);
+  if (net <= 0) return [];
+  const from = tests.filter((file) => lost(file) > 0).map((file) => file.path);
   return [
-    ...(lostAssertions > 0
-      ? [
-          {
-            check: 'test-tampering' as const,
-            path: file.path,
-            message: `${lostAssertions} assertion(s) removed`,
-          },
-        ]
-      : []),
-    ...(newSkips > 0
-      ? [
-          {
-            check: 'test-tampering' as const,
-            path: file.path,
-            message: `${newSkips} test(s) newly skipped`,
-          },
-        ]
-      : []),
+    { check: 'test-tampering', path: from.join(', '), message: `${net} assertion(s) removed` },
   ];
+}
+
+function newSkips(file: DiffFile): TransitionFinding[] {
+  const skips = count(file.added, skipped) - count(file.removed, skipped);
+  if (skips <= 0) return [];
+  return [{ check: 'test-tampering', path: file.path, message: `${skips} test(s) newly skipped` }];
 }

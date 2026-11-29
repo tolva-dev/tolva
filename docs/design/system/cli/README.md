@@ -8,14 +8,14 @@ consume the same output a person reads.
 Commands are named `category:command`. Categories follow the [model](../../model/README.md) and the
 [stages](../../stages/README.md), so a command's name says what it works on.
 
-| Category  | Commands                                       | Works on                                          | Document                 |
-| --------- | ---------------------------------------------- | ------------------------------------------------- | ------------------------ |
-| `repo`    | `init`, `status`, `doctor`, `modules`          | The repository as a whole                         | [repo.md](repo.md)       |
-| `purpose` | `show`, `edit`                                 | The purpose                                       | [purpose.md](purpose.md) |
-| `feature` | `list`, `show`, `propose`, `retire`            | Features and their claims                         | [feature.md](feature.md) |
-| `quality` | `check`, `record`, `fix`                       | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
-| `stage`   | `build`, `improve`, `verify`, `revise`, `land` | Ideas and pull requests moving through the stages | [stage.md](stage.md)     |
-| `operate` | `daemon`, `serve`, `log`                       | Running the other commands and recording them     | [operate.md](operate.md) |
+| Category  | Commands                                                 | Works on                                          | Document                 |
+| --------- | -------------------------------------------------------- | ------------------------------------------------- | ------------------------ |
+| `repo`    | `init`, `status`, `doctor`, `modules`                    | The repository as a whole                         | [repo.md](repo.md)       |
+| `purpose` | `show`, `edit`                                           | The purpose                                       | [purpose.md](purpose.md) |
+| `feature` | `list`, `show`, `propose`, `retire`                      | Features and their claims                         | [feature.md](feature.md) |
+| `quality` | `check`, `record`, `fix`                                 | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
+| `stage`   | `build`, `improve`, `verify`, `review`, `revise`, `land` | Ideas and pull requests moving through the stages | [stage.md](stage.md)     |
+| `operate` | `daemon`, `serve`, `log`                                 | Running the other commands and recording them     | [operate.md](operate.md) |
 
 `tolva <category>` lists the commands in a category; `tolva help` lists all of them by category.
 
@@ -32,6 +32,7 @@ Commands people type often have a short alias:
 | `tolva build`   | `stage:build`   |
 | `tolva improve` | `stage:improve` |
 | `tolva verify`  | `stage:verify`  |
+| `tolva review`  | `stage:review`  |
 | `tolva land`    | `stage:land`    |
 
 Aliases are a public interface and are added sparingly. An alias never equals a category name.

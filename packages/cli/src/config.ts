@@ -7,11 +7,10 @@ const repoConfig = z.strictObject({
   commands: z.record(z.string(), z.string()).optional(),
   verify: z
     .strictObject({
-      review: z.enum(['auto', 'always', 'never']).optional(),
       patchCoverage: z.number().min(0).max(100).optional(),
-      budgetMinutes: z.number().positive().optional(),
     })
     .optional(),
+  review: z.strictObject({ budgetMinutes: z.number().positive().optional() }).optional(),
   land: z
     .array(
       z.strictObject({

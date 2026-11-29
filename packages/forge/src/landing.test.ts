@@ -48,3 +48,22 @@ describe('landing', () => {
     });
   });
 });
+
+describe('createReview', () => {
+  it('posts a comment review on the given commit with line comments on the new side', async () => {
+    const fetch = recording(() => Response.json({ html_url: 'review' }));
+    const forge = githubForge({ repo, token: 't', fetch });
+    const url = await forge.createReview(5, {
+      commitId: 'abc',
+      body: 'Summary',
+      comments: [{ path: 'a.ts', line: 3, body: 'off by one' }],
+    });
+    expect(url).toBe('review');
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1].body))).toEqual({
+      commit_id: 'abc',
+      event: 'COMMENT',
+      body: 'Summary',
+      comments: [{ path: 'a.ts', line: 3, body: 'off by one', side: 'RIGHT' }],
+    });
+  });
+});
