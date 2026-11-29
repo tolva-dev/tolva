@@ -32,6 +32,8 @@ export interface PullRequestDetails extends PullRequest {
   headRef: string;
   headRepo: string;
   baseRef: string;
+  /** The base branch's head commit when GitHub last computed the pull request. */
+  baseSha: string;
   draft: boolean;
   labels: string[];
   mergeable: boolean | null;
@@ -96,7 +98,7 @@ interface PullResponse {
   body: string | null;
   user: { login: string };
   head: { sha: string; ref: string; repo: { full_name: string } | null };
-  base: { ref: string };
+  base: { ref: string; sha?: string };
   draft: boolean;
   labels: { name: string }[];
   mergeable: boolean | null;
@@ -263,6 +265,7 @@ function toDetails(pull: PullResponse): PullRequestDetails {
     headRef: pull.head.ref,
     headRepo: pull.head.repo?.full_name ?? '',
     baseRef: pull.base.ref,
+    baseSha: pull.base.sha ?? '',
     draft: pull.draft,
     labels: pull.labels.map((label) => label.name),
     mergeable: pull.mergeable,

@@ -42,6 +42,7 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
       headRef: 'feature',
       headRepo: 'o/r',
       baseRef: 'main',
+      baseSha: 'b'.repeat(40),
       draft: false,
       labels: [],
       mergeable: true,
