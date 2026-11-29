@@ -29,6 +29,8 @@ verified ─► updating ─► merging ─► merged
 ## Invariants
 
 - **Only verified heads merge.** If the head differs from the one Verify passed, Land sends it back.
+- **Land reads verdicts, it does not make them.** A `pass` merges, `needs-decision` waits for the
+  owner's answer on that head, and `fail` goes back to its producer ([verdicts](../system/verdicts.md)).
 - **Merges are serial per repository.** Back-to-back merges corrupt lockfiles; the next change is
   updated onto the new base and verified again.
 - **History is never rewritten.** Where force pushes are blocked, a replacement branch and pull

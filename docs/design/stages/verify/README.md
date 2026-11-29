@@ -9,13 +9,18 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 
 ## What Verify checks
 
-| Check      | Source                                                    | Fails when                                                                                          |
-| ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Features   | Claims of `invariant` [features](../../model/features.md) | Any claim breaks                                                                                    |
-| Indicators | [Quality](../../model/quality.md) history                 | The change causes a drawdown or trend breach                                                        |
-| Transition | The change and its origin                                 | It does more or other than it claims, weakens tests, exceeds its budget, or touches protected paths |
+| Check      | Source                                                    | Finds                                                                       |
+| ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| CI         | The repository's own checks on the head                   | Failed checks                                                               |
+| Features   | Claims of `invariant` [features](../../model/features.md) | Broken claims; progress on `goal` claims                                    |
+| Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
+| Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
+| Transition | The change and its origin                                 | A diff over its budget, and assertions removed or tests skipped             |
 
-Feature claims of `goal` features are reported as progress, never as failures.
+Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
+for information is decided by policy, the same way for every check and for reviews
+([verdicts](../../system/verdicts.md)). Removing tests is normal, so by default it is information;
+an indicator breach or a broken invariant claim blocks.
 
 ## Where it runs
 
@@ -65,8 +70,8 @@ A failing layer stops the later ones, so expensive methods never run on a change
 
 - **Verdicts are bound to a commit.** A new head invalidates every verdict on the old one.
 - **Verify never writes code**, so it never grades its own work.
-- **Evidence over opinion.** A failing verdict without a reproducible case or a cited line is
-  downgraded to a comment.
+- **Evidence over opinion.** A finding without a reproducible case or a cited line can ask for a
+  decision but never fail a change ([verdicts](../../system/verdicts.md#effect)).
 - **Re-verification is scoped.** After a base-only update, methods whose inputs did not change may
   reuse their verdicts when policy allows it.
 

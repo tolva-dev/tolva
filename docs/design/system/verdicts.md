@@ -1,0 +1,113 @@
+# Verdicts
+
+Every check in tolva reports what it found; whether that should stop a pull request is a separate
+question, answered once, by policy. The same mechanism decides `tolva/verify`, `tolva/review`, and
+what Land does next, so a finding means the same thing wherever it comes from.
+
+```
+checks ──► findings ──► effect(finding, policy, origin) ──► verdict
+ CI, features,   normalized      block | decide | inform         pass | needs-decision | fail
+ indicators,     observations    first matching rule wins,       (pending while checks run)
+ signals,                        then overrides for this head
+ transition,
+ coverage,
+ review, ...
+```
+
+## Finding
+
+A finding is one observation, normalized so every check speaks the same language.
+
+| Field         | Example                            | Notes                                                          |
+| ------------- | ---------------------------------- | -------------------------------------------------------------- |
+| `check`       | `indicators`                       | Which check produced it                                        |
+| `kind`        | `indicators/breach`                | What it is; effect rules match on it                           |
+| `severity`    | `high`                             | `low`, `medium`, `high`, set by the check                      |
+| `subject`     | `security/vulnerable-dependencies` | The indicator, rule, file, claim, or CI check it is about      |
+| `message`     | `breached: 3 → 5, tolerance 0`     | One line for people                                            |
+| `evidence`    | `{ path, line }` or a URL          | Where to look; a finding without evidence cannot block (below) |
+| `fingerprint` | `9f2c…`                            | Stable across heads, so overrides and reports can refer to it  |
+
+Checks only produce findings; none of them decides pass or fail.
+
+### Kinds
+
+| Check        | Kind                       | When                                                      | Default effect                                |
+| ------------ | -------------------------- | --------------------------------------------------------- | --------------------------------------------- |
+| `ci`         | `ci/failed`                | A CI check failed on the head                             | `block`                                       |
+| `features`   | `features/claim-broken`    | A claim of an `invariant` feature fails                   | `block`                                       |
+| `features`   | `features/claim-progress`  | A claim of a `goal` feature changed state                 | `inform`                                      |
+| `indicators` | `indicators/breach`        | The change takes an indicator past its tolerance or trend | `block`                                       |
+| `indicators` | `indicators/drawdown`      | A dip within tolerance                                    | `inform`                                      |
+| `signals`    | `signals/new`              | A signal the base did not have                            | `inform`                                      |
+| `coverage`   | `coverage/patch-below`     | Patch coverage under `verify.patchCoverage`               | `block`                                       |
+| `transition` | `transition/over-budget`   | The diff exceeds the budget for its origin                | `decide`                                      |
+| `transition` | `transition/tests-reduced` | Assertions removed or tests skipped                       | `inform`                                      |
+| `review`     | `review/finding`           | A confirmed model or external review finding              | by severity: `high` → `decide`, else `inform` |
+| `review`     | `review/unavailable`       | The reviewer failed or was rate limited                   | `decide`                                      |
+
+New signals are `inform` because the indicator they feed already carries the tolerance the purpose
+set; blocking on each one would turn every tolerance into zero.
+
+## Effect
+
+| Effect   | Means                                               |
+| -------- | --------------------------------------------------- |
+| `block`  | The pull request cannot land as it is               |
+| `decide` | A person has to say yes or no; tolva will not guess |
+| `inform` | Shown in the report; does not change the verdict    |
+
+The effect of a finding comes from the first matching rule, then the defaults above:
+
+```yaml
+# .tolva/config.yml on the default branch
+verdicts:
+  - match: { kind: signals/new, severity: high } # new high-severity signals need a yes
+    effect: decide
+  - match: { kind: review/finding, origin: [improve, build], severity: [medium, high] }
+    effect: block # tolva's own changes are held to their reviews
+  - match: { kind: transition/over-budget, origin: dependency }
+    effect: inform
+```
+
+A rule matches on `check`, `kind`, `severity`, `subject`, `origin` (human, dependency, improve,
+build), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
+pull request ([reconcile](reconcile.md#snapshot)). A finding with no evidence is at most `decide`:
+a person can weigh an unexplained claim, but it cannot fail a change on its own.
+
+## Verdict
+
+| Verdict          | When                                            | Status posted                 |
+| ---------------- | ----------------------------------------------- | ----------------------------- |
+| `fail`           | At least one `block` finding                    | `failure`                     |
+| `needs-decision` | No `block`, at least one `decide`               | `pending`, "needs a decision" |
+| `pending`        | A check is still running and nothing blocks yet | `pending`                     |
+| `pass`           | Only `inform` findings, or none                 | `success`                     |
+
+`needs-decision` is not a failure: Land waits on it, and the report puts the question first
+([report](../stages/verify/report.md)).
+
+## Overrides
+
+A person with write access can override findings for one head:
+
+- `/tolva accept` in a pull request comment turns every `block` and `decide` finding on the current
+  head into `inform`, so the verdict passes.
+- `/tolva accept <fingerprint>` does the same for one finding.
+- `/tolva reject` turns a passing head into `fail` with the comment as its reason.
+
+An override is bound to the head SHA it was given on; a new push clears it. tolva records who, when,
+which findings, and the reason in the run log. Overrides are the main input for tuning these rules
+and for trust levels ([learning](../model/learning.md)).
+
+## Where it applies
+
+| Consumer        | Findings from                                           | Uses the verdict to                                           |
+| --------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
+| `stage:verify`  | CI, features, indicators, signals, coverage, transition | Post `tolva/verify` and the report                            |
+| `stage:review`  | Model and external reviewers                            | Post `tolva/review` and the review                            |
+| `stage:land`    | Both statuses and their findings                        | Merge on `pass`, wait on `needs-decision`, escalate on `fail` |
+| `quality:check` | Signals and indicators                                  | `--fail-on` as a shortcut for effect rules                    |
+
+Plugins add checks that emit findings with their own kinds; the defaults for a new kind are
+`inform` until a rule says otherwise.
