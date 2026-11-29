@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { signalsOf } from '../check.fixtures.ts';
 import { features } from './index.ts';
 
-const feature = (id: string, status: string) => `---\nid: ${id}\nstatus: ${status}\n---\n# ${id}\n\n## Claims\n\n- works\n`;
+const feature = (id: string, status: string) =>
+  `---\nid: ${id}\nstatus: ${status}\n---\n# ${id}\n\n## Claims\n\n- works\n`;
 
 describe('features module', () => {
   it('reports invariant features without evidence and unreadable feature files', async () => {

@@ -78,7 +78,13 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
       ? ('fail' as const)
       : ('pass' as const),
   };
-  const failed = [ci.status, indicators.status, moves.status, reviewed?.verdict, features?.status].includes('fail');
+  const failed = [
+    ci.status,
+    indicators.status,
+    moves.status,
+    reviewed?.verdict,
+    features?.status,
+  ].includes('fail');
   const verdict = failed ? 'fail' : ci.status === 'pending' ? 'pending' : 'pass';
   const optional = { ...(reviewed && { review: reviewed }), ...(features && { features }) };
   return { verdict, ci, indicators, transition: moves, ...optional };

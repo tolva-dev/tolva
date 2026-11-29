@@ -10,7 +10,10 @@ const files = {
   '.tolva/features/export.md': feature('export', 'goal'),
   'src/cancel.test.ts': "it('cancels', () => {}); // @feature cancel\n",
 };
-const commands = [featureListCommand(() => memoryFs(files)), featureShowCommand(() => memoryFs(files))];
+const commands = [
+  featureListCommand(() => memoryFs(files)),
+  featureShowCommand(() => memoryFs(files)),
+];
 
 async function output(argv: string[], list = commands) {
   const io = fakeIo();
@@ -25,7 +28,9 @@ describe('feature:list', () => {
     );
     expect((await output(['feature:list', '--status', 'goal'])).out).toContain('export');
     const empty = [featureListCommand(() => memoryFs({}))];
-    expect((await output(['feature:list'], empty)).out).toBe('No features yet; add them under .tolva/features.');
+    expect((await output(['feature:list'], empty)).out).toBe(
+      'No features yet; add them under .tolva/features.',
+    );
   });
 });
 
@@ -39,6 +44,9 @@ describe('feature:show', () => {
   });
 
   it('explains unknown features', async () => {
-    expect(await output(['feature:show', 'nope'])).toMatchObject({ code: 2, err: expect.stringContaining('no feature "nope"') });
+    expect(await output(['feature:show', 'nope'])).toMatchObject({
+      code: 2,
+      err: expect.stringContaining('no feature "nope"'),
+    });
   });
 });

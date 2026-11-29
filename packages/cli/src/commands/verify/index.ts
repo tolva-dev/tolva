@@ -85,7 +85,13 @@ async function verify(
   const review = ctx.values.review
     ? await reviewChange(root, head, { ...pull, diff }, ctx, agentsFor)
     : undefined;
-  const outcome = decideVerify({ quality, checks, transition, features, ...(review && { review }) });
+  const outcome = decideVerify({
+    quality,
+    checks,
+    transition,
+    features,
+    ...(review && { review }),
+  });
   const result = { number, head, base, origin, outcome, quality };
   return {
     result,
@@ -138,8 +144,14 @@ async function measureChange(
   const weights = (await loadPurpose(headFs))?.weights ?? {};
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([measure(headFs, options), measure(baseFs, options)]);
-  const [headFeatures, baseFeatures] = await Promise.all([featureState(headFs), featureState(baseFs)]);
-  return { quality: diffReports(before, after, base), features: compareFeatures(baseFeatures, headFeatures, origin) };
+  const [headFeatures, baseFeatures] = await Promise.all([
+    featureState(headFs),
+    featureState(baseFs),
+  ]);
+  return {
+    quality: diffReports(before, after, base),
+    features: compareFeatures(baseFeatures, headFeatures, origin),
+  };
 }
 
 async function featureState(fs: FileSystem) {

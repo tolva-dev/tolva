@@ -26,7 +26,10 @@ describe('parseFeature', () => {
       status: 'invariant',
       title: 'Cancel an order',
       description: 'Users can cancel an open order by id.',
-      claims: ['Cancelling an open order removes it from `orders list`.', 'Cancelling an unknown id exits non-zero.'],
+      claims: [
+        'Cancelling an open order removes it from `orders list`.',
+        'Cancelling an unknown id exits non-zero.',
+      ],
       issues: [],
     });
   });
@@ -48,7 +51,8 @@ describe('parseFeature', () => {
 describe('evidence', () => {
   it('finds @feature annotations in test files only', async () => {
     const fs = memoryFs({
-      'src/order.test.ts': "// @feature order-cancel\nit('cancels', () => {}); // @feature order-list\n",
+      'src/order.test.ts':
+        "// @feature order-cancel\nit('cancels', () => {}); // @feature order-list\n",
       'spec/order_spec.rb': "it 'cancels' do # @feature order-cancel\n",
       'src/order.ts': '// @feature order-cancel',
     });
@@ -65,12 +69,21 @@ describe('evidence', () => {
 
 describe('compareFeatures', () => {
   const feature = (id: string, status: Feature['status'], claims = ['c']): Feature => ({
-    path: `.tolva/features/${id}.md`, id, status, title: id, description: '', claims, issues: [],
+    path: `.tolva/features/${id}.md`,
+    id,
+    status,
+    title: id,
+    description: '',
+    claims,
+    issues: [],
   });
   const evidence = (feature: string, path: string) => ({ feature, path, line: 1 });
 
   it('fails when an invariant feature loses evidence', () => {
-    const base = { features: [feature('a', 'invariant')], evidence: [evidence('a', 't.test.ts'), evidence('a', 't.test.ts')] };
+    const base = {
+      features: [feature('a', 'invariant')],
+      evidence: [evidence('a', 't.test.ts'), evidence('a', 't.test.ts')],
+    };
     const head = { features: base.features, evidence: [evidence('a', 't.test.ts')] };
     expect(compareFeatures(base, head, 'human')).toEqual({
       status: 'fail',
@@ -82,7 +95,10 @@ describe('compareFeatures', () => {
 
   it('lets people change features but flags it, and blocks others', () => {
     const base = { features: [feature('a', 'invariant'), feature('gone', 'goal')], evidence: [] };
-    const head = { features: [feature('a', 'retired', ['c', 'd']), feature('new', 'proposed')], evidence: [] };
+    const head = {
+      features: [feature('a', 'retired', ['c', 'd']), feature('new', 'proposed')],
+      evidence: [],
+    };
     const human = compareFeatures(base, head, 'human');
     expect(human).toMatchObject({ status: 'pass', needsOwner: true });
     expect(human.changes).toEqual([
@@ -97,6 +113,9 @@ describe('compareFeatures', () => {
   it('allows any origin to promote a goal to invariant', () => {
     const base = { features: [feature('a', 'goal')], evidence: [] };
     const head = { features: [feature('a', 'invariant')], evidence: [] };
-    expect(compareFeatures(base, head, 'improve')).toMatchObject({ status: 'pass', needsOwner: false });
+    expect(compareFeatures(base, head, 'improve')).toMatchObject({
+      status: 'pass',
+      needsOwner: false,
+    });
   });
 });

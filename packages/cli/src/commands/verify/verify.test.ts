@@ -186,12 +186,13 @@ describe('stage:verify features', () => {
     expect(out).toContain('- `src/add.test.ts` lost 1 test(s) backing invariant feature `add`');
   });
 
-  it('flags feature changes for the owner without failing a person\'s pull request', async () => {
-    const { root, head } = await pullRequest({ '.tolva/features/new.md': invariant.replace('id: add', 'id: new') });
+  it("flags feature changes for the owner without failing a person's pull request", async () => {
+    const { root, head } = await pullRequest({
+      '.tolva/features/new.md': invariant.replace('id: add', 'id: new'),
+    });
     const { code, out } = await verify(root, forgeFor(head), '5');
     expect(code).toBe(1);
     expect(out).toContain('| Features | 1 change(s) for the owner |');
     expect(out).toContain('- Feature `new`: added as invariant');
   });
 });
-

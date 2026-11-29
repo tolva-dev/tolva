@@ -37,8 +37,12 @@ function ciSummary({ ci }: VerifyOutcome): string {
 function featureSummary({ features }: VerifyOutcome): string {
   if (!features) return 'not checked';
   const parts = [
-    ...(features.lostEvidence.length > 0 ? [`evidence removed for ${features.lostEvidence.length} invariant(s)`] : []),
-    ...(features.changes.length > 0 ? [`${features.changes.length} change(s)${features.needsOwner ? ' for the owner' : ''}`] : []),
+    ...(features.lostEvidence.length > 0
+      ? [`evidence removed for ${features.lostEvidence.length} invariant(s)`]
+      : []),
+    ...(features.changes.length > 0
+      ? [`${features.changes.length} change(s)${features.needsOwner ? ' for the owner' : ''}`]
+      : []),
   ];
   return parts.length === 0 ? 'pass' : parts.join(', ');
 }
@@ -76,9 +80,12 @@ function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
       (f) => `- ${f.path ? `\`${f.path}\` ` : ''}${f.message} (\`${f.check}\`)`,
     ),
     ...(outcome.features?.lostEvidence ?? []).map(
-      (lost) => `- \`${lost.path}\` lost ${lost.removed} test(s) backing invariant feature \`${lost.feature}\``,
+      (lost) =>
+        `- \`${lost.path}\` lost ${lost.removed} test(s) backing invariant feature \`${lost.feature}\``,
     ),
-    ...(outcome.features?.changes ?? []).map((change) => `- Feature \`${change.id}\`: ${describeChange(change)}`),
+    ...(outcome.features?.changes ?? []).map(
+      (change) => `- Feature \`${change.id}\`: ${describeChange(change)}`,
+    ),
     ...(outcome.review?.findings ?? []).map(
       (f) =>
         `- \`${f.path}${f.line ? `:${f.line}` : ''}\` **${f.title}** (${f.severity}): ${f.reasoning}`,

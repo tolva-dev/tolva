@@ -35,7 +35,10 @@ export function statusCommand(
       const quality = qualityStatus(await history(context.cwd), modules, purpose?.weights ?? {});
       const counts = (await readFeatures(fs)).reduce(
         (map, feature) => ({ ...map, [feature.status]: map[feature.status] + 1 }),
-        Object.fromEntries(featureStatuses.map((status) => [status, 0])) as Record<FeatureStatus, number>,
+        Object.fromEntries(featureStatuses.map((status) => [status, 0])) as Record<
+          FeatureStatus,
+          number
+        >,
       );
       const written = { written: purpose !== undefined, issues: purpose?.issues ?? [] };
       const view = { purpose: written, features: counts, quality };
