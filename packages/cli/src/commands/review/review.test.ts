@@ -119,6 +119,17 @@ describe('pickAgents', () => {
       'none of these is on the PATH: claude',
     );
   });
+
+  it('picks from the registered runners, plugin ones included', () => {
+    const gemini = {
+      name: 'gemini',
+      run: async () => ({ agent: 'gemini', ok: true, message: '' }),
+    };
+    const runners = [{ id: 'gemini', command: 'gemini-cli', create: () => gemini }];
+    const picked = pickAgents(context(['gemini-cli'], ['claude', 'gemini']), runners);
+    expect(picked).toEqual({ reviewer: gemini, refuter: gemini });
+    expect(() => pickAgents(context(['gemini']), runners)).toThrow('on the PATH: gemini');
+  });
 });
 
 describe('withWorktree', () => {

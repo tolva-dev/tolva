@@ -1,30 +1,25 @@
-import {
-  agentEnv,
-  claudeAgent,
-  codexAgent,
-  runProcess,
-  type Agent,
-  type AgentName,
-} from '@tolva/agents';
+import { agentEnv, type Agent } from '@tolva/agents';
+import type { AgentRunner } from '@tolva/core';
 import type { CommandContext } from './command.ts';
 import { CliError } from './errors.ts';
+import { builtins } from './runtime/builtins/index.ts';
 
 export type AgentContext = Pick<CommandContext, 'config' | 'env' | 'system'>;
 export type AgentPicker = typeof pickAgents;
 
-export function pickAgents(ctx: AgentContext): { reviewer: Agent; refuter: Agent } {
-  const { order = defaultOrder, env: extra } = ctx.config.owner?.agents ?? {};
-  const known = order.filter((name): name is AgentName => name in factories);
-  const available = known.filter((name) => ctx.system.commandExists(name));
+/** The first two registered agents in `agents.order` whose command is on the PATH, or one for both. */
+export function pickAgents(
+  ctx: AgentContext,
+  runners: AgentRunner<Agent>[] = builtins.agents,
+): { reviewer: Agent; refuter: Agent } {
+  const { order = runners.map((runner) => runner.id), env: extra } = ctx.config.owner?.agents ?? {};
+  const known = order.flatMap((id) => runners.filter((runner) => runner.id === id));
+  const available = known.filter((runner) => ctx.system.commandExists(runner.command));
   const [reviewer, refuter = reviewer] = available;
-  if (!reviewer || !refuter)
-    throw new CliError(`agents needed; none of these is on the PATH: ${known.join(', ')}`);
+  if (!reviewer || !refuter) {
+    const names = known.map((runner) => runner.id).join(', ');
+    throw new CliError(`agents needed; none of these is on the PATH: ${names}`);
+  }
   const env = agentEnv(ctx.env, extra);
-  return { reviewer: factories[reviewer](env), refuter: factories[refuter](env) };
+  return { reviewer: reviewer.create(env), refuter: refuter.create(env) };
 }
-
-const factories: Record<AgentName, (env: Record<string, string>) => Agent> = {
-  claude: (env) => claudeAgent(runProcess, env),
-  codex: (env) => codexAgent(runProcess, env),
-};
-const defaultOrder: string[] = ['claude', 'codex'];

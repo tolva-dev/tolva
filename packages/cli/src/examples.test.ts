@@ -17,7 +17,7 @@ describe('example plugins', () => {
       'scripts/c.ts': 'run();\n',
     });
     const config = { 'license-header': { files: 'src/' } };
-    const report = await runCheck({ modules: plugin.modules, fs, facts, config });
+    const report = await runCheck({ modules: plugin.modules ?? [], fs, facts, config });
     const signals = report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals));
     expect(signals.map((s) => s.location?.path)).toEqual(['src/b.ts']);
   });
