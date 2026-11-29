@@ -10,16 +10,20 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 - [ ] Suppression store for fingerprints closed unmerged, with cool-down
 - [ ] Selection: repository WIP limit, per-module budgets, grouping, priority
       ([improve](../design/stages/improve/README.md))
-- [ ] Deterministic fixes through each rule's `fix`
+- [x] Deterministic fixes through each rule's `fix`, composed on an overlay so several fixes to one
+      file apply in order
 - [ ] Agent fixes from narrow briefs for `fixable: agent` signals
 - [ ] Self-check by re-running the rule; behavior guard
 - [ ] Pull request body with module, rule, fingerprints, values before and after, commands
 - [ ] Selection by indicator pressure: closeness to a breach weighted by the purpose
-- [ ] `tolva fix [signal..]` and `tolva improve`
+- [x] `tolva fix [fingerprint..]`: apply deterministic fixes in the working tree and check the
+      signals are gone
+- [ ] `tolva improve`
 
 ### Modules
 
-- [ ] Fixes for the M1 modules
+- [x] Fixes for the M1 modules: pin actions to the SHA of their tag, rewrite disabled workflow
+      commands, replace retired runners, add missing ecosystems to the Dependabot config
 - [ ] Slots for further modules in the catalog's adoption order (choice deferred)
 
 ### Learning
