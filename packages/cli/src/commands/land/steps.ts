@@ -12,6 +12,7 @@ export type LandState =
   | 'conflict'
   | 'blocked'
   | 'merging'
+  | 'deciding'
   | 'held';
 
 export interface LandStep {
@@ -94,5 +95,7 @@ export function decideLandStep(snapshot: LandSnapshot): Decision {
 
 export function stepOf(snapshot: LandSnapshot): LandStep {
   const decision = { action: snapshot.allowed ? 'merge' : 'comment', rule: snapshot.rule } as const;
-  return nextStep(snapshot.pull, snapshot.verified, decision, snapshot.repairable);
+  const step = nextStep(snapshot.pull, snapshot.verified, decision, snapshot.repairable);
+  if (!snapshot.waiting || step.state === 'draft' || step.state === 'manual') return step;
+  return { state: snapshot.waiting.state, reason: snapshot.waiting.reason };
 }
