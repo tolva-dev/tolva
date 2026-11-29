@@ -5,6 +5,8 @@ export interface DiffFile {
   added: string[];
   removed: string[];
   addedLines: number[];
+  /** The change deletes the file. */
+  deleted?: boolean;
 }
 
 export interface TransitionFinding {
@@ -31,6 +33,7 @@ export function parseUnifiedDiff(diff: string): DiffFile[] {
         added: body.filter((line) => line.startsWith('+')).map((line) => line.slice(1)),
         removed: body.filter((line) => line.startsWith('-')).map((line) => line.slice(1)),
         addedLines: addedLineNumbers(body),
+        ...(/^deleted file mode/m.test(chunk) && { deleted: true }),
       };
     });
 }
@@ -60,7 +63,8 @@ export function transitionFindings(files: DiffFile[], budget: number | null): Tr
       ? [{ check: 'diff-budget', message: `${size} changed lines exceed the budget of ${budget}` }]
       : [];
   const tests = files.filter((file) => testPath.test(file.path));
-  return [...overBudget, ...lostAssertions(tests), ...tests.flatMap(newSkips)];
+  const kept = tests.filter((file) => !removedWithSubject(file, files));
+  return [...overBudget, ...lostAssertions(kept), ...tests.flatMap(newSkips)];
 }
 
 const count = (lines: string[], pattern: RegExp) =>
@@ -81,4 +85,16 @@ function newSkips(file: DiffFile): TransitionFinding[] {
   const skips = count(file.added, skipped) - count(file.removed, skipped);
   if (skips <= 0) return [];
   return [{ check: 'test-tampering', path: file.path, message: `${skips} test(s) newly skipped` }];
+}
+
+/** A test file deleted together with the file it tests is part of removing that code, not tampering. */
+function removedWithSubject(test: DiffFile, files: DiffFile[]): boolean {
+  if (!test.deleted) return false;
+  const subjects = subjectsOf(test.path);
+  return files.some((file) => file.deleted && subjects.includes(file.path));
+}
+
+function subjectsOf(path: string): string[] {
+  const stripped = path.replace(/[._](test|spec)(?=\.[^./]+$)/, '');
+  return [stripped, stripped.replace(/(^|\/)__tests__\//, '$1')];
 }
