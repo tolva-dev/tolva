@@ -35,6 +35,7 @@ cannot lower the bar it is judged by.
 | Action             | Expected state checked before applying                  |
 | ------------------ | ------------------------------------------------------- |
 | `verify`           | Head SHA has no verdict yet                             |
+| `review`           | Head SHA has passed the gate and has no review yet      |
 | `update-base`      | Head and base SHAs                                      |
 | `regenerate`       | Head SHA; only generated files and lockfiles change     |
 | `merge`            | Head SHA equals the verified SHA; required checks green |
@@ -57,7 +58,7 @@ the job limit.
 ## Hold
 
 An open issue labeled `tolva:hold` in a repository turns every write action except `label`,
-`comment`, and `ledger` into `none` with the reason `held`. It is the owner's stop switch and needs
+`comment`, `ledger`, and `review` (which only reports) into `none` with the reason `held`. It is the owner's stop switch and needs
 no config change or restart. Until every flow runs as a reconcile loop, `stage:land`, `stage:revise`,
 `stage:improve`, and `stage:learn` check the hold themselves; reports (`verify`, `review`) continue.
 

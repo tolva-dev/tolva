@@ -1,5 +1,5 @@
 import { parseUnifiedDiff, selectReview, type DiffFile, type ReviewOutcome } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../command.ts';
 import { CliError } from '../../errors.ts';
@@ -10,6 +10,8 @@ import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
 import { dependencyReview } from './kinds.ts';
+import { reconcileOnce } from '../../reconcile.ts';
+import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
 import { reviewPost } from './publish.ts';
 import { codeReviews, type CodeReviews } from './reviewers.ts';
 
@@ -72,8 +74,25 @@ async function review(
   const forge = await forgeFor(context.cwd, context.env);
   const pull = await forge.pullRequest(number);
   const ctx = await basePolicy(context, pull.baseRef);
-  const waiting = ctx.values.force ? undefined : await notReady(forge, pull.headSha);
-  if (waiting) return done({ number, head: pull.headSha, ...waiting }, []);
+  const pass = await reconcileOnce<ReviewSnapshot, Reviewed>({
+    read: () => readReview(forge, number),
+    decide: (snapshot) => decideReview(snapshot, ctx.values.force === true),
+    apply: (_action, current) => reviewHead(ctx, forge, current.pull, { agentsFor, runner }),
+  });
+  if (pass.outcome === 'applied' && pass.result) return pass.result;
+  const verdict = pass.reason === alreadyReviewed ? 'skipped' : 'waiting';
+  return done({ number, head: pull.headSha, verdict, reason: pass.reason }, []);
+}
+
+type Reviewed = ReturnType<typeof done>;
+
+async function reviewHead(
+  ctx: CommandContext,
+  forge: Forge,
+  pull: PullRequestDetails,
+  { agentsFor, runner }: { agentsFor: AgentPicker; runner: Runner },
+): Promise<Reviewed> {
+  const { number } = pull;
   const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
@@ -158,20 +177,6 @@ function verdictOf(outcomes: ReviewOutcome[]): ReviewVerdict {
   if (outcomes.some((outcome) => outcome.status === 'error')) return 'error';
   const findings = outcomes.flatMap((outcome) => outcome.findings);
   return findings.some((finding) => blocking.has(finding.severity)) ? 'fail' : 'pass';
-}
-
-async function notReady(
-  forge: Forge,
-  head: string,
-): Promise<Pick<ReviewResult, 'verdict' | 'reason'> | undefined> {
-  const checks = await forge.checks(head);
-  if (checks.some((c) => c.name === reviewContext && c.conclusion !== 'pending')) {
-    return { verdict: 'skipped', reason: 'this head is already reviewed' };
-  }
-  const gated = checks.some((c) => c.name === 'tolva/verify' && c.conclusion === 'success');
-  return gated
-    ? undefined
-    : { verdict: 'waiting', reason: 'waiting for tolva/verify to pass on this head' };
 }
 
 async function finish(ctx: CommandContext, forge: Forge, result: ReviewResult, files: DiffFile[]) {

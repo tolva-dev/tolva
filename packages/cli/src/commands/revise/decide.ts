@@ -1,0 +1,33 @@
+import type { Decision } from '@tolva/core';
+import { repairFor } from './repairs.ts';
+import type { ReviseSnapshot } from './snapshot.ts';
+
+/** Pure: at most one repair for a pull request, expecting the head it saw. */
+export function decideRevise(snapshot: ReviseSnapshot): Decision {
+  const subject = `#${snapshot.pull.number}`;
+  const expected = { head: snapshot.head };
+  if (!snapshot.pushable) {
+    const repair = repairFor(snapshot.pull, snapshot.revisedThisHead ? snapshot.head : undefined);
+    if (repair.kind === 'none') return { action: undefined, reason: repair.reason };
+    return {
+      action: {
+        kind: 'revise',
+        subject,
+        expected,
+        reason: repair.reason,
+        payload: { repair: repair.kind, body: repair.body },
+      },
+    };
+  }
+  if (snapshot.revisedThisHead) return { action: undefined, reason: 'already revised this head' };
+  if (snapshot.attempts >= snapshot.attemptLimit)
+    return { action: { kind: 'escalate', subject, expected, reason: 'attempt limit reached' } };
+  const mode =
+    snapshot.pull.mergeableState === 'dirty' ? 'merge' : snapshot.failing ? 'fix' : undefined;
+  if (!mode) return { action: undefined, reason: 'nothing to repair' };
+  if (mode === 'fix' && !snapshot.configured)
+    return { action: undefined, reason: 'neither revise.fix nor revise.test is configured' };
+  return {
+    action: { kind: 'revise', subject, expected, reason: `would ${mode}`, payload: { push: mode } },
+  };
+}

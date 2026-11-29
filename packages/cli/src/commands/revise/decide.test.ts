@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { pullDetails } from '../../forge.fixtures.ts';
+import { decideRevise } from './decide.ts';
+import type { ReviseSnapshot } from './snapshot.ts';
+
+const snapshot = (overrides: Partial<ReviseSnapshot> = {}): ReviseSnapshot => ({
+  pull: pullDetails({ author: 'tolva', mergeableState: 'clean' }),
+  head: 'h1',
+  base: 'b1',
+  labels: [],
+  pushable: true,
+  revisedThisHead: false,
+  attempts: 0,
+  attemptLimit: 3,
+  failing: true,
+  configured: true,
+  ...overrides,
+});
+
+describe('decideRevise', () => {
+  it.each([
+    ['fixes failing checks', snapshot(), 'revise', { push: 'fix' }],
+    [
+      'merges a conflicting base',
+      snapshot({ pull: pullDetails({ mergeableState: 'dirty' }) }),
+      'revise',
+      { push: 'merge' },
+    ],
+    ['escalates at the attempt limit', snapshot({ attempts: 3 }), 'escalate', undefined],
+    [
+      'asks Dependabot to rebase',
+      snapshot({ pushable: false, pull: pullDetails({ mergeableState: 'dirty' }) }),
+      'revise',
+      { repair: 'comment', body: '@dependabot rebase' },
+    ],
+  ])('%s, expecting the head it saw', (_name, input, kind, payload) => {
+    const decision = decideRevise(input);
+    expect(decision.action).toMatchObject({
+      kind,
+      expected: { head: 'h1' },
+      ...(payload && { payload }),
+    });
+  });
+
+  it.each([
+    ['already revised this head', snapshot({ revisedThisHead: true })],
+    ['nothing to repair', snapshot({ failing: false })],
+    ['neither revise.fix nor revise.test is configured', snapshot({ configured: false })],
+    [
+      'a rebase was already requested for this head',
+      snapshot({
+        pushable: false,
+        revisedThisHead: true,
+        head: 'h'.repeat(40),
+        pull: pullDetails({ mergeableState: 'dirty' }),
+      }),
+    ],
+  ])('does nothing when %s', (reason, input) => {
+    expect(decideRevise(input)).toEqual({ action: undefined, reason });
+  });
+});

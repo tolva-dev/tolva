@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 export type ActionKind =
   | 'verify'
+  | 'review'
   | 'update-base'
   | 'regenerate'
   | 'merge'
@@ -23,6 +24,8 @@ export interface Action {
   subject: string;
   expected: Expected;
   reason: string;
+  /** What the apply step needs beyond the kind, such as the repair to make. */
+  payload?: Record<string, string>;
 }
 
 /** What a reader reports about a subject; every field an action can expect is here. */
@@ -36,8 +39,8 @@ export interface Observed {
 
 export type Decision = { action: Action } | { action: undefined; reason: string };
 
-/** Kinds that still run while a repository is held: they only tell people what is going on. */
-const allowedWhileHeld: readonly ActionKind[] = ['label', 'comment', 'ledger'];
+/** Kinds that still run while a repository is held: they only report what is going on. */
+const allowedWhileHeld: readonly ActionKind[] = ['label', 'comment', 'ledger', 'review'];
 
 /** The hold rule: any other action becomes no action while the repository is held. */
 export function holdGate(decision: Decision, observed: Observed): Decision {

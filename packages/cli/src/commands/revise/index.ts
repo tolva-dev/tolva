@@ -3,9 +3,19 @@ import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
-import { defaultRepairAgent, pushedRevise, reviseMarker, type RepairAgent } from './pushed.ts';
-import { repairFor, type Repair } from './repairs.ts';
-import { heldBy } from '../../hold.ts';
+import type { Action } from '@tolva/core';
+import { reconcileOnce } from '../../reconcile.ts';
+import { needsHumanLabel } from '../land/index.ts';
+import { decideRevise } from './decide.ts';
+import {
+  applyPush,
+  defaultRepairAgent,
+  escalate,
+  type RepairAgent,
+  type Repaired,
+} from './pushed.ts';
+import type { Repair } from './repairs.ts';
+import { readRevise, reviseMarker, type ReviseSnapshot } from './snapshot.ts';
 
 export interface ReviseResult {
   number: number;
@@ -42,39 +52,91 @@ async function revise(context: CommandContext, forgeFor: ForgeFactory, repairAge
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:revise <pull request number>');
   const forge = await forgeFor(context.cwd, context.env);
-  const pull = await forge.pullRequest(number);
-  const held = await heldBy(forge);
-  if (held)
+  const ctx = await basePolicy(context, (await forge.pullRequest(number)).baseRef);
+  let seen: ReviseSnapshot | undefined;
+  const pass = await reconcileOnce<ReviseSnapshot, Repaired>({
+    read: async () => (seen = await readRevise(ctx, forge, number)),
+    decide: decideRevise,
+    apply: (action, current) => applyRevise(ctx, forge, current, action, repairAgent),
+    dryRun: ctx.dryRun,
+  });
+  const head = seen?.head ?? '';
+  const target = `#${number}`;
+  if (seen?.held)
     return {
-      result: { number, head: pull.headSha, repair: 'none', reason: held },
+      result: { number, head, repair: 'none', reason: seen.held },
       effects: [],
       exitCode: exitCodes.waiting,
     };
-  const ctx = await basePolicy(context, pull.baseRef);
-  const pushed = await pushedRevise(ctx, forge, pull, repairAgent);
-  if (pushed) return pushed;
-  const requested = await alreadyRequested(forge, number, pull.body, pull.headSha);
-  const repair = repairFor(pull, requested ? pull.headSha : undefined);
-  const result = { number, head: pull.headSha, repair: repair.kind, reason: repair.reason };
-  if (repair.kind === 'none') return { result, effects: [], exitCode: exitCodes.ok };
-  const target = `#${number}`;
-  if (ctx.dryRun)
+  if (!pass.action || pass.outcome === 'stale')
     return {
-      result,
-      effects: [{ kind: repair.kind, target, applied: false }],
+      result: { number, head, repair: 'none', reason: pass.reason },
+      effects: [],
+      exitCode: pass.outcome === 'stale' ? exitCodes.waiting : exitCodes.ok,
+    };
+  const planned = plannedRepair(pass.action);
+  if (pass.outcome === 'planned')
+    return {
+      result: { number, head, ...planned },
+      effects: [
+        {
+          kind: planned.kind,
+          target: planned.kind === 'push' ? (seen?.pull.headRef ?? target) : target,
+          applied: false,
+        },
+      ],
       exitCode: exitCodes.waiting,
     };
-  const ref = await apply(forge, number, pull.headSha, repair);
+  const repaired = pass.result ?? { repair: planned.repair, reason: pass.reason, effects: [] };
   return {
-    result,
-    effects: [{ kind: repair.kind, target, applied: true, ref }],
+    result: { number, head, repair: repaired.repair, reason: repaired.reason },
+    effects: repaired.effects,
     exitCode: exitCodes.waiting,
   };
 }
 
-async function alreadyRequested(forge: Forge, number: number, body: string, head: string) {
-  if (body.includes(marker(head))) return true;
-  return (await forge.comments(number)).some((comment) => comment.includes(marker(head)));
+function plannedRepair(action: Action) {
+  if (action.kind === 'escalate')
+    return { repair: 'escalate', reason: action.reason, kind: 'escalate' };
+  if (action.payload?.push) return { repair: 'push', reason: action.reason, kind: 'push' };
+  const kind = action.payload?.repair ?? 'comment';
+  return { repair: kind, reason: action.reason, kind };
+}
+
+async function applyRevise(
+  ctx: CommandContext,
+  forge: Forge,
+  snapshot: ReviseSnapshot,
+  action: Action,
+  repairAgent: RepairAgent,
+): Promise<Repaired> {
+  const { pull } = snapshot;
+  const target = `#${pull.number}`;
+  if (action.kind === 'escalate') {
+    await escalate(
+      forge,
+      pull.number,
+      'tolva gave up revising this pull request after repeated attempts.',
+    );
+    return {
+      repair: 'escalate',
+      reason: action.reason,
+      effects: [{ kind: 'label', target, applied: true, ref: needsHumanLabel }],
+    };
+  }
+  const mode = action.payload?.push;
+  if (mode === 'fix' || mode === 'merge') return applyPush(ctx, forge, pull, mode, repairAgent);
+  const repair = {
+    kind: action.payload?.repair,
+    body: action.payload?.body ?? '',
+    reason: action.reason,
+  } as Repair;
+  const ref = await apply(forge, pull.number, pull.headSha, repair);
+  return {
+    repair: repair.kind,
+    reason: action.reason,
+    effects: [{ kind: repair.kind, target, applied: true, ref }],
+  };
 }
 
 async function apply(forge: Forge, number: number, head: string, repair: Repair): Promise<string> {
