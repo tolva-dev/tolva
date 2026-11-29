@@ -127,15 +127,15 @@ interface Ecosystem {
 }
 ```
 
-| Part                | Read by                             | Today                                        |
-| ------------------- | ----------------------------------- | -------------------------------------------- |
-| `markers`           | `detectFacts`                       | `markers` in `core/src/facts-detect.ts`      |
-| `runtimes`          | `runtime` module                    | `specs.ts`, plus `runtimeModule(extra)`      |
-| `lockfiles`         | `lockfiles` provider                | `parsers` in `modules/src/lockfile`          |
-| `linterConfigs`     | `manifest/conformance`              | `linterConfigs` table                        |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`    | `ecosystemsByFact` table                     |
-| `ciRecipes`         | `tolva init` (rendered by the CI)   | `ciRecipes` in `cli/.../init/ci-recipes`     |
-| `dependencyUpdates` | dependency review in `stage:review` | npm and Actions in `core/dependency-updates` |
+| Part                | Read by                             | Today                                         |
+| ------------------- | ----------------------------------- | --------------------------------------------- |
+| `markers`           | `detectFacts`                       | `markers` in `core/src/facts/facts-detect.ts` |
+| `runtimes`          | `runtime` module                    | `specs.ts`, plus `runtimeModule(extra)`       |
+| `lockfiles`         | `lockfiles` provider                | `parsers` in `modules/src/lockfile`           |
+| `linterConfigs`     | `manifest/conformance`              | `linterConfigs` table                         |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`    | `ecosystemsByFact` table                      |
+| `ciRecipes`         | `tolva init` (rendered by the CI)   | `ciRecipes` in `cli/.../init/ci-recipes`      |
+| `dependencyUpdates` | dependency review in `stage:review` | npm and Actions in `core/dependency-updates`  |
 
 Example: `ruby` declares `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec,
 `.rubocop.yml` and `.standard.yml` linter configs, `bundler` → `bundler`, and nothing else until a
