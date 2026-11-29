@@ -12,7 +12,7 @@ const generatedDirs = new Set(['dist', 'build', 'out', 'vendor', 'coverage', 'ta
 export const sourceFiles: Provider<SourceFile[]> = {
   id: 'source-files',
   async run({ fs }) {
-    const paths = (await fs.glob(pattern)).filter(written);
+    const paths = (await fs.glob(pattern)).filter((path) => !isGenerated(path));
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     return paths.map((path, index) => ({ path, lines: (texts[index] ?? '').split('\n') }));
   },
@@ -28,12 +28,13 @@ export function isTestFile(path: string): boolean {
   );
 }
 
-function written(path: string): boolean {
+/** Build output, vendored code, declaration files, and bundles. */
+export function isGenerated(path: string): boolean {
   const parts = path.split('/');
   const name = parts.at(-1) ?? '';
   return (
-    !parts.some((part) => generatedDirs.has(part)) &&
-    !name.endsWith('.d.ts') &&
-    !name.includes('.min.')
+    parts.some((part) => generatedDirs.has(part)) ||
+    name.endsWith('.d.ts') ||
+    name.includes('.min.')
   );
 }

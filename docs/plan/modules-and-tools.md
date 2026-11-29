@@ -59,9 +59,9 @@ from the repository under review, so a pull request cannot change what tolva exe
 - [x] types: type escapes, TypeScript strict mode
 - [x] metrics: long files
 - [x] docs: broken relative links, README sections
-- [ ] runtime: end-of-life Node, Ruby, and Python versions in version files, workflows, Dockerfiles,
-      and `engines`
-- [ ] container: unpinned base images, no non-root `USER`
+- [x] runtime: end-of-life Node, Ruby, and Python versions in version files, workflows, CircleCI,
+      and Dockerfiles
+- [x] container: unpinned base images, no non-root `USER`
 - [ ] manifest: missing `license` in package.json (deterministic from the license file), no linter
       configured, no test script
 - [ ] lockfile: duplicate versions of a package within one major

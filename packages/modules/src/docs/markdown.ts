@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import type { FileSystem, Provider } from '@tolva/core';
+import { isGenerated } from '../shared/source-files.ts';
 
 export interface MarkdownLink {
   path: string;
@@ -21,7 +22,7 @@ export const markdown: Provider<MarkdownFacts> = {
   id: 'markdown',
   async run({ fs }) {
     const paths = (await fs.glob('**/*.md')).filter(
-      (path) => !path.split('/').includes('CHANGELOG.md'),
+      (path) => !isGenerated(path) && !path.endsWith('CHANGELOG.md'),
     );
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     const found = paths.flatMap((path, index) => linksIn(path, texts[index] ?? ''));

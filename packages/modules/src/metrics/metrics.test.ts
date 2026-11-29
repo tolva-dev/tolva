@@ -12,6 +12,7 @@ describe('metrics module', () => {
       'src/big.ts': lines(401),
       'src/ok.rb': lines(400),
       'README.md': lines(900),
+      'src/big.test.ts': lines(900),
     });
     expect(signals.map((s) => [s.location?.path, s.value.lines])).toEqual([['src/big.ts', 401]]);
   });
