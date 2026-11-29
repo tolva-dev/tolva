@@ -12,8 +12,8 @@ export function repairFor(
   requestedFor: string | undefined,
   request: RebaseRequest | undefined,
 ): Repair {
-  if (pull.mergeableState !== 'dirty')
-    return { kind: 'none', reason: `nothing to repair (${pull.mergeableState})` };
+  if (pull.mergeability !== 'conflict')
+    return { kind: 'none', reason: `nothing to repair (${pull.mergeability})` };
   if (requestedFor === pull.headSha)
     return { kind: 'none', reason: 'a rebase was already requested for this head' };
   return (

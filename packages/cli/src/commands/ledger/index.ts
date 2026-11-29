@@ -24,7 +24,7 @@ export function ledgerCommand(
   const command: Command<LedgerView> = {
     name: 'repo:ledger',
     aliases: [],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Keep tolva:report issues in step with report-only signals',
     options: {},
     run: async (ctx) => ledger(ctx, await resolveModules(ctx, modules), forgeFor),

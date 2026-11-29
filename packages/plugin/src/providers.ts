@@ -8,7 +8,21 @@ export interface ForgeProvider<Repo = unknown, Credential = unknown, Forge = unk
   id: string;
   /** Parses an origin URL into the repository it names, or nothing when it is not this forge's. */
   matches(remote: string): Repo | undefined;
+  /** Who tolva acts as on the repository, from the environment and the owner config. */
+  credential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
   open(repo: Repo, credential: Credential): Forge;
+  /** Where the daemon clones an `owner/name` repository from. */
+  cloneUrl?(slug: string): string;
+}
+
+/** What a forge reads its credential from; the host runs commands and reads files for it. */
+export interface CredentialSources {
+  env: Record<string, string | undefined>;
+  home: string;
+  /** The owner config's section named after the forge's id, such as `github:`, if any. */
+  settings: unknown;
+  readFile(path: string): Promise<string>;
+  run(command: string, args: string[]): Promise<string>;
 }
 
 /** A CI service: whether a repository uses it, what a run of it is about, and its tolva workflow. */

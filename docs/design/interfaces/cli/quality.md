@@ -86,7 +86,7 @@ tolva check [module|rule..] [--diff <base>] [--artifacts <dir>] [--run-tools]
 
 ## `quality:record`
 
-Scope `github`. Measures `HEAD` and appends each indicator's value to `indicators.jsonl` on the
+Scope `forge`. Measures `HEAD` and appends each indicator's value to `indicators.jsonl` on the
 orphan branch `tolva/history`, then pushes the branch. It refuses a dirty working tree, does
 nothing when `HEAD` is already recorded, and `--local` skips the push. It runs on the owner's machine and
 downloads the commit's CI artifacts unless `--artifacts` is given; history commits are authored by `tolva` and never touch the working tree.

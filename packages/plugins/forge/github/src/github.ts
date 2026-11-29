@@ -1,139 +1,15 @@
-import { checksFor, type Check } from './checks.ts';
+import { holdLabel, type CompareFile, type Forge } from '@tolva/forge';
+import { checksFor, statusState } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
-import {
-  createIssue,
-  findIssue,
-  issuesLabeled,
-  removeLabel,
-  updateIssue,
-  type Issue,
-  type IssueChanges,
-  type IssueInput,
-} from './issues.ts';
-import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
-import { canWrite, commitDate, issueComments, type IssueComment } from './people.ts';
-import { createReview, type ReviewInput } from './reviews.ts';
-import type { Identity } from './identity.ts';
+import { createIssue, findIssue, issuesLabeled, removeLabel, updateIssue } from './issues.ts';
+import { addLabels, mergePull, updateBranch } from './landing.ts';
+import { canWrite, commitDate, issueComments } from './people.ts';
+import { toDetails, type PullResponse } from './pulls.ts';
+import { createReview } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
-import type { RepoRef } from './remote.ts';
 
 export type { Fetch, GitHubOptions, Token } from './client.ts';
-export type { MergeResult } from './landing.ts';
-export type { Issue, IssueChanges, IssueInput, IssueState } from './issues.ts';
-export type { IssueComment } from './people.ts';
-export type { ReviewComment, ReviewInput } from './reviews.ts';
-
-export const holdLabel = 'tolva:hold';
-
-export interface PullRequestInput {
-  head: string;
-  base: string;
-  title: string;
-  body: string;
-}
-
-export interface PullRequest {
-  number: number;
-  url: string;
-}
-
-export interface PullRequestDetails extends PullRequest {
-  title: string;
-  body: string;
-  author: string;
-  headSha: string;
-  headRef: string;
-  headRepo: string;
-  baseRef: string;
-  /** The base branch's head commit when GitHub last computed the pull request. */
-  baseSha: string;
-  draft: boolean;
-  labels: string[];
-  mergeable: boolean | null;
-  mergeableState: string;
-}
-
-export type CommitState = 'pending' | 'success' | 'failure' | 'error';
-
-export interface Forge {
-  repo: RepoRef;
-  /** Who the forge acts as, when it was resolved from the owner's configuration. */
-  identity?: Identity;
-  defaultBranch(): Promise<string>;
-  findOpenPullRequest(head: string): Promise<PullRequest | undefined>;
-  createPullRequest(input: PullRequestInput): Promise<PullRequest>;
-  pullRequest(number: number): Promise<PullRequestDetails>;
-  checks(sha: string): Promise<Check[]>;
-  setStatus(sha: string, context: string, state: CommitState, description: string): Promise<void>;
-  upsertComment(number: number, marker: string, body: string): Promise<string>;
-  artifact(sha: string, name: string): Promise<Map<string, string> | undefined>;
-  updateBranch(number: number, expectedHead: string): Promise<void>;
-  merge(number: number, sha: string, title: string): Promise<MergeResult>;
-  addLabels(number: number, labels: string[]): Promise<void>;
-  removeLabel(number: number, label: string): Promise<void>;
-  createIssue(input: IssueInput): Promise<Issue>;
-  updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
-  /** Open issues carrying the label. */
-  openIssues(label: string): Promise<Issue[]>;
-  /** The issue carrying the label whose body contains the marker, preferring an open one. */
-  findIssue(marker: string, label: string): Promise<Issue | undefined>;
-  createReview(number: number, input: ReviewInput): Promise<string>;
-  compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
-  resolveRef(slug: string, ref: string): Promise<string | undefined>;
-  latestRelease(slug: string): Promise<string | undefined>;
-  /** The open issue or pull request labeled `tolva:hold`, the owner's stop switch, if any. */
-  hold(): Promise<number | undefined>;
-  openPullRequests(): Promise<
-    { number: number; headSha: string; headRef: string; draft: boolean }[]
-  >;
-  closedPullRequests(): Promise<
-    { number: number; headRef: string; body: string; merged: boolean; closedAt: string }[]
-  >;
-  comment(number: number, body: string): Promise<string>;
-  comments(number: number): Promise<string[]>;
-  /** Pull request comments with who wrote them and when. */
-  issueComments(number: number): Promise<IssueComment[]>;
-  /** Whether the person has write, maintain, or admin access to the repository. */
-  canWrite(login: string): Promise<boolean>;
-  commitDate(sha: string): Promise<string | undefined>;
-  changedFiles(number: number): Promise<string[]>;
-  reviews(number: number): Promise<string[]>;
-  reviewComments(number: number): Promise<ReviewThreadComment[]>;
-  updateBody(number: number, body: string): Promise<void>;
-}
-
-export interface ReviewThreadComment {
-  author: string;
-  path: string;
-  /** null once the comment is outdated by later commits. */
-  line: number | null;
-  commitId: string;
-  body: string;
-  /** In a review thread someone marked resolved. */
-  resolved: boolean;
-}
-
-export interface CompareFile {
-  filename: string;
-  patch?: string;
-}
-
-interface PullResponse {
-  number: number;
-  html_url: string;
-  title: string;
-  body: string | null;
-  user: { login: string };
-  head: { sha: string; ref: string; repo: { full_name: string } | null };
-  base: { ref: string; sha?: string };
-  draft: boolean;
-  labels: { name: string }[];
-  mergeable: boolean | null;
-  mergeable_state: string;
-  merged_at?: string | null;
-  closed_at?: string | null;
-}
 
 export function githubForge(options: GitHubOptions): Forge {
   const request = client(options);
@@ -268,7 +144,7 @@ export function githubForge(options: GitHubOptions): Forge {
     setStatus: async (sha, context, state, description) => {
       await request('POST', `/statuses/${sha}`, {
         context,
-        state,
+        state: statusState(state),
         description: description.slice(0, 140),
       });
     },
@@ -288,24 +164,5 @@ export function githubForge(options: GitHubOptions): Forge {
           });
       return saved.html_url;
     },
-  };
-}
-
-function toDetails(pull: PullResponse): PullRequestDetails {
-  return {
-    number: pull.number,
-    url: pull.html_url,
-    title: pull.title,
-    body: pull.body ?? '',
-    author: pull.user.login,
-    headSha: pull.head.sha,
-    headRef: pull.head.ref,
-    headRepo: pull.head.repo?.full_name ?? '',
-    baseRef: pull.base.ref,
-    baseSha: pull.base.sha ?? '',
-    draft: pull.draft,
-    labels: pull.labels.map((label) => label.name),
-    mergeable: pull.mergeable,
-    mergeableState: pull.mergeable_state,
   };
 }

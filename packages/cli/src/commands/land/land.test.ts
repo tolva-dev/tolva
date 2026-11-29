@@ -64,7 +64,7 @@ describe('stage:land', () => {
   });
 
   it('brings a moved base in instead of merging', async () => {
-    const { out, forge } = await land({ mergeableState: 'behind' });
+    const { out, forge } = await land({ mergeability: 'behind' });
     expect(forge.updateBranch).toHaveBeenCalledWith(5, 'h'.repeat(40));
     expect(forge.merge).not.toHaveBeenCalled();
     expect(out).toContain('updating');
@@ -73,18 +73,18 @@ describe('stage:land', () => {
   it('escalates conflicts and blocked merges to a person', async () => {
     const human = { author: 'someone', headRef: 'feature' };
     const anyone = 'land:\n  - match: {}\n    action: merge\n';
-    const conflict = await land({ mergeableState: 'dirty', ...human }, { config: anyone });
+    const conflict = await land({ mergeability: 'conflict', ...human }, { config: anyone });
     expect(conflict.forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
     expect(vi.mocked(conflict.forge.upsertComment).mock.calls[0]?.[2]).toContain(
       'conflicts with its base',
     );
-    expect((await land({ mergeableState: 'blocked' })).out).toContain(
-      'GitHub reports the merge as blocked',
+    expect((await land({ mergeability: 'blocked' })).out).toContain(
+      'the forge reports the merge as blocked',
     );
   });
 
   it('waits on conflicting dependency updates, which Revise asks their author to rebase', async () => {
-    const { out, forge } = await land({ mergeableState: 'dirty' });
+    const { out, forge } = await land({ mergeability: 'conflict' });
     expect(out).toContain(
       'conflict (the pull request conflicts with its base; Revise asks its author to rebase)',
     );
@@ -93,7 +93,7 @@ describe('stage:land', () => {
 
   it('waits on drafts and on mergeability GitHub has not computed yet', async () => {
     expect((await land({ draft: true })).out).toContain('draft');
-    expect((await land({ mergeable: null })).out).toContain('pending');
+    expect((await land({ mergeability: 'unknown' })).out).toContain('pending');
   });
 
   it('reports merge failures, and plans without acting on --dry-run', async () => {
@@ -177,13 +177,13 @@ describe('decideLandStep', () => {
     ['merge', snapshot(), 'merge', { head: 'h1', base: 'b1' }],
     [
       'update',
-      snapshot({ pull: pullDetails({ mergeableState: 'behind' }) }),
+      snapshot({ pull: pullDetails({ mergeability: 'behind' }) }),
       'update-base',
       { head: 'h1', base: 'b1' },
     ],
     [
       'escalate',
-      snapshot({ repairable: false, pull: pullDetails({ mergeableState: 'dirty' }) }),
+      snapshot({ repairable: false, pull: pullDetails({ mergeability: 'conflict' }) }),
       'escalate',
       { head: 'h1' },
     ],

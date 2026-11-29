@@ -6,6 +6,7 @@ export type {
   CiProvider,
   CiRecipe,
   CiWorkflow,
+  CredentialSources,
   Ecosystem,
   ExternalReviewer,
   FileCoverage,

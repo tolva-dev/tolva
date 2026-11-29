@@ -38,7 +38,7 @@ export function reviseCommand(
   const command: Command<ReviseResult> = {
     name: 'stage:revise',
     aliases: [],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Repair a pull request: ask bots to rebase, or push fixes where allowed',
     options: {},
     run: (ctx) => revise(ctx, forgeFor, repairAgent),

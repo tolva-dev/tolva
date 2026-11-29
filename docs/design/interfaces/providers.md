@@ -5,15 +5,15 @@ are an interface with one implementation plus vendor checks in the stages, and a
 modules. Adding GitLab, a CI service, a reviewer, an update bot, or a language should be one
 registered implementation, from tolva or from a plugin, and no stage should change.
 
-| Category       | Today                           | Where the vendor leaks                                                                     |
-| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
-| Forge          | `Forge` interface, GitHub only  | `mergeableState` strings in land and revise; `githubForge` in `originForge`; token sources |
-| CI             | `CiProvider`, two plugins       | artifacts through the forge; ecosystem recipes are Actions steps                           |
-| Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                         |
-| Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                            |
-| Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes    |
-| Ecosystems     | `Ecosystem` registry, 8 plugins | test file pattern in core; dependency review npm and Actions only                          |
-| Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                             |
+| Category       | Today                           | Where the vendor leaks                                                                  |
+| -------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| Forge          | `ForgeProvider`, one plugin     | none: stages see `Mergeability` and gates; credentials come from the provider           |
+| CI             | `CiProvider`, two plugins       | artifacts through the forge; ecosystem recipes are Actions steps                        |
+| Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                      |
+| Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                         |
+| Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
+| Ecosystems     | `Ecosystem` registry, 8 plugins | test file pattern in core; dependency review npm and Actions only                       |
+| Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                          |
 
 ## Registries
 
@@ -27,22 +27,44 @@ ecosystems whose markers are present) and never by vendor name.
 interface ForgeProvider {
   id: string; // 'github'
   matches(remote: string): RepoRef | undefined; // parses the origin URL
-  credential(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
-  open(repo: RepoRef, credential: Credential): Forge; // the existing Forge, normalized below
-  cloneUrl(repo: RepoRef): string;
+  credential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
+  open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
+  cloneUrl?(slug: string): string; // where the daemon clones `owner/name` from
+}
+
+interface CredentialSources {
+  env: Record<string, string | undefined>;
+  home: string;
+  settings: unknown; // the owner config section named after the id, such as `github:`
+  readFile(path: string): Promise<string>;
+  run(command: string, args: string[]): Promise<string>;
 }
 
 type Mergeability = 'clean' | 'behind' | 'conflict' | 'blocked' | 'unknown';
-type GateState = 'pending' | 'success' | 'failure' | 'error' | 'neutral' | 'skipped';
-type Gate = { name: string; state: GateState; title?: string; url?: string }; // status or check run
+type GateState = 'pending' | 'success' | 'failure' | 'neutral' | 'skipped';
+type Gate = {
+  name: string;
+  conclusion: GateState;
+  title?: string;
+  description?: string;
+  url?: string;
+};
 ```
 
-`PullRequestDetails` carries `mergeability` instead of `mergeableState`; `checks(sha)` returns
-gates, one concept for what GitHub splits into commit statuses and check runs; `setStatus` takes a
-`GateState`. Example: `github` maps `clean`, `unstable`, and `has_hooks` to `clean`, `dirty` to
-`conflict`, `behind` and `blocked` as they are, and a `null` mergeable to `unknown`; reads
-`GH_TOKEN`, `GITHUB_TOKEN`, `gh auth token`, or the App installation; and is the only place
-`mergeable_state` appears. Land's `nextStep` and revise's `decide` branch on `Mergeability`.
+`@tolva/forge` holds the `Forge` interface and its normalized types; it names no vendor.
+`PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
+splits into commit statuses and check runs; `setStatus` takes a `GateState`. A `Credential` carries
+the normalized `Identity`, a token function, a description, and any problem the owner should fix;
+`repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
+`originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first
+forge with `cloneUrl`, and Land's `nextStep` and revise's `decide` branch on `Mergeability` alone.
+
+Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, and `has_hooks` to
+`clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
+state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
+`success`; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
+`GITHUB_TOKEN`, or `gh auth token`; reads CI artifacts from Actions runs; and is the only place
+`mergeable_state` appears.
 
 ### CiProvider
 
@@ -73,9 +95,8 @@ of the first detected provider that has one, around the steps of the ecosystem's
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
 `.circleci/config.yml` and nothing else yet. A CI plugin also carries the modules that check its
-configuration: `actions` and `ci` in `github-actions`, `circleci` in `circleci`. Artifacts are still
-read through the forge (`artifact` in `@tolva/forge` lists Actions runs) until the forge plugin is
-extracted. The [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend
+configuration: `actions` and `ci` in `github-actions`, `circleci` in `circleci`. Artifacts are
+read through the forge (`artifact`; the `github` forge lists Actions runs). The [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend
 on the CI.
 
 ### AgentRunner
@@ -220,7 +241,7 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | Built-in plugin                      | Entries                                                            |
 | ------------------------------------ | ------------------------------------------------------------------ |
 | `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/` |
-| `@tolva/forge`                       | forge `github`                                                     |
+| `@tolva/plugin-forge-github`         | forge `github`                                                     |
 | `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
 | `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
 | `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
@@ -231,9 +252,9 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-ci-circleci`          | CI `circleci`; module `circleci`                                   |
 | `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
 
-`@tolva/forge` still wraps code in that package until it moves to `packages/plugins/`. Nothing
-outside `packages/plugins/` imports a plugin except the cli's built-in list in `cli/src/runtime/builtins/` (`no-restricted-imports` in
-`eslint.config.js`): concrete parts are reached through the registry.
+Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
+`cli/src/runtime/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
+reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
   modules today; there is no silent override.
@@ -269,8 +290,8 @@ behavior.
 | 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). Their configurations (`dependabot.yml` coverage and fix, Renovate files) are `config` parts read by the `repository` module (done) |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes (done; test file pattern and `DependencyUpdate.ecosystem` remain)                                         |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                                                                                                |
-| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; `forge.artifact` waits for the forge plugin)                                                                                          |
-| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                                                                                                  |
+| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; artifacts come through the forge plugin)                                                                                              |
+| 8    | Forge       | `mergeableState` in land and revise, `CommitState`, `daemon/clone.ts` URLs, token sources (done; GitHub is `plugins/forge/github`)                                                                                                |
 | 9    | Checks      | `@tolva/modules` split into `plugins/checks/<concern>`, one module each; `shared/` helpers moved to `@tolva/plugin` and `@tolva/core/testing`; `local` rules to the cli runtime (done)                                            |
 
 The history store is left out: it is tolva's own storage, not an external component.

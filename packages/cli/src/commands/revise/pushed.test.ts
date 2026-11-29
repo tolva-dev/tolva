@@ -90,7 +90,7 @@ describe('stage:revise pushed repairs', () => {
       { 'pnpm-lock.yaml': 'branch\n' },
       { 'pnpm-lock.yaml': 'main\n', 'b.txt': 'from main\n' },
     );
-    const { out } = await revise(root, head, { mergeableState: 'dirty' });
+    const { out } = await revise(root, head, { mergeability: 'conflict' });
     expect(out).toContain('merged the base and resolved its conflicts');
     git('fetch', '-q', 'origin');
     expect(git('show', `origin/${branch}:pnpm-lock.yaml`)).toBe('regenerated');
@@ -103,7 +103,7 @@ describe('stage:revise pushed repairs', () => {
       { 'a.txt': 'branch\n' },
       { 'a.txt': 'main\n' },
     );
-    const { out, forge } = await revise(root, head, { mergeableState: 'dirty' });
+    const { out, forge } = await revise(root, head, { mergeability: 'conflict' });
     expect(out).toContain('conflict (conflicts in a.txt need a person)');
     expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
   });
@@ -129,7 +129,7 @@ describe('stage:revise pushed repairs', () => {
     const human = await revise(root, head, {
       headRef: 'feature',
       author: 'someone',
-      mergeableState: 'dirty',
+      mergeability: 'conflict',
     });
     expect(human.out).toContain('tolva does not push to this author’s branch');
   });
@@ -184,7 +184,7 @@ describe('stage:revise agent repairs', () => {
     const { out } = await revise(
       root,
       head,
-      { mergeableState: 'dirty' },
+      { mergeability: 'conflict' },
       { config: testSettings, agent: resolve },
     );
     expect(out).toContain('merged the base and resolved its conflicts');
@@ -199,7 +199,7 @@ describe('stage:revise agent repairs', () => {
     const left = await revise(
       again.root,
       again.head,
-      { mergeableState: 'dirty' },
+      { mergeability: 'conflict' },
       { config: testSettings, agent: lazy },
     );
     expect(left.out).toContain('conflicts in a.txt need a person');

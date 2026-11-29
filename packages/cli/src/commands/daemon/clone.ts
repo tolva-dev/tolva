@@ -1,5 +1,6 @@
 import { mkdir, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { cloneUrlOf } from '../../forge.ts';
 import { git } from '../../git.ts';
 
 export function cloneRoot(env: Record<string, string | undefined>, home: string): string {
@@ -9,7 +10,7 @@ export function cloneRoot(env: Record<string, string | undefined>, home: string)
 export async function ensureClone(
   root: string,
   slug: string,
-  url = `https://github.com/${slug}.git`,
+  url = cloneUrlOf(slug),
 ): Promise<string> {
   const path = join(root, slug);
   const exists = await stat(join(path, '.git')).then(
@@ -26,7 +27,7 @@ export async function ensureClone(
   return path;
 }
 
-/** Worktrees left by a run that was killed; the next pass starts from GitHub state instead. */
+/** Worktrees left by a run that was killed; the next pass starts from the forge's state instead. */
 async function removeStaleWorktrees(path: string) {
   const listing = await git(path, ['worktree', 'list', '--porcelain']);
   const extra = listing

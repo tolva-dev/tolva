@@ -31,7 +31,7 @@ export function landCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LandResult> = {
     name: 'stage:land',
     aliases: ['land'],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Merge a pull request verified on its current base, as the land rules allow',
     options: {},
     run: (ctx) => land(ctx, forgeFor),

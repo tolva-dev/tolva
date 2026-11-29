@@ -1,0 +1,68 @@
+import type { Identity } from './identity.ts';
+import type {
+  Issue,
+  IssueChanges,
+  IssueComment,
+  IssueInput,
+  ReviewInput,
+  ReviewThreadComment,
+} from './issues.ts';
+import type {
+  ClosedPullRequest,
+  CompareFile,
+  MergeResult,
+  OpenPullRequest,
+  PullRequest,
+  PullRequestDetails,
+  PullRequestInput,
+} from './pulls.ts';
+import type { RepoRef } from './repo.ts';
+import type { Gate, GateState } from './state.ts';
+
+export const holdLabel = 'tolva:hold';
+
+/** One repository on a forge, in normalized values; a forge plugin implements it. */
+export interface Forge {
+  repo: RepoRef;
+  /** Who the forge acts as, when it was resolved from the owner's configuration. */
+  identity?: Identity;
+  defaultBranch(): Promise<string>;
+  findOpenPullRequest(head: string): Promise<PullRequest | undefined>;
+  createPullRequest(input: PullRequestInput): Promise<PullRequest>;
+  pullRequest(number: number): Promise<PullRequestDetails>;
+  /** The gates on a head: commit statuses and check runs alike. */
+  checks(sha: string): Promise<Gate[]>;
+  setStatus(sha: string, context: string, state: GateState, description: string): Promise<void>;
+  upsertComment(number: number, marker: string, body: string): Promise<string>;
+  /** The files of a CI contract artifact uploaded for the head, by path. */
+  artifact(sha: string, name: string): Promise<Map<string, string> | undefined>;
+  updateBranch(number: number, expectedHead: string): Promise<void>;
+  merge(number: number, sha: string, title: string): Promise<MergeResult>;
+  addLabels(number: number, labels: string[]): Promise<void>;
+  removeLabel(number: number, label: string): Promise<void>;
+  createIssue(input: IssueInput): Promise<Issue>;
+  updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
+  /** Open issues carrying the label. */
+  openIssues(label: string): Promise<Issue[]>;
+  /** The issue carrying the label whose body contains the marker, preferring an open one. */
+  findIssue(marker: string, label: string): Promise<Issue | undefined>;
+  createReview(number: number, input: ReviewInput): Promise<string>;
+  compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
+  resolveRef(slug: string, ref: string): Promise<string | undefined>;
+  latestRelease(slug: string): Promise<string | undefined>;
+  /** The open issue or pull request labeled `tolva:hold`, the owner's stop switch, if any. */
+  hold(): Promise<number | undefined>;
+  openPullRequests(): Promise<OpenPullRequest[]>;
+  closedPullRequests(): Promise<ClosedPullRequest[]>;
+  comment(number: number, body: string): Promise<string>;
+  comments(number: number): Promise<string[]>;
+  /** Pull request comments with who wrote them and when. */
+  issueComments(number: number): Promise<IssueComment[]>;
+  /** Whether the person has write, maintain, or admin access to the repository. */
+  canWrite(login: string): Promise<boolean>;
+  commitDate(sha: string): Promise<string | undefined>;
+  changedFiles(number: number): Promise<string[]>;
+  reviews(number: number): Promise<string[]>;
+  reviewComments(number: number): Promise<ReviewThreadComment[]>;
+  updateBody(number: number, body: string): Promise<void>;
+}

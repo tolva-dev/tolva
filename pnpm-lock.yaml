@@ -294,6 +294,9 @@ importers:
       '@tolva/plugin-ecosystems-rust':
         specifier: workspace:*
         version: link:../plugins/ecosystems/rust
+      '@tolva/plugin-forge-github':
+        specifier: workspace:*
+        version: link:../plugins/forge/github
       '@tolva/plugin-reports-cobertura':
         specifier: workspace:*
         version: link:../plugins/reports/cobertura
@@ -529,6 +532,15 @@ importers:
 
   packages/plugins/ecosystems/rust:
     dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/forge/github:
+    dependencies:
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

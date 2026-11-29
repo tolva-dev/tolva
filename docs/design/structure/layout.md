@@ -77,7 +77,8 @@ or in [support](../../support.md), never as the subject of a branch.
 The source moves in small pull requests that only rename and fix imports, then plugins are
 extracted one category at a time, smallest first: agents, reviewers, update bots, ecosystems,
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
-The agent runners are extracted to `packages/plugins/agents/`.
+The agent runners are extracted to `packages/plugins/agents/`, and GitHub to
+`packages/plugins/forge/github/`.
 The eight ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
 them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
 plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their

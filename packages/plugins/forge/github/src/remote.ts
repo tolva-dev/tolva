@@ -1,7 +1,4 @@
-export interface RepoRef {
-  owner: string;
-  name: string;
-}
+import type { RepoRef } from '@tolva/forge';
 
 const patterns = [
   /^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/,
@@ -9,11 +6,13 @@ const patterns = [
   /^https:\/\/(?:[^@/]+@)?github\.com\/([^/]+)\/(.+?)(?:\.git)?\/?$/,
 ];
 
+/** The repository a github.com remote URL names, over SSH or HTTPS. */
 export function parseRemote(url: string): RepoRef | undefined {
   const match = patterns.map((pattern) => pattern.exec(url.trim())).find(Boolean);
   return match?.[1] && match[2] ? { owner: match[1], name: match[2] } : undefined;
 }
 
-export function slugOf(repo: RepoRef): string {
-  return `${repo.owner}/${repo.name}`;
+/** Where the daemon clones a repository from. */
+export function cloneUrl(slug: string): string {
+  return `https://github.com/${slug}.git`;
 }

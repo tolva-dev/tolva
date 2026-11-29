@@ -36,7 +36,7 @@ export function improveCommand(
   const command: Command<ImproveView> = {
     name: 'stage:improve',
     aliases: ['improve'],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Open one pull request that fixes the most pressing signals of one rule',
     options: {},
     run: async (ctx) =>
