@@ -1,9 +1,11 @@
 import { checksFor, type Check } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
+import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
 import type { RepoRef } from './remote.ts';
 
 export type { Fetch, GitHubOptions } from './client.ts';
+export type { MergeResult } from './landing.ts';
 
 export interface PullRequestInput {
   head: string;
@@ -26,6 +28,8 @@ export interface PullRequestDetails extends PullRequest {
   baseRef: string;
   draft: boolean;
   labels: string[];
+  mergeable: boolean | null;
+  mergeableState: string;
 }
 
 export type CommitState = 'pending' | 'success' | 'failure' | 'error';
@@ -40,6 +44,9 @@ export interface Forge {
   setStatus(sha: string, context: string, state: CommitState, description: string): Promise<void>;
   upsertComment(number: number, marker: string, body: string): Promise<string>;
   artifact(sha: string, name: string): Promise<Map<string, string> | undefined>;
+  updateBranch(number: number, expectedHead: string): Promise<void>;
+  merge(number: number, sha: string, title: string): Promise<MergeResult>;
+  addLabels(number: number, labels: string[]): Promise<void>;
 }
 
 interface PullResponse {
@@ -52,6 +59,8 @@ interface PullResponse {
   base: { ref: string };
   draft: boolean;
   labels: { name: string }[];
+  mergeable: boolean | null;
+  mergeable_state: string;
 }
 
 export function githubForge(options: GitHubOptions): Forge {
@@ -78,6 +87,9 @@ export function githubForge(options: GitHubOptions): Forge {
       toDetails(await request<PullResponse>('GET', `/pulls/${number}`)),
     checks: (sha) => checksFor(request, sha),
     artifact: (sha, name) => artifactFor(request, download, sha, name),
+    updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
+    merge: (number, sha, title) => mergePull(request, number, sha, title),
+    addLabels: (number, labels) => addLabels(request, number, labels),
     setStatus: async (sha, context, state, description) => {
       await request('POST', `/statuses/${sha}`, {
         context,
@@ -116,5 +128,7 @@ function toDetails(pull: PullResponse): PullRequestDetails {
     baseRef: pull.base.ref,
     draft: pull.draft,
     labels: pull.labels.map((label) => label.name),
+    mergeable: pull.mergeable,
+    mergeableState: pull.mergeable_state,
   };
 }

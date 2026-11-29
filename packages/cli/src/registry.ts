@@ -3,6 +3,7 @@ import { checkCommand } from './commands/check/index.ts';
 import { doctor } from './commands/doctor.ts';
 import { featureListCommand, featureShowCommand } from './commands/feature.ts';
 import { initCommand } from './commands/init/index.ts';
+import { landCommand } from './commands/land/index.ts';
 import { modulesCommand } from './commands/modules.ts';
 import { purposeShow } from './commands/purpose-show.ts';
 import { recordCommand } from './commands/record.ts';
@@ -20,4 +21,5 @@ export const commands: Command[] = [
   checkCommand() as Command,
   recordCommand() as Command,
   verifyCommand() as Command,
+  landCommand() as Command,
 ];

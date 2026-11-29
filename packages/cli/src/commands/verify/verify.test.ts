@@ -43,6 +43,8 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
       baseRef: 'main',
       draft: false,
       labels: [],
+      mergeable: true,
+      mergeableState: 'clean',
     })),
     checks: vi.fn(async () => [
       ...checks,

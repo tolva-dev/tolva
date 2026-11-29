@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge, pullDetails } from '../../forge.fixtures.ts';
+import { fakeIo } from '../../io.fixtures.ts';
+import { run } from '../../run.ts';
+import { landCommand } from './index.ts';
+
+const mergeDependencies =
+  'land:\n  - match: { origin: dependency, update: [patch, minor] }\n    action: merge\n';
+const verified = [{ name: 'tolva/verify', conclusion: 'success' as const }];
+
+async function land(
+  overrides: Parameters<typeof pullDetails>[0] = {},
+  options: { config?: string; checks?: typeof verified; argv?: string[] } = {},
+) {
+  const forge = fakeForge({
+    pullRequest: vi.fn(async () => pullDetails(overrides)),
+    checks: vi.fn(async () => options.checks ?? verified),
+  });
+  const io = fakeIo(
+    options.config === undefined
+      ? { '/work/.tolva/config.yml': mergeDependencies }
+      : { '/work/.tolva/config.yml': options.config },
+  );
+  const code = await run(
+    ['land', '5', ...(options.argv ?? [])],
+    [landCommand(async () => forge)] as never,
+    io,
+  );
+  return { code, out: io.out.join('\n'), err: io.err.join('\n'), forge };
+}
+
+describe('stage:land', () => {
+  it('merges the verified head when a land rule allows it', async () => {
+    const { code, out, forge } = await land();
+    expect(code).toBe(0);
+    expect(forge.merge).toHaveBeenCalledWith(
+      5,
+      'h'.repeat(40),
+      'Merge pull request #5 from dependabot/npm_and_yarn/vite-7.4.2',
+    );
+    expect(out).toContain('merging (verified on the current base and allowed by a land rule)');
+    expect(out).toContain('Merged as mmmmmmm');
+  });
+
+  it('never merges without a land rule, or for updates the rule does not cover', async () => {
+    expect((await land({}, { config: '' })).out).toContain(
+      'manual (no land rule allows tolva to merge this change)',
+    );
+    const major = await land({ title: 'Bump vite from 6.0.0 to 7.0.0' });
+    expect(major.forge.merge).not.toHaveBeenCalled();
+    expect(major.code).toBe(3);
+  });
+
+  it('waits for verification of the exact head', async () => {
+    const { code, out, forge } = await land(
+      {},
+      { checks: [{ name: 'tolva/verify', conclusion: 'failure' as never }] },
+    );
+    expect(code).toBe(3);
+    expect(out).toContain(`unverified (tolva/verify has not passed on hhhhhhh)`);
+    expect(forge.merge).not.toHaveBeenCalled();
+  });
+
+  it('brings a moved base in instead of merging', async () => {
+    const { out, forge } = await land({ mergeableState: 'behind' });
+    expect(forge.updateBranch).toHaveBeenCalledWith(5, 'h'.repeat(40));
+    expect(forge.merge).not.toHaveBeenCalled();
+    expect(out).toContain('updating');
+  });
+
+  it('escalates conflicts and blocked merges to a person', async () => {
+    const conflict = await land({ mergeableState: 'dirty' });
+    expect(conflict.forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(vi.mocked(conflict.forge.upsertComment).mock.calls[0]?.[2]).toContain(
+      'conflicts with its base',
+    );
+    expect((await land({ mergeableState: 'blocked' })).out).toContain(
+      'GitHub reports the merge as blocked',
+    );
+  });
+
+  it('waits on drafts and on mergeability GitHub has not computed yet', async () => {
+    expect((await land({ draft: true })).out).toContain('draft');
+    expect((await land({ mergeable: null })).out).toContain('pending');
+  });
+
+  it('reports merge failures, and plans without acting on --dry-run', async () => {
+    const forge = fakeForge({
+      pullRequest: vi.fn(async () => pullDetails()),
+      checks: vi.fn(async () => verified),
+      merge: vi.fn(async () => ({ merged: false, message: 'Head branch was modified' })),
+    });
+    const io = fakeIo({ '/work/.tolva/config.yml': mergeDependencies });
+    expect(await run(['land', '5'], [landCommand(async () => forge)] as never, io)).toBe(1);
+    expect(io.out[0]).toContain('Merge failed: Head branch was modified');
+    const dry = await land({}, { argv: ['--dry-run'] });
+    expect(dry.forge.merge).not.toHaveBeenCalled();
+    expect(dry.out).toContain('planned  merge #5');
+  });
+
+  it('requires a pull request number', async () => {
+    const io = fakeIo();
+    expect(await run(['land'], [landCommand(async () => fakeForge())] as never, io)).toBe(2);
+  });
+});
