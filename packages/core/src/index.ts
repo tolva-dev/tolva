@@ -1,3 +1,7 @@
+export * from './agent-report.ts';
+export * from './agent-results.ts';
+export * from './agent-schemas.ts';
+export * from './agent-task.ts';
 export * from './artifacts.ts';
 export * from './aspect.ts';
 export * from './change.ts';
