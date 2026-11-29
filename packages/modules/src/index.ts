@@ -1,6 +1,4 @@
 import { definePlugin, type Module } from '@tolva/core';
-import { actions } from './actions/index.ts';
-import { ci } from './ci/index.ts';
 import { community } from './community/index.ts';
 import { container } from './container/index.ts';
 import { coverage } from './coverage/index.ts';
@@ -18,8 +16,6 @@ import { tests } from './tests/index.ts';
 import { types } from './types/index.ts';
 
 export {
-  actions,
-  ci,
   community,
   container,
   coverage,
@@ -46,8 +42,6 @@ export { patchCoverage, type PatchCoverage } from './coverage/patch.ts';
 const modules: Module[] = [
   repository,
   features,
-  actions,
-  ci,
   coverage,
   types,
   metrics,

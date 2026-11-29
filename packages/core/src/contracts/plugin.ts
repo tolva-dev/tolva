@@ -1,7 +1,10 @@
 export type {
   AgentRunner,
   BotPullRequest,
+  CiEnv,
+  CiEvent,
   CiProvider,
+  CiWorkflow,
   Ecosystem,
   ExternalReviewer,
   ForgeProvider,
@@ -11,5 +14,7 @@ export type {
   ReportFormat,
   SignalSpec,
   UpdateBot,
+  WorkflowInput,
+  WorkflowRecipe,
 } from '@tolva/plugin';
 export { definePlugin, pluginCategories, pluginIssues, signalOf } from '@tolva/plugin';

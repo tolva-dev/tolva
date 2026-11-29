@@ -9,6 +9,7 @@ import {
   type Weight,
 } from '@tolva/core';
 import type { CommandContext } from '../../command.ts';
+import { builtins } from '../../runtime/builtins/index.ts';
 
 export interface MeasureOptions {
   modules: Module[];
@@ -22,7 +23,7 @@ export interface MeasureOptions {
 
 export async function measure(fs: FileSystem, options: MeasureOptions) {
   const { modules, context, history, records = [], weights, artifacts, select = [] } = options;
-  const facts = await detectFacts(fs);
+  const facts = await detectFacts(fs, builtins.ci);
   const config = context.config.repo?.modules;
   const optional = { ...(config && { config }), ...(artifacts && { artifacts }) };
   return runCheck({ modules, fs, facts, select, history, records, weights, ...optional });

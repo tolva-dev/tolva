@@ -1,5 +1,5 @@
 import { entryFromReport, seriesOf, type Module } from '@tolva/core';
-import { builtinModules, failedTestIds, testsArtifact, testsIn } from '@tolva/modules';
+import { failedTestIds, testsArtifact, testsIn } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../artifacts.ts';
@@ -17,6 +17,7 @@ import {
 import { loadPurpose } from '../purpose.ts';
 import { measure } from './check/measure.ts';
 import { resolveModules } from '../plugins.ts';
+import { builtinModules } from '../runtime/builtins/index.ts';
 
 export interface RecordResult {
   commit: string;

@@ -210,6 +210,12 @@ importers:
       '@tolva/modules':
         specifier: workspace:*
         version: link:../modules
+      '@tolva/plugin-ci-circleci':
+        specifier: workspace:*
+        version: link:../plugins/ci/circleci
+      '@tolva/plugin-ci-github-actions':
+        specifier: workspace:*
+        version: link:../plugins/ci/github-actions
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -241,6 +247,21 @@ importers:
         version: 2.9.1
 
   packages/plugin: {}
+
+  packages/plugins/ci/circleci:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/ci/github-actions:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
 packages:
 

@@ -1,8 +1,8 @@
 import { detectFacts, type FileSystem, type Module, type RepoFacts } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { resolveModules } from '../plugins.ts';
+import { builtinModules, builtins } from '../runtime/builtins/index.ts';
 
 export interface ModuleView {
   id: string;
@@ -23,7 +23,7 @@ export function modulesCommand(
     summary: 'List modules, whether they apply here, and their rules',
     options: {},
     async run(context) {
-      const facts = await detectFacts(fileSystem(context.cwd));
+      const facts = await detectFacts(fileSystem(context.cwd), builtins.ci);
       const active = await resolveModules(context, modules);
       const views = active.map((module) => toView(module, facts, context));
       return { result: { facts, modules: views }, effects: [], exitCode: exitCodes.ok };

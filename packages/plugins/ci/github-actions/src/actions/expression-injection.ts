@@ -1,5 +1,5 @@
 import { signalOf, outputOf, type Rule, type Signal } from '@tolva/core';
-import { workflows, type Workflow } from '../shared/github-workflows.ts';
+import { workflows, type Workflow } from '../workflows.ts';
 
 /** Contexts an outside contributor controls: titles, bodies, branch names, commit messages. */
 const untrusted = [

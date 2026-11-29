@@ -1,6 +1,5 @@
 import { detectFacts, runCheck, type FileSystem, type Module } from '@tolva/core';
 import type { Forge, PullRequest } from '@tolva/forge';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { git } from '../../git.ts';
 import { commitFiles, type FileChange } from '../../git-commit.ts';
@@ -11,9 +10,9 @@ import { initBody, type PlannedFile } from './body.ts';
 import { draftModel, type Draft } from './draft.ts';
 import { originForge } from '../../forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
-import { pinActions } from './pins.ts';
-import { recipeFor, workflowTemplate } from './workflow.ts';
+import { workflowFile } from './workflow.ts';
 import { resolveModules } from '../../plugins.ts';
+import { builtinModules, builtins } from '../../runtime/builtins/index.ts';
 
 export interface InitResult {
   branch: string;
@@ -64,15 +63,8 @@ async function init(
   await git(root, ['fetch', '--quiet', 'origin', defaultBranch]);
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
   const fs = await gitFileSystem(root, base);
-  const facts = await detectFacts(fs);
-  const recipe = await recipeFor(fs, facts);
-  const pins = await pinActions(forge, [
-    'tolva-dev/tolva',
-    'actions/checkout',
-    'anchore/sbom-action',
-    ...(recipe?.actions ?? []),
-  ]);
-  const workflow = await workflowTemplate({ defaultBranch, fs, facts, pins });
+  const facts = await detectFacts(fs, builtins.ci);
+  const workflow = await workflowFile(forge, { defaultBranch, fs, facts });
   const templates = await proposedFiles(fs, modules, facts, workflow);
   const drafted = context.values.draft
     ? await draftWith(context, agentsFor, root, base)
@@ -128,7 +120,7 @@ async function proposedFiles(
   fs: FileSystem,
   modules: Module[],
   facts: Awaited<ReturnType<typeof detectFacts>>,
-  workflow: string,
+  workflow: FileChange | undefined,
 ) {
   const [readmePath] = await fs.glob('README*');
   const readme = readmePath ? await fs.read(readmePath) : undefined;
@@ -136,8 +128,7 @@ async function proposedFiles(
     { path: '.tolva/config.yml', content: configTemplate(modules, facts) },
     { path: '.tolva/purpose.md', content: purposeTemplate(readme) },
   ];
-  if (!facts.ci.includes('github-actions')) return files;
-  return [...files, { path: '.github/workflows/tolva.yml', content: workflow }];
+  return workflow ? [...files, workflow] : files;
 }
 
 async function planned(fs: FileSystem, file: FileChange): Promise<PlannedFile> {

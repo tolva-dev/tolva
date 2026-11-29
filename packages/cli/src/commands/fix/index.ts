@@ -2,13 +2,13 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { detectFacts, planFixes, type FixResult, type Module, type Signal } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { nodeFileSystem } from '../../filesystem.ts';
 import { originForge } from '../../forge.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
 import { resolveModules } from '../../plugins.ts';
+import { builtinModules, builtins } from '../../runtime/builtins/index.ts';
 
 export interface FixView {
   results: (FixResult & { resolved: boolean })[];
@@ -54,7 +54,7 @@ export async function fixIn(
   const fs = nodeFileSystem(root);
   const plan = await planFixes(modules, signals, {
     fs,
-    facts: await detectFacts(fs),
+    facts: await detectFacts(fs, builtins.ci),
     ...(resolveActionRef && { resolveActionRef }),
   });
   if (!ctx.dryRun)

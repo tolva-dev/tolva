@@ -1,6 +1,5 @@
 import type { Agent } from '@tolva/agents';
 import type { Module } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { pickAgents } from '../../agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { originForge } from '../../forge.ts';
@@ -11,6 +10,7 @@ import { gatherInputs, planIn } from './plan.ts';
 import { branchFor, type Candidate } from './select.ts';
 import { resolveModules } from '../../plugins.ts';
 import { heldBy } from '../../hold.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 export interface ImproveView {
   rule?: string;

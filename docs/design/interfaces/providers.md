@@ -8,7 +8,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Category       | Today                            | Where the vendor leaks                                                                     |
 | -------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | Forge          | `Forge` interface, GitHub only   | `mergeableState` strings in land and revise; `githubForge` in `originForge`; token sources |
-| CI             | no interface                     | artifacts through the forge; `GITHUB_EVENT_PATH` in `verify --ci`; Actions-only recipes    |
+| CI             | `CiProvider`, two plugins        | artifacts through the forge; ecosystem recipes are Actions steps                           |
 | Agents         | `Agent` and a factory map        | closed `'claude' \| 'codex'` union                                                         |
 | Reviewers      | none                             | `'tolva' \| 'coderabbit'` union and config enum                                            |
 | Update bots    | none                             | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes    |
@@ -50,17 +50,33 @@ gates, one concept for what GitHub splits into commit statuses and check runs; `
 interface CiProvider {
   id: string; // 'github-actions'
   detect(fs: FileSystem): Promise<boolean>; // feeds RepoFacts.ci
-  artifacts(forge: Forge, sha: string): ArtifactSource; // where CI published the contract
-  event(env: Env): Promise<CiEvent | undefined>; // for --ci: which pull request and head
-  summary(env: Env, markdown: string): Promise<void>; // the job summary, if the CI has one
-  recipe(steps: RecipeStep[]): string; // init: a workflow in this CI's syntax
+  event?(env: CiEnv): Promise<CiEvent | undefined>; // for --ci: which pull request
+  summary?(env: CiEnv, markdown: string): Promise<void>; // the job summary, if the CI has one
+  workflow?: CiWorkflow; // init: the tolva workflow in this CI's syntax
+}
+
+interface CiWorkflow {
+  path: string; // where init writes it
+  uses: string[]; // references it pins before rendering
+  pins: Record<string, string>; // pins known without a lookup
+  render(input: {
+    defaultBranch: string;
+    pins: ReadonlyMap<string, string>;
+    recipe?: WorkflowRecipe;
+  }): string;
 }
 ```
 
-Example: `github-actions` detects `.github/workflows/*.yml`, downloads artifacts through the Actions
-API, reads `GITHUB_EVENT_PATH`, appends to `GITHUB_STEP_SUMMARY`, and renders recipe steps as a job.
-`circleci` can start with `detect` alone, which is what it supports today. The
-[CI contract](ci-contract.md) stays the same: artifact names and formats do not depend on the CI.
+`detectFacts` lists the providers that detect themselves; `verify --ci` takes the pull request from
+the first provider with an event and hands the report to every `summary`; `init` writes the workflow
+of the first detected provider that has one, around the steps of the ecosystem's recipe. Example:
+`github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
+`GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
+`.circleci/config.yml` and nothing else yet. A CI plugin also carries the modules that check its
+configuration: `actions` and `ci` in `github-actions`, `circleci` in `circleci`. Artifacts are still
+read through the forge (`artifact` in `@tolva/forge` lists Actions runs) until the forge plugin is
+extracted. The [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend
+on the CI.
 
 ### AgentRunner
 
@@ -165,15 +181,17 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin  | Entries                                                     |
-| ---------------- | ----------------------------------------------------------- |
-| `@tolva/modules` | every module in [catalog.md](../stages/improve/catalog.md)  |
-| `@tolva/forge`   | forge `github`                                              |
-| `@tolva/agents`  | agents `claude` and `codex`                                 |
-| `@tolva/cli`     | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+| Built-in plugin                   | Entries                                                     |
+| --------------------------------- | ----------------------------------------------------------- |
+| `@tolva/modules`                  | every module in [catalog.md](../stages/improve/catalog.md)  |
+| `@tolva/forge`                    | forge `github`                                              |
+| `@tolva/agents`                   | agents `claude` and `codex`                                 |
+| `@tolva/cli`                      | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+| `@tolva/plugin-ci-github-actions` | CI `github-actions`; modules `actions` and `ci`             |
+| `@tolva/plugin-ci-circleci`       | CI `circleci`; module `circleci`                            |
 
-No CI provider, ecosystem, or report format is registered yet; those categories are read once their
-tables move behind the registry. The built-in plugins wrap code that still lives in those packages
+No ecosystem or report format is registered yet; those categories are read once their tables move
+behind the registry. The built-in plugins wrap code that still lives in those packages
 until it moves to `packages/plugins/`, and nothing outside `packages/plugins/` may import from it
 (`no-restricted-imports` in `eslint.config.js`): concrete parts are reached through the registry.
 
@@ -211,7 +229,7 @@ behavior.
 | 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                        |
-| 7    | CI          | `forge.artifact`, `verify/ci.ts`, recipe rendering in `init/workflow.ts`                                                                              |
+| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; `forge.artifact` waits for the forge plugin)              |
 | 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                      |
 
 The history store is left out: it is tolva's own storage, not an external component.
