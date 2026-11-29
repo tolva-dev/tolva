@@ -106,7 +106,7 @@ function describe(candidate: Candidate) {
 
 function defaultAgent(ctx: CommandContext): Agent | undefined {
   try {
-    return pickAgents(ctx.config.owner?.agents?.order, ctx.system).reviewer;
+    return pickAgents(ctx).reviewer;
   } catch {
     return undefined;
   }

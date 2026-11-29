@@ -44,7 +44,7 @@ async function reviewWith(
   pull: PullContext,
   extra: Pick<ReviewInput, 'prompt' | 'confirmed'> = {},
 ) {
-  const agents = agentsFor(ctx.config.owner?.agents?.order, ctx.system);
+  const agents = agentsFor(ctx);
   const minutes = ctx.config.repo?.review?.budgetMinutes ?? defaultBudgetMinutes;
   const deadline = Date.now() + minutes * 60_000;
   return withWorktree(ctx.cwd, head, (cwd) =>

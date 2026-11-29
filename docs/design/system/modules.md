@@ -127,6 +127,9 @@ helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`) are the `@tolva/
 which has no dependencies; `@tolva/core` re-exports it and checks at compile time that its schemas
 match.
 
+Plugins are planned to contribute forges, CI providers, agents, reviewers, update bots, ecosystems,
+and report formats as well; see [providers.md](providers.md).
+
 ### Repository rules
 
 Checks only one codebase cares about need no plugin. `rules:` defines pattern rules, matched line by

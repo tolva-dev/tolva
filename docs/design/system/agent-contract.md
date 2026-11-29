@@ -105,7 +105,11 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                          |
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
-pattern when their stages are built.
+pattern when their stages are built. `rank` (judgment, called by the [scheduler](scheduler.md#bounded-judgment))
+reorders a bounded list of candidate ids code produced: `{ order: id[], reasons[] }`, where `order`
+must be exactly the input ids or the call fails and the deterministic order stands.
+`describe-change` is read-only and feeds only the verify report's
+[walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict.
 
 ## Enforcement
 
@@ -144,7 +148,8 @@ or a person's answer ([issues](issues.md#rules)).
 
 ## Recording
 
-Every task and report is stored in the [run log](cli/operate.md) with the stage, the subject, and the
+Every task and report is stored in the [run log](run-log.md) as `agent/task` and `agent/report`
+events with the stage, the subject, and the
 outcome of the checks that followed. That record is the audit trail, the cost report, and the input
 for learning: `declined` reports feed suppression proposals and `blocked` ones feed decisions.
 

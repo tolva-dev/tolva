@@ -52,6 +52,9 @@ const verdictRules = z
   )
   .optional();
 
+/** Changed lines of code; `null` removes the limit. */
+const originBudget = z.number().int().positive().nullable().optional();
+
 const repoConfig = z.strictObject({
   verdicts: verdictRules,
   plugins: z.array(z.string()).optional(),
@@ -61,6 +64,14 @@ const repoConfig = z.strictObject({
   verify: z
     .strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
+      budget: z
+        .strictObject({
+          human: originBudget,
+          build: originBudget,
+          improve: originBudget,
+          dependency: originBudget,
+        })
+        .optional(),
     })
     .optional(),
   review: z
@@ -106,15 +117,29 @@ const ownerConfig = z.strictObject({
   plugins: z.array(z.string()).optional(),
   repositories: z.array(z.string()).optional(),
   agents: z
-    .strictObject({ order: z.array(z.string()) })
+    .strictObject({
+      order: z.array(z.string()),
+      env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)),
+    })
     .partial()
     .optional(),
   land: landRules,
+  github: z
+    .strictObject({
+      app: z.strictObject({
+        id: z.union([z.number().int().positive(), z.string().min(1)]),
+        privateKeyPath: z.string().min(1),
+      }),
+    })
+    .partial()
+    .optional(),
 });
+
+export type OwnerConfig = z.infer<typeof ownerConfig>;
 
 export interface Config {
   repo: z.infer<typeof repoConfig> | undefined;
-  owner: z.infer<typeof ownerConfig> | undefined;
+  owner: OwnerConfig | undefined;
   issues: ConfigIssue[];
 }
 
@@ -136,6 +161,10 @@ export async function loadConfig(sources: ConfigSources): Promise<Config> {
     readLayer(ownerConfigPath(sources), ownerConfig, sources.readFile),
   ]);
   return { repo: repo.value, owner: owner.value, issues: [...repo.issues, ...owner.issues] };
+}
+
+export async function loadOwnerConfig(sources: ConfigSources): Promise<OwnerConfig | undefined> {
+  return (await readLayer(ownerConfigPath(sources), ownerConfig, sources.readFile)).value;
 }
 
 export function repoConfigPath({ cwd }: ConfigSources): string {

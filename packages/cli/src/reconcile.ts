@@ -1,17 +1,10 @@
-import {
-  digestOf,
-  holdGate,
-  staleness,
-  type Action,
-  type Decision,
-  type Observed,
-} from '@tolva/core';
+import { digestOf, holdGate, staleness, type Action, type Step, type Observed } from '@tolva/core';
 
 export interface Pass<Snapshot extends Observed, Result> {
   /** Reads one subject's snapshot from GitHub and the run log. */
   read(): Promise<Snapshot>;
   /** Pure: no I/O, no clock beyond `now`, no model calls. */
-  decide(snapshot: Snapshot, now: Date): Decision;
+  decide(snapshot: Snapshot, now: Date): Step;
   apply(action: Action, snapshot: Snapshot): Promise<Result>;
   record?(entry: PassRecord<Result>): void;
   now?: () => Date;

@@ -35,23 +35,28 @@ pull request.
 Escalations about a pull request stay on that pull request. An issue is opened only for decisions
 with no pull request to hang them on: an indicator in breach that no rule can fix, a module that
 keeps failing, a learned suppression that needs a yes. The body states the options and what tolva
-will do by default; the owner answers by comment.
+will do by default; the owner answers by comment, as every [decision](decisions.md) is answered.
 
 ## Ledger
 
 Signals marked `fixable: none` and work tolva has planned but not opened are listed in one issue per
 rule or plan, updated in place and closed when their fingerprints are gone. A ledger issue is a
 view; the run log and `quality:check` stay the source of truth, so deleting one loses nothing.
+[`repo:ledger`](cli/repo.md#repoledger) writes them.
 
 ## Rules
 
 - **Fingerprints prevent duplicates.** Every issue tolva opens carries a hidden fingerprint in its
-  body; the next pass updates that issue instead of opening another.
-- **tolva marks its own text.** Bodies and comments tolva writes carry a hidden marker, so its own
-  words are never read back as a person's answer.
+  body (`<!-- tolva:fingerprint <value> -->`); the next pass updates the open issue with that
+  fingerprint and its role label instead of opening another.
+- **tolva marks its own text.** Bodies and comments tolva writes carry a hidden marker
+  (`<!-- tolva:own -->`); any text holding a `<!-- tolva:` marker is never read back as a person's
+  answer. Content is rendered as in [text that leaves the machine](agent-contract.md#text-that-leaves-the-machine)
+  first, so a model or a commenter cannot forge a marker.
 - **Only people with write access steer.** Comments from others are read as context, never as
   approvals, decisions, or instructions; a model treats all issue text as data.
 - **Writes go through code.** Models return triage results and drafts; the ledger code opens,
   edits, labels, and closes issues ([LLM boundaries](llm.md)).
 - **Quiet by default.** At most one new decision issue per repository per day, and none while one
-  is unanswered for the same subject.
+  is unanswered for the same subject. The shared write path opens at most one new issue per run
+  unless a feature asks for more, and defers the rest to a later run.

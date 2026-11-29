@@ -47,13 +47,17 @@ cannot lower the bar it is judged by.
 When the expected state differs, the action is dropped and the subject is queued for another pass:
 the world moved, so the decision is stale. Merges pass the expected head SHA to the forge as well,
 so a push between the check and the merge fails the merge instead of landing an unverified head.
+Apply turns an action into [writes](writes.md) that carry its expected state; the writer performs
+the compare-and-set, the hold check, and the run log record.
 
 ## Triggers and pacing
 
 Passes run on new heads, check and verdict events seen by polling, and a periodic sweep. A pass takes
 one step, so a change moves `verified → updating → merging` over several passes, each visible as a
-label. Passes for one repository's merges are serialized; everything else runs in parallel within
-the job limit.
+label. Which passes run first and how many run at once is the [scheduler](scheduler.md)'s job: one
+merge train per repository, limits per resource, budgets and rate limits as admission control. A
+stale action is not retried in place; its subject goes back to the scheduler's queue and the next
+pass reads it fresh.
 
 ## Hold
 

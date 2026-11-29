@@ -1,5 +1,7 @@
 import {
   areasOf,
+  generatedPaths,
+  outsideBudget,
   parseUnifiedDiff,
   transitionFindings,
   type EffectRule,
@@ -9,8 +11,9 @@ import type { Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
-import { git } from '../../git.ts';
-import { readOverrides } from '../../overrides.ts';
+import { git, gitOrUndefined } from '../../git.ts';
+import { readVerdictAnswers } from '../../overrides.ts';
+import { summarizeChange } from './change-summary.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
@@ -40,19 +43,30 @@ export async function gatherChange(
   const patch = await patchOutcome(files, artifacts, measured.headFs, threshold);
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
-  const transition = transitionFindings(files, budgetFor(origin));
+  const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
+  const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
+  const outside = outsideBudget(attributes);
+  const transition = transitionFindings(files, budget, outside);
   const configured = ctx.config.repo?.areas;
+  const summary = summarizeChange(
+    files,
+    { generated: generatedPaths(attributes), outside },
+    budget,
+    configured,
+  );
+  const policy = await gitOrUndefined(root, ['rev-parse', `origin/${pull.baseRef}`]);
   const areas = configured
     ? areasOf(
         files.map((file) => file.path),
         configured,
       )
     : [];
+  const answers = await readVerdictAnswers(forge, number, head);
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
     head,
-    overrides: await readOverrides(forge, number, head),
+    overrides: answers.overrides,
   };
   return {
     pull: pull as PullRequestDetails,
@@ -61,6 +75,9 @@ export async function gatherChange(
     origin,
     diff,
     files,
+    summary,
+    policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
+    ignoredAnswers: answers.ignored,
     inputs: {
       quality,
       checks,

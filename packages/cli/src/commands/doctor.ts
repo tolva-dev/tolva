@@ -1,35 +1,52 @@
+import type { Identity } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { loadPurpose, purposePath } from '../purpose.ts';
+import { originProbe, type IdentityProbe } from './doctor-identity.ts';
 
 export interface Check {
   id: string;
-  status: 'ok' | 'problem';
+  /** A warning is reported without failing doctor. */
+  status: 'ok' | 'warning' | 'problem';
   detail: string;
   fix?: string;
 }
 
+export interface DoctorResult {
+  checks: Check[];
+  /** Who tolva acts as on the origin repository, when it could be resolved. */
+  identity?: Identity;
+}
+
 const minimumNodeMajor = 24;
 
-export const doctor: Command<{ checks: Check[] }> = {
-  name: 'repo:doctor',
-  aliases: [],
-  scope: 'read',
-  summary: 'Diagnose the tools, configuration, and access tolva needs',
-  options: {},
-  acceptsConfigIssues: true,
-  async run(context) {
-    const purpose = await checkPurpose(context);
-    const checks = [checkNode(context), checkGit(context), ...checkConfig(context), ...purpose];
-    const failed = checks.some((check) => check.status === 'problem');
-    return {
-      result: { checks },
-      effects: [],
-      exitCode: failed ? exitCodes.negative : exitCodes.ok,
-    };
-  },
-  render: ({ checks }) => checks.map(renderCheck).join('\n'),
-};
+export const doctor = doctorCommand();
+
+export function doctorCommand(probe: IdentityProbe = originProbe()): Command<DoctorResult> {
+  return {
+    name: 'repo:doctor',
+    aliases: [],
+    scope: 'read',
+    summary: 'Diagnose the tools, configuration, and access tolva needs',
+    options: {},
+    acceptsConfigIssues: true,
+    async run(context) {
+      const [purpose, { check: access, identity }] = await Promise.all([
+        checkPurpose(context),
+        probe(context),
+      ]);
+      const checks = [checkNode(context), checkGit(context), ...checkConfig(context), ...purpose];
+      const all = [...checks, access];
+      const failed = all.some((check) => check.status === 'problem');
+      return {
+        result: { checks: all, ...(identity && { identity }) },
+        effects: [],
+        exitCode: failed ? exitCodes.negative : exitCodes.ok,
+      };
+    },
+    render: ({ checks }) => checks.map(renderCheck).join('\n'),
+  };
+}
 
 function checkNode({ system }: CommandContext): Check {
   const major = Number(system.nodeVersion.split('.')[0]);

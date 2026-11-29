@@ -33,13 +33,21 @@ Every write outside the worktree is performed by code from an intent the call re
 | Review comments, approve, request changes | `stage:review`, under the trust level the policy grants     |
 | Merge                                     | `stage:land` only, from a reconcile decision                |
 
-A model never holds the forge token. An intent it returns is validated (schema, allowed kinds for
+Each of these is a [write](writes.md) performed by one writer, which owns identity, markers, the
+hold, compare-and-set, and rate limits. A model never holds the forge token. An intent it returns is validated (schema, allowed kinds for
 this stage, trust level, rate limits) and may be dropped; it is a proposal, never an instruction.
+
+Agent CLIs run with an allowlisted environment: what they need to start and log in (`PATH`, `HOME`,
+locale, proxies, `XDG_*`, and their own `ANTHROPIC_*`, `CLAUDE_*`, `OPENAI_*`, `CODEX_*`), never
+`GH_*`, `GITHUB_*`, `GIT_*`, or `TOLVA_*`. The owner config's `agents.env` names extra variables to
+pass, such as cloud credentials for a hosted model; forge credentials are dropped even when named.
 
 ## Before a call
 
 - **Code finds the work.** A model is never asked what to work on; it gets one signal group, one
-  pull request head, one discussion round, or one planned issue.
+  pull request head, one discussion round, or one planned issue. Where policy enables it, a model
+  may order a short list of work code already found, within one priority tier; it never adds or
+  drops an item, and the deterministic order stands when it fails ([scheduler](scheduler.md#bounded-judgment)).
 - **Code gathers the context.** Files, diffs, release notes, linked issues, and prior verdicts are
   fetched deterministically and passed in, instead of letting the model browse for them.
 - **Code runs what is known.** Linters, formatters, deterministic fixes, and test runs happen before

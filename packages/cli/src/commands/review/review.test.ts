@@ -96,25 +96,26 @@ describe('prompts', () => {
 });
 
 describe('pickAgents', () => {
-  const system = (available: string[]) => ({
-    nodeVersion: '26',
-    commandExists: (name: string) => available.includes(name),
+  const context = (available: string[], order?: string[]) => ({
+    config: { repo: undefined, owner: { agents: { order } }, issues: [] },
+    env: {},
+    system: { nodeVersion: '26', commandExists: (name: string) => available.includes(name) },
   });
 
   it('uses the first two available agents in order, or one for both roles', () => {
     expect(
-      Object.values(pickAgents(['codex', 'claude'], system(['claude', 'codex']))).map(
+      Object.values(pickAgents(context(['claude', 'codex'], ['codex', 'claude']))).map(
         (a) => a.name,
       ),
     ).toEqual(['codex', 'claude']);
-    expect(Object.values(pickAgents(undefined, system(['codex']))).map((a) => a.name)).toEqual([
+    expect(Object.values(pickAgents(context(['codex']))).map((a) => a.name)).toEqual([
       'codex',
       'codex',
     ]);
   });
 
   it('explains when no agent is available', () => {
-    expect(() => pickAgents(['gemini', 'claude'], system([]))).toThrow(
+    expect(() => pickAgents(context([], ['gemini', 'claude']))).toThrow(
       'none of these is on the PATH: claude',
     );
   });

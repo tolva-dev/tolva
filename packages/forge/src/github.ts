@@ -1,14 +1,26 @@
 import { checksFor, type Check } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
+import {
+  createIssue,
+  findIssue,
+  issuesLabeled,
+  removeLabel,
+  updateIssue,
+  type Issue,
+  type IssueChanges,
+  type IssueInput,
+} from './issues.ts';
 import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
 import { canWrite, commitDate, issueComments, type IssueComment } from './people.ts';
 import { createReview, type ReviewInput } from './reviews.ts';
+import type { Identity } from './identity.ts';
 import { resolvedCommentIds } from './threads.ts';
 import type { RepoRef } from './remote.ts';
 
-export type { Fetch, GitHubOptions } from './client.ts';
+export type { Fetch, GitHubOptions, Token } from './client.ts';
 export type { MergeResult } from './landing.ts';
+export type { Issue, IssueChanges, IssueInput, IssueState } from './issues.ts';
 export type { IssueComment } from './people.ts';
 export type { ReviewComment, ReviewInput } from './reviews.ts';
 
@@ -46,6 +58,8 @@ export type CommitState = 'pending' | 'success' | 'failure' | 'error';
 
 export interface Forge {
   repo: RepoRef;
+  /** Who the forge acts as, when it was resolved from the owner's configuration. */
+  identity?: Identity;
   defaultBranch(): Promise<string>;
   findOpenPullRequest(head: string): Promise<PullRequest | undefined>;
   createPullRequest(input: PullRequestInput): Promise<PullRequest>;
@@ -57,6 +71,13 @@ export interface Forge {
   updateBranch(number: number, expectedHead: string): Promise<void>;
   merge(number: number, sha: string, title: string): Promise<MergeResult>;
   addLabels(number: number, labels: string[]): Promise<void>;
+  removeLabel(number: number, label: string): Promise<void>;
+  createIssue(input: IssueInput): Promise<Issue>;
+  updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
+  /** Open issues carrying the label. */
+  openIssues(label: string): Promise<Issue[]>;
+  /** The issue carrying the label whose body contains the marker, preferring an open one. */
+  findIssue(marker: string, label: string): Promise<Issue | undefined>;
   createReview(number: number, input: ReviewInput): Promise<string>;
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
   resolveRef(slug: string, ref: string): Promise<string | undefined>;
@@ -124,6 +145,7 @@ export function githubForge(options: GitHubOptions): Forge {
   });
   return {
     repo,
+    ...(options.identity && { identity: options.identity }),
     defaultBranch: async () =>
       (await request<{ default_branch: string }>('GET', '')).default_branch,
     findOpenPullRequest: async (head) => {
@@ -141,6 +163,11 @@ export function githubForge(options: GitHubOptions): Forge {
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, number, sha, title),
     addLabels: (number, labels) => addLabels(request, number, labels),
+    removeLabel: (number, label) => removeLabel(request, number, label),
+    createIssue: (input) => createIssue(request, input),
+    updateIssue: (number, changes) => updateIssue(request, number, changes),
+    openIssues: (label) => issuesLabeled(request, label, 'open'),
+    findIssue: (marker, label) => findIssue(request, marker, label),
     createReview: (number, input) => createReview(request, number, input),
     comment: async (number, body) =>
       (await request<{ html_url: string }>('POST', `/issues/${number}/comments`, { body }))

@@ -56,11 +56,24 @@ export function changedLines(files: DiffFile[]): number {
   return files.reduce((sum, file) => sum + file.added.length + file.removed.length, 0);
 }
 
-export function transitionFindings(files: DiffFile[], budget: number | null): TransitionFinding[] {
-  const size = changedLines(files);
+export function transitionFindings(
+  files: DiffFile[],
+  budget: number | null,
+  outside: (path: string) => boolean = () => false,
+): TransitionFinding[] {
+  const written = files.filter((file) => !outside(file.path));
+  const size = changedLines(written);
+  const skipped = changedLines(files) - size;
+  const note =
+    skipped > 0 ? ` (${skipped} more in tests, documentation, generated files, and lockfiles)` : '';
   const overBudget: TransitionFinding[] =
     budget !== null && size > budget
-      ? [{ check: 'diff-budget', message: `${size} changed lines exceed the budget of ${budget}` }]
+      ? [
+          {
+            check: 'diff-budget',
+            message: `${size} changed lines exceed the budget of ${budget}${note}`,
+          },
+        ]
       : [];
   const tests = files.filter((file) => testPath.test(file.path));
   const kept = tests.filter((file) => !removedWithSubject(file, files));

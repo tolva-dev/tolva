@@ -37,13 +37,13 @@ export interface Observed {
   held?: string;
 }
 
-export type Decision = { action: Action } | { action: undefined; reason: string };
+export type Step = { action: Action } | { action: undefined; reason: string };
 
 /** Kinds that still run while a repository is held: they only report what is going on. */
 const allowedWhileHeld: readonly ActionKind[] = ['label', 'comment', 'ledger', 'review'];
 
 /** The hold rule: any other action becomes no action while the repository is held. */
-export function holdGate(decision: Decision, observed: Observed): Decision {
+export function holdGate(decision: Step, observed: Observed): Step {
   if (!decision.action || !observed.held || allowedWhileHeld.includes(decision.action.kind))
     return decision;
   return { action: undefined, reason: `held: ${observed.held}` };
