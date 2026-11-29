@@ -7,18 +7,23 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 
 ### Policy
 
-- [ ] Policy evaluation: match on origin, update type, areas, rules; required verdicts; action and
-      trust level ([concepts.md](../design/concepts.md))
-- [ ] Owner and repository policy layers with defaults that never merge without explicit opt-in
+- [x] Land rules in `.tolva/config.yml` (`land:`): match on origin, update type (from the title),
+      author, and labels; the first match decides `merge` or `comment`
+- [ ] Match on areas and rules; trust levels
+- [x] Defaults never merge without an explicit rule
+- [ ] Owner-level land rules
 
 ### Land
 
-- [ ] State derived from the pull request: verified head, mergeability, base freshness
-- [ ] Update onto the base; regenerate lockfiles and generated files instead of merging them
-- [ ] Serial merge per repository with a merge commit, only for the verified head
-- [ ] Replacement branch and pull request where force pushes are blocked
-- [ ] Escalation: label, summary of attempts, and the decision needed
-- [ ] `tolva land <pr>`
+- [x] State derived from the pull request: verified head, mergeability, base freshness
+- [x] Update onto the base with GitHub's update-branch against the expected head; the new head is
+      verified again before it can merge
+- [ ] Regenerate lockfiles and generated files instead of merging them (Revise)
+- [x] Merge commit of the verified head only (GitHub refuses a moved head); merges stay serial
+      because a change merges only when it contains the current base
+- [x] No force pushes: bases are brought in by merge, never by rebase
+- [x] Escalation: `tolva:needs-human` label and a comment with the reason
+- [x] `tolva land <pr>`
 
 ### Revise
 

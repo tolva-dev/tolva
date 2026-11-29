@@ -12,6 +12,21 @@ const repoConfig = z.strictObject({
       budgetMinutes: z.number().positive().optional(),
     })
     .optional(),
+  land: z
+    .array(
+      z.strictObject({
+        match: z
+          .strictObject({
+            origin: z.union([z.string(), z.array(z.string())]),
+            update: z.union([z.string(), z.array(z.string())]),
+            author: z.union([z.string(), z.array(z.string())]),
+            label: z.union([z.string(), z.array(z.string())]),
+          })
+          .partial(),
+        action: z.enum(['merge', 'comment']),
+      }),
+    )
+    .optional(),
 });
 
 const ownerConfig = z.strictObject({

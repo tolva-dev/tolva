@@ -1,4 +1,4 @@
-import type { Forge } from '@tolva/forge';
+import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { vi } from 'vitest';
 
 export function fakeForge(overrides: Partial<Forge> = {}): Forge {
@@ -14,6 +14,27 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     setStatus: vi.fn(async () => undefined),
     upsertComment: vi.fn(async () => 'https://github.com/o/r/pull/1#issuecomment-1'),
     artifact: vi.fn(async () => undefined),
+    updateBranch: vi.fn(async () => undefined),
+    merge: vi.fn(async () => ({ merged: true, sha: 'm'.repeat(40), message: 'merged' })),
+    addLabels: vi.fn(async () => undefined),
+    ...overrides,
+  };
+}
+
+export function pullDetails(overrides: Partial<PullRequestDetails> = {}): PullRequestDetails {
+  return {
+    number: 5,
+    url: 'https://github.com/o/r/pull/5',
+    title: 'Bump vite from 7.4.1 to 7.4.2',
+    body: '',
+    author: 'dependabot[bot]',
+    headSha: 'h'.repeat(40),
+    headRef: 'dependabot/npm_and_yarn/vite-7.4.2',
+    baseRef: 'main',
+    draft: false,
+    labels: [],
+    mergeable: true,
+    mergeableState: 'clean',
     ...overrides,
   };
 }

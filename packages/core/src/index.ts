@@ -13,6 +13,7 @@ export * from './filesystem.ts';
 export * from './fingerprint.ts';
 export * from './history.ts';
 export * from './indicator.ts';
+export * from './land-policy.ts';
 export * from './module.ts';
 export * from './policy.ts';
 export * from './purpose.ts';
