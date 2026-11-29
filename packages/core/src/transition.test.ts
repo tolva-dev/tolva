@@ -53,3 +53,30 @@ describe('transitionFindings', () => {
     expect(transitionFindings(parseUnifiedDiff(edit), null)).toEqual([]);
   });
 });
+
+describe('transitionFindings across files', () => {
+  const file = (path: string, added: string[], removed: string[]) => ({
+    path,
+    added,
+    removed,
+    addedLines: [],
+  });
+
+  it('does not flag assertions moved from one test file to another', () => {
+    const moved = [
+      file('a.test.ts', [], ['expect(a).toBe(1);']),
+      file('b.test.ts', ['expect(a).toBe(1);'], []),
+    ];
+    expect(transitionFindings(moved, null)).toEqual([]);
+  });
+
+  it('flags a net loss and names the files that lost assertions', () => {
+    const lost = [
+      file('a.test.ts', [], ['expect(a)', 'expect(b)']),
+      file('b.test.ts', ['expect(c)'], []),
+    ];
+    expect(transitionFindings(lost, null)).toEqual([
+      { check: 'test-tampering', path: 'a.test.ts', message: '1 assertion(s) removed' },
+    ]);
+  });
+});
