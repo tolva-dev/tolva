@@ -103,7 +103,7 @@ describe('stage:learn', () => {
     const closedPullRequests = vi.fn(async () => [declined(4, 'a/one', ['f1'])]);
     const busy = fakeIo();
     await run(
-      ['learn', '--json'],
+      ['stage:learn', '--json'],
       [
         learnCommand(async () =>
           fakeForge({ openPullRequests: vi.fn(async () => open), closedPullRequests }),
@@ -114,7 +114,7 @@ describe('stage:learn', () => {
     expect(JSON.parse(busy.out.join('\n')).result.outcome).toBe('idle');
     const planned = fakeIo();
     await run(
-      ['learn', '--dry-run'],
+      ['stage:learn', '--dry-run'],
       [learnCommand(async () => fakeForge({ closedPullRequests }))] as never,
       planned,
     );
