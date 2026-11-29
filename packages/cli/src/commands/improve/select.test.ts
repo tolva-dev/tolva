@@ -2,7 +2,7 @@ import type { Signal } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { branchFor, choose, type Candidate } from './select.ts';
 
-const settings = { wip: 2, cooldownDays: 30 };
+const settings = { wip: 2, cooldownDays: 30, budgets: {} };
 const now = new Date('2026-11-29T00:00:00Z');
 
 function candidate(rule: string, overrides: Partial<Candidate> = {}): Candidate {
@@ -44,6 +44,20 @@ describe('choose', () => {
     expect(
       choose([candidate('a/open'), candidate('a/old')], pulls, settings, now).candidate?.rule,
     ).toBe('a/old');
+  });
+
+  it('keeps each module within its budget of open improvements', () => {
+    const pulls = { open: [branchFor('m/held')], closed: [] };
+    const candidates = [
+      candidate('m/next', { status: 'breach' }),
+      candidate('o/other', { module: 'o' }),
+    ];
+    expect(choose(candidates, pulls, settings, now).candidate?.rule).toBe('o/other');
+    const wider = { ...settings, budgets: { m: 2 } };
+    expect(choose(candidates, pulls, wider, now).candidate?.rule).toBe('m/next');
+    expect(choose([candidates[0] as Candidate], pulls, settings, now).reason).toContain(
+      'module budgets',
+    );
   });
 
   it('names branches after the rule', () => {

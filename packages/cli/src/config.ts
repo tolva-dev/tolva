@@ -36,6 +36,7 @@ const repoConfig = z.strictObject({
     .strictObject({
       wip: z.number().int().positive().optional(),
       cooldownDays: z.number().positive().optional(),
+      budgets: z.record(z.string(), z.number().int().nonnegative()).optional(),
       ignore: z
         .array(
           z.strictObject({

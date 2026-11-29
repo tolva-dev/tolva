@@ -8,7 +8,8 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 
 - [x] Dedupe against open improvement pull requests by rule branch
 - [x] Suppression of rules whose improvement was closed unmerged, with cool-down
-- [ ] Selection: repository WIP limit, grouping per rule, and priority are done; per-module budgets
+- [x] Selection: repository WIP limit, per-module budgets (`improve.budgets`), grouping per rule,
+      and priority
       ([improve](../design/stages/improve/README.md))
 - [x] Deterministic fixes through each rule's `fix`, composed on an overlay so several fixes to one
       file apply in order

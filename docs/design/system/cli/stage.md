@@ -24,7 +24,8 @@ are gone and `revise.test`, if set, passes. Without an agent on the PATH, such r
 
 Selection skips rules with an open improvement branch and rules whose improvement was closed
 unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
-improvement pull requests are open. Among the rest it prefers indicator status (breach, near, dip,
+improvement pull requests are open, nor more than `improve.budgets.<module>` (default 1) for one
+module. Among the rest it prefers indicator status (breach, near, dip,
 ok), then the aspect weight, then signal severity, deterministic over agent fixes, and count.
 
 `result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),

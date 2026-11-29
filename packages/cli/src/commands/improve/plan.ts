@@ -42,6 +42,7 @@ export async function planIn(
   const settings = {
     wip: ctx.config.repo?.improve?.wip ?? 2,
     cooldownDays: ctx.config.repo?.improve?.cooldownDays ?? 30,
+    budgets: ctx.config.repo?.improve?.budgets ?? {},
   };
   const briefs = options.agents ? briefsOf(modules) : new Map<string, string>();
   const candidates = withoutIgnored(
