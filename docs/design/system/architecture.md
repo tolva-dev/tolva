@@ -42,7 +42,7 @@ because every step is a CLI operation with JSON input and output.
 | State                                | Lives in                                           | Why                                                        |
 | ------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------- |
 | Stage of a change                    | Labels and the summary comment on the pull request | Visible, survives restarts, no extra storage               |
-| Suppressed fingerprints              | Local database                                     | Needs queries and expiry                                   |
+| Suppressed fingerprints              | `improve.ignore` in `.tolva/config.yml`            | Reviewed by the owner; cool-downs come from closed PRs     |
 | Run log                              | Local database                                     | Append-only history for the web UI and trust decisions     |
 | Indicator history                    | Orphan branch `tolva/history` in the repository    | Drawdown and trend need the same history locally and in CI |
 | Purpose, features, config, knowledge | `.tolva/` in the repository                        | Versioned with the code, reviewed like code                |
