@@ -26,7 +26,7 @@ export function npmPackages(text: string): Locked[] {
   });
 }
 
-/** Packages of a yarn.lock v1: an entry header with its specifiers, then its version line. */
+/** Packages of a yarn.lock, v1 or berry: an entry header with its specifiers, then its version line. */
 export function yarnPackages(text: string): Locked[] {
   let name: string | undefined;
   return text.split('\n').flatMap((line) => {
@@ -34,11 +34,30 @@ export function yarnPackages(text: string): Locked[] {
       name = splitAt(line.slice(0, -1).split(',')[0]?.trim().replaceAll('"', '') ?? '')[0]?.name;
       return [];
     }
-    const version = line.trim().startsWith('version ')
-      ? line.trim().slice('version '.length).replaceAll('"', '')
-      : undefined;
+    const trimmed = line.trim();
+    const prefix = ['version ', 'version: '].find((each) => trimmed.startsWith(each));
+    const version = prefix ? trimmed.slice(prefix.length).replaceAll('"', '') : undefined;
     return name && version ? [{ name, version }] : [];
   });
+}
+
+/** Packages of a Cargo.lock: each [[package]] table's name and version. */
+export function cargoPackages(text: string): Locked[] {
+  return text
+    .split('[[package]]')
+    .slice(1)
+    .flatMap((table) => {
+      const field = (key: string) =>
+        table
+          .split('\n')
+          .map((line) => line.trim())
+          .find((line) => line.startsWith(`${key} = `))
+          ?.slice(key.length + 3)
+          .replaceAll('"', '');
+      const name = field('name');
+      const version = field('version');
+      return name && version ? [{ name, version }] : [];
+    });
 }
 
 function splitAt(key: string): Locked[] {

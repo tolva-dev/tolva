@@ -12,18 +12,18 @@ Language-neutral rules (workflows, CI configs, containers, documentation, secret
 and the standard reports below) work for every repository. This table shows what depends on the
 ecosystem.
 
-| Ecosystem             | Detected | Runtime end of life | Lockfile              | Dependabot coverage | Linter config | Type rules | Dependency review |
-| --------------------- | -------- | ------------------- | --------------------- | ------------------- | ------------- | ---------- | ----------------- |
-| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn v1 | ✅                  | ✅            | ✅ TS      | ✅ npm            |
-| Python                | ✅       | ✅                  | ⬜                    | ✅ pip, uv          | ✅            | ✅         | ⬜                |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                    | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                |
-| Go                    | ✅       | ✅                  | ⬜                    | ✅                  | ✅            | —          | ⬜                |
-| Rust                  | ✅       | —                   | ⬜                    | ✅                  | — (clippy)    | —          | ⬜                |
-| C#/.NET               | ✅       | ✅                  | ⬜                    | ✅                  | ⬜            | ⬜         | ⬜                |
-| PHP                   | ✅       | ✅                  | ⬜                    | ✅                  | ⬜            | ⬜         | ⬜                |
-| Ruby                  | ✅       | ✅                  | ⬜                    | ✅                  | ✅            | —          | ⬜                |
-| GitHub Actions        | ✅       | —                   | —                     | ✅                  | —             | —          | ✅                |
-| Others                | —        | via plugins         | —                     | —                   | —             | —          | —                 |
+| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules | Dependency review |
+| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- |
+| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            |
+| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ⬜                |
+| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                |
+| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ⬜                |
+| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ⬜                |
+| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                |
+| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                |
+| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ⬜                |
+| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                |
+| Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 |
 
 - **Detected**: tolva recognizes the language from marker files, so rules that apply to it turn on.
 - **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
@@ -69,42 +69,42 @@ Tools a repository already runs in CI feed tolva through four artifacts
 
 **Fix**: D deterministic (`tolva fix`, `tolva improve`), A agent with the rule's brief, R report only.
 
-| Module     | Rule                                   | Aspect                 | Fix  | Needs                |
-| ---------- | -------------------------------------- | ---------------------- | ---- | -------------------- |
-| repository | `repository/missing-license`           | maintainability        | R    |                      |
-| repository | `repository/missing-readme`            | usability              | A    |                      |
-| repository | `repository/uncovered-ecosystem`       | security               | D    |                      |
-| features   | `features/invalid-feature`             | functional suitability | A    | `.tolva/features`    |
-| features   | `features/unbacked-invariant`          | functional suitability | A    | `.tolva/features`    |
-| actions    | `actions/unpinned-action`              | security               | D    | GitHub Actions       |
-| actions    | `actions/missing-permissions`          | security               | A    | GitHub Actions       |
-| actions    | `actions/pull-request-target-checkout` | security               | A    | GitHub Actions       |
-| actions    | `actions/expression-injection`         | security               | A    | GitHub Actions       |
-| actions    | `actions/missing-timeout`              | reliability            | A    | GitHub Actions       |
-| ci         | `ci/circleci-legacy-config`            | reliability            | A    | CircleCI             |
-| ci         | `ci/deprecated-workflow-command`       | reliability            | D    | GitHub Actions       |
-| ci         | `ci/retired-runner`                    | reliability            | D    | GitHub Actions       |
-| coverage   | `coverage/lines`                       | maintainability        | R    | `tolva-coverage`     |
-| types      | `types/escapes`                        | maintainability        | A    | TypeScript or Python |
-| types      | `types/strict-off`                     | maintainability        | A    | TypeScript           |
-| metrics    | `metrics/long-files`                   | maintainability        | A    |                      |
-| docs       | `docs/broken-link`                     | usability              | A    |                      |
-| docs       | `docs/readme-sections`                 | usability              | A    |                      |
-| runtime    | `runtime/end-of-life`                  | security               | A    |                      |
-| container  | `container/unpinned-base-image`        | reliability            | A    | Dockerfile           |
-| container  | `container/root-user`                  | security               | A    | Dockerfile           |
-| manifest   | `manifest/missing-license`             | compatibility          | D    | package.json         |
-| manifest   | `manifest/no-linter`                   | maintainability        | A    |                      |
-| manifest   | `manifest/no-test-script`              | reliability            | A    | package.json         |
-| lockfile   | `lockfile/duplicate-versions`          | performance efficiency | R    | npm, pnpm, or yarn   |
-| tests      | `tests/slow`                           | performance efficiency | A    | `tolva-tests`        |
-| tests      | `tests/flaky`                          | reliability            | A    | `tolva-tests`        |
-| sarif      | `sarif/security`                       | security               | A    | `tolva-findings`     |
-| sarif      | `sarif/findings`                       | maintainability        | A    | `tolva-findings`     |
-| secrets    | `secrets/committed`                    | security               | R    |                      |
-| community  | `community/*` (5 files)                | usability              | A    | a license file       |
-| licenses   | `licenses/not-allowed`                 | compatibility          | R    | `tolva-sbom`         |
-| licenses   | `licenses/unknown`                     | compatibility          | R, A | `tolva-sbom`         |
+| Module     | Rule                                   | Aspect                 | Fix  | Needs                  |
+| ---------- | -------------------------------------- | ---------------------- | ---- | ---------------------- |
+| repository | `repository/missing-license`           | maintainability        | R    |                        |
+| repository | `repository/missing-readme`            | usability              | A    |                        |
+| repository | `repository/uncovered-ecosystem`       | security               | D    |                        |
+| features   | `features/invalid-feature`             | functional suitability | A    | `.tolva/features`      |
+| features   | `features/unbacked-invariant`          | functional suitability | A    | `.tolva/features`      |
+| actions    | `actions/unpinned-action`              | security               | D    | GitHub Actions         |
+| actions    | `actions/missing-permissions`          | security               | A    | GitHub Actions         |
+| actions    | `actions/pull-request-target-checkout` | security               | A    | GitHub Actions         |
+| actions    | `actions/expression-injection`         | security               | A    | GitHub Actions         |
+| actions    | `actions/missing-timeout`              | reliability            | A    | GitHub Actions         |
+| ci         | `ci/circleci-legacy-config`            | reliability            | A    | CircleCI               |
+| ci         | `ci/deprecated-workflow-command`       | reliability            | D    | GitHub Actions         |
+| ci         | `ci/retired-runner`                    | reliability            | D    | GitHub Actions         |
+| coverage   | `coverage/lines`                       | maintainability        | R    | `tolva-coverage`       |
+| types      | `types/escapes`                        | maintainability        | A    | TypeScript or Python   |
+| types      | `types/strict-off`                     | maintainability        | A    | TypeScript             |
+| metrics    | `metrics/long-files`                   | maintainability        | A    |                        |
+| docs       | `docs/broken-link`                     | usability              | A    |                        |
+| docs       | `docs/readme-sections`                 | usability              | A    |                        |
+| runtime    | `runtime/end-of-life`                  | security               | A    |                        |
+| container  | `container/unpinned-base-image`        | reliability            | A    | Dockerfile             |
+| container  | `container/root-user`                  | security               | A    | Dockerfile             |
+| manifest   | `manifest/missing-license`             | compatibility          | D    | package.json           |
+| manifest   | `manifest/no-linter`                   | maintainability        | A    |                        |
+| manifest   | `manifest/no-test-script`              | reliability            | A    | package.json           |
+| lockfile   | `lockfile/duplicate-versions`          | performance efficiency | R    | npm, pnpm, yarn, Cargo |
+| tests      | `tests/slow`                           | performance efficiency | A    | `tolva-tests`          |
+| tests      | `tests/flaky`                          | reliability            | A    | `tolva-tests`          |
+| sarif      | `sarif/security`                       | security               | A    | `tolva-findings`       |
+| sarif      | `sarif/findings`                       | maintainability        | A    | `tolva-findings`       |
+| secrets    | `secrets/committed`                    | security               | R    |                        |
+| community  | `community/*` (5 files)                | usability              | A    | a license file         |
+| licenses   | `licenses/not-allowed`                 | compatibility          | R    | `tolva-sbom`           |
+| licenses   | `licenses/unknown`                     | compatibility          | R, A | `tolva-sbom`           |
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
 Repositories add their own rules through [plugins and pattern rules](design/system/modules.md#plugins).

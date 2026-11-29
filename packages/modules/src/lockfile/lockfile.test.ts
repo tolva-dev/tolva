@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { signalsOf } from '../check.fixtures.ts';
 import { lockfile } from './index.ts';
-import { npmPackages, pnpmPackages, yarnPackages } from './parse.ts';
+import { cargoPackages, npmPackages, pnpmPackages, yarnPackages } from './parse.ts';
 
 const pnpmLock = `lockfileVersion: '9.0'
 
@@ -86,5 +86,31 @@ describe('lockfile module', () => {
     expect(
       await signalsOf(lockfile, { 'package-lock.json': '{' }, { packageManagers: ['npm'] }),
     ).toEqual([]);
+  });
+});
+
+describe('Cargo and yarn berry lockfiles', () => {
+  it('reads Cargo.lock packages and yarn berry entries', () => {
+    const cargo =
+      '# auto\nversion = 4\n\n[[package]]\nname = "syn"\nversion = "2.0.1"\n\n[[package]]\nname = "syn"\nversion = "2.0.87"\nsource = "registry"\n\n[[package]]\nname = "syn"\nversion = "1.0.109"\n';
+    expect(cargoPackages(cargo)).toEqual([
+      { name: 'syn', version: '2.0.1' },
+      { name: 'syn', version: '2.0.87' },
+      { name: 'syn', version: '1.0.109' },
+    ]);
+    const berry =
+      '__metadata:\n  version: 8\n\n"@scope/a@npm:^1.0.0":\n  version: 1.2.0\n  resolution: "@scope/a@npm:1.2.0"\n';
+    expect(yarnPackages(berry)).toEqual([{ name: '@scope/a', version: '1.2.0' }]);
+  });
+
+  it('reports Cargo duplicates within one major', async () => {
+    const cargo =
+      '[[package]]\nname = "syn"\nversion = "2.0.1"\n\n[[package]]\nname = "syn"\nversion = "2.0.87"\n\n[[package]]\nname = "rand"\nversion = "0.8.5"\n\n[[package]]\nname = "rand"\nversion = "0.9.0"\n';
+    const signals = await signalsOf(
+      lockfile,
+      { 'Cargo.lock': cargo },
+      { packageManagers: ['cargo'] },
+    );
+    expect(signals.map((s) => s.message)).toEqual(['syn is locked at 2.0.1, 2.0.87']);
   });
 });
