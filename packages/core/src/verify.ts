@@ -20,8 +20,15 @@ export interface ModelFinding {
   reproduction?: string;
 }
 
+export interface RiskAssessment {
+  level: 'low' | 'medium' | 'high';
+  riskiest: { path: string; why: string }[];
+}
+
 export interface ReviewOutcome {
   status: 'ran' | 'error';
+  summary?: string;
+  risk?: RiskAssessment;
   reviewer: string;
   refuter: string;
   findings: ModelFinding[];
