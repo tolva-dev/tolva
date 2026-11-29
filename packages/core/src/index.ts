@@ -18,6 +18,7 @@ export * from './policy.ts';
 export * from './purpose.ts';
 export * from './report.ts';
 export * from './schemas.ts';
+export * from './selection.ts';
 export * from './signal.ts';
 export * from './status.ts';
 export * from './task.ts';

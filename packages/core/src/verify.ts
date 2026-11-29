@@ -26,7 +26,7 @@ export interface RiskAssessment {
 }
 
 export interface ReviewOutcome {
-  status: 'ran' | 'error';
+  status: 'ran' | 'error' | 'skipped';
   summary?: string;
   risk?: RiskAssessment;
   reviewer: string;
@@ -34,6 +34,7 @@ export interface ReviewOutcome {
   findings: ModelFinding[];
   refuted: number;
   error?: string;
+  reason?: string;
 }
 
 export interface VerifyInput {

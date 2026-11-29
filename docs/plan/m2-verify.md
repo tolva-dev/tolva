@@ -34,8 +34,13 @@ repositories can get a tolva report, even before tolva merges anything.
       ([model.md](../design/stages/verify/model.md))
 - [x] Finding verification: a refutation pass by a second agent; unreadable answers count as refuted
 - [ ] Conversion of findings into tests where possible
-- [ ] Method selection from change facts and policy ([selection.md](../design/stages/verify/selection.md))
-- [ ] Layer ordering with early stop and per-change agent budget
+- [x] Review selection from change facts: skipped for documentation-only changes and dependency
+      manifests ([selection.md](../design/stages/verify/selection.md))
+- [ ] Policy-driven method selection
+- [x] Early stop: the review is skipped once CI, indicators, transition, or feature checks fail
+- [x] `--wait <seconds>` polls until pending checks settle
+- [x] tolva verifies its own pull requests after CI (`verify.yml`, `workflow_run`)
+- [ ] Per-change agent budget
 
 ### Model checks
 
