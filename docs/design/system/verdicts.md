@@ -49,6 +49,9 @@ Checks only produce findings; none of them decides pass or fail.
 | `review`     | `review/finding`              | A confirmed model or external review finding               | by severity: `high` → `decide`, else `inform` |
 | `review`     | `review/unavailable`          | The reviewer failed or was rate limited                    | `decide`                                      |
 
+Lockfiles and files the base branch's `.gitattributes` marks `linguist-generated` do not count toward
+the diff budget; the finding says how many lines it left out.
+
 New signals are `inform` because the indicator they feed already carries the tolerance the purpose
 set; blocking on each one would turn every tolerance into zero.
 
