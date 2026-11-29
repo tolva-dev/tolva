@@ -54,10 +54,10 @@ describe('diffReports', () => {
     expect(newSignals(diff).map((s) => s.fingerprint)).toEqual(['c']);
   });
 
-  it('treats indicators missing on the base as new', () => {
+  it('treats signals of indicators the base could not measure as unknown', () => {
     const empty: CheckReport = { aspects: [], modules: [] };
     const indicator = diffReports(empty, report('r', ['a']), 'main').aspects[0]?.indicators[0];
     expect(indicator).toMatchObject({ base: null, baseStatus: null });
-    expect(indicator?.signals[0]?.diff).toBe('new');
+    expect(indicator?.signals[0]?.diff).toBe('unknown');
   });
 });

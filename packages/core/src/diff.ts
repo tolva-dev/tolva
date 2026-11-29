@@ -19,7 +19,8 @@ export interface DiffIndicatorReport extends Omit<IndicatorReport, 'signals'> {
   signals: DiffSignal[];
 }
 
-export type DiffSignal = Signal & { diff: 'new' | 'unchanged' };
+/** `unknown` when the base could not measure the indicator, so new and unchanged cannot be told apart. */
+export type DiffSignal = Signal & { diff: 'new' | 'unchanged' | 'unknown' };
 
 export function diffReports(base: CheckReport, head: CheckReport, baseRef: string): DiffReport {
   const baseIndicators = new Map(indicatorsOf(base).map((indicator) => [indicator.id, indicator]));
@@ -47,10 +48,11 @@ function diffIndicator(
   base: IndicatorReport | undefined,
 ): DiffIndicatorReport {
   const known = new Set(base ? fingerprintsOf(base) : []);
-  const signals = head.signals.map((signal) => ({
-    ...signal,
-    diff: known.has(signal.fingerprint) ? ('unchanged' as const) : ('new' as const),
-  }));
+  const diffOf = (signal: Signal) => {
+    if (!base) return 'unknown' as const;
+    return known.has(signal.fingerprint) ? ('unchanged' as const) : ('new' as const);
+  };
+  const signals = head.signals.map((signal) => ({ ...signal, diff: diffOf(signal) }));
   return { ...head, base: base?.value ?? null, baseStatus: base?.status ?? null, signals };
 }
 

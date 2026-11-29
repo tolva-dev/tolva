@@ -33,3 +33,29 @@ describe('directoryArtifacts', () => {
     expect(indicator).toMatchObject({ id: 'coverage/lines', value: 50, unit: '%' });
   });
 });
+
+describe('quality:check --diff with artifacts', () => {
+  it('does not count signals of indicators the base could not measure as new', async () => {
+    const { repositoryWithRemote } = await import('./git.fixtures.ts');
+    const { root } = await repositoryWithRemote({ 'src/a.ts': '' });
+    await writeFiles(root, {
+      'artifacts/tolva-coverage/lcov.info': 'SF:src/a.ts\nDA:1,0\nend_of_record\n',
+    });
+    const io = fakeIo({}, { cwd: root });
+    const argv = [
+      'check',
+      'coverage',
+      '--diff',
+      'HEAD',
+      '--artifacts',
+      'artifacts',
+      '--fail-on',
+      'new',
+      '--json',
+    ];
+    expect(await run(argv, commands, io)).toBe(0);
+    const indicator = JSON.parse(io.out[0] as string).result.aspects[0].indicators[0];
+    expect(indicator).toMatchObject({ base: null, baseStatus: null });
+    expect(indicator.signals[0].diff).toBe('unknown');
+  });
+});

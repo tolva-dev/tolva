@@ -36,7 +36,7 @@ function toResult(signal: Signal & { diff?: string }, aspect: string, indicatorS
     message: { text: signal.message },
     locations: signal.location ? [physicalLocation(signal.location)] : [],
     partialFingerprints: { tolva: signal.fingerprint },
-    ...(signal.diff && { baselineState: signal.diff }),
+    ...(signal.diff && signal.diff !== 'unknown' && { baselineState: signal.diff }),
     properties: { module: signal.module, aspect, indicatorStatus, fixable: signal.fixable },
   };
 }
