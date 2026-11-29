@@ -1,12 +1,4 @@
-export interface TestCase {
-  name: string;
-  classname: string;
-  file: string | undefined;
-  seconds: number;
-  failed: boolean;
-  /** The runner retried it and it passed (Surefire and pytest-rerunfailures flaky elements). */
-  retried: boolean;
-}
+import type { TestCase } from '@tolva/plugin';
 
 const flakyMarkers = ['<flakyFailure', '<flakyError', '<rerunFailure', '<rerunError'];
 
@@ -47,8 +39,4 @@ function attributes(tag: string): Record<string, string> {
 
 function decode(text: string): string {
   return text.replaceAll(/&(?:gt|lt|quot|apos|amp);/g, (entity) => entities[entity] ?? entity);
-}
-
-export function testId(test: Pick<TestCase, 'classname' | 'name'>): string {
-  return `${test.classname} > ${test.name}`;
 }

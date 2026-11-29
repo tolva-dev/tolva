@@ -7,6 +7,7 @@ import renovate from '@tolva/plugin-bots-renovate';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
 import { registryOf, type Registry } from '../registry.ts';
 import { forgePlugin } from './forge.ts';
+import { reportPlugins } from './reports.ts';
 
 /** tolva's own plugins, loaded before any configured one; `modules` replaces the built-in modules. */
 export function builtinPlugins(modules: Module[] = builtinModules): Plugin[] {
@@ -18,6 +19,7 @@ export function builtinPlugins(modules: Module[] = builtinModules): Plugin[] {
     coderabbit,
     dependabot,
     renovate,
+    ...reportPlugins,
   ];
 }
 

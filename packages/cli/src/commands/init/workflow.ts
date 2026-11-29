@@ -1,4 +1,4 @@
-import type { FileSystem, RepoFacts } from '@tolva/core';
+import { reportArtifacts, type FileSystem, type RepoFacts } from '@tolva/core';
 import { ciRecipes, type CiRecipe } from './ci-recipes.ts';
 
 export interface WorkflowInputs {
@@ -68,7 +68,7 @@ function sbom(pin: (action: string) => string): string[] {
     `        uses: ${pin('anchore/sbom-action')}`,
     '        with:',
     '          format: cyclonedx-json',
-    '          artifact-name: tolva-sbom',
+    `          artifact-name: ${reportArtifacts.sbom}`,
   ];
 }
 
