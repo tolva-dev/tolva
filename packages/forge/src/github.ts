@@ -53,7 +53,12 @@ export interface Forge {
   createReview(number: number, input: ReviewInput): Promise<string>;
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
   resolveRef(slug: string, ref: string): Promise<string | undefined>;
-  openPullRequests(): Promise<{ number: number; headSha: string; draft: boolean }[]>;
+  openPullRequests(): Promise<
+    { number: number; headSha: string; headRef: string; draft: boolean }[]
+  >;
+  closedPullRequests(): Promise<
+    { number: number; headRef: string; merged: boolean; closedAt: string }[]
+  >;
   comment(number: number, body: string): Promise<string>;
   comments(number: number): Promise<string[]>;
   changedFiles(number: number): Promise<string[]>;
@@ -78,6 +83,8 @@ interface PullResponse {
   labels: { name: string }[];
   mergeable: boolean | null;
   mergeable_state: string;
+  merged_at?: string | null;
+  closed_at?: string | null;
 }
 
 export function githubForge(options: GitHubOptions): Forge {
@@ -130,7 +137,20 @@ export function githubForge(options: GitHubOptions): Forge {
       (await request<PullResponse[]>('GET', '/pulls?state=open&per_page=100')).map((pull) => ({
         number: pull.number,
         headSha: pull.head.sha,
+        headRef: pull.head.ref,
         draft: pull.draft,
+      })),
+    closedPullRequests: async () =>
+      (
+        await request<PullResponse[]>(
+          'GET',
+          '/pulls?state=closed&sort=updated&direction=desc&per_page=100',
+        )
+      ).map((pull) => ({
+        number: pull.number,
+        headRef: pull.head.ref,
+        merged: Boolean(pull.merged_at),
+        closedAt: pull.closed_at ?? '',
       })),
     resolveRef: async (slug, ref) => {
       const [owner = '', name = ''] = slug.split('/');

@@ -13,11 +13,17 @@ once the spec is approved.
 
 ## `stage:improve` (alias `improve`)
 
-Runs one Improve pass: `quality:check`, select by indicator pressure within WIP and budgets,
-`quality:fix`, self-check, guard, then open a pull request.
+Runs one Improve pass on a worktree of the default branch: `quality:check`, pick one rule's
+deterministic signals, `quality:fix` them, re-check that they are gone, refuse changes to test files,
+then push `tolva/improve/<rule>` and open a pull request.
 
-`result`: the selected signal group and why it won, fix outcome, self-check, and the pull request;
-or why nothing was opened (WIP full, nothing fixable, all suppressed).
+Selection skips rules with an open improvement branch and rules whose improvement was closed
+unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
+improvement pull requests are open. Among the rest it prefers indicator status (breach, near, dip,
+ok), then the aspect weight, then signal severity and count.
+
+`result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
+`planned` (on `--dry-run`), `idle` (and why), `unfixed`, or `refused`.
 
 ## `stage:verify <pr>` (alias `verify`)
 
