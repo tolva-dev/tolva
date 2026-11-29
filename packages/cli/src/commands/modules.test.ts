@@ -30,6 +30,8 @@ describe('repo:modules', () => {
       ['actions', false],
       ['ci', true],
       ['coverage', true],
+      ['types', false],
+      ['metrics', true],
     ]);
   });
 });

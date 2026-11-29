@@ -32,10 +32,15 @@ export async function detectFacts(fs: FileSystem): Promise<RepoFacts> {
     markers.map(async (marker) => (await fs.read(marker.file)) !== undefined),
   );
   const found = markers.filter((_, index) => present[index]);
-  const workflows = await fs.glob('.github/workflows/*.{yml,yaml}');
+  const [workflows, tsconfigs] = await Promise.all([
+    fs.glob('.github/workflows/*.{yml,yaml}'),
+    fs.glob('**/tsconfig*.json'),
+  ]);
   const ci =
     workflows.length > 0 ? [{ file: '', fact: 'ci', value: 'github-actions' } as Marker] : [];
-  return collect([...found, ...ci]);
+  const typescript =
+    tsconfigs.length > 0 ? [{ file: '', fact: 'languages', value: 'typescript' } as Marker] : [];
+  return collect([...found, ...ci, ...typescript]);
 }
 
 function collect(found: Marker[]): RepoFacts {
