@@ -105,7 +105,7 @@ describe('dependency review', () => {
     );
   });
 
-  it('fails on a new install hook without asking the agent to confirm it', async () => {
+  it('asks for a decision on a new install hook without asking the agent to confirm it', async () => {
     const { root, head } = await dependabotPull('1.1.0', 'v6');
     const { code, forge } = await review(
       root,
@@ -113,7 +113,7 @@ describe('dependency review', () => {
       npm({ '1.1.0': { postinstall: 'node steal.js' } }),
       reviewer([]),
     );
-    expect(code).toBe(1);
+    expect(code).toBe(3);
     const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
     expect(input?.body).toContain('**Adds or changes a postinstall script** (high)');
     expect(input?.body).toContain('`node steal.js`');

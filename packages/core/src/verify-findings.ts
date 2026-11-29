@@ -1,7 +1,7 @@
 import { newSignals } from './diff.ts';
 import { fingerprint } from './fingerprint.ts';
 import type { Finding } from './verdicts.ts';
-import type { VerifyInput } from './verify.ts';
+import type { ReviewOutcome, VerifyInput } from './verify.ts';
 
 const at = (path: string, line?: number) =>
   line === undefined ? `\`${path}\`` : `\`${path}:${line}\``;
@@ -113,7 +113,11 @@ function featureFindings({ features }: VerifyInput): Finding[] {
 }
 
 function reviewFindings({ review }: VerifyInput): Finding[] {
-  if (!review) return [];
+  return review ? reviewOutcomeFindings(review) : [];
+}
+
+/** A review outcome, model or external, as findings for the shared verdict. */
+export function reviewOutcomeFindings(review: ReviewOutcome): Finding[] {
   if (review.status === 'error')
     return [
       {

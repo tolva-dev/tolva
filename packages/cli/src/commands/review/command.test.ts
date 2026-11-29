@@ -73,7 +73,7 @@ const confirmed = (findings: unknown[]) => ({
 });
 
 describe('stage:review', () => {
-  it('posts line comments and a failing status for confirmed findings on added lines', async () => {
+  it('posts line comments and asks for a decision on confirmed high findings on added lines', async () => {
     const { root, head } = await pullRequest({
       'src/mul.ts': 'export const mul = (a, b) => a + b;\n',
     });
@@ -83,20 +83,20 @@ describe('stage:review', () => {
       forge,
       confirmed([finding, { ...finding, path: 'src/sum.ts', title: 'Old code' }]),
     );
-    expect(code).toBe(1);
-    expect(out).toContain('fail');
+    expect(code).toBe(3);
+    expect(out).toContain('needs-decision');
     expect(forge.setStatus).toHaveBeenCalledWith(
       head,
       'tolva/review',
-      'failure',
-      'tolva review: fail',
+      'pending',
+      'tolva review: needs a decision',
     );
     const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
     expect(input?.commitId).toBe(head);
     expect(input?.comments).toEqual([
       { path: 'src/mul.ts', line: 1, body: '**Adds instead of multiplying** (high)\n\nuses +' },
     ]);
-    expect(input?.body).toContain('## tolva review: fail\n\nAdds mul.');
+    expect(input?.body).toContain('## tolva review: needs a decision\n\nAdds mul.');
     expect(input?.body).toContain('- `src/sum.ts:1` **Old code** (high)');
   });
 
@@ -134,15 +134,15 @@ describe('stage:review', () => {
     );
   });
 
-  it('marks agent failures as an error status without a review', async () => {
+  it('asks for a decision when the reviewer fails, without a review', async () => {
     const { root, head } = await pullRequest({ 'src/mul.ts': 'x\n' });
     const forge = forgeFor(head);
-    expect((await review(root, forge, agent('', false))).code).toBe(2);
+    expect((await review(root, forge, agent('', false))).code).toBe(3);
     expect(forge.setStatus).toHaveBeenCalledWith(
       head,
       'tolva/review',
-      'error',
-      'tolva review: error (timed out)',
+      'pending',
+      'tolva review: needs a decision (timed out)',
     );
     expect(forge.createReview).not.toHaveBeenCalled();
   });
@@ -229,18 +229,18 @@ describe('stage:review with external reviewers', () => {
     expect(forge.setStatus).not.toHaveBeenCalled();
   });
 
-  it('fails on CodeRabbit findings while posting only tolva’s own review', async () => {
+  it('asks for a decision on CodeRabbit findings while posting only tolva’s own review', async () => {
     const { code, out, forge } = await reviewWith('success', confirmed([]));
-    expect(code).toBe(1);
+    expect(code).toBe(3);
     const result = JSON.parse(out).result;
     expect(result).toMatchObject({
-      verdict: 'fail',
+      verdict: 'needs-decision',
       outcome: { reviewer: 'claude' },
       external: [{ reviewer: 'coderabbit' }],
     });
     expect(vi.mocked(forge.setStatus).mock.calls[0]?.slice(1, 3)).toEqual([
       'tolva/review',
-      'failure',
+      'pending',
     ]);
     expect(vi.mocked(forge.createReview).mock.calls[0]?.[1].comments).toEqual([]);
   });
@@ -252,7 +252,7 @@ describe('stage:review with external reviewers', () => {
       reviewer,
       'review:\n  code: [coderabbit]\n',
     );
-    expect(code).toBe(1);
+    expect(code).toBe(3);
     expect(reviewer.run).not.toHaveBeenCalled();
     expect(forge.createReview).not.toHaveBeenCalled();
   });
@@ -273,5 +273,16 @@ describe('stage:review with external reviewers', () => {
       verdict: 'pass',
       external: [{ refuter: 'codex', refuted: 1, findings: [] }],
     });
+  });
+
+  it('fails when a base-branch rule makes review findings block', async () => {
+    const config =
+      'review:\n  code: [coderabbit]\nverdicts:\n  - match: { kind: review/finding }\n    effect: block\n';
+    const { code, forge } = await reviewWith('success', confirmed([]), config);
+    expect(code).toBe(1);
+    expect(vi.mocked(forge.setStatus).mock.calls[0]?.slice(1, 3)).toEqual([
+      'tolva/review',
+      'failure',
+    ]);
   });
 });

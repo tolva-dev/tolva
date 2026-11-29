@@ -23,7 +23,7 @@ function reviewBody(outcome: ReviewOutcome, elsewhere: ModelFinding[], verdict: 
       ? outcome.reviewer
       : `${outcome.reviewer}, refuted by ${outcome.refuter}`;
   return [
-    `## tolva review: ${verdict}`,
+    `## tolva review: ${verdict === 'needs-decision' ? 'needs a decision' : verdict}`,
     '',
     ...(outcome.summary ? [outcome.summary, ''] : []),
     ...(outcome.risk
