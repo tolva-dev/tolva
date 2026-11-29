@@ -23,4 +23,13 @@ describe('renovate', () => {
     });
     expect(renovate.rebase?.(pull('no checkbox'))).toBeUndefined();
   });
+
+  it('watches every ecosystem once any Renovate configuration file exists', async () => {
+    const fs = (files: Record<string, string>) => ({
+      read: async (path: string) => files[path],
+      glob: async () => Object.keys(files),
+    });
+    expect(await renovate.config?.covers(fs({ '.github/renovate.json': '{}' }))).toBe('all');
+    expect(await renovate.config?.covers(fs({ 'package.json': '{}' }))).toBeUndefined();
+  });
 });

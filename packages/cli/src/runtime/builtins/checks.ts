@@ -1,0 +1,35 @@
+import type { Plugin } from '@tolva/core';
+import community from '@tolva/plugin-checks-community';
+import container from '@tolva/plugin-checks-container';
+import coverage from '@tolva/plugin-checks-coverage';
+import docs from '@tolva/plugin-checks-docs';
+import features from '@tolva/plugin-checks-features';
+import licenses from '@tolva/plugin-checks-licenses';
+import lockfile from '@tolva/plugin-checks-lockfile';
+import manifest from '@tolva/plugin-checks-manifest';
+import metrics from '@tolva/plugin-checks-metrics';
+import repository from '@tolva/plugin-checks-repository';
+import runtime from '@tolva/plugin-checks-runtime';
+import sarif from '@tolva/plugin-checks-sarif';
+import secrets from '@tolva/plugin-checks-secrets';
+import tests from '@tolva/plugin-checks-tests';
+import types from '@tolva/plugin-checks-types';
+
+/** The language-neutral check modules, one plugin each, in the order `repo:modules` lists them. */
+export const checkPlugins: Plugin[] = [
+  repository,
+  features,
+  coverage,
+  types,
+  metrics,
+  docs,
+  runtime,
+  container,
+  manifest,
+  lockfile,
+  tests,
+  sarif,
+  secrets,
+  community,
+  licenses,
+];

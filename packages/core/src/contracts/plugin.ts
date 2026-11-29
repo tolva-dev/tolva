@@ -27,6 +27,8 @@ export type {
   TestCase,
   ToolFinding,
   UpdateBot,
+  UpdateBotConfig,
+  UpdateCoverage,
   WorkflowInput,
   WorkflowRecipe,
 } from '@tolva/plugin';

@@ -92,6 +92,8 @@ export interface ProviderContext {
   facts: RepoFacts;
   /** Every registered ecosystem, in load order. */
   ecosystems: readonly Ecosystem[];
+  /** Every registered update bot, in load order. */
+  bots: readonly UpdateBot[];
   artifacts: ArtifactSource;
   /** The CI contract artifacts parsed by the registered report formats. */
   reports: ReportSource;
@@ -122,6 +124,8 @@ export interface FileEdit {
 export interface FixContext {
   fs: FileSystem;
   facts: RepoFacts;
+  /** Every registered update bot, in load order; none when omitted. */
+  bots?: readonly UpdateBot[];
   /** Resolves a GitHub Action reference such as a tag to its commit SHA, when tolva can reach GitHub. */
   resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
 }

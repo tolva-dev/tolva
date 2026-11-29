@@ -97,8 +97,8 @@ to find work. A brief runs as a bounded edit ([LLM boundaries](../structure/llm.
 ## Plugins
 
 A plugin is a named package of modules and other parts (see [providers.md](providers.md)); tolva's
-own modules are the built-in plugin `@tolva/modules`, loaded the same way as any other. Built-ins
-are loaded first, then owner plugins, then repository plugins.
+own modules are built-in plugins, one per module under `packages/plugins/checks/`, loaded the same
+way as any other. Built-ins are loaded first, then owner plugins, then repository plugins.
 
 ```ts
 import { definePlugin, signalOf } from '@tolva/plugin';
@@ -125,14 +125,15 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`) are the `@tolva/plugin` package,
-which has no dependencies; `@tolva/core` re-exports it and checks at compile time that its schemas
-match.
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider with
+`isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
+`@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
+test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`).
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
-formats, each under its own field of `Plugin`. The default set is `@tolva/modules`, `@tolva/forge`
-(`github`), `@tolva/agents` (`claude`, `codex`), and the plugins under `packages/plugins/` (reviewer
-`coderabbit`, update bots `dependabot` and `renovate`); see
+formats, each under its own field of `Plugin`. The default set is `@tolva/forge` (`github`) and the
+plugins under `packages/plugins/` (the check modules, agents `claude` and `codex`, reviewer
+`coderabbit`, update bots `dependabot` and `renovate`, ecosystems, report formats, CI); see
 [providers.md](providers.md#plugins-and-built-ins).
 
 ### Repository rules

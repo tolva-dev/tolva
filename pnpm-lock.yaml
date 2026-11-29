@@ -207,9 +207,6 @@ importers:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../forge
-      '@tolva/modules':
-        specifier: workspace:*
-        version: link:../modules
       '@tolva/plugin-agents-claude':
         specifier: workspace:*
         version: link:../plugins/agents/claude
@@ -222,6 +219,51 @@ importers:
       '@tolva/plugin-bots-renovate':
         specifier: workspace:*
         version: link:../plugins/bots/renovate
+      '@tolva/plugin-checks-community':
+        specifier: workspace:*
+        version: link:../plugins/checks/community
+      '@tolva/plugin-checks-container':
+        specifier: workspace:*
+        version: link:../plugins/checks/container
+      '@tolva/plugin-checks-coverage':
+        specifier: workspace:*
+        version: link:../plugins/checks/coverage
+      '@tolva/plugin-checks-docs':
+        specifier: workspace:*
+        version: link:../plugins/checks/docs
+      '@tolva/plugin-checks-features':
+        specifier: workspace:*
+        version: link:../plugins/checks/features
+      '@tolva/plugin-checks-licenses':
+        specifier: workspace:*
+        version: link:../plugins/checks/licenses
+      '@tolva/plugin-checks-lockfile':
+        specifier: workspace:*
+        version: link:../plugins/checks/lockfile
+      '@tolva/plugin-checks-manifest':
+        specifier: workspace:*
+        version: link:../plugins/checks/manifest
+      '@tolva/plugin-checks-metrics':
+        specifier: workspace:*
+        version: link:../plugins/checks/metrics
+      '@tolva/plugin-checks-repository':
+        specifier: workspace:*
+        version: link:../plugins/checks/repository
+      '@tolva/plugin-checks-runtime':
+        specifier: workspace:*
+        version: link:../plugins/checks/runtime
+      '@tolva/plugin-checks-sarif':
+        specifier: workspace:*
+        version: link:../plugins/checks/sarif
+      '@tolva/plugin-checks-secrets':
+        specifier: workspace:*
+        version: link:../plugins/checks/secrets
+      '@tolva/plugin-checks-tests':
+        specifier: workspace:*
+        version: link:../plugins/checks/tests
+      '@tolva/plugin-checks-types':
+        specifier: workspace:*
+        version: link:../plugins/checks/types
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
@@ -291,15 +333,6 @@ importers:
 
   packages/forge: {}
 
-  packages/modules:
-    dependencies:
-      '@tolva/core':
-        specifier: workspace:*
-        version: link:../core
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-
   packages/plugin: {}
 
   packages/plugins/agents/claude:
@@ -325,9 +358,114 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/bots/renovate:
     dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/community:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/container:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/coverage:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/docs:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/features:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/licenses:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/lockfile:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/manifest:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/metrics:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/repository:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/runtime:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/sarif:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/secrets:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/tests:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+
+  packages/plugins/checks/types:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

@@ -117,14 +117,21 @@ interface UpdateBot {
   id: string; // 'dependabot'
   owns(pull: { author: string; headRef: string }): boolean; // origin: dependency
   rebase(pull: PullRequestDetails): Repair | undefined; // a comment or a body edit
-  config?: { detect(fs: FileSystem): Promise<boolean>; fix?: Rule['fix'] };
+  config?: {
+    name: string; // 'Dependabot', for messages
+    covers(fs: FileSystem): Promise<'all' | { path: string; ecosystems: string[] } | undefined>;
+    add?(fs: FileSystem, ecosystem: string): Promise<FileEdit[]>;
+  };
 }
 ```
 
-Built in: `dependabot` (author `dependabot[bot]`, comments `@dependabot rebase`, owns the
-`repository/uncovered-ecosystem` fix to `.github/dependabot.yml`) and `renovate` (author
-`renovate[bot]`, ticks the `rebase-check` box). `originOf` asks the bots, so a new bot gets the
-dependency budget and land rules without touching Verify.
+Built in: `dependabot` (author `dependabot[bot]`, comments `@dependabot rebase`, reads and extends
+`.github/dependabot.yml`) and `renovate` (author `renovate[bot]`, ticks the `rebase-check` box, and
+any Renovate configuration covers every ecosystem). `originOf` asks the bots, so a new bot gets the
+dependency budget and land rules without touching Verify. The `repository` module reads the bots as
+`bots` in its provider context: `repository/uncovered-ecosystem` reports the update ecosystems no
+configuration lists (none once one covers `all`), names the bots in its message, and its fix asks the
+first bot with `add`. `runCheck` and `planFixes` take the registry's bots as they take ecosystems.
 
 ### Ecosystem
 
@@ -169,8 +176,12 @@ Still outside the ecosystems: the test file pattern in `core/model/evidence.ts` 
 `Test.kt`/`Test.java` suffix; `transitionFindings`, which `stage:revise` also calls, reads it),
 dependency-update readers (`core/judgment/dependency-updates.ts`, read only by `stage:review`), the
 `docker` marker and the `docker` and `github-actions` update ecosystems (not languages),
-`Package.resolved` (no Swift ecosystem), and the JavaScript-only `manifest` rules
-(`package.json` licenses and test scripts).
+`Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
+share a module id with neutral rules, so moving them would change module ids or outputs: the
+JavaScript-only `manifest` rules (`package.json` licenses and test scripts), the TypeScript and
+Python patterns and the `tsconfig` strict rule in `types`, the lockfile names `secrets` skips (the
+ecosystems declare more, so reading theirs would scan fewer files), and the source extensions of
+`sourceFiles` in `@tolva/plugin`.
 
 ### ReportFormat
 
@@ -206,23 +217,22 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin                      | Entries                                                           |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `@tolva/modules`                     | every module in [catalog.md](../stages/improve/catalog.md)        |
-| `@tolva/forge`                       | forge `github`                                                    |
-| `@tolva/plugin-agents-claude`        | agent `claude`                                                    |
-| `@tolva/plugin-agents-codex`         | agent `codex`                                                     |
-| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                             |
-| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                           |
-| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                             |
-| `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx` |
-| `@tolva/plugin-ci-github-actions`    | CI `github-actions`; modules `actions` and `ci`                   |
-| `@tolva/plugin-ci-circleci`          | CI `circleci`; module `circleci`                                  |
-| `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`          |
+| Built-in plugin                      | Entries                                                            |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/` |
+| `@tolva/forge`                       | forge `github`                                                     |
+| `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
+| `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
+| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
+| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                            |
+| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                              |
+| `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
+| `@tolva/plugin-ci-github-actions`    | CI `github-actions`; modules `actions` and `ci`                    |
+| `@tolva/plugin-ci-circleci`          | CI `circleci`; module `circleci`                                   |
+| `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
 
-The other built-in plugins wrap code that still lives in those packages until it moves to
-`packages/plugins/`. Nothing outside `packages/plugins/` imports a plugin
-except the cli's built-in list in `cli/src/runtime/builtins/` (`no-restricted-imports` in
+`@tolva/forge` still wraps code in that package until it moves to `packages/plugins/`. Nothing
+outside `packages/plugins/` imports a plugin except the cli's built-in list in `cli/src/runtime/builtins/` (`no-restricted-imports` in
 `eslint.config.js`): concrete parts are reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
@@ -251,16 +261,17 @@ and registry ids. `dirty`, `dependabot[bot]`, or `GITHUB_STEP_SUMMARY` outside a
 Smallest first; each step is one pull request that moves the bypasses behind the registry and keeps
 behavior.
 
-| Step | Category    | Bypass sites to remove                                                                                                                                                                    |
-| ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                                                                   |
-| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                                                             |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)                                                   |
-| 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). The dependabot fix stays in `modules` (no registry)                                        |
-| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes (done; test file pattern and `DependencyUpdate.ecosystem` remain) |
-| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                                                        |
-| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; `forge.artifact` waits for the forge plugin)                                                  |
-| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                                                          |
+| Step | Category    | Bypass sites to remove                                                                                                                                                                                                            |
+| ---- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                                                                                                           |
+| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                                                                                                     |
+| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)                                                                                           |
+| 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). Their configurations (`dependabot.yml` coverage and fix, Renovate files) are `config` parts read by the `repository` module (done) |
+| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes (done; test file pattern and `DependencyUpdate.ecosystem` remain)                                         |
+| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                                                                                                |
+| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; `forge.artifact` waits for the forge plugin)                                                                                          |
+| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                                                                                                  |
+| 9    | Checks      | `@tolva/modules` split into `plugins/checks/<concern>`, one module each; `shared/` helpers moved to `@tolva/plugin` and `@tolva/core/testing`; `local` rules to the cli runtime (done)                                            |
 
 The history store is left out: it is tolva's own storage, not an external component.
 

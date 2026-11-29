@@ -2,10 +2,10 @@ import { createRequire } from 'node:module';
 import { isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pluginIssues, type Ecosystem, type Module, type Plugin } from '@tolva/core';
-import { localModule } from '@tolva/modules';
 import type { CommandContext } from './command.ts';
 import { CliError } from './errors.ts';
 import { builtinPlugins } from './runtime/builtins/index.ts';
+import { localModule } from './runtime/local-rules.ts';
 import { registryOf, type Registry } from './runtime/registry.ts';
 
 type PluginContext = Pick<CommandContext, 'config' | 'cwd'>;

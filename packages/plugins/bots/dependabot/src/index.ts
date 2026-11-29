@@ -1,4 +1,5 @@
 import type { Plugin, UpdateBot } from '@tolva/plugin';
+import { dependabotConfig } from './config.ts';
 
 export const dependabot: UpdateBot = {
   id: 'dependabot',
@@ -8,6 +9,7 @@ export const dependabot: UpdateBot = {
     body: '@dependabot rebase',
     reason: 'conflicts with its base; asked Dependabot to rebase',
   }),
+  config: dependabotConfig,
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-bots-dependabot', bots: [dependabot] };
