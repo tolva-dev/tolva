@@ -24,6 +24,7 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@tolva/agents": "workspace:*",
     "@tolva/core": "workspace:*",
     "@tolva/forge": "workspace:*",
     "@tolva/modules": "workspace:*",

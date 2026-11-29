@@ -92,4 +92,25 @@ describe('decideVerify', () => {
     });
     expect(outcome.verdict).toBe('pass');
   });
+
+  it('fails on confirmed medium or high review findings, not on low ones or review errors', () => {
+    const base = { quality: quality('unchanged'), checks: [], transition: [] };
+    const review = { status: 'ran' as const, reviewer: 'claude', refuter: 'codex', refuted: 1 };
+    const finding = { path: 'a.ts', line: 3, title: 'off by one', reasoning: 'loop ends early' };
+    const high = decideVerify({
+      ...base,
+      review: { ...review, findings: [{ ...finding, severity: 'high' }] },
+    });
+    expect(high).toMatchObject({ verdict: 'fail', review: { verdict: 'fail' } });
+    const low = decideVerify({
+      ...base,
+      review: { ...review, findings: [{ ...finding, severity: 'low' }] },
+    });
+    expect(low).toMatchObject({ verdict: 'pass', review: { verdict: 'pass' } });
+    const error = decideVerify({
+      ...base,
+      review: { ...review, status: 'error', findings: [], error: 'timed out' },
+    });
+    expect(error.verdict).toBe('pass');
+  });
 });

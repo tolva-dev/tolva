@@ -19,6 +19,9 @@ import { fetchHistory, readHistory } from '../../history-store.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
 import { budgetFor, originOf } from './origin.ts';
+import { pickAgents } from './review/agents.ts';
+import { runReview } from './review/review.ts';
+import { withWorktree } from './review/worktree.ts';
 import { verifyReport } from './report.ts';
 
 export interface VerifyResult {
@@ -34,6 +37,7 @@ export type ForgeFactory = (
   root: string,
   env: Record<string, string | undefined>,
 ) => Promise<Forge>;
+export type AgentPicker = typeof pickAgents;
 
 const context = 'tolva/verify';
 const marker = '<!-- tolva:verify -->';
@@ -43,39 +47,65 @@ const exits = { pass: exitCodes.ok, fail: exitCodes.negative, pending: exitCodes
 export function verifyCommand(
   modules: Module[] = builtinModules,
   forgeFor: ForgeFactory = originForge,
+  agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<VerifyResult> = {
     name: 'stage:verify',
     aliases: ['verify'],
     scope: 'github',
     summary: 'Judge a pull request head and post the verdict and report',
-    options: {},
-    run: (ctx) => verify(ctx, modules, forgeFor),
-    render: (result) => verifyReport({ ...result, origin: result.origin }),
+    options: { review: { type: 'boolean' } },
+    run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),
+    render: (result) => verifyReport(result),
   };
   return command;
 }
 
-async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
-  const number = Number(ctx.positionals[0]);
-  if (!Number.isInteger(number) || number <= 0)
-    throw new CliError('usage: tolva stage:verify <pull request number>');
+async function verify(
+  ctx: CommandContext,
+  modules: Module[],
+  forgeFor: ForgeFactory,
+  agentsFor: AgentPicker,
+) {
+  const number = pullNumber(ctx.positionals[0]);
   const root = ctx.cwd;
   const forge = await forgeFor(root, ctx.env);
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const origin = originOf(pull);
   const quality = await measureChange(root, head, base, modules, ctx);
-  const files = parseUnifiedDiff(await git(root, ['diff', '--no-color', base, head]));
+  const diff = await git(root, ['diff', '--no-color', base, head]);
   const checks = (await forge.checks(head)).filter((check) => check.name !== context);
-  const outcome = decideVerify({
-    quality,
-    checks,
-    transition: transitionFindings(files, budgetFor(origin)),
-  });
+  const transition = transitionFindings(parseUnifiedDiff(diff), budgetFor(origin));
+  const review = ctx.values.review
+    ? await reviewChange(root, head, { ...pull, diff }, ctx, agentsFor)
+    : undefined;
+  const outcome = decideVerify({ quality, checks, transition, ...(review && { review }) });
   const result = { number, head, base, origin, outcome, quality };
-  const effects = await publish(forge, result, ctx.dryRun);
-  return { result, effects, exitCode: exits[outcome.verdict] };
+  return {
+    result,
+    effects: await publish(forge, result, ctx.dryRun),
+    exitCode: exits[outcome.verdict],
+  };
+}
+
+function pullNumber(value: string | undefined): number {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number <= 0) {
+    throw new CliError('usage: tolva stage:verify <pull request number>');
+  }
+  return number;
+}
+
+async function reviewChange(
+  root: string,
+  head: string,
+  pull: { title: string; body: string; diff: string },
+  ctx: CommandContext,
+  agentsFor: AgentPicker,
+) {
+  const agents = agentsFor(ctx.config.owner?.agents?.order, ctx.system);
+  return withWorktree(root, head, (cwd) => runReview({ ...agents, cwd, pull }));
 }
 
 async function fetchRevisions(root: string, number: number, baseRef: string, expected: string) {

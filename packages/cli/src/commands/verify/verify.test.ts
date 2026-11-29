@@ -135,3 +135,31 @@ describe('originOf', () => {
     expect(originOf(pull)).toBe(origin);
   });
 });
+
+describe('stage:verify --review', () => {
+  it('fails on confirmed review findings and lists them', async () => {
+    const { root, head } = await pullRequest({
+      'src/sum.ts': 'export const sum = (a, b) => a - b;\n',
+    });
+    const finding = {
+      path: 'src/sum.ts',
+      line: 1,
+      severity: 'high',
+      title: 'Subtracts',
+      reasoning: 'uses -',
+    };
+    const reply = (message: string) => ({
+      name: 'claude' as const,
+      run: async () => ({ agent: 'claude' as const, ok: true, message }),
+    });
+    const agents = () => ({
+      reviewer: reply(JSON.stringify({ findings: [finding] })),
+      refuter: reply(JSON.stringify({ verdict: 'confirmed', reason: 'yes' })),
+    });
+    const io = fakeIo({}, { cwd: root });
+    const command = verifyCommand(builtinModules, async () => forgeFor(head), agents);
+    expect(await run(['verify', '5', '--review'], [command] as never, io)).toBe(1);
+    expect(io.out[0]).toContain('| Review | 1 confirmed, 0 refuted (claude) |');
+    expect(io.out[0]).toContain('- `src/sum.ts:1` **Subtracts** (high): uses -');
+  });
+});
