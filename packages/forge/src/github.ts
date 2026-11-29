@@ -3,10 +3,11 @@ import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
 import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
 import { createReview, type ReviewInput } from './reviews.ts';
+import type { Identity } from './identity.ts';
 import { resolvedCommentIds } from './threads.ts';
 import type { RepoRef } from './remote.ts';
 
-export type { Fetch, GitHubOptions } from './client.ts';
+export type { Fetch, GitHubOptions, Token } from './client.ts';
 export type { MergeResult } from './landing.ts';
 export type { ReviewComment, ReviewInput } from './reviews.ts';
 
@@ -44,6 +45,8 @@ export type CommitState = 'pending' | 'success' | 'failure' | 'error';
 
 export interface Forge {
   repo: RepoRef;
+  /** Who the forge acts as, when it was resolved from the owner's configuration. */
+  identity?: Identity;
   defaultBranch(): Promise<string>;
   findOpenPullRequest(head: string): Promise<PullRequest | undefined>;
   createPullRequest(input: PullRequestInput): Promise<PullRequest>;
@@ -117,6 +120,7 @@ export function githubForge(options: GitHubOptions): Forge {
   });
   return {
     repo,
+    ...(options.identity && { identity: options.identity }),
     defaultBranch: async () =>
       (await request<{ default_branch: string }>('GET', '')).default_branch,
     findOpenPullRequest: async (head) => {

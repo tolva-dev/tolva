@@ -1,15 +1,21 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import type { GitAuthor } from '@tolva/forge';
 
 const run = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
 
-export const botIdentity = {
-  GIT_AUTHOR_NAME: 'tolva',
-  GIT_AUTHOR_EMAIL: 'tolva@users.noreply.github.com',
-  GIT_COMMITTER_NAME: 'tolva',
-  GIT_COMMITTER_EMAIL: 'tolva@users.noreply.github.com',
-};
+export const defaultAuthor: GitAuthor = { name: 'tolva', email: 'tolva@users.noreply.github.com' };
+
+/** Git environment that authors and commits as the given bot, tolva itself by default. */
+export function botIdentity(author: GitAuthor = defaultAuthor): Record<string, string> {
+  return {
+    GIT_AUTHOR_NAME: author.name,
+    GIT_AUTHOR_EMAIL: author.email,
+    GIT_COMMITTER_NAME: author.name,
+    GIT_COMMITTER_EMAIL: author.email,
+  };
+}
 
 export interface GitOptions {
   input?: string;

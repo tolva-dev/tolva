@@ -1,4 +1,5 @@
 import { parseHistory, serializeHistory, type HistoryEntry } from '@tolva/core';
+import type { GitAuthor } from '@tolva/forge';
 import { botIdentity, git, gitOrUndefined } from './git.ts';
 
 export const historyBranch = 'tolva/history';
@@ -16,7 +17,11 @@ export async function fetchHistory(root: string): Promise<void> {
   await gitOrUndefined(root, ['fetch', '--quiet', 'origin', `+${localRef}:${remoteRef}`]);
 }
 
-export async function appendHistory(root: string, entry: HistoryEntry): Promise<string> {
+export async function appendHistory(
+  root: string,
+  entry: HistoryEntry,
+  author?: GitAuthor,
+): Promise<string> {
   const parent = await latestRef(root);
   const entries = [...(await readHistory(root)), entry];
   const blob = (
@@ -26,7 +31,7 @@ export async function appendHistory(root: string, entry: HistoryEntry): Promise<
   const parents = parent ? ['-p', parent] : [];
   const message = `Record indicators for ${entry.commit}`;
   const args = ['commit-tree', tree, ...parents, '-m', message];
-  const commit = (await git(root, args, { env: botIdentity })).trim();
+  const commit = (await git(root, args, { env: botIdentity(author) })).trim();
   await git(root, ['update-ref', localRef, commit]);
   return commit;
 }

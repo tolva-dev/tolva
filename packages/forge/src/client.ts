@@ -1,10 +1,14 @@
+import type { Identity } from './identity.ts';
 import { slugOf, type RepoRef } from './remote.ts';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+export type Token = string | (() => Promise<string>);
 
 export interface GitHubOptions {
   repo: RepoRef;
-  token: string;
+  /** A fixed token, or a function returning a fresh one for each request. */
+  token: Token;
+  identity?: Identity;
   fetch?: Fetch;
   baseUrl?: string;
 }
@@ -21,7 +25,7 @@ export function client({
   return async <T>(method: string, path: string, body?: unknown) => {
     const response = await fetch(`${baseUrl}/repos/${slugOf(repo)}${path}`, {
       method,
-      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
+      headers: await headers(token),
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
     if (!response.ok) {
@@ -42,10 +46,15 @@ export function downloader({
   return async (path) => {
     const response = await fetch(`${baseUrl}/repos/${slugOf(repo)}${path}`, {
       method: 'GET',
-      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
+      headers: await headers(token),
       redirect: 'follow',
     });
     if (!response.ok) throw new Error(`GitHub GET ${path} failed: ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   };
+}
+
+export async function headers(token: Token): Promise<Record<string, string>> {
+  const value = typeof token === 'string' ? token : await token();
+  return { authorization: `Bearer ${value}`, accept: 'application/vnd.github+json' };
 }

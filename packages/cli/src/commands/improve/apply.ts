@@ -1,6 +1,6 @@
 import type { Agent } from '@tolva/agents';
 import type { Module } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { botIdentity, git } from '../../git.ts';
 import { fixIn } from '../fix/index.ts';
@@ -33,7 +33,7 @@ export async function applyCandidate(
   const fixed = await fixCandidate(path, candidate, context);
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
-  await commitAndPush(path, branch, improveTitle(candidate));
+  await commitAndPush(path, branch, improveTitle(candidate), commitAuthor(context.forge.identity));
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
   const pull = await context.forge.createPullRequest({
     head: branch,
@@ -76,11 +76,11 @@ async function fixCandidate(
   return { ok: true, resolved, files: fixed.files };
 }
 
-async function commitAndPush(path: string, branch: string, message: string) {
+async function commitAndPush(path: string, branch: string, message: string, author?: GitAuthor) {
   await git(path, ['checkout', '--quiet', '-B', branch]);
   await git(path, ['add', '-A']);
   await git(path, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', message], {
-    env: botIdentity,
+    env: botIdentity(author),
   });
   await git(path, ['push', '--quiet', 'origin', `HEAD:refs/heads/${branch}`]);
 }

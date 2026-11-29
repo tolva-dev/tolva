@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import { commitAuthor, type Forge, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents } from '../../agents.ts';
 import type { CommandContext, ExitCode } from '../../command.ts';
 import { needsHumanLabel } from '../land/index.ts';
@@ -42,6 +42,7 @@ export async function applyPush(
     lockfile: settings.lockfile,
     test: settings.test,
     agent: repairAgent(ctx),
+    author: commitAuthor(forge.identity),
   });
   await forge.comment(
     pull.number,

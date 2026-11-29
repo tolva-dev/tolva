@@ -21,7 +21,9 @@ describe('repo:doctor', () => {
       'ok',
       'ok',
       'ok',
+      'ok',
     ]);
+    expect(checks[4]).toEqual({ id: 'identity', status: 'ok', detail: 'no GitHub origin' });
   });
 
   it('reports an old Node.js and a missing git', async () => {
@@ -43,7 +45,7 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = fakeIo();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(4);
+    expect(io.out[0]?.split('\n')).toHaveLength(5);
   });
 
   it('reports purpose issues', async () => {

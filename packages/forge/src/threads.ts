@@ -1,4 +1,4 @@
-import type { GitHubOptions } from './client.ts';
+import { headers, type GitHubOptions } from './client.ts';
 
 const query = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -30,7 +30,7 @@ export async function resolvedCommentIds(
   const { fetch = globalThis.fetch, baseUrl = 'https://api.github.com', repo, token } = options;
   const response = await fetch(`${baseUrl}/graphql`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
+    headers: await headers(token),
     body: JSON.stringify({ query, variables: { owner: repo.owner, name: repo.name, number } }),
   }).catch(() => undefined);
   if (!response?.ok) return new Set();

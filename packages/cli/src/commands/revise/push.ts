@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
-import type { PullRequestDetails } from '@tolva/forge';
+import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
 import { botIdentity, git } from '../../git.ts';
 import {
   askAgent,
@@ -26,6 +26,7 @@ export interface PushSettings {
   lockfile: string | undefined;
   test: string | undefined;
   agent: Agent | undefined;
+  author?: GitAuthor | undefined;
 }
 
 export interface PushOutcome {
@@ -72,20 +73,20 @@ export async function pushRepair(
 async function runFixes(path: string, settings: PushSettings): Promise<PushOutcome | undefined> {
   const start = (await git(path, ['rev-parse', 'HEAD'])).trim();
   for (const command of settings.fix) await shell(path, command);
-  await commitChanges(path, 'fix: apply tolva revise fixes');
+  await commitChanges(path, 'fix: apply tolva revise fixes', settings.author);
   const failure = await repairTests(path, settings);
   if (failure) return failure;
-  await commitChanges(path, 'fix: repair failing tests');
+  await commitChanges(path, 'fix: repair failing tests', settings.author);
   if ((await git(path, ['rev-parse', 'HEAD'])).trim() === start) {
     return { outcome: 'unchanged', detail: 'the fixes changed nothing' };
   }
   return undefined;
 }
 
-async function commitChanges(path: string, message: string) {
+async function commitChanges(path: string, message: string, author: GitAuthor | undefined) {
   if (!(await git(path, ['status', '--porcelain'])).trim()) return;
   await git(path, ['add', '-A']);
-  await commit(path, ['-m', message]);
+  await commit(path, author, ['-m', message]);
 }
 
 async function repairTests(
@@ -117,7 +118,12 @@ async function mergeBase(
   baseRef: string,
   settings: PushSettings,
 ): Promise<PushOutcome | undefined> {
-  const merged = await commit(path, [], ['merge', '--no-edit', `origin/${baseRef}`]).then(
+  const merged = await commit(
+    path,
+    settings.author,
+    [],
+    ['merge', '--no-edit', `origin/${baseRef}`],
+  ).then(
     () => true,
     () => false,
   );
@@ -131,7 +137,7 @@ async function mergeBase(
     return failure;
   }
   await git(path, ['add', '-A']);
-  await commit(path, ['--no-edit']);
+  await commit(path, settings.author, ['--no-edit']);
   return undefined;
 }
 
@@ -169,6 +175,12 @@ function shell(path: string, command: string) {
   return sh('sh', ['-c', command], { cwd: path, maxBuffer: 64 * 1024 * 1024 });
 }
 
-function commit(path: string, args: string[], command: string[] = ['commit']) {
-  return git(path, ['-c', 'commit.gpgsign=false', ...command, ...args], { env: botIdentity });
+function commit(
+  path: string,
+  author: GitAuthor | undefined,
+  args: string[],
+  command: string[] = ['commit'],
+) {
+  const env = botIdentity(author);
+  return git(path, ['-c', 'commit.gpgsign=false', ...command, ...args], { env });
 }
