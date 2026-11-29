@@ -1,8 +1,9 @@
 # Land
 
 Land merges heads that Verify passed. It judges nothing: it keeps verified changes mergeable and
-merges them one at a time. It is a reconcile loop: each pass reads the change's state, takes at
-most one step, records it, and stops.
+merges them one at a time. It is a [reconcile](../system/reconcile.md) loop: each pass reads the
+change's state, decides at most one step with a pure function, applies it only if the head has not
+moved, records it, and stops.
 
 ## States
 
