@@ -12,6 +12,7 @@ import { draftModel, type Draft } from './draft.ts';
 import { originForge } from '../../forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { workflowTemplate } from './workflow.ts';
+import { resolveModules } from '../../plugins.ts';
 
 export interface InitResult {
   branch: string;
@@ -41,7 +42,8 @@ export function initCommand(
     scope: 'github',
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
     options: { draft: { type: 'boolean' } },
-    run: (context) => init(context, modules, forgeFor, agentsFor),
+    run: async (context) =>
+      init(context, await resolveModules(context, modules), forgeFor, agentsFor),
     render: renderInit,
   };
   return command;

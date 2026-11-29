@@ -7,6 +7,7 @@ import { originForge } from '../../forge.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext } from './gather.ts';
 import { verifyReport } from './report.ts';
+import { resolveModules } from '../../plugins.ts';
 
 export interface VerifyResult {
   number: number;
@@ -40,7 +41,7 @@ export function verifyCommand(
       artifacts: { type: 'string' },
       wait: { type: 'string' },
     },
-    run: (ctx) => verify(ctx, modules, forgeFor),
+    run: async (ctx) => verify(ctx, await resolveModules(ctx, modules), forgeFor),
     render: (result) => verifyReport(result),
   };
   return command;

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { aspects } from '@tolva/core';
 import { z } from 'zod';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
@@ -21,7 +22,20 @@ const landRules = z
   )
   .optional();
 
+const localRule = z.strictObject({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  summary: z.string(),
+  files: z.string(),
+  pattern: z.string().refine(compiles, 'is not a valid regular expression'),
+  message: z.string().optional(),
+  aspect: z.enum(aspects).optional(),
+  severity: z.enum(['low', 'medium', 'high']).optional(),
+  brief: z.string().optional(),
+});
+
 const repoConfig = z.strictObject({
+  plugins: z.array(z.string()).optional(),
+  rules: z.array(localRule).optional(),
   modules: z.record(z.string(), z.unknown()).optional(),
   commands: z.record(z.string(), z.string()).optional(),
   verify: z
@@ -69,6 +83,7 @@ const repoConfig = z.strictObject({
 });
 
 const ownerConfig = z.strictObject({
+  plugins: z.array(z.string()).optional(),
   repositories: z.array(z.string()).optional(),
   agents: z
     .strictObject({ order: z.array(z.string()) })
@@ -129,5 +144,14 @@ function parseYaml(source: string): unknown {
     return parse(source);
   } catch (error) {
     return { __invalidYaml: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function compiles(pattern: string): boolean {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
   }
 }

@@ -8,6 +8,7 @@ import { nodeFileSystem } from '../../filesystem.ts';
 import { originForge } from '../../forge.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
+import { resolveModules } from '../../plugins.ts';
 
 export interface FixView {
   results: (FixResult & { resolved: boolean })[];
@@ -29,7 +30,7 @@ export function fixCommand(
     scope: 'worktree',
     summary: 'Apply deterministic fixes to signals in the working tree and check they are gone',
     options: {},
-    run: (ctx) => fix(ctx, modules, forgeFor),
+    run: async (ctx) => fix(ctx, await resolveModules(ctx, modules), forgeFor),
     render: renderFix,
   };
   return command;

@@ -1,4 +1,4 @@
-import type { Module } from '@tolva/core';
+import { definePlugin, type Module } from '@tolva/core';
 import { actions } from './actions/index.ts';
 import { ci } from './ci/index.ts';
 import { container } from './container/index.ts';
@@ -31,9 +31,10 @@ export {
   types,
 };
 export { coverageArtifact } from './coverage/index.ts';
+export { localModule, type LocalRule } from './local/index.ts';
 export { patchCoverage, type PatchCoverage } from './coverage/patch.ts';
 
-export const builtinModules: Module[] = [
+const modules: Module[] = [
   repository,
   features,
   actions,
@@ -49,3 +50,7 @@ export const builtinModules: Module[] = [
   tests,
   sarif,
 ];
+
+/** tolva's own modules, loaded like any plugin. */
+export const builtinPlugin = definePlugin({ name: '@tolva/modules', modules });
+export const builtinModules = builtinPlugin.modules;

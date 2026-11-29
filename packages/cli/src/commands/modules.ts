@@ -2,6 +2,7 @@ import { detectFacts, type FileSystem, type Module, type RepoFacts } from '@tolv
 import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
+import { resolveModules } from '../plugins.ts';
 
 export interface ModuleView {
   id: string;
@@ -23,7 +24,8 @@ export function modulesCommand(
     options: {},
     async run(context) {
       const facts = await detectFacts(fileSystem(context.cwd));
-      const views = modules.map((module) => toView(module, facts, context));
+      const active = await resolveModules(context, modules);
+      const views = active.map((module) => toView(module, facts, context));
       return { result: { facts, modules: views }, effects: [], exitCode: exitCodes.ok };
     },
     render: ({ facts, modules: views }) =>
