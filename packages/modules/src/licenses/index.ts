@@ -69,9 +69,10 @@ export const unknownLicense: Rule = {
   uses: [sbomComponents.id],
   detect: (input) => {
     const components = outputOf(input, sbomComponents);
-    if (components.length > 0 && withLicenses(components).length === 0) {
+    const known = withLicenses(components).length;
+    if (components.length > 0 && known * 2 < components.length) {
       const target = { kind: 'artifact', id: sbomArtifact };
-      const message = `The SBOM lists ${components.length} dependencies without any license data; generate it after installing dependencies`;
+      const message = `The SBOM has license data for ${known} of ${components.length} dependencies; generate it from installed packages`;
       return [
         signalOf(unknownLicense, 'licenses', {
           target,
@@ -93,7 +94,7 @@ export const unknownLicense: Rule = {
       );
   },
   brief:
-    'Make the CI job that uploads the tolva-sbom artifact generate it after dependencies are installed (for example, move the SBOM step after the install step in the same job), so the scanner can read each package’s license.',
+    'Make the CI job that uploads the tolva-sbom artifact generate it from installed packages, so the scanner can read each package’s license: run it after the install step, and for package managers whose lockfile carries no licenses (pnpm, Cargo), point the scanner at the installed packages or use a scanner that resolves licenses from the registry.',
 };
 
 export const licenses: Module = {

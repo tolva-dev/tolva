@@ -48,9 +48,14 @@ describe('licenses module', () => {
     ).toEqual(['licenses/unknown: mystery@1.0.0 has no known license']);
   });
 
-  it('reports one conformance signal when the SBOM has no license data at all', async () => {
-    expect(await messages(sbom([component('a'), component('b')]))).toEqual([
-      'licenses/unknown: The SBOM lists 2 dependencies without any license data; generate it after installing dependencies',
+  it('reports one conformance signal when most of the SBOM has no license data', async () => {
+    const mostlyUnknown = sbom([
+      component('a', [{ license: { id: 'MIT' } }]),
+      component('b'),
+      component('c'),
+    ]);
+    expect(await messages(mostlyUnknown)).toEqual([
+      'licenses/unknown: The SBOM has license data for 1 of 3 dependencies; generate it from installed packages',
     ]);
     expect(await messages('not json')).toEqual([]);
   });
