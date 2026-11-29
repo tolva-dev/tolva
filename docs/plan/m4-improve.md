@@ -33,8 +33,8 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 
 ### Loop
 
-- [ ] Detect loop in the daemon: scheduled per repository and after merges, then `improve` while
-      below the WIP limit
+- [x] Detect loop in the daemon: `--loops improve` runs `stage:improve` once per repository each
+      pass, after the pull request loops, below the WIP limit
 
 ## Exit criteria
 

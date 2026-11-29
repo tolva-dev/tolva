@@ -1,6 +1,8 @@
 import type { Forge } from '@tolva/forge';
 
-export type Loop = 'record' | 'review' | 'revise' | 'land';
+export type Loop = 'record' | 'review' | 'revise' | 'land' | 'improve';
+
+const repositoryLoops: Loop[] = ['record', 'improve'];
 
 export interface PassDependencies {
   repositories: string[];
@@ -35,7 +37,7 @@ async function passRepository(slug: string, deps: PassDependencies): Promise<voi
   if (deps.loops.includes('record') && !deps.stopping())
     await step(deps, slug, path, ['quality:record']);
   for (const pull of pulls) {
-    for (const loop of deps.loops.filter((each) => each !== 'record')) {
+    for (const loop of deps.loops.filter((each) => !repositoryLoops.includes(each))) {
       if (deps.stopping()) return;
       const command = `stage:${loop}`;
       const argv = [command, String(pull.number), '--json', ...(deps.dryRun ? ['--dry-run'] : [])];
@@ -50,6 +52,8 @@ async function passRepository(slug: string, deps: PassDependencies): Promise<voi
       });
     }
   }
+  if (deps.loops.includes('improve') && !deps.stopping())
+    await step(deps, slug, path, ['stage:improve']);
 }
 
 function parse(output: string): unknown {
