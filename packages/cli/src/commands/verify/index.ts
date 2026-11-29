@@ -24,9 +24,9 @@ import { fetchHistory, readHistory } from '../../history-store.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
 import { budgetFor, originOf } from './origin.ts';
-import { pickAgents } from './review/agents.ts';
+import { pickAgents } from '../../agents.ts';
 import { runReview } from './review/review.ts';
-import { withWorktree } from './review/worktree.ts';
+import { withWorktree } from '../../worktree.ts';
 import { verifyReport } from './report.ts';
 
 export interface VerifyResult {

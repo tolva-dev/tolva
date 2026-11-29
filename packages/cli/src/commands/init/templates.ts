@@ -44,3 +44,58 @@ function firstParagraph(readme: string | undefined): string | undefined {
     .find((block) => block && !/^(#|!\[|\[!|<|```|-|\*|\|)/.test(block))
     ?.replace(/\s+/g, ' ');
 }
+
+export interface PurposeDraft {
+  summary: string;
+  users: string;
+  qualities: Record<string, string>;
+  nonGoals: string;
+}
+
+export function purposeMarkdown({ summary, users, qualities, nonGoals }: PurposeDraft): string {
+  const weights = aspects.map((aspect) => `- ${aspect}: ${qualities[aspect] ?? 'normal'}`);
+  return [
+    '# Purpose',
+    '',
+    summary,
+    '',
+    '## Users and use',
+    '',
+    users,
+    '',
+    '## Qualities',
+    '',
+    ...weights,
+    '',
+    '## Non-goals',
+    '',
+    nonGoals,
+    '',
+  ].join('\n');
+}
+
+export interface FeatureDraft {
+  id: string;
+  status: string;
+  title: string;
+  description: string;
+  claims: string[];
+}
+
+export function featureMarkdown({ id, status, title, description, claims }: FeatureDraft): string {
+  const lines = claims.map((claim) => `- ${claim}`);
+  return [
+    '---',
+    `id: ${id}`,
+    `status: ${status}`,
+    '---',
+    `# ${title}`,
+    '',
+    description,
+    '',
+    '## Claims',
+    '',
+    ...lines,
+    '',
+  ].join('\n');
+}

@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { git } from '../../../git.ts';
+import { git } from './git.ts';
 
 export async function withWorktree<T>(
   root: string,
