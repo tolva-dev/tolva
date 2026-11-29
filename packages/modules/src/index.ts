@@ -36,6 +36,7 @@ export {
 };
 export { coverageArtifact } from './coverage/index.ts';
 export { localModule, type LocalRule } from './local/index.ts';
+export { runtimeModule, type RuntimeSpec } from './runtime/index.ts';
 export { patchCoverage, type PatchCoverage } from './coverage/patch.ts';
 
 const modules: Module[] = [
