@@ -1,9 +1,18 @@
 import { newSignals, type DiffReport } from './diff.ts';
 import type { FeatureOutcome } from './feature-diff.ts';
 import type { TransitionFinding } from './transition.ts';
+import {
+  judge,
+  type EffectRule,
+  type Judged,
+  type Override,
+  type Verdict,
+  type VerdictContext,
+} from './verdicts.ts';
+import { verifyFindings } from './verify-findings.ts';
 
 export type CheckConclusion = 'success' | 'failure' | 'pending' | 'neutral' | 'skipped';
-export type VerifyVerdict = 'pass' | 'fail' | 'pending';
+export type VerifyVerdict = Verdict;
 
 export interface ExternalCheck {
   name: string;
@@ -64,10 +73,19 @@ export interface VerifyInput {
   patchCoverage?: PatchCoverageOutcome;
   /** In CI the gate is one of the checks, so CI results are left to the checks themselves. */
   skipChecks?: boolean;
+  /** Effect rules from the default branch, what they may match, and overrides for this head. */
+  verdicts?: {
+    rules?: readonly EffectRule[];
+    context: VerdictContext;
+    head: string;
+    overrides?: readonly Override[];
+  };
 }
 
 export interface VerifyOutcome {
   verdict: VerifyVerdict;
+  /** Every finding with the effect that decided the verdict. */
+  findings: Judged[];
   ci: {
     status: 'pass' | 'fail' | 'pending' | 'skipped';
     failing: ExternalCheck[];
@@ -115,19 +133,13 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
       ? ('fail' as const)
       : ('pass' as const),
   };
-  const failed = [
-    ci.status,
-    indicators.status,
-    moves.status,
-    reviewed?.verdict,
-    features?.status,
-    patchCoverage?.status,
-  ].includes('fail');
-  const verdict = failed ? 'fail' : ci.status === 'pending' ? 'pending' : 'pass';
+  const verdicts = input.verdicts ?? { context: { origin: 'human', areas: [] }, head: '' };
+  const judged = judge(verifyFindings(input), { ...verdicts, pending: ci.status === 'pending' });
+  const verdict = judged.verdict;
   const optional = {
     ...(reviewed && { review: reviewed }),
     ...(features && { features }),
     ...(patchCoverage && { patchCoverage }),
   };
-  return { verdict, ci, indicators, transition: moves, ...optional };
+  return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
 }

@@ -29,4 +29,5 @@ export * from './status.ts';
 export * from './task.ts';
 export * from './transition.ts';
 export * from './verdicts.ts';
+export * from './verify-findings.ts';
 export * from './verify.ts';

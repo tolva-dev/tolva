@@ -13,6 +13,8 @@ export interface Finding {
   evidence?: { path?: string; line?: number; url?: string };
   /** Stable across heads, so overrides and reports can refer to it. */
   fingerprint: string;
+  /** `model` findings without evidence can at most ask for a decision. */
+  source?: 'check' | 'model';
 }
 
 type OneOrMany<T> = T | readonly T[];
@@ -59,6 +61,8 @@ export interface Judgment {
 export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'ci/failed' }, effect: 'block' },
   { match: { kind: 'features/claim-broken' }, effect: 'block' },
+  { match: { kind: 'features/evidence-lost' }, effect: 'block' },
+  { match: { kind: 'features/change-needs-owner' }, effect: 'decide' },
   { match: { kind: 'indicators/breach' }, effect: 'block' },
   { match: { kind: 'coverage/patch-below' }, effect: 'block' },
   { match: { kind: 'transition/over-budget' }, effect: 'decide' },
@@ -111,7 +115,7 @@ export function judge(
 
 function capped(finding: Finding, effect: FindingEffect): Judged {
   const evidenced = Boolean(finding.evidence?.path ?? finding.evidence?.url);
-  if (effect === 'block' && !evidenced)
+  if (effect === 'block' && finding.source === 'model' && !evidenced)
     return { ...finding, effect: 'decide', because: 'no evidence to block on' };
   return { ...finding, effect };
 }

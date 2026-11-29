@@ -1,4 +1,10 @@
-import { parseUnifiedDiff, transitionFindings, type Module } from '@tolva/core';
+import {
+  areasOf,
+  parseUnifiedDiff,
+  transitionFindings,
+  type EffectRule,
+  type Module,
+} from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
@@ -34,6 +40,18 @@ export async function gatherChange(
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const transition = transitionFindings(files, budgetFor(origin));
+  const configured = ctx.config.repo?.areas;
+  const areas = configured
+    ? areasOf(
+        files.map((file) => file.path),
+        configured,
+      )
+    : [];
+  const verdicts = {
+    rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
+    context: { origin, areas },
+    head,
+  };
   return {
     pull: pull as PullRequestDetails,
     head,
@@ -47,6 +65,7 @@ export async function gatherChange(
       transition,
       features,
       skipChecks,
+      verdicts,
       ...(patch && { patchCoverage: patch }),
     },
   };

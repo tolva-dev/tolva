@@ -25,26 +25,29 @@ A finding is one observation, normalized so every check speaks the same language
 | `severity`    | `high`                             | `low`, `medium`, `high`, set by the check                      |
 | `subject`     | `security/vulnerable-dependencies` | The indicator, rule, file, claim, or CI check it is about      |
 | `message`     | `breached: 3 → 5, tolerance 0`     | One line for people                                            |
-| `evidence`    | `{ path, line }` or a URL          | Where to look; a finding without evidence cannot block (below) |
+| `evidence`    | `{ path, line }` or a URL          | Where to look; a model finding without it cannot block (below) |
 | `fingerprint` | `9f2c…`                            | Stable across heads, so overrides and reports can refer to it  |
 
 Checks only produce findings; none of them decides pass or fail.
 
 ### Kinds
 
-| Check        | Kind                       | When                                                      | Default effect                                |
-| ------------ | -------------------------- | --------------------------------------------------------- | --------------------------------------------- |
-| `ci`         | `ci/failed`                | A CI check failed on the head                             | `block`                                       |
-| `features`   | `features/claim-broken`    | A claim of an `invariant` feature fails                   | `block`                                       |
-| `features`   | `features/claim-progress`  | A claim of a `goal` feature changed state                 | `inform`                                      |
-| `indicators` | `indicators/breach`        | The change takes an indicator past its tolerance or trend | `block`                                       |
-| `indicators` | `indicators/drawdown`      | A dip within tolerance                                    | `inform`                                      |
-| `signals`    | `signals/new`              | A signal the base did not have                            | `inform`                                      |
-| `coverage`   | `coverage/patch-below`     | Patch coverage under `verify.patchCoverage`               | `block`                                       |
-| `transition` | `transition/over-budget`   | The diff exceeds the budget for its origin                | `decide`                                      |
-| `transition` | `transition/tests-reduced` | Assertions removed or tests skipped                       | `inform`                                      |
-| `review`     | `review/finding`           | A confirmed model or external review finding              | by severity: `high` → `decide`, else `inform` |
-| `review`     | `review/unavailable`       | The reviewer failed or was rate limited                   | `decide`                                      |
+| Check        | Kind                          | When                                                       | Default effect                                |
+| ------------ | ----------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| `ci`         | `ci/failed`                   | A CI check failed on the head                              | `block`                                       |
+| `features`   | `features/claim-broken`       | A claim of an `invariant` feature fails                    | `block`                                       |
+| `features`   | `features/claim-progress`     | A claim of a `goal` feature changed state                  | `inform`                                      |
+| `features`   | `features/evidence-lost`      | Tests backing an `invariant` feature were removed          | `block`                                       |
+| `features`   | `features/change-needs-owner` | A change not by a person adds, removes, or edits a feature | `decide`                                      |
+| `features`   | `features/change`             | A person changes a feature                                 | `inform`                                      |
+| `indicators` | `indicators/breach`           | The change takes an indicator past its tolerance or trend  | `block`                                       |
+| `indicators` | `indicators/drawdown`         | A dip within tolerance                                     | `inform`                                      |
+| `signals`    | `signals/new`                 | A signal the base did not have                             | `inform`                                      |
+| `coverage`   | `coverage/patch-below`        | Patch coverage under `verify.patchCoverage`                | `block`                                       |
+| `transition` | `transition/over-budget`      | The diff exceeds the budget for its origin                 | `decide`                                      |
+| `transition` | `transition/tests-reduced`    | Assertions removed or tests skipped                        | `inform`                                      |
+| `review`     | `review/finding`              | A confirmed model or external review finding               | by severity: `high` → `decide`, else `inform` |
+| `review`     | `review/unavailable`          | The reviewer failed or was rate limited                    | `decide`                                      |
 
 New signals are `inform` because the indicator they feed already carries the tolerance the purpose
 set; blocking on each one would turn every tolerance into zero.
@@ -72,8 +75,8 @@ verdicts:
 
 A rule matches on `check`, `kind`, `severity`, `subject`, `origin` (human, dependency, improve,
 build), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
-pull request ([reconcile](reconcile.md#snapshot)). A finding with no evidence is at most `decide`:
-a person can weigh an unexplained claim, but it cannot fail a change on its own.
+pull request ([reconcile](reconcile.md#snapshot)). A model finding (from a review) with no evidence
+is at most `decide`: a person can weigh an unexplained claim, but it cannot fail a change on its own.
 
 ## Verdict
 
