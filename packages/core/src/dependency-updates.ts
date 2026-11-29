@@ -58,6 +58,9 @@ function paired(
   });
 }
 
+const rangePrefix = new Set(['^', '~', '>', '<', '=', ' ']);
+
 function clean(version: string): string {
-  return version.replace(/^[\^~>=<\s]+/, '');
+  const start = [...version].findIndex((char) => !rangePrefix.has(char));
+  return start === -1 ? '' : version.slice(start);
 }
