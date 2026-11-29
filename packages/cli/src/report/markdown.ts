@@ -1,6 +1,14 @@
-import type { Section } from './input.ts';
-
 const statusIcons = { pass: '✅', fail: '❌', pending: '⏳', info: 'ℹ️', none: '➖' } as const;
+
+export type SectionStatus = 'pass' | 'fail' | 'pending' | 'info' | 'none';
+
+/** One check, rendered collapsed with its result in the summary line. */
+export interface Section {
+  status: SectionStatus;
+  title: string;
+  result: string;
+  body: string[];
+}
 
 export const severityBadges = { high: '🔴 high', medium: '🟠 medium', low: '🟡 low' } as const;
 

@@ -28,6 +28,8 @@
     "@tolva/core": "workspace:*",
     "@tolva/forge": "workspace:*",
     "@tolva/modules": "workspace:*",
+    "@tolva/plugin-agents-claude": "workspace:*",
+    "@tolva/plugin-agents-codex": "workspace:*",
     "@tolva/plugin-ci-circleci": "workspace:*",
     "@tolva/plugin-ci-github-actions": "workspace:*",
     "esbuild": "^0.28.2",

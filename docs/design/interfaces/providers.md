@@ -84,11 +84,14 @@ on the CI.
 interface AgentRunner {
   id: string; // 'claude'
   command: string; // must be on the PATH to be picked
+  envPrefixes?: string[]; // its own login and configuration variables: 'ANTHROPIC_', 'CLAUDE_'
   create(env: Record<string, string>): Agent; // runs the agent contract's task, returns its report
 }
 ```
 
-Built in: `claude` and `codex`. `AgentName` becomes `string`, `agents.order` in the owner config
+Built in: `claude` and `codex`, in `packages/plugins/agents/`. `@tolva/agents` keeps the runtime
+(the `Agent` contract, the process runner, the environment allowlist, typed output); each runner
+gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the registry instead of a fixed map. A runner implements
 the [agent contract](agent-contract.md); tolva still owns every write.
 
@@ -185,15 +188,17 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | --------------------------------- | ----------------------------------------------------------- |
 | `@tolva/modules`                  | every module in [catalog.md](../stages/improve/catalog.md)  |
 | `@tolva/forge`                    | forge `github`                                              |
-| `@tolva/agents`                   | agents `claude` and `codex`                                 |
+| `@tolva/plugin-agents-claude`     | agent `claude`                                              |
+| `@tolva/plugin-agents-codex`      | agent `codex`                                               |
 | `@tolva/cli`                      | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
 | `@tolva/plugin-ci-github-actions` | CI `github-actions`; modules `actions` and `ci`             |
 | `@tolva/plugin-ci-circleci`       | CI `circleci`; module `circleci`                            |
 
-No ecosystem or report format is registered yet; those categories are read once their tables move
-behind the registry. The built-in plugins wrap code that still lives in those packages
-until it moves to `packages/plugins/`, and nothing outside `packages/plugins/` may import from it
-(`no-restricted-imports` in `eslint.config.js`): concrete parts are reached through the registry.
+No ecosystem or report format is registered yet; those categories are read once their
+tables move behind the registry. The other built-in plugins wrap code that still lives in those
+packages until it moves to `packages/plugins/`. Nothing outside `packages/plugins/` imports a plugin
+except the cli's built-in list in `cli/src/runtime/builtins/` (`no-restricted-imports` in
+`eslint.config.js`): concrete parts are reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
   modules today; there is no silent override.
@@ -224,7 +229,7 @@ behavior.
 | Step | Category    | Bypass sites to remove                                                                                                                                |
 | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
-| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done with step 1; the runners still live in `@tolva/agents`)                |
+| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                         |
 | 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)              |
 | 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |

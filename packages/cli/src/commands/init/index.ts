@@ -11,8 +11,9 @@ import { draftModel, type Draft } from './draft.ts';
 import { originForge } from '../../forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { workflowFile } from './workflow.ts';
-import { resolveModules } from '../../plugins.ts';
-import { builtinModules, builtins } from '../../runtime/builtins/index.ts';
+import { loadRegistry } from '../../plugins.ts';
+import { builtinModules, builtinPlugins } from '../../runtime/builtins/index.ts';
+import type { Registry } from '../../runtime/registry.ts';
 
 export interface InitResult {
   branch: string;
@@ -43,7 +44,7 @@ export function initCommand(
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
     options: { draft: { type: 'boolean' } },
     run: async (context) =>
-      init(context, await resolveModules(context, modules), forgeFor, agentsFor),
+      init(context, await loadRegistry(context, builtinPlugins(modules)), forgeFor, agentsFor),
     render: renderInit,
   };
   return command;
@@ -51,7 +52,7 @@ export function initCommand(
 
 async function init(
   context: CommandContext,
-  modules: Module[],
+  { modules, agents, ci }: Registry,
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
 ) {
@@ -63,11 +64,11 @@ async function init(
   await git(root, ['fetch', '--quiet', 'origin', defaultBranch]);
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
   const fs = await gitFileSystem(root, base);
-  const facts = await detectFacts(fs, builtins.ci);
-  const workflow = await workflowFile(forge, { defaultBranch, fs, facts });
+  const facts = await detectFacts(fs, ci);
+  const workflow = await workflowFile(forge, { defaultBranch, fs, facts }, ci);
   const templates = await proposedFiles(fs, modules, facts, workflow);
   const drafted = context.values.draft
-    ? await draftWith(context, agentsFor, root, base)
+    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), root, base)
     : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));

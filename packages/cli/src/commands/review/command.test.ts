@@ -94,10 +94,15 @@ describe('stage:review', () => {
     const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
     expect(input?.commitId).toBe(head);
     expect(input?.comments).toEqual([
-      { path: 'src/mul.ts', line: 1, body: '**Adds instead of multiplying** (high)\n\nuses +' },
+      {
+        path: 'src/mul.ts',
+        line: 1,
+        body: expect.stringMatching(/^\*\*🔴 high · Adds instead of multiplying\*\*\n\nuses \+\n/),
+      },
     ]);
-    expect(input?.body).toContain('## tolva review: needs a decision\n\nAdds mul.');
-    expect(input?.body).toContain('- `src/sum.ts:1` **Old code** (high)');
+    expect(input?.body).toContain('## tolva review: 🟡 needs a decision');
+    expect(input?.body).toContain('**2 need a decision.**');
+    expect(input?.body).toContain('| 🔴 high | Old code | [`src/sum.ts:1`](');
   });
 
   it('waits until the gate passes on the head, and skips heads already reviewed', async () => {

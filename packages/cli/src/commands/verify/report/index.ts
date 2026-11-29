@@ -8,8 +8,8 @@ import { footer } from './footer.ts';
 import { headline } from './headline.ts';
 import { indicatorSection } from './indicators.ts';
 import type { ReportInput, Section } from './input.ts';
-import { fitted } from './limit.ts';
-import { details } from './markdown.ts';
+import { fitted } from '../../../report/limit.ts';
+import { details } from '../../../report/markdown.ts';
 import { signalSection } from './signals.ts';
 import { transitionSection } from './transition.ts';
 

@@ -1,16 +1,18 @@
 import type { Module, Plugin } from '@tolva/core';
 import { builtinPlugin } from '@tolva/modules';
+import { claudePlugin } from '@tolva/plugin-agents-claude';
+import { codexPlugin } from '@tolva/plugin-agents-codex';
 import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import { registryOf, type Registry } from '../registry.ts';
-import { agentsPlugin } from './agents.ts';
 import { cliPlugin } from './cli.ts';
 import { forgePlugin } from './forge.ts';
 
 const plugins: Plugin[] = [
   builtinPlugin,
   forgePlugin,
-  agentsPlugin,
+  claudePlugin,
+  codexPlugin,
   cliPlugin,
   circleciPlugin,
   githubActionsPlugin,
