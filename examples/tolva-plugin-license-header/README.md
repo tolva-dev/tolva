@@ -14,4 +14,4 @@ modules:
 
 The plugin is one default export, `{ name, modules }`; see
 [Plugins](../../docs/design/system/modules.md#plugins) for the contract. It imports only types from
-`@tolva/core`, so it runs without depending on tolva at run time.
+`@tolva/plugin`, so it runs without depending on tolva at run time.

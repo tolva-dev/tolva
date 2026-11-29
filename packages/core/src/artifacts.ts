@@ -1,8 +1,6 @@
-export type ArtifactFiles = ReadonlyMap<string, string>;
+import type { ArtifactSource } from '@tolva/plugin';
 
-export interface ArtifactSource {
-  get(name: string): Promise<ArtifactFiles | undefined>;
-}
+export type { ArtifactFiles, ArtifactSource } from '@tolva/plugin';
 
 export const noArtifacts: ArtifactSource = { get: async () => undefined };
 

@@ -48,11 +48,12 @@ jobs:
         run: node scripts/next-version.ts "$BUMP" >> "$GITHUB_OUTPUT"
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - name: Set the package version
-        working-directory: packages/cli
+      - name: Set the package versions
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version
+        run: |
+          (cd packages/cli && npm version "$VERSION" --no-git-tag-version)
+          (cd packages/plugin && npm version "$VERSION" --no-git-tag-version)
       - run: pnpm build
       - name: Pack with workspace versions resolved
         working-directory: packages/cli
@@ -60,6 +61,11 @@ jobs:
       - name: Publish to npm with provenance
         working-directory: packages/cli
         run: npm publish tolva-cli.tgz --access public --provenance
+      - name: Pack and publish the plugin types
+        working-directory: packages/plugin
+        run: |
+          pnpm pack --out tolva-plugin.tgz
+          npm publish tolva-plugin.tgz --access public --provenance
       - name: Tag and create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

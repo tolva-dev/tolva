@@ -100,7 +100,7 @@ A plugin is a named package of modules; tolva's own modules are the built-in plu
 `@tolva/modules`, loaded the same way as any other.
 
 ```ts
-import { definePlugin, signalOf } from '@tolva/core';
+import { definePlugin, signalOf } from '@tolva/plugin';
 
 export default definePlugin({
   name: 'tolva-plugin-example',
@@ -122,9 +122,10 @@ A plugin exports itself as the default export or as `plugin`. tolva checks its s
 modules with one id are an error rather than a silent override. Module settings and `false` to
 disable a module work for plugins as for built-in modules (`modules.<id>` in the config).
 
-Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. Until the plugin types
-ship as their own package, a plugin depends only on the contract's shape; `@tolva/core` holds the
-types and helpers such as `signalOf` and `fingerprint`.
+Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`) are the `@tolva/plugin` package,
+which has no dependencies; `@tolva/core` re-exports it and checks at compile time that its schemas
+match.
 
 ### Repository rules
 
