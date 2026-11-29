@@ -34,6 +34,14 @@ M0 ─► M1 ─► M2 ─► M3 ─┬─► M4 ─┐
 M4 and M5 can proceed in parallel once M3 lands. Runtime verification (behavior, differential) is
 in M5 because it needs a long-running process and recorded app setups; M2 ships without it.
 
+## Status
+
+| Milestone | State                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------- |
+| M0        | Done                                                                                                                 |
+| M1        | Done; tool requirements, provider caching, repository-local rules, and `tolva-dev/actions` moved to later milestones |
+| M2        | In progress: Verify with static, transition, feature, and model checks runs on tolva's own pull requests             |
+
 ## Conventions
 
 - Each milestone is tracked as a GitHub milestone with one issue per task listed in its document.
