@@ -1,4 +1,4 @@
-import type { Decision, Observed } from '@tolva/core';
+import type { Step, Observed } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { heldBy } from '../../hold.ts';
 
@@ -24,7 +24,7 @@ export async function readReview(forge: Forge, number: number): Promise<ReviewSn
 }
 
 /** Pure: review a head once, after the gate passed on it; `force` reviews regardless. */
-export function decideReview(snapshot: ReviewSnapshot, force: boolean): Decision {
+export function decideReview(snapshot: ReviewSnapshot, force: boolean): Step {
   const action = {
     kind: 'review' as const,
     subject: `#${snapshot.pull.number}`,

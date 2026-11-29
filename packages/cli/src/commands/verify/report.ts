@@ -1,4 +1,11 @@
-import type { DiffReport, Judged, Override, VerifyOutcome } from '@tolva/core';
+import {
+  usage,
+  verdictTopic,
+  type DiffReport,
+  type Judged,
+  type Override,
+  type VerifyOutcome,
+} from '@tolva/core';
 import { describeOverride } from '../../overrides.ts';
 
 export interface ReportInput {
@@ -82,8 +89,9 @@ function byEffect({ findings }: VerifyOutcome): string[] {
     ...section('Needs a decision', 'decide'),
   ];
   const information = section('For information', 'inform');
+  const answer = `Answer in a comment with ${usage(verdictTopic, 'fingerprint')}.`;
   return [
-    ...(attention.length === 0 ? ['Nothing needs a person.', ''] : attention),
+    ...(attention.length === 0 ? ['Nothing needs a person.', ''] : [...attention, answer, '']),
     ...information,
   ];
 }

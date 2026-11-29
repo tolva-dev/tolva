@@ -1,9 +1,9 @@
-import type { Decision } from '@tolva/core';
+import type { Step } from '@tolva/core';
 import { repairFor } from './repairs.ts';
 import type { ReviseSnapshot } from './snapshot.ts';
 
 /** Pure: at most one repair for a pull request, expecting the head it saw. */
-export function decideRevise(snapshot: ReviseSnapshot): Decision {
+export function decideRevise(snapshot: ReviseSnapshot): Step {
   const subject = `#${snapshot.pull.number}`;
   const expected = { head: snapshot.head };
   if (!snapshot.pushable) {
