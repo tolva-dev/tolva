@@ -67,8 +67,14 @@ describe('quality:record artifacts', () => {
     const { recordCommand } = await import('./record.ts');
     const { root, git } = await repositoryWithRemote({ 'src/a.ts': 'export const a = 1;\n' });
     const head = git('rev-parse', 'HEAD');
+    const junit =
+      '<testsuite><testcase classname="a" name="breaks"><failure/></testcase><testcase classname="a" name="works"/></testsuite>';
     const forge = fakeForge({
-      artifact: vi.fn(async () => new Map([['lcov.info', 'SF:src/a.ts\nDA:1,1\nend_of_record\n']])),
+      artifact: vi.fn(async (_sha: string, name: string) =>
+        name === 'tolva-tests'
+          ? new Map([['junit.xml', junit]])
+          : new Map([['lcov.info', 'SF:src/a.ts\nDA:1,1\nend_of_record\n']]),
+      ),
     });
     const io = fakeIo({}, { cwd: root });
     await run(
@@ -77,6 +83,8 @@ describe('quality:record artifacts', () => {
       io,
     );
     expect(forge.artifact).toHaveBeenCalledWith(head, 'tolva-coverage');
-    expect((await readHistory(root))[0]?.values['coverage/lines']).toBe(100);
+    const [entry] = await readHistory(root);
+    expect(entry?.values['coverage/lines']).toBe(100);
+    expect(entry?.failedTests).toEqual(['a > breaks']);
   });
 });

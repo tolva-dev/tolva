@@ -37,6 +37,7 @@ export async function planIn(
     modules,
     context: ctx,
     history: seriesOf(inputs.history),
+    records: inputs.history,
     weights,
   });
   const settings = {

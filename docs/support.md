@@ -45,7 +45,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | ---------------- | -------------- | ------ | ----------------------------------------- | ------------------------------------------------- |
 | `tolva-coverage` | lcov           | ✅     | `coverage/lines`, Verify patch coverage   | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo |
 | `tolva-coverage` | Cobertura XML  | ✅     | `coverage/lines`, Verify patch coverage   | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
-| `tolva-tests`    | JUnit XML      | 🟡     | `tests/slow`; flaky tests are planned     | vitest, jest, pytest, nextest, gotestsum, Gradle  |
+| `tolva-tests`    | JUnit XML      | ✅     | `tests/slow`, `tests/flaky`               | vitest, jest, pytest, nextest, gotestsum, Gradle  |
 | `tolva-findings` | SARIF          | ✅     | `sarif/security`, `sarif/findings`        | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
 | `tolva-sbom`     | CycloneDX JSON | 🟡     | `licenses/*`; vulnerabilities are planned | syft (pnpm projects lack licenses)                |
 
@@ -98,6 +98,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | manifest   | `manifest/no-test-script`              | reliability            | A    | package.json         |
 | lockfile   | `lockfile/duplicate-versions`          | performance efficiency | R    | npm, pnpm, or yarn   |
 | tests      | `tests/slow`                           | performance efficiency | A    | `tolva-tests`        |
+| tests      | `tests/flaky`                          | reliability            | A    | `tolva-tests`        |
 | sarif      | `sarif/security`                       | security               | A    | `tolva-findings`     |
 | sarif      | `sarif/findings`                       | maintainability        | A    | `tolva-findings`     |
 | secrets    | `secrets/committed`                    | security               | R    |                      |

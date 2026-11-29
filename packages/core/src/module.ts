@@ -2,6 +2,7 @@ import type { ArtifactSource } from './artifacts.ts';
 import type { Aspect } from './aspect.ts';
 import type { RepoFacts } from './facts.ts';
 import type { FileSystem } from './filesystem.ts';
+import type { HistoryEntry } from './history.ts';
 import type { Direction } from './indicator.ts';
 import type { Signal } from './signal.ts';
 
@@ -23,6 +24,8 @@ export interface ProviderContext {
   fs: FileSystem;
   facts: RepoFacts;
   artifacts: ArtifactSource;
+  /** Recorded history of the default branch, oldest first. */
+  records: readonly HistoryEntry[];
 }
 
 export interface Rule {
