@@ -40,6 +40,7 @@
     "@tolva/plugin-reports-sarif": "workspace:*",
     "@tolva/plugin-ci-circleci": "workspace:*",
     "@tolva/plugin-ci-github-actions": "workspace:*",
+    "@tolva/plugin-forge-github": "workspace:*",
     "esbuild": "^0.28.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

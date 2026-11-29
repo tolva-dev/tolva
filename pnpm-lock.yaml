@@ -228,6 +228,9 @@ importers:
       '@tolva/plugin-ci-github-actions':
         specifier: workspace:*
         version: link:../plugins/ci/github-actions
+      '@tolva/plugin-forge-github':
+        specifier: workspace:*
+        version: link:../plugins/forge/github
       '@tolva/plugin-reports-cobertura':
         specifier: workspace:*
         version: link:../plugins/reports/cobertura
@@ -322,6 +325,15 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+
+  packages/plugins/forge/github:
+    dependencies:
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
 
   packages/plugins/reports/cobertura:
     dependencies:

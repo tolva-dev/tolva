@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { rebaseRequest, repairFor } from './repairs.ts';
 
 const pull = (author: string, body = '') =>
-  ({ author, body, headRef: 'x', headSha: 'h', mergeableState: 'dirty' }) as PullRequestDetails;
+  ({ author, body, headRef: 'x', headSha: 'h', mergeability: 'conflict' }) as PullRequestDetails;
 const request = { kind: 'comment' as const, body: 'snyk rebase', reason: 'asked Snyk' };
 const snyk = { id: 'snyk', owns: (p: { author: string }) => p.author === 'snyk-bot' };
 

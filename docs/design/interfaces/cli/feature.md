@@ -16,7 +16,7 @@ evidence.
 
 ## `feature:propose <id>`
 
-Scope `github`. Opens a pull request that adds or changes a feature file with status `proposed`.
+Scope `forge`. Opens a pull request that adds or changes a feature file with status `proposed`.
 Merging it is the owner's approval; tolva then moves it to `goal`. Build uses this at the end of a
 discussion; a person can use it directly for a small, already clear feature.
 
@@ -24,7 +24,7 @@ discussion; a person can use it directly for a small, already clear feature.
 
 ## `feature:retire <id>`
 
-Scope `github`. Opens a pull request that marks a feature `retired` and lists the evidence that
+Scope `forge`. Opens a pull request that marks a feature `retired` and lists the evidence that
 will be deleted with it once merged.
 
 `effects`: branch, commit, pull request.

@@ -1,16 +1,5 @@
+import type { ReviewInput } from '@tolva/forge';
 import type { Request } from './client.ts';
-
-export interface ReviewComment {
-  path: string;
-  line: number;
-  body: string;
-}
-
-export interface ReviewInput {
-  commitId: string;
-  body: string;
-  comments: ReviewComment[];
-}
 
 export async function createReview(
   request: Request,

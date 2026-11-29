@@ -130,9 +130,9 @@ which has no dependencies; `@tolva/core` re-exports it and checks at compile tim
 match.
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
-formats, each under its own field of `Plugin`. The default set is `@tolva/modules`, `@tolva/forge`
-(`github`), `@tolva/agents` (`claude`, `codex`), and the plugins under `packages/plugins/` (reviewer
-`coderabbit`, update bots `dependabot` and `renovate`); see
+formats, each under its own field of `Plugin`. The default set is `@tolva/modules` and the plugins under
+`packages/plugins/` (forge `github`, agents `claude` and `codex`, reviewer `coderabbit`, update bots
+`dependabot` and `renovate`, CI providers, and report formats); see
 [providers.md](providers.md#plugins-and-built-ins).
 
 ### Repository rules

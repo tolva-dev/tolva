@@ -1,10 +1,5 @@
+import type { IssueComment } from '@tolva/forge';
 import type { Request } from './client.ts';
-
-export interface IssueComment {
-  author: string;
-  body: string;
-  createdAt: string;
-}
 
 export async function issueComments(request: Request, number: number): Promise<IssueComment[]> {
   const comments = await request<

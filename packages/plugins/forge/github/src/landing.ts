@@ -1,10 +1,5 @@
+import type { MergeResult } from '@tolva/forge';
 import type { Request } from './client.ts';
-
-export interface MergeResult {
-  merged: boolean;
-  sha?: string;
-  message: string;
-}
 
 export async function updateBranch(
   request: Request,

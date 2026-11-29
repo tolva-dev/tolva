@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { githubForge, type Fetch } from './github.ts';
-import { parseRemote, slugOf } from './remote.ts';
+import { slugOf } from '@tolva/forge';
+import { cloneUrl, parseRemote } from './remote.ts';
 import { resolveToken } from './token.ts';
 
 describe('parseRemote', () => {
@@ -17,6 +18,10 @@ describe('parseRemote', () => {
 
   it('ignores other hosts', () => {
     expect(parseRemote('https://gitlab.com/a/b.git')).toBeUndefined();
+  });
+
+  it('clones over HTTPS', () => {
+    expect(cloneUrl('o/r')).toBe('https://github.com/o/r.git');
   });
 });
 

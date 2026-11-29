@@ -1,0 +1,54 @@
+import type { Mergeability } from './state.ts';
+
+export interface PullRequestInput {
+  head: string;
+  base: string;
+  title: string;
+  body: string;
+}
+
+export interface PullRequest {
+  number: number;
+  url: string;
+}
+
+export interface PullRequestDetails extends PullRequest {
+  title: string;
+  body: string;
+  author: string;
+  headSha: string;
+  headRef: string;
+  headRepo: string;
+  baseRef: string;
+  /** The base branch's head commit when the forge last computed the pull request. */
+  baseSha: string;
+  draft: boolean;
+  labels: string[];
+  mergeability: Mergeability;
+}
+
+export interface OpenPullRequest {
+  number: number;
+  headSha: string;
+  headRef: string;
+  draft: boolean;
+}
+
+export interface ClosedPullRequest {
+  number: number;
+  headRef: string;
+  body: string;
+  merged: boolean;
+  closedAt: string;
+}
+
+export interface MergeResult {
+  merged: boolean;
+  sha?: string;
+  message: string;
+}
+
+export interface CompareFile {
+  filename: string;
+  patch?: string;
+}

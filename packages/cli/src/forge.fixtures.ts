@@ -69,8 +69,7 @@ export function pullDetails(overrides: Partial<PullRequestDetails> = {}): PullRe
     baseSha: 'b'.repeat(40),
     draft: false,
     labels: [],
-    mergeable: true,
-    mergeableState: 'clean',
+    mergeability: 'clean',
     ...overrides,
   };
 }

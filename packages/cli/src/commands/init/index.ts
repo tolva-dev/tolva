@@ -40,7 +40,7 @@ export function initCommand(
   const command: Command<InitResult> = {
     name: 'repo:init',
     aliases: ['init'],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
     options: { draft: { type: 'boolean' } },
     run: async (context) =>

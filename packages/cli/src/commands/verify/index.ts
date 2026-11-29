@@ -48,7 +48,7 @@ export function verifyCommand(
   const command: Command<VerifyResult> = {
     name: 'stage:verify',
     aliases: ['verify'],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Judge a pull request head and post the verdict and report',
     options: {
       ci: { type: 'boolean' },

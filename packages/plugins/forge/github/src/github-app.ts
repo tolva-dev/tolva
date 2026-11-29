@@ -1,13 +1,8 @@
+import { slugOf, type GitAuthor, type RepoRef } from '@tolva/forge';
 import { appContext, remembered, type AppContext, type AppSettings } from './app-api.ts';
 import type { Fetch } from './client.ts';
-import { slugOf, type RepoRef } from './remote.ts';
 
 export type { AppSettings } from './app-api.ts';
-
-export interface GitAuthor {
-  name: string;
-  email: string;
-}
 
 export interface Installation {
   id: number;

@@ -1,5 +1,4 @@
-import type { Identity } from './identity.ts';
-import { slugOf, type RepoRef } from './remote.ts';
+import { slugOf, type Identity, type RepoRef } from '@tolva/forge';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 export type Token = string | (() => Promise<string>);
