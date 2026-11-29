@@ -1,6 +1,6 @@
 import {
   areasOf,
-  generatedPaths,
+  outsideBudget,
   parseUnifiedDiff,
   transitionFindings,
   type EffectRule,
@@ -42,7 +42,11 @@ export async function gatherChange(
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
-  const transition = transitionFindings(files, budgetFor(origin), generatedPaths(attributes));
+  const transition = transitionFindings(
+    files,
+    budgetFor(origin, ctx.config.repo?.verify?.budget),
+    outsideBudget(attributes),
+  );
   const configured = ctx.config.repo?.areas;
   const areas = configured
     ? areasOf(
