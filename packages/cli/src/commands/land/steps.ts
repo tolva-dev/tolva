@@ -16,6 +16,7 @@ export function nextStep(
   pull: PullRequestDetails,
   verified: boolean,
   decision: LandDecision,
+  repairable = false,
 ): LandStep {
   if (pull.draft) return { state: 'draft', reason: 'the pull request is a draft' };
   if (decision.action !== 'merge')
@@ -32,6 +33,12 @@ export function nextStep(
       state: 'updating',
       action: 'update',
       reason: 'the base moved; bringing it in for a new verification',
+    };
+  }
+  if (pull.mergeableState === 'dirty' && repairable) {
+    return {
+      state: 'conflict',
+      reason: 'the pull request conflicts with its base; Revise asks its author to rebase',
     };
   }
   if (pull.mergeableState === 'dirty') {

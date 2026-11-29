@@ -8,7 +8,7 @@ export interface DaemonResult {
   passes: number;
 }
 
-const knownLoops: Loop[] = ['review', 'land'];
+const knownLoops: Loop[] = ['review', 'revise', 'land'];
 const defaultInterval = 300;
 
 export const daemonCommand: Command<DaemonResult> = {

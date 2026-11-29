@@ -69,7 +69,9 @@ describe('stage:land', () => {
   });
 
   it('escalates conflicts and blocked merges to a person', async () => {
-    const conflict = await land({ mergeableState: 'dirty' });
+    const human = { author: 'someone', headRef: 'feature' };
+    const anyone = 'land:\n  - match: {}\n    action: merge\n';
+    const conflict = await land({ mergeableState: 'dirty', ...human }, { config: anyone });
     expect(conflict.forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
     expect(vi.mocked(conflict.forge.upsertComment).mock.calls[0]?.[2]).toContain(
       'conflicts with its base',
@@ -77,6 +79,14 @@ describe('stage:land', () => {
     expect((await land({ mergeableState: 'blocked' })).out).toContain(
       'GitHub reports the merge as blocked',
     );
+  });
+
+  it('waits on conflicting dependency updates, which Revise asks their author to rebase', async () => {
+    const { out, forge } = await land({ mergeableState: 'dirty' });
+    expect(out).toContain(
+      'conflict (the pull request conflicts with its base; Revise asks its author to rebase)',
+    );
+    expect(forge.addLabels).not.toHaveBeenCalled();
   });
 
   it('waits on drafts and on mergeability GitHub has not computed yet', async () => {

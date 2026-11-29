@@ -27,10 +27,14 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
 
 ### Revise
 
-- [ ] Deterministic repairs first: formatter, lint autofix, lockfile regeneration, Dependabot rebase
+- [x] Deterministic repairs without pushing: conflicting Dependabot pull requests get
+      `@dependabot rebase`, Renovate ones get their rebase box ticked, once per head; Land waits on
+      them instead of escalating
+- [ ] Pushed repairs: formatter, lint autofix, lockfile regeneration (for tolva's own branches and
+      authors that allow it)
 - [ ] Agent repair for failing tests, source conflicts, and accepted review findings
 - [ ] Bounded attempts, then needs-human; respect policy on pushing to an author's branch
-- [ ] `stage:revise <pr>`
+- [x] `stage:revise <pr>`, also a daemon loop (`review`, `revise`, `land`)
 
 ### Minimal loop
 

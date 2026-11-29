@@ -1,0 +1,71 @@
+import type { Forge } from '@tolva/forge';
+import { exitCodes, type Command, type CommandContext } from '../../command.ts';
+import { CliError } from '../../errors.ts';
+import { originForge } from '../../forge.ts';
+import { repairFor, type Repair } from './repairs.ts';
+
+export interface ReviseResult {
+  number: number;
+  head: string;
+  repair: Repair['kind'];
+  reason: string;
+}
+
+export type ForgeFactory = (
+  root: string,
+  env: Record<string, string | undefined>,
+) => Promise<Forge>;
+
+const marker = (head: string) => `<!-- tolva:revise ${head} -->`;
+
+export function reviseCommand(forgeFor: ForgeFactory = originForge) {
+  const command: Command<ReviseResult> = {
+    name: 'stage:revise',
+    aliases: [],
+    scope: 'github',
+    summary: 'Repair a pull request tolva did not write, without pushing to its branch',
+    options: {},
+    run: (ctx) => revise(ctx, forgeFor),
+    render: (r) => `#${r.number} @ ${r.head.slice(0, 7)}: ${r.repair} (${r.reason})`,
+  };
+  return command;
+}
+
+async function revise(ctx: CommandContext, forgeFor: ForgeFactory) {
+  const number = Number(ctx.positionals[0]);
+  if (!Number.isInteger(number) || number <= 0)
+    throw new CliError('usage: tolva stage:revise <pull request number>');
+  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const pull = await forge.pullRequest(number);
+  const requested = await alreadyRequested(forge, number, pull.body, pull.headSha);
+  const repair = repairFor(pull, requested ? pull.headSha : undefined);
+  const result = { number, head: pull.headSha, repair: repair.kind, reason: repair.reason };
+  if (repair.kind === 'none') return { result, effects: [], exitCode: exitCodes.ok };
+  const target = `#${number}`;
+  if (ctx.dryRun)
+    return {
+      result,
+      effects: [{ kind: repair.kind, target, applied: false }],
+      exitCode: exitCodes.waiting,
+    };
+  const ref = await apply(forge, number, pull.headSha, repair);
+  return {
+    result,
+    effects: [{ kind: repair.kind, target, applied: true, ref }],
+    exitCode: exitCodes.waiting,
+  };
+}
+
+async function alreadyRequested(forge: Forge, number: number, body: string, head: string) {
+  if (body.includes(marker(head))) return true;
+  return (await forge.comments(number)).some((comment) => comment.includes(marker(head)));
+}
+
+async function apply(forge: Forge, number: number, head: string, repair: Repair): Promise<string> {
+  if (repair.kind === 'comment') return forge.comment(number, `${repair.body}\n\n${marker(head)}`);
+  if (repair.kind === 'body') {
+    await forge.updateBody(number, `${repair.body}\n${marker(head)}`);
+    return 'body';
+  }
+  return '';
+}

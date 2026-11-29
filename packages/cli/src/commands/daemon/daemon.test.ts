@@ -99,7 +99,7 @@ describe('operate:daemon', () => {
         configured,
       ),
     ).toBe(2);
-    expect(configured.err[0]).toContain('unknown loops: merge');
+    expect(configured.err[0]).toContain('unknown loops: merge; use review, revise, land');
   });
 });
 
