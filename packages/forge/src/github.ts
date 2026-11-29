@@ -63,7 +63,17 @@ export interface Forge {
   comments(number: number): Promise<string[]>;
   changedFiles(number: number): Promise<string[]>;
   reviews(number: number): Promise<string[]>;
+  reviewComments(number: number): Promise<ReviewThreadComment[]>;
   updateBody(number: number, body: string): Promise<void>;
+}
+
+export interface ReviewThreadComment {
+  author: string;
+  path: string;
+  /** null once the comment is outdated by later commits. */
+  line: number | null;
+  commitId: string;
+  body: string;
 }
 
 export interface CompareFile {
@@ -122,6 +132,24 @@ export function githubForge(options: GitHubOptions): Forge {
       (
         await request<{ body: string | null }[]>('GET', `/pulls/${number}/reviews?per_page=100`)
       ).map((r) => r.body ?? ''),
+    reviewComments: async (number) =>
+      (
+        await request<
+          {
+            user: { login: string } | null;
+            path: string;
+            line: number | null;
+            original_commit_id: string;
+            body: string;
+          }[]
+        >('GET', `/pulls/${number}/comments?per_page=100`)
+      ).map((c) => ({
+        author: c.user?.login ?? '',
+        path: c.path,
+        line: c.line,
+        commitId: c.original_commit_id,
+        body: c.body,
+      })),
     changedFiles: async (number) =>
       (await request<{ filename: string }[]>('GET', `/pulls/${number}/files?per_page=100`)).map(
         (f) => f.filename,

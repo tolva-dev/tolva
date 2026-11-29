@@ -8,8 +8,9 @@ import { git } from '../../git.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
-import { codeReview, dependencyReview } from './kinds.ts';
+import { dependencyReview } from './kinds.ts';
 import { reviewPost } from './publish.ts';
+import { codeReviews, type CodeReviews } from './reviewers.ts';
 
 export type ReviewVerdict = 'pass' | 'fail' | 'skipped' | 'waiting' | 'error';
 
@@ -19,6 +20,7 @@ export interface ReviewResult {
   verdict: ReviewVerdict;
   reason?: string;
   outcome?: ReviewOutcome;
+  external?: ReviewOutcome[];
   url?: string;
   patchId?: string;
 }
@@ -97,16 +99,34 @@ async function review(
     pull: { title: pull.title, body: pull.body, diff },
     files,
   };
-  const outcome =
-    originOf(pull) === 'dependency' ? await dependencyReview(request) : await codeReview(request);
-  if (!outcome) return skip('no npm or GitHub Actions update found');
-  const verdict = verdictOf(outcome);
-  return finish(
-    ctx,
-    forge,
-    { number, head, verdict, outcome, patchId, ...(outcome.error && { reason: outcome.error }) },
-    files,
-  );
+  const reviews = await reviewsFor(originOf(pull) === 'dependency', request, number);
+  if (reviews === 'waiting')
+    return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
+  if (!reviews) return skip('no npm or GitHub Actions update found');
+  const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
+  const error = all.find((outcome) => outcome.error)?.error;
+  const result = {
+    number,
+    head,
+    verdict: verdictOf(all),
+    patchId,
+    ...(reviews.own && { outcome: reviews.own }),
+    ...(reviews.external.length > 0 && { external: reviews.external }),
+    ...(error && { reason: error }),
+  };
+  return finish(ctx, forge, result, files);
+}
+
+async function reviewsFor(
+  dependency: boolean,
+  request: Parameters<typeof dependencyReview>[0],
+  number: number,
+): Promise<CodeReviews | 'waiting' | undefined> {
+  if (dependency) {
+    const own = await dependencyReview(request);
+    return own && { own, external: [] };
+  }
+  return codeReviews(request, number, request.ctx.config.repo?.review?.code ?? ['tolva']);
 }
 
 const markerPattern = /<!-- tolva:review patch=([0-9a-f]+) verdict=(pass|fail) -->/;
@@ -132,9 +152,10 @@ function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
   };
 }
 
-function verdictOf(outcome: ReviewOutcome): ReviewVerdict {
-  if (outcome.status === 'error') return 'error';
-  return outcome.findings.some((finding) => blocking.has(finding.severity)) ? 'fail' : 'pass';
+function verdictOf(outcomes: ReviewOutcome[]): ReviewVerdict {
+  if (outcomes.some((outcome) => outcome.status === 'error')) return 'error';
+  const findings = outcomes.flatMap((outcome) => outcome.findings);
+  return findings.some((finding) => blocking.has(finding.severity)) ? 'fail' : 'pass';
 }
 
 async function notReady(

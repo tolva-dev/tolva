@@ -81,6 +81,13 @@ documentation-only changes, and asks agents for a code review with a refutation 
 agents fail) and a pull request review: findings on added lines as line comments, the rest, the
 summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
 
+`review.code` lists the code reviewers (default `[tolva]`); `coderabbit` reads CodeRabbit instead of
+running an agent. tolva waits (exit 3) until CodeRabbit's check run finishes on the head, reports a
+skipped or rate-limited run as `error`, and takes CodeRabbit's inline comments that are not outdated
+as findings, by their Critical, Major (high), Minor (medium), or Trivial (low) label. `tolva/review`
+combines all reviewers; tolva posts a review only with its own findings, since CodeRabbit already
+commented.
+
 Dependabot and Renovate pull requests get a **dependency review** instead: tolva finds the
 updated npm packages and GitHub Actions from the manifest and workflow diffs, gathers the diff
 between the published npm versions (`npm diff`) or the action's tags, new install hooks and

@@ -29,7 +29,15 @@ const repoConfig = z.strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
     })
     .optional(),
-  review: z.strictObject({ budgetMinutes: z.number().positive().optional() }).optional(),
+  review: z
+    .strictObject({
+      budgetMinutes: z.number().positive().optional(),
+      code: z
+        .array(z.enum(['tolva', 'coderabbit']))
+        .min(1)
+        .optional(),
+    })
+    .optional(),
   land: landRules,
   areas: z.record(z.string(), z.array(z.string())).optional(),
   improve: z

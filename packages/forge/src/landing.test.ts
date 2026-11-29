@@ -89,6 +89,27 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
     expect(fetch.mock.calls[0]?.[0]).toContain('/pulls?state=closed&sort=updated&direction=desc');
   });
 
+  it('lists review comments with their commit and whether they are outdated', async () => {
+    const fetch = recording(() =>
+      Response.json([
+        {
+          user: { login: 'coderabbitai[bot]' },
+          path: 'a.rs',
+          line: 11,
+          original_commit_id: 'abc',
+          body: 'x',
+        },
+        { user: null, path: 'b.rs', line: null, original_commit_id: 'def', body: 'y' },
+      ]),
+    );
+    const forge = githubForge({ repo, token: 't', fetch });
+    expect(await forge.reviewComments(3)).toEqual([
+      { author: 'coderabbitai[bot]', path: 'a.rs', line: 11, commitId: 'abc', body: 'x' },
+      { author: '', path: 'b.rs', line: null, commitId: 'def', body: 'y' },
+    ]);
+    expect(fetch.mock.calls[0]?.[0]).toContain('/pulls/3/comments?per_page=100');
+  });
+
   it('lists open pull requests and manages comments and bodies', async () => {
     const fetch = recording((path) => {
       if (path === '/pulls?state=open&per_page=100') {

@@ -6,6 +6,8 @@ export interface Check {
   name: string;
   conclusion: Conclusion;
   url?: string;
+  /** The check run's output title, such as why a reviewer skipped the head. */
+  title?: string;
 }
 
 interface CheckRun {
@@ -13,6 +15,7 @@ interface CheckRun {
   status: string;
   conclusion: string | null;
   html_url: string;
+  output?: { title?: string | null };
 }
 
 interface Status {
@@ -30,6 +33,7 @@ export async function checksFor(request: Request, sha: string): Promise<Check[]>
     name: run.name,
     conclusion: runConclusion(run),
     url: run.html_url,
+    ...(run.output?.title && { title: run.output.title }),
   }));
   const fromStatuses = combined.statuses.map((status) => ({
     name: status.context,
