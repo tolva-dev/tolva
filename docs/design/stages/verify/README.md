@@ -17,6 +17,18 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 
 Feature claims of `goal` features are reported as progress, never as failures.
 
+## Where it runs
+
+Verify is split by the CI rule: **gates in CI, everything else local**.
+
+- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, all
+  deterministic. It runs in CI with `--ci`, or locally.
+- `stage:review` is the model layer, run locally like an external reviewer (compare CodeRabbit):
+  a **code review** for changes by people, Build, and Improve, and a **dependency review** for
+  Dependabot and Renovate that reads the dependency's release notes, the diff between the published
+  versions, and how this repository uses it. It runs only on heads the gate passed and posts a
+  separate `tolva/review` status and a pull request review with line comments.
+
 ## Methods
 
 | Family  | What it proves                                                                | Runs in                          | Document                 |

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
 import { repositoryWithRemote, writeFiles } from '../git.fixtures.ts';
 import { readHistory } from '../history-store.ts';
@@ -56,5 +57,26 @@ describe('quality:record', () => {
       code: 2,
       err: expect.stringContaining('uncommitted changes'),
     });
+  });
+});
+
+describe('quality:record artifacts', () => {
+  it('downloads the commit CI artifacts when no directory is given', async () => {
+    const { builtinModules } = await import('@tolva/modules');
+    const { fakeForge } = await import('../forge.fixtures.ts');
+    const { recordCommand } = await import('./record.ts');
+    const { root, git } = await repositoryWithRemote({ 'src/a.ts': 'export const a = 1;\n' });
+    const head = git('rev-parse', 'HEAD');
+    const forge = fakeForge({
+      artifact: vi.fn(async () => new Map([['lcov.info', 'SF:src/a.ts\nDA:1,1\nend_of_record\n']])),
+    });
+    const io = fakeIo({}, { cwd: root });
+    await run(
+      ['quality:record', '--local'],
+      [recordCommand(builtinModules, async () => forge)] as never,
+      io,
+    );
+    expect(forge.artifact).toHaveBeenCalledWith(head, 'tolva-coverage');
+    expect((await readHistory(root))[0]?.values['coverage/lines']).toBe(100);
   });
 });

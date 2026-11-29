@@ -38,7 +38,7 @@ export function initBody(files: PlannedFile[], report: CheckReport): string {
     '| --- | --- | --- |',
     ...rows,
     '',
-    'After merging, the tolva workflow records these values as the first high-water marks, and pull',
-    'requests fail only on signals they introduce.',
+    'After merging, pull requests are gated by tolva and fail only on signals they introduce. Run',
+    '`tolva quality:record` on the default branch to record these values as the first high-water marks.',
   ].join('\n');
 }

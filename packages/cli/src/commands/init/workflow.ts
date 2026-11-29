@@ -1,46 +1,29 @@
 const checkout = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
-const setupNode = 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
-const cli = 'npx --yes @tolva/cli@0';
 
-export function workflowTemplate(defaultBranch: string): string {
-  const setup = [
-    `      - uses: ${checkout}`,
-    '        with:',
-    '          fetch-depth: 0',
-    `      - uses: ${setupNode}`,
-    '        with:',
-    '          node-version: 24',
-  ];
+export function workflowTemplate(): string {
   return [
     'name: tolva',
     '',
+    '# The tolva gate. To include test results and coverage, move the tolva step to the end of the job',
+    '# that runs the tests and pass the reports, for example `with: { lcov: coverage/lcov.info }`.',
     'on:',
     '  pull_request:',
-    '  push:',
-    `    branches: [${defaultBranch}]`,
     '',
     'permissions:',
     '  contents: read',
     '',
     'jobs:',
-    '  check:',
-    "    if: ${{ github.event_name == 'pull_request' }}",
-    '    runs-on: ubuntu-latest',
-    '    steps:',
-    ...setup,
-    `      - run: ${cli} quality:check --diff "origin/$GITHUB_BASE_REF" --fail-on new`,
-    '',
-    '  record:',
-    "    if: ${{ github.event_name == 'push' }}",
+    '  gate:',
     '    runs-on: ubuntu-latest',
     '    permissions:',
-    '      contents: write # push the tolva/history branch',
-    '    concurrency:',
-    '      group: tolva-record',
-    '      cancel-in-progress: false',
+    '      contents: read',
+    '      statuses: write # post the tolva/verify status',
+    '      pull-requests: write # post the report comment',
     '    steps:',
-    ...setup,
-    `      - run: ${cli} quality:record`,
+    `      - uses: ${checkout}`,
+    '        with:',
+    '          fetch-depth: 0',
+    '      - uses: tolva-dev/tolva@v0',
     '',
   ].join('\n');
 }

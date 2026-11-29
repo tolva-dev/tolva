@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { noArtifacts, type ArtifactSource } from '@tolva/core';
+import type { Forge } from '@tolva/forge';
 
 export function directoryArtifacts(root: string): ArtifactSource {
   return {
@@ -22,5 +23,19 @@ export function directoryArtifacts(root: string): ArtifactSource {
 }
 
 export function artifactsFrom(cwd: string, option: unknown): ArtifactSource {
-  return typeof option === 'string' ? directoryArtifacts(join(cwd, option)) : noArtifacts;
+  return typeof option === 'string' ? directoryArtifacts(resolve(cwd, option)) : noArtifacts;
+}
+
+export function forgeArtifacts(forge: Forge, sha: string): ArtifactSource {
+  const cache = new Map<string, Promise<Map<string, string> | undefined>>();
+  return {
+    get: (name) => {
+      if (!cache.has(name))
+        cache.set(
+          name,
+          forge.artifact(sha, name).catch(() => undefined),
+        );
+      return cache.get(name) as Promise<Map<string, string> | undefined>;
+    },
+  };
 }

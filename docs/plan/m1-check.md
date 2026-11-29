@@ -54,9 +54,10 @@ Everything in M1 is deterministic; no agent is called.
 
 ### CI
 
-- [ ] `tolva-dev/actions` repository with `test.yml`, `lint.yml`, `audit.yml` reusable workflows
-- [ ] A `tolva check --diff` action that comments new signals on a pull request (tolva runs it on
-      itself in CI already)
+- [x] One gate action for other repositories, `tolva-dev/tolva@v0` (`action.yml`): it takes the
+      reports the job already produces, gates pull requests with `stage:verify --ci`, and keeps the
+      reports as artifacts on the default branch; it builds tolva from its own tag until releases exist
+- [x] tolva gates its own pull requests with the same action (`uses: ./`)
 
 ## Exit criteria
 

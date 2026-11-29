@@ -5,6 +5,7 @@ import { pickAgents, type AgentPicker } from '../../agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
+import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext } from './gather.ts';
 import { verifyReport } from './report.ts';
 import { maybeReview } from './review/select.ts';
@@ -37,7 +38,12 @@ export function verifyCommand(
     aliases: ['verify'],
     scope: 'github',
     summary: 'Judge a pull request head and post the verdict and report',
-    options: { review: { type: 'boolean' }, wait: { type: 'string' } },
+    options: {
+      ci: { type: 'boolean' },
+      artifacts: { type: 'string' },
+      wait: { type: 'string' },
+      review: { type: 'boolean' },
+    },
     run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),
     render: (result) => verifyReport(result),
   };
@@ -50,21 +56,33 @@ async function verify(
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
 ) {
-  const number = pullNumber(ctx.positionals[0]);
+  const number = pullNumber(
+    ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
+  );
   const forge = await forgeFor(ctx.cwd, ctx.env);
   const change = await gatherChange(ctx, forge, number, modules);
   const review = await maybeReview(ctx, change, agentsFor);
   const outcome = decideVerify({ ...change.inputs, ...(review && { review }) });
   const { head, base, origin } = change;
   const result = { number, head, base, origin, outcome, quality: change.inputs.quality };
-  return {
-    result,
-    effects: await publish(forge, result, ctx.dryRun),
-    exitCode: exits[outcome.verdict],
-  };
+  if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
+  return { result, effects: await publishIn(ctx, forge, result), exitCode: exits[outcome.verdict] };
 }
 
-function pullNumber(value: string | undefined): number {
+async function publishIn(ctx: CommandContext, forge: Forge, result: VerifyResult) {
+  try {
+    return await publish(forge, result, ctx.dryRun);
+  } catch (error) {
+    if (!ctx.values.ci) throw error;
+    const reason = `not posted: ${error instanceof Error ? error.message : String(error)}`.slice(
+      0,
+      200,
+    );
+    return [{ kind: 'status', target: `#${result.number}`, applied: false, ref: reason }];
+  }
+}
+
+function pullNumber(value: string | number | undefined): number {
   const number = Number(value);
   if (!Number.isInteger(number) || number <= 0) {
     throw new CliError('usage: tolva stage:verify <pull request number>');

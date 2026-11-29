@@ -39,7 +39,7 @@ in M5 because it needs a long-running process and recorded app setups; M2 ships 
 | Milestone | State                                                                                                                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | M0        | Done                                                                                                                                                                                                               |
-| M1        | Done; tool requirements, provider caching, repository-local rules, and `tolva-dev/actions` moved to later milestones                                                                                               |
+| M1        | Done, including the gate action other repositories use; tool requirements, provider caching, and repository-local rules moved to later milestones                                                                  |
 | M2        | Done: Verify with static, transition, feature, patch coverage, and model checks runs on tolva's own pull requests; reviewer independence, finding-to-test conversion, verdict reuse, and labels moved to M3 and M4 |
 
 ## Conventions

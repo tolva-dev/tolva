@@ -62,11 +62,17 @@ export interface VerifyInput {
   review?: ReviewOutcome;
   features?: FeatureOutcome;
   patchCoverage?: PatchCoverageOutcome;
+  /** In CI the gate is one of the checks, so CI results are left to the checks themselves. */
+  skipChecks?: boolean;
 }
 
 export interface VerifyOutcome {
   verdict: VerifyVerdict;
-  ci: { status: 'pass' | 'fail' | 'pending'; failing: ExternalCheck[]; pending: ExternalCheck[] };
+  ci: {
+    status: 'pass' | 'fail' | 'pending' | 'skipped';
+    failing: ExternalCheck[];
+    pending: ExternalCheck[];
+  };
   indicators: {
     status: 'pass' | 'fail';
     newSignals: number;
@@ -84,11 +90,14 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
   const { quality, checks, transition, review, features, patchCoverage } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
-  const ci = {
-    status: failing.length > 0 ? 'fail' : pending.length > 0 ? 'pending' : 'pass',
-    failing,
-    pending,
-  } as const;
+  const ciStatus = input.skipChecks
+    ? 'skipped'
+    : failing.length > 0
+      ? 'fail'
+      : pending.length > 0
+        ? 'pending'
+        : 'pass';
+  const ci = { status: ciStatus, failing, pending } as const;
   const breaches = quality.aspects
     .flatMap((aspect) => aspect.indicators)
     .filter((indicator) => indicator.status === 'breach' && indicator.baseStatus !== 'breach')

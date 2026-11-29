@@ -342,3 +342,63 @@ describe('stage:verify patch coverage and policy', () => {
     );
   });
 });
+
+describe('stage:verify --ci', () => {
+  async function inCi(root: string, forge: ReturnType<typeof fakeForge>, extra: string[] = []) {
+    const { mkdtemp, writeFile, readFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = await mkdtemp(join(tmpdir(), 'tolva-ci-'));
+    const event = join(dir, 'event.json');
+    const summary = join(dir, 'summary.md');
+    await writeFile(event, JSON.stringify({ pull_request: { number: 5 } }));
+    const io = fakeIo(
+      {},
+      { cwd: root, env: { GITHUB_EVENT_PATH: event, GITHUB_STEP_SUMMARY: summary } },
+    );
+    const code = await run(
+      ['verify', '--ci', ...extra],
+      [verifyCommand(builtinModules, async () => forge)] as never,
+      io,
+    );
+    return {
+      code,
+      out: io.out.join('\n'),
+      summary: await readFile(summary, 'utf8').catch(() => ''),
+    };
+  }
+
+  it('reads the pull request from the event, leaves CI results to the checks, and writes the job summary', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    const forge = forgeFor(head, [{ name: 'ci', conclusion: 'pending' as never }]);
+    const { code, out, summary } = await inCi(root, forge);
+    expect(code).toBe(0);
+    expect(out).toContain('| CI | judged by the CI checks themselves |');
+    expect(forge.checks).not.toHaveBeenCalled();
+    expect(summary).toContain('## tolva verify: ✅ pass');
+  });
+
+  it('reads reports from a local artifact directory', async () => {
+    const { root, head } = await pullRequest({
+      'src/sum.ts': 'export const sum = (a, b) => {\n  return a + b;\n};\n',
+    });
+    const { writeFiles: write } = await import('../../git.fixtures.ts');
+    await write(root, {
+      'reports/tolva-coverage/lcov.info': 'SF:src/sum.ts\nDA:1,1\nDA:2,1\nend_of_record\n',
+    });
+    const { out } = await inCi(root, forgeFor(head), ['--artifacts', 'reports']);
+    expect(out).toContain('| Patch coverage | 100% of 2 added lines |');
+  });
+
+  it('still reports when the token cannot post, as on pull requests from forks', async () => {
+    const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+    const forge = forgeFor(head);
+    forge.setStatus = vi.fn(async () =>
+      Promise.reject(new Error('Resource not accessible by integration')),
+    );
+    const { code, out, summary } = await inCi(root, forge);
+    expect(code).toBe(0);
+    expect(out).toContain('not posted: Resource not accessible by integration');
+    expect(summary).toContain('tolva verify');
+  });
+});
