@@ -68,11 +68,14 @@ API, reads `GITHUB_EVENT_PATH`, appends to `GITHUB_STEP_SUMMARY`, and renders re
 interface AgentRunner {
   id: string; // 'claude'
   command: string; // must be on the PATH to be picked
+  envPrefixes?: string[]; // its own login and configuration variables: 'ANTHROPIC_', 'CLAUDE_'
   create(env: Record<string, string>): Agent; // runs the agent contract's task, returns its report
 }
 ```
 
-Built in: `claude` and `codex`. `AgentName` becomes `string`, `agents.order` in the owner config
+Built in: `claude` and `codex`, in `packages/plugins/agents/`. `@tolva/agents` keeps the runtime
+(the `Agent` contract, the process runner, the environment allowlist, typed output); each runner
+gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the registry instead of a fixed map. A runner implements
 the [agent contract](agent-contract.md); tolva still owns every write.
 
@@ -124,15 +127,15 @@ interface Ecosystem {
 }
 ```
 
-| Part                | Read by                             | Today                                        |
-| ------------------- | ----------------------------------- | -------------------------------------------- |
-| `markers`           | `detectFacts`                       | `markers` in `core/src/facts-detect.ts`      |
-| `runtimes`          | `runtime` module                    | `specs.ts`, plus `runtimeModule(extra)`      |
-| `lockfiles`         | `lockfiles` provider                | `parsers` in `modules/src/lockfile`          |
-| `linterConfigs`     | `manifest/conformance`              | `linterConfigs` table                        |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`    | `ecosystemsByFact` table                     |
-| `ciRecipes`         | `tolva init` (rendered by the CI)   | `ciRecipes` in `cli/.../init/ci-recipes`     |
-| `dependencyUpdates` | dependency review in `stage:review` | npm and Actions in `core/dependency-updates` |
+| Part                | Read by                             | Today                                         |
+| ------------------- | ----------------------------------- | --------------------------------------------- |
+| `markers`           | `detectFacts`                       | `markers` in `core/src/facts/facts-detect.ts` |
+| `runtimes`          | `runtime` module                    | `specs.ts`, plus `runtimeModule(extra)`       |
+| `lockfiles`         | `lockfiles` provider                | `parsers` in `modules/src/lockfile`           |
+| `linterConfigs`     | `manifest/conformance`              | `linterConfigs` table                         |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`    | `ecosystemsByFact` table                      |
+| `ciRecipes`         | `tolva init` (rendered by the CI)   | `ciRecipes` in `cli/.../init/ci-recipes`      |
+| `dependencyUpdates` | dependency review in `stage:review` | npm and Actions in `core/dependency-updates`  |
 
 Example: `ruby` declares `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec,
 `.rubocop.yml` and `.standard.yml` linter configs, `bundler` → `bundler`, and nothing else until a
@@ -169,16 +172,17 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | ------------------------------------ | ---------------------------------------------------------- |
 | `@tolva/modules`                     | every module in [catalog.md](../stages/improve/catalog.md) |
 | `@tolva/forge`                       | forge `github`                                             |
-| `@tolva/agents`                      | agents `claude` and `codex`                                |
-| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit` (`packages/plugins/reviewers/`)      |
-| `@tolva/plugin-bots-dependabot`      | update bot `dependabot` (`packages/plugins/bots/`)         |
-| `@tolva/plugin-bots-renovate`        | update bot `renovate` (`packages/plugins/bots/`)           |
+| `@tolva/plugin-agents-claude`        | agent `claude`                                             |
+| `@tolva/plugin-agents-codex`         | agent `codex`                                              |
+| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                      |
+| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                    |
+| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                      |
 
 No CI provider, ecosystem, or report format is registered yet; those categories are read once their
-tables move behind the registry. The first three built-in plugins wrap code that still lives in
-those packages until it moves to `packages/plugins/`. Only the cli's built-in list
-(`cli/src/runtime/builtins/`) may import from `packages/plugins/` (`no-restricted-imports` in
-`eslint.config.js`): everything else reaches concrete parts through the registry.
+tables move behind the registry. The other built-in plugins wrap code that still lives in those
+packages until it moves to `packages/plugins/`. Nothing outside `packages/plugins/` imports a plugin
+except the cli's built-in list in `cli/src/runtime/builtins/` (`no-restricted-imports` in
+`eslint.config.js`): concrete parts are reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
   modules today; there is no silent override.
@@ -209,7 +213,7 @@ behavior.
 | Step | Category    | Bypass sites to remove                                                                                                                                |
 | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
-| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done with step 1; the runners still live in `@tolva/agents`)                |
+| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                         |
 | 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)               |
 | 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). The dependabot fix stays in `modules` (no registry)    |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |

@@ -210,6 +210,12 @@ importers:
       '@tolva/modules':
         specifier: workspace:*
         version: link:../modules
+      '@tolva/plugin-agents-claude':
+        specifier: workspace:*
+        version: link:../plugins/agents/claude
+      '@tolva/plugin-agents-codex':
+        specifier: workspace:*
+        version: link:../plugins/agents/codex
       '@tolva/plugin-bots-dependabot':
         specifier: workspace:*
         version: link:../plugins/bots/dependabot
@@ -250,6 +256,24 @@ importers:
         version: 2.9.1
 
   packages/plugin: {}
+
+  packages/plugins/agents/claude:
+    dependencies:
+      '@tolva/agents':
+        specifier: workspace:*
+        version: link:../../../agents
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/agents/codex:
+    dependencies:
+      '@tolva/agents':
+        specifier: workspace:*
+        version: link:../../../agents
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
 
   packages/plugins/bots/dependabot:
     dependencies:

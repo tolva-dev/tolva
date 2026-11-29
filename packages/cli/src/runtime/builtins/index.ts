@@ -1,10 +1,11 @@
 import type { Module, Plugin } from '@tolva/core';
 import { builtinModules, builtinPlugin } from '@tolva/modules';
+import { claudePlugin } from '@tolva/plugin-agents-claude';
+import { codexPlugin } from '@tolva/plugin-agents-codex';
 import dependabot from '@tolva/plugin-bots-dependabot';
 import renovate from '@tolva/plugin-bots-renovate';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
 import { registryOf, type Registry } from '../registry.ts';
-import { agentsPlugin } from './agents.ts';
 import { forgePlugin } from './forge.ts';
 
 /** tolva's own plugins, loaded before any configured one; `modules` replaces the built-in modules. */
@@ -12,7 +13,8 @@ export function builtinPlugins(modules: Module[] = builtinModules): Plugin[] {
   return [
     { ...builtinPlugin, modules },
     forgePlugin,
-    agentsPlugin,
+    claudePlugin,
+    codexPlugin,
     coderabbit,
     dependabot,
     renovate,

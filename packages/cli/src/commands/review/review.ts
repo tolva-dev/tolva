@@ -19,6 +19,7 @@ const findings = z.object({
       title: z.string(),
       reasoning: z.string(),
       reproduction: z.string().optional(),
+      suggestion: z.string().optional(),
     }),
   ),
 });
@@ -76,7 +77,7 @@ export async function refute(
   if (!answer.ok) return { verdict: 'unverified' as const, results: answer.results };
   const verdict =
     answer.value.verdict === 'confirmed' ? ('confirmed' as const) : ('refuted' as const);
-  return { verdict, results: answer.results };
+  return { verdict, reason: answer.value.reason, results: answer.results };
 }
 
 /** A zod schema as a validator for typed agent replies. */

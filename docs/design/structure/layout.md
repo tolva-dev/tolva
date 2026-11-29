@@ -25,12 +25,15 @@ tool does it; nothing near the root names a vendor.
 packages/
 ├─ plugin/            the public plugin contract: Plugin and one contract per category
 ├─ core/              contracts and pure logic, no I/O
-│  ├─ model/          purpose, features, aspects, indicators, history
-│  ├─ signals/        signal, check, report, fingerprint, diff
-│  ├─ judgment/       findings, verdicts, verify, transition and budget, selection
+│  ├─ contracts/      re-exports of the plugin contract, the schema registry, test doubles
+│  ├─ model/          purpose, features and evidence, aspects, indicators, history, status
+│  ├─ signals/        signal, check, report, fingerprint, diff, fix
+│  ├─ facts/          repository facts and their detection
+│  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
-│  ├─ flow/           reconcile, work items, task, change, envelope
-│  └─ outbound/       markers, outbound text, steering, ledger
+│  ├─ flow/           reconcile, task, change, envelope, policy
+│  ├─ outbound/       markers, outbound text, steering, ledger
+│  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
 ├─ cli/
@@ -72,3 +75,4 @@ or in [support](../../support.md), never as the subject of a branch.
 The source moves in small pull requests that only rename and fix imports, then plugins are
 extracted one category at a time, smallest first: agents, reviewers, update bots, ecosystems,
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
+The agent runners are extracted to `packages/plugins/agents/`.
