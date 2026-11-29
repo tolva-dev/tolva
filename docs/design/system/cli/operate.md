@@ -31,6 +31,14 @@ daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/s
 Scope `process`. Serves the web UI and an HTTP API whose responses are the same envelopes the CLI
 prints. Owner actions in the UI call the same commands.
 
+```
+tolva operate:serve [--port <n>]   # default 7879, on 127.0.0.1
+```
+
+Today the API is read-only: `GET /api/operate:log` takes the `operate:log` filters as query
+parameters and returns its envelope. The page shows each pull request's latest command and outcome
+and the recent runs, refreshed every 30 seconds.
+
 ## `operate:log`
 
 Scope `read`. Reads the run log.

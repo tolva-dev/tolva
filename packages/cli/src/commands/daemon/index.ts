@@ -6,7 +6,7 @@ import { openDefaultRunLog, type RunLog, type RunLogOpener } from '../../run-log
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
 import { runPass, type Loop } from './pass.ts';
-import { stopSignal } from './stop.ts';
+import { stopSignal } from '../../stop.ts';
 
 export interface DaemonResult {
   passes: number;

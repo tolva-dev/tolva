@@ -9,6 +9,7 @@ import { featureListCommand, featureShowCommand } from './commands/feature.ts';
 import { initCommand } from './commands/init/index.ts';
 import { landCommand } from './commands/land/index.ts';
 import { logCommand } from './commands/log.ts';
+import { serveCommand } from './commands/serve/index.ts';
 import { modulesCommand } from './commands/modules.ts';
 import { purposeShow } from './commands/purpose-show.ts';
 import { recordCommand } from './commands/record.ts';
@@ -36,4 +37,5 @@ export const commands: Command[] = [
   landCommand() as Command,
   daemonCommand as Command,
   logCommand() as Command,
+  serveCommand as Command,
 ];
