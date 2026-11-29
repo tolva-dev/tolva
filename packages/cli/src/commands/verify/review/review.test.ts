@@ -126,3 +126,18 @@ describe('withWorktree', () => {
     expect(git('worktree', 'list')).not.toContain(path);
   });
 });
+
+describe('runReview summary and risk', () => {
+  it('keeps the summary and risk assessment the reviewer returns', async () => {
+    const reply = JSON.stringify({
+      summary: 'Adds sum.',
+      risk: { level: 'medium', riskiest: [{ path: 'src/sum.ts', why: 'math' }] },
+      findings: [],
+    });
+    const reviewer = agent('claude', () => reply);
+    expect(await runReview({ reviewer, refuter: reviewer, cwd: '/w', pull })).toMatchObject({
+      summary: 'Adds sum.',
+      risk: { level: 'medium', riskiest: [{ path: 'src/sum.ts', why: 'math' }] },
+    });
+  });
+});

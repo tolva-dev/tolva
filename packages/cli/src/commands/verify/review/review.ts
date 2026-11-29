@@ -4,6 +4,13 @@ import { z } from 'zod';
 import { refutePrompt, reviewPrompt, type PullContext } from './prompts.ts';
 
 const findings = z.object({
+  summary: z.string().optional(),
+  risk: z
+    .object({
+      level: z.enum(['low', 'medium', 'high']),
+      riskiest: z.array(z.object({ path: z.string(), why: z.string() })).default([]),
+    })
+    .optional(),
   findings: z.array(
     z.object({
       path: z.string(),
@@ -43,9 +50,12 @@ export async function runReview({
     candidates.map((finding) => survives(finding, refuter, cwd, pull)),
   );
   const confirmed = candidates.filter((_, index) => survived[index]);
+  const { summary, risk } = parsed.data;
   return {
     status: 'ran',
     ...names,
+    ...(summary && { summary }),
+    ...(risk && { risk }),
     findings: confirmed,
     refuted: candidates.length - confirmed.length,
   };

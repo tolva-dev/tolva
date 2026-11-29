@@ -17,6 +17,7 @@ export function verifyReport({ outcome, quality, head, base, origin }: ReportInp
     '',
     `Head \`${head.slice(0, 7)}\` · base \`${base.slice(0, 7)}\` · origin \`${origin}\``,
     '',
+    ...summaryLines(outcome),
     '| Check | Result |',
     '| --- | --- |',
     `| CI | ${ciSummary(outcome)} |`,
@@ -62,6 +63,14 @@ function indicatorSummary({ indicators }: VerifyOutcome): string {
   return `${indicators.newSignals} new signal(s), ${indicators.breaches.length} breach(es)`;
 }
 
+function summaryLines({ review }: VerifyOutcome): string[] {
+  const lines = [
+    ...(review?.summary ? [review.summary] : []),
+    ...(review?.risk ? [`Risk: **${review.risk.level}**`] : []),
+  ];
+  return lines.length === 0 ? [] : [...lines, ''];
+}
+
 function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
   const items = [
     ...outcome.ci.failing.map(
@@ -85,6 +94,9 @@ function lookHere(outcome: VerifyOutcome, quality: DiffReport): string[] {
     ),
     ...(outcome.features?.changes ?? []).map(
       (change) => `- Feature \`${change.id}\`: ${describeChange(change)}`,
+    ),
+    ...(outcome.review?.risk?.riskiest ?? []).map(
+      (spot) => `- \`${spot.path}\` (risk): ${spot.why}`,
     ),
     ...(outcome.review?.findings ?? []).map(
       (f) =>

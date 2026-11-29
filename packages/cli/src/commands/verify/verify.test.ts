@@ -196,3 +196,29 @@ describe('stage:verify features', () => {
     expect(out).toContain('- Feature `new`: added as invariant');
   });
 });
+
+describe('stage:verify review summary', () => {
+  it('leads the report with the summary, risk, and riskiest places', async () => {
+    const { root, head } = await pullRequest({
+      'src/sum.ts': 'export const sum = (a, b) => a + b;\n',
+    });
+    const review = JSON.stringify({
+      summary: 'Adds a sum helper.',
+      risk: { level: 'high', riskiest: [{ path: 'src/sum.ts', why: 'core math' }] },
+      findings: [],
+    });
+    const reviewer = {
+      name: 'claude' as const,
+      run: async () => ({ agent: 'claude' as const, ok: true, message: review }),
+    };
+    const io = fakeIo({}, { cwd: root });
+    const command = verifyCommand(
+      builtinModules,
+      async () => forgeFor(head),
+      () => ({ reviewer, refuter: reviewer }),
+    );
+    await run(['verify', '5', '--review'], [command] as never, io);
+    expect(io.out[0]).toContain('Adds a sum helper.\nRisk: **high**');
+    expect(io.out[0]).toContain('- `src/sum.ts` (risk): core math');
+  });
+});
