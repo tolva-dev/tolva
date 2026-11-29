@@ -2,7 +2,7 @@ import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
-import { pushedRevise, reviseMarker } from './pushed.ts';
+import { defaultRepairAgent, pushedRevise, reviseMarker, type RepairAgent } from './pushed.ts';
 import { repairFor, type Repair } from './repairs.ts';
 
 export interface ReviseResult {
@@ -19,26 +19,29 @@ export type ForgeFactory = (
 
 const marker = reviseMarker;
 
-export function reviseCommand(forgeFor: ForgeFactory = originForge) {
+export function reviseCommand(
+  forgeFor: ForgeFactory = originForge,
+  repairAgent: RepairAgent = defaultRepairAgent,
+) {
   const command: Command<ReviseResult> = {
     name: 'stage:revise',
     aliases: [],
     scope: 'github',
     summary: 'Repair a pull request: ask bots to rebase, or push fixes where allowed',
     options: {},
-    run: (ctx) => revise(ctx, forgeFor),
+    run: (ctx) => revise(ctx, forgeFor, repairAgent),
     render: (r) => `#${r.number} @ ${r.head.slice(0, 7)}: ${r.repair} (${r.reason})`,
   };
   return command;
 }
 
-async function revise(ctx: CommandContext, forgeFor: ForgeFactory) {
+async function revise(ctx: CommandContext, forgeFor: ForgeFactory, repairAgent: RepairAgent) {
   const number = Number(ctx.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:revise <pull request number>');
   const forge = await forgeFor(ctx.cwd, ctx.env);
   const pull = await forge.pullRequest(number);
-  const pushed = await pushedRevise(ctx, forge, pull);
+  const pushed = await pushedRevise(ctx, forge, pull, repairAgent);
   if (pushed) return pushed;
   const requested = await alreadyRequested(forge, number, pull.body, pull.headSha);
   const repair = repairFor(pull, requested ? pull.headSha : undefined);

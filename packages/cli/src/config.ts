@@ -37,6 +37,7 @@ const repoConfig = z.strictObject({
       push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
       fix: z.array(z.string()).optional(),
       lockfile: z.string().optional(),
+      test: z.string().optional(),
       attempts: z.number().int().positive().optional(),
     })
     .optional(),

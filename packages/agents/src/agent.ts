@@ -6,6 +6,8 @@ export interface AgentTask {
   cwd: string;
   prompt: string;
   timeoutMs?: number;
+  /** `write` lets the agent edit files in `cwd`; it never gets a shell. */
+  mode?: 'read' | 'write';
 }
 
 export interface Usage {
@@ -30,31 +32,37 @@ export interface Agent {
 const defaultTimeout = 10 * 60 * 1000;
 const readTools = ['Read', 'Glob', 'Grep'];
 
+const writeTools = ['Edit', 'Write', 'MultiEdit'];
+
 export function claudeAgent(run: RunProcess = runProcess): Agent {
-  const args = [
+  return {
+    name: 'claude',
+    run: async (task) =>
+      parseClaude(await run(processInput('claude', claudeArgs(task.mode ?? 'read'), task))),
+  };
+}
+
+export function claudeArgs(mode: 'read' | 'write'): string[] {
+  const tools = mode === 'write' ? [...readTools, ...writeTools] : readTools;
+  const denied = mode === 'write' ? ['Bash'] : ['Bash', ...writeTools];
+  return [
     '-p',
     '--output-format',
     'json',
     '--permission-mode',
-    'default',
+    mode === 'write' ? 'acceptEdits' : 'default',
     '--tools',
-    readTools.join(','),
+    tools.join(','),
     '--allowedTools',
-    ...readTools,
+    ...tools,
     '--disallowedTools',
-    'Bash',
-    'Edit',
-    'Write',
+    ...denied,
     '--disable-slash-commands',
     '--setting-sources',
     '',
     '--settings',
     JSON.stringify({ disableAllHooks: true }),
   ];
-  return {
-    name: 'claude',
-    run: async (task) => parseClaude(await run(processInput('claude', args, task))),
-  };
 }
 
 export function codexAgent(run: RunProcess = runProcess): Agent {
@@ -68,7 +76,7 @@ export function codexAgent(run: RunProcess = runProcess): Agent {
         '--cd',
         task.cwd,
         '--sandbox',
-        'read-only',
+        task.mode === 'write' ? 'workspace-write' : 'read-only',
         '-',
       ];
       return parseCodex(await run(processInput('codex', args, task)));
