@@ -84,3 +84,4 @@ verifies and lands every pull request through one gate, whoever opened it.
 | [system/modules.md](system/modules.md)               | Modules and rules: the unit of extension for Improve and Verify            |
 | [system/ci-contract.md](system/ci-contract.md)       | What CI must publish for tolva to read                                     |
 | [system/integrations.md](system/integrations.md)     | External components behind stage contracts, such as CodeRabbit for reviews |
+| [system/providers.md](system/providers.md)           | Registries for forges, CI, agents, reviewers, bots, ecosystems, reports    |
