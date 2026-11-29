@@ -22,6 +22,9 @@ export interface AgentRunner<Agent = unknown> {
   id: string;
   /** Must be on the PATH for the agent to be picked. */
   command: string;
+  /** Prefixes of the agent's own login and configuration variables, such as `ANTHROPIC_`. */
+  envPrefixes?: readonly string[];
+  /** `env` is the agent environment: no forge credentials, only this runner's own prefixes. */
   create(env: Record<string, string>): Agent;
 }
 

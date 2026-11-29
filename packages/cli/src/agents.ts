@@ -20,6 +20,7 @@ export function pickAgents(
     const names = known.map((runner) => runner.id).join(', ');
     throw new CliError(`agents needed; none of these is on the PATH: ${names}`);
   }
-  const env = agentEnv(ctx.env, extra);
-  return { reviewer: reviewer.create(env), refuter: refuter.create(env) };
+  const create = (runner: AgentRunner<Agent>) =>
+    runner.create(agentEnv(ctx.env, extra, runner.envPrefixes));
+  return { reviewer: create(reviewer), refuter: create(refuter) };
 }
