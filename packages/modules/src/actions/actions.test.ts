@@ -6,11 +6,11 @@ import { actions } from './index.ts';
 const facts = { languages: [], packageManagers: [], testRunners: [], ci: ['github-actions'] };
 const sha = 'a'.repeat(40);
 
-async function signals(files: Record<string, string>): Promise<Signal[]> {
+async function signals(files: Record<string, string>, rule?: string): Promise<Signal[]> {
   const report = await runCheck({ modules: [actions], fs: memoryFs(files), facts });
-  return report.aspects.flatMap((aspect) =>
-    aspect.indicators.flatMap((indicator) => indicator.signals),
-  );
+  return report.aspects
+    .flatMap((aspect) => aspect.indicators.flatMap((indicator) => indicator.signals))
+    .filter((signal) => (rule ? signal.rule === rule : signal.rule !== 'actions/missing-timeout'));
 }
 
 const ci = `on: push
@@ -92,5 +92,62 @@ describe('actions module', () => {
   it('applies only to repositories using GitHub Actions', () => {
     expect(actions.appliesTo(facts)).toBe(true);
     expect(actions.appliesTo({ ...facts, ci: ['circleci'] })).toBe(false);
+  });
+});
+
+describe('actions/expression-injection', () => {
+  it('reports untrusted event fields expanded in run scripts, not in env or with', async () => {
+    const workflow = [
+      'on: issues',
+      'jobs:',
+      '  triage:',
+      '    steps:',
+      '      - run: echo "${{ github.event.issue.title }}"',
+      '      - run: |',
+      '          echo ${{ github.sha }}',
+      '          git checkout ${{ github.head_ref }}',
+      '      - env:',
+      '          BODY: ${{ github.event.issue.body }}',
+      '        run: echo "$BODY"',
+      '      - uses: actions/github-script@v8',
+      '        with:',
+      '          script: console.log(${{ toJSON(github.event.comment.body) }})',
+    ].join('\n');
+    const found = await signals(
+      { '.github/workflows/triage.yml': workflow },
+      'actions/expression-injection',
+    );
+    expect(found.map((s) => [s.location?.startLine, s.value.expression])).toEqual([
+      [5, 'github.event.issue.title'],
+      [8, 'github.head_ref'],
+    ]);
+    expect(found[0]?.severity).toBe('high');
+  });
+});
+
+describe('actions/missing-timeout', () => {
+  it('reports jobs without timeout-minutes, skipping reusable workflow calls', async () => {
+    const workflow = [
+      'on: push',
+      'jobs:',
+      '  lint:',
+      '    timeout-minutes: 10',
+      '    steps: []',
+      '  test:',
+      '    steps: []',
+      '  release:',
+      '    uses: ./.github/workflows/release.yml',
+    ].join('\n');
+    const found = await signals(
+      { '.github/workflows/ci.yml': workflow },
+      'actions/missing-timeout',
+    );
+    expect(found.map((s) => [s.location?.startLine, s.value.jobs])).toEqual([[2, ['test']]]);
+    expect(
+      await signals(
+        { '.github/workflows/ci.yml': 'on: push\njobs:\n  a:\n    timeout-minutes: 5\n' },
+        'actions/missing-timeout',
+      ),
+    ).toEqual([]);
   });
 });

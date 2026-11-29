@@ -20,6 +20,7 @@ jobs:
   release:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write # create the tag and the GitHub release
       id-token: write # npm trusted publishing and provenance

@@ -10,6 +10,7 @@ const workflow = [
   '  test:',
   '    steps:',
   ...Array.from({ length: 6 }, (_, i) => `      - uses: example/action-${i}@v1`),
+  '    timeout-minutes: 5',
 ].join('\n');
 
 const files = { '.github/workflows/ci.yml': workflow };
@@ -41,13 +42,14 @@ describe('quality:check', () => {
     const { out } = await check(['--format', 'json']);
     const envelope = JSON.parse(out);
     expect(envelope.schema).toBe('tolva.quality.check/v1');
-    expect(envelope.result.aspects[0].indicators[0].signals).toHaveLength(6);
+    const security = envelope.result.aspects.find((a: { id: string }) => a.id === 'security');
+    expect(security.indicators[0].signals).toHaveLength(6);
   });
 
   it('prints SARIF with fingerprints and locations', async () => {
     const sarif = JSON.parse((await check(['--format', 'sarif'])).out);
     const [result] = sarif.runs[0].results;
-    expect(sarif.runs[0].tool.driver.rules).toHaveLength(3);
+    expect(sarif.runs[0].tool.driver.rules).toHaveLength(5);
     expect(result).toMatchObject({ ruleId: 'actions/unpinned-action', level: 'warning' });
     expect(result.partialFingerprints.tolva).toHaveLength(16);
     expect(result.locations[0].physicalLocation.region.startLine).toBe(5);
@@ -139,7 +141,8 @@ describe('quality:check with history', () => {
     ];
     const io = fakeIo();
     await run(['check', '--json'], [checkCommand([actions], { ...sources, history })] as never, io);
-    const indicator = JSON.parse(io.out[0] as string).result.aspects[0].indicators[0];
+    const { aspects } = JSON.parse(io.out[0] as string).result;
+    const indicator = aspects.find((a: { id: string }) => a.id === 'security').indicators[0];
     expect(indicator).toMatchObject({ value: 6, best: 2, drawdown: 4, status: 'breach' });
   });
 });
