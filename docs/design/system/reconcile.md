@@ -58,7 +58,8 @@ the job limit.
 
 An open issue labeled `tolva:hold` in a repository turns every write action except `label`,
 `comment`, and `ledger` into `none` with the reason `held`. It is the owner's stop switch and needs
-no config change or restart.
+no config change or restart. Until every flow runs as a reconcile loop, `stage:land`, `stage:revise`,
+`stage:improve`, and `stage:learn` check the hold themselves; reports (`verify`, `review`) continue.
 
 ## Testing
 

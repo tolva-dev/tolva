@@ -69,6 +69,15 @@ describe('createReview', () => {
 });
 
 describe('pull request listing, comments, bodies, and comparisons', () => {
+  it('finds an open tolva:hold issue', async () => {
+    const fetch = recording((path) =>
+      Response.json(path.includes('labels=tolva%3Ahold') ? [{ number: 9 }] : []),
+    );
+    expect(await githubForge({ repo, token: 't', fetch }).hold()).toBe(9);
+    const none = recording(() => Response.json([]));
+    expect(await githubForge({ repo, token: 't', fetch: none }).hold()).toBeUndefined();
+  });
+
   it('lists recently closed pull requests with whether they merged', async () => {
     const fetch = recording(() =>
       Response.json([

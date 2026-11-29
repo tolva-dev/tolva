@@ -7,6 +7,10 @@ Commands that judge or act on a pull request (`verify`, `review`, `land`, `revis
 `.tolva/config.yml` from the pull request's base branch, never from the working tree, so a pull
 request cannot change the policy it is judged by; an invalid base config is an error.
 
+An open issue or pull request labeled `tolva:hold` stops the commands that change code or merge
+(`land`, `revise`, `improve`, `learn`): they exit with 3 and say which issue holds the repository.
+`verify` and `review` keep reporting, so the owner still sees the state of every pull request.
+
 ## `stage:build <idea>` (alias `build`)
 
 Takes the next round of a planning discussion: research, options, questions, or a spec draft.

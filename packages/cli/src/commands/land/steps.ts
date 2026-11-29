@@ -2,7 +2,15 @@ import type { LandDecision } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 
 export type LandState =
-  'draft' | 'manual' | 'unverified' | 'pending' | 'updating' | 'conflict' | 'blocked' | 'merging';
+  | 'draft'
+  | 'manual'
+  | 'unverified'
+  | 'pending'
+  | 'updating'
+  | 'conflict'
+  | 'blocked'
+  | 'merging'
+  | 'held';
 
 export interface LandStep {
   state: LandState;

@@ -10,6 +10,8 @@ export type { Fetch, GitHubOptions } from './client.ts';
 export type { MergeResult } from './landing.ts';
 export type { ReviewComment, ReviewInput } from './reviews.ts';
 
+export const holdLabel = 'tolva:hold';
+
 export interface PullRequestInput {
   head: string;
   base: string;
@@ -55,6 +57,8 @@ export interface Forge {
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
   resolveRef(slug: string, ref: string): Promise<string | undefined>;
   latestRelease(slug: string): Promise<string | undefined>;
+  /** The open issue or pull request labeled `tolva:hold`, the owner's stop switch, if any. */
+  hold(): Promise<number | undefined>;
   openPullRequests(): Promise<
     { number: number; headSha: string; headRef: string; draft: boolean }[]
   >;
@@ -170,6 +174,13 @@ export function githubForge(options: GitHubOptions): Forge {
     updateBody: async (number, body) => {
       await request('PATCH', `/pulls/${number}`, { body });
     },
+    hold: async () =>
+      (
+        await request<{ number: number }[]>(
+          'GET',
+          `/issues?state=open&labels=${encodeURIComponent(holdLabel)}&per_page=1`,
+        )
+      )[0]?.number,
     openPullRequests: async () =>
       (await request<PullResponse[]>('GET', '/pulls?state=open&per_page=100')).map((pull) => ({
         number: pull.number,
