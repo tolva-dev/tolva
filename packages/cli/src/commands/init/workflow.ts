@@ -1,84 +1,50 @@
-import { reportArtifacts, type FileSystem, type RepoFacts } from '@tolva/core';
+import type { CiProvider, CiWorkflow, FileSystem, RepoFacts } from '@tolva/core';
+import type { Forge } from '@tolva/forge';
+import type { FileChange } from '../../git-commit.ts';
+import { builtins } from '../../runtime/builtins/index.ts';
 import { ciRecipes, type CiRecipe } from './ci-recipes.ts';
+import { pinActions } from './pins.ts';
 
 export interface WorkflowInputs {
   defaultBranch: string;
   fs: FileSystem;
   facts: RepoFacts;
-  pins: Map<string, string>;
 }
 
-/** The recipe for the repository's ecosystem whose actions could all be pinned, if any. */
-export async function recipeFor(fs: FileSystem, facts: RepoFacts): Promise<CiRecipe | undefined> {
+/** The tolva workflow in the syntax of the first detected CI that has one, with its references pinned. */
+export async function workflowFile(
+  forge: Forge,
+  inputs: WorkflowInputs,
+  providers: readonly CiProvider[] = builtins.ci,
+): Promise<FileChange | undefined> {
+  const workflow = workflowOf(inputs.facts, providers);
+  if (!workflow) return undefined;
+  const recipe = await recipeFor(inputs.fs, inputs.facts);
+  const uses = [...workflow.uses, ...(recipe?.actions ?? [])];
+  const pins = await pinActions(forge, uses, workflow.pins);
+  return { path: workflow.path, content: await renderWorkflow(workflow, { ...inputs, pins }) };
+}
+
+/** Renders the workflow around the steps of the repository's ecosystem recipe, if one applies. */
+export async function renderWorkflow(
+  workflow: CiWorkflow,
+  { defaultBranch, fs, facts, pins }: WorkflowInputs & { pins: ReadonlyMap<string, string> },
+): Promise<string> {
+  const recipe = await recipeFor(fs, facts);
+  const pin = (action: string) => pins.get(action) ?? '';
+  if (!recipe) return workflow.render({ defaultBranch, pins });
+  const steps = await recipe.steps(fs, facts, pin);
+  const reports = await recipe.reports(fs);
+  return workflow.render({ defaultBranch, pins, recipe: { id: recipe.id, steps, reports } });
+}
+
+/** The recipe for the repository's ecosystem, if any. */
+async function recipeFor(fs: FileSystem, facts: RepoFacts): Promise<CiRecipe | undefined> {
   const applies = await Promise.all(ciRecipes.map((recipe) => recipe.applies(facts, fs)));
   return ciRecipes.find((_, index) => applies[index]);
 }
 
-export async function workflowTemplate({
-  defaultBranch,
-  fs,
-  facts,
-  pins,
-}: WorkflowInputs): Promise<string> {
-  const pin = (action: string) => pins.get(action) ?? '';
-  const recipe = await recipeFor(fs, facts);
-  const usable =
-    recipe &&
-    (await recipe.steps(fs, facts, pin)).every((line) => !line.trimEnd().endsWith('uses:'));
-  const steps = recipe && usable ? await recipe.steps(fs, facts, pin) : [];
-  const reports = recipe && usable ? await recipe.reports(fs) : undefined;
-  return [
-    'name: tolva',
-    '',
-    reports
-      ? `# The tolva gate: tests with JUnit and coverage (${recipe?.id}), an SBOM, then tolva's checks.`
-      : '# The tolva gate. To include test results and coverage, add the steps for your ecosystem from\n# https://github.com/tolva-dev/tolva/blob/main/docs/plan/modules-and-tools.md#ci-artifacts',
-    '# If your CI already runs the tests, you can instead add the tolva step at the end of that job.',
-    'on:',
-    '  pull_request:',
-    '  push:',
-    `    branches: [${defaultBranch}] # keeps reports of the default branch to compare against`,
-    '',
-    'permissions:',
-    '  contents: read',
-    '',
-    'jobs:',
-    '  gate:',
-    '    runs-on: ubuntu-latest',
-    '    timeout-minutes: 30',
-    '    permissions:',
-    '      contents: read',
-    '      statuses: write # post the tolva/verify status',
-    '      pull-requests: write # post the report comment',
-    '    steps:',
-    `      - uses: ${pin('actions/checkout')}`,
-    '        with:',
-    '          fetch-depth: 0',
-    ...steps,
-    ...(reports ? sbom(pin) : []),
-    `      - uses: ${pins.get('tolva-dev/tolva') ?? 'tolva-dev/tolva@v0'}`,
-    ...(reports ? actionInputs(reports) : []),
-    '',
-  ].join('\n');
-}
-
-function sbom(pin: (action: string) => string): string[] {
-  return [
-    '      - name: SBOM from the installed packages',
-    `        uses: ${pin('anchore/sbom-action')}`,
-    '        with:',
-    '          format: cyclonedx-json',
-    `          artifact-name: ${reportArtifacts.sbom}`,
-  ];
-}
-
-function actionInputs(reports: { lcov?: string; junit?: string }): string[] {
-  const inputs = [
-    reports.lcov && `          lcov: ${reports.lcov}`,
-    reports.junit && `          junit: ${reports.junit}`,
-  ].filter((line): line is string => Boolean(line));
-  return [
-    '        if: ${{ !cancelled() }}',
-    ...(inputs.length > 0 ? ['        with:', ...inputs] : []),
-  ];
+function workflowOf(facts: RepoFacts, providers: readonly CiProvider[]): CiWorkflow | undefined {
+  return providers.find((provider) => facts.ci.includes(provider.id) && provider.workflow)
+    ?.workflow;
 }

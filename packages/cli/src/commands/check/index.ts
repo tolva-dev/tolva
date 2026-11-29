@@ -8,7 +8,6 @@ import {
   type HistoryEntry,
   type Module,
 } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { artifactsFrom } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
@@ -20,6 +19,7 @@ import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 import { resolveModules } from '../../plugins.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;

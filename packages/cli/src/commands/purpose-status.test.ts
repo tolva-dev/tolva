@@ -1,13 +1,13 @@
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { builtinModules } from '@tolva/modules';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../git.fixtures.ts';
 import { fakeIo } from '../io.fixtures.ts';
 import { commands } from '../registry.ts';
 import { run } from '../run.ts';
 import { statusCommand } from './status.ts';
+import { builtinModules } from '../runtime/builtins/index.ts';
 
 const purpose = `# Purpose
 

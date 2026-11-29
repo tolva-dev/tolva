@@ -1,5 +1,5 @@
 import { fingerprint, outputOf, type Rule, type Signal } from '@tolva/core';
-import { lineOf, workflows, type Workflow } from '../shared/github-workflows.ts';
+import { lineOf, workflows, type Workflow } from '../workflows.ts';
 
 const untrustedRef = /github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref/;
 

@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { detectFacts } from './facts-detect.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { memoryFs } from '../contracts/fs.fixtures.ts';
+import type { FileSystem } from '../contracts/filesystem.ts';
+
+const ciMarker = (id: string, file: string) => ({
+  id,
+  detect: async (fs: FileSystem) => (await fs.read(file)) !== undefined,
+});
 
 describe('detectFacts', () => {
   it('detects languages, package managers, test runners, and CI from marker files', async () => {
@@ -10,14 +16,15 @@ describe('detectFacts', () => {
       'tsconfig.json': '{}',
       'pnpm-lock.yaml': '',
       'vitest.config.ts': '',
-      '.github/workflows/ci.yml': '',
-      '.circleci/config.yml': '',
+      'b.ci': '',
+      'a.ci': '',
     });
-    expect(await detectFacts(fs)).toEqual({
+    const ci = [ciMarker('b', 'b.ci'), ciMarker('c', 'c.ci'), ciMarker('a', 'a.ci')];
+    expect(await detectFacts(fs, ci)).toEqual({
       languages: ['javascript', 'typescript'],
       packageManagers: ['pnpm'],
       testRunners: ['vitest'],
-      ci: ['circleci', 'github-actions'],
+      ci: ['b', 'a'],
     });
   });
 

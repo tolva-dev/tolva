@@ -1,5 +1,4 @@
 import type { Effect, Module } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { nodeFileSystem } from '../../filesystem.ts';
 import { originForge } from '../../forge.ts';
@@ -11,6 +10,7 @@ import { measure } from '../check/measure.ts';
 import type { ForgeFactory } from '../fix/index.ts';
 import { ledgerLabel } from './body.ts';
 import { planLedger, plannedWork } from './plan.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 export interface LedgerView {
   base: string;

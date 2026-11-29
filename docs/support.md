@@ -82,7 +82,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | actions    | `actions/pull-request-target-checkout` | security               | A    | GitHub Actions         |
 | actions    | `actions/expression-injection`         | security               | A    | GitHub Actions         |
 | actions    | `actions/missing-timeout`              | reliability            | A    | GitHub Actions         |
-| ci         | `ci/circleci-legacy-config`            | reliability            | A    | CircleCI               |
+| circleci   | `ci/circleci-legacy-config`            | reliability            | A    | CircleCI               |
 | ci         | `ci/deprecated-workflow-command`       | reliability            | D    | GitHub Actions         |
 | ci         | `ci/retired-runner`                    | reliability            | D    | GitHub Actions         |
 | coverage   | `coverage/lines`                       | maintainability        | R    | `tolva-coverage`       |

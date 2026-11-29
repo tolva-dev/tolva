@@ -47,12 +47,14 @@ packages/
    ├─ bots/dependabot/     bots/renovate/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
-   └─ checks/<concern>/    language-neutral modules: repository, actions, docs, secrets, …
+   └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 ```
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
 lockfile parsers, linter configurations, CI recipe steps, and dependency-update readers. Adding a
-language is adding one folder; removing one is deleting it.
+language is adding one folder; removing one is deleting it. A CI plugin likewise holds what one CI
+service brings: detection, the run's event and job summary, the workflow `tolva init` writes, and the
+modules that check its configuration.
 
 ## Documents
 

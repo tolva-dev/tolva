@@ -4,24 +4,6 @@ import { ci } from './index.ts';
 
 const facts = { ci: ['github-actions'] };
 
-describe('ci/circleci-legacy-config', () => {
-  it.each(['version: 2', 'version: 2.0', "version: '2' # old"])('reports %s', async (line) => {
-    const [found] = await signalsOf(
-      ci,
-      { '.circleci/config.yml': `${line}\njobs: {}\n` },
-      { ci: ['circleci'] },
-    );
-    expect(found).toMatchObject({ rule: 'ci/circleci-legacy-config', severity: 'high' });
-  });
-
-  it('accepts version 2.1 and repositories without CircleCI', async () => {
-    expect(
-      await signalsOf(ci, { '.circleci/config.yml': 'version: 2.1\n' }, { ci: ['circleci'] }),
-    ).toEqual([]);
-    expect(await signalsOf(ci, {}, facts)).toEqual([]);
-  });
-});
-
 describe('ci/deprecated-workflow-command', () => {
   it('reports disabled workflow commands per line', async () => {
     const workflow = [
@@ -50,9 +32,9 @@ describe('ci/retired-runner', () => {
 });
 
 describe('ci module', () => {
-  it('applies to repositories with any CI', () => {
-    expect(ci.appliesTo({ languages: [], packageManagers: [], testRunners: [], ci: [] })).toBe(
-      false,
-    );
+  it('applies to repositories with GitHub Actions', () => {
+    const facts = { languages: [], packageManagers: [], testRunners: [] };
+    expect(ci.appliesTo({ ...facts, ci: ['circleci'] })).toBe(false);
+    expect(ci.appliesTo({ ...facts, ci: ['github-actions'] })).toBe(true);
   });
 });

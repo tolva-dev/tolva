@@ -1,5 +1,5 @@
 import { outputOf, signalOf, type Rule, type Signal } from '@tolva/core';
-import { workflows, type Workflow } from '../shared/github-workflows.ts';
+import { workflows, type Workflow } from '../workflows.ts';
 
 export const missingTimeout: Rule = {
   id: 'actions/missing-timeout',

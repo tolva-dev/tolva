@@ -1,7 +1,10 @@
 export type {
   AgentRunner,
   BotPullRequest,
+  CiEnv,
+  CiEvent,
   CiProvider,
+  CiWorkflow,
   Ecosystem,
   ExternalReviewer,
   FileCoverage,
@@ -18,6 +21,8 @@ export type {
   TestCase,
   ToolFinding,
   UpdateBot,
+  WorkflowInput,
+  WorkflowRecipe,
 } from '@tolva/plugin';
 export {
   definePlugin,

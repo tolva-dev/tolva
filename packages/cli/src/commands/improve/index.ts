@@ -1,6 +1,5 @@
 import type { Agent } from '@tolva/agents';
 import type { AgentRunner, Module } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { pickAgents } from '../../agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { originForge } from '../../forge.ts';
@@ -10,7 +9,7 @@ import { applyCandidate, type Applied } from './apply.ts';
 import { gatherInputs, planIn } from './plan.ts';
 import { branchFor, type Candidate } from './select.ts';
 import { loadRegistry } from '../../plugins.ts';
-import { builtinPlugins } from '../../runtime/builtins/index.ts';
+import { builtinModules, builtinPlugins } from '../../runtime/builtins/index.ts';
 import type { Registry } from '../../runtime/registry.ts';
 import { heldBy } from '../../hold.ts';
 

@@ -1,6 +1,6 @@
 import { runCheck, type Signal } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../fs.fixtures.ts';
+import { memoryFs } from '../check.fixtures.ts';
 import { actions } from './index.ts';
 
 const facts = { languages: [], packageManagers: [], testRunners: [], ci: ['github-actions'] };

@@ -1,15 +1,20 @@
-import { appendFile, readFile } from 'node:fs/promises';
+import type { CiEnv, CiProvider } from '@tolva/core';
+import { builtins } from '../../runtime/builtins/index.ts';
 
-type Env = Record<string, string | undefined>;
-
-export async function pullFromEvent(env: Env): Promise<number | undefined> {
-  if (!env.GITHUB_EVENT_PATH) return undefined;
-  const event = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, 'utf8')) as {
-    pull_request?: { number?: number };
-  };
-  return event.pull_request?.number;
+/** The pull request of the CI run this process is part of, from the first provider that knows it. */
+export async function pullFromEvent(
+  env: CiEnv,
+  providers: readonly CiProvider[] = builtins.ci,
+): Promise<number | undefined> {
+  const events = await Promise.all(providers.map((provider) => provider.event?.(env)));
+  return events.find((event) => event !== undefined)?.pull;
 }
 
-export async function writeSummary(env: Env, markdown: string): Promise<void> {
-  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
+/** Hands the markdown to every CI that keeps a job summary; each writes only when it runs. */
+export async function writeSummary(
+  env: CiEnv,
+  markdown: string,
+  providers: readonly CiProvider[] = builtins.ci,
+): Promise<void> {
+  await Promise.all(providers.map((provider) => provider.summary?.(env, markdown)));
 }

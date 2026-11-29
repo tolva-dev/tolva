@@ -4,7 +4,7 @@ import { missingPermissions } from './missing-permissions.ts';
 import { missingTimeout } from './missing-timeout.ts';
 import { pullRequestTargetCheckout } from './pull-request-target.ts';
 import { unpinnedAction } from './unpinned-action.ts';
-import { workflows } from '../shared/github-workflows.ts';
+import { workflows } from '../workflows.ts';
 
 export const actions: Module = {
   id: 'actions',

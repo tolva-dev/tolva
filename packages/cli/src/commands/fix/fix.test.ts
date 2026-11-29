@@ -1,13 +1,13 @@
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { builtinModules } from '@tolva/modules';
 import { describe, expect, it } from 'vitest';
 import { fakeForge } from '../../forge.fixtures.ts';
 import { writeFiles } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { fixCommand } from './index.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 const workflow =
   'on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-20.04\n    steps:\n      - uses: actions/checkout@v7\n';

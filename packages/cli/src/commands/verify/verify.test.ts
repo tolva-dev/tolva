@@ -1,10 +1,10 @@
-import { builtinModules } from '@tolva/modules';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../forge.fixtures.ts';
 import { commitOnMain, repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { verifyCommand } from './index.ts';
+import { builtinModules } from '../../runtime/builtins/index.ts';
 
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>

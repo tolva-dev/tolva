@@ -1,5 +1,6 @@
 import type { RepoFacts } from './facts.ts';
 import type { FileSystem } from '../contracts/filesystem.ts';
+import type { CiProvider } from '../contracts/plugin.ts';
 
 interface Marker {
   file: string;
@@ -33,22 +34,23 @@ const markers: Marker[] = [
   { file: 'gradlew', fact: 'packageManagers', value: 'gradle' },
   { file: 'vitest.config.ts', fact: 'testRunners', value: 'vitest' },
   { file: '.rspec', fact: 'testRunners', value: 'rspec' },
-  { file: '.circleci/config.yml', fact: 'ci', value: 'circleci' },
 ];
 
-export async function detectFacts(fs: FileSystem): Promise<RepoFacts> {
+/** Facts from marker files; `ci` lists the providers that detect themselves, in the order given. */
+export async function detectFacts(
+  fs: FileSystem,
+  ci: readonly Pick<CiProvider, 'id' | 'detect'>[] = [],
+): Promise<RepoFacts> {
   const present = await Promise.all(
     markers.map(async (marker) => (await fs.read(marker.file)) !== undefined),
   );
   const found = markers.filter((_, index) => present[index]);
-  const [workflows, tsconfigs, dotnet, dockerfiles] = await Promise.all([
-    fs.glob('.github/workflows/*.{yml,yaml}'),
+  const [providers, tsconfigs, dotnet, dockerfiles] = await Promise.all([
+    detectedCi(fs, ci),
     fs.glob('**/tsconfig*.json'),
     fs.glob('**/*.{csproj,fsproj,sln}'),
     fs.glob('**/{Dockerfile,*.Dockerfile}'),
   ]);
-  const ci =
-    workflows.length > 0 ? [{ file: '', fact: 'ci', value: 'github-actions' } as Marker] : [];
   const typescript =
     tsconfigs.length > 0 ? [{ file: '', fact: 'languages', value: 'typescript' } as Marker] : [];
   const globbed: Marker[] = [
@@ -57,7 +59,15 @@ export async function detectFacts(fs: FileSystem): Promise<RepoFacts> {
       : []),
     ...(dockerfiles.length > 0 ? [marker('packageManagers', 'docker')] : []),
   ];
-  return collect([...found, ...ci, ...typescript, ...globbed]);
+  return collect([...found, ...providers, ...typescript, ...globbed]);
+}
+
+async function detectedCi(
+  fs: FileSystem,
+  ci: readonly Pick<CiProvider, 'id' | 'detect'>[],
+): Promise<Marker[]> {
+  const detected = await Promise.all(ci.map((provider) => provider.detect(fs)));
+  return ci.filter((_, index) => detected[index]).map((provider) => marker('ci', provider.id));
 }
 
 function marker(fact: keyof RepoFacts, value: string): Marker {

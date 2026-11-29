@@ -5,7 +5,6 @@ import {
   seriesOf,
   type Module,
 } from '@tolva/core';
-import { builtinModules } from '@tolva/modules';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../artifacts.ts';
@@ -23,6 +22,7 @@ import {
 import { loadPurpose } from '../purpose.ts';
 import { measure } from './check/measure.ts';
 import { resolveModules } from '../plugins.ts';
+import { builtinModules } from '../runtime/builtins/index.ts';
 import { reportsIn } from '../runtime/reports.ts';
 
 export interface RecordResult {

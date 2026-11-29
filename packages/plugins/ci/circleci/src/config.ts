@@ -5,11 +5,12 @@ export interface CircleConfig {
   lines: string[];
 }
 
+export const configPath = '.circleci/config.yml';
+
 export const circleciConfig: Provider<CircleConfig | undefined> = {
   id: 'circleci-config',
   async run({ fs }) {
-    const path = '.circleci/config.yml';
-    const text = await fs.read(path);
-    return text === undefined ? undefined : { path, lines: text.split('\n') };
+    const text = await fs.read(configPath);
+    return text === undefined ? undefined : { path: configPath, lines: text.split('\n') };
   },
 };
