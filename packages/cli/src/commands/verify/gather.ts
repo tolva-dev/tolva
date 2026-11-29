@@ -11,7 +11,7 @@ import type { CommandContext } from '../../command.ts';
 import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git, gitOrUndefined } from '../../git.ts';
-import { readOverrides } from '../../overrides.ts';
+import { readVerdictAnswers } from '../../overrides.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
@@ -50,11 +50,12 @@ export async function gatherChange(
         configured,
       )
     : [];
+  const answers = await readVerdictAnswers(forge, number, head);
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
     head,
-    overrides: await readOverrides(forge, number, head),
+    overrides: answers.overrides,
   };
   return {
     pull: pull as PullRequestDetails,
@@ -63,6 +64,7 @@ export async function gatherChange(
     origin,
     diff,
     files,
+    ignoredAnswers: answers.ignored,
     inputs: {
       quality,
       checks,

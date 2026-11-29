@@ -1,5 +1,6 @@
 import {
   decideVerify,
+  type Answers,
   type DiffReport,
   type Module,
   type Override,
@@ -25,6 +26,8 @@ export interface VerifyResult {
   quality: DiffReport;
   /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
   overrides: Override[];
+  /** `/tolva` commands that did not count, with why. */
+  ignoredAnswers?: Answers['ignored'];
 }
 
 export type ForgeFactory = (
@@ -82,7 +85,11 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const outcome = decideVerify(change.inputs);
   const { head, base, origin } = change;
   const { quality, verdicts } = change.inputs;
-  const result = { number, head, base, origin, outcome, quality, overrides: verdicts.overrides };
+  const ignoredAnswers = change.ignoredAnswers;
+  const result = {
+    ...{ number, head, base, origin, outcome, quality, overrides: verdicts.overrides },
+    ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
+  };
   if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
   const exitCode =

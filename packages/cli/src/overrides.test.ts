@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from './forge.fixtures.ts';
-import { describeOverride, readOverrides } from './overrides.ts';
+import { describeOverride, readOverrides, readVerdictAnswers } from './overrides.ts';
 
 describe('readOverrides', () => {
   it('asks about write access once per author of an override command', async () => {
@@ -17,6 +17,25 @@ describe('readOverrides', () => {
     expect(overrides.map((each) => each.fingerprint)).toEqual(['x', 'y']);
     expect(forge.canWrite).toHaveBeenCalledTimes(1);
     expect(forge.commitDate).toHaveBeenCalledWith('h');
+  });
+});
+
+describe('readVerdictAnswers', () => {
+  it('reports commands that did not count', async () => {
+    const forge = fakeForge({
+      issueComments: vi.fn(async () => [
+        { author: 'a', body: '/tolva approve', createdAt: '2026-11-30T11:00:00Z' },
+        { author: 'b', body: '/tolva accept', createdAt: '2026-11-30T11:00:00Z' },
+      ]),
+      commitDate: vi.fn(async () => '2026-11-30T10:00:00Z'),
+      canWrite: vi.fn(async (author: string) => author === 'a'),
+    });
+    const { overrides, ignored } = await readVerdictAnswers(forge, 5, 'h');
+    expect(overrides).toEqual([]);
+    expect(ignored.map((each) => [each.by, each.because])).toEqual([
+      ['a', 'not-an-option'],
+      ['b', 'no-authority'],
+    ]);
   });
 });
 

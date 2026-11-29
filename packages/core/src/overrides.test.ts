@@ -1,70 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { bindOverrides, overrideCandidates, parseOverride } from './overrides.ts';
+import { overridesOf } from './overrides.ts';
+import { topicOf } from './topics.ts';
 
-const pushed = '2026-11-30T10:00:00Z';
-const comment = (body: string, createdAt = '2026-11-30T11:00:00Z', author = 'owner') => ({
-  author,
-  body,
-  createdAt,
-});
-
-describe('parseOverride', () => {
-  it.each([
-    ['/tolva accept', { action: 'accept' }],
-    ['/tolva accept  abc123 because', { action: 'accept', fingerprint: 'abc123' }],
-    ['Looks fine.\n/tolva accept abc123\nthanks', { action: 'accept', fingerprint: 'abc123' }],
-    ['/tolva reject breaks the public API', { action: 'reject', reason: 'breaks the public API' }],
-    ['/tolva reject', { action: 'reject' }],
-    ['  /tolva reject  too wide ', { action: 'reject', reason: 'too wide' }],
-  ])('parses %j', (body, expected) => {
-    expect(parseOverride(body)).toEqual(expected);
-  });
-
-  it.each([
-    'please /tolva accept',
-    '> /tolva accept',
-    '/tolva accepted',
-    '/tolva approve',
-    '/tolvaaccept',
-    '<!-- tolva:verify -->\nRun `/tolva accept` to accept.\n/tolva accept',
-  ])('ignores %j', (body) => {
-    expect(parseOverride(body)).toBeUndefined();
-  });
-});
-
-describe('overrideCandidates', () => {
-  it('keeps commands written after the head was pushed', () => {
-    const comments = [
-      comment('/tolva accept', '2026-11-30T09:00:00Z'),
-      comment('/tolva accept', pushed),
-      comment('just a note'),
-      comment('/tolva reject no'),
+describe('overridesOf', () => {
+  it('turns answers into overrides for the head', () => {
+    const answers = [
+      { verb: 'accept', argument: 'fp1', by: 'o', at: 't' },
+      { verb: 'reject', reason: 'too wide', by: 'o', at: 't' },
     ];
-    expect(overrideCandidates(comments, pushed)).toEqual([
-      { ...comments[3], command: { action: 'reject', reason: 'no' } },
+    expect(overridesOf({ state: 'answered', answers }, 'h1')).toEqual([
+      { head: 'h1', action: 'accept', fingerprint: 'fp1', by: 'o', at: 't' },
+      { head: 'h1', action: 'reject', reason: 'too wide', by: 'o', at: 't' },
     ]);
   });
 
-  it('keeps nothing when the push time is unknown', () => {
-    expect(overrideCandidates([comment('/tolva accept')], undefined)).toEqual([]);
-    expect(overrideCandidates([comment('/tolva accept')], 'not a date')).toEqual([]);
+  it('gives none until the decision is answered', () => {
+    expect(overridesOf({ state: 'open' }, 'h1')).toEqual([]);
+    expect(overridesOf({ state: 'superseded' }, 'h1')).toEqual([]);
   });
 });
 
-describe('bindOverrides', () => {
-  it('binds the commands of people with write access to the head', () => {
-    const candidates = overrideCandidates(
-      [comment('/tolva accept fp1'), comment('/tolva accept', undefined, 'drive-by')],
-      pushed,
-    );
-    expect(bindOverrides(candidates, 'h1', new Set(['owner']))).toEqual([
-      {
-        head: 'h1',
-        action: 'accept',
-        fingerprint: 'fp1',
-        by: 'owner',
-        at: '2026-11-30T11:00:00Z',
-      },
-    ]);
+describe('topicOf', () => {
+  it('finds plugin topics before the built-in ones', () => {
+    const custom = {
+      id: 'verdict',
+      options: [],
+      answeredBy: 'owners' as const,
+      default: { verb: 'wait' },
+    };
+    expect(topicOf('verdict')?.answeredBy).toBe('writers');
+    expect(topicOf('verdict', [custom])).toBe(custom);
+    expect(topicOf('missing')).toBeUndefined();
   });
 });

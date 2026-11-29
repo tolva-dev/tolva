@@ -1,5 +1,5 @@
 import type { LandDecision } from '@tolva/core';
-import type { Decision } from '@tolva/core';
+import type { Step } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 import type { LandSnapshot } from './snapshot.ts';
 
@@ -76,7 +76,7 @@ export function nextStep(
 const kinds = { update: 'update-base', merge: 'merge', escalate: 'escalate' } as const;
 
 /** Pure: the step for a snapshot as at most one reconcile action, expecting the head and base it saw. */
-export function decideLandStep(snapshot: LandSnapshot): Decision {
+export function decideLandStep(snapshot: LandSnapshot): Step {
   const step = stepOf(snapshot);
   if (!step.action) return { action: undefined, reason: step.reason };
   const expected =
