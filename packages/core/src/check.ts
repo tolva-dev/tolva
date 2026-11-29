@@ -31,7 +31,7 @@ export interface CheckReport {
   modules: ModuleStatus[];
 }
 
-export interface Finding {
+export interface RuleFinding {
   rule: Rule;
   signals: Signal[];
   metric: number | undefined;
