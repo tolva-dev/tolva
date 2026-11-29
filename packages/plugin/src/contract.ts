@@ -1,0 +1,131 @@
+/** The quality aspects every indicator belongs to (ISO/IEC 25010). */
+export const aspects = [
+  'functional-suitability',
+  'reliability',
+  'security',
+  'maintainability',
+  'performance-efficiency',
+  'compatibility',
+  'usability',
+  'portability',
+] as const;
+
+export type Aspect = (typeof aspects)[number];
+export type Severity = 'low' | 'medium' | 'high';
+export type Fixable = 'deterministic' | 'agent' | 'none';
+export type Direction = 'up' | 'down';
+
+export interface Location {
+  path: string;
+  startLine?: number | undefined;
+  endLine?: number | undefined;
+}
+
+/** One finding of a rule, stable across commits through its fingerprint. */
+export interface Signal {
+  rule: string;
+  module: string;
+  severity: Severity;
+  target: { kind: string; id: string };
+  location: Location | null;
+  message: string;
+  value: Record<string, unknown>;
+  fingerprint: string;
+  fixable: Fixable;
+}
+
+export interface RepoFacts {
+  languages: string[];
+  packageManagers: string[];
+  testRunners: string[];
+  ci: string[];
+}
+
+/** The repository at one commit: paths are relative to its root, globs follow node:path matchesGlob. */
+export interface FileSystem {
+  read(path: string): Promise<string | undefined>;
+  glob(pattern: string): Promise<string[]>;
+}
+
+export type ArtifactFiles = ReadonlyMap<string, string>;
+
+/** CI contract artifacts (tolva-coverage, tolva-tests, tolva-findings, tolva-sbom) by name. */
+export interface ArtifactSource {
+  get(name: string): Promise<ArtifactFiles | undefined>;
+}
+
+export interface HistoryEntry {
+  commit: string;
+  recordedAt: string;
+  values: Record<string, number>;
+  failedTests?: string[];
+}
+
+export interface Module {
+  id: string;
+  summary: string;
+  appliesTo(facts: RepoFacts): boolean;
+  requires?: { artifacts?: string[] };
+  providers: Provider[];
+  rules: Rule[];
+}
+
+export interface Provider<Output = unknown> {
+  id: string;
+  run(context: ProviderContext): Promise<Output>;
+}
+
+export interface ProviderContext {
+  fs: FileSystem;
+  facts: RepoFacts;
+  artifacts: ArtifactSource;
+  /** Recorded history of the default branch, oldest first. */
+  records: readonly HistoryEntry[];
+}
+
+export interface Rule {
+  id: string;
+  summary: string;
+  aspect: Aspect;
+  severity: Severity;
+  uses: string[];
+  detect(input: RuleInput): Signal[];
+  /** Rules with a metric return signals most valuable first; others are sorted by location. */
+  metric?: Metric;
+  /** Narrow instructions an agent follows to repair signals marked `fixable: agent`. */
+  brief?: string;
+  /** Deterministic repair of one signal: the files to write, or none when it cannot be fixed. */
+  fix?(signal: Signal, context: FixContext): Promise<FileEdit[]>;
+}
+
+export interface FileEdit {
+  path: string;
+  content: string;
+}
+
+export interface FixContext {
+  fs: FileSystem;
+  facts: RepoFacts;
+  /** Resolves a GitHub Action reference such as a tag to its commit SHA, when tolva can reach GitHub. */
+  resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
+}
+
+export interface Metric {
+  direction: Direction;
+  unit: string;
+  value(input: RuleInput): number | undefined;
+  target?: number;
+}
+
+export interface RuleInput {
+  outputs: ReadonlyMap<string, unknown>;
+  facts: RepoFacts;
+  /** This module's section of `modules:` in .tolva/config.yml. */
+  config: unknown;
+}
+
+/** A package of modules tolva loads from `plugins:` in its configuration. */
+export interface Plugin {
+  name: string;
+  modules: Module[];
+}

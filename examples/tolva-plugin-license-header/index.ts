@@ -1,7 +1,7 @@
 // An example tolva plugin: source files without an SPDX license header.
 // Use it with `plugins: [./examples/tolva-plugin-license-header/index.ts]` in .tolva/config.yml,
 // and set the header with `modules: { license-header: { files: 'src/**/*.ts' } }`.
-import type { Module, Plugin, Provider, Rule, Signal } from '@tolva/core';
+import type { Module, Plugin, Provider, Rule, Signal } from '@tolva/plugin';
 
 interface Header {
   path: string;
