@@ -8,6 +8,7 @@ import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext } from './gather.ts';
 import { verifyReport } from './report.ts';
 import { resolveModules } from '../../plugins.ts';
+import { basePolicy } from '../../policy.ts';
 
 export interface VerifyResult {
   number: number;
@@ -41,7 +42,7 @@ export function verifyCommand(
       artifacts: { type: 'string' },
       wait: { type: 'string' },
     },
-    run: async (ctx) => verify(ctx, await resolveModules(ctx, modules), forgeFor),
+    run: (ctx) => verify(ctx, modules, forgeFor),
     render: (result) => verifyReport(result),
   };
   return command;
@@ -52,7 +53,8 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
     ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
   );
   const forge = await forgeFor(ctx.cwd, ctx.env);
-  const change = await gatherChange(ctx, forge, number, modules);
+  const judged = await basePolicy(ctx, (await forge.pullRequest(number)).baseRef);
+  const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
   const outcome = decideVerify(change.inputs);
   const { head, base, origin } = change;
   const result = { number, head, base, origin, outcome, quality: change.inputs.quality };

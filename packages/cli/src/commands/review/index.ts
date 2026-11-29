@@ -3,6 +3,7 @@ import type { Forge } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../command.ts';
 import { CliError } from '../../errors.ts';
+import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
 import { git } from '../../git.ts';
 import { fetchRevisions } from '../verify/gather.ts';
@@ -60,16 +61,17 @@ export function reviewCommand(
 }
 
 async function review(
-  ctx: CommandContext,
+  context: CommandContext,
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
   runner: Runner,
 ) {
-  const number = Number(ctx.positionals[0]);
+  const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:review <pull request number>');
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const forge = await forgeFor(context.cwd, context.env);
   const pull = await forge.pullRequest(number);
+  const ctx = await basePolicy(context, pull.baseRef);
   const waiting = ctx.values.force ? undefined : await notReady(forge, pull.headSha);
   if (waiting) return done({ number, head: pull.headSha, ...waiting }, []);
   const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);

@@ -1,7 +1,7 @@
 import type { Agent } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { reviewCommand } from './index.ts';
@@ -209,7 +209,8 @@ describe('stage:review with external reviewers', () => {
       { name: 'CodeRabbit', conclusion } as never,
     ]);
     vi.mocked(forge.reviewComments).mockResolvedValue([coderabbitComment]);
-    const io = fakeIo({ [`${root}/.tolva/config.yml`]: config }, { cwd: root });
+    await commitOnMain(root, { '.tolva/config.yml': config });
+    const io = fakeIo({}, { cwd: root });
     const command = reviewCommand(
       async () => forge,
       () => ({ reviewer, refuter: reviewer }),
