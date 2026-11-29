@@ -3,6 +3,8 @@ import { fakeForge, pullDetails } from '../../forge.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { landCommand } from './index.ts';
+import type { LandSnapshot } from './snapshot.ts';
+import { decideLandStep } from './steps.ts';
 
 const mergeDependencies =
   'land:\n  - match: { origin: dependency, update: [patch, minor] }\n    action: merge\n';
@@ -137,5 +139,63 @@ describe('stage:land rules from areas and the owner', () => {
     const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });
     expect(await run(['land', '5'], [landCommand(async () => forge)] as never, io)).toBe(0);
     expect(forge.changedFiles).not.toHaveBeenCalled();
+  });
+});
+
+describe('stage:land as a reconcile pass', () => {
+  it('drops the merge when the head moves between deciding and applying', async () => {
+    const heads = ['h'.repeat(40), 'h'.repeat(40), 'n'.repeat(40)];
+    const forge = fakeForge({
+      pullRequest: vi.fn(async () => pullDetails({ headSha: heads.shift() ?? 'n'.repeat(40) })),
+      checks: vi.fn(async () => verified),
+    });
+    const io = fakeIo({ '/work/.tolva/config.yml': mergeDependencies });
+    expect(await run(['land', '5', '--json'], [landCommand(async () => forge)] as never, io)).toBe(
+      3,
+    );
+    const { result } = JSON.parse(io.out.join('\n'));
+    expect(result.pass).toMatchObject({ outcome: 'stale', reason: 'head moved to nnnnnnn' });
+    expect(result.pass.digest).toHaveLength(16);
+    expect(forge.merge).not.toHaveBeenCalled();
+  });
+});
+
+describe('decideLandStep', () => {
+  const snapshot = (overrides: Partial<LandSnapshot> = {}): LandSnapshot => ({
+    pull: pullDetails(),
+    verified: true,
+    allowed: true,
+    rule: 0,
+    repairable: true,
+    head: 'h1',
+    base: 'b1',
+    labels: [],
+    ...overrides,
+  });
+
+  it.each([
+    ['merge', snapshot(), 'merge', { head: 'h1', base: 'b1' }],
+    [
+      'update',
+      snapshot({ pull: pullDetails({ mergeableState: 'behind' }) }),
+      'update-base',
+      { head: 'h1', base: 'b1' },
+    ],
+    [
+      'escalate',
+      snapshot({ repairable: false, pull: pullDetails({ mergeableState: 'dirty' }) }),
+      'escalate',
+      { head: 'h1' },
+    ],
+  ])('%s expects the facts it decided on', (_name, input, kind, expected) => {
+    expect(decideLandStep(input)).toMatchObject({ action: { kind, expected } });
+  });
+
+  it.each([
+    ['unverified', snapshot({ verified: false })],
+    ['not allowed', snapshot({ allowed: false })],
+    ['draft', snapshot({ pull: pullDetails({ draft: true }) })],
+  ])('decides nothing when %s', (_name, input) => {
+    expect(decideLandStep(input).action).toBeUndefined();
   });
 });

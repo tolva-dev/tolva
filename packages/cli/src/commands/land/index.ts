@@ -1,12 +1,12 @@
-import { areasOf, decideLand, updateTypeOf, type LandRule } from '@tolva/core';
+import type { Action } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
-import { originOf } from '../verify/origin.ts';
-import { nextStep, type LandStep } from './steps.ts';
-import { heldBy } from '../../hold.ts';
+import { reconcileOnce, type PassRecord } from '../../reconcile.ts';
+import { readLand, type LandSnapshot } from './snapshot.ts';
+import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 
 export interface LandResult {
   number: number;
@@ -15,6 +15,8 @@ export interface LandResult {
   rule: number | null;
   merged?: string;
   error?: string;
+  /** The reconcile pass: snapshot digest, outcome, and why. */
+  pass?: { digest: string; outcome: PassRecord<unknown>['outcome']; reason: string };
 }
 
 export type ForgeFactory = (
@@ -43,90 +45,80 @@ async function land(context: CommandContext, forgeFor: ForgeFactory) {
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:land <pull request number>');
   const forge = await forgeFor(context.cwd, context.env);
-  const pull = await forge.pullRequest(number);
-  const held = await heldBy(forge);
-  if (held) {
-    const result = {
-      number,
-      head: pull.headSha,
-      step: { state: 'held' as const, reason: held },
-      rule: null,
-    };
-    return { result, effects: [], exitCode: exitCodes.waiting };
-  }
-  const ctx = await basePolicy(context, pull.baseRef);
-  const verified = (await forge.checks(pull.headSha)).some(
-    (c) => c.name === 'tolva/verify' && c.conclusion === 'success',
-  );
-  const facts = await factsOf(pull, forge, ctx.config.repo?.areas);
-  const rules = [...(ctx.config.repo?.land ?? []), ...(ctx.config.owner?.land ?? [])] as LandRule[];
-  const decision = decideLand(rules, facts);
-  const step = nextStep(pull, verified, decision, facts.origin === 'dependency');
-  const base = { number, head: pull.headSha, step, rule: decision.rule };
-  if (!step.action) return { result: base, effects: [], exitCode: exitCodes.waiting };
-  if (ctx.dryRun)
-    return {
-      result: base,
-      effects: [{ kind: step.action, target: `#${number}`, applied: false }],
-      exitCode: exitCodes.waiting,
-    };
-  return act(forge, pull, step, base);
+  const ctx = await basePolicy(context, (await forge.pullRequest(number)).baseRef);
+  let seen: LandSnapshot | undefined;
+  const pass = await reconcileOnce<LandSnapshot, Applied>({
+    read: async () => (seen = await readLand(ctx, forge, number)),
+    decide: decideLandStep,
+    apply: (action, current) => act(forge, current.pull, action),
+    dryRun: ctx.dryRun,
+  });
+  return outcomeOf(number, seen, pass);
 }
 
-async function act(forge: Forge, pull: PullRequestDetails, step: LandStep, base: LandResult) {
+interface Applied {
+  effects: { kind: string; target: string; applied: boolean; ref?: string }[];
+  merged?: string;
+  error?: string;
+}
+
+function outcomeOf(number: number, snapshot: LandSnapshot | undefined, pass: PassRecord<Applied>) {
+  const step = snapshot ? stepOf(snapshot) : { state: 'pending' as const, reason: pass.reason };
+  const shown: LandStep = snapshot?.held
+    ? { state: 'held', reason: snapshot.held }
+    : pass.outcome === 'stale'
+      ? { ...step, reason: `stale: ${pass.reason}` }
+      : step;
+  const result: LandResult = {
+    number,
+    head: snapshot?.head ?? '',
+    step: shown,
+    rule: snapshot?.rule ?? null,
+    pass: { digest: pass.digest, outcome: pass.outcome, reason: pass.reason },
+    ...(pass.result?.merged !== undefined && { merged: pass.result.merged }),
+    ...(pass.result?.error !== undefined && { error: pass.result.error }),
+  };
+  const planned =
+    pass.outcome === 'planned' && pass.action
+      ? [{ kind: pass.action.kind, target: `#${number}`, applied: false }]
+      : [];
+  const exitCode = pass.result?.merged
+    ? exitCodes.ok
+    : pass.result?.error
+      ? exitCodes.negative
+      : exitCodes.waiting;
+  return { result, effects: [...planned, ...(pass.result?.effects ?? [])], exitCode };
+}
+
+async function act(forge: Forge, pull: PullRequestDetails, action: Action): Promise<Applied> {
   const target = `#${pull.number}`;
-  if (step.action === 'update') {
+  if (action.kind === 'update-base') {
     await forge.updateBranch(pull.number, pull.headSha);
-    return {
-      result: base,
-      effects: [{ kind: 'update-branch', target, applied: true }],
-      exitCode: exitCodes.waiting,
-    };
+    return { effects: [{ kind: 'update-branch', target, applied: true }] };
   }
-  if (step.action === 'escalate') {
+  if (action.kind === 'escalate') {
     await forge.addLabels(pull.number, [needsHumanLabel]);
     const url = await forge.upsertComment(
       pull.number,
       marker,
-      `tolva cannot land this pull request: ${step.reason}.`,
+      `tolva cannot land this pull request: ${action.reason}.`,
     );
-    const effects = [
-      { kind: 'label', target, applied: true, ref: needsHumanLabel },
-      { kind: 'comment', target, applied: true, ref: url },
-    ];
-    return { result: base, effects, exitCode: exitCodes.waiting };
+    return {
+      effects: [
+        { kind: 'label', target, applied: true, ref: needsHumanLabel },
+        { kind: 'comment', target, applied: true, ref: url },
+      ],
+    };
   }
   const merged = await forge.merge(
     pull.number,
     pull.headSha,
     `Merge pull request #${pull.number} from ${pull.headRef}`,
   );
-  if (!merged.merged)
-    return {
-      result: { ...base, error: merged.message },
-      effects: [],
-      exitCode: exitCodes.negative,
-    };
-  const result = { ...base, merged: merged.sha ?? '' };
+  if (!merged.merged) return { effects: [], error: merged.message };
   return {
-    result,
     effects: [{ kind: 'merge', target, applied: true, ref: merged.sha ?? '' }],
-    exitCode: exitCodes.ok,
-  };
-}
-
-async function factsOf(
-  pull: PullRequestDetails,
-  forge: Forge,
-  areas: Record<string, string[]> | undefined,
-) {
-  const changed = areas ? await forge.changedFiles(pull.number) : [];
-  return {
-    origin: originOf(pull),
-    update: updateTypeOf(pull.title),
-    author: pull.author,
-    labels: pull.labels,
-    areas: areas ? areasOf(changed, areas) : [],
+    merged: merged.sha ?? '',
   };
 }
 
