@@ -6,7 +6,11 @@ export function cloneRoot(env: Record<string, string | undefined>, home: string)
   return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'tolva', 'clones');
 }
 
-export async function ensureClone(root: string, slug: string): Promise<string> {
+export async function ensureClone(
+  root: string,
+  slug: string,
+  url = `https://github.com/${slug}.git`,
+): Promise<string> {
   const path = join(root, slug);
   const exists = await stat(join(path, '.git')).then(
     () => true,
@@ -14,7 +18,7 @@ export async function ensureClone(root: string, slug: string): Promise<string> {
   );
   if (!exists) {
     await mkdir(dirname(path), { recursive: true });
-    await git(dirname(path), ['clone', '--quiet', `https://github.com/${slug}.git`, path]);
+    await git(dirname(path), ['clone', '--quiet', url, path]);
   }
   await git(path, ['fetch', '--quiet', 'origin']);
   await git(path, ['reset', '--quiet', '--hard', 'origin/HEAD']);

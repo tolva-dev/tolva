@@ -46,7 +46,7 @@ async function land(ctx: CommandContext, forgeFor: ForgeFactory) {
     (c) => c.name === 'tolva/verify' && c.conclusion === 'success',
   );
   const decision = decideLand((ctx.config.repo?.land ?? []) as LandRule[], factsOf(pull));
-  const step = nextStep(pull, verified, decision);
+  const step = nextStep(pull, verified, decision, factsOf(pull).origin === 'dependency');
   const base = { number, head: pull.headSha, step, rule: decision.rule };
   if (!step.action) return { result: base, effects: [], exitCode: exitCodes.waiting };
   if (ctx.dryRun)

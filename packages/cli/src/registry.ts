@@ -9,6 +9,7 @@ import { modulesCommand } from './commands/modules.ts';
 import { purposeShow } from './commands/purpose-show.ts';
 import { recordCommand } from './commands/record.ts';
 import { reviewCommand } from './commands/review/index.ts';
+import { reviseCommand } from './commands/revise/index.ts';
 import { statusCommand } from './commands/status.ts';
 import { verifyCommand } from './commands/verify/index.ts';
 
@@ -24,6 +25,7 @@ export const commands: Command[] = [
   recordCommand() as Command,
   verifyCommand() as Command,
   reviewCommand() as Command,
+  reviseCommand() as Command,
   landCommand() as Command,
   daemonCommand as Command,
 ];

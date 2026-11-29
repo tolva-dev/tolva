@@ -52,6 +52,9 @@ export interface Forge {
   createReview(number: number, input: ReviewInput): Promise<string>;
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
   openPullRequests(): Promise<{ number: number; headSha: string; draft: boolean }[]>;
+  comment(number: number, body: string): Promise<string>;
+  comments(number: number): Promise<string[]>;
+  updateBody(number: number, body: string): Promise<void>;
 }
 
 export interface CompareFile {
@@ -101,6 +104,16 @@ export function githubForge(options: GitHubOptions): Forge {
     merge: (number, sha, title) => mergePull(request, number, sha, title),
     addLabels: (number, labels) => addLabels(request, number, labels),
     createReview: (number, input) => createReview(request, number, input),
+    comment: async (number, body) =>
+      (await request<{ html_url: string }>('POST', `/issues/${number}/comments`, { body }))
+        .html_url,
+    comments: async (number) =>
+      (await request<{ body: string }[]>('GET', `/issues/${number}/comments?per_page=100`)).map(
+        (c) => c.body,
+      ),
+    updateBody: async (number, body) => {
+      await request('PATCH', `/pulls/${number}`, { body });
+    },
     openPullRequests: async () =>
       (await request<PullResponse[]>('GET', '/pulls?state=open&per_page=100')).map((pull) => ({
         number: pull.number,
