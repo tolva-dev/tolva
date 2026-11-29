@@ -8,6 +8,8 @@ export interface AgentTask {
   timeoutMs?: number;
   /** `write` lets the agent edit files in `cwd`; it never gets a shell. */
   mode?: 'read' | 'write';
+  /** Continue this session, so a follow-up prompt keeps the earlier context. */
+  session?: string;
 }
 
 export interface Usage {
@@ -22,6 +24,8 @@ export interface AgentResult {
   message: string;
   error?: string;
   usage?: Usage;
+  /** The session to continue with a follow-up prompt, when the agent reports one. */
+  session?: string;
 }
 
 export interface Agent {
@@ -38,7 +42,18 @@ export function claudeAgent(run: RunProcess = runProcess): Agent {
   return {
     name: 'claude',
     run: async (task) =>
-      parseClaude(await run(processInput('claude', claudeArgs(task.mode ?? 'read'), task))),
+      parseClaude(
+        await run(
+          processInput(
+            'claude',
+            [
+              ...claudeArgs(task.mode ?? 'read'),
+              ...(task.session ? ['--resume', task.session] : []),
+            ],
+            task,
+          ),
+        ),
+      ),
   };
 }
 
@@ -77,6 +92,7 @@ export function codexAgent(run: RunProcess = runProcess): Agent {
         task.cwd,
         '--sandbox',
         task.mode === 'write' ? 'workspace-write' : 'read-only',
+        ...(task.session ? ['resume', task.session] : []),
         '-',
       ];
       return parseCodex(await run(processInput('codex', args, task)));
@@ -105,6 +121,7 @@ interface ClaudeResult {
   subtype?: string;
   is_error?: boolean;
   result?: string;
+  session_id?: string;
   total_cost_usd?: number;
   usage?: {
     input_tokens?: number;
@@ -140,6 +157,7 @@ export function parseClaude(output: ProcessOutput): AgentResult {
       message: result.result ?? '',
       ...(!ok && { error: 'agent reported an error' }),
       ...(usage && { usage }),
+      ...(result.session_id && { session: result.session_id }),
     };
   } catch {
     return { agent: 'claude', ok: false, message: '', error: 'unreadable output' };
@@ -148,6 +166,7 @@ export function parseClaude(output: ProcessOutput): AgentResult {
 
 interface CodexEvent {
   type?: string;
+  thread_id?: string;
   item?: { type?: string; text?: string };
   usage?: { input_tokens?: number; output_tokens?: number };
 }
@@ -167,6 +186,7 @@ export function parseCodex(output: ProcessOutput): AgentResult {
   );
   const turn = events.find((e) => e.type === 'turn.completed');
   const message = messages.at(-1)?.item?.text ?? '';
+  const session = events.find((e) => e.type === 'thread.started')?.thread_id;
   const usage = turn?.usage && {
     inputTokens: turn.usage.input_tokens ?? 0,
     outputTokens: turn.usage.output_tokens ?? 0,
@@ -177,5 +197,6 @@ export function parseCodex(output: ProcessOutput): AgentResult {
     message,
     ...(!turn && { error: 'turn did not complete' }),
     ...(usage && { usage }),
+    ...(session && { session }),
   };
 }

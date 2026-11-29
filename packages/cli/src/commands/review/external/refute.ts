@@ -19,6 +19,6 @@ export async function refuteExternal(
     findings: [...kept, ...outcome.findings.slice(maxFindings)],
     refuted: count('refuted'),
     unverified: count('unverified'),
-    usage: usageOf(checked.map((check) => check.result)),
+    usage: usageOf(checked.flatMap((check) => check.results)),
   };
 }

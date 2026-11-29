@@ -1,7 +1,8 @@
-import { extractJson, type Agent } from '@tolva/agents';
+import { askTyped, type Agent } from '@tolva/agents';
 import { aspects, parseFeature, parsePurpose } from '@tolva/core';
 import { z } from 'zod';
 import type { FileChange } from '../../git-commit.ts';
+import { validator } from '../review/review.ts';
 import { featureMarkdown, purposeMarkdown } from './templates.ts';
 
 const draftSchema = z.object({
@@ -30,12 +31,10 @@ export interface Draft {
 }
 
 export async function draftModel(agent: Agent, cwd: string): Promise<Draft> {
-  const result = await agent.run({ cwd, prompt: draftPrompt() });
-  const parsed = result.ok ? draftSchema.safeParse(extractJson(result.message)) : undefined;
-  if (!parsed?.success)
-    return { features: [], error: result.error ?? 'the agent did not return a draft as JSON' };
-  const purpose = purposeMarkdown(parsed.data.purpose);
-  const features = parsed.data.features
+  const parsed = await askTyped(agent, { cwd, prompt: draftPrompt() }, validator(draftSchema));
+  if (!parsed.ok) return { features: [], error: parsed.error };
+  const purpose = purposeMarkdown(parsed.value.purpose);
+  const features = parsed.value.features
     .map((feature) => ({
       path: `.tolva/features/${feature.id}.md`,
       content: featureMarkdown({ ...feature, status: 'proposed' }),

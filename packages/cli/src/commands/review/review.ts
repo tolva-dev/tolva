@@ -1,4 +1,4 @@
-import { extractJson, type Agent, type AgentResult } from '@tolva/agents';
+import { askTyped, type Agent, type AgentResult, type Validate } from '@tolva/agents';
 import type { ModelFinding, ReviewOutcome, ReviewUsage } from '@tolva/core';
 import { z } from 'zod';
 import { refutePrompt, reviewPrompt, type PullContext } from './prompts.ts';
@@ -42,20 +42,16 @@ type Verdict = 'confirmed' | 'refuted' | 'unverified';
 export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
   const { reviewer, refuter, cwd, pull } = input;
   const names = { reviewer: reviewer.name, refuter: refuter.name };
-  const result = await reviewer.run({
-    cwd,
-    prompt: input.prompt ?? reviewPrompt(pull),
-    ...timeout(input.deadline),
-  });
-  const parsed = result.ok ? findings.safeParse(extractJson(result.message)) : undefined;
-  if (!parsed?.success) {
-    const error = result.error ?? 'the reviewer did not return findings as JSON';
-    return { status: 'error', ...names, findings: [], refuted: 0, usage: usageOf([result]), error };
+  const task = { cwd, prompt: input.prompt ?? reviewPrompt(pull), ...timeout(input.deadline) };
+  const parsed = await askTyped(reviewer, task, validator(findings));
+  if (!parsed.ok) {
+    const { error, results } = parsed;
+    return { status: 'error', ...names, findings: [], refuted: 0, usage: usageOf(results), error };
   }
-  const candidates = parsed.data.findings.slice(0, maxFindings) as ModelFinding[];
+  const candidates = parsed.value.findings.slice(0, maxFindings) as ModelFinding[];
   const checked = await Promise.all(candidates.map((finding) => refute(finding, input)));
   const count = (verdict: Verdict) => checked.filter((check) => check.verdict === verdict).length;
-  const { summary, risk } = parsed.data;
+  const { summary, risk } = parsed.value;
   return {
     status: 'ran',
     ...names,
@@ -67,7 +63,7 @@ export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
     ],
     refuted: count('refuted'),
     unverified: count('unverified'),
-    usage: usageOf([result, ...checked.map((check) => check.result)]),
+    usage: usageOf([...parsed.results, ...checked.flatMap((check) => check.results)]),
   };
 }
 
@@ -75,19 +71,19 @@ export async function refute(
   finding: ModelFinding,
   { refuter, cwd, pull, deadline }: Pick<ReviewInput, 'refuter' | 'cwd' | 'pull' | 'deadline'>,
 ) {
-  const result = await refuter.run({
-    cwd,
-    prompt: refutePrompt(finding, pull),
-    ...timeout(deadline),
-  });
-  if (!result.ok) return { verdict: 'unverified' as const, result };
-  const answer = refutation.safeParse(extractJson(result.message));
-  return {
-    verdict:
-      answer.success && answer.data.verdict === 'confirmed'
-        ? ('confirmed' as const)
-        : ('refuted' as const),
-    result,
+  const task = { cwd, prompt: refutePrompt(finding, pull), ...timeout(deadline) };
+  const answer = await askTyped(refuter, task, validator(refutation));
+  if (!answer.ok) return { verdict: 'unverified' as const, results: answer.results };
+  const verdict =
+    answer.value.verdict === 'confirmed' ? ('confirmed' as const) : ('refuted' as const);
+  return { verdict, results: answer.results };
+}
+
+/** A zod schema as a validator for typed agent replies. */
+export function validator<T>(schema: z.ZodType<T>): Validate<T> {
+  return (value) => {
+    const parsed = schema.safeParse(value);
+    return parsed.success ? { value: parsed.data } : { error: z.prettifyError(parsed.error) };
   };
 }
 
