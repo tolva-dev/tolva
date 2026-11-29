@@ -13,6 +13,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     checks: vi.fn(async () => []),
     setStatus: vi.fn(async () => undefined),
     upsertComment: vi.fn(async () => 'https://github.com/o/r/pull/1#issuecomment-1'),
+    artifact: vi.fn(async () => undefined),
     ...overrides,
   };
 }

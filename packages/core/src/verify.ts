@@ -37,12 +37,22 @@ export interface ReviewOutcome {
   reason?: string;
 }
 
+export interface PatchCoverageOutcome {
+  status: 'pass' | 'fail' | 'unknown';
+  percent: number | null;
+  covered: number;
+  total: number;
+  threshold: number | null;
+  uncovered: { path: string; lines: number[] }[];
+}
+
 export interface VerifyInput {
   quality: DiffReport;
   checks: ExternalCheck[];
   transition: TransitionFinding[];
   review?: ReviewOutcome;
   features?: FeatureOutcome;
+  patchCoverage?: PatchCoverageOutcome;
 }
 
 export interface VerifyOutcome {
@@ -56,12 +66,13 @@ export interface VerifyOutcome {
   transition: { status: 'pass' | 'fail'; findings: TransitionFinding[] };
   review?: ReviewOutcome & { verdict: 'pass' | 'fail' };
   features?: FeatureOutcome;
+  patchCoverage?: PatchCoverageOutcome;
 }
 
 const blocking = new Set(['medium', 'high']);
 
 export function decideVerify(input: VerifyInput): VerifyOutcome {
-  const { quality, checks, transition, review, features } = input;
+  const { quality, checks, transition, review, features, patchCoverage } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ci = {
@@ -92,8 +103,13 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
     moves.status,
     reviewed?.verdict,
     features?.status,
+    patchCoverage?.status,
   ].includes('fail');
   const verdict = failed ? 'fail' : ci.status === 'pending' ? 'pending' : 'pass';
-  const optional = { ...(reviewed && { review: reviewed }), ...(features && { features }) };
+  const optional = {
+    ...(reviewed && { review: reviewed }),
+    ...(features && { features }),
+    ...(patchCoverage && { patchCoverage }),
+  };
   return { verdict, ci, indicators, transition: moves, ...optional };
 }

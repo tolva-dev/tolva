@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { selectReview } from './selection.ts';
 
-const files = (...paths: string[]) => paths.map((path) => ({ path, added: [], removed: [] }));
+const files = (...paths: string[]) =>
+  paths.map((path) => ({ path, added: [], removed: [], addedLines: [] }));
 
 describe('selectReview', () => {
   it('reviews code changes', () => {

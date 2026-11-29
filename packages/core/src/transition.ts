@@ -4,6 +4,7 @@ export interface DiffFile {
   path: string;
   added: string[];
   removed: string[];
+  addedLines: number[];
 }
 
 export interface TransitionFinding {
@@ -29,8 +30,23 @@ export function parseUnifiedDiff(diff: string): DiffFile[] {
         path,
         added: body.filter((line) => line.startsWith('+')).map((line) => line.slice(1)),
         removed: body.filter((line) => line.startsWith('-')).map((line) => line.slice(1)),
+        addedLines: addedLineNumbers(body),
       };
     });
+}
+
+function addedLineNumbers(body: string[]): number[] {
+  return body.reduce<{ next: number; added: number[] }>(
+    (state, line) => {
+      const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+      if (hunk) return { ...state, next: Number(hunk[1]) };
+      if (line.startsWith('+'))
+        return { next: state.next + 1, added: [...state.added, state.next] };
+      if (line.startsWith('-') || line.startsWith('\\')) return state;
+      return { ...state, next: state.next + 1 };
+    },
+    { next: 1, added: [] },
+  ).added;
 }
 
 export function changedLines(files: DiffFile[]): number {

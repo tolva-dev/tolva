@@ -1,5 +1,6 @@
 import { checksFor, type Check } from './checks.ts';
-import { client, type GitHubOptions } from './client.ts';
+import { artifactFor } from './artifacts.ts';
+import { client, downloader, type GitHubOptions } from './client.ts';
 import type { RepoRef } from './remote.ts';
 
 export type { Fetch, GitHubOptions } from './client.ts';
@@ -38,6 +39,7 @@ export interface Forge {
   checks(sha: string): Promise<Check[]>;
   setStatus(sha: string, context: string, state: CommitState, description: string): Promise<void>;
   upsertComment(number: number, marker: string, body: string): Promise<string>;
+  artifact(sha: string, name: string): Promise<Map<string, string> | undefined>;
 }
 
 interface PullResponse {
@@ -54,6 +56,7 @@ interface PullResponse {
 
 export function githubForge(options: GitHubOptions): Forge {
   const request = client(options);
+  const download = downloader(options);
   const { repo } = options;
   const toPullRequest = (pull: { number: number; html_url: string }) => ({
     number: pull.number,
@@ -74,6 +77,7 @@ export function githubForge(options: GitHubOptions): Forge {
     pullRequest: async (number) =>
       toDetails(await request<PullResponse>('GET', `/pulls/${number}`)),
     checks: (sha) => checksFor(request, sha),
+    artifact: (sha, name) => artifactFor(request, download, sha, name),
     setStatus: async (sha, context, state, description) => {
       await request('POST', `/statuses/${sha}`, {
         context,
