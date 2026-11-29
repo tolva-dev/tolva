@@ -1,4 +1,11 @@
-import { detectFacts, runCheck, type FileSystem, type Module } from '@tolva/core';
+import {
+  detectFacts,
+  runCheck,
+  type Ecosystem,
+  type FileSystem,
+  type Module,
+  type RepoFacts,
+} from '@tolva/core';
 import type { Forge, PullRequest } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { git } from '../../git.ts';
@@ -52,7 +59,7 @@ export function initCommand(
 
 async function init(
   context: CommandContext,
-  { modules, agents, ci }: Registry,
+  { modules, agents, ci, ecosystems }: Registry,
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
 ) {
@@ -64,16 +71,16 @@ async function init(
   await git(root, ['fetch', '--quiet', 'origin', defaultBranch]);
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
   const fs = await gitFileSystem(root, base);
-  const facts = await detectFacts(fs, ci);
-  const workflow = await workflowFile(forge, { defaultBranch, fs, facts }, ci);
-  const templates = await proposedFiles(fs, modules, facts, workflow);
+  const facts = await detectFacts(fs, { ecosystems, ci });
+  const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems }, ci);
+  const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);
   const drafted = context.values.draft
     ? await draftWith(context, (ctx) => agentsFor(ctx, agents), root, base)
     : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
   const changes = candidates.filter((_, index) => files[index]?.action === 'create');
-  const report = await runCheck({ modules, fs, facts });
+  const report = await runCheck({ modules, fs, facts, ecosystems });
   const draft = drafted && {
     agent: drafted.agent,
     features: drafted.draft.features.length,
@@ -120,13 +127,13 @@ function withDraft(templates: FileChange[], draft: Draft): FileChange[] {
 async function proposedFiles(
   fs: FileSystem,
   modules: Module[],
-  facts: Awaited<ReturnType<typeof detectFacts>>,
+  { facts, ecosystems }: { facts: RepoFacts; ecosystems: readonly Ecosystem[] },
   workflow: FileChange | undefined,
 ) {
   const [readmePath] = await fs.glob('README*');
   const readme = readmePath ? await fs.read(readmePath) : undefined;
   const files: FileChange[] = [
-    { path: '.tolva/config.yml', content: configTemplate(modules, facts) },
+    { path: '.tolva/config.yml', content: configTemplate(modules, facts, ecosystems) },
     { path: '.tolva/purpose.md', content: purposeTemplate(readme) },
   ];
   return workflow ? [...files, workflow] : files;

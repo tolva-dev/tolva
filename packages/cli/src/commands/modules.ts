@@ -1,7 +1,13 @@
-import { detectFacts, type FileSystem, type Module, type RepoFacts } from '@tolva/core';
+import {
+  detectFacts,
+  type Ecosystem,
+  type FileSystem,
+  type Module,
+  type RepoFacts,
+} from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
-import { resolveModules } from '../plugins.ts';
+import { resolveEcosystems, resolveModules } from '../plugins.ts';
 import { builtinModules, builtins } from '../runtime/builtins/index.ts';
 
 export interface ModuleView {
@@ -23,9 +29,10 @@ export function modulesCommand(
     summary: 'List modules, whether they apply here, and their rules',
     options: {},
     async run(context) {
-      const facts = await detectFacts(fileSystem(context.cwd), builtins.ci);
+      const ecosystems = await resolveEcosystems(context);
+      const facts = await detectFacts(fileSystem(context.cwd), { ecosystems, ci: builtins.ci });
       const active = await resolveModules(context, modules);
-      const views = active.map((module) => toView(module, facts, context));
+      const views = active.map((module) => toView(module, { facts, ecosystems }, context));
       return { result: { facts, modules: views }, effects: [], exitCode: exitCodes.ok };
     },
     render: ({ facts, modules: views }) =>
@@ -33,7 +40,16 @@ export function modulesCommand(
   };
 }
 
-function toView(module: Module, facts: RepoFacts, context: CommandContext): ModuleView {
+interface Repository {
+  facts: RepoFacts;
+  ecosystems: readonly Ecosystem[];
+}
+
+function toView(
+  module: Module,
+  { facts, ecosystems }: Repository,
+  context: CommandContext,
+): ModuleView {
   const rules = module.rules.map(({ id, aspect, severity, summary }) => ({
     id,
     aspect,
@@ -44,7 +60,7 @@ function toView(module: Module, facts: RepoFacts, context: CommandContext): Modu
   return {
     id: module.id,
     summary: module.summary,
-    applies: module.appliesTo(facts),
+    applies: module.appliesTo(facts, ecosystems),
     enabled,
     rules,
   };

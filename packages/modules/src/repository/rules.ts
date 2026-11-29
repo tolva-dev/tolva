@@ -1,22 +1,10 @@
-import { outputOf, type RepoFacts, type Rule } from '@tolva/core';
+import { outputOf, type Ecosystem, type RepoFacts, type Rule } from '@tolva/core';
 import { isSeq, parseDocument } from 'yaml';
 import { signalOf } from '../shared/signal.ts';
 import { repositoryFiles } from './files.ts';
 
-const ecosystemsByFact: Record<string, string> = {
-  pnpm: 'npm',
-  npm: 'npm',
-  yarn: 'npm',
-  bundler: 'bundler',
-  cargo: 'cargo',
-  gradle: 'gradle',
-  maven: 'maven',
-  gomod: 'gomod',
-  pip: 'pip',
-  poetry: 'pip',
-  uv: 'uv',
-  composer: 'composer',
-  nuget: 'nuget',
+/** Update ecosystems of facts no ecosystem owns yet: container images and CI workflows. */
+const sharedUpdateEcosystems: Record<string, string> = {
   docker: 'docker',
   'github-actions': 'github-actions',
 };
@@ -73,7 +61,7 @@ export const uncoveredEcosystem: Rule = {
     const location = files.dependabotEcosystems
       ? { path: '.github/dependabot.yml', startLine: 1 }
       : null;
-    return expectedEcosystems(input.facts)
+    return expectedEcosystems(input.facts, input.ecosystems)
       .filter((ecosystem) => !covered.has(ecosystem))
       .map((ecosystem) =>
         signalOf(uncoveredEcosystem, 'repository', {
@@ -115,7 +103,12 @@ function withEcosystem(existing: string | undefined, ecosystem: string): string 
   return String(document);
 }
 
-function expectedEcosystems(facts: RepoFacts): string[] {
+function expectedEcosystems(facts: RepoFacts, ecosystems: readonly Ecosystem[]): string[] {
+  const byFact = Object.assign(
+    {},
+    ...ecosystems.map((ecosystem) => ecosystem.updateEcosystems ?? {}),
+    sharedUpdateEcosystems,
+  ) as Record<string, string>;
   const markers = [...facts.packageManagers, ...facts.ci];
-  return [...new Set(markers.flatMap((marker) => ecosystemsByFact[marker] ?? []))];
+  return [...new Set(markers.flatMap((marker) => byFact[marker] ?? []))];
 }

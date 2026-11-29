@@ -2,6 +2,8 @@ export * from './agent-contract.ts';
 export * from './agent-results.ts';
 export * from './agent-schemas.ts';
 export * from './contract.ts';
+export * from './ecosystem.ts';
+export * from './ecosystem-helpers.ts';
 export * from './helpers.ts';
 export * from './providers.ts';
 export * from './report-source.ts';

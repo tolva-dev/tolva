@@ -1,18 +1,9 @@
 import { matchesGlob } from 'node:path';
 import { testFilePattern } from '../model/evidence.ts';
+import type { Ecosystem } from '../contracts/plugin.ts';
 
-const lockfiles = new Set([
-  'pnpm-lock.yaml',
-  'package-lock.json',
-  'yarn.lock',
-  'Cargo.lock',
-  'Gemfile.lock',
-  'composer.lock',
-  'poetry.lock',
-  'uv.lock',
-  'go.sum',
-  'Package.resolved',
-]);
+/** Lockfiles of package managers no ecosystem covers yet. */
+const sharedLockfiles = ['Package.resolved'];
 
 const documentationExtensions = ['.md', '.mdx', '.markdown', '.rst', '.adoc'];
 const documentationRoots = new Set(['docs', 'doc', 'documentation']);
@@ -21,8 +12,11 @@ const documentationRoots = new Set(['docs', 'doc', 'documentation']);
  * Paths the diff budget leaves out: tests, documentation, generated files, and lockfiles. A budget
  * bounds how much product code a person has to review; test weakening has its own checks.
  */
-export function outsideBudget(gitattributes: string | undefined): (path: string) => boolean {
-  const generated = generatedPaths(gitattributes);
+export function outsideBudget(
+  gitattributes: string | undefined,
+  lockfiles: readonly string[] = [],
+): (path: string) => boolean {
+  const generated = generatedPaths(gitattributes, lockfiles);
   const documented = attributePatterns(gitattributes, isDocumentation);
   return (path) =>
     testFilePattern.test(path) ||
@@ -32,14 +26,23 @@ export function outsideBudget(gitattributes: string | undefined): (path: string)
 }
 
 /**
- * Paths people do not write: lockfiles by name, and files `.gitattributes` marks `linguist-generated`.
- * The attributes come from the base branch, so a change cannot exempt its own files.
+ * Paths people do not write: lockfiles by name (the ecosystems' and shared ones), and files
+ * `.gitattributes` marks `linguist-generated`. The attributes come from the base branch, so a change
+ * cannot exempt its own files.
  */
-export function generatedPaths(gitattributes: string | undefined): (path: string) => boolean {
+export function generatedPaths(
+  gitattributes: string | undefined,
+  lockfiles: readonly string[] = [],
+): (path: string) => boolean {
   const patterns = attributePatterns(gitattributes, isGenerated);
+  const names = new Set([...lockfiles, ...sharedLockfiles]);
   return (path) =>
-    lockfiles.has(path.split('/').at(-1) ?? path) ||
-    patterns.some((pattern) => matches(path, pattern));
+    names.has(path.split('/').at(-1) ?? path) || patterns.some((pattern) => matches(path, pattern));
+}
+
+/** The lockfile names the ecosystems declare. */
+export function lockfileNames(ecosystems: readonly Ecosystem[]): string[] {
+  return ecosystems.flatMap((ecosystem) => ecosystem.lockfiles ?? []).map((spec) => spec.path);
 }
 
 function attributePatterns(

@@ -7,7 +7,7 @@ import { nodeFileSystem } from '../../filesystem.ts';
 import { originForge } from '../../forge.ts';
 import { loadPurpose } from '../../purpose.ts';
 import { measure } from '../check/measure.ts';
-import { resolveModules } from '../../plugins.ts';
+import { resolveEcosystems, resolveModules } from '../../plugins.ts';
 import { builtinModules, builtins } from '../../runtime/builtins/index.ts';
 
 export interface FixView {
@@ -54,7 +54,7 @@ export async function fixIn(
   const fs = nodeFileSystem(root);
   const plan = await planFixes(modules, signals, {
     fs,
-    facts: await detectFacts(fs, builtins.ci),
+    facts: await detectFacts(fs, { ecosystems: await resolveEcosystems(ctx), ci: builtins.ci }),
     ...(resolveActionRef && { resolveActionRef }),
   });
   if (!ctx.dryRun)

@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { generatedPaths, outsideBudget } from './generated.ts';
 import { parseUnifiedDiff, transitionFindings } from './transition.ts';
 
+const lockfiles = ['pnpm-lock.yaml', 'Cargo.lock'];
+
 describe('generatedPaths', () => {
   it('knows lockfiles and linguist-generated patterns', () => {
     const generated = generatedPaths(
       '# generated\n*.snap linguist-generated\n/packages/plugin/src/agent-schemas.json linguist-generated=true\ndocs/** -diff\n',
+      lockfiles,
     );
     expect(
       [
@@ -35,7 +38,7 @@ describe('outsideBudget', () => {
     ['src/a.ts', false],
   ])('%s → %s', (path, expected) => {
     const attributes = 'vendor/** linguist-generated\nmanual/** linguist-documentation=true';
-    expect(outsideBudget(attributes)(path)).toBe(expected);
+    expect(outsideBudget(attributes, lockfiles)(path)).toBe(expected);
   });
 });
 
@@ -52,8 +55,8 @@ describe('diff budget', () => {
 
   it('counts only files people write and says how much it left out', () => {
     const files = parseUnifiedDiff(file('src/a.ts', 5) + file('pnpm-lock.yaml', 50));
-    expect(transitionFindings(files, 10, generatedPaths(undefined))).toEqual([]);
-    expect(transitionFindings(files, 4, generatedPaths(undefined))).toEqual([
+    expect(transitionFindings(files, 10, generatedPaths(undefined, lockfiles))).toEqual([]);
+    expect(transitionFindings(files, 4, generatedPaths(undefined, lockfiles))).toEqual([
       {
         check: 'diff-budget',
         message:

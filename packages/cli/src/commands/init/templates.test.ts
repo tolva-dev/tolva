@@ -7,6 +7,8 @@ import { builtins } from '../../runtime/builtins/index.ts';
 import { entryOf } from '../../runtime/registry.ts';
 import { renderWorkflow, type WorkflowInputs } from './workflow.ts';
 
+const { ecosystems } = builtins;
+
 describe('purposeTemplate', () => {
   it('produces a purpose without issues and a placeholder summary without a README', () => {
     const purpose = parsePurpose(purposeTemplate(undefined));
@@ -44,7 +46,13 @@ function workflowTemplate(inputs: WorkflowInputs & { pins: ReadonlyMap<string, s
 }
 
 async function workflow(files: Record<string, string>, repoFacts: RepoFacts) {
-  return workflowTemplate({ defaultBranch: 'main', fs: memoryFs(files), facts: repoFacts, pins });
+  return workflowTemplate({
+    defaultBranch: 'main',
+    fs: memoryFs(files),
+    facts: repoFacts,
+    ecosystems,
+    pins,
+  });
 }
 
 async function actionSignals(text: string) {
@@ -113,6 +121,7 @@ describe('workflowTemplate', () => {
       defaultBranch: 'trunk',
       fs: memoryFs({ 'go.mod': '' }),
       facts: facts({ packageManagers: ['gomod'] }),
+      ecosystems,
       pins: new Map([['actions/checkout', pins.get('actions/checkout') ?? '']]),
     });
     expect(text).not.toContain('setup-go');
@@ -132,6 +141,7 @@ describe('workflowTemplate for Rust and .NET', () => {
       defaultBranch: 'main',
       fs: memoryFs(files),
       facts: repoFacts,
+      ecosystems,
       pins: morePins,
     });
 

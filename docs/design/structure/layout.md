@@ -78,3 +78,5 @@ The source moves in small pull requests that only rename and fix imports, then p
 extracted one category at a time, smallest first: agents, reviewers, update bots, ecosystems,
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
 The agent runners are extracted to `packages/plugins/agents/`.
+The eight ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
+them is listed under [Ecosystem](../interfaces/providers.md#ecosystem).

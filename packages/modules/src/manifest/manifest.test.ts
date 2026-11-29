@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { planFixes } from '@tolva/core';
+import { planFixes, type Ecosystem } from '@tolva/core';
 import { noFacts, signalsOf } from '../check.fixtures.ts';
 import { memoryFs } from '../fs.fixtures.ts';
 import { manifest } from './index.ts';
 import { spdxOf } from './license-text.ts';
 import { withLicense } from './license.ts';
 
+const toy: Ecosystem = {
+  id: 'toy',
+  linters: [
+    { language: 'toy', covers: ['toyscript'], configs: ['.toylint.*'] },
+    { language: 'inline', configs: ['inline.cfg'], inline: async () => true },
+  ],
+};
 const mit =
   'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy';
 const pkg = (fields: object) =>
@@ -50,21 +57,13 @@ describe('manifest module: license field', () => {
 
 describe('manifest module: linters and test scripts', () => {
   it('reports languages without a linter configuration', async () => {
-    const files = {
-      'package.json': pkg({ license: 'MIT', scripts: { test: 'vitest' } }),
-      'pyproject.toml': '[tool.ruff]\nline-length = 100\n',
-    };
-    const signals = await signalsOf(manifest, files, {
-      languages: ['javascript', 'typescript', 'ruby', 'python', 'rust'],
-    });
-    expect(signals.map((s) => s.value.language).toSorted()).toEqual(['javascript', 'ruby']);
-    expect(
-      await signalsOf(
-        manifest,
-        { ...files, '.rubocop.yml': '', 'biome.json': '{}' },
-        { languages: ['javascript', 'ruby'] },
-      ),
-    ).toEqual([]);
+    const files = { 'package.json': pkg({ license: 'MIT', scripts: { test: 'vitest' } }) };
+    const facts = { languages: ['toy', 'toyscript', 'inline', 'unlinted'] };
+    const signals = await signalsOf(manifest, files, facts, [toy]);
+    expect(signals.map((s) => s.value.language)).toEqual(['toy']);
+    const linted = { ...files, 'sub/.toylint.yml': '' };
+    expect(await signalsOf(manifest, linted, facts, [toy])).toEqual([]);
+    expect(await signalsOf(manifest, files, facts)).toEqual([]);
   });
 
   it('reports a root package.json without a test script', async () => {

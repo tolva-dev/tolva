@@ -1,65 +1,34 @@
 import type { RepoFacts } from './facts.ts';
 import type { FileSystem } from '../contracts/filesystem.ts';
-import type { CiProvider } from '../contracts/plugin.ts';
+import type { CiProvider, Ecosystem, Marker } from '../contracts/plugin.ts';
 
-interface Marker {
-  file: string;
-  fact: keyof RepoFacts;
-  value: string;
+/** What reports facts: the ecosystems' markers and the CI providers that detect themselves. */
+export interface FactSources {
+  ecosystems?: readonly Pick<Ecosystem, 'markers'>[];
+  ci?: readonly Pick<CiProvider, 'id' | 'detect'>[];
 }
 
-const markers: Marker[] = [
-  { file: 'package.json', fact: 'languages', value: 'javascript' },
-  { file: 'tsconfig.json', fact: 'languages', value: 'typescript' },
-  { file: 'Gemfile', fact: 'languages', value: 'ruby' },
-  { file: 'Cargo.toml', fact: 'languages', value: 'rust' },
-  { file: 'go.mod', fact: 'languages', value: 'go' },
-  { file: 'pyproject.toml', fact: 'languages', value: 'python' },
-  { file: 'build.gradle.kts', fact: 'languages', value: 'kotlin' },
-  { file: 'build.gradle', fact: 'languages', value: 'jvm' },
-  { file: 'pom.xml', fact: 'languages', value: 'jvm' },
-  { file: 'composer.json', fact: 'languages', value: 'php' },
-  { file: 'requirements.txt', fact: 'languages', value: 'python' },
-  { file: 'go.mod', fact: 'packageManagers', value: 'gomod' },
-  { file: 'pom.xml', fact: 'packageManagers', value: 'maven' },
-  { file: 'composer.json', fact: 'packageManagers', value: 'composer' },
-  { file: 'requirements.txt', fact: 'packageManagers', value: 'pip' },
-  { file: 'poetry.lock', fact: 'packageManagers', value: 'poetry' },
-  { file: 'uv.lock', fact: 'packageManagers', value: 'uv' },
-  { file: 'pnpm-lock.yaml', fact: 'packageManagers', value: 'pnpm' },
-  { file: 'package-lock.json', fact: 'packageManagers', value: 'npm' },
-  { file: 'yarn.lock', fact: 'packageManagers', value: 'yarn' },
-  { file: 'Gemfile.lock', fact: 'packageManagers', value: 'bundler' },
-  { file: 'Cargo.lock', fact: 'packageManagers', value: 'cargo' },
-  { file: 'gradlew', fact: 'packageManagers', value: 'gradle' },
-  { file: 'vitest.config.ts', fact: 'testRunners', value: 'vitest' },
-  { file: '.rspec', fact: 'testRunners', value: 'rspec' },
+/** Markers no ecosystem owns yet: container images. */
+const sharedMarkers: Marker[] = [
+  { glob: '**/{Dockerfile,*.Dockerfile}', fact: 'packageManagers', value: 'docker' },
 ];
 
-/** Facts from marker files; `ci` lists the providers that detect themselves, in the order given. */
+/** Facts from the ecosystems' markers in load order, then shared markers and detected CI providers. */
 export async function detectFacts(
   fs: FileSystem,
-  ci: readonly Pick<CiProvider, 'id' | 'detect'>[] = [],
+  { ecosystems = [], ci = [] }: FactSources = {},
 ): Promise<RepoFacts> {
-  const present = await Promise.all(
-    markers.map(async (marker) => (await fs.read(marker.file)) !== undefined),
-  );
-  const found = markers.filter((_, index) => present[index]);
-  const [providers, tsconfigs, dotnet, dockerfiles] = await Promise.all([
+  const markers = [...ecosystems.flatMap((ecosystem) => ecosystem.markers ?? []), ...sharedMarkers];
+  const [present, providers] = await Promise.all([
+    Promise.all(markers.map((marker) => isPresent(fs, marker))),
     detectedCi(fs, ci),
-    fs.glob('**/tsconfig*.json'),
-    fs.glob('**/*.{csproj,fsproj,sln}'),
-    fs.glob('**/{Dockerfile,*.Dockerfile}'),
   ]);
-  const typescript =
-    tsconfigs.length > 0 ? [{ file: '', fact: 'languages', value: 'typescript' } as Marker] : [];
-  const globbed: Marker[] = [
-    ...(dotnet.length > 0
-      ? [marker('languages', 'csharp'), marker('packageManagers', 'nuget')]
-      : []),
-    ...(dockerfiles.length > 0 ? [marker('packageManagers', 'docker')] : []),
-  ];
-  return collect([...found, ...providers, ...typescript, ...globbed]);
+  return collect([...markers.filter((_, index) => present[index]), ...providers]);
+}
+
+async function isPresent(fs: FileSystem, marker: Marker): Promise<boolean> {
+  if ('glob' in marker) return (await fs.glob(marker.glob)).length > 0;
+  return (await fs.read(marker.file)) !== undefined;
 }
 
 async function detectedCi(
@@ -67,11 +36,9 @@ async function detectedCi(
   ci: readonly Pick<CiProvider, 'id' | 'detect'>[],
 ): Promise<Marker[]> {
   const detected = await Promise.all(ci.map((provider) => provider.detect(fs)));
-  return ci.filter((_, index) => detected[index]).map((provider) => marker('ci', provider.id));
-}
-
-function marker(fact: keyof RepoFacts, value: string): Marker {
-  return { file: '', fact, value };
+  return ci
+    .filter((_, index) => detected[index])
+    .map((provider) => ({ file: '', fact: 'ci', value: provider.id }));
 }
 
 function collect(found: Marker[]): RepoFacts {

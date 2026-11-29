@@ -1,13 +1,7 @@
-import { outputOf, type Rule } from '@tolva/core';
+import { matchesGlob } from 'node:path';
+import { outputOf, type LinterSpec, type Rule } from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
-import { manifestFiles, type ManifestFiles, type PackageManifest } from './files.ts';
-
-const linterConfigs: Record<string, string[]> = {
-  javascript: ['eslint.config.', '.eslintrc', 'biome.json', '.oxlintrc.json', 'deno.json'],
-  ruby: ['.rubocop.yml', '.standard.yml'],
-  python: ['ruff.toml', '.ruff.toml', '.flake8', '.pylintrc'],
-  go: ['.golangci.'],
-};
+import { lintersOf, manifestFiles, type ManifestFiles, type PackageManifest } from './files.ts';
 
 export const noLinter: Rule = {
   id: 'manifest/no-linter',
@@ -19,15 +13,14 @@ export const noLinter: Rule = {
     'Add the ecosystem’s standard linter with its recommended configuration, a script to run it, and a CI step. Disable rules the existing code breaks widely instead of rewriting code in this change.',
   detect: (input) => {
     const files = outputOf(input, manifestFiles);
+    const linters = lintersOf(input.ecosystems);
     return input.facts.languages
-      .map((language) => (language === 'typescript' ? 'javascript' : language))
+      .map((language) => linterFor(linters, language))
       .filter(
-        (language, index, all) =>
-          all.indexOf(language) === index &&
-          language in linterConfigs &&
-          !hasLinter(language, files),
+        (linter, index, all): linter is LinterSpec => !!linter && all.indexOf(linter) === index,
       )
-      .map((language) =>
+      .filter((linter) => !hasLinter(linter, files))
+      .map(({ language }) =>
         signalOf(noLinter, 'manifest', {
           target: { kind: 'language', id: language },
           location: null,
@@ -63,18 +56,16 @@ export const noTestScript: Rule = {
   },
 };
 
-function hasLinter(
-  language: string,
-  { linterFiles, packages, pythonConfig }: ManifestFiles,
-): boolean {
-  const prefixes = linterConfigs[language] ?? [];
-  if (linterFiles.some((file) => prefixes.some((prefix) => file.startsWith(prefix)))) return true;
-  if (language === 'python')
-    return ['[tool.ruff', '[tool.pylint', '[flake8]'].some((section) =>
-      pythonConfig.includes(section),
-    );
-  const manifest = packages.find((pkg) => pkg.path === 'package.json')?.manifest;
-  return language === 'javascript' && manifest !== undefined && 'eslintConfig' in manifest;
+/** The linter for a language fact: its own, or one that covers it, as JavaScript's covers TypeScript. */
+function linterFor(linters: LinterSpec[], language: string): LinterSpec | undefined {
+  return linters.find(
+    (linter) => linter.language === language || linter.covers?.includes(language),
+  );
+}
+
+function hasLinter(linter: LinterSpec, { linterFiles, inlineLinters }: ManifestFiles): boolean {
+  const configured = (file: string) => linter.configs.some((glob) => matchesGlob(file, glob));
+  return linterFiles.some(configured) || inlineLinters.includes(linter.language);
 }
 
 function hasTestScript({ manifest }: PackageManifest): boolean {
