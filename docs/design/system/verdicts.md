@@ -99,7 +99,10 @@ A person with write access can override findings for one head:
 - `/tolva accept <fingerprint>` does the same for one finding.
 - `/tolva reject` turns a passing head into `fail` with the comment as its reason.
 
-An override is bound to the head SHA it was given on; a new push clears it. tolva records who, when,
+An override is bound to the head SHA it was given on; a new push clears it. tolva counts a comment
+as given on the current head when it was written after the head commit's committer date, the
+earliest time that head could have been pushed. Comments tolva wrote itself never count, and the
+verify report lists each blocking or deciding finding with its fingerprint. tolva records who, when,
 which findings, and the reason in the run log. Overrides are the main input for tuning these rules
 and for trust levels ([learning](../model/learning.md)).
 

@@ -2,12 +2,14 @@ import { checksFor, type Check } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
 import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
+import { canWrite, commitDate, issueComments, type IssueComment } from './people.ts';
 import { createReview, type ReviewInput } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import type { RepoRef } from './remote.ts';
 
 export type { Fetch, GitHubOptions } from './client.ts';
 export type { MergeResult } from './landing.ts';
+export type { IssueComment } from './people.ts';
 export type { ReviewComment, ReviewInput } from './reviews.ts';
 
 export const holdLabel = 'tolva:hold';
@@ -69,6 +71,11 @@ export interface Forge {
   >;
   comment(number: number, body: string): Promise<string>;
   comments(number: number): Promise<string[]>;
+  /** Pull request comments with who wrote them and when. */
+  issueComments(number: number): Promise<IssueComment[]>;
+  /** Whether the person has write, maintain, or admin access to the repository. */
+  canWrite(login: string): Promise<boolean>;
+  commitDate(sha: string): Promise<string | undefined>;
   changedFiles(number: number): Promise<string[]>;
   reviews(number: number): Promise<string[]>;
   reviewComments(number: number): Promise<ReviewThreadComment[]>;
@@ -173,6 +180,9 @@ export function githubForge(options: GitHubOptions): Forge {
       (await request<{ body: string }[]>('GET', `/issues/${number}/comments?per_page=100`)).map(
         (c) => c.body,
       ),
+    issueComments: (number) => issueComments(request, number),
+    canWrite: (login) => canWrite(request, login),
+    commitDate: (sha) => commitDate(request, sha),
     updateBody: async (number, body) => {
       await request('PATCH', `/pulls/${number}`, { body });
     },

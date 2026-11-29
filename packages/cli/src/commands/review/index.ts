@@ -6,6 +6,7 @@ import {
   selectReview,
   type DiffFile,
   type EffectRule,
+  type Override,
   type ReviewOutcome,
 } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
@@ -19,6 +20,7 @@ import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
 import { dependencyReview } from './kinds.ts';
+import { readOverrides } from '../../overrides.ts';
 import { reconcileOnce } from '../../reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
 import { reviewPost } from './publish.ts';
@@ -35,6 +37,8 @@ export interface ReviewResult {
   external?: ReviewOutcome[];
   url?: string;
   patchId?: string;
+  /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
+  overrides?: Override[];
 }
 
 export type ForgeFactory = (
@@ -139,11 +143,13 @@ async function reviewHead(
   if (!reviews) return skip('no npm or GitHub Actions update found');
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
+  const overrides = await readOverrides(forge, number, head);
   const result = {
     number,
     head,
-    verdict: verdictOf(all, ctx, pull, files),
+    verdict: verdictOf(all, ctx, { pull, files, overrides }),
     patchId,
+    ...(overrides.length > 0 && { overrides }),
     ...(reviews.own && { outcome: reviews.own }),
     ...(reviews.external.length > 0 && { external: reviews.external }),
     ...(error && { reason: error }),
@@ -179,7 +185,8 @@ async function earlierVerdict(forge: Forge, number: number, patchId: string) {
 }
 
 function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
-  if (!result.patchId || (result.verdict !== 'pass' && result.verdict !== 'fail')) return post;
+  const reusable = !result.overrides && (result.verdict === 'pass' || result.verdict === 'fail');
+  if (!result.patchId || !reusable) return post;
   return {
     ...post,
     body: `${post.body}\n\n<!-- tolva:review patch=${result.patchId} verdict=${result.verdict} -->`,
@@ -190,8 +197,11 @@ function withMarker(post: ReturnType<typeof reviewPost>, result: ReviewResult) {
 function verdictOf(
   outcomes: ReviewOutcome[],
   ctx: CommandContext,
-  pull: PullRequestDetails,
-  files: DiffFile[],
+  {
+    pull,
+    files,
+    overrides,
+  }: { pull: PullRequestDetails; files: DiffFile[]; overrides: Override[] },
 ): ReviewVerdict {
   const configured = ctx.config.repo?.areas;
   const areas = configured
@@ -205,6 +215,7 @@ function verdictOf(
     rules,
     context: { origin: originOf(pull), areas },
     head: pull.headSha,
+    overrides,
   });
   return judged.verdict === 'pending' ? 'waiting' : judged.verdict;
 }
