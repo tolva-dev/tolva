@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatedPaths } from './generated.ts';
+import { generatedPaths, outsideBudget } from './generated.ts';
 import { parseUnifiedDiff, transitionFindings } from './transition.ts';
 
 describe('generatedPaths', () => {
@@ -17,6 +17,25 @@ describe('generatedPaths', () => {
     ).toBe(true);
     expect(['src/a.ts', 'docs/x.md', 'other/agent-schemas.json'].some(generated)).toBe(false);
     expect(generatedPaths(undefined)('src/a.ts')).toBe(false);
+  });
+});
+
+describe('outsideBudget', () => {
+  it.each([
+    ['README.md', true],
+    ['docs/guide/setup.ts', true],
+    ['packages/cli/CHANGELOG.MD', true],
+    ['site/content/a.mdx', true],
+    ['pnpm-lock.yaml', true],
+    ['vendor/api.ts', true],
+    ['manual/intro.txt', true],
+    ['requirements.txt', false],
+    ['src/docs.ts', false],
+    ['src/a.test.ts', true],
+    ['src/a.ts', false],
+  ])('%s → %s', (path, expected) => {
+    const attributes = 'vendor/** linguist-generated\nmanual/** linguist-documentation=true';
+    expect(outsideBudget(attributes)(path)).toBe(expected);
   });
 });
 
@@ -38,7 +57,7 @@ describe('diff budget', () => {
       {
         check: 'diff-budget',
         message:
-          '5 changed lines exceed the budget of 4 (50 more in generated files and lockfiles)',
+          '5 changed lines exceed the budget of 4 (50 more in tests, documentation, generated files, and lockfiles)',
       },
     ]);
     expect(transitionFindings(files, 10)).toHaveLength(1);
