@@ -39,6 +39,7 @@ describe('repo:modules', () => {
       ['lockfile', false],
       ['tests', true],
       ['sarif', true],
+      ['secrets', true],
     ]);
   });
 });

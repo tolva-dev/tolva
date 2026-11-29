@@ -17,3 +17,24 @@ describe('nodeFileSystem', () => {
     expect(await fs.glob('a/*.{yml,yaml}')).toEqual(['a/x.yml', 'a/y.yaml']);
   });
 });
+
+describe('nodeFileSystem in a git repository', () => {
+  it('globs what git would commit: tracked and untracked files, not ignored ones', async () => {
+    const { repositoryWithRemote, writeFiles } = await import('./git.fixtures.ts');
+    const { root } = await repositoryWithRemote({
+      '.gitignore': '.env\ntarget/\n',
+      'src/a.ts': '',
+    });
+    await writeFiles(root, {
+      'src/b.ts': '',
+      '.env': 'SECRET=1',
+      'target/out.ts': '',
+      '.github/ci.yml': '',
+    });
+    const fs = nodeFileSystem(root);
+    expect(await fs.glob('**/*.ts')).toEqual(['src/a.ts', 'src/b.ts']);
+    expect(await fs.glob('**/.*')).toEqual(['.gitignore']);
+    expect(await fs.glob('.*/**/*')).toEqual(['.github/ci.yml']);
+    expect(await fs.read('.env')).toBe('SECRET=1');
+  });
+});

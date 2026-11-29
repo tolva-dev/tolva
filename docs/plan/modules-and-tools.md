@@ -82,7 +82,7 @@ from the repository under review, so a pull request cannot change what tolva exe
       until Phase D runs the dedupe)
 - [x] tests: slow tests from the `tolva-tests` JUnit artifact
 - [ ] runtime: Go, Java, PHP, and .NET support data and pins
-- [ ] secrets: committed credentials by well-known token formats and private key headers
+- [x] secrets: committed credentials by well-known token formats and private key headers
 - [ ] community: SECURITY.md, CONTRIBUTING, code of conduct, issue and pull request templates
 - [ ] actions: expression injection into `run:` and jobs without `timeout-minutes`
 
