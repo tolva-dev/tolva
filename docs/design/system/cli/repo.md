@@ -88,12 +88,12 @@ enabled, and the status of each requirement and provider.
 Scope `github`. Keeps the [ledger](../issues.md#ledger) issues in step with the default branch:
 it runs `quality:check` on a worktree of it and keeps one open `tolva:report` issue per rule whose
 signals are all `fixable: none`, its body the list of current signals (location and message, the
-first hundred). Issues are matched by the fingerprint `rule:<rule id>`, updated in place, and
+first hundred). Issues are matched by the fingerprint `ledger/rule/<rule id>`, updated in place, and
 closed once the rule has no signals; a rule that comes back gets a fresh issue. Issues of rules
 whose module was skipped are left alone, and issues people opened under the label are never
 touched. It opens at most one new issue per run and defers the rest to the next run.
 
-Planned work will be listed the same way, fingerprinted `plan:<id>`, once Build planning produces
+Planned work will be listed the same way, fingerprinted `ledger/plan/<id>`, once Build planning produces
 it; until then the command lists rules only.
 
 ```

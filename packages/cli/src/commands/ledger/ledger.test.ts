@@ -13,10 +13,10 @@ describe('repo:ledger', () => {
     const { code, envelope } = await ledger(root, forge);
     expect(code).toBe(0);
     expect(envelope.result.issues).toEqual([
-      { fingerprint: 'rule:secrets/leak', outcome: 'created', number: 9 },
+      { fingerprint: 'ledger/rule/secrets/leak', outcome: 'created', number: 9 },
     ]);
     expect(envelope.effects).toEqual([
-      { kind: 'open-issue', target: '#9', applied: true, ref: 'rule:secrets/leak' },
+      { kind: 'open-issue', target: '#9', applied: true, ref: 'ledger/rule/secrets/leak' },
     ]);
     const input = vi.mocked(forge.createIssue).mock.calls[0]?.[0];
     expect(input?.labels).toEqual(['tolva:report']);
@@ -28,10 +28,15 @@ describe('repo:ledger', () => {
     const forge = fakeForge();
     const { envelope } = await ledger(root, forge, '--dry-run');
     expect(envelope.result.issues).toEqual([
-      { fingerprint: 'rule:secrets/leak', outcome: 'created' },
+      { fingerprint: 'ledger/rule/secrets/leak', outcome: 'created' },
     ]);
     expect(envelope.effects).toEqual([
-      { kind: 'open-issue', target: 'rule:secrets/leak', applied: false, ref: 'rule:secrets/leak' },
+      {
+        kind: 'open-issue',
+        target: 'ledger/rule/secrets/leak',
+        applied: false,
+        ref: 'ledger/rule/secrets/leak',
+      },
     ]);
     expect(forge.createIssue).not.toHaveBeenCalled();
   });
@@ -45,11 +50,11 @@ describe('repo:ledger', () => {
       labels: ['tolva:report'],
       state: 'open' as const,
     };
-    const body = 'old\n\n<!-- tolva:fingerprint rule:secrets/leak -->\n\n<!-- tolva:own -->';
+    const body = 'old\n\n<!-- tolva:fingerprint ledger/rule/secrets/leak -->\n\n<!-- tolva:own -->';
     const forge = fakeForge({ openIssues: vi.fn(async () => [{ ...open, body }]) });
     const { envelope } = await ledger(root, forge);
     expect(envelope.result.issues).toEqual([
-      { fingerprint: 'rule:secrets/leak', outcome: 'closed', number: 4 },
+      { fingerprint: 'ledger/rule/secrets/leak', outcome: 'closed', number: 4 },
     ]);
     expect(forge.updateIssue).toHaveBeenCalledWith(4, { state: 'closed' });
   });

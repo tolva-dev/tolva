@@ -23,7 +23,7 @@ export function ruleDraft(entry: RuleLedger): IssueDraft {
 /** One ledger issue per planned piece of work, fingerprinted by the plan id. */
 export function planDraft(work: PlannedWork): IssueDraft {
   return {
-    fingerprint: `plan:${work.id}`,
+    fingerprint: `ledger/plan/${work.id}`,
     title: `Planned: ${work.title}`,
     body: [work.summary, '', footer].join('\n'),
     labels: [ledgerLabel],
@@ -31,7 +31,7 @@ export function planDraft(work: PlannedWork): IssueDraft {
 }
 
 export function ruleFingerprint(rule: string): string {
-  return `rule:${rule}`;
+  return `ledger/rule/${rule}`;
 }
 
 const shownSignals = 100;

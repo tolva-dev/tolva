@@ -11,7 +11,7 @@ describe('planLedger', () => {
     {
       name: 'a new report-only rule',
       inputs: { report: report([leak]) },
-      plan: ['rule:demo/leak created'],
+      plan: ['ledger/rule/demo/leak created'],
     },
     {
       name: 'a fixable rule',
@@ -21,7 +21,7 @@ describe('planLedger', () => {
     {
       name: 'a rule already in the ledger',
       inputs: { open: [ledgerIssue(4, [leak])], report: report([leak]) },
-      plan: ['rule:demo/leak unchanged #4'],
+      plan: ['ledger/rule/demo/leak unchanged #4'],
     },
     {
       name: 'a rule with new signals',
@@ -29,12 +29,12 @@ describe('planLedger', () => {
         open: [ledgerIssue(4, [leak])],
         report: report([leak, { ...leak, message: 'two' }]),
       },
-      plan: ['rule:demo/leak updated #4'],
+      plan: ['ledger/rule/demo/leak updated #4'],
     },
     {
       name: 'a rule whose signals are gone',
       inputs: { open: [ledgerIssue(4, [leak])] },
-      plan: ['rule:demo/leak closed #4'],
+      plan: ['ledger/rule/demo/leak closed #4'],
     },
     {
       name: 'a rule of a skipped module',
@@ -47,7 +47,7 @@ describe('planLedger', () => {
     {
       name: 'planned work',
       inputs: { planned: [{ id: 'p1', title: 'Split the parser', summary: 'Planned in #3' }] },
-      plan: ['plan:p1 created'],
+      plan: ['ledger/plan/p1 created'],
     },
   ])('plans $name', ({ inputs, plan }) => {
     const steps = planLedger({
@@ -81,7 +81,7 @@ describe('ruleDraft', () => {
       ],
     });
     expect(draft).toMatchObject({
-      fingerprint: 'rule:demo/leak',
+      fingerprint: 'ledger/rule/demo/leak',
       title: 'Report: demo/leak',
       labels: [ledgerLabel],
     });
@@ -99,7 +99,7 @@ describe('ruleDraft', () => {
   });
 
   it('fingerprints planned work by its id', () => {
-    expect(planDraft({ id: 'p1', title: 'T', summary: 'S' }).fingerprint).toBe('plan:p1');
+    expect(planDraft({ id: 'p1', title: 'T', summary: 'S' }).fingerprint).toBe('ledger/plan/p1');
   });
 });
 
