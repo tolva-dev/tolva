@@ -53,6 +53,7 @@ export interface Forge {
   createReview(number: number, input: ReviewInput): Promise<string>;
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
   resolveRef(slug: string, ref: string): Promise<string | undefined>;
+  latestRelease(slug: string): Promise<string | undefined>;
   openPullRequests(): Promise<
     { number: number; headSha: string; headRef: string; draft: boolean }[]
   >;
@@ -189,6 +190,15 @@ export function githubForge(options: GitHubOptions): Forge {
           sha: undefined,
         }))
       ).sha;
+    },
+    latestRelease: async (slug) => {
+      const [owner = '', name = ''] = slug.split('/');
+      const other = client({ ...options, repo: { owner, name } });
+      return (
+        await other<{ tag_name?: string }>('GET', '/releases/latest').catch(() => ({
+          tag_name: undefined,
+        }))
+      ).tag_name;
     },
     compare: async (slug, base, head) => {
       const [owner = '', name = ''] = slug.split('/');
