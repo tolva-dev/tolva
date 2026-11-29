@@ -1,3 +1,5 @@
+import { MissingCredentialError } from '@tolva/forge';
+
 export type RunCommand = (command: string, args: string[]) => Promise<string>;
 
 export type TokenSource = 'GH_TOKEN' | 'GITHUB_TOKEN' | 'gh auth token';
@@ -8,9 +10,13 @@ export interface UserToken {
 }
 
 /** No user token is available; the owner has not configured GitHub access. */
-export class MissingTokenError extends Error {
+export class MissingTokenError extends MissingCredentialError {
   constructor() {
-    super('no GitHub token: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`');
+    super(
+      'no GitHub token: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`',
+      'Set GH_TOKEN, run `gh auth login`, or configure github.app in the owner config',
+      'no GitHub credentials; commands that reach GitHub will fail',
+    );
   }
 }
 

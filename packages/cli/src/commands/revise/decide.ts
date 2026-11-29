@@ -24,7 +24,7 @@ export function decideRevise(snapshot: ReviseSnapshot): Step {
   if (snapshot.attempts >= snapshot.attemptLimit)
     return { action: { kind: 'escalate', subject, expected, reason: 'attempt limit reached' } };
   const mode =
-    snapshot.pull.mergeableState === 'dirty' ? 'merge' : snapshot.failing ? 'fix' : undefined;
+    snapshot.pull.mergeability === 'conflict' ? 'merge' : snapshot.failing ? 'fix' : undefined;
   if (!mode) return { action: undefined, reason: 'nothing to repair' };
   if (mode === 'fix' && !snapshot.configured)
     return { action: undefined, reason: 'neither revise.fix nor revise.test is configured' };

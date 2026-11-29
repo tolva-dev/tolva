@@ -4,7 +4,7 @@ import { decideRevise } from './decide.ts';
 import type { ReviseSnapshot } from './snapshot.ts';
 
 const snapshot = (overrides: Partial<ReviseSnapshot> = {}): ReviseSnapshot => ({
-  pull: pullDetails({ author: 'tolva', mergeableState: 'clean' }),
+  pull: pullDetails({ author: 'tolva', mergeability: 'clean' }),
   head: 'h1',
   base: 'b1',
   labels: [],
@@ -22,7 +22,7 @@ describe('decideRevise', () => {
     ['fixes failing checks', snapshot(), 'revise', { push: 'fix' }],
     [
       'merges a conflicting base',
-      snapshot({ pull: pullDetails({ mergeableState: 'dirty' }) }),
+      snapshot({ pull: pullDetails({ mergeability: 'conflict' }) }),
       'revise',
       { push: 'merge' },
     ],
@@ -31,7 +31,7 @@ describe('decideRevise', () => {
       'asks the owning bot to rebase',
       snapshot({
         pushable: false,
-        pull: pullDetails({ mergeableState: 'dirty' }),
+        pull: pullDetails({ mergeability: 'conflict' }),
         rebase: { kind: 'comment', body: 'bot rebase', reason: 'asked the bot' },
       }),
       'revise',
@@ -56,7 +56,7 @@ describe('decideRevise', () => {
         pushable: false,
         revisedThisHead: true,
         head: 'h'.repeat(40),
-        pull: pullDetails({ mergeableState: 'dirty' }),
+        pull: pullDetails({ mergeability: 'conflict' }),
       }),
     ],
   ])('does nothing when %s', (reason, input) => {

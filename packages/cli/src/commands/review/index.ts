@@ -73,7 +73,7 @@ export function reviewCommand(
   const command: Command<ReviewResult> = {
     name: 'stage:review',
     aliases: ['review'],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Review a pull request the gate passed, as an external reviewer would',
     options: { force: { type: 'boolean' } },
     run: (ctx) => review(ctx, forgeFor, agentsFor, runner),

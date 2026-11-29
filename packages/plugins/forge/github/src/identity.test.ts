@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { app, authorizationOf, fakeGitHub, repo, start } from './app.fixtures.ts';
 import { githubForge } from './github.ts';
 import { appAuth, type AppAuth } from './github-app.ts';
-import { commitAuthor, describeIdentity, resolveCredential } from './identity.ts';
+import { commitAuthor } from '@tolva/forge';
+import { describeIdentity, resolveCredential } from './identity.ts';
 
 const bot = { name: 'tolva-bot[bot]', email: '99+tolva-bot[bot]@users.noreply.github.com' };
 const run = vi.fn(async () => 'from-gh\n');

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { githubForge, type Fetch } from './github.ts';
+import { mergeabilityOf } from './pulls.ts';
 
 type Route = [method: string, path: string, body: unknown];
 
@@ -29,6 +30,8 @@ describe('pull requests and checks', () => {
       base: { ref: 'main', sha: 'def' },
       draft: false,
       labels: [{ name: 'deps' }],
+      mergeable: true,
+      mergeable_state: 'unstable',
     };
     const forge = githubForge({ repo, token: 't', fetch: routed([['GET', '/pulls/4', pull]]) });
     expect(await forge.pullRequest(4)).toEqual({
@@ -44,7 +47,20 @@ describe('pull requests and checks', () => {
       baseSha: 'def',
       draft: false,
       labels: ['deps'],
+      mergeability: 'clean',
     });
+  });
+
+  it.each([
+    [true, 'clean', 'clean'],
+    [true, 'has_hooks', 'clean'],
+    [true, 'behind', 'behind'],
+    [false, 'dirty', 'conflict'],
+    [false, 'blocked', 'blocked'],
+    [true, 'draft', 'blocked'],
+    [null, 'unknown', 'unknown'],
+  ] as const)('normalizes mergeable %s and %s to %s', (mergeable, state, expected) => {
+    expect(mergeabilityOf({ mergeable, mergeable_state: state })).toBe(expected);
   });
 
   it('merges check runs and commit statuses into conclusions', async () => {
@@ -113,6 +129,12 @@ describe('pull requests and checks', () => {
       state: 'success',
       description: 'x'.repeat(140),
     });
+  });
+
+  it('sends a passing gate state a commit status cannot take as success', async () => {
+    const fetch = routed([['POST', '/statuses/abc', {}]]);
+    await githubForge({ repo, token: 't', fetch }).setStatus('abc', 'tolva/review', 'skipped', '');
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1].body)).state).toBe('success');
   });
 
   it('updates the marked comment when present and creates one otherwise', async () => {

@@ -21,8 +21,6 @@ export interface LandStep {
   reason: string;
 }
 
-const mergeable = new Set(['clean', 'unstable', 'has_hooks']);
-
 export function nextStep(
   pull: PullRequestDetails,
   verified: boolean,
@@ -37,33 +35,33 @@ export function nextStep(
       state: 'unverified',
       reason: `tolva/verify has not passed on ${pull.headSha.slice(0, 7)}`,
     };
-  if (pull.mergeable === null)
-    return { state: 'pending', reason: 'GitHub is still computing mergeability' };
-  if (pull.mergeableState === 'behind') {
+  if (pull.mergeability === 'unknown')
+    return { state: 'pending', reason: 'the forge is still computing mergeability' };
+  if (pull.mergeability === 'behind') {
     return {
       state: 'updating',
       action: 'update',
       reason: 'the base moved; bringing it in for a new verification',
     };
   }
-  if (pull.mergeableState === 'dirty' && repairable) {
+  if (pull.mergeability === 'conflict' && repairable) {
     return {
       state: 'conflict',
       reason: 'the pull request conflicts with its base; Revise asks its author to rebase',
     };
   }
-  if (pull.mergeableState === 'dirty') {
+  if (pull.mergeability === 'conflict') {
     return {
       state: 'conflict',
       action: 'escalate',
       reason: 'the pull request conflicts with its base',
     };
   }
-  if (!mergeable.has(pull.mergeableState)) {
+  if (pull.mergeability !== 'clean') {
     return {
       state: 'blocked',
       action: 'escalate',
-      reason: `GitHub reports the merge as ${pull.mergeableState}`,
+      reason: `the forge reports the merge as ${pull.mergeability}`,
     };
   }
   return {

@@ -18,7 +18,7 @@ export function learnCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LearnView> = {
     name: 'stage:learn',
     aliases: [],
-    scope: 'github',
+    scope: 'forge',
     summary: 'Propose ignore entries in .tolva/config.yml for improvements closed unmerged',
     options: {},
     run: (ctx) => learn(ctx, forgeFor),

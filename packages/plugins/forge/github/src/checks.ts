@@ -1,16 +1,5 @@
+import type { Gate, GateState } from '@tolva/forge';
 import type { Request } from './client.ts';
-
-export type Conclusion = 'success' | 'failure' | 'pending' | 'neutral' | 'skipped';
-
-export interface Check {
-  name: string;
-  conclusion: Conclusion;
-  url?: string;
-  /** The check run's output title, such as why a reviewer skipped the head. */
-  title?: string;
-  /** A commit status's description, such as "tolva: needs a decision". */
-  description?: string;
-}
 
 interface CheckRun {
   name: string;
@@ -27,7 +16,8 @@ interface Status {
   description?: string | null;
 }
 
-export async function checksFor(request: Request, sha: string): Promise<Check[]> {
+/** Check runs and commit statuses on a head, both as gates. */
+export async function checksFor(request: Request, sha: string): Promise<Gate[]> {
   const [runs, combined] = await Promise.all([
     request<{ check_runs: CheckRun[] }>('GET', `/commits/${sha}/check-runs?per_page=100`),
     request<{ statuses: Status[] }>('GET', `/commits/${sha}/status?per_page=100`),
@@ -47,7 +37,12 @@ export async function checksFor(request: Request, sha: string): Promise<Check[]>
   return [...fromRuns, ...fromStatuses];
 }
 
-function runConclusion(run: CheckRun): Conclusion {
+/** A commit status takes pending, success, failure, or error; a passing gate is a success. */
+export function statusState(state: GateState): 'pending' | 'success' | 'failure' {
+  return state === 'pending' || state === 'failure' ? state : 'success';
+}
+
+function runConclusion(run: CheckRun): GateState {
   if (run.status !== 'completed') return 'pending';
   if (run.conclusion === 'success') return 'success';
   if (run.conclusion === 'skipped') return 'skipped';
@@ -55,6 +50,6 @@ function runConclusion(run: CheckRun): Conclusion {
   return 'failure';
 }
 
-function statusConclusion(state: string): Conclusion {
+function statusConclusion(state: string): GateState {
   return state === 'success' ? 'success' : state === 'pending' ? 'pending' : 'failure';
 }

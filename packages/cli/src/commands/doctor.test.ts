@@ -23,7 +23,11 @@ describe('repo:doctor', () => {
       'ok',
       'ok',
     ]);
-    expect(checks[4]).toEqual({ id: 'identity', status: 'ok', detail: 'no GitHub origin' });
+    expect(checks[4]).toEqual({
+      id: 'identity',
+      status: 'ok',
+      detail: 'no origin on a known forge',
+    });
   });
 
   it('reports an old Node.js and a missing git', async () => {

@@ -4,7 +4,7 @@ Commands about the repository as a whole.
 
 ## `repo:init` (alias `init`)
 
-Scope `github`. Sets a repository up once and opens the result as a pull request; it never pushes
+Scope `forge`. Sets a repository up once and opens the result as a pull request; it never pushes
 to the default branch. `repo:init --update` re-runs it and proposes changes when the repository has
 drifted.
 
@@ -85,7 +85,7 @@ enabled, and the status of each requirement and provider.
 
 ## `repo:ledger`
 
-Scope `github`. Keeps the [ledger](../../structure/issues.md#ledger) issues in step with the default branch:
+Scope `forge`. Keeps the [ledger](../../structure/issues.md#ledger) issues in step with the default branch:
 it runs `quality:check` on a worktree of it and keeps one open `tolva:report` issue per rule whose
 signals are all `fixable: none`, its body the list of current signals (location and message, the
 first hundred). Issues are matched by the fingerprint `ledger/rule/<rule id>`, updated in place, and

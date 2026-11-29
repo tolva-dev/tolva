@@ -43,7 +43,7 @@ export function recordCommand(
   return {
     name: 'quality:record',
     aliases: [],
-    scope: 'github',
+    scope: 'forge',
     summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
     options: { local: { type: 'boolean' }, artifacts: { type: 'string' } },
     run: async (context) => record(context, await resolveModules(context, modules), forgeFor),

@@ -12,7 +12,7 @@ export const categories = {
 } as const;
 
 export type Category = keyof typeof categories;
-export type Scope = 'read' | 'worktree' | 'github' | 'process';
+export type Scope = 'read' | 'worktree' | 'forge' | 'process';
 
 export interface Command<Result = unknown> {
   name: `${Category}:${string}`;

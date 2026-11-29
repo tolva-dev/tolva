@@ -1,11 +1,10 @@
-import type { AppAuth } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { botIdentity } from './git.ts';
-import { appSettings, repoCredential, type IdentitySources } from './identity.ts';
+import { repoCredential, type ForgeEntry, type IdentitySources } from './identity.ts';
 
 function sources(overrides: Partial<IdentitySources> = {}): IdentitySources {
   return {
-    env: {},
+    env: { GH_TOKEN: 'user' },
     home: '/home/user',
     owner: undefined,
     readFile: vi.fn(async (path: string) => `pem at ${path}`),
@@ -13,53 +12,35 @@ function sources(overrides: Partial<IdentitySources> = {}): IdentitySources {
   };
 }
 
-const configured = { github: { app: { id: 123, privateKeyPath: '~/keys/tolva.pem' } } };
+const repo = { owner: 'o', name: 'r' };
+const identity = { kind: 'user', source: 'GH_TOKEN' } as const;
 
-describe('appSettings', () => {
-  it('is undefined when no app is configured', async () => {
-    expect(await appSettings(sources())).toBeUndefined();
-  });
-
-  it('reads the app from the owner config, expanding ~ in the key path', async () => {
-    expect(await appSettings(sources({ owner: configured }))).toEqual({
-      id: '123',
-      privateKey: 'pem at /home/user/keys/tolva.pem',
-    });
-  });
-
-  it('lets TOLVA_APP_* override the owner config', async () => {
-    const env = { TOLVA_APP_ID: '456', TOLVA_APP_PRIVATE_KEY_PATH: '/etc/tolva.pem' };
-    expect(await appSettings(sources({ env, owner: configured }))).toEqual({
-      id: '456',
-      privateKey: 'pem at /etc/tolva.pem',
-    });
-  });
-
-  it('requires a readable private key', async () => {
-    await expect(appSettings(sources({ env: { TOLVA_APP_ID: '1' } }))).rejects.toThrow(
-      'GitHub App 1 has no private key',
-    );
-    const readFile = async () => Promise.reject(new Error('ENOENT'));
-    await expect(appSettings(sources({ owner: configured, readFile }))).rejects.toThrow(
-      'cannot read the GitHub App private key /home/user/keys/tolva.pem: ENOENT',
-    );
-  });
-});
+function provider(credential?: ForgeEntry['credential']): ForgeEntry {
+  return {
+    id: 'github',
+    matches: () => undefined,
+    open: vi.fn(),
+    ...(credential && { credential }),
+  };
+}
 
 describe('repoCredential', () => {
-  it('passes the configured app to the auth', async () => {
-    const access = vi.fn(async () => ({ slug: 's' }));
-    const auth: AppAuth = { access };
-    const credential = await repoCredential(
-      { owner: 'o', name: 'r' },
-      sources({ env: { GH_TOKEN: 'user' }, owner: configured }),
-      auth,
+  it('hands the forge its owner config section and the environment', async () => {
+    const credential = vi.fn(async () => ({ identity, token: async () => 't', description: 'd' }));
+    const owner = { github: { app: { id: 1, privateKeyPath: '/k.pem' } } };
+    expect((await repoCredential(provider(credential), repo, sources({ owner }))).identity).toBe(
+      identity,
     );
-    expect(access).toHaveBeenCalledWith(
-      { id: '123', privateKey: 'pem at /home/user/keys/tolva.pem' },
-      { owner: 'o', name: 'r' },
+    expect(credential).toHaveBeenCalledWith(
+      repo,
+      expect.objectContaining({ env: { GH_TOKEN: 'user' }, settings: owner.github }),
     );
-    expect(credential.identity).toEqual({ kind: 'user', source: 'GH_TOKEN', uninstalledApp: 's' });
+  });
+
+  it('fails for a forge that cannot resolve a credential', async () => {
+    await expect(repoCredential(provider(), repo, sources())).rejects.toThrow(
+      'forge github cannot resolve a credential',
+    );
   });
 });
 

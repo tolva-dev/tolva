@@ -33,13 +33,13 @@ async function revise(
 
 describe('stage:revise', () => {
   it('asks Dependabot to rebase a conflicting pull request once per head', async () => {
-    const first = await revise({ mergeableState: 'dirty' });
+    const first = await revise({ mergeability: 'conflict' });
     expect(first.code).toBe(3);
     expect(first.forge.comment).toHaveBeenCalledWith(
       5,
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->`,
     );
-    const again = await revise({ mergeableState: 'dirty' }, [
+    const again = await revise({ mergeability: 'conflict' }, [
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->`,
     ]);
     expect(again.forge.comment).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe('stage:revise', () => {
 
   it('ticks the rebase box of a conflicting Renovate pull request', async () => {
     const { forge } = await revise({
-      mergeableState: 'dirty',
+      mergeability: 'conflict',
       author: 'renovate[bot]',
       body: renovateBody,
     });
@@ -58,14 +58,14 @@ describe('stage:revise', () => {
   });
 
   it('leaves other authors and mergeable pull requests alone', async () => {
-    const human = await revise({ mergeableState: 'dirty', author: 'someone' });
+    const human = await revise({ mergeability: 'conflict', author: 'someone' });
     expect(human.out).toContain('tolva does not push to this author’s branch');
     expect(human.forge.comment).not.toHaveBeenCalled();
-    expect((await revise({ mergeableState: 'clean' })).out).toContain('nothing to repair (clean)');
+    expect((await revise({ mergeability: 'clean' })).out).toContain('nothing to repair (clean)');
   });
 
   it('plans without acting on --dry-run', async () => {
-    const { forge, out } = await revise({ mergeableState: 'dirty' }, [], ['--dry-run']);
+    const { forge, out } = await revise({ mergeability: 'conflict' }, [], ['--dry-run']);
     expect(forge.comment).not.toHaveBeenCalled();
     expect(out).toContain('planned  comment #5');
   });

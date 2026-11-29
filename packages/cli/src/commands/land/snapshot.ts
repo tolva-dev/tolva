@@ -6,7 +6,7 @@ import {
   type Observed,
   type UpdateBot,
 } from '@tolva/core';
-import type { Check, Forge, PullRequestDetails } from '@tolva/forge';
+import type { Forge, Gate, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { heldBy } from '../../hold.ts';
 import { loadRegistry } from '../../plugins.ts';
@@ -75,7 +75,7 @@ async function factsOf(
 const decision = 'needs a decision';
 
 /** The shared verdicts on the head as Land reads them: a decision or a review that has not passed. */
-function waitingOn(checks: Check[]): LandSnapshot['waiting'] {
+function waitingOn(checks: Gate[]): LandSnapshot['waiting'] {
   const status = (name: string) => checks.find((check) => check.name === name);
   const decided = ['tolva/verify', 'tolva/review'].find((name) =>
     status(name)?.description?.includes(decision),
