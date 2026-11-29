@@ -55,8 +55,13 @@ The spec is the contract between discussion and implementation:
   waits for the owner.
 - **Discussion state is explicit:** discussing, waiting for the owner, spec approved, parked, dropped.
 
+## Where it happens
+
+The discussion runs in the idea's GitHub issue, and planning creates one issue per planned pull
+request ([issues](../system/issues.md)). Each round's research, options, and drafts are judgment
+calls; implementing a planned issue is a bounded edit ([LLM boundaries](../system/llm.md)).
+
 ## Undecided
 
-- Where the discussion happens: issue comments, the web UI, chat, or all of them mirrored.
 - How implementation runs: one agent per planned issue, or one agent carrying the whole spec.
 - Whether acceptance criteria become required verdicts in Verify automatically.

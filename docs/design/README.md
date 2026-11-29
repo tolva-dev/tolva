@@ -9,29 +9,34 @@ verifies and lands every pull request through one gate, whoever opened it.
 1. **Deterministic first, agents for the residue.** Anything a script can detect, fix, or verify is
    done by a script. An agent is called only when judgment or open-ended code changes are needed,
    and its output is verified by the same deterministic checks.
-2. **Signals, not ticks.** Work starts because a check found something, never because a timer
+2. **Models propose, code acts.** A model call is a bounded step with typed output. It never picks
+   its own work, drives the repository history, or writes to GitHub; commits, pull requests, issues,
+   reviews, and merges are performed by code from the intents it returns
+   ([LLM boundaries](system/llm.md)).
+3. **Signals, not ticks.** Work starts because a check found something, never because a timer
    fired and an agent was asked to look around.
-3. **Explicit evidence.** Every task, pull request, and decision carries the signal that caused it
+4. **Explicit evidence.** Every task, pull request, and decision carries the signal that caused it
    and the verdict that justified it, so a human can audit any step.
-4. **Verification is the core.** Whoever writes a change never grades it. Every pull request, from
+5. **Verification is the core.** Whoever writes a change never grades it. Every pull request, from
    tolva, Dependabot, Renovate, or a person, passes the same Verify stage and leaves through the
    same Land stage under the same policy.
-5. **Local first, CI as a contract.** Judgment and agents run on the owner's machine. CI runs
+6. **Local first, CI as a contract.** Judgment and agents run on the owner's machine. CI runs
    deterministic jobs and publishes machine-readable artifacts in standard formats.
-6. **The CLI is the product.** The daemon schedules CLI operations and the web UI shows their
+7. **The CLI is the product.** The daemon schedules CLI operations and the web UI shows their
    state. Nothing is possible only through the daemon.
-7. **Trust is declared and earned.** Each kind of work has an explicit trust level, raised only
+8. **Trust is declared and earned.** Each kind of work has an explicit trust level, raised only
    when its recorded merge and revert rates justify it.
-8. **People own the what, machines own the how.** The owner decides the purpose and the features;
+9. **People own the what, machines own the how.** The owner decides the purpose and the features;
    tolva owns the evidence, the measurements, and the code. People review feature changes, not diffs.
-9. **Trending up beats perfect.** Quality indicators are proxies; a dip is fine while the trend
-   holds, and the purpose decides how much dip each quality can take.
+10. **Trending up beats perfect.** Quality indicators are proxies; a dip is fine while the trend
+    holds, and the purpose decides how much dip each quality can take.
 
 ## Documents
 
-| Document                   | Contents                                            |
-| -------------------------- | --------------------------------------------------- |
-| [concepts.md](concepts.md) | Signal, Task, Change, Verdict, Policy, trust levels |
+| Document                     | Contents                                                 |
+| ---------------------------- | -------------------------------------------------------- |
+| [concepts.md](concepts.md)   | Signal, Task, Change, Verdict, Policy, trust levels      |
+| [prior-art.md](prior-art.md) | Similar projects, what tolva borrows, and how it differs |
 
 ### Model
 
@@ -65,6 +70,9 @@ verifies and lands every pull request through one gate, whoever opened it.
 | Document                                         | Contents                                                                   |
 | ------------------------------------------------ | -------------------------------------------------------------------------- |
 | [system/architecture.md](system/architecture.md) | Packages, daemon, web server, execution and state                          |
+| [system/llm.md](system/llm.md)                   | Judgment calls and bounded edits; models propose, code writes              |
+| [system/reconcile.md](system/reconcile.md)       | Snapshot, pure decide, compare-and-set apply                               |
+| [system/issues.md](system/issues.md)             | Issues as intake, Build discussion, decisions, and a ledger                |
 | [system/cli/](system/cli/README.md)              | Command naming, aliases, effect scopes, output envelope, exit codes        |
 | [system/cli/quality.md](system/cli/quality.md)   | `quality:check` and `quality:fix` in detail                                |
 | [system/cli/stage.md](system/cli/stage.md)       | `stage:*` commands and their results                                       |

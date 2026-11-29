@@ -1,0 +1,57 @@
+# Issues
+
+GitHub issues are where people and tolva meet outside pull requests. tolva uses them in four roles,
+each with its own label, and treats them as a [reconcile](reconcile.md) subject like a pull request.
+
+| Role       | Direction      | Label              | What it holds                                                 |
+| ---------- | -------------- | ------------------ | ------------------------------------------------------------- |
+| Intake     | People → tolva | `tolva:idea`       | A want or a problem, the start of a Build idea                |
+| Discussion | Both           | `tolva:discussing` | Build rounds, the decision summary, and the approved spec     |
+| Decision   | tolva → people | `tolva:decision`   | A choice tolva cannot make that is not tied to a pull request |
+| Ledger     | tolva → people | `tolva:report`     | Report-only signals and planned work, kept current by tolva   |
+
+`tolva:hold` is a fifth label with no role of its own: any open issue carrying it stops writes (see
+[reconcile](reconcile.md#hold)).
+
+## Intake
+
+A person opens an issue and labels it `tolva:idea`, or tolva proposes one. A judgment call triages it
+against the [purpose](../model/purpose.md): in scope, a non-goal, a duplicate, or a bug report with a
+reproduction. Code applies the result as a label and a comment. Triage never starts implementation:
+an idea becomes `tolva:discussing` only when the owner says so, because people own the what.
+
+Issues are never a source of Improve work. Improve starts only from signals; a bug report that a rule
+could catch is a reason to write that rule.
+
+## Discussion
+
+[Build](../stages/build.md) rounds happen in the idea's issue comments. The issue body holds the
+running summary (decisions made, questions open, current spec draft), rewritten by tolva each round.
+Planning creates one issue per planned pull request, linked from the spec issue and closed by its
+pull request.
+
+## Decision
+
+Escalations about a pull request stay on that pull request. An issue is opened only for decisions
+with no pull request to hang them on: an indicator in breach that no rule can fix, a module that
+keeps failing, a learned suppression that needs a yes. The body states the options and what tolva
+will do by default; the owner answers by comment.
+
+## Ledger
+
+Signals marked `fixable: none` and work tolva has planned but not opened are listed in one issue per
+rule or plan, updated in place and closed when their fingerprints are gone. A ledger issue is a
+view; the run log and `quality:check` stay the source of truth, so deleting one loses nothing.
+
+## Rules
+
+- **Fingerprints prevent duplicates.** Every issue tolva opens carries a hidden fingerprint in its
+  body; the next pass updates that issue instead of opening another.
+- **tolva marks its own text.** Bodies and comments tolva writes carry a hidden marker, so its own
+  words are never read back as a person's answer.
+- **Only people with write access steer.** Comments from others are read as context, never as
+  approvals, decisions, or instructions; a model treats all issue text as data.
+- **Writes go through code.** Models return triage results and drafts; the ledger code opens,
+  edits, labels, and closes issues ([LLM boundaries](llm.md)).
+- **Quiet by default.** At most one new decision issue per repository per day, and none while one
+  is unanswered for the same subject.

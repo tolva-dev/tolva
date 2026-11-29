@@ -1,0 +1,64 @@
+# LLM boundaries
+
+tolva calls language models, but it does not run them as coding agents that pick their own work,
+drive git, and talk to GitHub. A model call is a bounded step inside a pipeline that code owns:
+code decides when it runs, assembles what it sees, limits what it may touch, checks what it returns,
+and performs every write that leaves the machine.
+
+## Two kinds of calls
+
+|          | Judgment                                                      | Bounded edit                                                                        |
+| -------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Input    | Context assembled by code                                     | A brief: the signal or plan item, files, constraints, a command                     |
+| Tools    | Read-only                                                     | Read and edit files in one worktree, run allowed commands                           |
+| Output   | Typed JSON, validated against a schema                        | A working-tree diff and a typed claim of what it did                                |
+| Never    | Edits files                                                   | Commits, pushes, or calls the forge                                                 |
+| Examples | Reviews, refutation, issue triage, Build rounds, report prose | `fixable: agent` signals, Revise fixes, one planned Build issue, `repo:init` drafts |
+
+A judgment call that would need edits to answer is a bounded edit. A bounded edit that would need
+judgment beyond its brief stops and returns that as its claim; it does not widen its own scope.
+
+## Intents, not actions
+
+Every write outside the worktree is performed by code from an intent the call returned:
+
+| Write                                     | Performed by                                                |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| Commit and push                           | `stage:*` after the post-checks below pass                  |
+| Open or update a pull request             | `stage:*`, with title and body filled from typed fields     |
+| Create, comment on, or close an issue     | The [issues](issues.md) ledger, deduplicated by fingerprint |
+| Labels, statuses, check runs              | `stage:*` and the [reconcile](reconcile.md) executor        |
+| Review comments, approve, request changes | `stage:review`, under the trust level the policy grants     |
+| Merge                                     | `stage:land` only, from a reconcile decision                |
+
+A model never holds the forge token. An intent it returns is validated (schema, allowed kinds for
+this stage, trust level, rate limits) and may be dropped; it is a proposal, never an instruction.
+
+## Before a call
+
+- **Code finds the work.** A model is never asked what to work on; it gets one signal group, one
+  pull request head, one discussion round, or one planned issue.
+- **Code gathers the context.** Files, diffs, release notes, linked issues, and prior verdicts are
+  fetched deterministically and passed in, instead of letting the model browse for them.
+- **Code runs what is known.** Linters, formatters, deterministic fixes, and test runs happen before
+  and after the call; the model sees their remaining failures as structured input.
+
+## After a call
+
+| Check              | Applies to   | On failure                                          |
+| ------------------ | ------------ | --------------------------------------------------- |
+| Schema             | Both         | Re-prompt the same session with the violations      |
+| Write allowlist    | Bounded edit | Revert files outside it, then re-prompt             |
+| Protected files    | Bounded edit | Revert; tests, `.tolva/`, CI config, lockfiles      |
+| Claim matches diff | Bounded edit | Re-prompt; a claimed file that did not change fails |
+| Rule re-run, guard | Bounded edit | Re-prompt with the remaining signals                |
+| Round limit        | Both         | Stop and hand back: Revise or the owner decides     |
+
+The round limit is small (two by default): a change that does not converge is a signal for a
+person, not for more model time. A model never grades its own output; the verdict that lets a change
+merge comes from [Verify](../stages/verify/README.md), run separately.
+
+## Budgets
+
+Each call runs under a time and cost budget from the owner config. Exceeding it ends the call as
+`failed` with the reason, and the run log records the cost of every call.

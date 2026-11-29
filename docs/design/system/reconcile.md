@@ -1,0 +1,66 @@
+# Reconcile
+
+Every long-running flow (Verify scheduling, Land, Revise, Build discussions, the issue ledger) is a
+reconcile loop. Each pass reads the world, decides at most one action with a pure function, applies
+it if the world has not moved, records it, and stops. Restarting tolva, running two passes at once,
+or losing the local database never produces a wrong write.
+
+## Shape
+
+```
+read ──► snapshot ──► decide(snapshot, policy, now) ──► action | none ──► apply(action, expected)
+ (forge, run log,       (pure, in core)                                   (re-read, compare, write)
+  verdicts)
+```
+
+| Part   | Kind          | Rules                                                                            |
+| ------ | ------------- | -------------------------------------------------------------------------------- |
+| Read   | Deterministic | One snapshot per subject: pull request, issue, or discussion                     |
+| Decide | Pure function | No I/O, no clock (`now` is an argument), no model calls; same input, same output |
+| Apply  | Deterministic | Re-read the fields the action depends on; write only if they are unchanged       |
+| Record | Deterministic | The snapshot digest, the action, and the outcome go to the run log               |
+
+## Snapshot
+
+A snapshot holds only facts: head and base SHAs, mergeability, check runs and statuses on the head,
+verdicts recorded for the head, labels, the summary comment, linked issues, open hold issues, and the
+policy read from the default branch. Model output enters only as verdicts and findings already
+recorded against an exact SHA; `decide` never asks a model anything.
+
+Policy is read from the default branch, never from the change being decided, so a pull request
+cannot lower the bar it is judged by.
+
+## Actions
+
+| Action             | Expected state checked before applying                  |
+| ------------------ | ------------------------------------------------------- |
+| `verify`           | Head SHA has no verdict yet                             |
+| `update-base`      | Head and base SHAs                                      |
+| `regenerate`       | Head SHA; only generated files and lockfiles change     |
+| `merge`            | Head SHA equals the verified SHA; required checks green |
+| `revise`           | Head SHA and failing verdict; round limit not reached   |
+| `label`, `comment` | Current labels or comment revision                      |
+| `escalate`         | Not already escalated for this head                     |
+| `ledger`           | Issue body revision (see [issues](issues.md))           |
+
+When the expected state differs, the action is dropped and the subject is queued for another pass:
+the world moved, so the decision is stale. Merges pass the expected head SHA to the forge as well,
+so a push between the check and the merge fails the merge instead of landing an unverified head.
+
+## Triggers and pacing
+
+Passes run on new heads, check and verdict events seen by polling, and a periodic sweep. A pass takes
+one step, so a change moves `verified → updating → merging` over several passes, each visible as a
+label. Passes for one repository's merges are serialized; everything else runs in parallel within
+the job limit.
+
+## Hold
+
+An open issue labeled `tolva:hold` in a repository turns every write action except `label`,
+`comment`, and `ledger` into `none` with the reason `held`. It is the owner's stop switch and needs
+no config change or restart.
+
+## Testing
+
+`decide` is tested with tables of snapshots and expected actions, including stale and conflicting
+states. Apply is tested against a fake forge that changes state between read and write.
