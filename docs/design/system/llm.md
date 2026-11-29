@@ -45,7 +45,9 @@ pass, such as cloud credentials for a hosted model; forge credentials are droppe
 ## Before a call
 
 - **Code finds the work.** A model is never asked what to work on; it gets one signal group, one
-  pull request head, one discussion round, or one planned issue.
+  pull request head, one discussion round, or one planned issue. Where policy enables it, a model
+  may order a short list of work code already found, within one priority tier; it never adds or
+  drops an item, and the deterministic order stands when it fails ([scheduler](scheduler.md#bounded-judgment)).
 - **Code gathers the context.** Files, diffs, release notes, linked issues, and prior verdicts are
   fetched deterministically and passed in, instead of letting the model browse for them.
 - **Code runs what is known.** Linters, formatters, deterministic fixes, and test runs happen before

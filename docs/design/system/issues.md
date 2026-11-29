@@ -42,6 +42,7 @@ will do by default; the owner answers by comment, as every [decision](decisions.
 Signals marked `fixable: none` and work tolva has planned but not opened are listed in one issue per
 rule or plan, updated in place and closed when their fingerprints are gone. A ledger issue is a
 view; the run log and `quality:check` stay the source of truth, so deleting one loses nothing.
+[`repo:ledger`](cli/repo.md#repoledger) writes them.
 
 ## Rules
 
