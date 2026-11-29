@@ -216,6 +216,15 @@ importers:
       '@tolva/plugin-agents-codex':
         specifier: workspace:*
         version: link:../plugins/agents/codex
+      '@tolva/plugin-bots-dependabot':
+        specifier: workspace:*
+        version: link:../plugins/bots/dependabot
+      '@tolva/plugin-bots-renovate':
+        specifier: workspace:*
+        version: link:../plugins/bots/renovate
+      '@tolva/plugin-reviewers-coderabbit':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/coderabbit
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -265,6 +274,27 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+
+  packages/plugins/bots/dependabot:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/bots/renovate:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reviewers/coderabbit:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
 
 packages:
 

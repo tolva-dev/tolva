@@ -1,8 +1,10 @@
-import type { Observed } from '@tolva/core';
+import type { Observed, RebaseRequest } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { heldBy } from '../../hold.ts';
+import { loadRegistry } from '../../plugins.ts';
 import { originOf } from '../verify/origin.ts';
+import { rebaseRequest } from './repairs.ts';
 
 export const reviseMarker = (head: string) => `<!-- tolva:revise ${head} -->`;
 const defaultPush = ['build', 'improve'];
@@ -16,6 +18,8 @@ export interface ReviseSnapshot extends Observed {
   labels: readonly string[];
   /** tolva may push to this branch: its origin is in revise.push and it lives in this repository. */
   pushable: boolean;
+  /** How the update bot that owns the pull request is asked to rebase it, if one can be. */
+  rebase?: RebaseRequest;
   revisedThisHead: boolean;
   attempts: number;
   attemptLimit: number;
@@ -29,7 +33,12 @@ export async function readRevise(
   number: number,
 ): Promise<ReviseSnapshot> {
   const settings = ctx.config.repo?.revise ?? {};
-  const [pull, held] = await Promise.all([forge.pullRequest(number), heldBy(forge)]);
+  const [pull, held, { bots }] = await Promise.all([
+    forge.pullRequest(number),
+    heldBy(forge),
+    loadRegistry(ctx),
+  ]);
+  const rebase = rebaseRequest(pull, bots);
   const [comments, checks] = await Promise.all([
     forge.comments(number),
     forge.checks(pull.headSha),
@@ -41,7 +50,7 @@ export async function readRevise(
     head: pull.headSha,
     base: pull.baseSha,
     labels: pull.labels,
-    pushable: (settings.push ?? defaultPush).includes(originOf(pull)) && sameRepository,
+    pushable: (settings.push ?? defaultPush).includes(originOf(pull, bots)) && sameRepository,
     revisedThisHead: marked(pull.body) || comments.some(marked),
     attempts: comments.filter((comment) => comment.includes('<!-- tolva:revise ')).length,
     attemptLimit: settings.attempts ?? defaultAttempts,
@@ -49,6 +58,7 @@ export async function readRevise(
       (check) => check.name !== 'tolva/review' && check.conclusion === 'failure',
     ),
     configured: Boolean(settings.fix?.length || settings.test),
+    ...(rebase && { rebase }),
     ...(held && { held }),
   };
 }

@@ -168,13 +168,15 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin               | Entries                                                     |
-| ----------------------------- | ----------------------------------------------------------- |
-| `@tolva/modules`              | every module in [catalog.md](../stages/improve/catalog.md)  |
-| `@tolva/forge`                | forge `github`                                              |
-| `@tolva/plugin-agents-claude` | agent `claude`                                              |
-| `@tolva/plugin-agents-codex`  | agent `codex`                                               |
-| `@tolva/cli`                  | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+| Built-in plugin                      | Entries                                                    |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `@tolva/modules`                     | every module in [catalog.md](../stages/improve/catalog.md) |
+| `@tolva/forge`                       | forge `github`                                             |
+| `@tolva/plugin-agents-claude`        | agent `claude`                                             |
+| `@tolva/plugin-agents-codex`         | agent `codex`                                              |
+| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                      |
+| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                    |
+| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                      |
 
 No CI provider, ecosystem, or report format is registered yet; those categories are read once their
 tables move behind the registry. The other built-in plugins wrap code that still lives in those
@@ -212,8 +214,8 @@ behavior.
 | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
 | 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                         |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)              |
-| 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
+| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)               |
+| 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). The dependabot fix stays in `modules` (no registry)    |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                        |
 | 7    | CI          | `forge.artifact`, `verify/ci.ts`, recipe rendering in `init/workflow.ts`                                                                              |
