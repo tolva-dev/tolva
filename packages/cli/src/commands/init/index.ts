@@ -112,7 +112,7 @@ async function draftWith(
   root: string,
   base: string,
 ) {
-  const { reviewer } = agentsFor(context.config.owner?.agents?.order, context.system);
+  const { reviewer } = agentsFor(context);
   const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd));
   return { agent: reviewer.name, draft };
 }

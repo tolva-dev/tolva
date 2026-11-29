@@ -1,4 +1,5 @@
-import { runProcess, type ProcessOutput, type RunProcess } from './process.ts';
+import { agentEnv } from './env.ts';
+import { runProcess, type ProcessInput, type ProcessOutput, type RunProcess } from './process.ts';
 
 export type AgentName = 'claude' | 'codex';
 
@@ -38,7 +39,7 @@ const readTools = ['Read', 'Glob', 'Grep'];
 
 const writeTools = ['Edit', 'Write', 'MultiEdit'];
 
-export function claudeAgent(run: RunProcess = runProcess): Agent {
+export function claudeAgent(run: RunProcess = runProcess, env = agentEnv(process.env)): Agent {
   return {
     name: 'claude',
     run: async (task) =>
@@ -51,6 +52,7 @@ export function claudeAgent(run: RunProcess = runProcess): Agent {
               ...(task.session ? ['--resume', task.session] : []),
             ],
             task,
+            env,
           ),
         ),
       ),
@@ -80,7 +82,7 @@ export function claudeArgs(mode: 'read' | 'write'): string[] {
   ];
 }
 
-export function codexAgent(run: RunProcess = runProcess): Agent {
+export function codexAgent(run: RunProcess = runProcess, env = agentEnv(process.env)): Agent {
   return {
     name: 'codex',
     run: async (task) => {
@@ -95,18 +97,24 @@ export function codexAgent(run: RunProcess = runProcess): Agent {
         ...(task.session ? ['resume', task.session] : []),
         '-',
       ];
-      return parseCodex(await run(processInput('codex', args, task)));
+      return parseCodex(await run(processInput('codex', args, task, env)));
     },
   };
 }
 
-function processInput(command: string, args: string[], task: AgentTask) {
+function processInput(
+  command: string,
+  args: string[],
+  task: AgentTask,
+  env: Record<string, string>,
+): ProcessInput {
   return {
     command,
     args,
     cwd: task.cwd,
     stdin: task.prompt,
     timeoutMs: task.timeoutMs ?? defaultTimeout,
+    env,
   };
 }
 

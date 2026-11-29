@@ -16,7 +16,7 @@ export type RepairAgent = (ctx: CommandContext) => Agent | undefined;
 
 export const defaultRepairAgent: RepairAgent = (ctx) => {
   try {
-    return pickAgents(ctx.config.owner?.agents?.order, ctx.system).reviewer;
+    return pickAgents(ctx).reviewer;
   } catch {
     return undefined;
   }

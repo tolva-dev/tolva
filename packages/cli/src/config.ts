@@ -106,7 +106,10 @@ const ownerConfig = z.strictObject({
   plugins: z.array(z.string()).optional(),
   repositories: z.array(z.string()).optional(),
   agents: z
-    .strictObject({ order: z.array(z.string()) })
+    .strictObject({
+      order: z.array(z.string()),
+      env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)),
+    })
     .partial()
     .optional(),
   land: landRules,

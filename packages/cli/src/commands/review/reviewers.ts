@@ -34,7 +34,7 @@ export async function codeReviews(
 async function refuted(request: ReviewRequest, outcomes: ReviewOutcome[]) {
   if (!outcomes.some((outcome) => outcome.findings.length > 0)) return outcomes;
   const { ctx, agentsFor, head, pull } = request;
-  const { refuter } = agentsFor(ctx.config.owner?.agents?.order, ctx.system);
+  const { refuter } = agentsFor(ctx);
   return withWorktree(ctx.cwd, head, (cwd) =>
     Promise.all(outcomes.map((outcome) => refuteExternal(outcome, { refuter, cwd, pull }))),
   );
