@@ -1,6 +1,6 @@
 import { parseUnifiedDiff } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { patchCoverage } from './patch.ts';
+import { patchCoverage } from './patch-coverage.ts';
 
 const diff = `diff --git a/src/a.ts b/src/a.ts
 --- a/src/a.ts
@@ -18,13 +18,13 @@ diff --git a/README.md b/README.md
 +more
 `;
 
-const lcov = 'SF:/ci/repo/src/a.ts\nDA:1,1\nDA:2,1\nDA:4,0\nend_of_record\n';
+const coverage = [{ path: '/ci/repo/src/a.ts', found: 3, hit: 2, uncovered: [4], covered: [1, 2] }];
 
 describe('patchCoverage', () => {
   it('measures covered executable lines among the added ones', () => {
     const result = patchCoverage(
       parseUnifiedDiff(diff),
-      new Map([['lcov.info', lcov]]),
+      coverage,
       new Set(['src/a.ts', 'README.md']),
     );
     expect(result).toEqual({
@@ -36,7 +36,7 @@ describe('patchCoverage', () => {
   });
 
   it('is unknown when no added line is executable', () => {
-    expect(patchCoverage(parseUnifiedDiff(diff), new Map(), new Set(['src/a.ts']))).toEqual({
+    expect(patchCoverage(parseUnifiedDiff(diff), [], new Set(['src/a.ts']))).toEqual({
       covered: 0,
       total: 0,
       percent: null,

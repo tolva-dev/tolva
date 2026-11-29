@@ -1,9 +1,9 @@
-import { outputOf, type Module, type Rule } from '@tolva/core';
+import { outputOf, reportArtifacts, type Module, type Rule } from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
 import { flakyTests, recordsProvider } from './flaky.ts';
-import { junit, testsArtifact } from './provider.ts';
+import { junit } from './provider.ts';
 
-export { junit, testsArtifact, testsIn } from './provider.ts';
+export { junit } from './provider.ts';
 
 const defaultSlowSeconds = 5;
 
@@ -38,7 +38,7 @@ export const tests: Module = {
   id: 'tests',
   summary: 'Tests from the tolva-tests JUnit artifact: slow and flaky tests',
   appliesTo: () => true,
-  requires: { artifacts: [testsArtifact] },
+  requires: { artifacts: [reportArtifacts.tests] },
   providers: [junit, recordsProvider],
   rules: [slowTests, flakyTests],
 };

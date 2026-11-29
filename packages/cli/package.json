@@ -28,6 +28,11 @@
     "@tolva/core": "workspace:*",
     "@tolva/forge": "workspace:*",
     "@tolva/modules": "workspace:*",
+    "@tolva/plugin-reports-cobertura": "workspace:*",
+    "@tolva/plugin-reports-cyclonedx": "workspace:*",
+    "@tolva/plugin-reports-junit": "workspace:*",
+    "@tolva/plugin-reports-lcov": "workspace:*",
+    "@tolva/plugin-reports-sarif": "workspace:*",
     "esbuild": "^0.28.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

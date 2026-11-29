@@ -1,0 +1,72 @@
+import type { Severity } from './contract.ts';
+
+/** The CI contract's artifact names; report formats normalize into the shape each one names. */
+export const reportArtifacts = {
+  coverage: 'tolva-coverage',
+  tests: 'tolva-tests',
+  findings: 'tolva-findings',
+  sbom: 'tolva-sbom',
+} as const;
+
+export type ReportArtifact = (typeof reportArtifacts)[keyof typeof reportArtifacts];
+
+/** Line coverage of one file; `path` is as the report wrote it. */
+export interface FileCoverage {
+  path: string;
+  found: number;
+  hit: number;
+  uncovered: number[];
+  covered: number[];
+}
+
+export interface TestCase {
+  name: string;
+  classname: string;
+  file: string | undefined;
+  seconds: number;
+  failed: boolean;
+  /** The runner retried it and it passed (Surefire and pytest-rerunfailures flaky elements). */
+  retried: boolean;
+}
+
+/** One result of a static analysis tool other than tolva. */
+export interface ToolFinding {
+  tool: string;
+  ruleId: string;
+  security: boolean;
+  severity: Severity;
+  message: string;
+  uri: string | undefined;
+  line: number | undefined;
+  stableKey: string | undefined;
+}
+
+/** A library the project depends on, from a software bill of materials. */
+export interface SbomComponent {
+  name: string;
+  version: string;
+  purl: string | undefined;
+  /** SPDX ids or expressions; empty when the SBOM does not say. */
+  licenses: string[];
+}
+
+/** The normalized record each CI contract artifact parses into. */
+export interface ReportShapes {
+  'tolva-coverage': FileCoverage;
+  'tolva-tests': TestCase;
+  'tolva-findings': ToolFinding;
+  'tolva-sbom': SbomComponent;
+}
+
+/** Parsed CI contract artifacts: every file of the artifact a registered format reads, merged. */
+export interface ReportSource {
+  read<Artifact extends ReportArtifact>(artifact: Artifact): Promise<ReportShapes[Artifact][]>;
+}
+
+export function testId(test: Pick<TestCase, 'classname' | 'name'>): string {
+  return `${test.classname} > ${test.name}`;
+}
+
+export function failedTestIds(tests: readonly TestCase[]): string[] {
+  return tests.filter((test) => test.failed).map(testId);
+}

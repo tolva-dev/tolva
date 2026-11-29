@@ -1,89 +1,52 @@
-import { runCheck, staticArtifacts } from '@tolva/core';
+import { runCheck, type ToolFinding } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { noFacts } from '../check.fixtures.ts';
 import { memoryFs } from '../fs.fixtures.ts';
+import { reportsOf } from '../reports.fixtures.ts';
 import { sarif } from './index.ts';
 
-const codeql = {
-  runs: [
-    {
-      tool: {
-        driver: {
-          name: 'CodeQL',
-          rules: [
-            { id: 'js/redos', properties: { 'security-severity': '7.5', tags: ['security'] } },
-          ],
-        },
-      },
-      results: [
-        {
-          ruleId: 'js/redos',
-          message: { text: 'This regular expression can backtrack.\nMore detail' },
-          locations: [
-            {
-              physicalLocation: {
-                artifactLocation: { uri: 'src/parse.ts' },
-                region: { startLine: 12 },
-              },
-            },
-          ],
-          partialFingerprints: { primaryLocationLineHash: 'abc:1' },
-        },
-      ],
-    },
-  ],
+const redos: ToolFinding = {
+  tool: 'CodeQL',
+  ruleId: 'js/redos',
+  security: true,
+  severity: 'high',
+  message: 'This regular expression can backtrack.',
+  uri: 'src/parse.ts',
+  line: 12,
+  stableKey: 'abc:1',
 };
-const eslint = {
-  runs: [
-    {
-      tool: {
-        driver: {
-          name: 'ESLint',
-          rules: [{ id: 'no-unused-vars', defaultConfiguration: { level: 'warning' } }],
-        },
-      },
-      results: [
-        {
-          ruleId: 'no-unused-vars',
-          message: { text: "'x' is assigned a value but never used." },
-          locations: [
-            {
-              physicalLocation: {
-                artifactLocation: { uri: 'file:///home/runner/work/app/app/src/a.ts' },
-                region: { startLine: 3 },
-              },
-            },
-          ],
-        },
-        { ruleId: 'eqeqeq', level: 'error', message: { text: 'Expected ===' } },
-      ],
-    },
-  ],
+const unused: ToolFinding = {
+  tool: 'ESLint',
+  ruleId: 'no-unused-vars',
+  security: false,
+  severity: 'medium',
+  message: "'x' is assigned a value but never used.",
+  uri: '/home/runner/work/app/app/src/a.ts',
+  line: 3,
+  stableKey: undefined,
 };
-const own = {
-  runs: [
-    { tool: { driver: { name: 'tolva' } }, results: [{ ruleId: 'x', message: { text: 'mine' } }] },
-  ],
+const unlocated: ToolFinding = {
+  ...unused,
+  ruleId: 'eqeqeq',
+  severity: 'high',
+  message: 'Expected ===',
+  uri: undefined,
+  line: undefined,
 };
 
-async function signals(files: Record<string, string>) {
+async function signals(findings: ToolFinding[]) {
   const report = await runCheck({
     modules: [sarif],
     fs: memoryFs({ 'src/a.ts': '', 'src/parse.ts': '' }),
     facts: noFacts,
-    artifacts: staticArtifacts({ 'tolva-findings': files }),
+    ...reportsOf({ 'tolva-findings': findings }),
   });
   return report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals));
 }
 
 describe('sarif module', () => {
-  it('turns results of other tools into security and other findings', async () => {
-    const found = await signals({
-      'codeql.sarif': JSON.stringify(codeql),
-      'eslint.sarif': JSON.stringify(eslint),
-      'tolva.sarif': JSON.stringify(own),
-      'broken.json': '{',
-    });
+  it('turns findings into security and other signals located in the repository', async () => {
+    const found = await signals([redos, unused, unlocated]);
     expect(
       found.map((s) => [
         s.rule,
@@ -112,9 +75,8 @@ describe('sarif module', () => {
   });
 
   it('keeps fingerprints stable when CodeQL results move lines', async () => {
-    const moved = JSON.stringify(codeql).replace('"startLine":12', '"startLine":40');
-    const [before] = await signals({ 'a.sarif': JSON.stringify(codeql) });
-    const [after] = await signals({ 'a.sarif': moved });
+    const [before] = await signals([redos]);
+    const [after] = await signals([{ ...redos, line: 40 }]);
     expect(after?.location?.startLine).toBe(40);
     expect(after?.fingerprint).toBe(before?.fingerprint);
   });

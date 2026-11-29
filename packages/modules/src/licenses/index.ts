@@ -1,14 +1,15 @@
 import {
   outputOf,
+  reportArtifacts,
   signalOf,
   type Module,
   type Provider,
   type Rule,
+  type SbomComponent,
   type Signal,
 } from '@tolva/core';
-import { parseCycloneDx, type Component } from './cyclonedx.ts';
 
-export const sbomArtifact = 'tolva-sbom';
+const sbomArtifact = reportArtifacts.sbom;
 
 /** Permissive licenses that put no conditions on the project beyond attribution. */
 export const defaultAllowed = [
@@ -26,18 +27,9 @@ export const defaultAllowed = [
   'CC-BY-4.0',
 ];
 
-export const sbomComponents: Provider<Component[]> = {
+export const sbomComponents: Provider<SbomComponent[]> = {
   id: 'sbom-components',
-  async run({ artifacts }) {
-    const files = (await artifacts.get(sbomArtifact)) ?? new Map<string, string>();
-    return [...files.values()].flatMap((text) => {
-      try {
-        return parseCycloneDx(text);
-      } catch {
-        return [];
-      }
-    });
-  },
+  run: ({ reports }) => reports.read(sbomArtifact),
 };
 
 export const disallowedLicense: Rule = {
@@ -106,7 +98,7 @@ export const licenses: Module = {
   rules: [disallowedLicense, unknownLicense],
 };
 
-function withLicenses(components: Component[]): Component[] {
+function withLicenses(components: SbomComponent[]): SbomComponent[] {
   return components.filter((component) => component.licenses.length > 0);
 }
 
@@ -124,7 +116,7 @@ function allowList(config: unknown): string[] {
     : defaultAllowed;
 }
 
-function signal(rule: Rule, component: Component, message: string): Signal {
+function signal(rule: Rule, component: SbomComponent, message: string): Signal {
   return signalOf(rule, 'licenses', {
     target: { kind: 'package', id: component.purl ?? component.name },
     location: null,
