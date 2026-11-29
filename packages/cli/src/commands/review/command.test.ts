@@ -286,3 +286,24 @@ describe('stage:review with external reviewers', () => {
     ]);
   });
 });
+
+describe('stage:review overrides', () => {
+  it('passes a head a person with write access accepted, without marking it for reuse', async () => {
+    const { root, head } = await pullRequest({
+      'src/mul.ts': 'export const mul = (a, b) => a + b;\n',
+    });
+    const forge = forgeFor(head);
+    vi.mocked(forge.issueComments).mockResolvedValue([
+      { author: 'owner', body: '/tolva accept', createdAt: '2026-11-30T11:00:00Z' },
+    ]);
+    vi.mocked(forge.commitDate).mockResolvedValue('2026-11-30T10:00:00Z');
+    vi.mocked(forge.canWrite).mockResolvedValue(true);
+    const { code, out } = await review(root, forge, confirmed([finding]), '--json');
+    expect(code).toBe(0);
+    expect(JSON.parse(out).result.overrides).toEqual([
+      { head, action: 'accept', by: 'owner', at: '2026-11-30T11:00:00Z' },
+    ]);
+    const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
+    expect(input?.body).not.toContain('tolva:review patch=');
+  });
+});

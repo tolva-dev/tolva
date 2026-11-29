@@ -1,4 +1,5 @@
-import type { DiffReport, Judged, VerifyOutcome } from '@tolva/core';
+import type { DiffReport, Judged, Override, VerifyOutcome } from '@tolva/core';
+import { describeOverride } from '../../overrides.ts';
 
 export interface ReportInput {
   outcome: VerifyOutcome;
@@ -6,11 +7,12 @@ export interface ReportInput {
   head: string;
   base: string;
   origin: string;
+  overrides?: readonly Override[];
 }
 
 const icons = { pass: '✅', fail: '❌', pending: '⏳', 'needs-decision': '🟡' } as const;
 
-export function verifyReport({ outcome, head, base, origin }: ReportInput): string {
+export function verifyReport({ outcome, head, base, origin, overrides }: ReportInput): string {
   return [
     `## tolva verify: ${icons[outcome.verdict]} ${outcome.verdict === 'needs-decision' ? 'needs a decision' : outcome.verdict}`,
     '',
@@ -24,8 +26,14 @@ export function verifyReport({ outcome, head, base, origin }: ReportInput): stri
     `| Features | ${featureSummary(outcome)} |`,
     `| Patch coverage | ${patchSummary(outcome)} |`,
     '',
+    ...overrideLines(overrides ?? []),
     ...byEffect(outcome),
   ].join('\n');
+}
+
+function overrideLines(overrides: readonly Override[]): string[] {
+  if (overrides.length === 0) return [];
+  return ['### Overrides', '', ...overrides.map((each) => `- ${describeOverride(each)}`), ''];
 }
 
 function ciSummary({ ci }: VerifyOutcome): string {
@@ -62,8 +70,11 @@ function indicatorSummary({ indicators }: VerifyOutcome): string {
 function byEffect({ findings }: VerifyOutcome): string[] {
   const line = (finding: Judged) =>
     `- ${finding.message}${finding.because ? ` (${finding.because})` : ''}`;
+  const named = (finding: Judged) => `${line(finding)} \`${finding.fingerprint}\``;
   const section = (title: string, effect: Judged['effect']) => {
-    const lines = findings.filter((finding) => finding.effect === effect).map(line);
+    const lines = findings
+      .filter((finding) => finding.effect === effect)
+      .map(effect === 'inform' ? line : named);
     return lines.length === 0 ? [] : [`### ${title}`, '', ...lines, ''];
   };
   const attention = [

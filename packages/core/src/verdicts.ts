@@ -43,6 +43,8 @@ export interface Override {
   action: 'accept' | 'reject';
   fingerprint?: string;
   by: string;
+  /** When the person gave it. */
+  at?: string;
   reason?: string;
 }
 
