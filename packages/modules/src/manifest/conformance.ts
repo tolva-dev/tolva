@@ -15,17 +15,6 @@ export const noLinter: Rule = {
   aspect: 'maintainability',
   severity: 'low',
   uses: [manifestFiles.id],
-  edits: [
-    'eslint.config.*',
-    'biome.json',
-    'biome.jsonc',
-    '.rubocop.yml',
-    'ruff.toml',
-    'pyproject.toml',
-    '.golangci.yml',
-    'package.json',
-    '.github/workflows/*',
-  ],
   brief:
     'Add the ecosystem’s standard linter with its recommended configuration, a script to run it, and a CI step. Disable rules the existing code breaks widely instead of rewriting code in this change.',
   detect: (input) => {
@@ -57,13 +46,6 @@ export const noTestScript: Rule = {
   aspect: 'reliability',
   severity: 'medium',
   uses: [manifestFiles.id],
-  edits: [
-    'package.json',
-    'vitest.config.*',
-    'jest.config.*',
-    '.github/workflows/*',
-    ...['**/*.test.*', '**/*.spec.*', '**/test/**', '**/tests/**', '**/spec/**'],
-  ],
   brief:
     'Add a test script that runs the repository’s tests with the test runner it already uses, or set up the ecosystem’s standard runner with one test for existing behavior, and run it in CI.',
   detect: (input) => {

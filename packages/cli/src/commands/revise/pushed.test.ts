@@ -155,7 +155,7 @@ describe('stage:revise agent repairs', () => {
     expect(git('show', `origin/${branch}:a.txt`)).toBe('fixed');
   });
 
-  it('does not push when the tests still fail, and reverts what the agent may not change', async () => {
+  it('does not push when the tests still fail or the agent weakens them', async () => {
     const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'broken\n' });
     const useless = editing(async () => undefined);
     expect((await revise(root, head, {}, { config: testSettings, agent: useless })).out).toContain(
@@ -168,16 +168,7 @@ describe('stage:revise agent repairs', () => {
     );
     expect(
       (await revise(other.root, other.head, {}, { config: testSettings, agent: weakening })).out,
-    ).toContain('push (applied fixes)');
-    expect(other.git('show', `origin/${branch}:a.test.ts`)).toBe('expect(a).toBe(1);');
-    const onlyTests = editing((cwd) => writeFiles(cwd, { 'a.test.ts': '' }));
-    const third = await repository(
-      { 'a.txt': 'ok\n', 'a.test.ts': 'expect(a).toBe(1);\n' },
-      { 'a.txt': 'broken\n' },
-    );
-    expect(
-      (await revise(third.root, third.head, {}, { config: testSettings, agent: onlyTests })).out,
-    ).toContain('the agent changed only protected files (a.test.ts)');
+    ).toContain('refused a change that weakens tests');
     expect((await revise(root, head, {}, { config: testSettings })).out).toContain(
       'no agent is available',
     );

@@ -48,8 +48,7 @@ this stage, trust level, rate limits) and may be dropped; it is a proposal, neve
 | Check              | Applies to   | On failure                                          |
 | ------------------ | ------------ | --------------------------------------------------- |
 | Schema             | Both         | Re-prompt the same session with the violations      |
-| Write allowlist    | Bounded edit | Revert files outside it, then re-prompt             |
-| Protected files    | Bounded edit | Revert; tests, `.tolva/`, CI config, lockfiles      |
+| Test weakening     | Bounded edit | Reject: assertions removed or tests skipped         |
 | Claim matches diff | Bounded edit | Re-prompt; a claimed file that did not change fails |
 | Rule re-run, guard | Bounded edit | Re-prompt with the remaining signals                |
 | Round limit        | Both         | Stop and hand back: Revise or the owner decides     |

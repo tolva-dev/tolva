@@ -40,7 +40,6 @@ export { coverageArtifact } from './coverage/index.ts';
 export { localModule, type LocalRule } from './local/index.ts';
 export { runtimeModule, type RuntimeSpec } from './runtime/index.ts';
 export { failedTestIds } from './tests/flaky.ts';
-export { isTestFile } from './shared/source-files.ts';
 export { testsArtifact, testsIn } from './tests/index.ts';
 export { patchCoverage, type PatchCoverage } from './coverage/patch.ts';
 
