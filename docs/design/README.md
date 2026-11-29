@@ -76,6 +76,7 @@ verifies and lands every pull request through one gate, whoever opened it.
 | [system/decisions.md](system/decisions.md)           | Questions only people answer: topics, `/tolva` commands, resolution        |
 | [system/reconcile.md](system/reconcile.md)           | Snapshot, pure decide, compare-and-set apply                               |
 | [system/writes.md](system/writes.md)                 | One writer for every outbound write: identity, hold, limits, dry run       |
+| [system/run-log.md](system/run-log.md)               | Typed run log events, retention, and the id and fingerprint convention     |
 | [system/issues.md](system/issues.md)                 | Issues as intake, Build discussion, decisions, and a ledger                |
 | [system/cli/](system/cli/README.md)                  | Command naming, aliases, effect scopes, output envelope, exit codes        |
 | [system/cli/quality.md](system/cli/quality.md)       | `quality:check` and `quality:fix` in detail                                |
