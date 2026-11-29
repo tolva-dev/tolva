@@ -15,9 +15,10 @@ verification methods that need a long-running process.
 
 ### Run log
 
-- [ ] SQLite store for signals, verdicts, actions, overrides, and agent usage
+- [x] SQLite store (`node:sqlite`) of every daemon command with its envelope, which carries the
+      verdicts, effects, and agent usage; overrides wait for the web UI
 - [ ] State rebuild from GitHub when the store is lost
-- [ ] `operate:log`
+- [x] `operate:log`
 
 ### Web
 

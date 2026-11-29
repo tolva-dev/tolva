@@ -2,6 +2,7 @@ import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
 import { originForge } from '../../forge.ts';
+import { openDefaultRunLog, type RunLog, type RunLogOpener } from '../../run-log.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { runPass, type Loop } from './pass.ts';
 
@@ -16,9 +17,14 @@ const defaultInterval = 300;
 export interface DaemonDependencies {
   clone(root: string, slug: string): Promise<string>;
   forgeFor(path: string, env: Record<string, string | undefined>): Promise<Forge>;
+  openLog: RunLogOpener;
 }
 
-const defaults: DaemonDependencies = { clone: ensureClone, forgeFor: originForge };
+const defaults: DaemonDependencies = {
+  clone: ensureClone,
+  forgeFor: originForge,
+  openLog: openDefaultRunLog,
+};
 
 export const daemonCommand: Command<DaemonResult> = daemonCommandWith(defaults);
 
@@ -49,6 +55,7 @@ async function daemon(
   const interval = Number(ctx.values.interval ?? defaultInterval) * 1000;
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
+  const runLog = dependencies.openLog(ctx.env, ctx.home);
   const deps = {
     repositories,
     loops,
@@ -56,8 +63,7 @@ async function daemon(
     clone: (slug: string) => dependencies.clone(root, slug),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     runCommand: (argv: string[], cwd: string) => ctx.invoke(argv, cwd),
-    log: (event: Record<string, unknown>) =>
-      ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event })),
+    log: (event: Record<string, unknown>) => logEvent(ctx, runLog, event),
     stopping: stop.stopping,
   };
   let passes = 0;
@@ -66,7 +72,23 @@ async function daemon(
     passes += 1;
   } while (!ctx.values.once && !stop.stopping() && (await stop.wait(interval)));
   stop.dispose();
+  runLog.close();
   return { passes };
+}
+
+function logEvent(ctx: CommandContext, runLog: RunLog, event: Record<string, unknown>) {
+  const at = new Date().toISOString();
+  ctx.print(JSON.stringify({ at, ...event }));
+  if (event.event !== 'command') return;
+  const { repo, pull, command, code, envelope } = event;
+  runLog.append({
+    at,
+    repo: String(repo),
+    pull: typeof pull === 'number' ? pull : undefined,
+    command: String(command),
+    code: Number(code),
+    envelope,
+  });
 }
 
 function parseLoops(value: unknown): Loop[] {

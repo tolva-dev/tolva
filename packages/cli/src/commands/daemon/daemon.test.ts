@@ -3,6 +3,7 @@ import { exitCodes, type Command } from '../../command.ts';
 import { fakeForge } from '../../forge.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
+import { openRunLog } from '../../run-log.ts';
 import { daemonCommand } from './index.ts';
 import { runPass, type PassDependencies } from './pass.ts';
 
@@ -157,8 +158,10 @@ describe('operate:daemon passes', () => {
       ]),
     });
     const clone = vi.fn(async (root: string, slug: string) => `${root}/${slug}`);
+    const log = openRunLog(':memory:');
+    const close = vi.spyOn(log, 'close').mockImplementation(() => undefined);
     const io = fakeIo(config, { env: { XDG_CACHE_HOME: '/cache' } });
-    const command = daemonCommandWith({ clone, forgeFor: async () => forge });
+    const command = daemonCommandWith({ clone, forgeFor: async () => forge, openLog: () => log });
     expect(
       await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command], io),
     ).toBe(0);
@@ -167,13 +170,19 @@ describe('operate:daemon passes', () => {
     expect(lines.map((line) => line.event)).toEqual(['pass', 'command']);
     expect(lines[1]).toMatchObject({ pull: 7, command: 'stage:land', code: 2 });
     expect(io.out.at(-1)).toBe('Stopped after 1 pass(es)');
+    expect(log.query({})).toMatchObject([{ repo: 'o/r', pull: 7, command: 'stage:land', code: 2 }]);
+    expect(close).toHaveBeenCalled();
   });
 
   it('waits between passes and stops on SIGTERM', async () => {
     const { daemonCommandWith } = await import('./index.ts');
     const forge = fakeForge();
     const io = fakeIo(config);
-    const command = daemonCommandWith({ clone: async () => '/clone', forgeFor: async () => forge });
+    const command = daemonCommandWith({
+      clone: async () => '/clone',
+      forgeFor: async () => forge,
+      openLog: () => openRunLog(':memory:'),
+    });
     const running = run(['operate:daemon', '--interval', '3600'], [command as Command], io);
     await vi.waitFor(() => expect(forge.openPullRequests).toHaveBeenCalledTimes(1));
     process.emit('SIGTERM');

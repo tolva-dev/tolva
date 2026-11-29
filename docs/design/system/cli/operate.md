@@ -29,8 +29,11 @@ prints. Owner actions in the UI call the same commands.
 Scope `read`. Reads the run log.
 
 ```
-tolva operate:log [--repo <owner/name>] [--since <date>] [--command <name>] [--pr <n>]
+tolva operate:log [--repo <owner/name>] [--since <date>] [--command <name>] [--pr <n>] [--limit <n>]
 ```
+
+The daemon appends every command it runs, with its envelope, to a SQLite file at `$TOLVA_RUN_LOG`,
+else `$XDG_STATE_HOME/tolva/runs.sqlite`, else `~/.local/state/tolva/runs.sqlite`.
 
 `result`: entries with the command, its effects and verdicts, overrides, and who resolved each
 decision (rule, agent, or person).
