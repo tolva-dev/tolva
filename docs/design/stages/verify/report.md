@@ -7,7 +7,7 @@ exists to spend as little of it as possible while letting them trust the outcome
 
 One comment per pull request, updated in place for each head:
 
-1. **Verdict**: pass, fail, or needs a decision, for head `abc1234` ([verdicts](../../system/verdicts.md)).
+1. **Verdict**: pass, fail, or needs a decision, for head `abc1234` ([verdicts](../../interfaces/verdicts.md)).
 2. **What changed**: the change summary in a few sentences, and its origin (spec, signal, author).
 3. **Look here first**: the riskiest parts, each with `path:line` and why it matters.
 4. **Evidence**: one line per method with result and link; runtime cases as a table with commands
@@ -28,21 +28,21 @@ One comment per pull request, updated in place for each head:
 The `tolva/verify` comment is rendered by code from the verify outcome alone, with no model call.
 Top to bottom, a person can stop reading as soon as they know what they need:
 
-| Part              | Collapsed | Contents                                                                                                                                                                                        |
-| ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Headline          | no        | Verdict; what needs a person (`2 findings block the merge · 1 needs a decision`) and the answer commands of the [verdict](../../system/decisions.md#topics) topic, or "Nothing needs a person." |
-| Identity          | no        | Head commit (linked), base, origin, files and lines changed                                                                                                                                     |
-| Blocks / Decision | no        | One line per `block` or `decide` finding: severity badge, message, evidence link, and `/tolva accept <fingerprint>` ready to copy                                                               |
-| Overrides         | no        | Answers that applied to this head, and answers that did not count with why (wrong verb, no write access, before the push)                                                                       |
-| CI                | yes       | Every check on the head with its conclusion and a link, failing first; in `--ci` the checks judge themselves                                                                                    |
-| Indicators        | yes       | Indicators that moved: base → head, best, tolerance, base status → head status; unchanged ones only counted                                                                                     |
-| New signals       | yes       | Grouped by rule with severity, each `path:line` linked to the blob at the head; resolved signals counted                                                                                        |
-| Transition        | yes       | Product code lines against the origin's budget, tests, documentation, and generated files apart, files and test files changed, transition findings                                              |
-| Features          | yes       | Feature changes and invariant evidence removed                                                                                                                                                  |
-| Patch coverage    | yes       | Percentage against the threshold; per file, the uncovered added lines folded into linked ranges (`3-5`, `9`)                                                                                    |
-| For information   | yes       | `inform` findings, except new signals the signals section already lists                                                                                                                         |
-| Changed files     | yes       | Every file with lines added and removed, marked generated, test, or deleted; grouped by area when `areas:` is configured                                                                        |
-| Footer            | no        | tolva version, the base branch and commit the policy was read from, and the command to re-run                                                                                                   |
+| Part              | Collapsed | Contents                                                                                                                                                                                            |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Headline          | no        | Verdict; what needs a person (`2 findings block the merge · 1 needs a decision`) and the answer commands of the [verdict](../../interfaces/decisions.md#topics) topic, or "Nothing needs a person." |
+| Identity          | no        | Head commit (linked), base, origin, files and lines changed                                                                                                                                         |
+| Blocks / Decision | no        | One line per `block` or `decide` finding: severity badge, message, evidence link, and `/tolva accept <fingerprint>` ready to copy                                                                   |
+| Overrides         | no        | Answers that applied to this head, and answers that did not count with why (wrong verb, no write access, before the push)                                                                           |
+| CI                | yes       | Every check on the head with its conclusion and a link, failing first; in `--ci` the checks judge themselves                                                                                        |
+| Indicators        | yes       | Indicators that moved: base → head, best, tolerance, base status → head status; unchanged ones only counted                                                                                         |
+| New signals       | yes       | Grouped by rule with severity, each `path:line` linked to the blob at the head; resolved signals counted                                                                                            |
+| Transition        | yes       | Product code lines against the origin's budget, tests, documentation, and generated files apart, files and test files changed, transition findings                                                  |
+| Features          | yes       | Feature changes and invariant evidence removed                                                                                                                                                      |
+| Patch coverage    | yes       | Percentage against the threshold; per file, the uncovered added lines folded into linked ranges (`3-5`, `9`)                                                                                        |
+| For information   | yes       | `inform` findings, except new signals the signals section already lists                                                                                                                             |
+| Changed files     | yes       | Every file with lines added and removed, marked generated, test, or deleted; grouped by area when `areas:` is configured                                                                            |
+| Footer            | no        | tolva version, the base branch and commit the policy was read from, and the command to re-run                                                                                                       |
 
 Links point into the head commit (`/blob/<head>/<path>#L3-L5`), so they stay valid after later
 pushes. Each section summary carries its result, so the closed comment reads as a checklist.
@@ -96,7 +96,7 @@ Head [`c3f8bb0`](…/commit/c3f8bb0…) · base `bbbbbbb` · origin `human` · 3
 A deterministic report says what the checks found, not what the change does. A walkthrough adds
 that from a model, without letting the model touch the verdict.
 
-- **Kind.** A new [agent-contract](../../system/agent-contract.md) kind `describe-change`, judgment
+- **Kind.** A new [agent-contract](../../interfaces/agent-contract.md) kind `describe-change`, judgment
   mode and read-only: it gets the diff, the changed-files table with areas, and the pull request
   title and body, and may not edit, comment, or propose intents.
 - **Result.** `{ walkthrough: { area, summary }[], diagram?: string }`: a few sentences per area
@@ -115,5 +115,5 @@ that from a model, without letting the model touch the verdict.
 ## Feedback
 
 A person with write access overrides findings for one head with `/tolva accept` or `/tolva reject`
-([overrides](../../system/verdicts.md#overrides)); the override and its reason go to the run log. Overrides are the main input for tuning selection and policy and
+([overrides](../../interfaces/verdicts.md#overrides)); the override and its reason go to the run log. Overrides are the main input for tuning selection and policy and
 for deciding whether a kind of change can move to a higher trust level.

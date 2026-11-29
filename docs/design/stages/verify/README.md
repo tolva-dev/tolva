@@ -19,7 +19,7 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 
 Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
 for information is decided by policy, the same way for every check and for reviews
-([verdicts](../../system/verdicts.md)). Removing tests is normal, so by default it is information;
+([verdicts](../../interfaces/verdicts.md)). Removing tests is normal, so by default it is information;
 an indicator breach or a broken invariant claim blocks.
 
 ## Where it runs
@@ -50,7 +50,7 @@ Which methods a change needs is decided by [selection.md](selection.md).
 | Input                        | Always                       | From                                                |
 | ---------------------------- | ---------------------------- | --------------------------------------------------- |
 | The head commit and its diff | Yes                          | The pull request                                    |
-| CI artifacts                 | When CI publishes them       | [ci-contract.md](../../system/ci-contract.md)       |
+| CI artifacts                 | When CI publishes them       | [ci-contract.md](../../interfaces/ci-contract.md)   |
 | Repository knowledge         | When `repo:init` recorded it | `.tolva/config.yml`, `.tolva/knowledge.md`          |
 | Acceptance criteria          | Build changes                | The approved spec                                   |
 | The signal and its rule      | Improve changes              | The signal fingerprint                              |
@@ -71,7 +71,7 @@ A failing layer stops the later ones, so expensive methods never run on a change
 - **Verdicts are bound to a commit.** A new head invalidates every verdict on the old one.
 - **Verify never writes code**, so it never grades its own work.
 - **Evidence over opinion.** A finding without a reproducible case or a cited line can ask for a
-  decision but never fail a change ([verdicts](../../system/verdicts.md#effect)).
+  decision but never fail a change ([verdicts](../../interfaces/verdicts.md#effect)).
 - **Re-verification is scoped.** After a base-only update, methods whose inputs did not change may
   reuse their verdicts when policy allows it.
 

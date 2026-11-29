@@ -1,7 +1,7 @@
 # Static methods
 
 Methods that judge a change without running the application. They run as PR CI jobs, publish
-results in the formats of the [CI contract](../../system/ci-contract.md), and are the cheapest,
+results in the formats of the [CI contract](../../interfaces/ci-contract.md), and are the cheapest,
 most reproducible evidence Verify has.
 
 ## Well-formed
@@ -53,6 +53,6 @@ most reproducible evidence Verify has.
 ## Notes
 
 - Static methods judge **new** findings on changed lines; existing findings are Improve signals.
-  The same [module](../../system/modules.md) rules serve both, so adding a module adds a Verify
+  The same [module](../../interfaces/modules.md) rules serve both, so adding a module adds a Verify
   check and an Improve source at once.
 - A method the repository cannot run yet is a conformance signal for Improve, not a failure.

@@ -16,5 +16,5 @@ you see. You will get a first answer within a week, and a fix or a decision with
 ## Scope
 
 tolva runs plugins, repository rules, and coding agents with the permissions of whoever runs it; the
-trust model is in [docs/design/system/modules.md](docs/design/system/modules.md#trust). Reports
+trust model is in [docs/design/interfaces/modules.md](docs/design/interfaces/modules.md#trust). Reports
 about ways around that model, about the gate action, or about leaking tokens are especially welcome.

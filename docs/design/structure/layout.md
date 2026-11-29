@@ -1,0 +1,74 @@
+# Layout
+
+The documents and the source share one shape: a tree with the abstract at the top and the concrete
+at the leaves. Reading down a branch goes from what tolva means to how one platform, language, or
+tool does it; nothing near the root names a vendor.
+
+## Rules
+
+- **Abstract up, concrete down.** A folder holds contracts and logic that are true for every
+  platform; whatever names GitHub, Claude, npm, or a language sits in a leaf below it.
+- **Concrete things are plugins.** Platforms, CI providers, coding agents, external reviewers,
+  update bots, ecosystems, report formats, and language-neutral checks are each a plugin, built-in
+  ones included ([providers](../interfaces/providers.md)). The CLI loads a default set through the
+  same loader as user plugins.
+- **Dependencies point up.** Code imports from its parents and from contracts, never from a sibling
+  plugin or from a leaf; nothing outside `packages/plugins/` imports a plugin. Lint enforces it.
+- **Vendor strings stay in their plugin.** `dirty`, `dependabot[bot]`, or `GITHUB_STEP_SUMMARY`
+  outside a plugin is a bug: values are normalized at the plugin boundary.
+- **One concern per folder.** A folder that mixes two levels (a contract and its implementation)
+  is split.
+
+## Source
+
+```
+packages/
+├─ plugin/            the public plugin contract: Plugin and one contract per category
+├─ core/              contracts and pure logic, no I/O
+│  ├─ model/          purpose, features, aspects, indicators, history
+│  ├─ signals/        signal, check, report, fingerprint, diff
+│  ├─ judgment/       findings, verdicts, verify, transition and budget, selection
+│  ├─ decisions/      commands, decisions, topics, overrides
+│  ├─ flow/           reconcile, work items, task, change, envelope
+│  └─ outbound/       markers, outbound text, steering, ledger
+├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
+├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
+├─ cli/
+│  ├─ commands/<namespace>/<command>/   stage/, quality/, repo/, operate/, …
+│  └─ runtime/        config, registry, identity, writer, run log, git, worktrees
+└─ plugins/           every concrete thing, each a normal plugin
+   ├─ forge/github/
+   ├─ ci/github-actions/   ci/circleci/
+   ├─ agents/claude/       agents/codex/
+   ├─ reviewers/coderabbit/
+   ├─ bots/dependabot/     bots/renovate/
+   ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/
+   ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
+   └─ checks/<concern>/    language-neutral modules: repository, actions, docs, secrets, …
+```
+
+An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
+lockfile parsers, linter configurations, CI recipe steps, and dependency-update readers. Adding a
+language is adding one folder; removing one is deleting it.
+
+## Documents
+
+```
+docs/design/
+├─ README.md       principles and this map
+├─ overview/       concepts, prior art, open questions
+├─ model/          what a repository should be: purpose → features → quality → learning
+├─ stages/         what tolva does: stage → feature → detail
+├─ structure/      how it is built: architecture → parts
+└─ interfaces/     what others implement or call: contract → examples
+```
+
+An interface document gives its contract, then examples; a stage document goes from the stage to its
+features to their details. Concrete platforms and tools appear only as examples under an interface
+or in [support](../../support.md), never as the subject of a branch.
+
+## Migration
+
+The source moves in small pull requests that only rename and fix imports, then plugins are
+extracted one category at a time, smallest first: agents, reviewers, update bots, ecosystems,
+reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).

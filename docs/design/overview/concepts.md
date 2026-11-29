@@ -1,11 +1,11 @@
 # Concepts
 
-The nouns tolva works with. What they are for is described in the [model](model/README.md).
+The nouns tolva works with. What they are for is described in the [model](../model/README.md).
 
 ## Signal
 
 A piece of a gap found by a deterministic check: a broken rule, or part of the distance between an
-[indicator](model/quality.md) and its target.
+[indicator](../model/quality.md) and its target.
 
 ```yaml
 rule: unused/export # which rule found it
@@ -73,6 +73,6 @@ Policy assigns a level per kind of work. Raising a level is a policy change back
 ## Run log
 
 An append-only, local record of every signal, task, verdict, action, human override, and indicator
-value, as typed events ([run log](system/run-log.md)). It is the evidence behind trust levels and
-[learning](model/learning.md), and the history the web UI shows; indicator trends come from the
+value, as typed events ([run log](../structure/run-log.md)). It is the evidence behind trust levels and
+[learning](../model/learning.md), and the history the web UI shows; indicator trends come from the
 `tolva/history` branch, which CI shares.

@@ -47,7 +47,7 @@ lists many more.
 | Deterministic refactoring | OpenRewrite and Moderne                                    |
 | Merging                   | GitHub merge queue, Mergify, Bulldozer                     |
 
-tolva sits beside these rather than replacing them; [integrations](system/integrations.md) lists the
+tolva sits beside these rather than replacing them; [integrations](../interfaces/integrations.md) lists the
 ones it reads today and how they plug in.
 
 ## What no surveyed project does
