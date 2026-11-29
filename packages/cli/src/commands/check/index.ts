@@ -19,6 +19,7 @@ import { loadPurpose } from '../../purpose.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
+import { resolveModules } from '../../plugins.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
@@ -55,7 +56,8 @@ export function checkCommand(
       const history = seriesOf(await sources.history(context.cwd));
       const weights = (await loadPurpose(workingTree))?.weights ?? {};
       const artifacts = artifactsFrom(context.cwd, context.values.artifacts);
-      const options = { modules, context, history, weights, select: context.positionals };
+      const active = await resolveModules(context, modules);
+      const options = { modules: active, context, history, weights, select: context.positionals };
       const head = await measure(workingTree, { ...options, artifacts });
       const baseReport =
         base && (await measure(await sources.revision(context.cwd, base), options));

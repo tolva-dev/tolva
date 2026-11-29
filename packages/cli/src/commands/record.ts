@@ -16,6 +16,7 @@ import {
 } from '../history-store.ts';
 import { loadPurpose } from '../purpose.ts';
 import { measure } from './check/measure.ts';
+import { resolveModules } from '../plugins.ts';
 
 export interface RecordResult {
   commit: string;
@@ -38,7 +39,7 @@ export function recordCommand(
     scope: 'github',
     summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
     options: { local: { type: 'boolean' }, artifacts: { type: 'string' } },
-    run: (context) => record(context, modules, forgeFor),
+    run: async (context) => record(context, await resolveModules(context, modules), forgeFor),
     render: ({ commit, recorded, values }) =>
       recorded
         ? `Recorded ${Object.keys(values).length} indicators for ${commit.slice(0, 7)}`

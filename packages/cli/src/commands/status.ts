@@ -12,6 +12,7 @@ import { exitCodes, type Command } from '../command.ts';
 import { nodeFileSystem } from '../filesystem.ts';
 import { readHistory } from '../history-store.ts';
 import { loadPurpose } from '../purpose.ts';
+import { resolveModules } from '../plugins.ts';
 
 export interface StatusView {
   purpose: { written: boolean; issues: string[] };
@@ -32,7 +33,8 @@ export function statusCommand(
     async run(context) {
       const fs = nodeFileSystem(context.cwd);
       const purpose = await loadPurpose(fs);
-      const quality = qualityStatus(await history(context.cwd), modules, purpose?.weights ?? {});
+      const active = await resolveModules(context, modules);
+      const quality = qualityStatus(await history(context.cwd), active, purpose?.weights ?? {});
       const counts = (await readFeatures(fs)).reduce(
         (map, feature) => ({ ...map, [feature.status]: map[feature.status] + 1 }),
         Object.fromEntries(featureStatuses.map((status) => [status, 0])) as Record<

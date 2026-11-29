@@ -42,14 +42,14 @@ interface Rule {
   uses: string[]; // provider ids
   detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
   fix?(ctx: Context, signal: Signal): Promise<FixResult>; // deterministic fix
-  agentFix?: AgentBrief; // brief for the residue
+  brief?: string; // narrow instructions for an agent, for signals marked fixable: agent
   verify?(ctx: Context, signal: Signal): Promise<Verdict>; // defaults to re-running detect
   group?: (signal: Signal) => string; // signals with one key share a PR
 }
 ```
 
 `fixable` on each signal follows from the rule: `deterministic` when `fix` covers it, `agent` when
-only `agentFix` does, `none` when it is report-only.
+only `brief` does, `none` when it is report-only.
 
 ## One rule, two uses
 
@@ -94,11 +94,59 @@ When a rule needs an agent, the brief is narrow: the signal, the files involved,
 (behavior guard, size limit), and the verify command the result must pass. The agent is never asked
 to find work.
 
-## Distribution
+## Plugins
 
-- Built-in modules live in `packages/modules/<id>` and are enabled by `tolva init` when they apply.
-- Third-party modules are npm packages named `tolva-module-<id>` or `@scope/tolva-module-<id>`,
-  listed in `.tolva/config.yml`, implementing the same contract.
-- Repository-local rules can live in `.tolva/rules/` for checks only one codebase cares about.
+A plugin is a named package of modules; tolva's own modules are the built-in plugin
+`@tolva/modules`, loaded the same way as any other.
+
+```ts
+import { definePlugin, signalOf } from '@tolva/core';
+
+export default definePlugin({
+  name: 'tolva-plugin-example',
+  modules: [exampleModule], // the Module contract above
+});
+```
+
+`plugins:` in `.tolva/config.yml` (for one repository) or in the owner config (for every
+repository) lists them, and every command that measures (`check`, `fix`, `improve`, `record`,
+`verify`, `status`, `init`, `repo:modules`) loads them:
+
+```yaml
+plugins:
+  - tolva-plugin-example # a package, resolved from the repository's node_modules
+  - ./tools/tolva/rules.ts # a file in the repository; TypeScript runs through Node's type stripping
+```
+
+A plugin exports itself as the default export or as `plugin`. tolva checks its shape, and two
+modules with one id are an error rather than a silent override. Module settings and `false` to
+disable a module work for plugins as for built-in modules (`modules.<id>` in the config).
+
+Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. Until the plugin types
+ship as their own package, a plugin depends only on the contract's shape; `@tolva/core` holds the
+types and helpers such as `signalOf` and `fingerprint`.
+
+### Repository rules
+
+Checks only one codebase cares about need no plugin. `rules:` defines pattern rules, matched line by
+line over a glob; each becomes `local/<id>` with its own indicator, and a `brief` makes its signals
+agent-fixable:
+
+```yaml
+rules:
+  - id: no-console
+    summary: console.log left in source
+    files: 'src/**/*.ts'
+    pattern: 'console\.log\('
+    severity: low # default low; aspect defaults to maintainability
+    brief: Replace debug logging with the logger, or remove it.
+```
+
+### Trust
+
+Plugin code runs with the permissions of whoever runs tolva. In CI the gate already runs the pull
+request's code (its tests), so a plugin changed in the pull request is no new exposure there. On the
+owner's machine, `improve` and the daemon measure the default branch, so only merged plugin code
+runs; running `check` in a checkout of an untrusted pull request runs that pull request's plugins.
 
 The available modules are listed in [catalog.md](../stages/improve/catalog.md).

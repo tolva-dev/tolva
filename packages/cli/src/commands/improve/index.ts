@@ -9,6 +9,7 @@ import type { ForgeFactory } from '../fix/index.ts';
 import { applyCandidate, type Applied } from './apply.ts';
 import { gatherInputs, planIn } from './plan.ts';
 import { branchFor, type Candidate } from './select.ts';
+import { resolveModules } from '../../plugins.ts';
 
 export interface ImproveView {
   rule?: string;
@@ -33,7 +34,7 @@ export function improveCommand(
     scope: 'github',
     summary: 'Open one pull request that fixes the most pressing signals of one rule',
     options: {},
-    run: (ctx) => improve(ctx, modules, forgeFor, agentFor),
+    run: async (ctx) => improve(ctx, await resolveModules(ctx, modules), forgeFor, agentFor),
     render: (view) =>
       [view.rule && `${view.rule} → ${view.branch}`, `${view.outcome}: ${view.detail}`, view.url]
         .filter(Boolean)

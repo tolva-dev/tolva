@@ -17,6 +17,7 @@ export * from './history.ts';
 export * from './indicator.ts';
 export * from './land-policy.ts';
 export * from './module.ts';
+export * from './plugin.ts';
 export * from './policy.ts';
 export * from './purpose.ts';
 export * from './report.ts';
