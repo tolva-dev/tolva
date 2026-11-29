@@ -111,7 +111,7 @@ describe('loadRegistry', () => {
   it('rejects a plugin entry that reuses a built-in id', async () => {
     const files = { 'a.js': agentSource('mine', 'claude') };
     await expect(registryWith(files, [], ['./a.js'])).rejects.toThrow(
-      'two agents share the id claude (@tolva/agents and mine)',
+      'two agents share the id claude (@tolva/plugin-agents-claude and mine)',
     );
   });
 });

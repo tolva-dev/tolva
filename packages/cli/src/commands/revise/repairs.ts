@@ -1,6 +1,5 @@
-import type { UpdateBot } from '@tolva/core';
+import type { RebaseRequest, UpdateBot } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
-import { builtins } from '../../runtime/builtins/index.ts';
 
 export type Repair =
   | { kind: 'none'; reason: string }
@@ -11,17 +10,24 @@ export type Repair =
 export function repairFor(
   pull: PullRequestDetails,
   requestedFor: string | undefined,
-  bots: readonly UpdateBot[] = builtins.bots,
+  request: RebaseRequest | undefined,
 ): Repair {
   if (pull.mergeableState !== 'dirty')
     return { kind: 'none', reason: `nothing to repair (${pull.mergeableState})` };
   if (requestedFor === pull.headSha)
     return { kind: 'none', reason: 'a rebase was already requested for this head' };
-  const request = bots.find((bot) => bot.owns(pull))?.rebase?.(pull);
   return (
     request ?? {
       kind: 'none',
       reason: 'conflicts with its base; tolva does not push to this author’s branch',
     }
   );
+}
+
+/** What the registered bot that owns the pull request would do to rebase it, if it can be asked. */
+export function rebaseRequest(
+  pull: PullRequestDetails,
+  bots: readonly UpdateBot[],
+): RebaseRequest | undefined {
+  return bots.find((bot) => bot.owns(pull))?.rebase?.(pull);
 }

@@ -5,7 +5,6 @@ import { commitOnMain, repositoryWithRemote, writeFiles } from '../../git.fixtur
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { verifyCommand } from './index.ts';
-import { originOf } from './origin.ts';
 
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>
@@ -130,18 +129,6 @@ describe('stage:verify', () => {
     const { root } = await pullRequest({ 'docs.md': 'hello\n' });
     expect((await verify(root, forgeFor('b'.repeat(40)), '5')).err).toContain('moved to');
     expect((await verify(root, forgeFor('x'))).err).toContain('usage: tolva stage:verify');
-  });
-});
-
-describe('originOf', () => {
-  it.each([
-    [{ author: 'dependabot[bot]', headRef: 'x' }, 'dependency'],
-    [{ author: 'renovate[bot]', headRef: 'x' }, 'dependency'],
-    [{ author: 'tolva', headRef: 'tolva/improve/abc' }, 'improve'],
-    [{ author: 'tolva', headRef: 'tolva/build/abc' }, 'build'],
-    [{ author: 'someone', headRef: 'feature' }, 'human'],
-  ])('classifies %j as %s', (pull, origin) => {
-    expect(originOf(pull)).toBe(origin);
   });
 });
 

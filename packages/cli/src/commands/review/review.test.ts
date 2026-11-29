@@ -130,6 +130,30 @@ describe('pickAgents', () => {
     expect(picked).toEqual({ reviewer: gemini, refuter: gemini });
     expect(() => pickAgents(context(['gemini']), runners)).toThrow('on the PATH: gemini');
   });
+
+  it('gives each runner only its own login prefixes, never forge credentials', () => {
+    const runner = (id: string, envPrefixes: string[]) => ({
+      id,
+      command: id,
+      envPrefixes,
+      create: (env: Record<string, string>) => ({
+        name: id,
+        run: async () => ({ agent: id, ok: true, message: JSON.stringify(env) }),
+        env,
+      }),
+    });
+    const runners = [runner('a', ['A_']), runner('b', ['B_', 'GH_'])];
+    const ctx = {
+      ...context(['a', 'b'], ['a', 'b']),
+      env: { A_KEY: '1', B_KEY: '2', GH_TOKEN: 'gh', PATH: '/bin' },
+    };
+    const { reviewer, refuter } = pickAgents(ctx, runners) as unknown as Record<
+      string,
+      { env: Record<string, string> }
+    >;
+    expect(reviewer?.env).toEqual({ A_KEY: '1', PATH: '/bin' });
+    expect(refuter?.env).toEqual({ B_KEY: '2', PATH: '/bin' });
+  });
 });
 
 describe('withWorktree', () => {

@@ -1,6 +1,5 @@
 import type { Origin, UpdateBot } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
-import { builtins } from '../../runtime/builtins/index.ts';
 
 /** Changed lines of code an origin may send before a person decides; people are not limited. */
 const budgets: Record<Origin, number | null> = {
@@ -13,7 +12,7 @@ const budgets: Record<Origin, number | null> = {
 /** Pull requests a registered update bot owns are dependency updates. */
 export function originOf(
   pull: Pick<PullRequestDetails, 'author' | 'headRef'>,
-  bots: readonly UpdateBot[] = builtins.bots,
+  bots: readonly UpdateBot[],
 ): Origin {
   if (bots.some((bot) => bot.owns(pull))) return 'dependency';
   if (pull.headRef.startsWith('tolva/improve/')) return 'improve';

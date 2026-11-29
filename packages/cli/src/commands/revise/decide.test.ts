@@ -28,10 +28,14 @@ describe('decideRevise', () => {
     ],
     ['escalates at the attempt limit', snapshot({ attempts: 3 }), 'escalate', undefined],
     [
-      'asks Dependabot to rebase',
-      snapshot({ pushable: false, pull: pullDetails({ mergeableState: 'dirty' }) }),
+      'asks the owning bot to rebase',
+      snapshot({
+        pushable: false,
+        pull: pullDetails({ mergeableState: 'dirty' }),
+        rebase: { kind: 'comment', body: 'bot rebase', reason: 'asked the bot' },
+      }),
       'revise',
-      { repair: 'comment', body: '@dependabot rebase' },
+      { repair: 'comment', body: 'bot rebase' },
     ],
   ])('%s, expecting the head it saw', (_name, input, kind, payload) => {
     const decision = decideRevise(input);

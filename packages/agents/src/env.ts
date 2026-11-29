@@ -2,15 +2,18 @@ export type Environment = Record<string, string | undefined>;
 
 /**
  * The environment an agent CLI runs with: what it needs to start and log in, never forge
- * credentials. `extra` names further variables the owner passes through on purpose.
+ * credentials. `extra` names further variables the owner passes through on purpose; `auth` holds
+ * the prefixes of the agent's own login and configuration, which its runner declares.
  */
 export function agentEnv(
   parent: Environment,
   extra: readonly string[] = [],
+  auth: readonly string[] = [],
 ): Record<string, string> {
   return Object.fromEntries(
     Object.entries(parent).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined && passes(entry[0], extra),
+      (entry): entry is [string, string] =>
+        entry[1] !== undefined && passes(entry[0], { extra, auth }),
     ),
   );
 }
@@ -54,15 +57,12 @@ export const agentEnvNames = [
 
 export const agentEnvPrefixes = ['LC_', 'XDG_'];
 
-/** The agents' own login and configuration, such as ANTHROPIC_API_KEY or CODEX_HOME. */
-export const agentAuthPrefixes = ['ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'CODEX_'];
-
 const forge = /^(GH|GITHUB|GITLAB|GIT|TOLVA)_|^SSH_AUTH_SOCK$/i;
 const secret = /TOKEN|SECRET|KEY|PASSWORD|CREDENTIAL/i;
 
-function passes(name: string, extra: readonly string[]): boolean {
+function passes(name: string, allowed: { extra: readonly string[]; auth: readonly string[] }) {
   if (forge.test(name)) return false;
-  return startsWithAny(name, agentAuthPrefixes) || extra.includes(name) || base(name);
+  return startsWithAny(name, allowed.auth) || allowed.extra.includes(name) || base(name);
 }
 
 function base(name: string): boolean {
