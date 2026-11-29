@@ -27,6 +27,8 @@ export const invalidFeature: Rule = {
   aspect: 'functional-suitability',
   severity: 'medium',
   uses: [featureFiles.id],
+  brief:
+    'Repair the feature file so it has an id, a status of proposed, goal, invariant, or retired, and at least one claim. Keep its meaning; do not invent claims the code does not support.',
   detect: (input) =>
     outputOf(input, featureFiles)
       .features.filter((feature) => feature.issues.length > 0)
@@ -47,6 +49,8 @@ export const unbackedInvariant: Rule = {
   aspect: 'functional-suitability',
   severity: 'medium',
   uses: [featureFiles.id],
+  brief:
+    'Mark the tests that check the feature’s claims with a `@feature <id>` comment, or add a test when none checks them. Do not change existing assertions.',
   detect: (input) => {
     const { features, evidence } = outputOf(input, featureFiles);
     const backed = evidenceByFeature(evidence);

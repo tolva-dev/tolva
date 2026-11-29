@@ -9,6 +9,8 @@ export const pullRequestTargetCheckout: Rule = {
   aspect: 'security',
   severity: 'high',
   uses: [workflows.id],
+  brief:
+    'Stop the workflow from running pull request code with secrets: use `pull_request` when it needs no secrets, or check out only the base and treat the pull request as data.',
   detect: (input) => outputOf(input, workflows).flatMap(checkoutsIn),
 };
 

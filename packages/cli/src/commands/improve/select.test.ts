@@ -15,6 +15,7 @@ function candidate(rule: string, overrides: Partial<Candidate> = {}): Candidate 
     status: 'ok',
     value: 1,
     signals: [signal],
+    fixer: 'deterministic',
     ...overrides,
   };
 }

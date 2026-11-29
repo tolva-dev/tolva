@@ -1,8 +1,10 @@
+import type { Agent } from '@tolva/agents';
 import type { Module } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { CommandContext } from '../../command.ts';
 import { botIdentity, git } from '../../git.ts';
 import { fixIn } from '../fix/index.ts';
+import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { improveBody, improveTitle } from './body.ts';
 import { branchFor, type Candidate } from './select.ts';
 
@@ -15,33 +17,63 @@ export interface Applied {
   files?: string[];
 }
 
+export interface ApplyContext {
+  ctx: CommandContext;
+  modules: Module[];
+  forge: Forge;
+  base: string;
+  agent: Agent | undefined;
+}
+
 export async function applyCandidate(
   path: string,
   candidate: Candidate,
-  context: { ctx: CommandContext; modules: Module[]; forge: Forge; base: string },
+  context: ApplyContext,
 ): Promise<Applied> {
-  const { ctx, modules, forge, base } = context;
-  const only = candidate.signals.map((signal) => signal.fingerprint);
-  const fixed = await fixIn(path, { ...ctx, dryRun: false }, modules, { forge, only });
-  const resolved = fixed.results.filter((result) => result.resolved);
-  if (resolved.length === 0)
-    return { outcome: 'unfixed', detail: 'no signal was resolved by its fix' };
-  const touched = fixed.files.filter((file) => testFile.test(file));
-  if (touched.length > 0)
-    return { outcome: 'refused', detail: `the fixes touch tests (${touched.join(', ')})` };
+  const fixed = await fixCandidate(path, candidate, context);
+  if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
   await commitAndPush(path, branch, improveTitle(candidate));
-  const resolvedSignals = candidate.signals.filter((signal) =>
-    resolved.some((result) => result.fingerprint === signal.fingerprint),
-  );
-  const shown = { ...candidate, signals: resolvedSignals };
-  const pull = await forge.createPullRequest({
+  const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
+  const pull = await context.forge.createPullRequest({
     head: branch,
-    base,
+    base: context.base,
     title: improveTitle(candidate),
-    body: improveBody(shown, candidate.value - resolved.length),
+    body: improveBody({ ...candidate, signals }, candidate.value - fixed.resolved.length),
   });
   return { outcome: 'opened', detail: `opened #${pull.number}`, url: pull.url, files: fixed.files };
+}
+
+async function fixCandidate(
+  path: string,
+  candidate: Candidate,
+  context: ApplyContext,
+): Promise<FixOutcome> {
+  const { ctx, modules, forge, agent } = context;
+  if (candidate.fixer === 'agent') {
+    if (!agent) return { ok: false, outcome: 'unfixed', detail: 'no agent is available' };
+    return fixByAgent(path, candidate, {
+      ctx,
+      modules,
+      agent,
+      test: ctx.config.repo?.revise?.test,
+    });
+  }
+  const only = candidate.signals.map((signal) => signal.fingerprint);
+  const fixed = await fixIn(path, { ...ctx, dryRun: false }, modules, { forge, only });
+  const resolved = fixed.results
+    .filter((result) => result.resolved)
+    .map((result) => result.fingerprint);
+  if (resolved.length === 0)
+    return { ok: false, outcome: 'unfixed', detail: 'no signal was resolved by its fix' };
+  const touched = fixed.files.filter((file) => testFile.test(file));
+  if (touched.length > 0)
+    return {
+      ok: false,
+      outcome: 'refused',
+      detail: `the fixes touch tests (${touched.join(', ')})`,
+    };
+  return { ok: true, resolved, files: fixed.files };
 }
 
 async function commitAndPush(path: string, branch: string, message: string) {

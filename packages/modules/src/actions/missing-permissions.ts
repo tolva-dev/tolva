@@ -7,6 +7,8 @@ export const missingPermissions: Rule = {
   aspect: 'security',
   severity: 'medium',
   uses: [workflows.id],
+  brief:
+    'Declare the least token permissions each workflow needs: a top-level `permissions: contents: read` (or `{}`), and job-level permissions only for jobs that write.',
   detect: (input) => outputOf(input, workflows).flatMap(missingIn),
 };
 

@@ -64,7 +64,13 @@ async function improveWith(
   const io = fakeIo({}, { cwd: root });
   const code = await run(
     ['improve', '--json', ...argv],
-    [improveCommand(modules, async () => forge)] as never,
+    [
+      improveCommand(
+        modules,
+        async () => forge,
+        () => undefined,
+      ),
+    ] as never,
     io,
   );
   return { code, envelope: JSON.parse(io.out.join('\n')) };

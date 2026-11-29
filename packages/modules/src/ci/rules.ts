@@ -15,6 +15,8 @@ export const circleciLegacyConfig: Rule = {
   aspect: 'reliability',
   severity: 'high',
   uses: [circleciConfig.id],
+  brief:
+    'Migrate the CircleCI config to version 2.1: set `version: 2.1` and convert the workflows and jobs to the 2.1 syntax, keeping the same jobs, images, steps, and triggers.',
   detect: (input) => {
     const config = outputOf(input, circleciConfig);
     const index = config?.lines.findIndex((line) => legacyVersion.test(line.trim())) ?? -1;

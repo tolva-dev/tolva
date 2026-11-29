@@ -8,6 +8,8 @@ export interface Candidate {
   status: IndicatorStatus;
   value: number;
   signals: Signal[];
+  fixer: 'deterministic' | 'agent';
+  brief?: string;
 }
 
 export interface PullState {
@@ -24,23 +26,34 @@ export const branchPrefix = 'tolva/improve/';
 const statusRank: Record<IndicatorStatus, number> = { breach: 3, near: 2, dip: 1, ok: 0 };
 const weightRank: Record<Weight, number> = { critical: 3, high: 2, normal: 1, low: 0 };
 const severityRank = { high: 2, medium: 1, low: 0 } as const;
+const agentBatch = 5;
 
 export function branchFor(rule: string): string {
   return `${branchPrefix}${rule.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 }
 
-export function candidatesOf(report: CheckReport): Candidate[] {
+/** Groups one rule's signals: deterministic ones first, or up to a few for an agent with the rule's brief. */
+export function candidatesOf(
+  report: CheckReport,
+  briefs: ReadonlyMap<string, string>,
+): Candidate[] {
   return report.aspects.flatMap((aspect) =>
     aspect.indicators.flatMap((indicator) => {
-      const signals = indicator.signals.filter((signal) => signal.fixable === 'deterministic');
-      const [first] = signals;
-      if (!first) return [];
       const { id: rule, summary, status, value } = indicator;
-      return [
-        { rule, summary, module: first.module, weight: aspect.weight, status, value, signals },
-      ];
+      const fixed = byFixer(indicator.signals, briefs.get(rule));
+      const [first] = fixed?.signals ?? [];
+      if (!fixed || !first) return [];
+      const base = { rule, summary, module: first.module, weight: aspect.weight, status, value };
+      return [{ ...base, ...fixed }];
     }),
   );
+}
+
+function byFixer(signals: Signal[], brief: string | undefined) {
+  const deterministic = signals.filter((signal) => signal.fixable === 'deterministic');
+  if (deterministic.length > 0) return { fixer: 'deterministic' as const, signals: deterministic };
+  const agent = signals.filter((signal) => signal.fixable === 'agent').slice(0, agentBatch);
+  return brief && agent.length > 0 ? { fixer: 'agent' as const, signals: agent, brief } : undefined;
 }
 
 export function choose(
@@ -67,10 +80,7 @@ export function choose(
 
 function score(candidate: Candidate): number {
   const severity = Math.max(...candidate.signals.map((signal) => severityRank[signal.severity]));
-  return (
-    statusRank[candidate.status] * 1000 +
-    weightRank[candidate.weight] * 100 +
-    severity * 10 +
-    Math.min(candidate.signals.length, 9)
-  );
+  const fixer = candidate.fixer === 'deterministic' ? 5 : 0;
+  const pressure = statusRank[candidate.status] * 1000 + weightRank[candidate.weight] * 100;
+  return pressure + severity * 10 + fixer + Math.min(candidate.signals.length, 4);
 }

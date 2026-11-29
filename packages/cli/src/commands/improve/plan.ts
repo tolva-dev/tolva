@@ -1,0 +1,56 @@
+import { seriesOf, type HistoryEntry, type Module } from '@tolva/core';
+import type { Forge } from '@tolva/forge';
+import type { CommandContext } from '../../command.ts';
+import { nodeFileSystem } from '../../filesystem.ts';
+import { git } from '../../git.ts';
+import { readHistory } from '../../history-store.ts';
+import { loadPurpose } from '../../purpose.ts';
+import { measure } from '../check/measure.ts';
+import { candidatesOf, choose, type PullState } from './select.ts';
+
+export interface Inputs {
+  base: string;
+  pulls: PullState;
+  history: HistoryEntry[];
+}
+
+export async function gatherInputs(ctx: CommandContext, forge: Forge): Promise<Inputs> {
+  const base = await forge.defaultBranch();
+  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
+  const [open, closed, history] = await Promise.all([
+    forge.openPullRequests(),
+    forge.closedPullRequests(),
+    readHistory(ctx.cwd).catch(() => []),
+  ]);
+  return { base, pulls: { open: open.map((pull) => pull.headRef), closed }, history };
+}
+
+export async function planIn(
+  path: string,
+  inputs: Inputs,
+  options: { ctx: CommandContext; modules: Module[]; agents: boolean },
+) {
+  const { ctx, modules } = options;
+  const fs = nodeFileSystem(path);
+  const weights = (await loadPurpose(fs))?.weights ?? {};
+  const report = await measure(fs, {
+    modules,
+    context: ctx,
+    history: seriesOf(inputs.history),
+    weights,
+  });
+  const settings = {
+    wip: ctx.config.repo?.improve?.wip ?? 2,
+    cooldownDays: ctx.config.repo?.improve?.cooldownDays ?? 30,
+  };
+  const briefs = options.agents ? briefsOf(modules) : new Map<string, string>();
+  return choose(candidatesOf(report, briefs), inputs.pulls, settings, new Date());
+}
+
+function briefsOf(modules: Module[]): Map<string, string> {
+  return new Map(
+    modules.flatMap((module) =>
+      module.rules.flatMap((rule) => (rule.brief ? [[rule.id, rule.brief] as const] : [])),
+    ),
+  );
+}
