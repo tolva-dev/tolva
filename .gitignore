@@ -6,3 +6,5 @@ dist/
 
 # Global ignore files often list "coverage"; the coverage module lives here.
 !packages/modules/src/coverage/
+# Claude Code worktrees for parallel agents
+.claude/
