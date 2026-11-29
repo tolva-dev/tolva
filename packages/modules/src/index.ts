@@ -10,6 +10,7 @@ import { manifest } from './manifest/index.ts';
 import { metrics } from './metrics/index.ts';
 import { repository } from './repository/index.ts';
 import { runtime } from './runtime/index.ts';
+import { sarif } from './sarif/index.ts';
 import { tests } from './tests/index.ts';
 import { types } from './types/index.ts';
 
@@ -25,6 +26,7 @@ export {
   metrics,
   repository,
   runtime,
+  sarif,
   tests,
   types,
 };
@@ -45,4 +47,5 @@ export const builtinModules: Module[] = [
   manifest,
   lockfile,
   tests,
+  sarif,
 ];
