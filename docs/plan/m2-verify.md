@@ -29,7 +29,8 @@ repositories can get a tolva report, even before tolva merges anything.
 - [ ] Static: patch coverage
 - [x] Model: code review with `--review` (bugs, security, edge cases, changes the description does
       not mention); confirmed medium and high findings fail the verdict
-- [ ] Model: separate intent conformance, test adequacy, risk assessment, change summary
+- [x] Model: change summary, risk assessment with the riskiest places, and tests that do not assert
+      the changed behavior, in the same review pass
       ([model.md](../design/stages/verify/model.md))
 - [x] Finding verification: a refutation pass by a second agent; unreadable answers count as refuted
 - [ ] Conversion of findings into tests where possible
@@ -45,7 +46,8 @@ repositories can get a tolva report, even before tolva merges anything.
       flagged for the owner and fail when the change is not a person's, except goal → invariant
 - [x] Indicator breach check: drawdown and trend after the change, against default-branch history
 - [x] Transition checks separated from state checks in the verdict and the report
-- [ ] `tolva init` agent part: draft purpose and features for the owner to correct
+- [x] `tolva init --draft`: an agent drafts the purpose and the features (all `proposed`) for the
+      owner to correct; templates are used when the draft fails
 
 ### Report and command
 

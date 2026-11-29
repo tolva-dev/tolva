@@ -1,10 +1,10 @@
 import type { Agent, AgentTask } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { repositoryWithRemote } from '../../../git.fixtures.ts';
-import { pickAgents } from './agents.ts';
+import { pickAgents } from '../../../agents.ts';
 import { refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
-import { withWorktree } from './worktree.ts';
+import { withWorktree } from '../../../worktree.ts';
 
 const pull = { title: 'Add sum', body: '', diff: '+const sum = (a, b) => a - b;' };
 const finding = {
@@ -109,7 +109,7 @@ describe('pickAgents', () => {
 
   it('explains when no agent is available', () => {
     expect(() => pickAgents(['gemini', 'claude'], system([]))).toThrow(
-      'needs one of these agents on the PATH: claude',
+      'none of these is on the PATH: claude',
     );
   });
 });

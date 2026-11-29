@@ -28,6 +28,8 @@ export function initBody(files: PlannedFile[], report: CheckReport): string {
     '## Before merging',
     '',
     'Edit `.tolva/purpose.md`: the summary, users, non-goals, and above all the quality weights.',
+    'Feature files under `.tolva/features/` start as `proposed`: correct them, then mark each one',
+    '`goal` or `invariant`, and annotate the tests that back an invariant with `@feature <id>`.',
     'The weights decide how much each quality may dip before tolva treats it as a breach.',
     '',
     '## Baseline',
