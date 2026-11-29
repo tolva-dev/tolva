@@ -52,6 +52,9 @@ const verdictRules = z
   )
   .optional();
 
+/** Changed lines of code; `null` removes the limit. */
+const originBudget = z.number().int().positive().nullable().optional();
+
 const repoConfig = z.strictObject({
   verdicts: verdictRules,
   plugins: z.array(z.string()).optional(),
@@ -61,6 +64,14 @@ const repoConfig = z.strictObject({
   verify: z
     .strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
+      budget: z
+        .strictObject({
+          human: originBudget,
+          build: originBudget,
+          improve: originBudget,
+          dependency: originBudget,
+        })
+        .optional(),
     })
     .optional(),
   review: z

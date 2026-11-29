@@ -22,7 +22,8 @@ describe('summarizeChange', () => {
   it('counts lines per file and names the first matching area, or other', () => {
     const files = parseUnifiedDiff(diff);
     const generated = (path: string) => path === 'pnpm-lock.yaml';
-    const summary = summarizeChange(files, generated, 300, { docs: ['docs/**'] });
+    const outside = (path: string) => path !== 'src/a.ts';
+    const summary = summarizeChange(files, { generated, outside }, 300, { docs: ['docs/**'] });
     expect(summary.budget).toBe(300);
     expect(summary.files.map((file) => [file.path, file.added, file.removed, file.area])).toEqual([
       ['docs/a.md', 1, 0, 'docs'],
@@ -30,11 +31,16 @@ describe('summarizeChange', () => {
       ['pnpm-lock.yaml', 1, 0, 'other'],
     ]);
     expect(summary.files[1]).toMatchObject({ deleted: true, test: true, generated: false });
+    expect(summary.files.map((file) => file.counted)).toEqual([false, false, false]);
     expect(summary.files[2]?.generated).toBe(true);
   });
 
   it('leaves areas out when none are configured', () => {
-    const [file] = summarizeChange(parseUnifiedDiff(diff), () => false, null).files;
+    const [file] = summarizeChange(
+      parseUnifiedDiff(diff),
+      { generated: () => false, outside: () => false },
+      null,
+    ).files;
     expect(file).not.toHaveProperty('area');
   });
 });

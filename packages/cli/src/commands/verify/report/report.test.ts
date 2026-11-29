@@ -38,8 +38,10 @@ describe('verifyReport', () => {
     expect(report).toContain(
       `- [\`src/limit.ts:40\`](${blob}/src/limit.ts#L40) complexity/function-length at line 40`,
     );
-    expect(report).toContain('| Written lines | 1240 (budget 1000) |');
-    expect(report).toContain('| Generated files and lockfiles | 520 lines, not counted |');
+    expect(report).toContain('| Product code lines | 940 (budget 1000) |');
+    expect(report).toContain(
+      '| Tests, documentation, generated files, lockfiles | 820 lines, not counted |',
+    );
     expect(report).toContain(`[3-5](${blob}/src/report.ts#L3-L5), [9](${blob}/src/report.ts#L9)`);
   });
 
@@ -75,7 +77,7 @@ describe('verifyReport', () => {
     );
     const files = Array.from({ length: 3000 }, (_, index) => ({
       ...{ path: `src/${'deep/'.repeat(10)}f${index}.ts`, added: 1, removed: 0 },
-      ...{ generated: false, test: false, deleted: false },
+      ...{ generated: false, counted: true, test: false, deleted: false },
     }));
     const base = sampleInput();
     const measured = quality([indicator('noise', 0, 5000, signals)]);

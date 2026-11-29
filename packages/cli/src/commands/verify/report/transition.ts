@@ -3,10 +3,10 @@ import type { ChangedFile } from '../change-summary.ts';
 import type { ReportInput, Section } from './input.ts';
 import { plural, table } from '../../../report/markdown.ts';
 
-/** The diff budget with written and generated lines apart, and how tests changed. */
+/** The diff budget with counted and uncounted lines apart, and how tests changed. */
 export function transitionSection({ outcome, change }: ReportInput): Section {
   const { findings } = outcome.transition;
-  const written = linesOf(change.files.filter((file) => !file.generated));
+  const written = linesOf(change.files.filter((file) => file.counted));
   const generated = linesOf(change.files) - written;
   const budget = change.budget === null ? 'no budget for this origin' : `budget ${change.budget}`;
   return {
@@ -14,14 +14,14 @@ export function transitionSection({ outcome, change }: ReportInput): Section {
     title: 'Transition',
     result:
       findings.length === 0
-        ? `pass (${written} written lines, ${budget})`
+        ? `pass (${written} lines of product code, ${budget})`
         : plural(findings.length, 'finding'),
     body: [
       ...table(
         ['Measure', 'Value'],
         [
-          ['Written lines', `${written} (${budget})`],
-          ['Generated files and lockfiles', `${generated} lines, not counted`],
+          ['Product code lines', `${written} (${budget})`],
+          ['Tests, documentation, generated files, lockfiles', `${generated} lines, not counted`],
           ['Files changed', `${change.files.length}`],
           ['Test files changed', `${change.files.filter((file) => file.test).length}`],
         ],
