@@ -1,3 +1,4 @@
+import { improveMarker } from './marker.ts';
 import type { Candidate } from './select.ts';
 
 const made = {
@@ -23,7 +24,9 @@ export function improveBody(candidate: Candidate, after: number): string {
       : signal.target.id;
     return `- \`${where}\` ${signal.message} (\`${signal.fingerprint}\`)`;
   });
+  const fingerprints = candidate.signals.map((signal) => signal.fingerprint);
   return [
+    improveMarker({ rule: candidate.rule, fingerprints }),
     `Improves \`${candidate.rule}\`: ${candidate.summary}.`,
     '',
     `| Indicator | Before | After | Status before |`,

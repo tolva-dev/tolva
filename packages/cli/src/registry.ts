@@ -4,6 +4,7 @@ import { daemonCommand } from './commands/daemon/index.ts';
 import { doctor } from './commands/doctor.ts';
 import { fixCommand } from './commands/fix/index.ts';
 import { improveCommand } from './commands/improve/index.ts';
+import { learnCommand } from './commands/learn/index.ts';
 import { featureListCommand, featureShowCommand } from './commands/feature.ts';
 import { initCommand } from './commands/init/index.ts';
 import { landCommand } from './commands/land/index.ts';
@@ -26,6 +27,7 @@ export const commands: Command[] = [
   checkCommand() as Command,
   fixCommand() as Command,
   improveCommand() as Command,
+  learnCommand() as Command,
   recordCommand() as Command,
   verifyCommand() as Command,
   reviewCommand() as Command,
