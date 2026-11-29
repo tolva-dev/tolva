@@ -15,6 +15,7 @@ export function workflowTemplate(): string {
     'jobs:',
     '  gate:',
     '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 30',
     '    permissions:',
     '      contents: read',
     '      statuses: write # post the tolva/verify status',
