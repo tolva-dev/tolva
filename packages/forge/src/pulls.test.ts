@@ -57,7 +57,13 @@ describe('pull requests and checks', () => {
             { name: 'lint', status: 'in_progress', conclusion: null, html_url: 'b' },
             { name: 'e2e', status: 'completed', conclusion: 'timed_out', html_url: 'c' },
             { name: 'docs', status: 'completed', conclusion: 'skipped', html_url: 'd' },
-            { name: 'info', status: 'completed', conclusion: 'neutral', html_url: 'e' },
+            {
+              name: 'info',
+              status: 'completed',
+              conclusion: 'neutral',
+              html_url: 'e',
+              output: { title: 'Review rate limited' },
+            },
           ],
         },
       ],
@@ -84,6 +90,7 @@ describe('pull requests and checks', () => {
       ['legacy', 'pending'],
       ['broken', 'failure'],
     ]);
+    expect(checks.find((c) => c.name === 'info')?.title).toBe('Review rate limited');
   });
 
   it('sets a commit status with a truncated description', async () => {

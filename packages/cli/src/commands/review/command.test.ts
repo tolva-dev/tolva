@@ -188,3 +188,70 @@ describe('stage:review reuse', () => {
     expect(again.createReview).not.toHaveBeenCalled();
   });
 });
+
+describe('stage:review with external reviewers', () => {
+  const external = 'review:\n  code: [coderabbit, tolva]\n';
+  const coderabbitComment = {
+    author: 'coderabbitai[bot]',
+    path: 'src/mul.ts',
+    line: 1,
+    commitId: 'x',
+    body: '**Major** · **Functional Correctness** · **Quick win**\n\n**Adds instead of multiplying.**\n\nIt uses +.',
+  };
+
+  async function reviewWith(conclusion: 'pending' | 'success', reviewer: Agent, config = external) {
+    const { root, head } = await pullRequest({
+      'src/mul.ts': 'export const mul = (a, b) => a * b;\n',
+    });
+    const forge = forgeFor(head, [
+      { name: 'tolva/verify', conclusion: 'success' as const },
+      { name: 'CodeRabbit', conclusion } as never,
+    ]);
+    vi.mocked(forge.reviewComments).mockResolvedValue([coderabbitComment]);
+    const io = fakeIo({ [`${root}/.tolva/config.yml`]: config }, { cwd: root });
+    const command = reviewCommand(
+      async () => forge,
+      () => ({ reviewer, refuter: reviewer }),
+    );
+    const code = await run(['review', '5', '--json'], [command] as never, io);
+    return { forge, code, out: io.out.join('\n') };
+  }
+
+  it('waits while CodeRabbit is still reviewing the head', async () => {
+    const { code, out, forge } = await reviewWith('pending', confirmed([]));
+    expect(code).toBe(3);
+    expect(JSON.parse(out).result).toMatchObject({
+      verdict: 'waiting',
+      reason: 'waiting for external reviewers',
+    });
+    expect(forge.setStatus).not.toHaveBeenCalled();
+  });
+
+  it('fails on CodeRabbit findings while posting only tolva’s own review', async () => {
+    const { code, out, forge } = await reviewWith('success', confirmed([]));
+    expect(code).toBe(1);
+    const result = JSON.parse(out).result;
+    expect(result).toMatchObject({
+      verdict: 'fail',
+      outcome: { reviewer: 'claude' },
+      external: [{ reviewer: 'coderabbit' }],
+    });
+    expect(vi.mocked(forge.setStatus).mock.calls[0]?.slice(1, 3)).toEqual([
+      'tolva/review',
+      'failure',
+    ]);
+    expect(vi.mocked(forge.createReview).mock.calls[0]?.[1].comments).toEqual([]);
+  });
+
+  it('sets only the status when CodeRabbit is the sole reviewer', async () => {
+    const reviewer = confirmed([]);
+    const { code, forge } = await reviewWith(
+      'success',
+      reviewer,
+      'review:\n  code: [coderabbit]\n',
+    );
+    expect(code).toBe(1);
+    expect(reviewer.run).not.toHaveBeenCalled();
+    expect(forge.createReview).not.toHaveBeenCalled();
+  });
+});

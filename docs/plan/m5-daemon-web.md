@@ -40,7 +40,7 @@ verification methods that need a long-running process.
 
 ### Integrations
 
-- [ ] Adapters that read external components behind stage contracts
+- [x] Adapters that read external components behind stage contracts
       ([integrations.md](../design/system/integrations.md)), starting with external reviewers such as
       CodeRabbit for `tolva/review`, confirmed against their real output first
 - [ ] Optional refutation of external review findings

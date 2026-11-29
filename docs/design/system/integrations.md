@@ -29,8 +29,25 @@ review:
 - External findings can go through tolva's refutation pass, so noise from any reviewer is reduced
   the same way; this is a per-repository setting because it costs agent time.
 
+## CodeRabbit
+
+Confirmed on real pull requests (unhappychoice/tapline, 2026-11):
+
+- A check run named `CodeRabbit` from the `coderabbitai` app runs on every head. `success` with
+  the title `Finished` means it reviewed the head; `neutral` with `Review rate limited` means it
+  did not.
+- Its findings are inline review comments by `coderabbitai[bot]`. Each starts with a line like
+  `**Major** · **Functional Correctness** · **Quick win**` (an icon precedes the label), then a bold
+  title, then the reasoning. Labels seen: Major, Minor; CodeRabbit also documents Critical and
+  Trivial.
+- Comments from earlier heads stay on the pull request; GitHub marks them outdated (`line: null`)
+  once the code moves. tolva counts the comments that are not outdated, which still includes
+  threads a person resolved without changing the code.
+
 ## Open points
 
-- The exact output each external reviewer produces (review format, severity markers, how to tell
-  it finished) must be confirmed on real pull requests before writing its adapter.
+- The output of the other reviewers (Copilot code review, Greptile) must be confirmed on real pull
+  requests before writing their adapters.
+- Resolved review threads need the GraphQL API; until then a resolved but unchanged CodeRabbit
+  comment still counts.
 - Whether external findings are refuted by default.
