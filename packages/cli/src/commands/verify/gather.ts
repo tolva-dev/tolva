@@ -1,6 +1,7 @@
 import {
   areasOf,
   generatedPaths,
+  lockfileNames,
   outsideBudget,
   parseUnifiedDiff,
   transitionFindings,
@@ -13,6 +14,7 @@ import { artifactsFrom, forgeArtifacts } from '../../artifacts.ts';
 import { CliError } from '../../errors.ts';
 import { git, gitOrUndefined } from '../../git.ts';
 import { readVerdictAnswers } from '../../overrides.ts';
+import { resolveEcosystems } from '../../plugins.ts';
 import { summarizeChange } from './change-summary.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
@@ -45,12 +47,13 @@ export async function gatherChange(
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
-  const outside = outsideBudget(attributes);
+  const lockfiles = lockfileNames(await resolveEcosystems(ctx));
+  const outside = outsideBudget(attributes, lockfiles);
   const transition = transitionFindings(files, budget, outside);
   const configured = ctx.config.repo?.areas;
   const summary = summarizeChange(
     files,
-    { generated: generatedPaths(attributes), outside },
+    { generated: generatedPaths(attributes, lockfiles), outside },
     budget,
     configured,
   );

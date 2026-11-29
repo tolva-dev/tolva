@@ -5,6 +5,7 @@ import type { FileSystem } from '../contracts/filesystem.ts';
 import type { HistoryEntry } from '../model/history.ts';
 import type { Weight } from '../model/indicator.ts';
 import type { Module, Rule } from '../contracts/module.ts';
+import type { Ecosystem } from '../contracts/plugin.ts';
 import { buildAspects, type AspectReport } from './report.ts';
 import type { Signal } from './signal.ts';
 
@@ -12,6 +13,8 @@ export interface CheckOptions {
   modules: Module[];
   fs: FileSystem;
   facts: RepoFacts;
+  /** The registered ecosystems, whose parts modules read; none when omitted. */
+  ecosystems?: readonly Ecosystem[];
   config?: Readonly<Record<string, unknown>>;
   select?: readonly string[];
   history?: ReadonlyMap<string, readonly number[]>;
@@ -46,7 +49,13 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   const outputs = await runProviders(active, options, artifacts);
   const findings = active.flatMap((module) =>
     selectedRules(module, options.select).map((rule) => {
-      const input = { outputs, facts: options.facts, config: options.config?.[module.id] };
+      const ecosystems = options.ecosystems ?? [];
+      const input = {
+        outputs,
+        facts: options.facts,
+        ecosystems,
+        config: options.config?.[module.id],
+      };
       const detected = rule.detect(input);
       const signals = rule.metric ? detected : sortSignals(detected);
       return { rule, signals, metric: rule.metric?.value(input) };
@@ -57,12 +66,12 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
 
 async function moduleStatus(
   module: Module,
-  { config, facts, select }: CheckOptions,
+  { config, facts, ecosystems = [], select }: CheckOptions,
   artifacts: ArtifactSource,
 ): Promise<ModuleStatus> {
   if (config?.[module.id] === false)
     return { id: module.id, status: 'skipped', reason: 'disabled' };
-  if (!module.appliesTo(facts))
+  if (!module.appliesTo(facts, ecosystems))
     return { id: module.id, status: 'skipped', reason: 'not applicable' };
   if (selectedRules(module, select).length === 0) {
     return { id: module.id, status: 'skipped', reason: 'not selected' };
@@ -89,14 +98,14 @@ async function missingArtifacts(module: Module, artifacts: ArtifactSource): Prom
 
 async function runProviders(
   modules: Module[],
-  { fs, facts, records = [] }: CheckOptions,
+  { fs, facts, ecosystems = [], records = [] }: CheckOptions,
   artifacts: ArtifactSource,
 ) {
   const providers = [
     ...new Map(modules.flatMap((m) => m.providers).map((p) => [p.id, p])).values(),
   ];
   const outputs = await Promise.all(
-    providers.map((provider) => provider.run({ fs, facts, artifacts, records })),
+    providers.map((provider) => provider.run({ fs, facts, ecosystems, artifacts, records })),
   );
   return new Map(providers.map((provider, index) => [provider.id, outputs[index]]));
 }

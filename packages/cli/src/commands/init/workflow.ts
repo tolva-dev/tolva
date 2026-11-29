@@ -1,27 +1,33 @@
-import type { FileSystem, RepoFacts } from '@tolva/core';
-import { ciRecipes, type CiRecipe } from './ci-recipes.ts';
+import type { CiRecipe, Ecosystem, FileSystem, RepoFacts } from '@tolva/core';
 
 export interface WorkflowInputs {
   defaultBranch: string;
   fs: FileSystem;
   facts: RepoFacts;
+  ecosystems: readonly Ecosystem[];
   pins: Map<string, string>;
 }
 
-/** The recipe for the repository's ecosystem whose actions could all be pinned, if any. */
-export async function recipeFor(fs: FileSystem, facts: RepoFacts): Promise<CiRecipe | undefined> {
-  const applies = await Promise.all(ciRecipes.map((recipe) => recipe.applies(facts, fs)));
-  return ciRecipes.find((_, index) => applies[index]);
+/** The first recipe of the registered ecosystems that applies to the repository, if any. */
+export async function recipeFor(
+  fs: FileSystem,
+  facts: RepoFacts,
+  ecosystems: readonly Ecosystem[],
+): Promise<CiRecipe | undefined> {
+  const recipes = ecosystems.flatMap((ecosystem) => ecosystem.ciRecipes ?? []);
+  const applies = await Promise.all(recipes.map((recipe) => recipe.applies(facts, fs)));
+  return recipes.find((_, index) => applies[index]);
 }
 
 export async function workflowTemplate({
   defaultBranch,
   fs,
   facts,
+  ecosystems,
   pins,
 }: WorkflowInputs): Promise<string> {
   const pin = (action: string) => pins.get(action) ?? '';
-  const recipe = await recipeFor(fs, facts);
+  const recipe = await recipeFor(fs, facts, ecosystems);
   const usable =
     recipe &&
     (await recipe.steps(fs, facts, pin)).every((line) => !line.trimEnd().endsWith('uses:'));

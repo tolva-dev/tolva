@@ -33,7 +33,7 @@ export function registryOf(plugins: readonly Plugin[]): Registry {
   pluginCategories.forEach((category) => assertUnique(plugins, category));
   const merged = pluginCategories.map((category) => [
     category,
-    plugins.flatMap((plugin) => plugin[category] ?? []),
+    plugins.flatMap((plugin): readonly { id: string }[] => plugin[category] ?? []),
   ]);
   return Object.fromEntries(merged) as Registry;
 }

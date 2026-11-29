@@ -1,7 +1,4 @@
-export interface Locked {
-  name: string;
-  version: string;
-}
+import type { Locked } from '@tolva/plugin';
 
 /** Packages of a pnpm-lock.yaml (v6 to v9): the two-space keys under each top-level packages map. */
 export function pnpmPackages(text: string): Locked[] {
@@ -39,25 +36,6 @@ export function yarnPackages(text: string): Locked[] {
     const version = prefix ? trimmed.slice(prefix.length).replaceAll('"', '') : undefined;
     return name && version ? [{ name, version }] : [];
   });
-}
-
-/** Packages of a Cargo.lock: each [[package]] table's name and version. */
-export function cargoPackages(text: string): Locked[] {
-  return text
-    .split('[[package]]')
-    .slice(1)
-    .flatMap((table) => {
-      const field = (key: string) =>
-        table
-          .split('\n')
-          .map((line) => line.trim())
-          .find((line) => line.startsWith(`${key} = `))
-          ?.slice(key.length + 3)
-          .replaceAll('"', '');
-      const name = field('name');
-      const version = field('version');
-      return name && version ? [{ name, version }] : [];
-    });
 }
 
 function splitAt(key: string): Locked[] {

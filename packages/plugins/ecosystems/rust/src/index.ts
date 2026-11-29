@@ -1,0 +1,18 @@
+import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cargoPackages } from './lockfile.ts';
+import { rustRecipe } from './recipe.ts';
+
+export const rust: Ecosystem = {
+  id: 'rust',
+  markers: [
+    { file: 'Cargo.toml', fact: 'languages', value: 'rust' },
+    { file: 'Cargo.lock', fact: 'packageManagers', value: 'cargo' },
+  ],
+  lockfiles: [{ path: 'Cargo.lock', packageManager: 'cargo', parse: cargoPackages }],
+  updateEcosystems: { cargo: 'cargo' },
+  ciRecipes: [rustRecipe],
+};
+
+export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-rust', ecosystems: [rust] };
+
+export default plugin;

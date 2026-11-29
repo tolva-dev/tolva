@@ -5,15 +5,15 @@ are an interface with one implementation plus vendor checks in the stages, and a
 modules. Adding GitLab, a CI service, a reviewer, an update bot, or a language should be one
 registered implementation, from tolva or from a plugin, and no stage should change.
 
-| Category       | Today                            | Where the vendor leaks                                                                     |
-| -------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
-| Forge          | `Forge` interface, GitHub only   | `mergeableState` strings in land and revise; `githubForge` in `originForge`; token sources |
-| CI             | no interface                     | artifacts through the forge; `GITHUB_EVENT_PATH` in `verify --ci`; Actions-only recipes    |
-| Agents         | `Agent` and a factory map        | closed `'claude' \| 'codex'` union                                                         |
-| Reviewers      | none                             | `'tolva' \| 'coderabbit'` union and config enum                                            |
-| Update bots    | none                             | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes    |
-| Ecosystems     | tables in core, modules, and cli | language `if`s; dependency review npm and Actions only; `runtimeModule(extra)` id clash    |
-| Report formats | fixed artifact names             | cli imports `coverageArtifact`, `testsIn`, `patchCoverage` from modules                    |
+| Category       | Today                          | Where the vendor leaks                                                                     |
+| -------------- | ------------------------------ | ------------------------------------------------------------------------------------------ |
+| Forge          | `Forge` interface, GitHub only | `mergeableState` strings in land and revise; `githubForge` in `originForge`; token sources |
+| CI             | no interface                   | artifacts through the forge; `GITHUB_EVENT_PATH` in `verify --ci`; Actions-only recipes    |
+| Agents         | `Agent` and a factory map      | closed `'claude' \| 'codex'` union                                                         |
+| Reviewers      | none                           | `'tolva' \| 'coderabbit'` union and config enum                                            |
+| Update bots    | none                           | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes    |
+| Ecosystems     | `Ecosystem` registry (step 5)  | test file pattern in core; dependency review npm and Actions only                          |
+| Report formats | fixed artifact names           | cli imports `coverageArtifact`, `testsIn`, `patchCoverage` from modules                    |
 
 ## Registries
 
@@ -109,35 +109,49 @@ dependency budget and land rules without touching Verify.
 
 ### Ecosystem
 
-An ecosystem bundles the language-specific parts that are scattered today. Each part is optional.
+An ecosystem bundles the language-specific parts of one language. Each part is optional; the
+contracts are in `packages/plugin/src/ecosystem.ts`.
 
 ```ts
 interface Ecosystem {
   id: string; // 'javascript'
   markers?: Marker[]; // facts: file or glob → language, package manager, test runner
   runtimes?: RuntimeSpec[]; // version files, setup key, images, end-of-life lines
-  lockfiles?: { path: string; parse(text: string): Locked[] }[];
-  linterConfigs?: string[]; // config file prefixes manifest conformance looks for
+  lockfiles?: { path: string; packageManager: string; parse?(text: string): Locked[] }[];
+  linters?: {
+    language: string;
+    covers?: string[];
+    configs: string[];
+    inline?(fs): Promise<boolean>;
+  }[];
   updateEcosystems?: Record<string, string>; // package manager → Dependabot ecosystem
   ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit
-  dependencyUpdates?: DependencyUpdateReader; // manifest diff → updates, plus upstream facts
 }
 ```
 
-| Part                | Read by                             | Today                                         |
-| ------------------- | ----------------------------------- | --------------------------------------------- |
-| `markers`           | `detectFacts`                       | `markers` in `core/src/facts/facts-detect.ts` |
-| `runtimes`          | `runtime` module                    | `specs.ts`, plus `runtimeModule(extra)`       |
-| `lockfiles`         | `lockfiles` provider                | `parsers` in `modules/src/lockfile`           |
-| `linterConfigs`     | `manifest/conformance`              | `linterConfigs` table                         |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`    | `ecosystemsByFact` table                      |
-| `ciRecipes`         | `tolva init` (rendered by the CI)   | `ciRecipes` in `cli/.../init/ci-recipes`      |
-| `dependencyUpdates` | dependency review in `stage:review` | npm and Actions in `core/dependency-updates`  |
+| Part               | Read by                                          | Built-in data                                  |
+| ------------------ | ------------------------------------------------ | ---------------------------------------------- |
+| `markers`          | `detectFacts(fs, ecosystems)`                    | every ecosystem plugin                         |
+| `runtimes`         | the `runtime` module                             | all but `rust`                                 |
+| `lockfiles`        | `lockfiles` provider (parsers); `generatedPaths` | parsers in `javascript`, `rust`                |
+| `linters`          | `manifest/no-linter`                             | `javascript`, `python`, `go`, `ruby`           |
+| `updateEcosystems` | `repository/uncovered-ecosystem`                 | every ecosystem plugin                         |
+| `ciRecipes`        | `tolva init`, first recipe that applies          | `javascript`, `python`, `go`, `rust`, `dotnet` |
 
-Example: `ruby` declares `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec,
-`.rubocop.yml` and `.standard.yml` linter configs, `bundler` → `bundler`, and nothing else until a
-lockfile parser or recipe is written. Modules read the merged parts through their context, so a
-plugin ecosystem extends them all at once.
+Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
+(and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
+`detectFacts`, `runCheck`, `generatedPaths`, and the `init` workflow. Load order is the precedence:
+the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, so fact
+values list in that order and the first applicable CI recipe wins. Example: `ruby` declares
+`Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec, `.rubocop.yml` and `.standard.yml`
+linter configs, `Gemfile.lock` by name, and `bundler` → `bundler`.
+
+Still outside the ecosystems: the test file pattern in `core/model/evidence.ts` (its JVM
+`Test.kt`/`Test.java` suffix; `transitionFindings`, which `stage:revise` also calls, reads it),
+dependency-update readers (`core/judgment/dependency-updates.ts`, read only by `stage:review`), the
+`docker` and `github-actions` markers and update ecosystems (container and CI, not languages),
+`Package.resolved` (no Swift ecosystem), and the JavaScript-only `manifest` rules
+(`package.json` licenses and test scripts).
 
 ### ReportFormat
 
@@ -165,15 +179,16 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin  | Entries                                                     |
-| ---------------- | ----------------------------------------------------------- |
-| `@tolva/modules` | every module in [catalog.md](../stages/improve/catalog.md)  |
-| `@tolva/forge`   | forge `github`                                              |
-| `@tolva/agents`  | agents `claude` and `codex`                                 |
-| `@tolva/cli`     | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+| Built-in plugin              | Entries                                                     |
+| ---------------------------- | ----------------------------------------------------------- |
+| `@tolva/modules`             | every module in [catalog.md](../stages/improve/catalog.md)  |
+| `@tolva/forge`               | forge `github`                                              |
+| `@tolva/agents`              | agents `claude` and `codex`                                 |
+| `@tolva/cli`                 | reviewer `coderabbit`; update bots `dependabot`, `renovate` |
+| `@tolva/plugin-ecosystems-*` | one ecosystem each, under `packages/plugins/ecosystems/`    |
 
-No CI provider, ecosystem, or report format is registered yet; those categories are read once their
-tables move behind the registry. The built-in plugins wrap code that still lives in those packages
+No CI provider or report format is registered yet; those categories are read once their tables
+move behind the registry. The built-in plugins wrap code that still lives in those packages
 until it moves to `packages/plugins/`, and nothing outside `packages/plugins/` may import from it
 (`no-restricted-imports` in `eslint.config.js`): concrete parts are reached through the registry.
 
@@ -182,8 +197,8 @@ until it moves to `packages/plugins/`, and nothing outside `packages/plugins/` m
 - **Precedence.** Where several entries could answer (two forges match a remote, two CI providers
   detect), the first in load order wins: built-ins, then owner plugins, then repository plugins.
 - **Runtimes.** A plugin adds a runtime as `ecosystems: [{ id, runtimes: [spec] }]`. The single
-  `runtime` module reads every registered spec, so `runtimeModule(extra)` and its duplicate
-  module id go away.
+  `runtime` module reads every registered spec; `runtimeModule(extra)` and its duplicate module id
+  are gone.
 
 ## Trust
 
@@ -203,16 +218,16 @@ and registry ids. `dirty`, `dependabot[bot]`, or `GITHUB_STEP_SUMMARY` outside a
 Smallest first; each step is one pull request that moves the bypasses behind the registry and keeps
 behavior.
 
-| Step | Category    | Bypass sites to remove                                                                                                                                |
-| ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                               |
-| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done with step 1; the runners still live in `@tolva/agents`)                |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)              |
-| 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                               |
-| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, `DependencyUpdate.ecosystem` |
-| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                        |
-| 7    | CI          | `forge.artifact`, `verify/ci.ts`, recipe rendering in `init/workflow.ts`                                                                              |
-| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                      |
+| Step | Category    | Bypass sites to remove                                                                                                                                                                    |
+| ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                                                                   |
+| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done with step 1; the runners still live in `@tolva/agents`)                                                    |
+| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done with step 1; CodeRabbit still lives in the cli)                                                  |
+| 4    | Update bots | dependabot fix; the author regex in `verify/origin.ts` and `repairFor` in `revise/repairs.ts` ask the bots since step 1                                                                   |
+| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes (done; test file pattern and `DependencyUpdate.ecosystem` remain) |
+| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts`                                                                                                                            |
+| 7    | CI          | `forge.artifact`, `verify/ci.ts`, recipe rendering in `init/workflow.ts`                                                                                                                  |
+| 8    | Forge       | `mergeableState` in `land/steps.ts` and `revise/decide.ts`, `CommitState`, `daemon/clone.ts` URLs, token sources                                                                          |
 
 The history store is left out: it is tolva's own storage, not an external component.
 

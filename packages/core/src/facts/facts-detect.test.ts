@@ -2,48 +2,43 @@ import { describe, expect, it } from 'vitest';
 import { detectFacts } from './facts-detect.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { memoryFs } from '../contracts/fs.fixtures.ts';
+import type { Ecosystem } from '../contracts/plugin.ts';
+
+const toy: Ecosystem = {
+  id: 'toy',
+  markers: [
+    { file: 'toy.json', fact: 'languages', value: 'toy' },
+    { glob: '**/*.toyproj', fact: 'languages', value: 'toy' },
+    { file: 'toy.lock', fact: 'packageManagers', value: 'toypm' },
+    { file: 'toy.config', fact: 'testRunners', value: 'toytest' },
+  ],
+};
 
 describe('detectFacts', () => {
-  it('detects languages, package managers, test runners, and CI from marker files', async () => {
+  it("detects the ecosystems' markers, then CI services and Docker", async () => {
     const fs = memoryFs({
-      'package.json': '{}',
-      'tsconfig.json': '{}',
-      'pnpm-lock.yaml': '',
-      'vitest.config.ts': '',
+      'toy.json': '{}',
+      'toy.lock': '',
+      'toy.config': '',
       '.github/workflows/ci.yml': '',
       '.circleci/config.yml': '',
+      'deploy/Dockerfile': '',
     });
-    expect(await detectFacts(fs)).toEqual({
-      languages: ['javascript', 'typescript'],
-      packageManagers: ['pnpm'],
-      testRunners: ['vitest'],
+    expect(await detectFacts(fs, [toy])).toEqual({
+      languages: ['toy'],
+      packageManagers: ['toypm', 'docker'],
+      testRunners: ['toytest'],
       ci: ['circleci', 'github-actions'],
     });
   });
 
-  it('detects TypeScript in a monorepo without a root tsconfig.json', async () => {
-    const fs = memoryFs({ 'tsconfig.base.json': '{}', 'packages/cli/tsconfig.json': '{}' });
-    expect((await detectFacts(fs)).languages).toEqual(['typescript']);
-  });
-
-  it('detects Python, Go, Maven, PHP, .NET, and Docker package managers', async () => {
-    const fs = memoryFs({
-      'requirements.txt': '',
-      'uv.lock': '',
-      'go.mod': '',
-      'pom.xml': '',
-      'composer.json': '{}',
-      'src/App/App.csproj': '',
-      'deploy/Dockerfile': '',
-    });
-    expect(await detectFacts(fs)).toMatchObject({
-      languages: ['go', 'jvm', 'php', 'python', 'csharp'],
-      packageManagers: ['gomod', 'maven', 'composer', 'pip', 'uv', 'nuget', 'docker'],
-    });
+  it('detects glob markers anywhere in the tree', async () => {
+    const fs = memoryFs({ 'src/a/b.toyproj': '' });
+    expect((await detectFacts(fs, [toy])).languages).toEqual(['toy']);
   });
 
   it('returns empty facts for an empty repository', async () => {
-    expect(await detectFacts(memoryFs({}))).toEqual({
+    expect(await detectFacts(memoryFs({}), [toy])).toEqual({
       languages: [],
       packageManagers: [],
       testRunners: [],

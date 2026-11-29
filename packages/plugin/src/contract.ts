@@ -1,12 +1,12 @@
 import type {
   AgentRunner,
   CiProvider,
-  Ecosystem,
   ExternalReviewer,
   ForgeProvider,
   ReportFormat,
   UpdateBot,
 } from './providers.ts';
+import type { Ecosystem } from './ecosystem.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -74,7 +74,8 @@ export interface HistoryEntry {
 export interface Module {
   id: string;
   summary: string;
-  appliesTo(facts: RepoFacts): boolean;
+  /** Whether it runs here; `ecosystems` are the registered ones, for modules that read their parts. */
+  appliesTo(facts: RepoFacts, ecosystems?: readonly Ecosystem[]): boolean;
   requires?: { artifacts?: string[] };
   providers: Provider[];
   rules: Rule[];
@@ -88,6 +89,8 @@ export interface Provider<Output = unknown> {
 export interface ProviderContext {
   fs: FileSystem;
   facts: RepoFacts;
+  /** Every registered ecosystem, in load order. */
+  ecosystems: readonly Ecosystem[];
   artifacts: ArtifactSource;
   /** Recorded history of the default branch, oldest first. */
   records: readonly HistoryEntry[];
@@ -130,6 +133,8 @@ export interface Metric {
 export interface RuleInput {
   outputs: ReadonlyMap<string, unknown>;
   facts: RepoFacts;
+  /** Every registered ecosystem, in load order. */
+  ecosystems: readonly Ecosystem[];
   /** This module's section of `modules:` in .tolva/config.yml. */
   config: unknown;
 }

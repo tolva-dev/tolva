@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { purposeTemplate } from './templates.ts';
 import { memoryFs } from '../../io.fixtures.ts';
 import { workflowTemplate } from './workflow.ts';
+import { builtins } from '../../runtime/builtins/index.ts';
+
+const { ecosystems } = builtins;
 
 describe('purposeTemplate', () => {
   it('produces a purpose without issues and a placeholder summary without a README', () => {
@@ -35,7 +38,13 @@ const facts = (overrides: Partial<RepoFacts>): RepoFacts => ({
 });
 
 async function workflow(files: Record<string, string>, repoFacts: RepoFacts) {
-  return workflowTemplate({ defaultBranch: 'main', fs: memoryFs(files), facts: repoFacts, pins });
+  return workflowTemplate({
+    defaultBranch: 'main',
+    fs: memoryFs(files),
+    facts: repoFacts,
+    ecosystems,
+    pins,
+  });
 }
 
 async function actionSignals(text: string) {
@@ -104,6 +113,7 @@ describe('workflowTemplate', () => {
       defaultBranch: 'trunk',
       fs: memoryFs({ 'go.mod': '' }),
       facts: facts({ packageManagers: ['gomod'] }),
+      ecosystems,
       pins: new Map([['actions/checkout', pins.get('actions/checkout') ?? '']]),
     });
     expect(text).not.toContain('setup-go');
@@ -123,6 +133,7 @@ describe('workflowTemplate for Rust and .NET', () => {
       defaultBranch: 'main',
       fs: memoryFs(files),
       facts: repoFacts,
+      ecosystems,
       pins: morePins,
     });
 

@@ -82,7 +82,7 @@ from the repository under review, so a pull request cannot change what tolva exe
       until Phase D runs the dedupe)
 - [x] tests: slow tests from the `tolva-tests` JUnit artifact
 - [x] runtime: Go, Java, PHP, and .NET support data and pins; runtimes are data (`RuntimeSpec`), so a
-      plugin adds one with `runtimeModule([...])`
+      plugin adds one as `ecosystems: [{ id, runtimes: [...] }]`
 - [x] secrets: committed credentials by well-known token formats and private key headers
 - [x] community: SECURITY.md, CONTRIBUTING, code of conduct, issue and pull request templates
 - [x] actions: expression injection into `run:` and jobs without `timeout-minutes`

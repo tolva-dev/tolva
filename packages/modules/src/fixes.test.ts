@@ -1,4 +1,4 @@
-import { planFixes, runCheck, type Signal } from '@tolva/core';
+import { planFixes, runCheck, type Ecosystem, type Signal } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { actions } from './actions/index.ts';
 import { noFacts } from './check.fixtures.ts';
@@ -6,6 +6,8 @@ import { ci } from './ci/index.ts';
 import { rewriteCommand } from './ci/fixes.ts';
 import { memoryFs } from './fs.fixtures.ts';
 import { repository } from './repository/index.ts';
+
+const gems: Ecosystem = { id: 'gems', updateEcosystems: { bundler: 'bundler' } };
 
 const workflow = [
   'on: push',
@@ -26,7 +28,7 @@ async function fixed(
 ) {
   const fs = memoryFs(files);
   const modules = [actions, ci, repository];
-  const report = await runCheck({ modules, fs, facts });
+  const report = await runCheck({ modules, fs, facts, ecosystems: [gems] });
   const signals = report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals)) as Signal[];
   return planFixes(modules, signals, { fs, facts, resolveActionRef: resolve });
 }
