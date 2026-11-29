@@ -64,6 +64,15 @@ describe('upsertIssues', () => {
     expect(forge.addLabels).toHaveBeenCalledWith(4, ['P1']);
     expect(forge.updateIssue).not.toHaveBeenCalled();
   });
+
+  it('closes issues whose fingerprint is gone when asked to', async () => {
+    const forge = fakeForge({ openIssues: vi.fn(async () => [existing('a')]) });
+    expect(await upsertIssues(forge, label, [], { maxNew: 1, closeMissing: true })).toEqual([
+      { fingerprint: 'a', outcome: 'closed', number: 4 },
+    ]);
+    expect(forge.updateIssue).toHaveBeenCalledWith(4, { state: 'closed' });
+    expect(await upsertIssues(fakeForge(), label, [])).toEqual([]);
+  });
 });
 
 describe('issueBody', () => {
