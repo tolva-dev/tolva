@@ -1,5 +1,6 @@
 import type { Command } from './command.ts';
 import { checkCommand } from './commands/check/index.ts';
+import { daemonCommand } from './commands/daemon/index.ts';
 import { doctor } from './commands/doctor.ts';
 import { featureListCommand, featureShowCommand } from './commands/feature.ts';
 import { initCommand } from './commands/init/index.ts';
@@ -24,4 +25,5 @@ export const commands: Command[] = [
   verifyCommand() as Command,
   reviewCommand() as Command,
   landCommand() as Command,
+  daemonCommand as Command,
 ];

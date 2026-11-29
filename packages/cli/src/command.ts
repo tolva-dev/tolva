@@ -34,7 +34,10 @@ export interface Outcome<Result> {
 
 export interface CommandContext {
   cwd: string;
+  home: string;
   env: Record<string, string | undefined>;
+  print(output: string): void;
+  invoke(argv: string[], cwd: string): Promise<{ code: number; output: string }>;
   positionals: string[];
   values: Record<string, unknown>;
   dryRun: boolean;

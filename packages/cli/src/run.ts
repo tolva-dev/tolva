@@ -39,10 +39,15 @@ async function dispatch([first, ...rest]: string[], commands: Command[], io: Io)
   if (target.kind === 'category')
     return print(io, renderCategory(target.category, target.commands));
   if (target.kind === 'unknown') throw new CliError(`unknown command "${first}"; run "tolva help"`);
-  return execute(target.command, rest, io);
+  return execute(target.command, rest, io, commands);
 }
 
-async function execute(command: Command, args: string[], io: Io): Promise<ExitCode> {
+async function execute(
+  command: Command,
+  args: string[],
+  io: Io,
+  commands: Command[],
+): Promise<ExitCode> {
   const options = { ...globalOptions, ...command.options };
   const { values, positionals } = parseArgs({
     args,
@@ -56,7 +61,10 @@ async function execute(command: Command, args: string[], io: Io): Promise<ExitCo
   const dryRun = values['dry-run'] === true;
   const context = {
     cwd: io.cwd,
+    home: io.home,
     env: io.env,
+    print: io.stdout,
+    invoke: (argv: string[], cwd: string) => invoke(argv, cwd, commands, io),
     positionals,
     values,
     dryRun,
@@ -94,4 +102,11 @@ async function readInput(source: string, io: Io): Promise<unknown> {
 function print(io: Io, output: string): ExitCode {
   io.stdout(output);
   return exitCodes.ok;
+}
+
+async function invoke(argv: string[], cwd: string, commands: Command[], io: Io) {
+  const output: string[] = [];
+  const capture = (text: string) => output.push(text);
+  const code = await run(argv, commands, { ...io, cwd, stdout: capture, stderr: capture });
+  return { code, output: output.join('\n') };
 }

@@ -51,6 +51,7 @@ export interface Forge {
   addLabels(number: number, labels: string[]): Promise<void>;
   createReview(number: number, input: ReviewInput): Promise<string>;
   compare(slug: string, base: string, head: string): Promise<CompareFile[]>;
+  openPullRequests(): Promise<{ number: number; headSha: string; draft: boolean }[]>;
 }
 
 export interface CompareFile {
@@ -100,6 +101,12 @@ export function githubForge(options: GitHubOptions): Forge {
     merge: (number, sha, title) => mergePull(request, number, sha, title),
     addLabels: (number, labels) => addLabels(request, number, labels),
     createReview: (number, input) => createReview(request, number, input),
+    openPullRequests: async () =>
+      (await request<PullResponse[]>('GET', '/pulls?state=open&per_page=100')).map((pull) => ({
+        number: pull.number,
+        headSha: pull.head.sha,
+        draft: pull.draft,
+      })),
     compare: async (slug, base, head) => {
       const [owner = '', name = ''] = slug.split('/');
       const other = client({ ...options, repo: { owner, name } });
