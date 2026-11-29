@@ -51,6 +51,7 @@ export const strictOff: Rule = {
   aspect: 'maintainability',
   severity: 'medium',
   uses: [tsconfig.id],
+  edits: ['**/*'],
   brief:
     'Enable `"strict": true` in tsconfig.json and fix the type errors it reveals without changing behavior. If that is too large, enable it and add the narrowest per-line suppressions with a TODO.',
   detect: (input) => {

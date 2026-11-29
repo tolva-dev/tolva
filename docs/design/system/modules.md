@@ -43,13 +43,16 @@ interface Rule {
   detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
   fix?(ctx: Context, signal: Signal): Promise<FixResult>; // deterministic fix
   brief?: string; // narrow instructions for an agent, for signals marked fixable: agent
+  edits?: string[]; // globs an agent may change besides the signals' files
   verify?(ctx: Context, signal: Signal): Promise<Verdict>; // defaults to re-running detect
   group?: (signal: Signal) => string; // signals with one key share a PR
 }
 ```
 
 `fixable` on each signal follows from the rule: `deterministic` when `fix` covers it, `agent` when
-only `brief` does, `none` when it is report-only.
+only `brief` does, `none` when it is report-only. After an agent's edit, tolva reverts files outside
+the signals' files and `edits`; protected files (tests, `.tolva/`, CI config, lockfiles) stay only when
+a signal points at them or a glob narrower than `**` names them.
 
 ## One rule, two uses
 

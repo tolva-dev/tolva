@@ -5,7 +5,11 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
 import type { PullRequestDetails } from '@tolva/forge';
+import { enforceScope } from '../../edit-scope.ts';
 import { botIdentity, git } from '../../git.ts';
+
+/** Revise may repair any file except protected ones: tests, tolva's config, CI, lockfiles. */
+const anyUnprotected = { subjects: [], edits: ['**/*'] };
 import {
   askAgent,
   conflictPrompt,
@@ -70,15 +74,22 @@ export async function pushRepair(
 }
 
 async function runFixes(path: string, settings: PushSettings): Promise<PushOutcome | undefined> {
+  const start = (await git(path, ['rev-parse', 'HEAD'])).trim();
   for (const command of settings.fix) await shell(path, command);
+  await commitChanges(path, 'fix: apply tolva revise fixes');
   const failure = await repairTests(path, settings);
   if (failure) return failure;
-  if (!(await git(path, ['status', '--porcelain'])).trim()) {
+  await commitChanges(path, 'fix: repair failing tests');
+  if ((await git(path, ['rev-parse', 'HEAD'])).trim() === start) {
     return { outcome: 'unchanged', detail: 'the fixes changed nothing' };
   }
-  await git(path, ['add', '-A']);
-  await commit(path, ['-m', 'fix: apply tolva revise fixes']);
   return undefined;
+}
+
+async function commitChanges(path: string, message: string) {
+  if (!(await git(path, ['status', '--porcelain'])).trim()) return;
+  await git(path, ['add', '-A']);
+  await commit(path, ['-m', message]);
 }
 
 async function repairTests(
@@ -92,6 +103,12 @@ async function repairTests(
     return { outcome: 'unfixed', detail: 'the tests still fail and no agent is available' };
   const failed = await askAgent(agent, path, fixPrompt(before.output));
   if (failed) return { outcome: 'unfixed', detail: failed };
+  const { kept, reverted } = await enforceScope(path, anyUnprotected);
+  if (kept.length === 0 && reverted.length > 0)
+    return {
+      outcome: 'unfixed',
+      detail: `the agent changed only protected files (${reverted.join(', ')})`,
+    };
   return verifyAgentChange(path, test);
 }
 
