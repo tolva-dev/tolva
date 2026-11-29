@@ -35,6 +35,7 @@ describe('repo:modules', () => {
       ['docs', true],
       ['runtime', true],
       ['container', true],
+      ['manifest', true],
     ]);
   });
 });
