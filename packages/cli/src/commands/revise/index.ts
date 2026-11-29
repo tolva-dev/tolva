@@ -5,6 +5,7 @@ import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
 import { defaultRepairAgent, pushedRevise, reviseMarker, type RepairAgent } from './pushed.ts';
 import { repairFor, type Repair } from './repairs.ts';
+import { heldBy } from '../../hold.ts';
 
 export interface ReviseResult {
   number: number;
@@ -42,6 +43,13 @@ async function revise(context: CommandContext, forgeFor: ForgeFactory, repairAge
     throw new CliError('usage: tolva stage:revise <pull request number>');
   const forge = await forgeFor(context.cwd, context.env);
   const pull = await forge.pullRequest(number);
+  const held = await heldBy(forge);
+  if (held)
+    return {
+      result: { number, head: pull.headSha, repair: 'none', reason: held },
+      effects: [],
+      exitCode: exitCodes.waiting,
+    };
   const ctx = await basePolicy(context, pull.baseRef);
   const pushed = await pushedRevise(ctx, forge, pull, repairAgent);
   if (pushed) return pushed;

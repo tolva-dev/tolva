@@ -6,6 +6,7 @@ import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
 import { originOf } from '../verify/origin.ts';
 import { nextStep, type LandStep } from './steps.ts';
+import { heldBy } from '../../hold.ts';
 
 export interface LandResult {
   number: number;
@@ -43,6 +44,16 @@ async function land(context: CommandContext, forgeFor: ForgeFactory) {
     throw new CliError('usage: tolva stage:land <pull request number>');
   const forge = await forgeFor(context.cwd, context.env);
   const pull = await forge.pullRequest(number);
+  const held = await heldBy(forge);
+  if (held) {
+    const result = {
+      number,
+      head: pull.headSha,
+      step: { state: 'held' as const, reason: held },
+      rule: null,
+    };
+    return { result, effects: [], exitCode: exitCodes.waiting };
+  }
   const ctx = await basePolicy(context, pull.baseRef);
   const verified = (await forge.checks(pull.headSha)).some(
     (c) => c.name === 'tolva/verify' && c.conclusion === 'success',

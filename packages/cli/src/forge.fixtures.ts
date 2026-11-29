@@ -22,6 +22,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     resolveRef: vi.fn(async () => 'c'.repeat(40)),
     latestRelease: vi.fn(async () => 'v9.9.9'),
     openPullRequests: vi.fn(async () => []),
+    hold: vi.fn(async () => undefined),
     closedPullRequests: vi.fn(async () => []),
     comment: vi.fn(async () => 'https://github.com/o/r/pull/5#issuecomment-2'),
     updateBody: vi.fn(async () => undefined),

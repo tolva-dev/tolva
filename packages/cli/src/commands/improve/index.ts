@@ -10,13 +10,14 @@ import { applyCandidate, type Applied } from './apply.ts';
 import { gatherInputs, planIn } from './plan.ts';
 import { branchFor, type Candidate } from './select.ts';
 import { resolveModules } from '../../plugins.ts';
+import { heldBy } from '../../hold.ts';
 
 export interface ImproveView {
   rule?: string;
   branch?: string;
   fixer?: Candidate['fixer'];
   signals?: string[];
-  outcome: Applied['outcome'] | 'planned' | 'idle';
+  outcome: Applied['outcome'] | 'planned' | 'idle' | 'held';
   detail: string;
   url?: string;
 }
@@ -50,6 +51,13 @@ async function improve(
   agentFor: AgentFactory,
 ) {
   const forge = await forgeFor(ctx.cwd, ctx.env);
+  const held = await heldBy(forge);
+  if (held)
+    return {
+      result: { outcome: 'held', detail: held } satisfies ImproveView,
+      effects: [],
+      exitCode: exitCodes.waiting,
+    };
   const inputs = await gatherInputs(ctx, forge);
   const agent = agentFor(ctx);
   const view = await withWorktree(

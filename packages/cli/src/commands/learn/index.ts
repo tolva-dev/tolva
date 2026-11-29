@@ -5,9 +5,10 @@ import { git, gitOrUndefined } from '../../git.ts';
 import type { ForgeFactory } from '../fix/index.ts';
 import { learnBranch, lessonsFrom, type IgnoreEntry } from './compile.ts';
 import { configPath, withIgnores } from './config-edit.ts';
+import { heldBy } from '../../hold.ts';
 
 export interface LearnView {
-  outcome: 'opened' | 'planned' | 'idle';
+  outcome: 'opened' | 'planned' | 'idle' | 'held';
   detail: string;
   entries: IgnoreEntry[];
   url?: string;
@@ -31,6 +32,13 @@ export function learnCommand(forgeFor: ForgeFactory = originForge) {
 
 async function learn(ctx: CommandContext, forgeFor: ForgeFactory) {
   const forge = await forgeFor(ctx.cwd, ctx.env);
+  const held = await heldBy(forge);
+  if (held)
+    return {
+      result: { outcome: 'held', detail: held, entries: [] } satisfies LearnView,
+      effects: [],
+      exitCode: exitCodes.waiting,
+    };
   const [open, closed] = await Promise.all([forge.openPullRequests(), forge.closedPullRequests()]);
   if (open.some((pull) => pull.headRef === learnBranch))
     return done({ outcome: 'idle', detail: 'a learn pull request is already open', entries: [] });
