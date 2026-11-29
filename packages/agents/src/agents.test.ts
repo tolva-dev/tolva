@@ -138,3 +138,22 @@ describe('usage', () => {
     expect(codex.usage).toEqual({ inputTokens: 7, outputTokens: 3 });
   });
 });
+
+describe('write mode', () => {
+  it('lets Claude edit without a shell and runs Codex in a writable sandbox', async () => {
+    const claude = vi.fn<RunProcess>(async () =>
+      output(JSON.stringify({ subtype: 'success', result: 'done' })),
+    );
+    await claudeAgent(claude).run({ cwd: '/w', prompt: 'p', mode: 'write' });
+    const args = claude.mock.calls[0]?.[0].args ?? [];
+    expect(args).toEqual(
+      expect.arrayContaining(['acceptEdits', 'Read,Glob,Grep,Edit,Write,MultiEdit']),
+    );
+    expect(
+      args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--disable-slash-commands')),
+    ).toEqual(['Bash']);
+    const codex = vi.fn<RunProcess>(async () => output('{"type":"turn.completed"}'));
+    await codexAgent(codex).run({ cwd: '/w', prompt: 'p', mode: 'write' });
+    expect(codex.mock.calls[0]?.[0].args).toContain('workspace-write');
+  });
+});

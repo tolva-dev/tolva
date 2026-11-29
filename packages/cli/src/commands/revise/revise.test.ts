@@ -20,7 +20,12 @@ async function revise(
   const io = fakeIo();
   const code = await run(
     ['stage:revise', '5', ...argv],
-    [reviseCommand(async () => forge)] as never,
+    [
+      reviseCommand(
+        async () => forge,
+        () => undefined,
+      ),
+    ] as never,
     io,
   );
   return { code, out: io.out.join('\n'), forge };

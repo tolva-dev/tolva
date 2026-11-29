@@ -1,4 +1,6 @@
+import type { Agent } from '@tolva/agents';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
+import { pickAgents } from '../../agents.ts';
 import { exitCodes, type CommandContext, type ExitCode } from '../../command.ts';
 import { needsHumanLabel } from '../land/index.ts';
 import { originOf } from '../verify/origin.ts';
@@ -14,7 +16,22 @@ export const reviseMarker = (head: string) => `<!-- tolva:revise ${head} -->`;
 const defaultPush = ['build', 'improve'];
 const defaultAttempts = 3;
 
-export async function pushedRevise(ctx: CommandContext, forge: Forge, pull: PullRequestDetails) {
+export type RepairAgent = (ctx: CommandContext) => Agent | undefined;
+
+export const defaultRepairAgent: RepairAgent = (ctx) => {
+  try {
+    return pickAgents(ctx.config.owner?.agents?.order, ctx.system).reviewer;
+  } catch {
+    return undefined;
+  }
+};
+
+export async function pushedRevise(
+  ctx: CommandContext,
+  forge: Forge,
+  pull: PullRequestDetails,
+  repairAgent: RepairAgent = defaultRepairAgent,
+) {
   const settings = ctx.config.repo?.revise ?? {};
   const sameRepository = pull.headRepo === `${forge.repo.owner}/${forge.repo.name}`;
   if (!(settings.push ?? defaultPush).includes(originOf(pull)) || !sameRepository) return undefined;
@@ -46,8 +63,9 @@ export async function pushedRevise(ctx: CommandContext, forge: Forge, pull: Pull
   }
   const mode = await modeFor(forge, pull);
   if (!mode) return say('none', 'nothing to repair');
-  if (mode === 'fix' && !settings.fix?.length)
-    return say('none', 'no revise.fix commands are configured');
+  if (mode === 'fix' && !settings.fix?.length && !settings.test) {
+    return say('none', 'neither revise.fix nor revise.test is configured');
+  }
   if (ctx.dryRun)
     return say('push', `would ${mode}`, exitCodes.waiting, [
       { kind: 'push', target: pull.headRef, applied: false },
@@ -55,6 +73,8 @@ export async function pushedRevise(ctx: CommandContext, forge: Forge, pull: Pull
   const outcome = await pushRepair(ctx.cwd, pull, mode, {
     fix: settings.fix ?? [],
     lockfile: settings.lockfile,
+    test: settings.test,
+    agent: repairAgent(ctx),
   });
   await forge.comment(
     pull.number,

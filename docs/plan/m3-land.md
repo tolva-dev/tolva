@@ -36,7 +36,10 @@ factory's Dependabot handling and merging on the repositories it is enabled for.
       same-repository branches: `revise.fix` commands on failing heads, and base merges whose only
       conflicts are lockfiles, regenerated with `revise.lockfile`; other conflicts escalate
 - [x] Bounded attempts (`revise.attempts`, default 3), one per head, then `tolva:needs-human`
-- [ ] Agent repair for failing tests, source conflicts, and accepted review findings
+- [x] Agent repair with write access but no shell: failing `revise.test` output goes to the agent,
+      and its change is pushed only when the tests then pass and no assertion was removed; source
+      conflicts are resolved by the agent and checked for leftover markers and passing tests
+- [ ] Repairs for review findings the owner accepted (needs a way to accept findings)
 - [x] `stage:revise <pr>`, also a daemon loop (`review`, `revise`, `land`)
 
 ### Minimal loop

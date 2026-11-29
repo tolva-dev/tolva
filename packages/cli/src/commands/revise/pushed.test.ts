@@ -1,3 +1,4 @@
+import type { Agent } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../forge.fixtures.ts';
 import { repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
@@ -37,7 +38,13 @@ async function revise(
   root: string,
   head: string,
   pull: Parameters<typeof pullDetails>[0],
-  options: { checks?: unknown[]; comments?: string[]; config?: string; argv?: string[] } = {},
+  options: {
+    checks?: unknown[];
+    comments?: string[];
+    config?: string;
+    argv?: string[];
+    agent?: Agent;
+  } = {},
 ) {
   const forge = fakeForge({
     pullRequest: vi.fn(async () =>
@@ -51,7 +58,12 @@ async function revise(
   const io = fakeIo({ [`${root}/.tolva/config.yml`]: options.config ?? settings }, { cwd: root });
   const code = await run(
     ['stage:revise', '5', ...(options.argv ?? [])],
-    [reviseCommand(async () => forge)] as never,
+    [
+      reviseCommand(
+        async () => forge,
+        () => options.agent,
+      ),
+    ] as never,
     io,
   );
   return { code, out: io.out.join('\n'), forge };
@@ -78,7 +90,7 @@ describe('stage:revise pushed repairs', () => {
       { 'pnpm-lock.yaml': 'main\n', 'b.txt': 'from main\n' },
     );
     const { out } = await revise(root, head, { mergeableState: 'dirty' });
-    expect(out).toContain('merged the base and regenerated lockfiles');
+    expect(out).toContain('merged the base and resolved its conflicts');
     git('fetch', '-q', 'origin');
     expect(git('show', `origin/${branch}:pnpm-lock.yaml`)).toBe('regenerated');
     expect(git('show', `origin/${branch}:b.txt`)).toBe('from main');
@@ -108,7 +120,7 @@ describe('stage:revise pushed repairs', () => {
     const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
     expect((await revise(root, head, {}, { checks: [] })).out).toContain('nothing to repair');
     expect((await revise(root, head, {}, { config: '' })).out).toContain(
-      'no revise.fix commands are configured',
+      'neither revise.fix nor revise.test is configured',
     );
     expect((await revise(root, head, {}, { argv: ['--dry-run'] })).out).toContain(
       'planned  push tolva/improve/x',
@@ -119,5 +131,76 @@ describe('stage:revise pushed repairs', () => {
       mergeableState: 'dirty',
     });
     expect(human.out).toContain('tolva does not push to this author’s branch');
+  });
+});
+
+describe('stage:revise agent repairs', () => {
+  const testSettings = 'revise:\n  test: "grep -q fixed a.txt"\n';
+  const editing = (edit: (cwd: string) => Promise<void>): Agent => ({
+    name: 'claude',
+    run: vi.fn(async (task) => {
+      await edit(task.cwd);
+      return { agent: 'claude' as const, ok: true, message: 'done' };
+    }),
+  });
+
+  it('asks the agent to fix failing tests and pushes only when they pass afterwards', async () => {
+    const { root, head, git } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'broken\n' });
+    const agent = editing((cwd) => writeFiles(cwd, { 'a.txt': 'fixed\n' }));
+    const { out } = await revise(root, head, {}, { config: testSettings, agent });
+    expect(out).toContain('push (applied fixes)');
+    expect(vi.mocked(agent.run).mock.calls[0]?.[0]).toMatchObject({ mode: 'write' });
+    git('fetch', '-q', 'origin');
+    expect(git('show', `origin/${branch}:a.txt`)).toBe('fixed');
+  });
+
+  it('does not push when the tests still fail or the agent weakens them', async () => {
+    const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'broken\n' });
+    const useless = editing(async () => undefined);
+    expect((await revise(root, head, {}, { config: testSettings, agent: useless })).out).toContain(
+      'the tests still fail',
+    );
+    const weakening = editing((cwd) => writeFiles(cwd, { 'a.txt': 'fixed\n', 'a.test.ts': '' }));
+    const other = await repository(
+      { 'a.txt': 'ok\n', 'a.test.ts': 'expect(a).toBe(1);\n' },
+      { 'a.txt': 'broken\n' },
+    );
+    expect(
+      (await revise(other.root, other.head, {}, { config: testSettings, agent: weakening })).out,
+    ).toContain('refused a change that weakens tests');
+    expect((await revise(root, head, {}, { config: testSettings })).out).toContain(
+      'no agent is available',
+    );
+  });
+
+  it('asks the agent to resolve source conflicts and checks no markers remain', async () => {
+    const resolve = editing((cwd) => writeFiles(cwd, { 'a.txt': 'fixed\n' }));
+    const { root, head, git } = await repository(
+      { 'a.txt': 'ok\n' },
+      { 'a.txt': 'branch\n' },
+      { 'a.txt': 'main\n' },
+    );
+    const { out } = await revise(
+      root,
+      head,
+      { mergeableState: 'dirty' },
+      { config: testSettings, agent: resolve },
+    );
+    expect(out).toContain('merged the base and resolved its conflicts');
+    git('fetch', '-q', 'origin');
+    expect(git('show', `origin/${branch}:a.txt`)).toBe('fixed');
+    const lazy = editing(async () => undefined);
+    const again = await repository(
+      { 'a.txt': 'ok\n' },
+      { 'a.txt': 'branch\n' },
+      { 'a.txt': 'main\n' },
+    );
+    const left = await revise(
+      again.root,
+      again.head,
+      { mergeableState: 'dirty' },
+      { config: testSettings, agent: lazy },
+    );
+    expect(left.out).toContain('conflicts in a.txt need a person');
   });
 });

@@ -3,8 +3,17 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import type { Agent } from '@tolva/agents';
 import type { PullRequestDetails } from '@tolva/forge';
 import { botIdentity, git } from '../../git.ts';
+import {
+  askAgent,
+  conflictPrompt,
+  fixPrompt,
+  leftoverMarkers,
+  runTests,
+  tampering,
+} from './agent-repair.ts';
 
 const sh = promisify(execFile);
 const lockfiles =
@@ -15,10 +24,12 @@ export type PushMode = 'fix' | 'merge';
 export interface PushSettings {
   fix: string[];
   lockfile: string | undefined;
+  test: string | undefined;
+  agent: Agent | undefined;
 }
 
 export interface PushOutcome {
-  outcome: 'pushed' | 'unchanged' | 'conflict' | 'moved';
+  outcome: 'pushed' | 'unchanged' | 'conflict' | 'moved' | 'unfixed';
   detail: string;
   sha?: string;
 }
@@ -40,8 +51,9 @@ export async function pushRepair(
   ]);
   await git(root, ['worktree', 'add', '--detach', '--quiet', path, ref]);
   try {
-    if ((await git(path, ['rev-parse', 'HEAD'])).trim() !== pull.headSha)
-      return { outcome: 'moved', detail: 'the branch moved' } as PushOutcome;
+    if ((await git(path, ['rev-parse', 'HEAD'])).trim() !== pull.headSha) {
+      return { outcome: 'moved', detail: 'the branch moved' } satisfies PushOutcome;
+    }
     const prepared =
       mode === 'merge'
         ? await mergeBase(path, pull.baseRef, settings)
@@ -49,30 +61,54 @@ export async function pushRepair(
     if (prepared) return prepared;
     await git(path, ['push', '--quiet', 'origin', `HEAD:refs/heads/${pull.headRef}`]);
     const sha = (await git(path, ['rev-parse', 'HEAD'])).trim();
-    return {
-      outcome: 'pushed',
-      detail: mode === 'merge' ? 'merged the base and regenerated lockfiles' : 'applied fixes',
-      sha,
-    } as PushOutcome;
+    const detail =
+      mode === 'merge' ? 'merged the base and resolved its conflicts' : 'applied fixes';
+    return { outcome: 'pushed', detail, sha } satisfies PushOutcome;
   } finally {
     await git(root, ['worktree', 'remove', '--force', path]).catch(() => undefined);
   }
 }
 
-async function runFixes(path: string, { fix }: PushSettings): Promise<PushOutcome | undefined> {
-  for (const command of fix)
-    await sh('sh', ['-c', command], { cwd: path, maxBuffer: 64 * 1024 * 1024 });
-  if (!(await git(path, ['status', '--porcelain'])).trim())
-    return { outcome: 'unchanged', detail: 'the fix commands changed nothing' };
+async function runFixes(path: string, settings: PushSettings): Promise<PushOutcome | undefined> {
+  for (const command of settings.fix) await shell(path, command);
+  const failure = await repairTests(path, settings);
+  if (failure) return failure;
+  if (!(await git(path, ['status', '--porcelain'])).trim()) {
+    return { outcome: 'unchanged', detail: 'the fixes changed nothing' };
+  }
   await git(path, ['add', '-A']);
   await commit(path, ['-m', 'fix: apply tolva revise fixes']);
   return undefined;
 }
 
+async function repairTests(
+  path: string,
+  { test, agent }: PushSettings,
+): Promise<PushOutcome | undefined> {
+  if (!test) return undefined;
+  const before = await runTests(path, test);
+  if (before.ok) return undefined;
+  if (!agent)
+    return { outcome: 'unfixed', detail: 'the tests still fail and no agent is available' };
+  const failed = await askAgent(agent, path, fixPrompt(before.output));
+  if (failed) return { outcome: 'unfixed', detail: failed };
+  return verifyAgentChange(path, test);
+}
+
+async function verifyAgentChange(path: string, test: string): Promise<PushOutcome | undefined> {
+  const weakened = await tampering(path);
+  if (weakened)
+    return { outcome: 'unfixed', detail: `refused a change that weakens tests (${weakened})` };
+  const after = await runTests(path, test);
+  return after.ok
+    ? undefined
+    : { outcome: 'unfixed', detail: 'the tests still fail after the agent’s change' };
+}
+
 async function mergeBase(
   path: string,
   baseRef: string,
-  { lockfile }: PushSettings,
+  settings: PushSettings,
 ): Promise<PushOutcome | undefined> {
   const merged = await commit(path, [], ['merge', '--no-edit', `origin/${baseRef}`]).then(
     () => true,
@@ -82,18 +118,48 @@ async function mergeBase(
   const conflicted = (await git(path, ['diff', '--name-only', '--diff-filter=U']))
     .split('\n')
     .filter(Boolean);
-  if (!lockfile || conflicted.length === 0 || !conflicted.every((file) => lockfiles.test(file))) {
+  const failure = await resolveConflicts(path, conflicted, settings);
+  if (failure) {
     await git(path, ['merge', '--abort']).catch(() => undefined);
-    return {
-      outcome: 'conflict',
-      detail: `conflicts in ${conflicted.join(', ') || 'the merge'} need a person`,
-    };
+    return failure;
   }
-  await git(path, ['checkout', '--ours', '--', ...conflicted]);
-  await sh('sh', ['-c', lockfile], { cwd: path, maxBuffer: 64 * 1024 * 1024 });
   await git(path, ['add', '-A']);
   await commit(path, ['--no-edit']);
   return undefined;
+}
+
+async function resolveConflicts(path: string, conflicted: string[], settings: PushSettings) {
+  const locks = conflicted.filter((file) => lockfiles.test(file));
+  const sources = conflicted.filter((file) => !lockfiles.test(file));
+  const unresolvable =
+    (locks.length > 0 && !settings.lockfile) || (sources.length > 0 && !settings.agent);
+  if (conflicted.length === 0 || unresolvable) {
+    return {
+      outcome: 'conflict',
+      detail: `conflicts in ${conflicted.join(', ') || 'the merge'} need a person`,
+    } as const;
+  }
+  if (sources.length > 0 && settings.agent) {
+    const failed = await askAgent(settings.agent, path, conflictPrompt(sources));
+    const left = failed ? sources : await leftoverMarkers(path, sources);
+    if (left.length > 0)
+      return {
+        outcome: 'conflict',
+        detail: `conflicts in ${left.join(', ')} need a person`,
+      } as const;
+  }
+  if (locks.length > 0 && settings.lockfile) {
+    await git(path, ['checkout', '--ours', '--', ...locks]);
+    await shell(path, settings.lockfile);
+  }
+  if (!settings.test) return undefined;
+  return (await runTests(path, settings.test)).ok
+    ? undefined
+    : ({ outcome: 'conflict', detail: 'the tests fail after resolving the conflicts' } as const);
+}
+
+function shell(path: string, command: string) {
+  return sh('sh', ['-c', command], { cwd: path, maxBuffer: 64 * 1024 * 1024 });
 }
 
 function commit(path: string, args: string[], command: string[] = ['commit']) {
