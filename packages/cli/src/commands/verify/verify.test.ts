@@ -1,7 +1,7 @@
 import { builtinModules } from '@tolva/modules';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { verifyCommand } from './index.ts';
@@ -212,15 +212,43 @@ describe('stage:verify patch coverage and policy', () => {
     forge.artifact = vi.fn(
       async () => new Map([['lcov.info', 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n']]),
     );
-    const io = fakeIo(
-      { [`${root}/.tolva/config.yml`]: 'verify:\n  patchCoverage: 80\n' },
-      { cwd: root },
-    );
+    await commitOnMain(root, { '.tolva/config.yml': 'verify:\n  patchCoverage: 80\n' });
+    const io = fakeIo({}, { cwd: root });
     expect(
       await run(['verify', '5'], [verifyCommand(builtinModules, async () => forge)] as never, io),
     ).toBe(1);
     expect(io.out[0]).toContain('| Patch coverage | 50% of 2 added lines (threshold 80%) |');
     expect(io.out[0]).toContain('- `src/sum.ts` lines 2 are not covered');
+  });
+
+  it('judges by the base branch policy, not by a policy the pull request changes', async () => {
+    const { root, head } = await pullRequest({
+      'src/sum.ts': 'export const sum = (a, b) => {\n  return a + b;\n};\n',
+      '.tolva/config.yml': 'verify:\n  patchCoverage: 0\n',
+    });
+    await commitOnMain(root, { '.tolva/config.yml': 'verify:\n  patchCoverage: 80\n' });
+    const forge = forgeFor(head);
+    forge.artifact = vi.fn(
+      async () => new Map([['lcov.info', 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n']]),
+    );
+    const io = fakeIo(
+      { [`${root}/.tolva/config.yml`]: 'verify:\n  patchCoverage: 0\n' },
+      { cwd: root },
+    );
+    expect(
+      await run(['verify', '5'], [verifyCommand(builtinModules, async () => forge)] as never, io),
+    ).toBe(1);
+    expect(io.out[0]).toContain('(threshold 80%)');
+    await commitOnMain(root, { '.tolva/config.yml': 'verify: [' });
+    const broken = fakeIo({}, { cwd: root });
+    expect(
+      await run(
+        ['verify', '5'],
+        [verifyCommand(builtinModules, async () => forge)] as never,
+        broken,
+      ),
+    ).toBe(2);
+    expect(broken.err[0]).toContain('the base branch config is invalid');
   });
 
   it('says when there is no coverage artifact', async () => {

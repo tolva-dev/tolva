@@ -2,6 +2,7 @@ import { areasOf, decideLand, updateTypeOf, type LandRule } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../command.ts';
 import { CliError } from '../../errors.ts';
+import { basePolicy } from '../../policy.ts';
 import { originForge } from '../../forge.ts';
 import { originOf } from '../verify/origin.ts';
 import { nextStep, type LandStep } from './steps.ts';
@@ -36,12 +37,13 @@ export function landCommand(forgeFor: ForgeFactory = originForge) {
   return command;
 }
 
-async function land(ctx: CommandContext, forgeFor: ForgeFactory) {
-  const number = Number(ctx.positionals[0]);
+async function land(context: CommandContext, forgeFor: ForgeFactory) {
+  const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:land <pull request number>');
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const forge = await forgeFor(context.cwd, context.env);
   const pull = await forge.pullRequest(number);
+  const ctx = await basePolicy(context, pull.baseRef);
   const verified = (await forge.checks(pull.headSha)).some(
     (c) => c.name === 'tolva/verify' && c.conclusion === 'success',
   );

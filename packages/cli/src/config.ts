@@ -128,11 +128,20 @@ export function ownerConfigPath({ home, env }: ConfigSources): string {
   );
 }
 
+/** Repository config from text read elsewhere, such as the default branch through git. */
+export function parseRepoConfig(source: string | undefined, path: string) {
+  return parseLayer(source, path, repoConfig);
+}
+
 async function readLayer<T>(path: string, schema: z.ZodType<T>, read: ConfigSources['readFile']) {
   const source = await read(path).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return undefined;
     throw error;
   });
+  return parseLayer(source, path, schema);
+}
+
+function parseLayer<T>(source: string | undefined, path: string, schema: z.ZodType<T>) {
   if (source === undefined) return { value: undefined, issues: [] };
   const parsed = schema.safeParse(parseYaml(source) ?? {});
   if (parsed.success) return { value: parsed.data, issues: [] };

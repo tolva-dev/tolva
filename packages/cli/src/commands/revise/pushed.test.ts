@@ -1,7 +1,7 @@
 import type { Agent } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '../../git.fixtures.ts';
 import { fakeIo } from '../../io.fixtures.ts';
 import { run } from '../../run.ts';
 import { reviseCommand } from './index.ts';
@@ -55,7 +55,8 @@ async function revise(
     ),
     comments: vi.fn(async () => options.comments ?? []),
   });
-  const io = fakeIo({ [`${root}/.tolva/config.yml`]: options.config ?? settings }, { cwd: root });
+  await commitOnMain(root, { '.tolva/config.yml': options.config ?? settings });
+  const io = fakeIo({}, { cwd: root });
   const code = await run(
     ['stage:revise', '5', ...(options.argv ?? [])],
     [

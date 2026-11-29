@@ -3,6 +3,10 @@
 Each command moves one idea or pull request one step through a [stage](../../stages/README.md).
 All have scope `github`, support `--dry-run`, and exit with 3 when they stop to wait.
 
+Commands that judge or act on a pull request (`verify`, `review`, `land`, `revise`) read
+`.tolva/config.yml` from the pull request's base branch, never from the working tree, so a pull
+request cannot change the policy it is judged by; an invalid base config is an error.
+
 ## `stage:build <idea>` (alias `build`)
 
 Takes the next round of a planning discussion: research, options, questions, or a spec draft.

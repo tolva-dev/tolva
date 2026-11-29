@@ -37,3 +37,12 @@ export async function writeFiles(root: string, files: Record<string, string>) {
     await writeFile(join(root, path), content);
   }
 }
+
+/** Commits files on main and pushes them, as policy changes merged on the default branch. */
+export async function commitOnMain(root: string, files: Record<string, string>) {
+  const git = gitIn(root);
+  await writeFiles(root, files);
+  git('add', ...Object.keys(files));
+  git('commit', '-q', '--allow-empty', '-m', 'policy');
+  git('push', '-q', 'origin', 'HEAD:main');
+}
