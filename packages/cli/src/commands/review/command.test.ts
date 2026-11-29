@@ -196,6 +196,7 @@ describe('stage:review with external reviewers', () => {
     path: 'src/mul.ts',
     line: 1,
     commitId: 'x',
+    resolved: false,
     body: '**Major** · **Functional Correctness** · **Quick win**\n\n**Adds instead of multiplying.**\n\nIt uses +.',
   };
 

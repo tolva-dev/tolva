@@ -3,6 +3,7 @@ import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
 import { addLabels, mergePull, updateBranch, type MergeResult } from './landing.ts';
 import { createReview, type ReviewInput } from './reviews.ts';
+import { resolvedCommentIds } from './threads.ts';
 import type { RepoRef } from './remote.ts';
 
 export type { Fetch, GitHubOptions } from './client.ts';
@@ -75,6 +76,8 @@ export interface ReviewThreadComment {
   line: number | null;
   commitId: string;
   body: string;
+  /** In a review thread someone marked resolved. */
+  resolved: boolean;
 }
 
 export interface CompareFile {
@@ -133,24 +136,29 @@ export function githubForge(options: GitHubOptions): Forge {
       (
         await request<{ body: string | null }[]>('GET', `/pulls/${number}/reviews?per_page=100`)
       ).map((r) => r.body ?? ''),
-    reviewComments: async (number) =>
-      (
-        await request<
+    reviewComments: async (number) => {
+      const [comments, resolved] = await Promise.all([
+        request<
           {
+            id: number;
             user: { login: string } | null;
             path: string;
             line: number | null;
             original_commit_id: string;
             body: string;
           }[]
-        >('GET', `/pulls/${number}/comments?per_page=100`)
-      ).map((c) => ({
+        >('GET', `/pulls/${number}/comments?per_page=100`),
+        resolvedCommentIds(options, number),
+      ]);
+      return comments.map((c) => ({
         author: c.user?.login ?? '',
         path: c.path,
         line: c.line,
         commitId: c.original_commit_id,
         body: c.body,
-      })),
+        resolved: resolved.has(c.id),
+      }));
+    },
     changedFiles: async (number) =>
       (await request<{ filename: string }[]>('GET', `/pulls/${number}/files?per_page=100`)).map(
         (f) => f.filename,

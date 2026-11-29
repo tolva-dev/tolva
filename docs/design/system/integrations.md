@@ -41,13 +41,11 @@ Confirmed on real pull requests (unhappychoice/tapline, 2026-11):
   title, then the reasoning. Labels seen: Major, Minor; CodeRabbit also documents Critical and
   Trivial.
 - Comments from earlier heads stay on the pull request; GitHub marks them outdated (`line: null`)
-  once the code moves. tolva counts the comments that are not outdated, which still includes
-  threads a person resolved without changing the code.
+  once the code moves. tolva counts the comments that are neither outdated nor in a resolved thread
+  (read through the GraphQL API; when it does not answer, resolved threads still count).
 
 ## Open points
 
 - The output of the other reviewers (Copilot code review, Greptile) must be confirmed on real pull
   requests before writing their adapters.
-- Resolved review threads need the GraphQL API; until then a resolved but unchanged CodeRabbit
-  comment still counts.
 - Whether external findings should be refuted by default; today it is opt-in.

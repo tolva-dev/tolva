@@ -83,8 +83,8 @@ summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.to
 
 `review.code` lists the code reviewers (default `[tolva]`); `coderabbit` reads CodeRabbit instead of
 running an agent. tolva waits (exit 3) until CodeRabbit's check run finishes on the head, reports a
-skipped or rate-limited run as `error`, and takes CodeRabbit's inline comments that are not outdated
-as findings, by their Critical, Major (high), Minor (medium), or Trivial (low) label. `tolva/review`
+skipped or rate-limited run as `error`, and takes CodeRabbit's inline comments that are neither outdated
+nor resolved as findings, by their Critical, Major (high), Minor (medium), or Trivial (low) label. `tolva/review`
 combines all reviewers; tolva posts a review only with its own findings, since CodeRabbit already
 commented. With `review.refuteExternal: true`, tolva's refuter checks external findings first and
 drops the ones it disproves; findings it cannot check stay.
