@@ -1,5 +1,5 @@
 import { aspects, type Aspect } from './aspect.ts';
-import type { CheckOptions, Finding } from './check.ts';
+import type { CheckOptions, RuleFinding } from './check.ts';
 import {
   countTolerance,
   evaluateIndicator,
@@ -26,7 +26,7 @@ export interface IndicatorReport extends IndicatorEvaluation {
   signals: Signal[];
 }
 
-export function buildAspects(findings: Finding[], options: CheckOptions): AspectReport[] {
+export function buildAspects(findings: RuleFinding[], options: CheckOptions): AspectReport[] {
   return aspects
     .map((aspect) => {
       const weight = options.weights?.[aspect] ?? 'normal';
@@ -40,7 +40,11 @@ export function buildAspects(findings: Finding[], options: CheckOptions): Aspect
     .filter((aspect) => aspect.indicators.length > 0);
 }
 
-function indicatorOf(finding: Finding, weight: Weight, options: CheckOptions): IndicatorReport[] {
+function indicatorOf(
+  finding: RuleFinding,
+  weight: Weight,
+  options: CheckOptions,
+): IndicatorReport[] {
   const { rule, signals, metric } = finding;
   if (rule.metric && metric === undefined) return [];
   const direction = rule.metric?.direction ?? 'down';
