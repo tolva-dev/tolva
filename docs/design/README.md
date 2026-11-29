@@ -62,11 +62,12 @@ verifies and lands every pull request through one gate, whoever opened it.
 
 ### System
 
-| Document                                         | Contents                                                            |
-| ------------------------------------------------ | ------------------------------------------------------------------- |
-| [system/architecture.md](system/architecture.md) | Packages, daemon, web server, execution and state                   |
-| [system/cli/](system/cli/README.md)              | Command naming, aliases, effect scopes, output envelope, exit codes |
-| [system/cli/quality.md](system/cli/quality.md)   | `quality:check` and `quality:fix` in detail                         |
-| [system/cli/stage.md](system/cli/stage.md)       | `stage:*` commands and their results                                |
-| [system/modules.md](system/modules.md)           | Modules and rules: the unit of extension for Improve and Verify     |
-| [system/ci-contract.md](system/ci-contract.md)   | What CI must publish for tolva to read                              |
+| Document                                         | Contents                                                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------- |
+| [system/architecture.md](system/architecture.md) | Packages, daemon, web server, execution and state                          |
+| [system/cli/](system/cli/README.md)              | Command naming, aliases, effect scopes, output envelope, exit codes        |
+| [system/cli/quality.md](system/cli/quality.md)   | `quality:check` and `quality:fix` in detail                                |
+| [system/cli/stage.md](system/cli/stage.md)       | `stage:*` commands and their results                                       |
+| [system/modules.md](system/modules.md)           | Modules and rules: the unit of extension for Improve and Verify            |
+| [system/ci-contract.md](system/ci-contract.md)   | What CI must publish for tolva to read                                     |
+| [system/integrations.md](system/integrations.md) | External components behind stage contracts, such as CodeRabbit for reviews |
