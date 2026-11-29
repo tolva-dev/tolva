@@ -12,6 +12,9 @@ standard formats. tolva reads those results; it does not care which CI produced 
 | `tolva-findings` | SARIF             | Improve (lint, security, analysis findings; not tolva's own run) |
 | `tolva-sbom`     | CycloneDX         | Improve and Verify (dependency and vulnerability rules)          |
 
+Generate `tolva-sbom` after dependencies are installed: scanners read licenses from installed
+packages, and a lockfile alone usually carries none.
+
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.
 

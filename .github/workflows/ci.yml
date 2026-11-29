@@ -26,6 +26,11 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate SBOM after install, so it carries licenses (CI contract)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: cyclonedx-json
+          artifact-name: tolva-sbom
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
@@ -54,17 +59,6 @@ jobs:
         with:
           name: tolva-coverage
           path: coverage/lcov.info
-
-  sbom:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Generate SBOM (CI contract)
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          format: cyclonedx-json
-          artifact-name: tolva-sbom
 
   verify:
     if: ${{ github.event_name == 'pull_request' }}

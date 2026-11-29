@@ -41,6 +41,7 @@ describe('repo:modules', () => {
       ['sarif', true],
       ['secrets', true],
       ['community', true],
+      ['licenses', true],
     ]);
   });
 });

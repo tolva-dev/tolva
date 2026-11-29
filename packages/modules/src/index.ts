@@ -6,6 +6,7 @@ import { container } from './container/index.ts';
 import { coverage } from './coverage/index.ts';
 import { docs } from './docs/index.ts';
 import { features } from './features/index.ts';
+import { licenses } from './licenses/index.ts';
 import { lockfile } from './lockfile/index.ts';
 import { manifest } from './manifest/index.ts';
 import { metrics } from './metrics/index.ts';
@@ -24,6 +25,7 @@ export {
   coverage,
   docs,
   features,
+  licenses,
   lockfile,
   manifest,
   metrics,
@@ -56,6 +58,7 @@ const modules: Module[] = [
   sarif,
   secrets,
   community,
+  licenses,
 ];
 
 /** tolva's own modules, loaded like any plugin. */
