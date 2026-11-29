@@ -62,26 +62,46 @@ describe('decideVerify', () => {
     expect(outcome).toMatchObject({ verdict: 'pending', ci: { status: 'pending' } });
   });
 
-  it('fails on failing CI, new signals, new breaches, or transition findings', () => {
+  it('fails on failing CI and new breaches; new signals and reduced tests only inform', () => {
     const failing = decideVerify({
       quality: quality('unchanged'),
       checks: [{ name: 'ci', conclusion: 'failure' }],
       transition: [],
     });
     expect(failing).toMatchObject({ verdict: 'fail', ci: { status: 'fail' } });
-    expect(
-      decideVerify({ quality: quality('new'), checks: [], transition: [] }).indicators,
-    ).toMatchObject({ status: 'fail', newSignals: 1 });
+    const signal = decideVerify({ quality: quality('new'), checks: [], transition: [] });
+    expect(signal).toMatchObject({ verdict: 'pass', indicators: { newSignals: 1 } });
+    expect(signal.findings).toMatchObject([{ kind: 'signals/new', effect: 'inform' }]);
     const breach = decideVerify({
       quality: quality('unchanged', 'breach'),
       checks: [],
       transition: [],
     });
     expect(breach.indicators.breaches).toEqual([{ id: 'r', from: 'ok', to: 'breach' }]);
-    const finding = { check: 'diff-budget' as const, message: 'too big' };
+    expect(breach.verdict).toBe('fail');
+    const reduced = {
+      check: 'test-tampering' as const,
+      message: '2 assertion(s) removed',
+      path: 'a.test.ts',
+    };
     expect(
-      decideVerify({ quality: quality('unchanged'), checks: [], transition: [finding] }).verdict,
-    ).toBe('fail');
+      decideVerify({ quality: quality('unchanged'), checks: [], transition: [reduced] }).verdict,
+    ).toBe('pass');
+    const budget = { check: 'diff-budget' as const, message: 'too big' };
+    expect(
+      decideVerify({ quality: quality('unchanged'), checks: [], transition: [budget] }).verdict,
+    ).toBe('needs-decision');
+  });
+
+  it('applies repository effect rules and overrides for the head', () => {
+    const verdicts = { context: { origin: 'improve', areas: [] }, head: 'h1' };
+    const rules = [{ match: { kind: 'signals/new' }, effect: 'block' as const }];
+    const input = { quality: quality('new'), checks: [], transition: [] };
+    expect(decideVerify({ ...input, verdicts: { ...verdicts, rules } }).verdict).toBe('fail');
+    const overrides = [{ head: 'h1', action: 'accept' as const, by: 'owner' }];
+    expect(decideVerify({ ...input, verdicts: { ...verdicts, rules, overrides } }).verdict).toBe(
+      'pass',
+    );
   });
 
   it('does not blame a change for a breach that already existed on the base', () => {
@@ -93,24 +113,70 @@ describe('decideVerify', () => {
     expect(outcome.verdict).toBe('pass');
   });
 
-  it('fails on confirmed medium or high review findings, not on low ones or review errors', () => {
+  it('asks for a decision on high review findings and on review errors, and passes the rest', () => {
     const base = { quality: quality('unchanged'), checks: [], transition: [] };
     const review = { status: 'ran' as const, reviewer: 'claude', refuter: 'codex', refuted: 1 };
     const finding = { path: 'a.ts', line: 3, title: 'off by one', reasoning: 'loop ends early' };
-    const high = decideVerify({
-      ...base,
-      review: { ...review, findings: [{ ...finding, severity: 'high' }] },
-    });
-    expect(high).toMatchObject({ verdict: 'fail', review: { verdict: 'fail' } });
-    const low = decideVerify({
-      ...base,
-      review: { ...review, findings: [{ ...finding, severity: 'low' }] },
-    });
-    expect(low).toMatchObject({ verdict: 'pass', review: { verdict: 'pass' } });
+    const verdictFor = (severity: 'low' | 'medium' | 'high') =>
+      decideVerify({ ...base, review: { ...review, findings: [{ ...finding, severity }] } })
+        .verdict;
+    expect([verdictFor('high'), verdictFor('medium'), verdictFor('low')]).toEqual([
+      'needs-decision',
+      'pass',
+      'pass',
+    ]);
     const error = decideVerify({
       ...base,
       review: { ...review, status: 'error', findings: [], error: 'timed out' },
     });
-    expect(error.verdict).toBe('pass');
+    expect(error.verdict).toBe('needs-decision');
+  });
+});
+
+describe('verify findings', () => {
+  const base = { quality: quality('unchanged'), checks: [], transition: [] };
+
+  it('turns lost invariant evidence and owner-only feature changes into findings', () => {
+    const lost = decideVerify({
+      ...base,
+      features: {
+        status: 'fail',
+        changes: [],
+        lostEvidence: [{ feature: 'add', path: 'a.test.ts', removed: 1 }],
+        needsOwner: false,
+      },
+    });
+    expect(lost.findings).toMatchObject([{ kind: 'features/evidence-lost', effect: 'block' }]);
+    expect(lost.verdict).toBe('fail');
+    const owner = decideVerify({
+      ...base,
+      features: {
+        status: 'fail',
+        changes: [{ id: 'new', kind: 'added', to: 'goal' }],
+        lostEvidence: [],
+        needsOwner: true,
+      },
+    });
+    expect(owner).toMatchObject({
+      verdict: 'needs-decision',
+      findings: [{ kind: 'features/change-needs-owner', message: 'Feature `new`: added as goal' }],
+    });
+  });
+
+  it('blocks on patch coverage below the threshold, pointing at the uncovered lines', () => {
+    const outcome = decideVerify({
+      ...base,
+      patchCoverage: {
+        status: 'fail',
+        percent: 50,
+        covered: 1,
+        total: 2,
+        threshold: 80,
+        uncovered: [{ path: 'a.ts', lines: [2] }],
+      },
+    });
+    expect(outcome.findings).toMatchObject([
+      { kind: 'coverage/patch-below', effect: 'block', evidence: { path: 'a.ts', line: 2 } },
+    ]);
   });
 });

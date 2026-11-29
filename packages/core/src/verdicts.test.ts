@@ -63,11 +63,13 @@ describe('judge', () => {
     expect(judge([], { context, head, pending: true }).verdict).toBe('pending');
   });
 
-  it('never blocks on a finding without evidence', () => {
-    const { verdict, findings } = judge([finding('indicators/breach', { evidence: {} })], {
-      context,
-      head,
-    });
+  it('never blocks on a model finding without evidence', () => {
+    const blockingRule = [{ match: { kind: 'review/finding' }, effect: 'block' as const }];
+    const unevidenced = finding('review/finding', { evidence: {}, source: 'model' });
+    expect(judge([finding('indicators/breach', { evidence: {} })], { context, head }).verdict).toBe(
+      'fail',
+    );
+    const { verdict, findings } = judge([unevidenced], { context, head, rules: blockingRule });
     expect(verdict).toBe('needs-decision');
     expect(findings[0]).toMatchObject({ effect: 'decide', because: 'no evidence to block on' });
   });
