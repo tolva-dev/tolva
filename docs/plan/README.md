@@ -36,11 +36,12 @@ in M5 because it needs a long-running process and recorded app setups; M2 ships 
 
 ## Status
 
-| Milestone | State                                                                                                                                                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| M0        | Done                                                                                                                                                                                                               |
-| M1        | Done, including the gate action other repositories use; tool requirements, provider caching, and repository-local rules moved to later milestones                                                                  |
-| M2        | Done: Verify with static, transition, feature, patch coverage, and model checks runs on tolva's own pull requests; reviewer independence, finding-to-test conversion, verdict reuse, and labels moved to M3 and M4 |
+| Milestone | State                                                                                                                                                                                                                                                             |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0        | Done                                                                                                                                                                                                                                                              |
+| M1        | Done, including the gate action other repositories use; tool requirements, provider caching, and repository-local rules moved to later milestones                                                                                                                 |
+| M2        | Done: Verify with static, transition, feature, patch coverage, and model checks runs on tolva's own pull requests; reviewer independence, finding-to-test conversion, verdict reuse, and labels moved to M3 and M4                                                |
+| M3        | Implemented: land rules (origin, update, areas, owner), Land, review and dependency review, review reuse, Revise (bot rebases, pushed fixes and lockfiles, agent repairs), and the daemon; exit criteria wait for real repositories, which need the first release |
 
 ## Conventions
 
