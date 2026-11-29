@@ -39,7 +39,7 @@ target: 80 # optional; a goal, never a gate
 - **No per-change gate.** A change may move an indicator in the wrong direction. The report shows
   the move, the drawdown, and the trend.
 - **Two breaches need attention:** the drawdown from the high-water mark exceeds the tolerance, or
-  the trend over the window turns the wrong way. Verify fails the change that causes a breach, and
+  the trend over the window turns the wrong way in a sustained way: at least ten recorded values and a net decline beyond half the tolerance. Shorter or smaller declines are dips. Verify fails the change that causes a breach, and
   Improve prioritizes the indicator.
 - **High-water marks move only up.** A new best value raises the mark; a ratchet is an indicator
   with tolerance 0.
