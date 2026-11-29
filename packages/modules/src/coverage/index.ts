@@ -1,6 +1,6 @@
 import { outputOf, type Module, type Provider, type Rule } from '@tolva/core';
 import { signalOf } from '../shared/signal.ts';
-import { parseLcov, relativeTo, type FileCoverage } from './lcov.ts';
+import { coverageRecords, relativeTo, type FileCoverage } from './lcov.ts';
 
 export const coverageArtifact = 'tolva-coverage';
 
@@ -9,9 +9,7 @@ export const lcov: Provider<FileCoverage[]> = {
   async run({ artifacts, fs }) {
     const files = (await artifacts.get(coverageArtifact)) ?? new Map<string, string>();
     const known = new Set(await fs.glob('**/*'));
-    const records = [...files.entries()]
-      .filter(([name]) => name.endsWith('.info'))
-      .flatMap(([, text]) => parseLcov(text));
+    const records = coverageRecords(files);
     return records.flatMap((record) => {
       const path = relativeTo(record.path, known);
       return path ? [{ ...record, path }] : [];
@@ -54,7 +52,7 @@ export const lineCoverage: Rule = {
 
 export const coverage: Module = {
   id: 'coverage',
-  summary: 'Test coverage from the tolva-coverage CI artifact (lcov)',
+  summary: 'Test coverage from the tolva-coverage CI artifact (lcov or Cobertura)',
   appliesTo: () => true,
   requires: { artifacts: [coverageArtifact] },
   providers: [lcov],

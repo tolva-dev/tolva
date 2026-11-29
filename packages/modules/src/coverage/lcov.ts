@@ -1,3 +1,5 @@
+import { isCobertura, parseCobertura } from './cobertura.ts';
+
 export interface FileCoverage {
   path: string;
   found: number;
@@ -33,4 +35,12 @@ export function relativeTo(path: string, files: ReadonlySet<string>): string | u
   return segments
     .map((_, index) => segments.slice(index).join('/'))
     .find((candidate) => files.has(candidate));
+}
+
+/** Coverage records of every report in an artifact: lcov `.info` files and Cobertura XML. */
+export function coverageRecords(artifact: ReadonlyMap<string, string>): FileCoverage[] {
+  return [...artifact.entries()].flatMap(([name, text]) => {
+    if (name.endsWith('.info')) return parseLcov(text);
+    return isCobertura(name, text) ? parseCobertura(text) : [];
+  });
 }

@@ -7,7 +7,7 @@ branding:
 
 inputs:
   lcov:
-    description: Path to an lcov coverage report produced by this job
+    description: Path to an lcov or Cobertura XML coverage report produced by this job
     required: false
   junit:
     description: Path to a JUnit test report produced by this job

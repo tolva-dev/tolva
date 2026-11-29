@@ -5,12 +5,12 @@ standard formats. tolva reads those results; it does not care which CI produced 
 
 ## Artifacts
 
-| Artifact name    | Format            | Read by                                                          |
-| ---------------- | ----------------- | ---------------------------------------------------------------- |
-| `tolva-tests`    | JUnit XML         | Verify (failing tests), Improve (slow and flaky tests)           |
-| `tolva-coverage` | lcov or Cobertura | Improve (coverage gaps), Verify (coverage change)                |
-| `tolva-findings` | SARIF             | Improve (lint, security, analysis findings; not tolva's own run) |
-| `tolva-sbom`     | CycloneDX         | Improve and Verify (dependency and vulnerability rules)          |
+| Artifact name    | Format                               | Read by                                                          |
+| ---------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| `tolva-tests`    | JUnit XML                            | Verify (failing tests), Improve (slow and flaky tests)           |
+| `tolva-coverage` | lcov (`.info`) or Cobertura (`.xml`) | Improve (coverage gaps), Verify (coverage change)                |
+| `tolva-findings` | SARIF                                | Improve (lint, security, analysis findings; not tolva's own run) |
+| `tolva-sbom`     | CycloneDX                            | Improve and Verify (dependency and vulnerability rules)          |
 
 Generate `tolva-sbom` from installed packages: scanners read licenses from them, and most lockfiles
 carry none. syft reads a pnpm project from `pnpm-lock.yaml` even after install, so its licenses stay
