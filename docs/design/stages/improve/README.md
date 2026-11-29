@@ -1,7 +1,7 @@
 # Improve
 
 Improve makes behavior-preserving changes that a rule asked for. It never picks work by reading
-the code and judging what looks valuable; it works off signals that [modules](../../system/modules.md)
+the code and judging what looks valuable; it works off signals that [modules](../../interfaces/modules.md)
 emit. The pipeline is fixed and small; what Improve can do grows by adding modules.
 
 ## Pipeline

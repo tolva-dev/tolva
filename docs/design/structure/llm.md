@@ -7,15 +7,15 @@ and performs every write that leaves the machine.
 
 ## Two kinds of calls
 
-|          | Judgment                                                           | Bounded edit                                                                        |
-| -------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Input    | Context assembled by code                                          | A brief: the signal or plan item, files, constraints, a command                     |
-| Tools    | Read-only                                                          | Read and edit files in one worktree, run allowed commands                           |
-| Output   | A report with a typed result ([agent contract](agent-contract.md)) | A working-tree diff and a report of what it changed and why                         |
-| Never    | Edits files                                                        | Commits, pushes, or calls the forge                                                 |
-| Examples | Reviews, refutation, issue triage, Build rounds, report prose      | `fixable: agent` signals, Revise fixes, one planned Build issue, `repo:init` drafts |
+|          | Judgment                                                                         | Bounded edit                                                                        |
+| -------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Input    | Context assembled by code                                                        | A brief: the signal or plan item, files, constraints, a command                     |
+| Tools    | Read-only                                                                        | Read and edit files in one worktree, run allowed commands                           |
+| Output   | A report with a typed result ([agent contract](../interfaces/agent-contract.md)) | A working-tree diff and a report of what it changed and why                         |
+| Never    | Edits files                                                                      | Commits, pushes, or calls the forge                                                 |
+| Examples | Reviews, refutation, issue triage, Build rounds, report prose                    | `fixable: agent` signals, Revise fixes, one planned Build issue, `repo:init` drafts |
 
-Both kinds take a task and return a report in one shared format, the [agent contract](agent-contract.md).
+Both kinds take a task and return a report in one shared format, the [agent contract](../interfaces/agent-contract.md).
 
 A judgment call that would need edits to answer is a bounded edit. A bounded edit that would need
 judgment beyond its brief stops and reports `blocked` with what it needs; it does not widen its own scope.

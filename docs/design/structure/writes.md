@@ -2,7 +2,7 @@
 
 Every change that leaves the machine (a comment, a label, a status, a review, an issue, a push, a
 merge) is a **write**, and every write goes through one writer. Stages, the [reconcile](reconcile.md)
-apply step, and [intents](agent-contract.md#intents) build writes as data; only the writer turns them
+apply step, and [intents](../interfaces/agent-contract.md#intents) build writes as data; only the writer turns them
 into forge calls. Identity, markers, the hold, compare-and-set, rate limits, `--dry-run`, and the run
 log record are decided there once, not in each command.
 
@@ -69,7 +69,7 @@ that is not applied, so a later write never acts on a world the earlier one foun
 
 Pushes use the same credential as API writes, so the App is the pusher and the author (#158).
 `check-run` needs the App; with a user token the writer falls back to `status`. An `answer` is a
-person's [decision](decisions.md#channels) posted by `tolva decide` or the web UI: it carries no tolva marker, and the writer
+person's [decision](../interfaces/decisions.md#channels) posted by `tolva decide` or the web UI: it carries no tolva marker, and the writer
 refuses it when the only credential is the App, because App comments never count as answers. No
 intent can produce a `person` write.
 
@@ -77,7 +77,7 @@ intent can produce a `person` write.
 
 The writer renders every text field: comment and review bodies, inline comments, issue and pull
 request titles and bodies, status descriptions, check-run summaries, and merge titles. Rendering is
-[text that leaves the machine](agent-contract.md#text-that-leaves-the-machine): `outboundText`
+[text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine): `outboundText`
 removes HTML comments, turns mentions into code spans, and truncates to the field limit (status
 description 140, titles 200, bodies 60,000). Then it appends the markers the kind needs from
 `markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to, and

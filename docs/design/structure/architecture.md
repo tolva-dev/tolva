@@ -4,18 +4,18 @@
 
 ```
 packages/
-  core     Signal, Task, Change, Verdict, Policy, run log, stage state machines
-  modules  Built-in modules, one package per concern (license, metrics, unused, ...)
-  agents   Adapters for coding agents (Claude Code, Codex, ...) behind one interface
-  forge    GitHub access: pull requests, checks, labels, artifacts
-  cli      Commands; the only entry point that wires the packages together
-  daemon   Scheduler and reconcile loops that call cli operations
-  web      Web UI and HTTP API over the run log and current state
+  plugin   The public plugin contract, one contract per category
+  core     Contracts and pure logic: model, signals, judgment, decisions, flow, outbound
+  forge    The forge abstraction and normalized state
+  agents   The agent-contract runtime behind one interface
+  cli      Commands and the runtime that wires plugins together; the daemon and web server run in it
+  plugins  Every concrete platform, CI, agent, reviewer, bot, ecosystem, report format, and check
 actions/   Reusable GitHub Actions workflows for the CI contract
 ```
 
-Dependencies point inward: `cli`, `daemon`, and `web` depend on `core`; `core` depends on nothing
-that touches the network or the file system directly.
+Dependencies point up the tree: `cli` depends on `core` and the abstractions; `core` depends on
+nothing that touches the network or the file system directly; nothing outside `plugins` imports a
+plugin. The full tree and its rules are in [layout](layout.md).
 
 ## Daemon
 
