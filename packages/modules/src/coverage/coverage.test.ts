@@ -27,10 +27,27 @@ const fs = memoryFs({ 'src/a.ts': '', 'src/b.ts': '' });
 
 describe('coverage module', () => {
   it('reports line coverage as a metric and files with gaps as signals', async () => {
-    const artifacts = staticArtifacts({ 'tolva-coverage': { 'lcov.info': lcov, 'other.txt': 'x' } });
-    const report = await runCheck({ modules: [coverage], fs, facts: noFacts, artifacts, history: new Map([['coverage/lines', [60]]]) });
+    const artifacts = staticArtifacts({
+      'tolva-coverage': { 'lcov.info': lcov, 'other.txt': 'x' },
+    });
+    const report = await runCheck({
+      modules: [coverage],
+      fs,
+      facts: noFacts,
+      artifacts,
+      history: new Map([['coverage/lines', [60]]]),
+    });
     const indicator = report.aspects[0]?.indicators[0];
-    expect(indicator).toMatchObject({ id: 'coverage/lines', direction: 'up', unit: '%', value: 40, target: 100, best: 60, drawdown: 20, status: 'breach' });
+    expect(indicator).toMatchObject({
+      id: 'coverage/lines',
+      direction: 'up',
+      unit: '%',
+      value: 40,
+      target: 100,
+      best: 60,
+      drawdown: 20,
+      status: 'breach',
+    });
     expect(indicator?.signals.map((s) => [s.target.id, s.location?.startLine, s.message])).toEqual([
       ['src/a.ts', 2, '2 of 3 lines uncovered'],
       ['src/b.ts', 5, '1 of 2 lines uncovered'],
@@ -39,18 +56,25 @@ describe('coverage module', () => {
 
   it('skips the module when the artifact is missing', async () => {
     const report = await runCheck({ modules: [coverage], fs, facts: noFacts });
-    expect(report).toEqual({ aspects: [], modules: [{ id: 'coverage', status: 'skipped', reason: 'missing artifact tolva-coverage' }] });
+    expect(report).toEqual({
+      aspects: [],
+      modules: [{ id: 'coverage', status: 'skipped', reason: 'missing artifact tolva-coverage' }],
+    });
   });
 
   it('omits the indicator when the artifact has no measurable lines', async () => {
     const artifacts = staticArtifacts({ 'tolva-coverage': { 'lcov.info': '' } });
-    expect((await runCheck({ modules: [coverage], fs, facts: noFacts, artifacts })).aspects).toEqual([]);
+    expect(
+      (await runCheck({ modules: [coverage], fs, facts: noFacts, artifacts })).aspects,
+    ).toEqual([]);
   });
 });
 
 describe('lcov', () => {
   it('derives totals from DA lines when LF and LH are absent', () => {
-    expect(parseLcov('SF:x\nDA:1,2\nDA:2,0\nend_of_record')).toEqual([{ path: 'x', found: 2, hit: 1, uncovered: [2] }]);
+    expect(parseLcov('SF:x\nDA:1,2\nDA:2,0\nend_of_record')).toEqual([
+      { path: 'x', found: 2, hit: 1, uncovered: [2] },
+    ]);
   });
 
   it('maps absolute and Windows paths onto repository files', () => {

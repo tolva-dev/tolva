@@ -9,7 +9,9 @@ export const lcov: Provider<FileCoverage[]> = {
   async run({ artifacts, fs }) {
     const files = (await artifacts.get(coverageArtifact)) ?? new Map<string, string>();
     const known = new Set(await fs.glob('**/*'));
-    const records = [...files.entries()].filter(([name]) => name.endsWith('.info')).flatMap(([, text]) => parseLcov(text));
+    const records = [...files.entries()]
+      .filter(([name]) => name.endsWith('.info'))
+      .flatMap(([, text]) => parseLcov(text));
     return records.flatMap((record) => {
       const path = relativeTo(record.path, known);
       return path ? [{ ...record, path }] : [];
@@ -19,7 +21,8 @@ export const lcov: Provider<FileCoverage[]> = {
 
 export const lineCoverage: Rule = {
   id: 'coverage/lines',
-  summary: 'Share of executable lines covered by tests; signals are the files with the most uncovered lines',
+  summary:
+    'Share of executable lines covered by tests; signals are the files with the most uncovered lines',
   aspect: 'maintainability',
   severity: 'low',
   uses: [lcov.id],

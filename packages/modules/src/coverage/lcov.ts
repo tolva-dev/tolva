@@ -15,7 +15,8 @@ export function parseLcov(text: string): FileCoverage[] {
 
 function parseRecord(record: string): FileCoverage {
   const lines = record.split('\n').map((line) => line.trim());
-  const field = (name: string) => lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1);
+  const field = (name: string) =>
+    lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1);
   const hits = lines
     .filter((line) => line.startsWith('DA:'))
     .map((line) => line.slice(3).split(',').map(Number) as [number, number]);
@@ -27,5 +28,7 @@ function parseRecord(record: string): FileCoverage {
 
 export function relativeTo(path: string, files: ReadonlySet<string>): string | undefined {
   const segments = path.replaceAll('\\', '/').split('/').filter(Boolean);
-  return segments.map((_, index) => segments.slice(index).join('/')).find((candidate) => files.has(candidate));
+  return segments
+    .map((_, index) => segments.slice(index).join('/'))
+    .find((candidate) => files.has(candidate));
 }
