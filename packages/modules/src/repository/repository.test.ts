@@ -38,6 +38,22 @@ describe('repository module', () => {
     );
   });
 
+  it('maps every detected package manager to its Dependabot ecosystem', async () => {
+    const facts = {
+      packageManagers: ['gomod', 'maven', 'composer', 'pip', 'poetry', 'uv', 'nuget', 'docker'],
+    };
+    const found = await signalsOf(repository, essentials, facts);
+    expect(found.map((s) => s.value.ecosystem).toSorted()).toEqual([
+      'composer',
+      'docker',
+      'gomod',
+      'maven',
+      'nuget',
+      'pip',
+      'uv',
+    ]);
+  });
+
   it('treats an unreadable Dependabot config as covering nothing', async () => {
     const files = { ...essentials, '.github/dependabot.yaml': 'updates: [' };
     expect(await signalsOf(repository, files, { packageManagers: ['npm'] })).toHaveLength(1);

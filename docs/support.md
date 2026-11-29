@@ -15,12 +15,12 @@ ecosystem.
 | Ecosystem             | Detected | Runtime end of life | Lockfile              | Dependabot coverage | Linter config | Type rules | Dependency review |
 | --------------------- | -------- | ------------------- | --------------------- | ------------------- | ------------- | ---------- | ----------------- |
 | JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn v1 | ✅                  | ✅            | ✅ TS      | ✅ npm            |
-| Python                | ✅       | ✅                  | ⬜                    | ⬜                  | ✅            | ✅         | ⬜                |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                    | ✅ Gradle           | ⬜            | ⬜         | ⬜                |
-| Go                    | ✅       | ✅                  | ⬜                    | ⬜                  | ✅            | —          | ⬜                |
+| Python                | ✅       | ✅                  | ⬜                    | ✅ pip, uv          | ✅            | ✅         | ⬜                |
+| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                    | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                |
+| Go                    | ✅       | ✅                  | ⬜                    | ✅                  | ✅            | —          | ⬜                |
 | Rust                  | ✅       | —                   | ⬜                    | ✅                  | — (clippy)    | —          | ⬜                |
-| C#/.NET               | ⬜       | ✅                  | ⬜                    | ⬜                  | ⬜            | ⬜         | ⬜                |
-| PHP                   | ⬜       | ✅                  | ⬜                    | ⬜                  | ⬜            | ⬜         | ⬜                |
+| C#/.NET               | ✅       | ✅                  | ⬜                    | ✅                  | ⬜            | ⬜         | ⬜                |
+| PHP                   | ✅       | ✅                  | ⬜                    | ✅                  | ⬜            | ⬜         | ⬜                |
 | Ruby                  | ✅       | ✅                  | ⬜                    | ✅                  | ✅            | —          | ⬜                |
 | GitHub Actions        | ✅       | —                   | —                     | ✅                  | —             | —          | ✅                |
 | Others                | —        | via plugins         | —                     | —                   | —             | —          | —                 |
@@ -29,7 +29,7 @@ ecosystem.
 - **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
   Dockerfiles. Java judges only non-LTS releases, since LTS support depends on the vendor.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
-  detected package manager needs.
+  detected package manager needs, Docker included when the repository has a Dockerfile.
 - **Dependency review**: `stage:review` on Dependabot and Renovate pull requests reads the upstream
   diff (`npm diff`, the action's tags), install scripts, and where the repository uses the package.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
