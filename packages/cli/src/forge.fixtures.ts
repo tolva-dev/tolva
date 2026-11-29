@@ -24,6 +24,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     updateBody: vi.fn(async () => undefined),
     comments: vi.fn(async () => []),
     changedFiles: vi.fn(async () => []),
+    reviews: vi.fn(async () => []),
     ...overrides,
   };
 }

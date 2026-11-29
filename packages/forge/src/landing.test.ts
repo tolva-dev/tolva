@@ -114,3 +114,10 @@ describe('changedFiles', () => {
     ]);
   });
 });
+
+describe('reviews', () => {
+  it('lists review bodies', async () => {
+    const fetch = recording(() => Response.json([{ body: 'a' }, { body: null }]));
+    expect(await githubForge({ repo, token: 't', fetch }).reviews(5)).toEqual(['a', '']);
+  });
+});
