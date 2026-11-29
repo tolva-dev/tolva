@@ -13,7 +13,9 @@ import { originForge } from '../../forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { pinActions } from './pins.ts';
 import { recipeFor, workflowTemplate } from './workflow.ts';
-import { resolveModules } from '../../plugins.ts';
+import { loadRegistry } from '../../plugins.ts';
+import { builtinPlugins } from '../../runtime/builtins/index.ts';
+import type { Registry } from '../../runtime/registry.ts';
 
 export interface InitResult {
   branch: string;
@@ -44,7 +46,7 @@ export function initCommand(
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
     options: { draft: { type: 'boolean' } },
     run: async (context) =>
-      init(context, await resolveModules(context, modules), forgeFor, agentsFor),
+      init(context, await loadRegistry(context, builtinPlugins(modules)), forgeFor, agentsFor),
     render: renderInit,
   };
   return command;
@@ -52,7 +54,7 @@ export function initCommand(
 
 async function init(
   context: CommandContext,
-  modules: Module[],
+  { modules, agents }: Registry,
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
 ) {
@@ -75,7 +77,7 @@ async function init(
   const workflow = await workflowTemplate({ defaultBranch, fs, facts, pins });
   const templates = await proposedFiles(fs, modules, facts, workflow);
   const drafted = context.values.draft
-    ? await draftWith(context, agentsFor, root, base)
+    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), root, base)
     : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));

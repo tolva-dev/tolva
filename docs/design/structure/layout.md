@@ -75,3 +75,4 @@ or in [support](../../support.md), never as the subject of a branch.
 The source moves in small pull requests that only rename and fix imports, then plugins are
 extracted one category at a time, smallest first: agents, reviewers, update bots, ecosystems,
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
+The agent runners are extracted to `packages/plugins/agents/`.

@@ -91,6 +91,27 @@ Head [`c3f8bb0`](…/commit/c3f8bb0…) · base `bbbbbbb` · origin `human` · 3
 <sub>tolva 0.0.2 · policy from `main` at [`ddddddd`](…) · re-run with `tolva stage:verify 5`</sub>
 ```
 
+## Review
+
+The `tolva/review` review is rendered the same way, by code from the review outcomes and the
+shared verdict, with the same helpers (badges, head links, limits):
+
+| Part                      | Collapsed | Contents                                                                                                                                       |
+| ------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Headline                  | no        | Verdict; what needs a person and the answer commands, or "Nothing needs a person."; findings by severity, refuted and unverified, head linked  |
+| Summary                   | no        | The reviewer's summary of the change                                                                                                           |
+| Risk                      | no        | The risk level and the riskiest places, linked into the head (`upstream:` places stay plain)                                                   |
+| Findings                  | no        | One row per confirmed finding of every reviewer: severity badge, title, `path:line` link, and `/tolva accept <fingerprint>` or the fingerprint |
+| Outside the changed lines | yes       | The full text of findings not on an added line, which get no line comment                                                                      |
+| External reviewers        | yes       | One section per reviewer (CodeRabbit): each finding with what tolva's refuter said (confirmed, refuted, unverified) and why                    |
+| Dependency updates        | yes       | Per update: ecosystem, from → to, places referencing it here, upstream diff size, notes such as added dependencies                             |
+| Footer                    | no        | tolva version, reviewer and refuter agents, calls, tokens, and cost, and the command to re-run                                                 |
+
+A finding on an added line is also a line comment: badge and title, reasoning, the fix as a GitHub
+` ```suggestion ` block when the reviewer gives a `suggestion` (the replacement for that line), the
+reproduction in `<details>`, and the accept command or fingerprint. The findings table is capped at
+25 rows and the riskiest places at 10; collapsed sections are added while they fit, as above.
+
 ## Walkthrough (planned)
 
 A deterministic report says what the checks found, not what the change does. A walkthrough adds

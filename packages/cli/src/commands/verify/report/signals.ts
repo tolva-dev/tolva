@@ -1,7 +1,7 @@
 import { newSignals, type DiffSignal } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { at, type Links } from './links.ts';
-import { capped, more, plural, severityBadges } from './markdown.ts';
+import { at, type Links } from '../../../report/links.ts';
+import { capped, more, plural, severityBadges } from '../../../report/markdown.ts';
 
 const maxRules = 20;
 const maxPerRule = 10;

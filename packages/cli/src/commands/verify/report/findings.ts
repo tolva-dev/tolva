@@ -1,7 +1,7 @@
 import type { FindingEffect, Judged } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { blobUrl, type Links } from './links.ts';
-import { capped, plural, severityBadges } from './markdown.ts';
+import { blobUrl, type Links } from '../../../report/links.ts';
+import { capped, plural, severityBadges } from '../../../report/markdown.ts';
 
 const maxAttention = 25;
 const maxInformation = 50;

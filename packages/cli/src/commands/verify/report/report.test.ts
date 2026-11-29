@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { version } from '../../../version.ts';
 import { verifyReport } from './index.ts';
-import { commentLimit, fitted } from './limit.ts';
-import { ranges } from './links.ts';
+import { commentLimit, fitted } from '../../../report/limit.ts';
+import { ranges } from '../../../report/links.ts';
 import { head, indicator, quality, sampleInput, signal } from './report.fixtures.ts';
 
 const blob = `https://github.com/o/r/blob/${head}`;

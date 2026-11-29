@@ -115,8 +115,9 @@ describe('dependency review', () => {
     );
     expect(code).toBe(3);
     const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
-    expect(input?.body).toContain('**Adds or changes a postinstall script** (high)');
+    expect(input?.body).toContain('**🔴 high · Adds or changes a postinstall script**');
     expect(input?.body).toContain('`node steal.js`');
+    expect(input?.body).toContain('| `left-pad` | npm | 1.0.0 → 1.1.0 | 2 places |');
   });
 
   it('skips dependency pull requests without an npm or GitHub Actions update', async () => {
