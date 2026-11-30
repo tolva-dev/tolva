@@ -46,10 +46,17 @@ prints. Owner actions in the UI call the same commands.
 tolva operate:serve [--port <n>]   # default 7879, on 127.0.0.1
 ```
 
-Today the API is read-only: `GET /api/operate:log` and `GET /api/operate:rates` take those
-commands' options as query parameters and return their envelopes. The page reads `command/run`
-events and shows each pull request's latest command and outcome, the rates of the last 90 days, and
-the recent runs, refreshed every 30 seconds.
+Today the API is read-only: `GET /api/operate:log`, `/api/operate:rates`,
+`/api/operate:indicators`, and `/api/operate:features` take those commands' options as query
+parameters and return their envelopes. The page reads `command/run` events and shows each pull
+request's latest command and outcome, the rates of the last 90 days, and the recent runs, refreshed
+every 30 seconds. Below them it charts each indicator of the default branch as an inline SVG line
+with its high-water mark (dashed) and a marker on the last value and on every value judged `dip`
+(square), `near` (triangle), or `breach` (cross), so the status does not rest on colour alone; each
+chart has a title and a description, and the table beside it gives the latest value, best, drawdown,
+and trend as text. Then the features of the default branch, one table per status. These two refresh
+every five minutes and when the repository field changes. The page loads nothing from elsewhere: its
+styles, script, and charts are inline.
 
 ## `operate:log`
 
@@ -104,6 +111,44 @@ must run for a repository to have them.
 
 `result`: `since` and `rows`, busiest first, each with the repository, origin, rule (null outside
 Improve), the counts above, and the four rates.
+
+## `operate:indicators`
+
+Scope `read`. Each indicator's values on the default branch, per repository: what the web UI charts.
+
+```
+tolva operate:indicators [--repo <owner/name>] [--since <date>]   # default: everything recorded
+```
+
+Values come from the run log's repository-level `indicator/value` events (what `quality:record` and
+`quality:check` recorded for default-branch commits; pull request heads are left out) and, when the
+repository is checked out here (the daemon's clone of `--repo`, else the working directory when it is
+that repository), from its [`tolva/history`](../../model/quality.md#history). One point is kept per
+commit: the `tolva/history` value when it has one, with the newest status the run log recorded for it.
+The high-water mark, drawdown, and trend are [evaluated](../../model/quality.md) over the series, with
+the direction from the indicator's rule (`down` for a count, or when no registered rule names it).
+
+`result`: `since` (null without `--since`) and `series`, sorted by repository and indicator, each with
+`repo`, `indicator`, `direction`, `points` (oldest first: `at`, `commit`, `value`, `status`, null for a
+value nothing judged here), `latest`, `best`, `drawdown`, and `trend`.
+
+## `operate:features`
+
+Scope `read`. The [features](../../model/features.md) of a repository's default branch by status.
+
+```
+tolva operate:features [--repo <owner/name>]
+```
+
+It reads `.tolva/features` and the tests that name them at `origin/HEAD` (else `HEAD`) of the
+daemon's clone of `--repo`, else of the working directory when it is that repository. Without a
+checkout it returns empty groups with `ref` null.
+
+`result`: `repo`, `ref`, and `statuses`: `proposed`, `goal`, `invariant`, and `retired`, each a list
+sorted by id of features with `id`, `title`, `path`, `claims` (`text` and `result`: `pass`, `fail`, or
+null), `passing` (claims passing, or null when none has a result), `evidence` (tests naming it), and
+`issues`. Nothing records claim results yet, so `result` and `passing` are null until behavior cases
+are ([runtime verification](../../stages/verify/runtime.md)).
 
 ## `operate:app`
 

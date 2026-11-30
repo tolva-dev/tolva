@@ -8,6 +8,8 @@ import { page } from './page.ts';
 const endpoints: Record<string, string[]> = {
   'operate:log': ['repo', 'since', 'kind', 'subject', 'command', 'pr', 'limit'],
   'operate:rates': ['repo', 'since'],
+  'operate:indicators': ['repo', 'since'],
+  'operate:features': ['repo'],
 };
 
 export interface ServeResult {
