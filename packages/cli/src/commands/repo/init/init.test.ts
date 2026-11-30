@@ -1,4 +1,4 @@
-import type { Forge } from '@tolva/forge';
+import type { Forge, Identity } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
@@ -70,6 +70,58 @@ describe('repo:init', () => {
     expect((await init(root, forgeWith())).out).toContain('Already set up:');
     const open = await init(root, forgeWith({ number: 9, url: 'https://github.com/o/r/pull/9' }));
     expect(open.out).toBe('A setup pull request is already open: https://github.com/o/r/pull/9');
+  });
+
+  describe('identity', () => {
+    const bot = { name: 'tolva-o[bot]', email: '1+tolva-o[bot]@users.noreply.github.com' };
+    const ci = { '.github/workflows/ci.yml': 'on: push\njobs:\n  a:\n    steps: []\n' };
+    const installUrl = async () => (app: string) => `https://forge.test/apps/${app}/install`;
+
+    async function initAs(identity: Identity) {
+      const { root, git } = await repositoryWithRemote({ 'README.md': readme, ...ci });
+      const forge = fakeForge({ identity });
+      const io = fakeIo({}, { cwd: root });
+      const command = initCommand(builtinModules, async () => forge, undefined, installUrl);
+      await run(['init'], [command] as never, io);
+      const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body ?? '';
+      const workflow = git('show', 'origin/tolva/init:.github/workflows/tolva.yml');
+      return { out: io.out.join('\n'), body, workflow };
+    }
+
+    it('mints an app token in the workflow and lists the secrets when the app is installed', async () => {
+      const { out, body, workflow } = await initAs({
+        kind: 'app',
+        slug: 'tolva-o',
+        installationId: 7,
+        bot,
+      });
+      expect(out).toContain('Acting as the app tolva-o (tolva-o[bot]).');
+      expect(out).toContain(
+        'Add these repository secrets before merging: TOLVA_APP_ID, TOLVA_APP_PRIVATE_KEY',
+      );
+      expect(body).toContain('- `TOLVA_APP_PRIVATE_KEY`: the contents of the GitHub App');
+      expect(workflow).toContain('token: ${{ steps.app-token.outputs.token }}');
+    });
+
+    it('warns with the install link when the app is configured but not installed', async () => {
+      const identity = { kind: 'user', source: 'GH_TOKEN', uninstalledApp: 'tolva-o' } as const;
+      const { out, body, workflow } = await initAs(identity);
+      expect(out).toContain(
+        'Warning: the app tolva-o is configured but not installed on o/r; acting as the user token from GH_TOKEN.',
+      );
+      expect(out).toContain('Install it on o/r: https://forge.test/apps/tolva-o/install');
+      expect(body).toContain('installed on this repository');
+      expect(workflow).not.toContain('app-token');
+    });
+
+    it('writes nothing identity-specific for a user token', async () => {
+      const { out, body, workflow } = await initAs({ kind: 'user', source: 'gh auth token' });
+      expect(out).toContain('Acting as the user token from gh auth token.');
+      expect(body).toContain('as the user token from gh auth token');
+      expect(body).not.toContain('repository secrets');
+      expect(workflow).not.toContain('app-token');
+      expect(workflow).not.toContain('token:');
+    });
   });
 
   it('plans effects on --dry-run without pushing', async () => {

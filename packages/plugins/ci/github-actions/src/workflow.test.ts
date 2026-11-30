@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workflowTemplate } from './workflow.ts';
+import { workflow, workflowTemplate } from './workflow.ts';
 
 const pins = new Map([
   ['actions/checkout', 'actions/checkout@aaa # v7'],
@@ -19,6 +19,39 @@ describe('workflowTemplate', () => {
     expect(text).toContain('      - uses: tolva-dev/tolva@v0\n        if: ${{ !cancelled() }}');
     expect(text).toContain('          junit: reports/junit.xml');
     expect(text).not.toContain('lcov:');
+  });
+
+  it('posts as the GitHub App with a token minted from repository secrets', () => {
+    const appPins = new Map([...pins, ['actions/create-github-app-token', 'app-token@ccc # v3']]);
+    const text = workflowTemplate({ defaultBranch: 'main', pins: appPins, recipe, app: true });
+    expect(text).toContain(
+      [
+        '      - name: Token of the tolva GitHub App',
+        '        id: app-token',
+        '        if: ${{ !cancelled() }}',
+        '        uses: app-token@ccc # v3',
+        '        with:',
+        '          app-id: ${{ secrets.TOLVA_APP_ID }}',
+        '          private-key: ${{ secrets.TOLVA_APP_PRIVATE_KEY }}',
+        '      - uses: tolva-dev/tolva@v0',
+      ].join('\n'),
+    );
+    expect(text).toContain(
+      '          junit: reports/junit.xml\n          token: ${{ steps.app-token.outputs.token }}',
+    );
+    expect(workflow.app?.secrets.map(({ name }) => name)).toEqual([
+      'TOLVA_APP_ID',
+      'TOLVA_APP_PRIVATE_KEY',
+    ]);
+  });
+
+  it('passes only the token to the minimal gate and keeps a tag when unpinned', () => {
+    const text = workflowTemplate({ defaultBranch: 'main', pins, app: true });
+    expect(text).toContain('        uses: actions/create-github-app-token@v2\n');
+    expect(text).toContain(
+      '      - uses: tolva-dev/tolva@v0\n        with:\n          token: ${{ steps.app-token.outputs.token }}\n',
+    );
+    expect(text).not.toContain('!cancelled');
   });
 
   it('drops a recipe whose actions are not all pinned', () => {

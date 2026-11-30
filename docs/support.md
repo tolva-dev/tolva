@@ -55,6 +55,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Kind                | Tool or service                               | Status | How tolva uses it                                                |
 | ------------------- | --------------------------------------------- | ------ | ---------------------------------------------------------------- |
 | Forge               | GitHub                                        | ✅     | Pull requests, statuses, reviews, artifacts, merges              |
+| Forge identity      | GitHub App, user token                        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))  |
 | Forge               | GitLab, Bitbucket                             | ⬜     |                                                                  |
 | CI                  | GitHub Actions                                | ✅     | Gate action, workflow rules, artifacts                           |
 | CI                  | CircleCI                                      | 🟡     | Config rules; artifacts are not read                             |

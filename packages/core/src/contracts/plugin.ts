@@ -1,5 +1,9 @@
 export type {
   AgentRunner,
+  AppForm,
+  AppRequest,
+  AppSetup,
+  RegisteredApp,
   BotPullRequest,
   CiEnv,
   CiEvent,
@@ -38,6 +42,7 @@ export type {
   UpstreamTools,
   WorkflowInput,
   WorkflowRecipe,
+  WorkflowSecret,
 } from '@tolva/plugin';
 export {
   definePlugin,

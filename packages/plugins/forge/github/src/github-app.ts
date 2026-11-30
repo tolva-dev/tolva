@@ -8,6 +8,13 @@ export interface Installation {
   id: number;
   token: string;
   bot: GitAuthor;
+  /** What the installation grants, by permission name: `read`, `write`, or `admin`. */
+  permissions: Record<string, string>;
+}
+
+interface InstallationRecord {
+  id: number;
+  permissions?: Record<string, string>;
 }
 
 /** The app's slug, and its installation on the repository unless it is not installed there. */
@@ -41,10 +48,12 @@ export function appAuth({
     access: async (app, repo) => {
       const slug = await slugOfApp(app);
       if (!slug) throw new Error(`GitHub App ${app.id} was not found`);
-      const id = await installationOf(app, repo);
-      if (id === undefined) return { slug };
+      const found = await installationOf(app, repo);
+      if (!found) return { slug };
+      const { id, permissions = {} } = found;
       const token = await tokenOf(app, id);
-      return { slug, installation: { id, token, bot: await botOf(app, slug, token) } };
+      const bot = await botOf(app, slug, token);
+      return { slug, installation: { id, token, bot, permissions } };
     },
   };
 }
@@ -56,12 +65,11 @@ function appSlugs({ api, jwt }: AppContext) {
 }
 
 function installations({ api, jwt }: AppContext) {
-  const ids = remembered<number>();
+  const found = remembered<InstallationRecord>();
   return (app: AppSettings, repo: RepoRef) =>
-    ids(`${app.id}:${slugOf(repo)}`, async () => {
-      const path = `/repos/${slugOf(repo)}/installation`;
-      return (await api<{ id: number }>('GET', path, jwt(app)))?.id;
-    });
+    found(`${app.id}:${slugOf(repo)}`, () =>
+      api<InstallationRecord>('GET', `/repos/${slugOf(repo)}/installation`, jwt(app)),
+    );
 }
 
 function installationTokens({ api, jwt, now }: AppContext) {

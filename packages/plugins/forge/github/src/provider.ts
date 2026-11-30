@@ -1,5 +1,6 @@
 import { CredentialError, type Credential, type Forge, type RepoRef } from '@tolva/forge';
 import type { CredentialSources, ForgeProvider } from '@tolva/plugin';
+import { githubAppSetup } from './app-setup.ts';
 import { githubForge } from './github.ts';
 import { appAuth, type AppAuth } from './github-app.ts';
 import { resolveCredential } from './identity.ts';
@@ -21,6 +22,7 @@ export function githubProvider(
     personCredential,
     open: (repo, { identity, token }) => githubForge({ repo, identity, token }),
     cloneUrl,
+    appSetup: githubAppSetup(),
   };
 }
 

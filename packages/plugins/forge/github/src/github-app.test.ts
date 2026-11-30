@@ -2,6 +2,7 @@ import { createVerify } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { app, authorizationOf, callsTo, fakeGitHub, keys, repo, start } from './app.fixtures.ts';
 import { appJwt } from './app-jwt.ts';
+import { appPermissions } from './app-manifest.ts';
 import { appAuth } from './github-app.ts';
 
 function decode(part: string | undefined): Record<string, unknown> {
@@ -43,6 +44,7 @@ describe('appAuth', () => {
         id: 7,
         token: 'ghs_1',
         bot: { name: 'tolva-bot[bot]', email: '99+tolva-bot[bot]@users.noreply.github.com' },
+        permissions: appPermissions,
       },
     });
     const lookup = callsTo(fetch, '/repos/o/r/installation')[0];
