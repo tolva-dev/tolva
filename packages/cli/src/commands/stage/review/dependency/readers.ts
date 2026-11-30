@@ -11,6 +11,8 @@ export function updateReaders({
 
 /** Why a dependency pull request got no dependency review, naming what tolva can read. */
 export function noUpdateReason(readers: readonly DependencyUpdateReader[]): string {
-  const names = readers.map((reader) => reader.name).join(' or ');
+  const names = new Intl.ListFormat('en', { type: 'disjunction' }).format(
+    readers.map((reader) => reader.name),
+  );
   return `no ${names || 'readable dependency'} update found`;
 }

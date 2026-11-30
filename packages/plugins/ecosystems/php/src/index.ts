@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { phpunitRecipe } from './recipe.ts';
 import { php as phpRuntime } from './runtime.ts';
 
 export const php: Ecosystem = {
@@ -10,6 +11,7 @@ export const php: Ecosystem = {
   runtimes: [phpRuntime],
   lockfiles: [{ path: 'composer.lock', packageManager: 'composer' }],
   updateEcosystems: { composer: 'composer' },
+  ciRecipes: [phpunitRecipe],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-php', ecosystems: [php] };

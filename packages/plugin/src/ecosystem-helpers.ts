@@ -1,3 +1,5 @@
+import type { FileSystem } from './contract.ts';
+
 /** Numeric parts of a version, as `['3', '12', '1']` for `v3.12.1`. */
 export function versionParts(version: string): string[] {
   return version.replace(/^v/, '').split(/[.\-+_]/);
@@ -33,4 +35,29 @@ export function ciStep(lines: string[]): string[] {
 /** A CI step that runs one command. */
 export function ciRun(name: string, command: string): string[] {
   return ciStep([`name: ${name}`, `run: ${command}`]);
+}
+
+/** A CI step that runs a multi-line script; `always` keeps it running after a failed test step. */
+export function ciScript(name: string, script: string[], always = false): string[] {
+  return ciStep([
+    `name: ${name}`,
+    ...(always ? ['if: ${{ !cancelled() }}'] : []),
+    'run: |',
+    ...script.map((line) => (line ? `  ${line}` : '')),
+  ]);
+}
+
+/** YAML comment lines between steps, as what a repository must add before a report can be written. */
+export function ciComment(lines: string[]): string[] {
+  return lines.map((line) => `      # ${line}`);
+}
+
+/** Whether any of the files mentions `word`. */
+export async function filesMention(
+  fs: FileSystem,
+  paths: readonly string[],
+  word: string,
+): Promise<boolean> {
+  const texts = await Promise.all(paths.map((path) => fs.read(path)));
+  return texts.some((text) => text?.includes(word));
 }

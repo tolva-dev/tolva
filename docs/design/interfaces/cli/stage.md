@@ -121,13 +121,14 @@ combines all reviewers; tolva posts a review only with its own findings, since C
 commented. With `review.refuteExternal: true`, tolva's refuter checks external findings first and
 drops the ones it disproves; findings it cannot check stay.
 
-Dependabot and Renovate pull requests get a **dependency review** instead: tolva finds the
-updated npm packages and GitHub Actions from the manifest and workflow diffs, gathers the diff
-between the published npm versions (`npm diff`) or the action's tags, new install hooks and
+Dependabot and Renovate pull requests get a **dependency review** instead: the registered
+readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems) and GitHub Actions
+from the manifest, lockfile, and workflow diffs; tolva gathers the diff between the published
+versions (`npm diff`, the two registry archives, or the action's tags), new install-time code and
 dependencies, and the places this repository uses them, and asks the agent whether the update
 breaks that usage or adds anything suspicious (the `dependency-review` task, whose
-`upstream` reading is shown under the updates table). New install hooks are findings without
-refutation.
+`upstream` reading is shown under the updates table). New install hooks, `.pth` files, build
+scripts, and native extensions are findings without refutation.
 
 ## `stage:revise <pr>`
 

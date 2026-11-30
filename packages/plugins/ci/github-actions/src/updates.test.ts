@@ -20,13 +20,16 @@ describe('actionUpdates', () => {
   it('diffs the two refs on the forge, or says the comparison failed', async () => {
     const update = { ecosystem: 'github-actions', name: 'a/b', from: 'v1', to: 'v2', path: '' };
     const run = async () => '';
+    const fetch = () => Promise.reject(new Error('offline'));
     const compared = await actionUpdates.upstream(update, {
       run,
+      fetch,
       compare: async () => [{ filename: 'action.yml', patch: '+  node24' }, { filename: 'x.bin' }],
     });
     expect(compared.diff).toBe('--- action.yml\n+  node24\n--- x.bin\n(binary or too large)');
     const failed = await actionUpdates.upstream(update, {
       run,
+      fetch,
       compare: () => Promise.reject(new Error('404')),
     });
     expect(failed.diff).toBe('compare failed');

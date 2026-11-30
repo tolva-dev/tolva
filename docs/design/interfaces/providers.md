@@ -263,10 +263,21 @@ interface CoverageCommand {
 interface DependencyUpdateReader {
   ecosystem: string; // 'npm', the update's `ecosystem`
   name: string; // 'npm', for messages
-  read(file: { path: string; added: string[]; removed: string[] }): DependencyUpdate[];
+  read(file: {
+    path: string;
+    added: string[];
+    removed: string[];
+    hunks?: string[][];
+  }): DependencyUpdate[];
   references(name: string): string[]; // how code names the package, for the usage search
   ignore?: string[]; // files that only list versions; no usage search reads them
   upstream(update: DependencyUpdate, tools: UpstreamTools): Promise<UpstreamFacts>;
+}
+
+interface UpstreamTools {
+  run(command: string, args: string[]): Promise<string>; // a local command, such as `npm diff`
+  compare(slug: string, from: string, to: string): Promise<ChangedFile[]>; // the forge's compare
+  fetch(url: string, headers?: Record<string, string>): Promise<Uint8Array>; // https GET, timed out and size-capped
 }
 ```
 
@@ -279,7 +290,7 @@ interface DependencyUpdateReader {
 | `updateEcosystems`  | `repository/uncovered-ecosystem`                     | every ecosystem plugin                         |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow          | `javascript`, `python`, `go`, `rust`, `dotnet` |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript` (`npm`)                           |
+| `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript`, `python`, `rust`, `go`, `ruby`   |
 | `commands`          | `lockfile/duplicate-versions` fix; `repo:doctor`     | `javascript` (pnpm, npm), `rust` (cargo)       |
 | `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes  | `javascript` (vitest with pnpm or npm)         |
 
@@ -296,7 +307,11 @@ Core keeps only the language-neutral test pattern (`tests/`, `__tests__/`, `.tes
 `readEvidence`, `outsideBudget`, `transitionFindings`, and the change summary. `stage:review` asks
 the readers of the registered ecosystems, then of the CI providers (`github-actions` reads workflow
 `uses:`), for the updates in a diff, and each reader looks upstream: `npm diff` and install hooks for
-`npm`, the forge's compare for Actions.
+`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, and `bundler` the registry's
+release metadata and a diff of the two published archives, fetched through `tools.fetch` and
+unpacked in process (`untar`, `unzip`, `treeDiff` from `@tolva/plugin`) without running package
+code. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
+it in the hunk (`tableUpdates`); an update that a manifest and its lockfile both show is reviewed once.
 
 Still outside the ecosystems: the `docker` marker and the `docker` and `github-actions` update
 ecosystems (not languages), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but

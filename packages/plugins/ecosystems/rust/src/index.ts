@@ -2,6 +2,7 @@ import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { cargoCommands } from './commands.ts';
 import { cargoPackages } from './lockfile.ts';
 import { rustRecipe } from './recipe.ts';
+import { cargoUpdates } from './updates.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
@@ -12,6 +13,7 @@ export const rust: Ecosystem = {
   lockfiles: [{ path: 'Cargo.lock', packageManager: 'cargo', parse: cargoPackages }],
   updateEcosystems: { cargo: 'cargo' },
   ciRecipes: [rustRecipe],
+  dependencyUpdates: [cargoUpdates],
   commands: [cargoCommands],
 };
 

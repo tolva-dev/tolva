@@ -13,26 +13,34 @@ Language-neutral rules (workflows, CI configs, containers, documentation, secret
 and the standard reports below) work for every repository. This table shows what depends on the
 ecosystem.
 
-| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules | Dependency review |
-| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- |
-| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            |
-| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ⬜                |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                |
-| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ⬜                |
-| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ⬜                |
-| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                |
-| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                |
-| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ⬜                |
-| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                |
-| Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 |
+| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules | Dependency review | Gate workflow    |
+| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- | ---------------- |
+| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            | ✅ vitest        |
+| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ✅ PyPI           | ✅ pytest        |
+| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                | ✅ Gradle, Maven |
+| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ module proxy   | ✅               |
+| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ✅ crates.io      | ✅               |
+| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅               |
+| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅ PHPUnit       |
+| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       | ✅ RSpec         |
+| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                | —                |
+| Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 | via plugins      |
 
 - **Detected**: tolva recognizes the language from marker files, so rules that apply to it turn on.
 - **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
   Dockerfiles. Java judges only non-LTS releases, since LTS support depends on the vendor.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
   detected package manager needs, Docker included when the repository has a Dockerfile.
+- **Gate workflow**: `tolva init` writes the test steps that produce `tolva-tests` and
+  `tolva-coverage` with the test runner and coverage tool the project already uses, and a comment
+  naming the plugin or gem to add for a report it cannot write yet.
 - **Dependency review**: `stage:review` on Dependabot and Renovate pull requests reads the upstream
-  diff (`npm diff`, the action's tags), install scripts, and where the repository uses the package.
+  diff, install-time code, and where the repository uses the package. npm uses `npm diff` and
+  install scripts; Actions the forge's compare of the two tags. PyPI (requirements files, uv,
+  Poetry, and PDM lockfiles), crates.io (`Cargo.lock`), the Go module proxy (`go.mod`), and RubyGems
+  (`Gemfile.lock`) diff the two published archives, which tolva downloads over https and unpacks
+  without running anything; new `.pth` files, build scripts, and native extensions are findings.
+  Docker base images are not reviewed yet.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.
