@@ -12,6 +12,7 @@ import { fitted } from '../../../../runtime/report/limit.ts';
 import { details } from '../../../../runtime/report/markdown.ts';
 import { runtimeSection } from './runtime.ts';
 import { signalSection } from './signals.ts';
+import { smokeSection } from './smoke.ts';
 import { transitionSection } from './transition.ts';
 
 export type { ReportInput } from './input.ts';
@@ -23,6 +24,7 @@ const checks = [
   transitionSection,
   featureSection,
   runtimeSection,
+  smokeSection,
   coverageSection,
 ];
 

@@ -107,7 +107,7 @@ export async function gatherChange(
       skipChecks,
       verdicts,
       ...(patch && { patchCoverage: patch }),
-      ...(runtime && { runtime }),
+      ...runtime,
     },
   };
 }

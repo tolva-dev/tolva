@@ -1,5 +1,5 @@
 import { runProcess, type ProcessOutput, type RunProcess } from '@tolva/agents';
-import { judgeCase, type CaseResult, type ClaimCase } from '@tolva/core';
+import { judgeCase, type CaseResult, type RunnableCase } from '@tolva/core';
 import { withWorktree } from '../../../../runtime/git/worktree.ts';
 
 export interface RunOptions {
@@ -21,7 +21,7 @@ type Shell = (command: string, seconds: number) => Promise<ProcessOutput>;
 export function runCasesAt(
   root: string,
   revision: string,
-  cases: readonly ClaimCase[],
+  cases: readonly RunnableCase[],
   options: RunOptions,
 ): Promise<CaseRuns> {
   return withWorktree(root, revision, async (tree) => {
@@ -42,6 +42,7 @@ function shellIn(tree: string, options: RunOptions): Shell {
       stdin: '',
       timeoutMs: seconds * 1000,
       env: options.env,
+      group: true,
     });
 }
 
@@ -51,7 +52,7 @@ async function setUp(shell: Shell, setup: string): Promise<string | undefined> {
   return output.exitCode === 0 ? undefined : `setup \`${setup}\` exited with ${output.exitCode}`;
 }
 
-function sequentially(cases: readonly ClaimCase[], shell: Shell, timeout: number) {
+function sequentially(cases: readonly RunnableCase[], shell: Shell, timeout: number) {
   return cases.reduce(async (done, claimCase) => {
     const earlier = await done;
     const seconds = claimCase.timeoutSeconds ?? timeout;

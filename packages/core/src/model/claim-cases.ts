@@ -14,6 +14,9 @@ export const claimCasesSchema = z.array(claimCaseSchema);
 
 export type ClaimCase = z.infer<typeof claimCaseSchema>;
 
+/** What the runner needs of a case: the command, its timeout, and what it must exit with and print. */
+export type RunnableCase = Omit<ClaimCase, 'claim'>;
+
 /** What running a case's command produced. */
 export interface CaseRun {
   exitCode: number | null;
@@ -33,13 +36,13 @@ export function casesPath(featurePath: string): string {
 }
 
 /** Pass when the exit code (0 unless given) matches and each expected text is in its stream. */
-export function judgeCase(claimCase: ClaimCase, run: CaseRun, timeoutSeconds: number): CaseResult {
+export function judgeCase(claimCase: RunnableCase, run: CaseRun, timeoutSeconds: number): CaseResult {
   if (run.timedOut) return { status: 'fail', reason: `timed out after ${timeoutSeconds}s` };
   const reason = failureOf(claimCase, run);
   return reason === undefined ? { status: 'pass' } : { status: 'fail', reason };
 }
 
-function failureOf(claimCase: ClaimCase, run: CaseRun): string | undefined {
+function failureOf(claimCase: RunnableCase, run: CaseRun): string | undefined {
   const exit = claimCase.exit ?? 0;
   if (run.exitCode !== exit) return `exited with ${run.exitCode ?? 'a signal'}, expected ${exit}`;
   if (claimCase.stdout !== undefined && !run.stdout.includes(claimCase.stdout))

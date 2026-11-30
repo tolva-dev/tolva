@@ -3,6 +3,7 @@ import type { AgentCall } from '../agents/task-record.ts';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
 import type { RuntimeOutcome } from './runtime-findings.ts';
+import type { SmokeOutcome } from './smoke-findings.ts';
 import type { TransitionFinding } from './transition.ts';
 import {
   judge,
@@ -106,6 +107,8 @@ export interface VerifyInput {
   patchCoverage?: PatchCoverageOutcome;
   /** Claim cases from the base branch, run against the head. */
   runtime?: RuntimeOutcome;
+  /** Smoke checks from the base branch's config, run against the head. */
+  smoke?: SmokeOutcome;
   /** In CI the gate is one of the checks, so CI results are left to the checks themselves. */
   skipChecks?: boolean;
   /** Effect rules from the default branch, what they may match, and overrides for this head. */
@@ -136,12 +139,13 @@ export interface VerifyOutcome {
   features?: FeatureOutcome;
   patchCoverage?: PatchCoverageOutcome;
   runtime?: RuntimeOutcome;
+  smoke?: SmokeOutcome;
 }
 
 const blocking = new Set(['medium', 'high']);
 
 export function decideVerify(input: VerifyInput): VerifyOutcome {
-  const { quality, checks, transition, review, features, patchCoverage, runtime } = input;
+  const { quality, checks, transition, review, features, patchCoverage, runtime, smoke } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ciStatus = input.skipChecks
@@ -177,6 +181,7 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
     ...(features && { features }),
     ...(patchCoverage && { patchCoverage }),
     ...(runtime && { runtime }),
+    ...(smoke && { smoke }),
   };
   return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
 }
