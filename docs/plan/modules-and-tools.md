@@ -111,9 +111,15 @@ a pull request cannot change what tolva executes.
 ### Phase C: local tools
 
 - [x] Tool runner: `requires.tools`, pinned versions, cache by tree hash, timeouts, `doctor`;
-      used by `quality:check` and `stage:improve`, other measuring commands skip such modules
-- [ ] vulnerabilities: OSV-Scanner over every lockfile (one tool for npm, Bundler, Cargo, Gradle,
-      PyPI); deterministic fix when a patched version is within range
+      used by `quality:check`, `quality:fix`, and `stage:improve`, other measuring commands skip such
+      modules
+- [x] vulnerabilities: OSV-Scanner 2.7.1 (binary only; OSV ships no npm or PyPI package) over
+      every lockfile (npm, pnpm, yarn, Bundler, Cargo, Go, Gradle/Maven, PyPI, Composer, NuGet):
+      `vulnerabilities/vulnerable-dependency`, one signal per package and advisory with the CVSS or
+      database severity, keyed by lockfile, package, and advisory id. A fixed version within the
+      caret range of the locked one runs the ecosystem's lockfile-only `update` (pnpm, npm, Cargo);
+      a fix outside it, or a lockfile without an update command, goes to an agent; no fixed
+      version is report only
 - [ ] unused code: knip (TypeScript/JavaScript); cargo-udeps (Rust) for unused dependencies
 - [ ] duplicates: jscpd (language-neutral)
 - [x] complexity: lizard (language-neutral cyclomatic complexity and function length):

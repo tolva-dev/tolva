@@ -8,6 +8,7 @@ import { measure } from '../check/measure.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
+import { toolsAt } from '../../../runtime/tools/local.ts';
 import { applyPlan } from './apply-plan.ts';
 
 export interface FixView {
@@ -112,7 +113,8 @@ export async function signalsIn(
 ): Promise<Signal[]> {
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const report = await measure(fs, { modules, context: ctx, history: new Map(), weights });
+  const tools = toolsAt(ctx, root);
+  const report = await measure(fs, { modules, context: ctx, history: new Map(), weights, tools });
   return report.aspects.flatMap((aspect) =>
     aspect.indicators.flatMap((indicator) => indicator.signals),
   );

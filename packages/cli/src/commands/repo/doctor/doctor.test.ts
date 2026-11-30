@@ -86,6 +86,12 @@ describe('repo:doctor', () => {
         detail: 'lizard 1.26.1 is not installed; complexity skipped',
         fix: 'Install lizard 1.26.1',
       },
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'osv-scanner 2.7.1 is not installed; vulnerabilities skipped',
+        fix: 'Install osv-scanner 2.7.1',
+      },
     ]);
   });
 

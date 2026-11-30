@@ -88,7 +88,8 @@ the fix worktree, with a timeout and the agent environment (no forge credentials
 from the ecosystem plugins (`Ecosystem.commands`), never from the repository's own scripts, and
 skip lifecycle scripts and hooks; a command whose tool is not installed is skipped with the reason.
 Whether it worked is decided as for any fix: re-running the rule. `lockfile/duplicate-versions`
-runs the package manager's dedupe this way.
+runs the package manager's dedupe this way, and `vulnerabilities/vulnerable-dependency` its
+lockfile-only update to a fixed version.
 
 ## One rule, two uses
 
@@ -167,7 +168,8 @@ to judge, since scanners exit non-zero when they find something. The cli runs th
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
   and tree hash, so a commit already measured is not measured again.
 
-`quality:check` (head and base) and `stage:improve` give modules a tool source; other commands that
+`quality:check` (head and base), `quality:fix`, and `stage:improve` (its plan, fixes, and their
+re-checks) give modules a tool source; other commands that
 measure skip modules needing one. Test doubles: `toolsOf` in `@tolva/core/testing`.
 
 ## Agent briefs

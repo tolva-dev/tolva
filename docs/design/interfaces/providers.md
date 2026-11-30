@@ -249,6 +249,14 @@ interface PackageManagerCommands {
   packageManager: string; // the fact, 'pnpm'
   tool: string; // the executable; fixes are skipped and doctor warns when it is missing
   dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
+  update?(update: PackageUpdate): FixCommand[]; // lockfile only, within the declared ranges
+}
+
+interface PackageUpdate {
+  name: string;
+  from: string; // the locked version
+  to: string; // at least this version
+  directory: string; // where the lockfile is, '' for the root
 }
 
 interface DependencyUpdateReader {
