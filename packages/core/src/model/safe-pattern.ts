@@ -20,12 +20,56 @@ interface Scan {
   unsafe: boolean;
 }
 
-const token =
-  /\\.|\[(?:\\.|[^\]\\])*\]|\((?:\?(?:<[^>=!]*>|[:=!]|<[=!]))?|\)|\||\{\d+(?:,\d*)?\}|[*+?]|[^]/g;
-
 function repeatsComplexGroup(pattern: string): boolean {
   const start: Scan = { open: [], closed: false, unsafe: false };
-  return (pattern.match(token) ?? []).reduce(step, start).unsafe;
+  return tokens(pattern).reduce(step, start).unsafe;
+}
+
+/** The pattern split into escapes, classes, group openers, quantifiers, and single characters. */
+export function tokens(pattern: string): string[] {
+  const parts: string[] = [];
+  let index = 0;
+  while (index < pattern.length) {
+    const length = tokenLength(pattern, index);
+    parts.push(pattern.slice(index, index + length));
+    index += length;
+  }
+  return parts;
+}
+
+function tokenLength(pattern: string, at: number): number {
+  const char = pattern[at];
+  if (char === '\\') return Math.min(2, pattern.length - at);
+  if (char === '[') return classLength(pattern, at);
+  if (char === '(') return groupOpenLength(pattern, at);
+  if (char === '{') return braceLength(pattern, at);
+  return 1;
+}
+
+function classLength(pattern: string, at: number): number {
+  let index = at + 1;
+  while (index < pattern.length && pattern[index] !== ']') index += pattern[index] === '\\' ? 2 : 1;
+  return Math.min(index + 1, pattern.length) - at;
+}
+
+function groupOpenLength(pattern: string, at: number): number {
+  if (pattern[at + 1] !== '?') return 1;
+  const next = pattern[at + 2];
+  if (next === ':' || next === '=' || next === '!') return 3;
+  if (next !== '<') return 2;
+  if (pattern[at + 3] === '=' || pattern[at + 3] === '!') return 4;
+  const close = pattern.indexOf('>', at + 3);
+  return close < 0 ? 3 : close + 1 - at;
+}
+
+function braceLength(pattern: string, at: number): number {
+  const close = pattern.indexOf('}', at);
+  const inside = close < 0 ? '' : pattern.slice(at + 1, close);
+  const [min = '', max, ...rest] = inside.split(',');
+  const digits = (text: string) => [...text].every((c) => c >= '0' && c <= '9');
+  const quantifier =
+    min !== '' && digits(min) && rest.length === 0 && (max === undefined || digits(max));
+  return quantifier ? close + 1 - at : 1;
 }
 
 function step(scan: Scan, part: string): Scan {
