@@ -78,8 +78,8 @@ from the repository under review, so a pull request cannot change what tolva exe
 - [x] container: unpinned base images, no non-root `USER`
 - [x] manifest: missing `license` in package.json (deterministic from the license file), no linter
       configured, no test script
-- [x] lockfile: duplicate versions of a package within one major (pnpm, npm, yarn v1; report only
-      until Phase D runs the dedupe)
+- [x] lockfile: duplicate versions of a package within one major (pnpm, npm, yarn v1; fixed by
+      the package manager's dedupe since Phase D, yarn report only)
 - [x] tests: slow tests from the `tolva-tests` JUnit artifact
 - [x] runtime: Go, Java, PHP, and .NET support data and pins; runtimes are data (`RuntimeSpec`), so a
       plugin adds one as `ecosystems: [{ id, runtimes: [...] }]`
@@ -111,8 +111,10 @@ from the repository under review, so a pull request cannot change what tolva exe
 
 ### Phase D: language-specific fixes
 
-- [ ] Deterministic fixes that run the ecosystem's own command in the worktree: `pnpm dedupe`,
-      `npm pkg set`, `bundle update --conservative`, `cargo update -p`
+- [x] Deterministic fixes that run the ecosystem's own command in the worktree (`Ecosystem.commands`):
+      `pnpm dedupe`, `npm dedupe`, and `cargo update --precise` for `lockfile/duplicate-versions`
+      (yarn stays report-only: v1 has no dedupe, Berry runs the committed `yarnPath`); `manifest/missing-license` keeps its file edit, which needs no
+      tool, and Bundler has no rule a conservative update would fix yet
 - [ ] Per-language rules for group B where cheap; group C through plugins
 
 ## Decisions left to the owner

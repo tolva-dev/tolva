@@ -14,16 +14,16 @@ modules ──► signals ──► select ──► fix ──► self-check �
                                    for rest)
 ```
 
-| Step       | Kind               | Notes                                                                            |
-| ---------- | ------------------ | -------------------------------------------------------------------------------- |
-| Detect     | Deterministic      | `tolva check` runs every enabled module and collects signals                     |
-| Dedupe     | Deterministic      | Drop fingerprints already covered by an open change or task                      |
-| Suppress   | Deterministic      | Drop fingerprints whose change was closed unmerged within the cool-down          |
-| Select     | Deterministic      | Highest-priority signal group within the repository WIP limit and module budgets |
-| Fix        | Script, then agent | The rule's deterministic fix; an agent only for `fixable: agent`                 |
-| Self-check | Deterministic      | Re-run the rule: the fingerprints must be gone or the values improved            |
-| Guard      | Deterministic      | Reject if behavior changed (see below); Verify runs the same guard again         |
-| Open       | Deterministic      | One pull request per signal group, with before and after in the body             |
+| Step       | Kind               | Notes                                                                                                              |
+| ---------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Detect     | Deterministic      | `tolva check` runs every enabled module and collects signals                                                       |
+| Dedupe     | Deterministic      | Drop fingerprints already covered by an open change or task                                                        |
+| Suppress   | Deterministic      | Drop fingerprints whose change was closed unmerged within the cool-down                                            |
+| Select     | Deterministic      | Highest-priority signal group within the repository WIP limit and module budgets                                   |
+| Fix        | Script, then agent | The rule's deterministic fix (edits, or an ecosystem command such as a dedupe); an agent only for `fixable: agent` |
+| Self-check | Deterministic      | Re-run the rule: the fingerprints must be gone or the values improved                                              |
+| Guard      | Deterministic      | Reject if behavior changed (see below); Verify runs the same guard again                                           |
+| Open       | Deterministic      | One pull request per signal group, with before and after in the body                                               |
 
 ## Selection
 

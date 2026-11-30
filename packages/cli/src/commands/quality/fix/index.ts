@@ -1,5 +1,3 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
 import { detectFacts, planFixes, type FixResult, type Module, type Signal } from '@tolva/core';
 import type { Forge, ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
@@ -9,10 +7,20 @@ import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
+import { applyPlan } from './apply-plan.ts';
 
 export interface FixView {
   results: (FixResult & { resolved: boolean })[];
   files: string[];
+  /** The ecosystem commands the fixes ran, or would run on --dry-run. */
+  commands: string[];
+}
+
+export interface FixOptions {
+  forge?: ForgeView;
+  only?: string[];
+  runner?: CommandRunner;
 }
 
 export type ForgeFactory = (
@@ -23,6 +31,7 @@ export type ForgeFactory = (
 export function fixCommand(
   modules: Module[] = builtinModules,
   forgeFor: ForgeFactory = originForge,
+  runner?: CommandRunner,
 ) {
   const command: Command<FixView> = {
     name: 'quality:fix',
@@ -30,7 +39,7 @@ export function fixCommand(
     scope: 'worktree',
     summary: 'Apply deterministic fixes to signals in the working tree and check they are gone',
     options: {},
-    run: async (ctx) => fix(ctx, await resolveModules(ctx, modules), forgeFor),
+    run: async (ctx) => fix(ctx, await resolveModules(ctx, modules), forgeFor, runner),
     render: renderFix,
   };
   return command;
@@ -40,8 +49,8 @@ export async function fixIn(
   root: string,
   ctx: CommandContext,
   modules: Module[],
-  options: { forge?: ForgeView; only?: string[] },
-) {
+  options: FixOptions,
+): Promise<FixView> {
   const signals = (await signalsIn(root, ctx, modules)).filter(
     (signal) =>
       signal.fixable === 'deterministic' &&
@@ -57,27 +66,42 @@ export async function fixIn(
     fs,
     facts: await detectFacts(fs, { ecosystems, ci }),
     bots,
+    ecosystems,
     ...(resolveActionRef && { resolveActionRef }),
   });
-  if (!ctx.dryRun)
-    await Promise.all(plan.edits.map((edit) => write(join(root, edit.path), edit.content)));
+  const runner = options.runner ?? defaultRunner(ctx);
+  const applied = await applyPlan(root, plan, { dryRun: ctx.dryRun, runner });
   const remaining = ctx.dryRun
     ? new Set<string>()
     : new Set((await signalsIn(root, ctx, modules)).map((s) => s.fingerprint));
-  const results = plan.results.map((result) => ({
+  const results = applied.results.map((result) => ({
     ...result,
     resolved: result.status === 'fixed' && !remaining.has(result.fingerprint),
   }));
-  return { results, files: plan.edits.map((edit) => edit.path) };
+  return { results, files: plan.edits.map((edit) => edit.path), commands: applied.commands };
 }
 
-async function fix(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
+function defaultRunner({ env, system }: CommandContext): CommandRunner {
+  return commandRunner({ env, commandExists: (name) => system.commandExists(name) });
+}
+
+async function fix(
+  ctx: CommandContext,
+  modules: Module[],
+  forgeFor: ForgeFactory,
+  runner: CommandRunner | undefined,
+) {
   const forge = await forgeFor(ctx.cwd, ctx.env).catch(() => undefined);
   const view = await fixIn(ctx.cwd, ctx, modules, {
     ...(forge && { forge }),
     only: ctx.positionals,
+    ...(runner && { runner }),
   });
-  const effects = view.files.map((path) => ({ kind: 'write', target: path, applied: !ctx.dryRun }));
+  const applied = !ctx.dryRun;
+  const effects = [
+    ...view.files.map((target) => ({ kind: 'write', target, applied })),
+    ...view.commands.map((target) => ({ kind: 'run', target, applied })),
+  ];
   return { result: view, effects, exitCode: exitCodes.ok };
 }
 
@@ -92,11 +116,6 @@ export async function signalsIn(
   return report.aspects.flatMap((aspect) =>
     aspect.indicators.flatMap((indicator) => indicator.signals),
   );
-}
-
-async function write(path: string, content: string) {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, content);
 }
 
 function renderFix({ results }: FixView): string {

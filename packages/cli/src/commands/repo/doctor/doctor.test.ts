@@ -52,6 +52,23 @@ describe('repo:doctor', () => {
     expect(io.out[0]?.split('\n')).toHaveLength(5);
   });
 
+  it('lists the tools deterministic fixes run, warning about missing ones', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    await writeFiles(root, { 'package.json': '{}', 'pnpm-lock.yaml': '', 'Cargo.lock': '' });
+    const system = { nodeVersion: '26.8.2', commandExists: (name: string) => name !== 'cargo' };
+    const { code, checks } = await doctor(fakeIo({}, { cwd: root, system }));
+    expect(code).toBe(0);
+    expect(checks.filter((c: { id: string }) => c.id === 'fix-tool')).toEqual([
+      { id: 'fix-tool', status: 'ok', detail: 'pnpm found for pnpm fixes' },
+      {
+        id: 'fix-tool',
+        status: 'warning',
+        detail: 'cargo not found; cargo fixes are skipped',
+        fix: 'Install cargo',
+      },
+    ]);
+  });
+
   it('reports purpose issues', async () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
     await writeFiles(root, { '.tolva/purpose.md': '# Purpose\n\n## Qualities\n\n- speed: high\n' });

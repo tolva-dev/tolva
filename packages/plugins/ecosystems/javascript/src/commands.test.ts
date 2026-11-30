@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { javascriptCommands } from './commands.ts';
+
+const dedupeOf = (packageManager: string) =>
+  javascriptCommands
+    .find((commands) => commands.packageManager === packageManager)
+    ?.dedupe?.({ name: 'a', versions: ['1.0.0', '1.1.0'] });
+
+describe('javascript commands', () => {
+  it.each([
+    ['pnpm', ['dedupe', '--lockfile-only', '--ignore-scripts', '--ignore-pnpmfile']],
+    ['npm', ['dedupe', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund']],
+  ])('dedupes the whole %s lockfile without running scripts', (packageManager, args) => {
+    expect(dedupeOf(packageManager)).toEqual([{ command: packageManager, args }]);
+  });
+
+  it('leaves yarn duplicates to a report', () => {
+    expect(dedupeOf('yarn')).toBeUndefined();
+  });
+});

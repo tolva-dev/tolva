@@ -72,6 +72,7 @@ export * from './signals/check.ts';
 export * from './signals/diff.ts';
 export * from './signals/fingerprint.ts';
 export * from './signals/fix.ts';
+export * from './signals/fix-commands.ts';
 export * from './signals/report.ts';
 export * from './signals/signal.ts';
 export * from './writes/check-run.ts';
