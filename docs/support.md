@@ -46,6 +46,8 @@ ecosystem.
   the linux/amd64 image's created date, platforms, user, entrypoint, environment, labels, and layer
   count and size. Images are never pulled or run. Usage is where the image appears in Dockerfiles,
   compose files, and workflow `container:` and `services:`.
+- `notes/aging` reads comments in C-family, hash, SQL and Lua, Lisp, Erlang and TeX, and HTML and
+  XML syntaxes, chosen by file extension, and dates them by blame, so it needs the git history.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.
@@ -107,6 +109,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python              |
 | types           | `types/strict-off`                           | maintainability        | A    | TypeScript                        |
 | metrics         | `metrics/long-files`                         | maintainability        | A    |                                   |
+| notes           | `notes/aging`                                | maintainability        | R, A | git history                       |
 | docs            | `docs/broken-link`                           | usability              | A    |                                   |
 | docs            | `docs/readme-sections`                       | usability              | A    |                                   |
 | runtime         | `runtime/end-of-life`                        | security               | A    |                                   |

@@ -10,6 +10,7 @@ import licenses from '@tolva/plugin-checks-licenses';
 import lockfile from '@tolva/plugin-checks-lockfile';
 import manifest from '@tolva/plugin-checks-manifest';
 import metrics from '@tolva/plugin-checks-metrics';
+import notes from '@tolva/plugin-checks-notes';
 import repository from '@tolva/plugin-checks-repository';
 import runtime from '@tolva/plugin-checks-runtime';
 import sarif from '@tolva/plugin-checks-sarif';
@@ -26,6 +27,7 @@ export const checkPlugins: Plugin[] = [
   coverage,
   types,
   metrics,
+  notes,
   complexity,
   duplicates,
   unused,

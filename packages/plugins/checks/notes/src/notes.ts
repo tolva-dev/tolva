@@ -1,0 +1,59 @@
+import type { BlameLine, FileSystem, Provider } from '@tolva/core';
+import { isGenerated } from '@tolva/plugin';
+import { markersOf, noteIn, type Markers, type Note } from './comments.ts';
+
+export interface AgedNote extends Note {
+  path: string;
+  line: number;
+  ageDays: number;
+}
+
+const maxBytes = 1_000_000;
+const day = 86_400;
+const docs = /(?:^|\/)docs?\/|\.(?:md|mdx|markdown|rst|adoc|txt)$/i;
+const vendored = /(?:^|\/)(?:third[_-]party|node_modules|vendors?)\//;
+
+/** TODO, FIXME, XXX, and HACK notes in comments, aged by when their line last changed. */
+export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNote[]> {
+  return {
+    id: 'aged-notes',
+    async run({ fs }) {
+      if (!fs.blame) return [];
+      const found = await Promise.all(
+        ['**/*', '**/.*', '.*/**/*'].map((pattern) => fs.glob(pattern)),
+      );
+      const paths = [...new Set(found.flat())].filter(scanned);
+      const notes = await Promise.all(paths.map((path) => agedIn(fs, path, now() / 1000)));
+      return notes.flat();
+    },
+  };
+}
+
+export const agedNotes = agedNotesProvider();
+
+function scanned(path: string): boolean {
+  return (
+    !isGenerated(path) && !vendored.test(path) && !docs.test(path) && markersOf(path) !== undefined
+  );
+}
+
+async function agedIn(fs: FileSystem, path: string, now: number): Promise<AgedNote[]> {
+  const text = await fs.read(path);
+  if (text === undefined || text.length > maxBytes || text.includes('\u0000')) return [];
+  const notes = notesIn(text, markersOf(path) as Markers);
+  if (notes.length === 0) return [];
+  const times = new Map((await fs.blame?.(path))?.map((b: BlameLine) => [b.line, b.time]));
+  return notes.flatMap((note) => {
+    const time = times.get(note.line);
+    return time === undefined
+      ? []
+      : [{ ...note, path, ageDays: Math.max(0, Math.floor((now - time) / day)) }];
+  });
+}
+
+function notesIn(text: string, markers: Markers): (Note & { line: number })[] {
+  return text.split('\n').flatMap((line, index) => {
+    const note = noteIn(line, markers);
+    return note ? [{ ...note, line: index + 1 }] : [];
+  });
+}
