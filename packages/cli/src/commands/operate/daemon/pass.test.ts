@@ -236,4 +236,31 @@ describe('runPass', () => {
     await runPass(d);
     expect(events[1]).toMatchObject({ code: 2, envelope: 'tolva: boom' });
   });
+
+  it.each([
+    ['an untriaged idea', [idea(3, [])], [], true],
+    ['only ideas that wait for an answer', [idea(3, ['tolva:triage:bug'])], [], false],
+    [
+      'a person’s command on an idea',
+      [idea(3, ['tolva:triage:bug'])],
+      [{ kind: 'comment' as const, number: 3, body: '/tolva park', at: '2026-11-30T10:00:00Z' }],
+      true,
+    ],
+    ['no ideas', [], [], false],
+  ])('runs triage for %s', async (_name, ideas, comments, runs) => {
+    const forge = fakeForge({ openIssues: vi.fn(async () => ideas) });
+    const { deps: d } = deps({
+      loops: ['triage'],
+      triage: true,
+      forgeFor: async () => forge,
+      comments: () => comments,
+    });
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(runs ? ['/clones/o/r:repo:triage --json'] : []);
+  });
 });
+
+function idea(number: number, labels: string[]) {
+  const all = ['tolva:idea', ...labels];
+  return { number, url: 'u', title: 't', body: '', labels: all, state: 'open' as const };
+}

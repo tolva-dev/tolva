@@ -24,6 +24,8 @@ export const progressLabels: readonly string[] = Object.values(landLabels);
 /** The intake and discussion labels on issues. */
 export const ideaLabel = 'tolva:idea';
 export const discussingLabel = 'tolva:discussing';
+/** A triaged idea an owner parked: it stays open without discussion until they answer again. */
+export const parkedLabel = 'tolva:parked';
 
 /** The label triage leaves on an idea, one per class; any of them marks the idea triaged. */
 export const triageLabels = {
@@ -42,6 +44,8 @@ export const labelDefinitions: readonly LabelDefinition[] = [
   { name: triageLabels['non-goal'], color: 'e4e669', description: 'tolva: idea is a non-goal' },
   { name: triageLabels.duplicate, color: 'cfd3d7', description: 'tolva: idea is a duplicate' },
   { name: triageLabels.bug, color: 'd73a4a', description: 'tolva: a bug report, not an idea' },
+  { name: discussingLabel, color: '1d76db', description: 'tolva: an idea in Build discussion' },
+  { name: parkedLabel, color: 'bfd4f2', description: 'tolva: an idea parked by its owners' },
 ];
 
 /** The definitions of the labels tolva knows, for the ones named. */

@@ -1,16 +1,21 @@
 import {
   smokeCase,
+  type CapturedRun,
   type CaseResult,
   type ClaimCheck,
+  type DifferentialResult,
   type SmokeCheck,
   type SmokeResult,
 } from '@tolva/core';
 import type { PlannedCase } from './cases.ts';
-import { runCasesAt, type RunOptions } from './run.ts';
+import { captureAll, differentialResults } from './differential-capture.ts';
+import type { PlannedDifferential } from './differential-plan.ts';
+import { inWorktree, runCases, type Ran, type RunOptions } from './run.ts';
 
 export interface Declared {
   cases: PlannedCase[];
   smoke: SmokeCheck[];
+  differential: PlannedDifferential[];
 }
 
 export interface RuntimeRevisions {
@@ -21,35 +26,48 @@ export interface RuntimeRevisions {
 }
 
 export type BothRuns =
-  | { status: 'ran'; claims: ClaimCheck[]; smoke: SmokeResult[] }
+  | {
+      status: 'ran';
+      claims: ClaimCheck[];
+      smoke: SmokeResult[];
+      differential: DifferentialResult[];
+    }
   | { status: 'setup-failed'; reason: string };
 
 interface Results {
   cases: (CaseResult | undefined)[];
   smoke: (CaseResult | undefined)[];
+  differential: CapturedRun[];
 }
 
 /**
- * Runs everything declared on the head, then on the base the `goal` cases and the smoke checks
- * the head failed, so each can be told apart from what the base already did.
+ * Runs everything declared on the head, then on the base the `goal` cases, the smoke checks the
+ * head failed, and every differential check, so each can be told apart from what the base did.
+ * `scratch` holds the differential inputs and outputs, at the same paths on both sides.
  */
 export async function runOnHeadAndBase(
   root: string,
   revisions: RuntimeRevisions,
   declared: Declared,
-  options: RunOptions,
+  options: RunOptions & { scratch?: string },
 ): Promise<BothRuns> {
   const head = await runDeclared(root, revisions.head, declared, options);
   if (head.status === 'setup-failed') return failed('head', head.reason);
-  const again = againOnBase(declared, head.results);
+  const again = againOnBase(declared, head.result);
   const base = await runDeclared(root, revisions.base, again, options);
   if (base.status === 'setup-failed') return failed('base', base.reason);
-  const caseBase = aligned(declared.cases, again.cases, base.results.cases);
-  const smokeBase = aligned(declared.smoke, again.smoke, base.results.smoke);
+  const caseBase = aligned(declared.cases, again.cases, base.result.cases);
+  const smokeBase = aligned(declared.smoke, again.smoke, base.result.smoke);
+  const { differential } = declared;
   return {
     status: 'ran',
-    claims: declared.cases.map((c, i) => claimCheck(c, head.results.cases[i], caseBase[i])),
-    smoke: declared.smoke.map((s, i) => smokeResult(s, head.results.smoke[i], smokeBase[i])),
+    claims: declared.cases.map((c, i) => claimCheck(c, head.result.cases[i], caseBase[i])),
+    smoke: declared.smoke.map((s, i) => smokeResult(s, head.result.smoke[i], smokeBase[i])),
+    differential: differentialResults(
+      differential,
+      head.result.differential,
+      base.result.differential,
+    ),
   };
 }
 
@@ -58,25 +76,35 @@ function aligned<T>(all: readonly T[], subset: readonly T[], results: Results['c
   return all.map((item) => results[subset.indexOf(item)]);
 }
 
-async function runDeclared(
+/** Differential checks run first, right after the setup, so no case can change what they see. */
+function runDeclared(
   root: string,
   revision: string,
   declared: Declared,
-  options: RunOptions,
-) {
+  options: RunOptions & { scratch?: string },
+): Promise<Ran<Results>> {
   const runnable = [...declared.cases.map((c) => c.case), ...declared.smoke.map(smokeCase)];
-  if (runnable.length === 0) return { status: 'ran' as const, results: { cases: [], smoke: [] } };
-  const runs = await runCasesAt(root, revision, runnable, options);
-  if (runs.status === 'setup-failed') return runs;
-  const split = declared.cases.length;
-  const results = { cases: runs.results.slice(0, split), smoke: runs.results.slice(split) };
-  return { status: 'ran' as const, results };
+  if (runnable.length === 0 && declared.differential.length === 0)
+    return Promise.resolve({ status: 'ran', result: { cases: [], smoke: [], differential: [] } });
+  return inWorktree(root, revision, options, async (shell, tree) => {
+    const { scratch = tree, timeoutSeconds } = options;
+    const differential = await captureAll(declared.differential, {
+      shell,
+      tree,
+      scratch,
+      timeoutSeconds,
+    });
+    const results = await runCases(runnable, shell, timeoutSeconds);
+    const split = declared.cases.length;
+    return { cases: results.slice(0, split), smoke: results.slice(split), differential };
+  });
 }
 
 function againOnBase(declared: Declared, head: Results): Declared {
   return {
     cases: declared.cases.filter((c) => c.status === 'goal'),
     smoke: declared.smoke.filter((_, index) => head.smoke[index]?.status === 'fail'),
+    differential: declared.differential,
   };
 }
 

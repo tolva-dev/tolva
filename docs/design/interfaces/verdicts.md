@@ -41,6 +41,7 @@ Checks only produce findings; none of them decides pass or fail.
 | `features`   | `features/change-needs-owner` | A change not by a person adds, removes, or edits a feature  | `decide`                                                 |
 | `features`   | `features/change`             | A person changes a feature                                  | `inform`                                                 |
 | `runtime`    | `runtime/smoke-failed`        | A smoke check fails on the head                             | `block` if it passed on the base (`high`), else `inform` |
+| `runtime`    | `runtime/behavior-changed`    | A differential check's output differs between base and head | `decide` for `improve` and `dependency`, else `inform`   |
 | `indicators` | `indicators/breach`           | The change takes an indicator past its tolerance or trend   | `block`                                                  |
 | `indicators` | `indicators/drawdown`         | A dip within tolerance                                      | `inform`                                                 |
 | `signals`    | `signals/new`                 | A signal the base did not have                              | `inform`                                                 |

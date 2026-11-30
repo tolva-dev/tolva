@@ -1,6 +1,7 @@
 import { answers } from './answers.ts';
 import { ciSection } from './ci.ts';
 import { coverageSection } from './coverage.ts';
+import { differentialSection } from './differential.ts';
 import { featureSection } from './features.ts';
 import { filesSection } from './files.ts';
 import { attention, information } from './findings.ts';
@@ -25,6 +26,7 @@ const checks = [
   featureSection,
   runtimeSection,
   smokeSection,
+  differentialSection,
   coverageSection,
 ];
 
