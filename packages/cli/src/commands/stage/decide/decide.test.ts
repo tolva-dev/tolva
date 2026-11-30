@@ -10,6 +10,7 @@ import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { decideCommand } from './index.ts';
+import { openDecision } from './subject.ts';
 
 const pushed = '2026-11-30T10:00:00Z';
 const later = '2026-11-30T11:00:00Z';
@@ -83,6 +84,23 @@ describe('stage:decide', () => {
     const { code, envelope } = await decide(forge, '9', 'accept');
     expect(code).toBe(0);
     expect(envelope.result.resolution.state).toBe('answered');
+  });
+
+  it('answers a decision issue whose topic a plugin registered', async () => {
+    const release = {
+      id: 'acme:release',
+      options: [{ verb: 'ship' }, { verb: 'hold', stops: true }],
+      answeredBy: 'writers' as const,
+      default: { verb: 'wait' },
+    };
+    const decision = { topic: release.id, subject: { kind: 'issue' as const, number: 9 } };
+    const body = `Ship?\n\n${fingerprintMarker(decisionFingerprint(decision))}`;
+    const comments = [{ author: 'owner', body: '/tolva ship', createdAt: later }];
+    const forge = issueForge({ body }, comments);
+    await expect(openDecision(forge, 9)).rejects.toThrow('asks no decision tolva knows');
+    const open = await openDecision(forge, 9, [release]);
+    expect(open.topic).toBe(release);
+    expect((await open.read()).resolution.state).toBe('answered');
   });
 
   it.each([

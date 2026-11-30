@@ -86,6 +86,16 @@ export const dart: Ecosystem = {
   dependencyUpdates: [pubUpdates],
   commands: [pubCommands],
   coverage: [dartCoverage],
+  sourceExtensions: ['dart'],
+  typeEscapes: [
+    {
+      language: 'dart',
+      extensions: ['dart'],
+      code: /\bdynamic\b/,
+      directive: /\/\/\s*ignore:/,
+      comment: '//',
+    },
+  ],
 };
 
 export default definePlugin({ name: 'tolva-plugin-dart', ecosystems: [dart] });

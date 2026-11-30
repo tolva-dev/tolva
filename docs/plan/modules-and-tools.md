@@ -169,6 +169,15 @@ a pull request cannot change what tolva executes.
 - [x] shell: shellcheck 0.11.0 (`binary`; the `shellcheck-py` wheel has its own version numbers)
       over `.sh` and `.bash` scripts: `shell/shellcheck`, fixed with shellcheck's own replacements
       when they stay on the finding's line and the line has no tabs, else by an agent
+- [x] Ignore files (`Module.ignoreFiles`): `stage:verify` flags ignores a change adds or widens in
+      `osv-scanner.toml`, `.gitleaksignore`, `.gitleaks.toml`, `.hadolint.yaml`, actionlint and
+      zizmor configs, `.shellcheckrc`, and knip's config (only with `runRepositoryConfigs: true`,
+      since the safe mode ignores it) as `transition/ignores-added` (`decide`) (#245)
+- [ ] Inline suppressions (`# shellcheck disable=`, `# zizmor: ignore[...]`, `gitleaks:allow`) as
+      ignores added
+- [x] Pins kept current: `releases` on each requirement, `scripts/tool-pins.ts` and the weekly
+      `Tool pins` workflow that opens an issue for newer releases, and a test that every built-in
+      requirement is an exact pin (#244)
 - [ ] shellcheck over workflow `run:` blocks (through actionlint's integration, which needs
       shellcheck resolved by the tool runner rather than whatever is on the PATH)
 - [ ] gitleaks over the git history (`gitleaks git`), which needs the history in the checkout

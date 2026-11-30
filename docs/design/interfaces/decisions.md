@@ -39,9 +39,13 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 | `idea`        | The idea's issue                                 | none            | `discuss`, `park`, `drop`                    | `wait`                 |
 | `spec`        | The discussion issue                             | Spec revision   | `approve`, `choose <option>`, `park`, `drop` | `wait`                 |
 
-A topic is registered in code with its options, the effect of each, and its default; plugins can add
-topics the same way they add checks. Repository policy may change a default and its deadline, never
-who may answer.
+A topic is registered in code with its options, the effect of each, and its default. A plugin adds
+topics through `topics:` ([providers](providers.md#topic)), named `<plugin>:<topic>` so they never
+shadow a built-in one; `stage:decide`, `repo:decisions`, and the daemon's deadlines resolve them like
+the built-in topics. A plugin asks decisions through `asks:` ([asker](providers.md#asker)), of its own
+topics or built-in ones, and may give the effect of an option as writes. The verdict on a pull
+request is always the built-in `verdict` topic. Repository policy may change a default and its
+deadline, never who may answer.
 
 ## Answer
 
@@ -109,6 +113,12 @@ and the decided option is an input to `decide`, like a verdict.
   open for the same subject.
 - **The default is always stated.** Every question says what tolva will do without an answer, and
   when.
+- **Plugins ask through code too.** An [asker](providers.md#asker) returns plain decisions (subject,
+  version, title, question, facts) from the measured default branch; `repo:decisions` asks them after
+  the breach decisions under the same rules, renders the options and the default from the topic,
+  and, once an option applies, hands it to the asker's `apply`, whose writes go through the writer
+  before the issue closes. An asker without `apply`, or one returning nothing, records the answer
+  only.
 
 ## Recording
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tableUpdates } from './table-updates.ts';
+import { keyedUpdates, keyLine, tableUpdates } from './table-updates.ts';
 
 const lockfile = (path: string, hunks: string[][]) => ({ path, added: [], removed: [], hunks });
 
@@ -33,5 +33,28 @@ describe('tableUpdates', () => {
     ]);
     expect(tableUpdates(replaced, 'pip')).toEqual([]);
     expect(tableUpdates({ path: 'uv.lock', added: [], removed: [] }, 'pip')).toEqual([]);
+  });
+});
+
+describe('keyedUpdates', () => {
+  it('names versions by the key a reader sets, keeping the key per side', () => {
+    const lines = { key: keyLine(/^"([^"]+)": \{$/), version: /^"resolved": "([^"]+)",?$/ };
+    const file = lockfile('packages.lock.json', [
+      [
+        '   "Serilog": {',
+        '     "type": "Direct",',
+        '-    "resolved": "4.0.0",',
+        '+    "resolved": "4.1.0",',
+        '   },',
+        '-  "Old": {',
+        '+  "New": {',
+        '-    "resolved": "1.0.0",',
+        '+    "resolved": "2.0.0",',
+      ],
+    ]);
+    const updates = keyedUpdates(file, 'nuget', lines);
+    expect(updates.map(({ name, from, to }) => [name, from, to])).toEqual([
+      ['Serilog', '4.0.0', '4.1.0'],
+    ]);
   });
 });

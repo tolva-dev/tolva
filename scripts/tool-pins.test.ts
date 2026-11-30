@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { releasesOf, type ToolRequirement } from '../packages/plugin/src/index.ts';
+import { builtinPlugins } from '../packages/cli/src/runtime/builtins/index.ts';
+import { isExact } from '../packages/cli/src/runtime/tools/resolve.ts';
+import { exitCodeOf, pinStatuses, pinTable, toolPins } from './tool-pins.ts';
+import { latestRelease, type Fetch } from './tool-releases.ts';
+
+const pins = toolPins(builtinPlugins());
+
+const respond =
+  (bodies: Record<string, unknown>): Fetch =>
+  async (url) =>
+    url in bodies ? Response.json(bodies[url]) : new Response('', { status: 404 });
+
+const tool = (name: string, version: string): ToolRequirement => ({
+  name,
+  version,
+  launcher: 'npx',
+  run: [],
+});
+
+describe('built-in tool pins', () => {
+  it('finds the tools of every built-in module and provider', () => {
+    expect(pins.map((pin) => pin.name)).toEqual(expect.arrayContaining(['knip', 'osv-scanner']));
+  });
+
+  it.each(pins.map((pin) => [pin.name, pin] as const))(
+    '%s is pinned to one exact release',
+    (_, pin) => {
+      expect(isExact(pin.version)).toBe(true);
+    },
+  );
+
+  it.each(pins.map((pin) => [pin.name, pin] as const))(
+    '%s names where its releases are',
+    (_, pin) => {
+      expect(releasesOf(pin)).toBeDefined();
+    },
+  );
+});
+
+describe('latestRelease', () => {
+  it.each([
+    ['github', 'https://api.github.com/repos/o/t/releases/latest', { tag_name: 'v1.2.3' }],
+    ['npm', 'https://registry.npmjs.org/t/latest', { version: '1.2.3' }],
+    ['pypi', 'https://pypi.org/pypi/t/json', { info: { version: '1.2.3' } }],
+    ['crates', 'https://crates.io/api/v1/crates/t', { crate: { max_stable_version: '1.2.3' } }],
+  ] as const)('reads the latest %s release', async (registry, url, body) => {
+    const name = registry === 'github' ? 'o/t' : 't';
+    await expect(
+      latestRelease({ registry, name }, { fetch: respond({ [url]: body }) }),
+    ).resolves.toBe('1.2.3');
+  });
+
+  it('fails on an error response', async () => {
+    await expect(
+      latestRelease({ registry: 'npm', name: 'gone' }, { fetch: respond({}) }),
+    ).rejects.toThrow('npm gone: HTTP 404');
+  });
+});
+
+describe('pinStatuses', () => {
+  const fetch = respond({
+    'https://registry.npmjs.org/old/latest': { version: '2.0.0' },
+    'https://registry.npmjs.org/new/latest': { version: '1.0.0' },
+  });
+
+  it('marks newer releases first and exits 1', async () => {
+    const statuses = await pinStatuses([tool('new', '1.0.0'), tool('old', '1.0.0')], { fetch });
+    expect(pinTable(statuses).split('\n').slice(2)).toEqual([
+      '| old | 1.0.0 | npx | npm:old | 2.0.0 | newer release |',
+      '| new | 1.0.0 | npx | npm:new | 1.0.0 | current |',
+    ]);
+    expect(exitCodeOf(statuses)).toBe(1);
+  });
+
+  it('exits 2 when a lookup fails and every other pin is current', async () => {
+    const statuses = await pinStatuses([tool('new', '1.0.0'), tool('gone', '1.0.0')], { fetch });
+    expect(exitCodeOf(statuses)).toBe(2);
+    expect(pinTable(statuses)).toContain(
+      '| gone | 1.0.0 | npx | npm:gone | lookup failed: npm gone: HTTP 404 | unknown |',
+    );
+  });
+
+  it('exits 0 when every pin is current', async () => {
+    expect(exitCodeOf(await pinStatuses([tool('new', '1.0.0')], { fetch }))).toBe(0);
+  });
+});

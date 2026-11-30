@@ -14,6 +14,7 @@ pnpm typecheck     # TypeScript in every package
 pnpm lint          # ESLint and Prettier
 pnpm format        # fix lint and formatting
 pnpm build         # bundle the CLI into packages/cli/dist/tolva.js
+node scripts/tool-pins.ts  # pinned analysis tools against their latest releases
 ```
 
 Run the CLI from source without building:

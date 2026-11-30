@@ -6,7 +6,12 @@ import { repository } from './index.ts';
 const essentials = { 'LICENSE.md': '', 'README.md': '' };
 const toy: Ecosystem = {
   id: 'toy',
-  updateEcosystems: { toypm: 'toy', toylock: 'toy', other: 'other' },
+  updateEcosystems: {
+    toypm: 'toy',
+    toylock: 'toy',
+    other: 'other',
+    toyci: 'toyci',
+  },
 };
 const lister: UpdateBot = {
   id: 'lister',
@@ -51,11 +56,11 @@ describe('repository module', () => {
 
   it('reports ecosystems the bots’ configurations do not list', async () => {
     const files = { ...essentials, 'lister.txt': 'toy' };
-    const facts = { packageManagers: ['toypm', 'other'], ci: ['github-actions', 'circleci'] };
+    const facts = { packageManagers: ['toypm', 'other'], ci: ['toyci', 'circleci'] };
     const found = await signals(files, facts);
-    expect(found.map((s) => s.value.ecosystem).toSorted()).toEqual(['github-actions', 'other']);
+    expect(found.map((s) => s.value.ecosystem).toSorted()).toEqual(['other', 'toyci']);
     expect(found[0]?.location).toEqual({ path: 'lister.txt', startLine: 1 });
-    expect(found[0]?.message).toBe('No Lister or Watcher updates for github-actions');
+    expect(found[0]?.message).toBe('No Lister or Watcher updates for other');
   });
 
   it('reports every ecosystem without a configuration, and none when one watches all', async () => {

@@ -8,6 +8,7 @@ import { pipUpdates } from './updates.ts';
 
 export const python: Ecosystem = {
   id: 'python',
+  sourceExtensions: ['py'],
   markers: [
     { file: 'pyproject.toml', fact: 'languages', value: 'python' },
     { file: 'requirements.txt', fact: 'languages', value: 'python' },
@@ -31,6 +32,15 @@ export const python: Ecosystem = {
   ciRecipes: [pytestRecipe],
   dependencyUpdates: [pipUpdates],
   commands: [uvCommands],
+  typeEscapes: [
+    {
+      language: 'python',
+      extensions: ['py'],
+      code: /(?::|->)\s*Any\b/,
+      directive: /#\s*type:\s*ignore/,
+      comment: '#',
+    },
+  ],
   coverage: [pytestCoverageCommand],
 };
 

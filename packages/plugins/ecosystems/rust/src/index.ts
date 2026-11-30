@@ -8,6 +8,7 @@ import { cargoUpdates } from './updates.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
+  sourceExtensions: ['rs'],
   markers: [
     { file: 'Cargo.toml', fact: 'languages', value: 'rust' },
     { file: 'Cargo.lock', fact: 'packageManagers', value: 'cargo' },
