@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { outputOf, type Module, type ProviderContext } from '@tolva/core';
+import { outputOf, parseImproveMarker, type Module, type ProviderContext } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
@@ -109,7 +109,31 @@ describe('stage:improve', () => {
       title: 'fix(actions): actions referenced by a tag or branch instead of a commit SHA',
     });
     expect(input?.body).toContain('| `actions/unpinned-action` | 2 | 0 |');
+    expect(parseImproveMarker(input?.body ?? '')).toMatchObject({
+      rule: 'actions/unpinned-action',
+    });
+    expect(envelope.effects.map((effect: { kind: string }) => effect.kind)).toEqual([
+      'push',
+      'pull-request',
+    ]);
     expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('stops without opening a pull request when the branch moved before the push', async () => {
+    const { root, git } = await repositoryWithRemote(files);
+    git('push', '-q', 'origin', 'HEAD:refs/heads/tolva/improve/actions-unpinned-action');
+    git('commit', '-q', '--allow-empty', '-m', 'moved');
+    const head = git('rev-parse', 'HEAD');
+    const forge = forgeWith({
+      pushTarget: vi.fn(async () => {
+        git('push', '-q', 'origin', `${head}:refs/heads/tolva/improve/actions-unpinned-action`);
+        return { url: 'origin', username: 'x', password: 'y' };
+      }),
+    });
+    const { code, envelope } = await improve(root, forge);
+    expect(code).toBe(3);
+    expect(envelope.result.outcome).toBe('stale');
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
   });
 
   it('plans without pushing on --dry-run', async () => {

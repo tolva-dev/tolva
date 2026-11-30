@@ -36,8 +36,9 @@ export async function appendHistory(
   return commit;
 }
 
-export async function pushHistory(root: string): Promise<void> {
-  await git(root, ['push', '--quiet', 'origin', `${localRef}:${localRef}`]);
+/** Where origin's history branch was when it was last fetched: the lease its push takes. */
+export async function fetchedHistory(root: string): Promise<string | null> {
+  return (await resolve(root, remoteRef)) ?? null;
 }
 
 async function latestRef(root: string): Promise<string | undefined> {

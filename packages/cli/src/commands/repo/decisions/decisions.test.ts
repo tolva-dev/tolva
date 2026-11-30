@@ -47,11 +47,15 @@ describe('repo:decisions', () => {
         { author: 'owner', body: '/tolva wait', createdAt: '2999-01-01T00:00:00Z' },
       ]),
       canWrite: vi.fn(async (login: string) => login === 'owner'),
+      issue: vi.fn(async () => ({ ...open, pull: false })),
     });
     const { envelope } = await decisions(root, forge);
     expect(envelope.result.decisions).toMatchObject([
       { outcome: 'closed', number: 4, applied: { verb: 'wait', by: 'owner' } },
     ]);
+    expect(forge.updateIssue).toHaveBeenCalledWith(4, {
+      body: body.replace(/(<!-- tolva:decision [^>]*?) -->/, '$1 resolved=wait -->'),
+    });
     expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'));
     expect(forge.updateIssue).toHaveBeenLastCalledWith(4, { state: 'closed' });
   });

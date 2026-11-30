@@ -1,14 +1,24 @@
+import { writeEffect, type Effect } from '@tolva/core';
+import { commitAuthor, type ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
 import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
+import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import {
+  plannedProposal,
+  proposalWrites,
+  proposedBy,
+  type Proposal,
+} from '../../../runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { learnBranch, lessonsFrom, type IgnoreEntry } from './compile.ts';
 import { configPath, withIgnores } from './config-edit.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 
 export interface LearnView {
-  outcome: 'opened' | 'planned' | 'idle' | 'held';
+  outcome: 'opened' | 'planned' | 'idle' | 'held' | 'stale' | 'refused';
   detail: string;
   entries: IgnoreEntry[];
   url?: string;
@@ -31,14 +41,9 @@ export function learnCommand(forgeFor: ForgeFactory = originForge) {
 }
 
 async function learn(ctx: CommandContext, forgeFor: ForgeFactory) {
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const held = await heldBy(forge);
-  if (held)
-    return {
-      result: { outcome: 'held', detail: held, entries: [] } satisfies LearnView,
-      effects: [],
-      exitCode: exitCodes.waiting,
-    };
+  if (held) return waiting({ outcome: 'held', detail: held, entries: [] });
   const [open, closed] = await Promise.all([forge.openPullRequests(), forge.closedPullRequests()]);
   if (open.some((pull) => pull.headRef === learnBranch))
     return done({ outcome: 'idle', detail: 'a learn pull request is already open', entries: [] });
@@ -49,33 +54,45 @@ async function learn(ctx: CommandContext, forgeFor: ForgeFactory) {
       detail: 'no improvement was closed unmerged since the last lesson',
       entries,
     });
-  if (ctx.dryRun) return done({ outcome: 'planned', detail: 'would open a pull request', entries });
+  if (ctx.dryRun)
+    return done(
+      { outcome: 'planned', detail: 'would open a pull request', entries },
+      plannedProposal(learnBranch),
+    );
+  const records = await writer.write(
+    proposalWrites(await proposalOf(ctx, forge, entries), { command: 'stage:learn' }),
+  );
+  const proposed = proposedBy(records);
+  const effects = records.map(writeEffect);
+  if (proposed.outcome !== 'opened')
+    return waiting({ outcome: proposed.outcome, detail: proposed.reason, entries }, effects);
+  const detail = `opened #${proposed.number}`;
+  return done({ outcome: 'opened', detail, entries, url: proposed.url }, effects);
+}
+
+/** The commit adding the entries to the config on the default branch, as the forge's identity. */
+async function proposalOf(
+  ctx: CommandContext,
+  forge: ForgeView,
+  entries: IgnoreEntry[],
+): Promise<Proposal> {
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const existing = await gitOrUndefined(ctx.cwd, ['show', `origin/${base}:${configPath}`]);
   const title = 'chore(tolva): ignore improvements closed unmerged';
-  const commit = await commitFiles(
-    ctx.cwd,
-    `origin/${base}`,
-    [{ path: configPath, content: withIgnores(existing, entries) }],
-    title,
-  );
-  await git(ctx.cwd, ['push', '--quiet', 'origin', `${commit}:refs/heads/${learnBranch}`]);
-  const pull = await forge.createPullRequest({
-    head: learnBranch,
-    base,
-    title,
-    body: learnBody(entries),
-  });
-  return done({ outcome: 'opened', detail: `opened #${pull.number}`, entries, url: pull.url });
+  const change = { path: configPath, content: withIgnores(existing, entries) };
+  const author = commitAuthor(forge.identity);
+  const commit = await commitFiles(ctx.cwd, `origin/${base}`, [change], title, author);
+  const remote = await remoteBranch(ctx.cwd, learnBranch);
+  return { branch: learnBranch, commit, remote, base, title, body: learnBody(entries) };
 }
 
-function done(view: LearnView) {
-  const effects =
-    view.outcome === 'idle'
-      ? []
-      : [{ kind: 'pull-request', target: learnBranch, applied: view.outcome === 'opened' }];
+function done(view: LearnView, effects: Effect[] = []) {
   return { result: view, effects, exitCode: exitCodes.ok };
+}
+
+function waiting(view: LearnView, effects: Effect[] = []) {
+  return { result: view, effects, exitCode: exitCodes.waiting };
 }
 
 function learnBody(entries: IgnoreEntry[]): string {

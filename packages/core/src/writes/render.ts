@@ -1,3 +1,5 @@
+import { decisionMarker, type DecisionMark } from '../outbound/decision-marker.ts';
+import { improveMarker } from '../outbound/improve-marker.ts';
 import { fingerprintMarker, ownMarker, reviewMarker, reviseMarker } from '../outbound/markers.ts';
 import { outboundText } from '../outbound/outbound.ts';
 import type { Write, WriteKind, WriteOf, WritePayloads } from './write.ts';
@@ -50,14 +52,22 @@ const renderers: Renderers = {
   'issue-create': (payload) => ({
     ...payload,
     title: renderTitle(payload.title),
-    body: renderIssueBody(payload.body, payload.fingerprint),
+    body: renderIssueBody(payload.body, payload.fingerprint, decisionMarkers(payload.decision)),
   }),
   'issue-update': ({ title, body, ...rest }) => ({
     ...rest,
     ...(title !== undefined && { title: renderTitle(title) }),
-    ...(body !== undefined && { body: renderIssueBody(body, rest.fingerprint) }),
+    ...(body !== undefined && {
+      body: renderIssueBody(body, rest.fingerprint, decisionMarkers(rest.decision)),
+    }),
   }),
   'issue-close': (payload) => payload,
+  'pull-open': ({ improve, ...payload }) => ({
+    ...payload,
+    title: renderTitle(payload.title),
+    body: marked(bodyText(payload.body), improve ? improveMarker(improve) : ''),
+    ...(improve && { improve }),
+  }),
   'pull-body': ({ body, head, verbatim }) => ({
     body: marked(verbatim ? body : bodyText(body), reviseMarker(head)),
     head,
@@ -75,6 +85,10 @@ function renderReview({ marker, comments, ...rest }: WriteOf<'review'>['payload'
     comments: comments.map((comment) => ({ ...comment, body: marked(bodyText(comment.body)) })),
     ...(marker && { marker }),
   };
+}
+
+function decisionMarkers(mark: DecisionMark | undefined): string[] {
+  return mark ? [decisionMarker(mark)] : [];
 }
 
 function bodyText(text: string): string {

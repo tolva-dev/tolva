@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { commands } from '../../../registry.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { recordCommand } from './index.ts';
+
+const commands = [recordCommand(builtinModules, async () => fakeForge())] as never;
 
 const workflow =
   'on: push\npermissions: {}\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n';
@@ -50,6 +54,15 @@ describe('quality:record', () => {
     expect(await readHistory(root)).toHaveLength(1);
   });
 
+  it('refuses to push without a forge credential', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.txt': 'a' });
+    const io = fakeIo({}, { cwd: root });
+    const forgeless = recordCommand(builtinModules, async () => Promise.reject(new Error('none')));
+    expect(await run(['quality:record'], [forgeless] as never, io)).toBe(2);
+    expect(io.err.join('\n')).toContain('record with --local');
+    expect(git('ls-remote', 'origin', 'tolva/history')).toBe('');
+  });
+
   it('refuses to record a dirty working tree', async () => {
     const { root } = await repositoryWithRemote({ 'a.txt': 'a' });
     await writeFiles(root, { 'a.txt': 'changed' });
@@ -62,9 +75,6 @@ describe('quality:record', () => {
 
 describe('quality:record artifacts', () => {
   it('downloads the commit CI artifacts when no directory is given', async () => {
-    const { builtinModules } = await import('../../../runtime/builtins/index.ts');
-    const { fakeForge } = await import('../../../runtime/forge/forge.fixtures.ts');
-    const { recordCommand } = await import('./index.ts');
     const { root, git } = await repositoryWithRemote({ 'src/a.ts': 'export const a = 1;\n' });
     const head = git('rev-parse', 'HEAD');
     const junit =
