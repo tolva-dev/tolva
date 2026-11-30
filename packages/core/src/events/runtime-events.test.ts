@@ -24,7 +24,11 @@ describe('runtimeResultEvents', () => {
   it.each([
     {
       name: 'one claim per side, failing when any of its cases failed',
-      results: { claims: [check('a', pass), check('a', fail('exited with 1'))], smoke: [] },
+      results: {
+        claims: [check('a', pass), check('a', fail('exited with 1'))],
+        smoke: [],
+        differential: [],
+      },
       expected: [
         [
           'claim/result',
@@ -34,7 +38,7 @@ describe('runtimeResultEvents', () => {
     },
     {
       name: 'the base side when the case ran there',
-      results: { claims: [check('b', pass, fail('no'))], smoke: [] },
+      results: { claims: [check('b', pass, fail('no'))], smoke: [], differential: [] },
       expected: [
         ['claim/result', { feature: 'cancel', claim: 'b', side: 'head', result: 'pass' }],
         [
@@ -45,7 +49,11 @@ describe('runtimeResultEvents', () => {
     },
     {
       name: 'smoke checks',
-      results: { claims: [], smoke: [{ name: 'help', run: 'x --help', head: pass }] },
+      results: {
+        claims: [],
+        smoke: [{ name: 'help', run: 'x --help', head: pass }],
+        differential: [],
+      },
       expected: [['smoke/result', { name: 'help', side: 'head', result: 'pass' }]],
     },
     {
@@ -53,11 +61,13 @@ describe('runtimeResultEvents', () => {
       results: {
         claims: [],
         smoke: [],
+        differential: [],
         errored: {
           side: 'head' as const,
           reason: 'setup exited with 1',
           claims: [{ feature: 'cancel', claim: 'a' }],
           smoke: ['help'],
+          differential: [{ name: 'fmt', input: 'a.md' }],
         },
       },
       expected: [
@@ -75,6 +85,28 @@ describe('runtimeResultEvents', () => {
           'smoke/result',
           { name: 'help', side: 'head', result: 'error', reason: 'setup exited with 1' },
         ],
+        [
+          'differential/result',
+          { name: 'fmt', input: 'a.md', result: 'error', reason: 'setup exited with 1' },
+        ],
+      ],
+    },
+    {
+      name: 'differential checks per input, with how a change differs',
+      results: {
+        claims: [],
+        smoke: [],
+        differential: [
+          { name: 'fmt', run: 'fmt {input}', input: 'a.md', status: 'same' as const, diff: [] },
+          {
+            ...{ name: 'build', run: 'build {out}', status: 'changed' as const },
+            ...{ summary: 'exit 0 → 1', diff: ['- a', '+ b'] },
+          },
+        ],
+      },
+      expected: [
+        ['differential/result', { name: 'fmt', input: 'a.md', result: 'same' }],
+        ['differential/result', { name: 'build', result: 'changed', reason: 'exit 0 → 1' }],
       ],
     },
   ])('records $name', ({ results, expected }) => {
@@ -82,7 +114,11 @@ describe('runtimeResultEvents', () => {
   });
 
   it('gives events the run log accepts', () => {
-    const [event] = runtimeResultEvents(scope, { claims: [check('a', pass)], smoke: [] });
+    const [event] = runtimeResultEvents(scope, {
+      claims: [check('a', pass)],
+      smoke: [],
+      differential: [],
+    });
     const stamped = { ...event, id: 'e', run: 'r', at: '2026-01-01T00:00:00Z', v: 1 };
     expect(parseRunEvent(stamped)).toMatchObject({ kind: 'claim/result', version: 'h1' });
   });

@@ -1,15 +1,25 @@
+import type { DifferentialResult } from '../judgment/differential-findings.ts';
 import type { ClaimCheck } from '../judgment/runtime-findings.ts';
 import type { SmokeResult } from '../judgment/smoke-findings.ts';
 import type { CaseResult } from '../model/claim-cases.ts';
+import {
+  differentialErrorEvents,
+  differentialEvents,
+  type DifferentialRun,
+} from './differential-events.ts';
 import type { EventPayload } from './event-payloads.ts';
 import type { MeasurementScope } from './quality-events.ts';
 import type { EventDraft } from './run-event.ts';
 import type { RuntimeSide } from './runtime-payloads.ts';
 
-/** What claim cases and smoke checks did on a revision, and on its base where they ran there. */
+/**
+ * What claim cases and smoke checks did on a revision, and on its base where they ran there, and
+ * what differential checks found comparing the two.
+ */
 export interface RuntimeResults {
   claims: readonly ClaimCheck[];
   smoke: readonly SmokeResult[];
+  differential: readonly DifferentialResult[];
   /** The side whose setup failed, and what was to run there. */
   errored?: RuntimeError;
 }
@@ -19,11 +29,15 @@ export interface RuntimeError {
   reason: string;
   claims: readonly { feature: string; claim: string }[];
   smoke: readonly string[];
+  differential: readonly DifferentialRun[];
 }
 
 type Outcome = Pick<EventPayload<'claim/result'>, 'result' | 'reason'>;
 
-/** One `claim/result` per feature claim and side, one `smoke/result` per check and side. */
+/**
+ * One `claim/result` per feature claim and side, one `smoke/result` per check and side, one
+ * `differential/result` per check and input.
+ */
 export function runtimeResultEvents(
   scope: MeasurementScope,
   results: RuntimeResults,
@@ -31,6 +45,7 @@ export function runtimeResultEvents(
   return [
     ...claimEvents(scope, results.claims),
     ...results.smoke.flatMap((check) => smokeEvents(scope, check)),
+    ...differentialEvents(scope, results.differential),
     ...(results.errored ? errorEvents(scope, results.errored) : []),
   ];
 }
@@ -68,6 +83,7 @@ function errorEvents(scope: MeasurementScope, errored: RuntimeError): EventDraft
       kind: 'smoke/result' as const,
       payload: { name, ...outcome },
     })),
+    ...differentialErrorEvents(scope, errored.differential, errored.reason),
   ];
 }
 

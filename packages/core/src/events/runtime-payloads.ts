@@ -26,3 +26,15 @@ export const smokeResultPayload = z.object({
   result,
   reason: z.string().optional(),
 });
+
+export const differentialResultValues = ['same', 'changed', 'error'] as const;
+
+/** A differential check on one input, compared between base and head. */
+export const differentialResultPayload = z.object({
+  name: z.string(),
+  /** The input's path on the base branch; none for a check without inputs. */
+  input: z.string().optional(),
+  result: z.enum(differentialResultValues),
+  /** How the outputs differ, or why the check could not run. */
+  reason: z.string().optional(),
+});

@@ -6,7 +6,11 @@ import { origins } from '../flow/change.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
-import { claimResultPayload, smokeResultPayload } from './runtime-payloads.ts';
+import {
+  claimResultPayload,
+  differentialResultPayload,
+  smokeResultPayload,
+} from './runtime-payloads.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -128,6 +132,7 @@ export const eventPayloads = {
   notification: notificationPayload,
   'claim/result': claimResultPayload,
   'smoke/result': smokeResultPayload,
+  'differential/result': differentialResultPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -153,4 +158,5 @@ export const eventVersions: Record<EventKind, number> = {
   notification: 1,
   'claim/result': 1,
   'smoke/result': 1,
+  'differential/result': 1,
 };

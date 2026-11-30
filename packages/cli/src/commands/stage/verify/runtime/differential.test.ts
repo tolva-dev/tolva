@@ -1,24 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { optedIn, pullRequest, verify } from './runtime.fixtures.ts';
+import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
 const config = (checks: string, setup = '') => ({
   '.tolva/config.yml': `verify:\n  runtime:\n${setup}    differential:\n${checks}`,
 });
-const upper = {
+const upperCheck = [
+  '- name: upper',
+  '  run: sh upper.sh {input}',
+  "  inputs: 'fixtures/*.txt'",
+  '  compare: stdout',
+  '  normalize:',
+  "    - { pattern: 'took \\d+ ms', replace: 'took N ms' }",
+];
+const indented = (lines: string[], by: string) => lines.map((line) => `${by}${line}\n`).join('');
+const upperScript = {
   'upper.sh': 'tr a-z A-Z < "$1"\necho "took $$ ms"\n',
   'fixtures/a.txt': 'abc\n',
   'fixtures/b.txt': 'xyz\n',
-  ...config(
-    [
-      '      - name: upper',
-      '        run: sh upper.sh {input}',
-      "        inputs: 'fixtures/*.txt'",
-      '        compare: stdout',
-      '        normalize:',
-      "          - { pattern: 'took \\d+ ms', replace: 'took N ms' }",
-      '',
-    ].join('\n'),
-  ),
+};
+const upper = { ...upperScript, ...config(indented(upperCheck, '      ')) };
+const upperForPeople = {
+  ...upperScript,
+  ...config(`      origins: [human]\n      checks:\n${indented(upperCheck, '        ')}`),
 };
 
 describe('stage:verify differential checks', () => {
@@ -27,8 +30,12 @@ describe('stage:verify differential checks', () => {
       'upper.sh': 'tr a-y A-Y < "$1"\necho "took 1 ms"\n',
       'fixtures/b.txt': 'abc\n',
     });
-    const { code, out } = await verify(root, head, optedIn, 'tolva/improve/upper');
+    const { code, out, events } = await verify(root, head, optedIn, 'tolva/improve/upper');
     expect(code).toBe(3);
+    expect(payloadsOf(events, 'differential/result')).toEqual([
+      { name: 'upper', input: 'fixtures/a.txt', result: 'same' },
+      { name: 'upper', input: 'fixtures/b.txt', result: 'changed', reason: 'stdout differs' },
+    ]);
     expect(out).toContain(
       'Differential check `upper` on `fixtures/b.txt` differs from the base (stdout differs)',
     );
@@ -38,8 +45,8 @@ describe('stage:verify differential checks', () => {
     expect(out).toContain('```diff\n@@ line 1 @@\n- XYZ\n+ XYz\n```');
   });
 
-  it('only informs about a changed output in a human change', async () => {
-    const { root, head } = await pullRequest(upper, { 'upper.sh': 'cat "$1"\n' });
+  it('only informs about a changed output in a human change listed among its origins', async () => {
+    const { root, head } = await pullRequest(upperForPeople, { 'upper.sh': 'cat "$1"\n' });
     const { code, out } = await verify(root, head);
     expect(code).toBe(0);
     expect(out).toContain('Differential check `upper` on `fixtures/a.txt` differs from the base');
@@ -76,7 +83,7 @@ describe('stage:verify differential checks', () => {
       "      - name: none\n        run: cat {input}\n        inputs: 'missing/*'\n        compare: stdout\n",
     );
     const { root, head } = await pullRequest(none, { 'other.txt': '' });
-    expect((await verify(root, head)).out).toContain(
+    expect((await verify(root, head, optedIn, 'tolva/improve/none')).out).toContain(
       '- `none`: no file on the base branch matches `missing/*`',
     );
     const skipped = await pullRequest(upper, { 'upper.sh': 'cat "$1"\n' });

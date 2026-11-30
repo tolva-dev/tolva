@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
+import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
+
+const improve = 'tolva/improve/change';
 
 const smokeConfig = (checks: string) => ({
   '.tolva/config.yml': `verify:\n  runtime:\n    smoke:\n${checks}`,
@@ -17,7 +19,7 @@ describe('stage:verify smoke checks', () => {
       'greeting.txt': 'bye\n',
       ...smokeConfig(check('greeting', 'true')),
     });
-    const { code, out } = await verify(root, head);
+    const { code, out } = await verify(root, head, optedIn, improve);
     expect(code).toBe(1);
     expect(out).toContain(
       'Smoke check `greeting` fails (`cat greeting.txt` stdout does not contain "hello")',
@@ -32,7 +34,7 @@ describe('stage:verify smoke checks', () => {
     const { root, head } = await pullRequest(smokeConfig(check('start', 'test -f app')), {
       'other.txt': '',
     });
-    const { code, out, events } = await verify(root, head);
+    const { code, out, events } = await verify(root, head, optedIn, improve);
     expect(code).toBe(0);
     expect(payloadsOf(events, 'smoke/result')).toEqual(
       ['head', 'base'].map((side) => ({
@@ -53,7 +55,7 @@ describe('stage:verify smoke checks', () => {
       { 'other.txt': '' },
     );
     const started = Date.now();
-    const { out } = await verify(root, head);
+    const { out } = await verify(root, head, optedIn, improve);
     expect(Date.now() - started).toBeLessThan(20_000);
     expect(out).toContain('| serve | `sleep 30 & echo up` | pass | — |');
     expect(out).toContain('| hang | `sleep 30 & sleep 30` | fail: timed out after 1s |');
