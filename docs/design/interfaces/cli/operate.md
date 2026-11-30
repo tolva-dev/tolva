@@ -49,20 +49,81 @@ Scope `process`. Serves the web UI and an HTTP API whose responses are the same 
 prints. Owner actions in the UI call the same commands.
 
 ```
-tolva operate:serve [--port <n>]   # default 7879, on 127.0.0.1
+tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.1
 ```
 
-Today the API is read-only: `GET /api/operate:log`, `/api/operate:rates`,
-`/api/operate:indicators`, and `/api/operate:features` take those commands' options as query
-parameters and return their envelopes. The page reads `command/run` events and shows each pull
-request's latest command and outcome, the rates of the last 90 days, and the recent runs, refreshed
-every 30 seconds. Below them it charts each indicator of the default branch as an inline SVG line
-with its high-water mark (dashed) and a marker on the last value and on every value judged `dip`
-(square), `near` (triangle), or `breach` (cross), so the status does not rest on colour alone; each
-chart has a title and a description, and the table beside it gives the latest value, best, drawdown,
-and trend as text. Then the features of the default branch, one table per status. These two refresh
-every five minutes and when the repository field changes. The page loads nothing from elsewhere: its
-styles, script, and charts are inline.
+`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
+and `/api/operate:decisions` take those commands' options as query parameters and return their
+envelopes. The page lists the [decisions waiting for the owner](#operatedecisions) first, each with
+a button per option of its topic (`accept` and `reject` for a verdict, `discuss`, `park`, and
+`drop` for an idea, a plugin topic's own verbs), an argument field when an option takes one, and an
+optional reason. Then it reads `command/run` events and shows each pull request's latest command and
+outcome, the rates of the last 90 days, and the recent runs, refreshed every 30 seconds. Below them
+it charts each indicator of the default branch as an inline SVG line with its high-water mark
+(dashed) and a marker on the last value and on every value judged `dip` (square), `near`
+(triangle), or `breach` (cross), so the status does not rest on colour alone; each chart has a
+title and a description, and the table beside it gives the latest value, best, drawdown, and trend
+as text. Then the features of the default branch, one table per status. Decisions, charts, and
+features refresh every five minutes and when the repository field changes. The page loads nothing
+from elsewhere: its styles, script, and charts are inline.
+
+### Owner actions
+
+The one write is `POST /api/stage:decide` with a JSON body
+`{ repo, number, verb, argument?, reason? }`. It invokes
+[`stage:decide`](stage.md) `--json -- <number> <verb> [argument] [reason…]` in the
+daemon's clone of `repo` (or the working directory when it is that repository) and returns its
+envelope, so the answer is posted as the person exactly as `tolva decide` posts it, `stage:decide`
+refuses when only the App credential is configured, and `--dry-run` on `operate:serve` is passed on
+(nothing is posted). The status is 400 when `stage:decide` fails, else 200 with its envelope; the
+UI has no logic of its own.
+
+A local website must not be able to answer for the owner, so an action is refused (403) unless all
+of these hold:
+
+| Check  | Rule                                                                                                 |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| Host   | On loopback, the `Host` header is `127.0.0.1`, `localhost`, or `[::1]` with the port (DNS rebinding) |
+| Origin | `Origin` is present and is `http://` plus the `Host` header                                          |
+| Token  | `x-tolva-token` is the action token                                                                  |
+| Body   | `content-type: application/json` (else 415), at most 16 KiB, no unknown fields                       |
+
+The Host check applies to every request on loopback, reads included. The action token is
+`serve.token` from the owner config, else 32 random bytes made per process; it is printed on startup
+(the configured one is named, not printed) and embedded in the page served on loopback. The server
+sends no CORS headers, so another origin can neither read the page nor send the token header.
+
+Bound to any other address (`--host 0.0.0.0`), actions are off unless the owner config sets both
+`serve.remoteActions: true` and `serve.token`; the page then never carries the token and asks for it
+instead. Reads are not protected there, so bind elsewhere only on a network you trust.
+
+```yaml
+# ~/.config/tolva/config.yml
+serve:
+  token: … # at least 32 characters; fixed instead of random per process
+  remoteActions: true # allow actions when bound to a non-loopback address (needs token)
+```
+
+## `operate:decisions`
+
+Scope `read`. The decisions that wait for the owner.
+
+```
+tolva operate:decisions [--repo <owner/name>]
+```
+
+It reads `decision/asked` and `decision/resolved` from the run log and keeps each decision (per
+repository and decision id, latest asking) not resolved after it was last asked: verdicts that need
+a decision on pull requests and decision issues. Then it checks each on the forge with the same
+reading `stage:decide` does, through the daemon's clone of its repository: a closed subject, a
+verdict asked for a head that is no longer the pull request's, or a decision an answer has already
+resolved is dropped. One the forge could not be read for (no clone, offline) is kept as
+`unchecked` with a `note`.
+
+`result`: `decisions`, newest first, each with `repo`, `number` (what `stage:decide` takes),
+`topic`, `about`, `where`, `question`, `version`, `askedAt`, `default`, `live` (`open` or
+`unchecked`), and `choices`: the topic's options as `verb`, `argument` (whether the first word after
+the verb is its argument), and `summary`.
 
 ## `operate:log`
 

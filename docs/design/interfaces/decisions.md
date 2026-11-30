@@ -84,11 +84,11 @@ the issue), later answers are recorded but change nothing.
 The forge is the source of truth for answers, so a lost run log or a second machine never loses
 one. Answers from other places become comments:
 
-| Channel        | How it reaches the forge                                        |
-| -------------- | --------------------------------------------------------------- |
-| Comment        | Directly                                                        |
-| `tolva decide` | Posts the command as a comment with the owner's own credentials |
-| Web UI (M5)    | Same as `tolva decide`                                          |
+| Channel        | How it reaches the forge                                             |
+| -------------- | -------------------------------------------------------------------- |
+| Comment        | Directly                                                             |
+| `tolva decide` | Posts the command as a comment with the owner's own credentials      |
+| Web UI         | Same as `tolva decide` (`POST /api/stage:decide` of `operate:serve`) |
 
 Comments written with tolva's App identity never count as answers, so a channel must post as the
 person, not as tolva: `tolva decide` ([`stage:decide`](cli/stage.md)) uses the forge's person

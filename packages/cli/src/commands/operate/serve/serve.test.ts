@@ -8,6 +8,7 @@ import { logCommand } from '../log/index.ts';
 import { ratesCommand } from '../rates/index.ts';
 import { indicatorsCommand } from '../indicators/index.ts';
 import { featuresCommand } from '../features/index.ts';
+import { openDecisionsCommand } from '../decisions/index.ts';
 import { serveCommand } from './index.ts';
 
 describe('operate:serve', () => {
@@ -40,6 +41,7 @@ describe('operate:serve', () => {
         async () => [],
       ),
       featuresCommand(),
+      openDecisionsCommand(() => ({ ...log, close: () => undefined })),
     ] as Command[];
     const io = fakeIo();
     const serving = run(['operate:serve', '--port', '0'], commands, io);
@@ -69,6 +71,12 @@ describe('operate:serve', () => {
       schema: 'tolva.operate.features/v1',
       result: { repo: 'o/b', ref: null, statuses: { goal: [] } },
     });
+    const decisions = await (await fetch(`${url}/api/operate:decisions?repo=o/b`)).json();
+    expect(decisions).toMatchObject({
+      schema: 'tolva.operate.decisions/v1',
+      result: { decisions: [] },
+    });
+    expect(html).toContain('<tbody id="decisions">');
     expect((await fetch(`${url}/api/repo:init`)).status).toBe(404);
     expect((await fetch(`${url}/api/constructor`)).status).toBe(404);
     expect((await fetch(url, { method: 'POST' })).status).toBe(405);

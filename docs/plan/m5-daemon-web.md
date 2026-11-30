@@ -26,8 +26,11 @@ verification methods that need a long-running process.
 ### Web
 
 - [ ] Repositories, open changes by stage, signals, pending decisions, run log (`operate:serve`
-      shows pull requests by their latest command and the run log; the rest waits)
-- [ ] Owner actions: approve, choose an approach, park; implemented as CLI operations
+      shows pending decisions, pull requests by their latest command, and the run log; the rest
+      waits)
+- [x] Owner actions: approve, choose an approach, park; implemented as CLI operations (the web UI
+      lists `operate:decisions` and answers through `stage:decide` as the person, behind a
+      per-process token, an Origin check, and a loopback Host check)
 - [x] Per-module and per-origin merge, revert, and override rates for trust decisions
       (`operate:rates`, the web UI's rates table)
 - [x] Indicator charts with high-water marks, drawdown, and trend; features by status

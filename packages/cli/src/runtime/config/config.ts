@@ -166,6 +166,13 @@ const ownerConfig = z.strictObject({
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
   scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
+  /**
+   * `operate:serve`: a fixed action `token` (else a random one per process), and `remoteActions`,
+   * which with a token allows owner actions while bound to a non-loopback host.
+   */
+  serve: z
+    .strictObject({ token: z.string().min(32).optional(), remoteActions: z.boolean().optional() })
+    .optional(),
   /** Where the daemon tells the owner about decisions, and when. */
   notifications: notificationsConfig,
   /** Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. */

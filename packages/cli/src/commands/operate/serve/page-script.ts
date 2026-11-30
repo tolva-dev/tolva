@@ -1,6 +1,7 @@
+import { decisionsScript } from './decisions-script.ts';
 import { insightsScript } from './insights-script.ts';
 
-/** The page's script: pull requests, rates, and runs, then the indicator charts and features. */
+/** The page's script: pull requests, rates, and runs, the indicator charts and features, decisions. */
 export const pageScript = `const outcomes = ['ok', 'negative', 'error', 'waiting'];
 const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
 const row = (cells) => { const tr = document.createElement('tr'); tr.append(...cells); return tr; };
@@ -27,8 +28,11 @@ async function load() {
   document.getElementById('runs').replaceChildren(...entries.slice(0, 100).map((e) => row([cell(e.at, 'muted'), cell(target(e)), cell(e.payload.command), outcome(e)])));
 }
 ${insightsScript}
-document.getElementById('repo').addEventListener('change', () => { load(); loadInsights(); });
+${decisionsScript}
+const repoValue = () => document.getElementById('repo').value.trim();
+document.getElementById('repo').addEventListener('change', () => { load(); loadInsights(); loadDecisions(repoValue()); });
 load();
 loadInsights();
+loadDecisions('');
 setInterval(load, 30000);
-setInterval(loadInsights, 300000);`;
+setInterval(() => { loadInsights(); loadDecisions(repoValue()); }, 300000);`;
