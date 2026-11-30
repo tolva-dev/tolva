@@ -62,10 +62,19 @@ function entryPath(dir: string, tool: ToolRequirement, tree: string): string {
 }
 
 function entryKey(tool: ToolRequirement, tree: string): string {
-  const invocation = [tool.launcher, tool.package ?? '', ...tool.run];
   return createHash('sha256')
-    .update(JSON.stringify([tree, invocation]))
+    .update(JSON.stringify([tree, invocationOf(tool)]))
     .digest('hex');
+}
+
+/** One invocation of a tool: what it runs, with which arguments and generated files. */
+export function invocationKey(tool: ToolRequirement): string {
+  return JSON.stringify([tool.name, tool.version, invocationOf(tool)]);
+}
+
+function invocationOf(tool: ToolRequirement): unknown[] {
+  const invocation = [tool.launcher, tool.package ?? '', ...tool.run];
+  return tool.files ? [...invocation, tool.files] : invocation;
 }
 
 function parseEntry(text: string): Entry | undefined {

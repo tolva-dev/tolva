@@ -95,7 +95,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing             |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
-| Local analysis tool | knip                          | 🟡     | `unused`, only when the repository opts in (it runs config files)                          |
+| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in       |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
 | Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached        |
 | Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`         |
@@ -160,8 +160,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
 | lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)        |
 | duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                             |
-| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip, opt-in                      |
-| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip, opt-in; npm, pnpm (yarn: R) |
+| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
+| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)         |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
 | tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                     |
 | tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                     |

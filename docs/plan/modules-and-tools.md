@@ -129,13 +129,22 @@ a pull request cannot change what tolva executes.
       version is report only
 - [x] unused code: knip (TypeScript/JavaScript): `unused/file`, `unused/export` (agent),
       `unused/dependency`, `unused/dev-dependency` (a manifest edit, then the lockfile synced by
-      `pnpm install --lockfile-only` or `npm install --package-lock-only`). knip loads the knip
-      config and the config files of the tools it knows (a `vitest.config.mjs` runs), which the tool
-      runner otherwise forbids, so the module requires `modules.unused.runRepositoryConfigs: true`
-      (`requires.optIn`), the same trust the repository grants by listing a plugin file of its own
-- [ ] unused code without running repository code: knip with a tolva config that turns every
-      plugin off reports config files and their dependencies as unused, so it needs an ignore list
-      first
+      `pnpm install --lockfile-only` or `npm install --package-lock-only`)
+- [x] unused code without running repository code: knip with a tolva config written outside the
+      checkout (`ToolRequirement.files`, `{input}`) that turns each of its 223 plugins off, replaces
+      the repository's knip config, and overrides `preprocessor` and `workspaces` of package.json
+      `knip`. Entries are knip's defaults, package.json `main`/`module`/`bin`/`exports` and the files
+      its scripts name (knip reads those itself), and by convention tool configs (`*.config.*`,
+      `.*rc.*`), tests, stories, and `scripts/`, which knip parses without running. Verified on a
+      fixture whose `vitest.config.mjs`, `knip.config.js`, and package.json `knip.preprocessor`
+      write files when run: nothing ran, and the unused file, export, type, dependency, and
+      devDependency were still found (on tolva itself the results equal the full mode's minus three
+      false positives under `scripts/`). knip still loads the files under `include` of
+      pnpm-workspace.yaml as code, so such a workspace is refused. Default on;
+      `modules.unused.runRepositoryConfigs: true` runs knip with the repository's configuration and
+      plugins (it loads the knip config and the tools' config files: a `vitest.config.mjs` runs),
+      which finds dependencies used only from configs it cannot parse, such as eslint plugins named
+      by string
 - [x] unused Rust dependencies: cargo-machete 0.10.1 (`binary`; reads sources, runs nothing, so
       no opt-in: requirements and opt-ins are per provider): `unused/dependency` on the Cargo.toml
       line, fixed by removing the entry and `cargo update --workspace`; cargo-udeps needs a nightly
