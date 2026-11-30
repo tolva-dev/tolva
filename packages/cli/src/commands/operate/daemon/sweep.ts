@@ -5,6 +5,7 @@ import { decisionDeadline } from './deadline.ts';
 import type { IdeaCounts, Swept } from './propose.ts';
 import { untriagedIdeas } from '../../repo/triage/ideas.ts';
 import { discussionsDue } from '../../stage/build/due.ts';
+import { implementationsDue } from '../../stage/build/implement-due.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 
 export interface SweptRepository extends Swept {
@@ -31,7 +32,7 @@ export interface SweepDependencies {
   decisions?: boolean;
   /** Whether to count the open ideas, which only the triage loop uses. */
   triage?: boolean;
-  /** Whether to count the discussions due a round, which only the build loop uses. */
+  /** Whether to count discussions due a round and issues ready to implement (the build loop). */
   build?: boolean;
   /** The decision topics plugins registered, so their deadlines count too. */
   topics?: readonly Topic[];
@@ -76,8 +77,10 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const deadline = deps.decisions ? await decisionDeadline(forge, deps.topics) : undefined;
   const ideas = deps.triage ? await ideaCounts(forge) : undefined;
   const discussions = deps.build ? await discussionsDue(forge) : undefined;
+  const implementations = deps.build ? await implementationsDue(forge, limits.buildWip) : undefined;
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  return { slug, path, pulls, policy, limits, held, deadline, ideas, discussions, recordRuntime };
+  const counts = { ideas, discussions, implementations, recordRuntime };
+  return { slug, path, pulls, policy, limits, held, deadline, ...counts };
 }
 
 async function ideaCounts(forge: Forge): Promise<IdeaCounts> {

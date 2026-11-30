@@ -105,7 +105,8 @@ async function fixCandidate(
   return { ok: true, resolved, files };
 }
 
-async function commitOn(path: string, branch: string, message: string, author?: GitAuthor) {
+/** Commits everything changed in the worktree on `branch` as the forge's identity; the commit. */
+export async function commitOn(path: string, branch: string, message: string, author?: GitAuthor) {
   await git(path, ['checkout', '--quiet', '-B', branch]);
   await git(path, ['add', '-A']);
   await git(path, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', message], {

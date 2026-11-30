@@ -30,6 +30,12 @@ describe('commandArgs', () => {
       ['7', '--json'],
     ],
     ['another repository item', item('learn'), { dryRun: false, recordRuntime: true }, ['--json']],
+    [
+      'Build’s implementation',
+      item('build-implement'),
+      { dryRun: true },
+      ['--json', '--implement', '--dry-run'],
+    ],
   ])('gives %s', (_name, given, options, args) => {
     expect(commandArgs(given, options)).toEqual(args);
   });

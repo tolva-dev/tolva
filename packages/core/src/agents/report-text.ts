@@ -57,6 +57,13 @@ const results: ResultRenderers = {
       })),
     })),
   }),
+  'implement-plan': (result) => ({
+    claims: result.claims.map(({ feature, claim, evidence }) => ({
+      feature,
+      claim: agentText(claim, 'line'),
+      evidence: agentText(evidence, 'line'),
+    })),
+  }),
 };
 
 function renderBuildRound(result: AgentResults['build-round']): AgentResults['build-round'] {

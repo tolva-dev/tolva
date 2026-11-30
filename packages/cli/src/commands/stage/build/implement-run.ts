@@ -1,0 +1,53 @@
+import type { Agent } from '@tolva/agents';
+import type { Effect, IsTestFile } from '@tolva/core';
+import type { ForgeView } from '@tolva/forge';
+import type { Writer } from '../../../runtime/writer/writer.ts';
+import type { readModel } from './context.ts';
+import type { EditRun } from './implement-edit.ts';
+import type { PlannedIssue } from './planned-issue.ts';
+
+/** What one run did with one planned issue. */
+export interface ImplementRound {
+  issue: number;
+  idea: number;
+  key: string;
+  outcome:
+    | 'opened'
+    | 'planned'
+    | 'blocked'
+    | 'declined'
+    | 'rejected'
+    | 'refused'
+    | 'failed'
+    | 'held'
+    | 'stale'
+    | 'waiting'
+    | 'deferred'
+    | 'skipped';
+  pull?: number;
+  url?: string;
+  reason?: string;
+}
+
+export interface Implementation {
+  round: ImplementRound;
+  effects: Effect[];
+}
+
+/** What the planned issues of a run share: the forge, the default branch, the agent. */
+export interface ImplementRun {
+  ctx: EditRun['ctx'];
+  forge: ForgeView;
+  writer: Writer;
+  repo: string;
+  base: string;
+  agent(): Agent;
+  head(): Promise<string>;
+  model(): Promise<Awaited<ReturnType<typeof readModel>>>;
+  isTest(): Promise<IsTestFile>;
+}
+
+/** Pure: the planned issue's numbers and key, as each round names them. */
+export function idsOf({ issue, idea, key }: PlannedIssue) {
+  return { issue: issue.number, idea, key };
+}

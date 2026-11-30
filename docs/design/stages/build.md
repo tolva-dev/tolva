@@ -8,7 +8,7 @@ planning conversation between the owner and tolva that takes as many rounds as i
 
 ```
 idea ──► discuss ◄──► owner ──► spec ──► plan ──► implement ──► Verify ──► Land
-          (rounds)              (agreed) (issues)  (undecided)
+          (rounds)              (agreed) (issues)  (per issue)
 ```
 
 | Phase     | Who leads                                                | Output                                                                       |
@@ -17,7 +17,7 @@ idea ──► discuss ◄──► owner ──► spec ──► plan ──�
 | Discuss   | tolva researches and asks; the owner answers and decides | A thread of rounds that narrows the idea                                     |
 | Spec      | tolva drafts; the owner approves                         | An agreed spec, and the feature files it adds, changes, or retires as `goal` |
 | Plan      | tolva                                                    | Issues, each small enough for one pull request, linked to the spec           |
-| Implement | Undecided                                                | Pull requests that enter Verify with origin `build`                          |
+| Implement | tolva, one agent per planned issue                       | Pull requests that enter Verify with origin `build`                          |
 
 ## Discussion rounds
 
@@ -78,11 +78,18 @@ on. Code checks the plan against the spec, records it in the running summary (bo
 before anything is opened, then opens one `tolva:planned` issue per item, fingerprinted
 `plan/<idea>/<key>`, as the writer's issue limit allows, so a plan may take several runs to open.
 The plan in the summary becomes a checklist of those issues, and once every item has one the idea
-is labeled `tolva:planned`. The implement phase is not built yet. Once every claim of a `goal`
+is labeled `tolva:planned`. `stage:build --implement` then implements them, one agent per planned
+issue: an open planned issue whose dependencies' issues are closed and whose branch
+`tolva/build/<idea>-<key>` has no pull request yet gets one `implement-plan` edit in a worktree of
+the default branch, with the issue, its claims, the approved spec, the goal features, and the files
+it names. Done is proven by its acceptance claims, not by the agent: the checks run the repository
+tests and refuse a change that weakens tests, and the claims' cases are left to Verify on the pull
+request. A passing change becomes a pull request through the writer that closes the planned issue
+and refers to the idea; a blocked agent comments on the issue; a declined one is recorded. At most
+`build.wip` (default 1) implementation pull requests are open at once. Once every claim of a `goal`
 feature keeps passing on the default branch,
 [`feature:promote`](../interfaces/cli/feature.md#featurepromote) proposes it as `invariant`.
 
 ## Undecided
 
-- How implementation runs: one agent per planned issue, or one agent carrying the whole spec.
 - Whether acceptance criteria become required verdicts in Verify automatically.

@@ -25,6 +25,8 @@ import { usesAgent } from './limits.ts';
 export interface RepoLimits {
   budget?: BudgetConfig | undefined;
   writes?: WriteLimits | undefined;
+  /** `build.wip`: open Build implementation pull requests the sweep allows before proposing more. */
+  buildWip?: number | undefined;
 }
 
 /** A repository as admission sees it: its own limits and whether it is held. */

@@ -108,6 +108,7 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `build-round`       | judgment | `stage:build`                     | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions |
 | `draft-claim-cases` | judgment | `feature:cases`                   | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is a claim of `feature` and `run` one plain local shell line                         |
 | `plan-spec`         | judgment | `stage:build` (planning)          | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[] } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items              |
+| `implement-plan`    | edit     | `stage:build --implement`         | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                       |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -119,8 +120,10 @@ would a `done` one. `blocked` and `declined` mean the result is not an answer: `
 reports the review as unavailable (`review/unavailable`) with the summary and blockers, a blocked
 `refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
-Planned kinds (`implement-plan`, `describe-change`) follow the same pattern when their stages are
-built. `plan-spec` allows no intents: `stage:build` refuses a plan whose keys repeat, whose
+The planned kind `describe-change` follows the same pattern when its stage is built.
+`implement-plan` is the edit loop on one planned issue: its checks are the repository tests
+(`revise.test`) and the test-weakening refusal (claim cases are left to Verify on the pull
+request), and its `evidence` is shown in the pull request body, never trusted as a check. `plan-spec` allows no intents: `stage:build` refuses a plan whose keys repeat, whose
 dependencies point forward, or whose claims are not the approved spec's, and otherwise records it and
 opens its issues through the writer; a blocked or declined call leaves the idea for the next run. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
 through the writer, and a blocked or declined round leaves the idea for the next run. `draft-claim-cases` allows none

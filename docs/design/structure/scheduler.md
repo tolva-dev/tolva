@@ -28,18 +28,19 @@ an item says what is worth doing, never how, and carries no write.
 | `cost`    | `{ agentCalls: 1, minutes: 6, usd: 0.4 }`   | Estimate: the run log median for this kind and repository         |
 | `source`  | `{ trigger: check-completed }` or the sweep | Why the subject was looked at                                     |
 
-| Kind                        | Proposed by          | Uses                     |
-| --------------------------- | -------------------- | ------------------------ |
-| `verify`                    | Verify loop          | Worktree, CI             |
-| `review`                    | Review loop          | Agent call               |
-| `revise`                    | Revise loop          | Worktree, agent call     |
-| `update-base`, `regenerate` | Land loop            | Merge train              |
-| `merge`, `escalate`         | Land loop            | Merge train, forge write |
-| `decision`                  | Decision resolution  | Forge write              |
-| `improve`, `learn`          | Improve, Learn       | Worktree, agent call     |
-| `ledger`, `record`          | Issue ledger, record | Forge write              |
-| `triage`, `build-round`     | [Issues](issues.md)  | Agent call               |
-| `promote`                   | Feature promotion    | Forge write              |
+| Kind                        | Proposed by                 | Uses                     |
+| --------------------------- | --------------------------- | ------------------------ |
+| `verify`                    | Verify loop                 | Worktree, CI             |
+| `review`                    | Review loop                 | Agent call               |
+| `revise`                    | Revise loop                 | Worktree, agent call     |
+| `update-base`, `regenerate` | Land loop                   | Merge train              |
+| `merge`, `escalate`         | Land loop                   | Merge train, forge write |
+| `decision`                  | Decision resolution         | Forge write              |
+| `improve`, `learn`          | Improve, Learn              | Worktree, agent call     |
+| `ledger`, `record`          | Issue ledger, record        | Forge write              |
+| `triage`, `build-round`     | [Issues](issues.md)         | Agent call               |
+| `build-implement`           | [Build](../stages/build.md) | Worktree, agent call     |
+| `promote`                   | Feature promotion           | Forge write              |
 
 `facts` are fixed fields: `since` (when the subject started waiting on tolva), `blocks` (items that
 cannot move until this one does), `waiting` (`person` when a person asked, answered, or authored the
@@ -78,7 +79,7 @@ Finish what is closest to done, then what others wait on, then new work.
 
 An item sits in the best-placed tier its kind or facts qualify it for: `blocks > 0` qualifies for
 tier 2, `waiting: person` for tier 3, a `deadline` within the window for tier 4. `escalate` belongs
-to tier 2, since it hands a stuck change to a person; `triage` and `build-round` to tier 7; a
+to tier 2, since it hands a stuck change to a person; `triage`, `build-round`, and `build-implement` to tier 7; a
 `decision` that is neither answered nor defaulting soon to tier 8.
 
 Policy may move tiers up for its own repository: listed tiers come first, the rest keep the order
@@ -112,6 +113,7 @@ one pull request only waste work. Beyond that, each resource has a limit.
 | Worktrees (verify, revise) | `--jobs`                               | Machine                       | Daemon flag                             |
 | Forge-only items           | unlimited                              | Shared GitHub API rate budget | Writer                                  |
 | Open Improve pull requests | `improve.wip`                          | Repository                    | Repository policy                       |
+| Open Build implementations | `build.wip` (default 1)                | Repository                    | Repository policy                       |
 | Write rates                | [writes](writes.md#rate-limits)        | Repository and kind           | Owner config; policy may lower          |
 | Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind     | Owner `agents.budget`; policy may lower |
 | Model calls and cost       | unlimited                              | Machine, per day              | Owner `scheduler.budget`                |
@@ -213,14 +215,17 @@ model methods in selection; its switch parses but does nothing yet.
   the ideas in discussion due a round (never discussed, or someone with write access commented after
   tolva's latest comment) and proposes one `build-round` item (`stage:build`) per repository while
   any is, with `waiting: person` (tier 3), since a round always answers an owner; any comment on an
-  issue triggers it. Applying answers calls no model, but the
+  issue triggers it. The same loop counts the open `tolva:planned` issues ready to implement (every
+  issue they depend on closed, no pull request from their branch yet) while fewer than `build.wip`
+  (default 1) Build implementation pull requests are open, and proposes one `build-implement` item
+  (`stage:build --implement`, tier 7) while any is; a merge to the default branch triggers it. Applying answers calls no model, but the
   item is admitted as agent work, so a spent `triage` budget delays the answers too. `cost` is the median of
   the same kind's recent runs in the repository (`limits/cost.ts`): minutes from `command/run`,
   calls and cost from `agent/report` summed per run. Diff size is not a fact yet.
 - The daemon runs the ordered items with one item per subject at a time and the resource limits
   above: Land serial per repository, agent calls 2 per machine and 1 per runner (the runners
   `pickAgents` would use; every agent item uses the first, so agent items run one at a time in
-  practice), `--jobs` worktrees for revise, improve, and learn, and forge-only items (`record`,
+  practice), `--jobs` worktrees for revise, improve, learn, and `build-implement`, and forge-only items (`record`,
   `decision`) unlimited. Items of one subject also keep the loop order (review, revise, land; record,
   learn, improve), because Land reads the review status a review in the same pass writes.
 - Triggers: the periodic sweep, and between sweeps the polled forge `changes` (GitHub: ETags) as in
@@ -242,7 +247,8 @@ model methods in selection; its switch parses but does nothing yet.
   on heads whose `tolva/verify` passed, and the unread `origin` with it.
 - Admission (`commands/operate/daemon/admission.ts`) checks, when the order reaches an item, the
   hold (read once per repository per pass) for the kinds that change code, branches, or history
-  (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`, `promote`), the
+  (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
+  `build-implement`, `promote`), the
   machine-wide daily budget, the repository and kind daily budgets for items that call a model (by
   the item's kind, which is the `stage` its reports name) against the item's `cost`, and the write
   rate a `decision` item's issue would exceed, with the repository's `agents.budget` and

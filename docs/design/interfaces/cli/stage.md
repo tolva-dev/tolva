@@ -13,7 +13,7 @@ request cannot change the policy it is judged by; an invalid base config is an e
 run are merged ones ([Trust](../modules.md#trust)).
 
 An open issue or pull request labeled `tolva:hold` stops the commands that change code or merge
-(`land`, `revise`, `improve`, `learn`): they exit with 3 and say which issue holds the repository.
+(`land`, `revise`, `improve`, `learn`, `build --implement`): they exit with 3 and say which issue holds the repository.
 `verify` and `review` keep reporting, so the owner still sees the state of every pull request.
 
 ## `stage:build [idea]` (alias `build`)
@@ -71,6 +71,28 @@ idea is labeled `tolva:planned` and a comment lists the issues.
 The daemon's `build` loop counts these steps along with the rounds due, and every goal idea not yet
 planned.
 
+With `--implement`, `stage:build` does only the implement step (the named idea's planned issues
+only, when one is named), and stops with 3 while the repository is held. An open `tolva:planned`
+issue is ready when every issue its **Depends on** list names is closed and its branch
+`tolva/build/<idea>-<key>` never had a pull request (one closed unmerged is not proposed again).
+While fewer than `build.wip` (default 1) pull requests from implementation branches are open, the
+oldest ready issue is taken up, one per run; one tried before at the same issue text and default
+branch head is skipped (a blocked or declined try, until the issue text changes), and a spent
+`agents.budget` daily budget (work `build-implement`) defers it. In a worktree of the default branch
+head, one `implement-plan` [edit](../agent-contract.md#enforcement) gets the issue's text and
+claims, the idea's approved spec, the goal features its claims belong to with their claims on the
+default branch, and the files the issue names. After each `done` or `partial` reply the checks
+require a change, refuse one that weakens tests, and run `revise.test` when set; what is left goes
+back to the same session while rounds remain. Claim cases are not run locally: Verify runs them on
+the pull request. A passing change is committed on the branch as the forge's identity and the writer
+pushes it and opens a pull request (origin `build`) titled after the issue, whose body lists each
+claim with the agent's evidence and its claim case if one exists, how it was checked, the agent's
+notes (changes against the diff, follow-ups), and `Closes #<issue>` and `Refs #<idea>`; the agent's
+`comment` intents go on the pull request. A blocked agent's summary and blockers are commented on
+the planned issue; a declined, failed, or rejected call is only recorded (`agent/task` and
+`agent/report` on the issue, stage `build-implement`). On `--dry-run` the pull request is planned
+without calling the agent.
+
 `result`: `{ base, ideas[] }`, each idea with `outcome` `round` (with `round`, `questions`, and the
 `spec` revision drafted), `approved`, `parked`, or `dropped` (with `by` and `spec`),
 `features-proposed` or `features-merged` (with `pull`), `plan-opened` or `plan-partial` (with the
@@ -81,6 +103,13 @@ plan that does not hold or was edited), or `failed`, and a `reason`. `effects`: 
 `label` or `issue-close` and `comment`, the feature step's `push`, `pull-request`, `label`, and
 `comment`, or the plan's `discussion-summary`, `issue-create` and `issue-update`, `label`, and
 `comment`.
+
+With `--implement`, `result` is `{ base, ideas: [], implemented[] }`, each planned issue with
+`issue`, `idea`, `key`, and `outcome` `opened` (with `pull` and `url`), `planned` (on `--dry-run`),
+`blocked`, `declined`, `rejected` (the checks failed), `refused` (the change weakens tests),
+`failed`, `held` or `stale` (the proposal's writes), `waiting` (WIP is full), `deferred` (one
+implementation per run, or the budget), or `skipped` (tried before), with a `reason`; `held` when
+the repository is. `effects`: the `push`, `pull-request`, and `comment` writes.
 
 ## `stage:improve` (alias `improve`)
 

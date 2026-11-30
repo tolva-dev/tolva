@@ -6,12 +6,16 @@ export interface ArgOptions {
   recordRuntime?: boolean | undefined;
 }
 
-/** Pure: the arguments of an item's command: its pull request, `--json`, and its options. */
+/**
+ * Pure: the arguments of an item's command: its pull request, `--json`, and its options; Build's
+ * implementation is `stage:build --implement`.
+ */
 export function commandArgs(item: WorkItem, options: ArgOptions): string[] {
   return [
     ...(item.subject.kind === 'pull' ? [String(item.subject.number)] : []),
     '--json',
     ...(recordsRuntime(item, options) ? ['--runtime'] : []),
+    ...(item.kind === 'build-implement' ? ['--implement'] : []),
     ...(options.dryRun ? ['--dry-run'] : []),
   ];
 }

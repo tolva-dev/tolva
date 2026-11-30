@@ -28,6 +28,8 @@ export interface Swept {
   ideas?: IdeaCounts | undefined;
   /** Ideas in Build discussion due a round: never discussed, or a person wrote since the last. */
   discussions?: number | undefined;
+  /** Planned issues ready to implement while Build's WIP has room. */
+  implementations?: number | undefined;
   /** Whether the record item passes `--runtime`: the default branch opts in, the owner allows. */
   recordRuntime?: boolean | undefined;
 }
@@ -57,6 +59,7 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   decision: 'repo:decisions',
   triage: 'repo:triage',
   'build-round': 'stage:build',
+  'build-implement': 'stage:build',
   promote: 'feature:promote',
 };
 
@@ -75,8 +78,8 @@ const source = { trigger: 'sweep' };
 export function propose(swept: Swept, loops: readonly Loop[]): WorkItem[] {
   const pullLoops = loops.filter((loop) => !repositoryLoops.includes(loop));
   const repository = loops
-    .filter((loop) => repositoryLoops.includes(loop) && hasWork(swept, loop))
-    .map((loop) => repositoryItem(swept.slug, loop));
+    .filter((loop) => repositoryLoops.includes(loop))
+    .flatMap((loop) => kindsDue(swept, loop).map((kind) => repositoryItem(swept.slug, kind)));
   const pulls = swept.pulls.flatMap((pull) =>
     pullLoops.map((loop) => pullItem(swept.slug, pull, loop)),
   );
@@ -95,20 +98,26 @@ function pullItem(repo: string, pull: OpenPullRequest, loop: Loop): WorkItem {
 }
 
 /** A Build round always answers a person: an owner who started the discussion or replied in it. */
-function repositoryItem(repo: string, loop: Loop): WorkItem {
-  const kind = loopKinds[loop];
-  const facts = loop === 'build' ? { waiting: 'person' as const } : {};
+function repositoryItem(repo: string, kind: WorkKind): WorkItem {
+  const facts = kind === 'build-round' ? { waiting: 'person' as const } : {};
   return workItem({ repo, subject: { kind: 'repository' }, kind, version: '', facts, source });
 }
 
 /**
- * Triage has work while an idea is untriaged or waits for an owner's answer, Build while a
- * discussion is due a round; the other repository loops always propose.
+ * The kinds a repository loop proposes: Build a round while a discussion is due one, and its
+ * implementation while a planned issue is ready and its WIP has room, as separate items.
  */
-function hasWork({ ideas, discussions }: Swept, loop: Loop): boolean {
-  if (loop === 'triage') return (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
-  if (loop === 'build') return (discussions ?? 0) > 0;
-  return true;
+function kindsDue(swept: Swept, loop: Loop): WorkKind[] {
+  if (loop !== 'build') return hasWork(swept, loop) ? [loopKinds[loop]] : [];
+  return [
+    ...((swept.discussions ?? 0) > 0 ? (['build-round'] as const) : []),
+    ...((swept.implementations ?? 0) > 0 ? (['build-implement'] as const) : []),
+  ];
+}
+
+/** Triage has work while an idea is untriaged or waits for an owner's answer; the others always. */
+function hasWork({ ideas }: Swept, loop: Loop): boolean {
+  return loop !== 'triage' || (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
 }
 
 /**

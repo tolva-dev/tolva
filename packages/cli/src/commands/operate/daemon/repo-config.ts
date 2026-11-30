@@ -11,7 +11,11 @@ export async function schedulerPolicy(path: string): Promise<SchedulerPolicy> {
 
 export async function repoLimits(path: string): Promise<RepoLimits> {
   const config = await repoConfigIn(path);
-  return { budget: config?.agents?.budget, writes: config?.writes?.limits };
+  return {
+    budget: config?.agents?.budget,
+    writes: config?.writes?.limits,
+    buildWip: config?.build?.wip,
+  };
 }
 
 /** Whether the record item runs the default branch's runtime checks in the clone at `path`. */

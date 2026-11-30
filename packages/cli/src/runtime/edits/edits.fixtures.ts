@@ -8,6 +8,7 @@ const results = {
   'fix-signals': { resolved: [], remaining: [] },
   'repair-tests': { cause: 'a bug' },
   'resolve-conflicts': { files: [] },
+  'implement-plan': { claims: [] },
 } as const;
 
 type EditKind = keyof typeof results;
