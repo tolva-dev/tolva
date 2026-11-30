@@ -108,6 +108,12 @@ const valid: AgentResults = {
   'repair-tests': { cause: 'rounding changed' },
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'both', why: 'independent edits' }] },
   rank: { order: ['b', 'a'], reasons: [{ id: 'b', reason: 'serves the purpose first' }] },
+  'triage-idea': {
+    classification: 'duplicate',
+    duplicateOf: 12,
+    reproduction: null,
+    rationale: 'Same as the export idea.',
+  },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -123,6 +129,7 @@ const invalid: Record<AgentKind, unknown> = {
   'repair-tests': {},
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'mine', why: 'w' }] },
   rank: { order: 'b,a' },
+  'triage-idea': { classification: 'wish', duplicateOf: null, reproduction: null, rationale: 'r' },
 };
 
 function reply(kind: AgentKind) {

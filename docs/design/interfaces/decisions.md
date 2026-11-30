@@ -47,6 +47,11 @@ topics or built-in ones, and may give the effect of an option as writes. The ver
 request is always the built-in `verdict` topic. Repository policy may change a default and its
 deadline, never who may answer.
 
+The built-in topics today are `verdict`, `breach`, `suppression`, and `idea`. `idea` is asked in the triage
+comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue; nothing applies its
+answers yet (Build will: `discuss` makes the issue `tolva:discussing`, `park` leaves it open,
+`drop` closes it).
+
 ## Answer
 
 A person answers with a command on its own line in a comment where the decision was asked:

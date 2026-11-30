@@ -20,6 +20,14 @@ against the [purpose](../model/purpose.md): in scope, a non-goal, a duplicate, o
 reproduction. Code applies the result as a label and a comment. Triage never starts implementation:
 an idea becomes `tolva:discussing` only when the owner says so, because people own the what.
 
+[`repo:triage`](../interfaces/cli/repo.md#repotriage) makes the `triage-idea` call with context code
+assembled (the purpose, the features, the other open ideas' titles) and writes the comment, marked
+`<!-- tolva:triage -->`, and one of `tolva:triage:in-scope`, `tolva:triage:non-goal`,
+`tolva:triage:duplicate`, or `tolva:triage:bug`, which marks the idea triaged. The owner answers with
+the `idea` [decision](../interfaces/decisions.md) topic: `/tolva discuss`, `/tolva park`, or
+`/tolva drop`. TODO: the topic is registered and named in the comment, but nothing applies its
+answers yet; until Build reads them, the owner moves an idea by hand.
+
 Issues are never a source of Improve work. Improve starts only from signals; a bug report that a rule
 could catch is a reason to write that rule.
 
