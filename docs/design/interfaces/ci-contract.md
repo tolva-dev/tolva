@@ -14,7 +14,13 @@ standard formats. tolva reads those results; it does not care which CI produced 
 
 Generate `tolva-sbom` from installed packages: scanners read licenses from them, and most lockfiles
 carry none. syft reads a pnpm project from `pnpm-lock.yaml` even after install, so its licenses stay
-mostly unknown; tolva then reports one signal for the SBOM instead of one per package.
+mostly unknown; tolva then reports one signal for the SBOM instead of one per package, pointing to
+`tolva repo:init`. For pnpm the gate workflow instead runs `pnpm licenses list --json --recursive`,
+which reads each installed package's `package.json` and runs no package scripts, and passes the file
+to the gate action's `licenses` input; the action converts it (`quality:sbom`) and keeps it as
+`tolva-sbom` in CycloneDX JSON. `@cyclonedx/cyclonedx-npm` was rejected because it reads npm's tree
+only, and `@cyclonedx/cdxgen` because it is a large tool that may run package managers and their
+scripts to resolve a project.
 
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.
@@ -29,6 +35,7 @@ One entry point, added as the last step of a repository's existing CI job:
     lcov: coverage/lcov.info # whichever reports the job produces
     junit: reports/junit.xml
     sarif: reports/lint.sarif
+    licenses: reports/licenses.json # pnpm: kept as tolva-sbom
 ```
 
 On a pull request it runs `stage:verify --ci` against the reports and posts the `tolva/verify`

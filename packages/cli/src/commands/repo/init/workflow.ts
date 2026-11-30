@@ -49,7 +49,9 @@ export async function renderWorkflow(
   if (!recipe) return workflow.render({ defaultBranch, pins, app });
   const steps = await recipe.steps(fs, facts, pin);
   const reports = await recipe.reports(fs);
-  return workflow.render({ defaultBranch, pins, app, recipe: { id: recipe.id, steps, reports } });
+  const licenses = recipe.licenses?.(facts);
+  const rendered = { id: recipe.id, steps, reports, ...(licenses && { licenses }) };
+  return workflow.render({ defaultBranch, pins, app, recipe: rendered });
 }
 
 /** The secrets the workflow reads to post as the forge app; none when the CI cannot. */
