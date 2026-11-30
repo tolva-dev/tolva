@@ -5,6 +5,7 @@ import type {
   Ecosystem,
   FileSystem,
   RepoFacts,
+  WorkflowSecret,
 } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
@@ -17,6 +18,8 @@ export interface WorkflowInputs {
   facts: RepoFacts;
   /** The registered ecosystems, whose CI recipes supply the test steps. */
   ecosystems: readonly Ecosystem[];
+  /** Whether the workflow posts as the forge app, when the CI can. */
+  app?: boolean;
 }
 
 /** The tolva workflow in the syntax of the first detected CI that has one, with its references pinned. */
@@ -28,7 +31,8 @@ export async function workflowFile(
   const workflow = workflowOf(inputs.facts, providers);
   if (!workflow) return undefined;
   const recipe = await recipeFor(inputs);
-  const uses = [...workflow.uses, ...(recipe?.actions ?? [])];
+  const appUses = (inputs.app && workflow.app?.uses) || [];
+  const uses = [...workflow.uses, ...appUses, ...(recipe?.actions ?? [])];
   const pins = await pinActions(forge, uses, workflow.pins);
   return { path: workflow.path, content: await renderWorkflow(workflow, { ...inputs, pins }) };
 }
@@ -41,10 +45,19 @@ export async function renderWorkflow(
   const { defaultBranch, fs, facts, pins } = inputs;
   const recipe = await recipeFor(inputs);
   const pin = (action: string) => pins.get(action) ?? '';
-  if (!recipe) return workflow.render({ defaultBranch, pins });
+  const app = Boolean(inputs.app && workflow.app);
+  if (!recipe) return workflow.render({ defaultBranch, pins, app });
   const steps = await recipe.steps(fs, facts, pin);
   const reports = await recipe.reports(fs);
-  return workflow.render({ defaultBranch, pins, recipe: { id: recipe.id, steps, reports } });
+  return workflow.render({ defaultBranch, pins, app, recipe: { id: recipe.id, steps, reports } });
+}
+
+/** The secrets the workflow reads to post as the forge app; none when the CI cannot. */
+export function appSecrets(
+  facts: RepoFacts,
+  providers: readonly CiProvider[] = builtins.ci,
+): WorkflowSecret[] {
+  return workflowOf(facts, providers)?.app?.secrets ?? [];
 }
 
 /** The first recipe of the registered ecosystems that applies to the repository, if any. */
