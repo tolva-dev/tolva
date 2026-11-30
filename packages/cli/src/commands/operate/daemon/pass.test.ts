@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { memoryReader } from '../../../runtime/history/events.ts';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { commandRun, pull } from './daemon.fixtures.ts';
 import { runPass, type PassDependencies } from './pass.ts';
 
 function deps(overrides: Partial<PassDependencies> = {}) {
@@ -170,6 +172,49 @@ describe('runPass', () => {
     await runPass(d);
     expect(commandsOf(d)).toEqual(['/clones/o/r:stage:land 1']);
     expect(admit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'review' }), {});
+  });
+
+  it('runs a triggered pass over only the repositories and subjects the triggers name', async () => {
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => [
+        { number: 1, headSha: 'a', headRef: 'x', draft: false },
+        { number: 3, headSha: 'c', headRef: 'z', draft: false },
+      ]),
+    });
+    const { deps: d } = deps({
+      repositories: ['o/r', 'o/other'],
+      loops: ['record', 'review', 'land'],
+      forgeFor: async () => forge,
+    });
+    const triggered = new Map([['o/r', [{ kind: 'checks-completed' as const, number: 3 }]]]);
+    expect(await runPass(d, triggered)).toEqual([{ slug: 'o/r', path: '/clones/o/r' }]);
+    expect(commandsOf(d)).toEqual(['/clones/o/r:stage:review 3', '/clones/o/r:stage:land 3']);
+  });
+
+  it('puts the merge-train head that others wait on before other reviews, from the run log', async () => {
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => [
+        { number: 1, headSha: 'a', headRef: 'x', draft: false },
+        { number: 3, headSha: 'c', headRef: 'z', draft: false },
+      ]),
+    });
+    const read = memoryReader([commandRun('stage:land', pull(1), 't1', { ahead: 3 })]);
+    const { deps: d } = deps({ loops: ['review'], forgeFor: async () => forge, read });
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(['/clones/o/r:stage:review 3', '/clones/o/r:stage:review 1']);
+  });
+
+  it('tells admission when the repository is held', async () => {
+    const admit = vi.fn(() => undefined);
+    const forge = fakeForge({
+      hold: vi.fn(async () => 9),
+      openPullRequests: vi.fn(async () => [
+        { number: 1, headSha: 'a', headRef: 'x', draft: false },
+      ]),
+    });
+    const { deps: d } = deps({ admit, forgeFor: async () => forge });
+    await runPass(d);
+    expect(admit).toHaveBeenCalledWith(expect.anything(), { held: 'held by #9 (tolva:hold)' });
   });
 
   it('passes --dry-run on to every command', async () => {

@@ -13,6 +13,7 @@ describe('decision marker', () => {
     { since: asked, asked },
     { version: '12.5', since: asked, asked },
     { version: '-3', since: '2026-12-01T00:00:00Z', asked, resolved: 'hold' },
+    { since: asked, asked, topic: 'suppression' },
   ])('round-trips %j through a body', (mark) => {
     expect(readDecisionMark(`Question\n\n${decisionMarker(mark)}\n<!-- tolva:own -->`)).toEqual(
       mark,

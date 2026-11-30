@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '../events/run-event.ts';
 import type { DailyBudgets } from './budget.ts';
-import { costLeft, dayStart, overDailyBudget, spentToday, type SpentToday } from './spent.ts';
+import {
+  costLeft,
+  dayStart,
+  overDailyBudget,
+  overMachineBudget,
+  spentByAll,
+  spentToday,
+  type Spent,
+  type SpentToday,
+} from './spent.ts';
 
 function report(stage: string, costUsd?: number, calls?: number): RunEvent {
   const usage = { inputTokens: 1, outputTokens: 1, ...(calls !== undefined && { calls }) };
@@ -72,6 +81,40 @@ describe('overDailyBudget', () => {
     ],
   ])('%s', (_, today, budgets, reason) => {
     expect(overDailyBudget(today, budgets, 'review')).toBe(reason);
+  });
+});
+
+describe('overDailyBudget with a cost estimate', () => {
+  const budgets = { repository: { calls: 5 }, kind: { costUsd: 2 } };
+
+  it.each<[string, Spent, string | undefined]>([
+    ['nothing while the estimate fits', { calls: 2, costUsd: 0.5 }, undefined],
+    [
+      'the calls the estimate would exceed',
+      { calls: 3, costUsd: 0 },
+      'estimated 3 calls exceed what is left of the daily budget for the repository',
+    ],
+    [
+      'the cost the estimate would exceed',
+      { calls: 0, costUsd: 1.5 },
+      'estimated $1.5 exceeds what is left of the daily budget for review',
+    ],
+  ])('%s', (_, cost, reason) => {
+    expect(overDailyBudget(spent(3, 1), budgets, 'review', cost)).toBe(reason);
+  });
+});
+
+describe('overMachineBudget', () => {
+  it('sums every repository and stage, and stops at the machine budget', () => {
+    const all = spentByAll([report('review', 1, 2), report('revise', 0.5)]);
+    expect(all).toEqual({ calls: 3, costUsd: 1.5 });
+    expect(overMachineBudget(all, { calls: 4 })).toBeUndefined();
+    expect(overMachineBudget(all, { calls: 3 })).toBe(
+      'daily budget of 3 calls for the machine spent',
+    );
+    expect(overMachineBudget(all, { costUsd: 2 }, { calls: 1, costUsd: 1 })).toBe(
+      'estimated $1 exceeds what is left of the daily budget for the machine',
+    );
   });
 });
 

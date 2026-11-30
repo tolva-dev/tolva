@@ -10,6 +10,8 @@ export interface DecisionMark {
   asked: string;
   /** The verb tolva applied; set once and never changed. */
   resolved?: string;
+  /** The decision's topic, so a reader of the issue alone knows when its default applies. */
+  topic?: string;
 }
 
 /** The hidden marker that records a decision issue's state in its body. */
@@ -31,8 +33,14 @@ export function readDecisionMark(text: string): DecisionMark | undefined {
   const [since, asked] = [fields.get('since'), fields.get('asked')];
   if (!since || !asked) return undefined;
   const version = fields.get('version');
-  const resolved = fields.get('resolved');
-  return { ...(version && { version }), since, asked, ...(resolved && { resolved }) };
+  const [resolved, topic] = [fields.get('resolved'), fields.get('topic')];
+  return {
+    ...(version && { version }),
+    since,
+    asked,
+    ...(resolved && { resolved }),
+    ...(topic && { topic }),
+  };
 }
 
 /** The text with its decision marker replaced by one for `mark`, or the marker appended. */
@@ -43,7 +51,7 @@ export function withDecisionMark(text: string, mark: DecisionMark): string {
   return `${text.slice(0, start)}${decisionMarker(mark)}${text.slice(end + ' -->'.length)}`;
 }
 
-const keys = ['version', 'since', 'asked', 'resolved'] as const;
+const keys = ['version', 'since', 'asked', 'topic', 'resolved'] as const;
 
 const decisionPrefix = `${tolvaMarkerPrefix}decision `;
 

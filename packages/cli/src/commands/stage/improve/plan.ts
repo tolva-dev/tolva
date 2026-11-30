@@ -6,7 +6,15 @@ import { git } from '../../../runtime/git/git.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../../quality/check/measure.ts';
-import { candidatesOf, choose, type Candidate, type PullState } from './select.ts';
+import type { Agent } from '@tolva/agents';
+import { rankedCandidates } from './rank.ts';
+import {
+  candidatesOf,
+  eligibleOf,
+  improveScore,
+  type Candidate,
+  type PullState,
+} from './select.ts';
 
 export interface Inputs {
   base: string;
@@ -28,11 +36,12 @@ export async function gatherInputs(ctx: CommandContext, forge: ForgeView): Promi
 export async function planIn(
   path: string,
   inputs: Inputs,
-  options: { ctx: CommandContext; modules: Module[]; agents: boolean },
-) {
+  options: { ctx: CommandContext; modules: Module[]; agent: Agent | undefined; repo: string },
+): Promise<{ candidate?: Candidate; score?: number; reason?: string }> {
   const { ctx, modules } = options;
   const fs = nodeFileSystem(path);
-  const weights = (await loadPurpose(fs))?.weights ?? {};
+  const purpose = await loadPurpose(fs);
+  const weights = purpose?.weights ?? {};
   const report = await measure(fs, {
     modules,
     context: ctx,
@@ -45,12 +54,17 @@ export async function planIn(
     cooldownDays: ctx.config.repo?.improve?.cooldownDays ?? 30,
     budgets: ctx.config.repo?.improve?.budgets ?? {},
   };
-  const briefs = options.agents ? briefsOf(modules) : new Map<string, string>();
+  const briefs = options.agent ? briefsOf(modules) : new Map<string, string>();
   const candidates = withoutIgnored(
     candidatesOf(report, briefs),
     ctx.config.repo?.improve?.ignore ?? [],
   );
-  return choose(candidates, inputs.pulls, settings, new Date());
+  const chosen = eligibleOf(candidates, inputs.pulls, settings, new Date());
+  if ('reason' in chosen) return chosen;
+  const rank = { ctx, agent: options.agent, repo: options.repo, path, purpose };
+  const [candidate] = await rankedCandidates(chosen.eligible, rank);
+  if (!candidate) return { reason: 'nothing to improve within the module budgets' };
+  return { candidate, score: improveScore(candidate) };
 }
 
 function withoutIgnored(

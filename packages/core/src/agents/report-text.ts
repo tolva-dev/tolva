@@ -34,6 +34,10 @@ const results: ResultRenderers = {
   'resolve-conflicts': (result) => ({
     files: result.files.map((file) => ({ ...file, ...pathWhy(file) })),
   }),
+  rank: (result) => ({
+    ...result,
+    reasons: result.reasons.map(({ id, reason }) => ({ id, reason: agentText(reason, 'line') })),
+  }),
 };
 
 function renderReview<T extends Review>(result: T): T {

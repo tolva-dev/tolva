@@ -23,6 +23,8 @@ export interface LandResult {
   head: string;
   step: LandStep;
   rule: number | null;
+  /** The pull request this one waits behind in the merge train, while it is `queued`. */
+  ahead?: number;
   merged?: string;
   error?: string;
   /** The reconcile pass: snapshot digest, outcome, and why. */
@@ -85,6 +87,7 @@ function outcomeOf(number: number, snapshot: LandSnapshot | undefined, pass: Pas
     head: snapshot?.head ?? '',
     step: shown,
     rule: snapshot?.rule ?? null,
+    ...(shown.state === 'queued' && snapshot?.ahead !== undefined && { ahead: snapshot.ahead }),
     pass: { digest: pass.digest, outcome: pass.outcome, reason: pass.reason },
     ...(pass.result?.merged !== undefined && { merged: pass.result.merged }),
     ...(pass.result?.error !== undefined && { error: pass.result.error }),

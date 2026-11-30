@@ -1,3 +1,4 @@
+import type { WorkCost } from '../limits/cost.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 
 export const workKinds = [
@@ -55,8 +56,21 @@ export interface WorkItem {
   /** The head, issue revision, or default branch commit the item is for. */
   version: string;
   facts: WorkFacts;
+  /** The estimate admission compares with what today's budgets have left; none until recorded. */
+  cost?: WorkCost;
   source: WorkSource;
 }
+
+/** Kinds whose work the hold stops: they change code, branches, or history. */
+export const heldKinds: readonly WorkKind[] = [
+  'revise',
+  'update-base',
+  'regenerate',
+  'merge',
+  'improve',
+  'learn',
+  'build-round',
+];
 
 export type WorkItemInput = Omit<WorkItem, 'id'>;
 

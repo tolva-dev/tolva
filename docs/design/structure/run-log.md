@@ -33,20 +33,21 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 
 ## Kinds
 
-| Kind                | Subject, version        | Payload                                                                                                             |
-| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text |
-| `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                           |
-| `agent/task`        | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, `outcome`, `checks`     |
-| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`   |
-| `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                |
-| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                               |
-| `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                  |
-| `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                            |
-| `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                    |
-| `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, rendered payload, source              |
-| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                                        |
-| `work/limited`      | the item's subject      | `kind` of the work item and the `reason`: the budget or rate limit that held it back                                |
+| Kind                | Subject, version        | Payload                                                                                                                  |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text      |
+| `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                |
+| `agent/task`        | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, `outcome`, `checks`          |
+| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`        |
+| `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                     |
+| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                                    |
+| `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                       |
+| `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                 |
+| `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                         |
+| `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, rendered payload, source                   |
+| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                                             |
+| `work/limited`      | the item's subject      | `kind` of the work item and the `reason`: the hold, budget, or rate limit that held it back                              |
+| `rank/result`       | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -71,6 +72,7 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft; `stage:improve` and `stage:revise`, one per edit reply and one per runner failure |
 | `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger`                                           |
 | `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                      |
+| `rank/result`                            | `stage:improve`, when `scheduler.rank.improve` is on and a valid `rank` result came back for a new input (with its `agent/task` and `agent/report`, stage `rank`)                         |
 
 The other kinds (`signal/snapshot`, `decision/asked`, `indicator/value`) and
 plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
@@ -188,8 +190,9 @@ never local ids or raw parts. `own` marks tolva's text; `fingerprint <fp>` ties 
 decision id or ledger fingerprint; `improve rule=<rule> fingerprints=<fp,…>` lists the signals an
 Improve pull request fixes; `revise <head>` binds an attempt to a head; `verify`, `review`, and
 `land` are one per pull request, and their bodies list finding fingerprints for `/tolva accept`.
-`decision version=<v> since=<time> asked=<time> [resolved=<verb>]` records, in a decision issue, the
-version asked, when it was asked on it, when the issue was opened, and the option tolva applied
+`decision version=<v> since=<time> asked=<time> [topic=<id>] [resolved=<verb>]` records, in a
+decision issue, the version asked, when it was asked on it, when the issue was opened, its topic
+(so its default deadline can be read from the issue alone), and the option tolva applied
 ([`repo:decisions`](../interfaces/cli/repo.md#repodecisions)); it adds versions, times, and verbs to
 what a marker may carry, still never local ids or raw parts.
 

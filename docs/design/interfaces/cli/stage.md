@@ -42,9 +42,12 @@ Selection skips rules with an open improvement branch and rules whose improvemen
 unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
 improvement pull requests are open, nor more than `improve.budgets.<module>` (default 1) for one
 module. Among the rest it prefers indicator status (breach, near, dip,
-ok), then the aspect weight, then signal severity, deterministic over agent fixes, and count.
+ok), then the aspect weight, then signal severity, deterministic over agent fixes, and count. With
+`scheduler.rank.improve`, the candidates tied on status and weight at the top (up to
+`scheduler.rank.max`) are ordered by a recorded `rank` result, asked for once per input
+([bounded judgment](../../structure/scheduler.md#bounded-judgment)).
 
-`result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
+`result`: the rule, branch, fingerprints, and Improve's `score` of the chosen candidate, with `outcome` `opened` (and the pull request URL),
 `planned` (on `--dry-run`), `idle` (and why), `unfixed`, `refused`, `blocked` (with the agent's
 summary and blockers), `declined` (with its reason), or, exiting 3, `held` or `stale` (the branch
 moved before the push). `effects`: the `push` and `pull-request`
@@ -143,11 +146,14 @@ Brings the base into a verified pull request and merges it, one merge per reposi
 `needs-human`) and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
 
 A behind pull request is updated only at the head of its repository's merge train; the others report
-`queued` with "waiting in the merge train behind #N" ([land serialization](../../structure/scheduler.md#land-serialization)).
+`queued` with "waiting in the merge train behind #N" and `ahead: N` in the result
+([land serialization](../../structure/scheduler.md#land-serialization)).
 The train holds the other open pull requests a land rule allows that are verified or being verified
 again (`tolva/verify` pending, or CI still running before it reports), and none that conflict, are
-blocked, or wait on a decision or a failed review; it is ordered by the scheduler's order (merges,
-then updates, oldest first).
+blocked without running checks, or wait on a decision or a failed review; it is ordered by the
+scheduler's order (merges, then updates, oldest first). One being verified again on the current
+base is in flight and ranks as a merge, so an older pull request that becomes eligible meanwhile
+waits behind it rather than being updated too.
 
 Each run is one [reconcile](../../structure/reconcile.md) pass: it reads the pull request, decides at most one
 action (update the base, merge, or escalate) with a pure function, re-reads the head and base, and

@@ -96,6 +96,14 @@ left out. The templates are plain data, so the verify result carries them as `fo
 `Forge.pushTarget()` returns a `PushTarget` for the credential the forge was opened with, so a push
 is made as the same identity as the API writes; it is a write method, which only the
 [writer](../structure/writes.md#identity) holds.
+The optional `changes(cursor)` (`ChangeFeed`) is the capability behind the daemon's
+[event triggers](../structure/scheduler.md#triggers): given the opaque cursor it returned last time,
+it names what changed since as `ChangeTrigger`s (a pull request updated or given a new head, gates
+finished on a head, a comment written, the default branch moved) and returns the next cursor. The
+first call, without a cursor, only takes a baseline. GitHub implements it with conditional requests
+(ETags, so an unchanged read costs no rate limit) on the open pull list sorted by `updated_at`, the
+combined status and check suites of each non-draft head, the comments since the last look, and the
+default branch. A forge without it leaves the daemon to its periodic sweep.
 `personCredential` is the person's own credential for posting [answers](decisions.md#channels): it
 never resolves an app identity, and `stage:decide` refuses when the forge has none to offer.
 `originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first

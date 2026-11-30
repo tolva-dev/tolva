@@ -1,12 +1,18 @@
 import {
+  costSpent,
   dailyBudgetsOf,
+  heldKinds,
   limitedBy,
+  machineSpentQuery,
   overDailyBudget,
+  overMachineBudget,
+  spentByAll,
   repositorySubject,
   spentQuery,
   spentToday,
   writeLimitsOf,
   type BudgetConfig,
+  type DailyBudget,
   type EventReader,
   type WorkItem,
   type WorkKind,
@@ -21,31 +27,54 @@ export interface RepoLimits {
   writes?: WriteLimits | undefined;
 }
 
+/** A repository as admission sees it: its own limits and whether it is held. */
+export interface RepoAdmission extends RepoLimits {
+  held?: string | undefined;
+}
+
 /** The owner's limits and the run log the counters are read from. */
 export interface AdmissionSources {
   read: EventReader;
   budget?: BudgetConfig | undefined;
   writes?: WriteLimits | undefined;
+  /** The owner's machine-wide daily budget over every repository (`scheduler.budget`). */
+  machine?: DailyBudget | undefined;
   now(): Date;
 }
 
 /**
- * Why the scheduler holds an item back, counted as the writer and the agent calls count: today's
- * model budgets for items that call a model, and the write rate an item's write would exceed.
+ * Why the scheduler holds an item back, in order: the hold for kinds that change code, branches,
+ * or history; today's model budgets (machine, repository, kind) for items that call a model,
+ * against the item's `cost` estimate; and the write rate an item's write would exceed.
  */
 export function admission(
   item: WorkItem,
-  repo: RepoLimits,
+  repo: RepoAdmission,
   sources: AdmissionSources,
 ): string | undefined {
-  return budgetLimit(item, repo, sources) ?? writeLimit(item, repo, sources);
+  return (
+    holdLimit(item, repo) ??
+    machineLimit(item, sources) ??
+    budgetLimit(item, repo, sources) ??
+    writeLimit(item, repo, sources)
+  );
+}
+
+function holdLimit(item: WorkItem, repo: RepoAdmission) {
+  return repo.held && heldKinds.includes(item.kind) ? repo.held : undefined;
+}
+
+function machineLimit(item: WorkItem, sources: AdmissionSources) {
+  if (!usesAgent(item.kind) || !sources.machine) return undefined;
+  const spent = spentByAll(sources.read(machineSpentQuery(sources.now())));
+  return overMachineBudget(spent, sources.machine, costSpent(item.cost));
 }
 
 function budgetLimit(item: WorkItem, repo: RepoLimits, sources: AdmissionSources) {
   if (!usesAgent(item.kind)) return undefined;
   const spent = spentToday(sources.read(spentQuery(item.repo, sources.now())), item.kind);
   const budgets = dailyBudgetsOf(item.kind, sources.budget, repo.budget);
-  return overDailyBudget(spent, budgets, item.kind);
+  return overDailyBudget(spent, budgets, item.kind, costSpent(item.cost));
 }
 
 /** The write an item of the kind would make first, where a rate limit can stop it in advance. */

@@ -103,6 +103,7 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                             |
 | `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                    |
 | `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                              |
+| `rank`              | judgment | `stage:improve` (`rank.improve`)  | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                               |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -115,9 +116,9 @@ reports the review as unavailable (`review/unavailable`) with the summary and bl
 `refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
-pattern when their stages are built. `rank` (judgment, called by the [scheduler](../structure/scheduler.md#bounded-judgment))
-reorders a bounded list of candidate ids code produced: `{ order: id[], reasons[] }`, where `order`
-must be exactly the input ids or the call fails and the deterministic order stands.
+pattern when their stages are built. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
+reorders a bounded list of candidate ids code produced; `order` must be exactly the input ids, or
+the call fails (like a `blocked` one) and the deterministic order stands.
 `describe-change` is read-only and feeds only the verify report's
 [walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict.
 

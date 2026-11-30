@@ -1,9 +1,14 @@
-import { order, type WorkItem } from '@tolva/core';
+import { order, type EventReader, type WorkItem } from '@tolva/core';
+import type { ChangeTrigger } from '@tolva/forge';
 import type { Admit } from './admit.ts';
+import { withFacts } from './facts.ts';
+import { readHistory } from './history.ts';
 import { claimsOf, defaultLimits } from './limits.ts';
-import { commands, propose, type Loop } from './propose.ts';
+import { propose, type Loop } from './propose.ts';
 import { runQueue } from './queue.ts';
-import { messageOf, sweep, type SweepDependencies } from './sweep.ts';
+import { commandTimes, scopeOf, triggerOf } from './scope.ts';
+import { runItem } from './run-item.ts';
+import { sweep, type SweepDependencies, type SweptRepository } from './sweep.ts';
 
 export type { Loop } from './propose.ts';
 
@@ -15,8 +20,12 @@ export interface PassDependencies extends SweepDependencies {
   /** The agent runners `pickAgents` uses, reviewer first, to limit calls per runner. */
   agentRunners: string[];
   runCommand(argv: string[], cwd: string): Promise<Ran>;
-  /** Budgets and write rates; every item is admitted without it. */
+  /** Budgets, write rates, and the hold; every item is admitted without it. */
   admit?: Admit;
+  /** The run log, for the facts and cost estimates of items; none without it. */
+  read?: EventReader;
+  /** The comments the watch saw per repository, for `waiting: person`. */
+  comments?(slug: string): readonly ChangeTrigger[];
 }
 
 export interface Ran {
@@ -27,54 +36,59 @@ export interface Ran {
   durationMs?: number;
 }
 
-/** One pass: sweep every repository, let the loops propose, order the items, and run them. */
-export async function runPass(deps: PassDependencies): Promise<void> {
-  const swept = await sweep(deps);
+/** The repositories a triggered pass reads, each with the triggers that named it. */
+export type Triggered = ReadonlyMap<string, readonly ChangeTrigger[]>;
+
+/**
+ * One pass: sweep every repository (or, triggered, only those with triggers), let the loops
+ * propose, keep what the triggers name, fill in the facts, order the items, and run them.
+ */
+export async function runPass(
+  deps: PassDependencies,
+  triggered?: Triggered,
+): Promise<{ slug: string; path: string }[]> {
+  const swept = await sweep(deps, triggered && new Set(triggered.keys()));
   const policies = Object.fromEntries(swept.map(({ slug, policy }) => [slug, policy]));
-  const items = swept.flatMap((each) => propose(each, deps.loops));
-  const paths = new Map(swept.map(({ slug, path }) => [slug, path]));
-  const limits = new Map(swept.map(({ slug, limits }) => [slug, limits]));
+  const items = swept.flatMap((each) => itemsOf(each, deps, triggered?.get(each.slug)));
+  const repos = new Map(swept.map((each) => [each.slug, each]));
   const { admit } = deps;
   await runQueue(
     order(items, policies, new Date()).map(({ item }) => item),
     {
       limits: { ...defaultLimits, worktrees: Math.max(1, deps.jobs) },
       claims: (item) => claimsOf(item, deps.agentRunners),
-      run: (item) => runItem(item, paths.get(item.repo) ?? '', deps),
+      run: (item) => runItem(item, repos.get(item.repo)?.path ?? '', deps),
       stopping: deps.stopping,
-      ...(admit && { admit: (item: WorkItem) => admit(item, limits.get(item.repo) ?? {}) }),
+      ...(admit && { admit: (item: WorkItem) => admit(item, admissionOf(repos.get(item.repo))) }),
     },
   );
+  return swept.map(({ slug, path }) => ({ slug, path }));
 }
 
-async function runItem(item: WorkItem, path: string, deps: PassDependencies): Promise<void> {
-  const command = commands[item.kind] ?? item.kind;
-  const pull = item.subject.kind === 'pull' ? { pull: item.subject.number } : {};
-  const args = [
-    ...('pull' in pull ? [String(pull.pull)] : []),
-    '--json',
-    ...(deps.dryRun ? ['--dry-run'] : []),
-  ];
-  try {
-    const { output, ...ran } = await deps.runCommand([command, ...args], path);
-    deps.log({
-      event: 'command',
-      repo: item.repo,
-      ...pull,
-      command,
-      args,
-      ...ran,
-      envelope: parse(output),
-    });
-  } catch (error) {
-    deps.log({ event: 'error', repo: item.repo, ...pull, message: messageOf(error) });
-  }
+function itemsOf(
+  swept: SweptRepository,
+  deps: PassDependencies,
+  triggers: readonly ChangeTrigger[] | undefined,
+): WorkItem[] {
+  const history = readHistory(deps.read, swept.slug);
+  const seen = [...(deps.comments?.(swept.slug) ?? []), ...(triggers ?? [])];
+  const inputs = {
+    history,
+    pulls: swept.pulls,
+    commands: new Map(
+      commandTimes(seen, swept.pulls).toSorted(([, a], [, b]) => a.localeCompare(b)),
+    ),
+    deadline: swept.deadline,
+  };
+  const proposed = propose(swept, deps.loops).map((item) => withFacts(item, inputs));
+  if (!triggers) return proposed;
+  const scope = scopeOf(triggers, swept.pulls, history);
+  return proposed.flatMap((item) => {
+    const trigger = triggerOf(item, scope);
+    return trigger ? [{ ...item, source: { trigger } }] : [];
+  });
 }
 
-function parse(output: string): unknown {
-  try {
-    return JSON.parse(output);
-  } catch {
-    return output;
-  }
+function admissionOf(swept: SweptRepository | undefined) {
+  return { ...swept?.limits, held: swept?.held };
 }

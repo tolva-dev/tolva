@@ -14,16 +14,19 @@ import type { RepoLimits } from './admission.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
+import { runLoop } from './loop.ts';
 import { runPass, type Loop } from './pass.ts';
+import { createWatch } from './watch.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 
 export interface DaemonResult {
   passes: number;
 }
 
-const knownLoops: Loop[] = ['record', 'review', 'revise', 'land', 'learn', 'improve'];
+const knownLoops: Loop[] = ['record', 'review', 'revise', 'land', 'learn', 'improve', 'decisions'];
 const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
+const defaultPoll = 60;
 
 export interface DaemonDependencies {
   clone(root: string, slug: string): Promise<string>;
@@ -48,6 +51,7 @@ export function daemonCommandWith(dependencies: DaemonDependencies): Command<Dae
     options: {
       once: { type: 'boolean' },
       interval: { type: 'string' },
+      poll: { type: 'string' },
       loops: { type: 'string' },
       jobs: { type: 'string' },
       health: { type: 'string' },
@@ -71,6 +75,7 @@ async function daemon(
   const loops = parseLoops(ctx.values.loops);
   const jobs = parsePositive('jobs', ctx.values.jobs, 1);
   const interval = Number(ctx.values.interval ?? defaultInterval) * 1000;
+  const poll = parseSeconds('poll', ctx.values.poll, defaultPoll) * 1000;
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
@@ -93,6 +98,8 @@ async function daemon(
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     readPolicy: schedulerPolicy,
     readLimits: repoLimits,
+    decisions: loops.includes('decisions'),
+    read: runLog.query,
     runCommand: (argv: string[], cwd: string) =>
       timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query })),
     log: (event: Record<string, unknown>) => {
@@ -106,20 +113,29 @@ async function daemon(
       read: runLog.query,
       budget: ctx.config.owner?.agents?.budget,
       writes: ctx.config.owner?.writes?.limits,
+      machine: ctx.config.owner?.scheduler?.budget,
       now: () => new Date(),
     },
     { record: eventRecorder(record).record, log: deps.log },
   );
-  let passes = 0;
-  do {
-    await runPass({ ...deps, admit });
-    passes += 1;
-    Object.assign(health, {
-      passes,
-      lastPassAt: new Date().toISOString(),
-      stopping: stop.stopping(),
-    });
-  } while (!ctx.values.once && !stop.stopping() && (await stop.wait(interval)));
+  const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
+  const passDeps = { ...deps, admit, comments: watch.comments };
+  const passes = await runLoop({
+    once: Boolean(ctx.values.once),
+    intervalMs: interval,
+    pollMs: poll,
+    stopping: stop.stopping,
+    wait: stop.wait,
+    watch,
+    sweep: () => runPass(passDeps),
+    triggered: (triggered) => runPass(passDeps, triggered),
+    passed: (count) =>
+      Object.assign(health, {
+        passes: count,
+        lastPassAt: new Date().toISOString(),
+        stopping: stop.stopping(),
+      }),
+  });
   stop.dispose();
   server?.close();
   runLog.close();
@@ -162,6 +178,14 @@ function parsePositive(name: string, value: unknown, fallback: number): number {
   const number = Number(value);
   if (!Number.isInteger(number) || number < 1)
     throw new CliError(`--${name} must be a positive integer`);
+  return number;
+}
+
+function parseSeconds(name: string, value: unknown, fallback: number): number {
+  if (value === undefined) return fallback;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0)
+    throw new CliError(`--${name} must be a number of seconds, 0 or more`);
   return number;
 }
 

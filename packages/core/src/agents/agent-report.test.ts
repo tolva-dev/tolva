@@ -107,6 +107,7 @@ const valid: AgentResults = {
   'fix-signals': { resolved: ['3f9c'], remaining: [] },
   'repair-tests': { cause: 'rounding changed' },
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'both', why: 'independent edits' }] },
+  rank: { order: ['b', 'a'], reasons: [{ id: 'b', reason: 'serves the purpose first' }] },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -121,6 +122,7 @@ const invalid: Record<AgentKind, unknown> = {
   'fix-signals': { resolved: 'all' },
   'repair-tests': {},
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'mine', why: 'w' }] },
+  rank: { order: 'b,a' },
 };
 
 function reply(kind: AgentKind) {

@@ -89,7 +89,13 @@ and how repositories share a tier (round robin, so one busy repository cannot st
 scheduler:
   tiers: [people-waiting, merge-ready] # a team that answers fast and wants it acted on first
   defaultingWindowHours: 24
-  rank: { improve: false, triage: false, methods: false } # bounded judgment, off by default
+  rank: { improve: false, triage: false, methods: false, max: 10 } # bounded judgment, off by default
+```
+
+```yaml
+# ~/.config/tolva/config.yml (owner)
+scheduler:
+  budget: { calls: 200, costUsd: 20 } # machine-wide per UTC day, over every repository
 ```
 
 ## Concurrency and admission
@@ -107,11 +113,13 @@ one pull request only waste work. Beyond that, each resource has a limit.
 | Open Improve pull requests | `improve.wip`                          | Repository                    | Repository policy                       |
 | Write rates                | [writes](writes.md#rate-limits)        | Repository and kind           | Owner config; policy may lower          |
 | Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind     | Owner `agents.budget`; policy may lower |
+| Model calls and cost       | unlimited                              | Machine, per day              | Owner `scheduler.budget`                |
 
 Admission checks, in order: the hold (write kinds of a held repository are not admitted), the subject
-lock, the resource limits, the budgets, and the write rate counters. Budgets compare what remains
-today, summed from `agent/report` usage in the run log, with the item's `cost` estimate (today: with
-nothing, so an item is held back once the day's budget is spent); the per-call budget
+lock, the resource limits, the budgets, and the write rate counters. Budgets (machine, repository,
+kind) compare what remains today, summed from `agent/report` usage in the run log, with the item's
+`cost` estimate: an item is held back once the day's budget is spent, or when its estimate does not
+fit in what is left; without an estimate only the first applies. The per-call budget
 ([`agents.budget`](llm.md#budgets)) still ends a running call as `failed`. Verify and review run in
 parallel up to the worktree and agent limits.
 
@@ -124,16 +132,21 @@ the loops stop proposing when they are reached.
 
 A trigger only says "look at this subject"; what to do comes from reading it.
 
-| Event                          | Seen by                                      | Subjects queued                  |
-| ------------------------------ | -------------------------------------------- | -------------------------------- |
-| New or updated pull request    | Pull list polled by `updated_at`, with ETags | That pull request                |
-| Check suite or status finished | Checks on the heads tolva is waiting for     | That pull request                |
-| Comment with `/tolva`          | Comments since the last pass                 | The decision's subject           |
-| Merge to the default branch    | Base SHA change                              | The train's next head, `record`  |
-| Periodic sweep                 | `--interval`                                 | Every open subject of every loop |
+| Event                          | Seen by                                                 | Subjects queued                                             |
+| ------------------------------ | ------------------------------------------------------- | ----------------------------------------------------------- |
+| New or updated pull request    | Pull list polled by `updated_at`, with ETags            | That pull request (`new-head` or `pull-updated`)            |
+| Check suite or status finished | Statuses and check suites of each open head, with ETags | That pull request (`check-completed`)                       |
+| Comment with `/tolva`          | Comments since the last poll                            | Its pull request, or the decisions for an issue (`command`) |
+| Merge to the default branch    | Default branch head, with an ETag                       | `record`, and the pull requests last queued in the train    |
+| Periodic sweep                 | `--interval`                                            | Every open subject of every loop                            |
 
-The sweep recovers anything an event missed, so events only make passes sooner. Webhooks, when a
-public endpoint exists, feed the same queue.
+The daemon polls between sweeps (`--poll`, default 60 seconds) through the forge's optional
+[`changes`](../interfaces/providers.md) capability; a 304 costs no rate limit, so an idle repository
+costs a handful of free requests per poll. A pass started by triggers sweeps only the repositories
+they name and runs only the items whose subjects they name, each with the trigger as its `source`.
+The first poll takes a baseline, and the poll before each sweep only moves the cursors. The sweep
+recovers anything an event missed, so events only make passes sooner. Webhooks, when a public
+endpoint exists, feed the same queue.
 
 ## Land serialization
 
@@ -153,10 +166,13 @@ this product's purpose. A read-only agent-contract kind `rank` may reorder a lis
   their facts, plus the purpose. Code picks the list; the model sees only those items.
 - **Result.** `{ order: id[], reasons: { id, reason }[] }`. Code checks that `order` is exactly the
   input ids; anything else, a timeout, or `blocked` fails the call and the deterministic order stands.
-- **Effect.** The result is recorded against the digest of its input and read by the next pass as a
-  fact, like a verdict; the order function stays pure. It never adds or drops an item, crosses a
-  tier, changes admission, or touches a verdict, finding, or decision.
-- **Policy.** Each use is off until `scheduler.rank.<use>` enables it, and runs under its own budget.
+- **Effect.** The result is recorded (`rank/result`) against the digest of its input (the use, the
+  purpose, the candidates and their facts) and read back as a fact, like a verdict: by the pass that
+  asked, once recorded, and by every later pass with the same input, which calls nothing. The order
+  function stays pure. It never adds or drops an item, crosses a tier, changes admission, or touches
+  a verdict, finding, or decision.
+- **Policy.** Each use is off until `scheduler.rank.<use>` enables it, and runs under its own budget:
+  the kind of work `rank` in `agents.budget` (`kinds.rank` per call, `daily.kinds.rank` per day).
 
 | Use       | Candidates                                            | Facts given                                  |
 | --------- | ----------------------------------------------------- | -------------------------------------------- |
@@ -167,40 +183,64 @@ this product's purpose. A read-only agent-contract kind `rank` may reorder a lis
 For `methods`, [selection](../stages/verify/selection.md) still decides what is required; `rank`
 only orders the optional methods, and those past `verify.budget.agentMinutes` are reported skipped.
 
+Only `improve` is wired today: `stage:improve` sends the eligible candidates tied on pressure
+(status and weight) at the top, up to `max`. TODO: `triage` waits for the triage stage
+([issues](issues.md)) and `methods` for optional model methods in selection; their switches parse
+but do nothing yet.
+
 ## Today
 
 - Work items, the tier table, and the pure `order` live in core (`flow/work-items.ts`,
-  `flow/tiers.ts`, `flow/order.ts`); `scheduler.tiers` and `scheduler.defaultingWindowHours` are read
-  from the repository config. `cost` is not a field yet: nothing estimates it before admission.
-- The daemon's loops propose from the sweep alone: `record`, `learn`, and `improve` once per
-  repository, and `review`, `revise`, and `merge` (Land's item; `stage:land` then decides between
-  update, merge, and escalate) per open pull request, with `since` from when the pull request was
-  opened. No other facts are filled in yet, so review's `risk`, `blocks`, and `waiting` play no part.
+  `flow/tiers.ts`, `flow/order.ts`); `scheduler.tiers`, `scheduler.defaultingWindowHours`, and
+  `scheduler.rank` are read from the repository config, `scheduler.budget` from the owner config.
+- The daemon's loops propose `record`, `learn`, `improve`, and `decision` (`repo:decisions`, the
+  `decisions` loop) once per repository, and `review`, `revise`, and `merge` (Land's item;
+  `stage:land` then decides between update, merge, and escalate) per open pull request, with `since`
+  from when the pull request was opened. The other facts come from the run log and the sweep
+  (`commands/operate/daemon/facts.ts`): `risk` from the newest review report of the pull request;
+  `blocks`, the open pull requests whose latest `stage:land` result was `queued` behind it (its
+  `ahead`); `waiting: person` while a `/tolva` command the watch saw on the subject is newer than the
+  item's command's last run there; a decision's `deadline`, the earliest default deadline (topic
+  `afterDays` after the mark's `since`) of the open decision issues, whose mark now records its
+  `topic`; revise's score, 1 for others' pull requests and 0 for tolva's own (`tolva/` branches);
+  Improve's, the `score` its latest run reported for the candidate it chose. `cost` is the median of
+  the same kind's recent runs in the repository (`limits/cost.ts`): minutes from `command/run`,
+  calls and cost from `agent/report` summed per run. Diff size is not a fact yet.
 - The daemon runs the ordered items with one item per subject at a time and the resource limits
   above: Land serial per repository, agent calls 2 per machine and 1 per runner (the runners
   `pickAgents` would use; every agent item uses the first, so agent items run one at a time in
-  practice), `--jobs` worktrees for revise, improve, and learn, and forge-only items (`record`)
-  unlimited. Items of one subject also keep the loop order (review, revise, land; record, learn,
-  improve), because Land reads the review status a review in the same pass writes. Only the periodic
-  sweep triggers passes.
+  practice), `--jobs` worktrees for revise, improve, and learn, and forge-only items (`record`,
+  `decision`) unlimited. Items of one subject also keep the loop order (review, revise, land; record,
+  learn, improve), because Land reads the review status a review in the same pass writes.
+- Triggers: the periodic sweep, and between sweeps the polled forge `changes` (GitHub: ETags) as in
+  [triggers](#triggers). `/tolva` comments are kept in memory for a week for `waiting`; a restart
+  forgets them, which only delays the subject to its tier.
 - Land has a train: a behind pull request gets `update-base` only at the head of the line and
-  reports `queued` otherwise. The train is read by `stage:land` itself, only for a behind pull
-  request, from the other open pull requests a land rule allows that are verified or being verified
-  again (CI or `tolva/verify` pending); its order is `order` over `merge` and `update-base` items.
-- Improve's `choose` (`commands/improve/select.ts`) is the only score: status, weight, severity,
-  deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and module budgets.
+  reports `queued` (with `ahead`) otherwise. The train is read by `stage:land` itself, only for a
+  behind pull request, from the other open pull requests a land rule allows that are verified or
+  being verified again; its order is `order` over `merge` and `update-base` items. A member being
+  verified again on the current base (CI or `tolva/verify` pending while it is not behind, including
+  when the forge reports it blocked on its running required checks or has not computed it yet) is in
+  flight and counts as a `merge`, so an older pull request that becomes eligible meanwhile is
+  queued behind it instead of being updated as well.
+- Improve's `choose` (`commands/stage/improve/select.ts`) is its score: status, weight, severity,
+  deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and module
+  budgets. With `scheduler.rank.improve`, the candidates tied on pressure at the top are reordered by
+  a recorded `rank` result (`runtime/rank/`), asked for when none is recorded for that input.
 - `selectReview` takes only the changed files: `failedBefore` was removed, because review runs only
   on heads whose `tolva/verify` passed, and the unread `origin` with it.
 - Admission (`commands/operate/daemon/admission.ts`) checks, when the order reaches an item, the
-  daily budgets for items that call a model (by the item's kind, which is the `stage` its reports
-  name) and the write rate a `decision` item's issue would exceed, from the run log, with the
-  repository's `agents.budget` and `writes.limits` read from its clone. No hold check yet, and no
-  `cost` estimate.
+  hold (read once per repository per pass) for the kinds that change code, branches, or history
+  (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`), the
+  machine-wide daily budget, the repository and kind daily budgets for items that call a model (by
+  the item's kind, which is the `stage` its reports name) against the item's `cost`, and the write
+  rate a `decision` item's issue would exceed, with the repository's `agents.budget` and
+  `writes.limits` read from its clone.
 
 Migration order: work items and the pure order in core (done); the merge train (done); subject
-locks and resource limits, so one repository runs in parallel (done); admission with the writer's
-rate limits and #111 budgets (done, without the hold and `cost`); event triggers; `rank` behind its
-policy switches last.
+locks and resource limits, so one repository runs in parallel (done); admission with the hold, the
+writer's rate limits, #111 budgets, and `cost` (done); event triggers (done); `rank` behind its
+policy switches (done for `improve`).
 
 ## Open questions
 

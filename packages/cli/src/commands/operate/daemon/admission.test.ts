@@ -1,12 +1,12 @@
 import { workItem, writeEvent, type EventDraft, type RunEvent, type WorkKind } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { memoryReader } from '../../../runtime/history/events.ts';
-import { admission, type AdmissionSources, type RepoLimits } from './admission.ts';
+import { admission, type AdmissionSources, type RepoAdmission } from './admission.ts';
 import { createAdmit } from './admit.ts';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
 
-function item(kind: WorkKind) {
+function item(kind: WorkKind, cost?: { agentCalls?: number; usd?: number }) {
   const subject =
     kind === 'decision' ? { kind: 'repository' as const } : { kind: 'pull' as const, number: 1 };
   return workItem({
@@ -15,6 +15,7 @@ function item(kind: WorkKind) {
     kind,
     version: 'h',
     facts: {},
+    ...(cost && { cost }),
     source: { trigger: 'sweep' },
   });
 }
@@ -55,7 +56,7 @@ function sources(events: RunEvent[], owner: Partial<AdmissionSources> = {}): Adm
 }
 
 describe('admission', () => {
-  it.each<[string, WorkKind, Partial<AdmissionSources>, RepoLimits, string | undefined]>([
+  it.each<[string, WorkKind, Partial<AdmissionSources>, RepoAdmission, string | undefined]>([
     ['an agent item without budgets', 'review', {}, {}, undefined],
     [
       'an agent item within the owner budget',
@@ -92,8 +93,48 @@ describe('admission', () => {
       {},
       undefined,
     ],
+    [
+      'a merge of a held repository',
+      'merge',
+      {},
+      { held: 'held by #9 (tolva:hold)' },
+      'held by #9 (tolva:hold)',
+    ],
+    ['a review of a held repository', 'review', {}, { held: 'held by #9 (tolva:hold)' }, undefined],
+    [
+      'an agent item once the machine budget is spent',
+      'review',
+      { machine: { calls: 2 } },
+      {},
+      'daily budget of 2 calls for the machine spent',
+    ],
+    [
+      'a forge-only item whatever the machine budget',
+      'merge',
+      { machine: { calls: 0 } },
+      {},
+      undefined,
+    ],
   ])('%s', (_, kind, owner, repo, reason) => {
     expect(admission(item(kind), repo, sources([report, decisionIssue], owner))).toBe(reason);
+  });
+
+  it.each<[string, { agentCalls?: number; usd?: number } | undefined, string | undefined]>([
+    ['admits an item while nothing estimates it', undefined, undefined],
+    ['admits an item whose estimate fits', { agentCalls: 1, usd: 0.5 }, undefined],
+    [
+      'holds back an item whose estimate does not fit',
+      { agentCalls: 2, usd: 0.5 },
+      'estimated 2 calls exceed what is left of the daily budget for the repository',
+    ],
+    [
+      'holds back by the machine budget first',
+      { usd: 3 },
+      'estimated $3 exceeds what is left of the daily budget for the machine',
+    ],
+  ])('%s', (_, cost, reason) => {
+    const owner = { budget: { daily: { calls: 3 } }, machine: { costUsd: 3 } };
+    expect(admission(item('review', cost), {}, sources([report], owner))).toBe(reason);
   });
 });
 

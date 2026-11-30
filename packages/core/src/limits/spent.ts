@@ -33,12 +33,35 @@ export function spentToday(events: readonly RunEvent[], work: string): SpentToda
   return { repository: sum(reports), kind: sum(reports.filter((report) => report.stage === work)) };
 }
 
-/** Why today's budget stops more calls, or undefined while some of it remains. */
-export function overDailyBudget(spent: SpentToday, budgets: DailyBudgets, work: string) {
+/** The `agent/report` events of every repository today, for the machine-wide budget. */
+export function machineSpentQuery(now: Date): EventQuery {
+  return { kind: 'agent/report', since: dayStart(now), limit: counterRows };
+}
+
+/** What every report spent, whatever its repository and stage. */
+export function spentByAll(events: readonly RunEvent[]): Spent {
+  return sum(events.flatMap((event) => (event.kind === 'agent/report' ? [event.payload] : [])));
+}
+
+/**
+ * Why today's budget stops more calls, or undefined while some of it remains. With a `cost`
+ * estimate, an item whose estimate does not fit in what remains is stopped as well.
+ */
+export function overDailyBudget(
+  spent: SpentToday,
+  budgets: DailyBudgets,
+  work: string,
+  cost?: Spent,
+) {
   return (
-    overBudget(spent.repository, budgets.repository, 'the repository') ??
-    overBudget(spent.kind, budgets.kind, work)
+    overBudget(spent.repository, budgets.repository, 'the repository', cost) ??
+    overBudget(spent.kind, budgets.kind, work, cost)
   );
+}
+
+/** Why the owner's machine-wide daily budget stops more calls, counted like the others. */
+export function overMachineBudget(spent: Spent, budget: DailyBudget, cost?: Spent) {
+  return overBudget(spent, budget, 'the machine', cost);
 }
 
 /** The cost left today, which caps one call's `maxCostUsd`; undefined without a cost budget. */
@@ -64,10 +87,19 @@ function sum(reports: readonly Report[]): Spent {
   );
 }
 
-function overBudget(spent: Spent, budget: DailyBudget, scope: string): string | undefined {
+function overBudget(
+  spent: Spent,
+  budget: DailyBudget,
+  scope: string,
+  cost: Spent = { calls: 0, costUsd: 0 },
+): string | undefined {
   if (budget.calls !== undefined && spent.calls >= budget.calls)
     return `daily budget of ${budget.calls} calls for ${scope} spent`;
   if (budget.costUsd !== undefined && spent.costUsd >= budget.costUsd)
     return `daily budget of $${budget.costUsd} for ${scope} spent`;
+  if (budget.calls !== undefined && spent.calls + cost.calls > budget.calls)
+    return `estimated ${cost.calls} calls exceed what is left of the daily budget for ${scope}`;
+  if (budget.costUsd !== undefined && spent.costUsd + cost.costUsd > budget.costUsd)
+    return `estimated $${cost.costUsd} exceeds what is left of the daily budget for ${scope}`;
   return undefined;
 }
