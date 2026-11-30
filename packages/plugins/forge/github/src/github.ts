@@ -110,6 +110,7 @@ export function githubForge(options: GitHubOptions): Forge {
         headSha: pull.head.sha,
         headRef: pull.head.ref,
         draft: pull.draft,
+        ...(pull.created_at && { createdAt: pull.created_at }),
       })),
     closedPullRequests: async () =>
       (

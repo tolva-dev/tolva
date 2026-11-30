@@ -32,7 +32,7 @@ packages/
 │  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
 │  ├─ events/         the run log event envelope, payload schemas per kind, subjects
-│  ├─ flow/           reconcile, task, change, envelope, policy
+│  ├─ flow/           reconcile, task, change, envelope, policy, work items and their order
 │  ├─ outbound/       markers, outbound text, steering, ledger
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)

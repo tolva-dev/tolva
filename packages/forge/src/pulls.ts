@@ -25,6 +25,8 @@ export interface PullRequestDetails extends PullRequest {
   draft: boolean;
   labels: string[];
   mergeability: Mergeability;
+  /** When the pull request was opened, as an ISO date, where the forge reports it. */
+  createdAt?: string;
 }
 
 export interface OpenPullRequest {
@@ -32,6 +34,8 @@ export interface OpenPullRequest {
   headSha: string;
   headRef: string;
   draft: boolean;
+  /** When the pull request was opened, as an ISO date, where the forge reports it. */
+  createdAt?: string;
 }
 
 export interface ClosedPullRequest {

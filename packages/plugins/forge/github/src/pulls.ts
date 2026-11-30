@@ -14,6 +14,7 @@ export interface PullResponse {
   mergeable_state: string;
   merged_at?: string | null;
   closed_at?: string | null;
+  created_at?: string;
 }
 
 /** GitHub's `mergeable_state`, normalized; a mergeability not computed yet is unknown. */
@@ -48,5 +49,6 @@ export function toDetails(pull: PullResponse): PullRequestDetails {
     draft: pull.draft,
     labels: pull.labels.map((label) => label.name),
     mergeability: mergeabilityOf(pull),
+    ...(pull.created_at && { createdAt: pull.created_at }),
   };
 }

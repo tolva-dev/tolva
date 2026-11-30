@@ -1,0 +1,58 @@
+import type { WorkItem, WorkKind } from '@tolva/core';
+
+/** How much of each resource may be in use at once on this machine. */
+export interface Limits {
+  /** Agent calls on the machine. */
+  agents: number;
+  /** Agent calls per agent runner (`claude`, `codex`, ...). */
+  perRunner: number;
+  /** Worktrees for verify, revise, improve, and learn: the daemon's `--jobs`. */
+  worktrees: number;
+}
+
+export const defaultLimits: Omit<Limits, 'worktrees'> = { agents: 2, perRunner: 1 };
+
+type Resource = 'train' | 'worktree' | 'agent';
+
+const uses: Readonly<Record<WorkKind, readonly Resource[]>> = {
+  verify: ['worktree'],
+  review: ['agent'],
+  revise: ['worktree', 'agent'],
+  'update-base': ['train'],
+  regenerate: ['train'],
+  merge: ['train'],
+  escalate: ['train'],
+  decision: [],
+  improve: ['worktree', 'agent'],
+  learn: ['worktree', 'agent'],
+  ledger: [],
+  record: [],
+  triage: ['agent'],
+  'build-round': ['agent'],
+};
+
+/** The resource keys an item holds while it runs; reviews may use both the reviewer and refuter. */
+export function claimsOf(item: WorkItem, runners: readonly string[]): string[] {
+  const used = item.kind === 'review' ? runners : runners.slice(0, 1);
+  const claims = uses[item.kind].flatMap((resource) => {
+    if (resource === 'train') return [`train:${item.repo}`];
+    if (resource === 'agent') return ['agent', ...used.map((id) => `agent:${id}`)];
+    return [resource];
+  });
+  return [...new Set(claims)];
+}
+
+/** Whether every claim fits under its limit given what is in use. */
+export function admits(
+  claims: readonly string[],
+  usage: ReadonlyMap<string, number>,
+  limits: Limits,
+): boolean {
+  return claims.every((key) => (usage.get(key) ?? 0) < limitOf(key, limits));
+}
+
+function limitOf(key: string, limits: Limits): number {
+  if (key.startsWith('train:')) return 1;
+  if (key.startsWith('agent:')) return limits.perRunner;
+  return key === 'agent' ? limits.agents : limits.worktrees;
+}

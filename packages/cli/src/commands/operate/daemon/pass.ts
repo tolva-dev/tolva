@@ -1,20 +1,19 @@
-import type { Forge } from '@tolva/forge';
+import { order, type WorkItem } from '@tolva/core';
+import { claimsOf, defaultLimits } from './limits.ts';
+import { commands, propose, type Loop } from './propose.ts';
+import { runQueue } from './queue.ts';
+import { messageOf, sweep, type SweepDependencies } from './sweep.ts';
 
-export type Loop = 'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve';
+export type { Loop } from './propose.ts';
 
-const repositoryLoops: Loop[] = ['record', 'learn', 'improve'];
-
-export interface PassDependencies {
-  repositories: string[];
+export interface PassDependencies extends SweepDependencies {
   loops: Loop[];
-  /** Repositories worked on at once; each repository's commands still run one at a time. */
+  /** Worktrees in use at once, and repositories swept at once; forge-only items are not limited. */
   jobs: number;
   dryRun: boolean;
-  clone(slug: string): Promise<string>;
-  forgeFor(path: string): Promise<Forge>;
+  /** The agent runners `pickAgents` uses, reviewer first, to limit calls per runner. */
+  agentRunners: string[];
   runCommand(argv: string[], cwd: string): Promise<Ran>;
-  log(event: Record<string, unknown>): void;
-  stopping(): boolean;
 }
 
 export interface Ran {
@@ -25,40 +24,44 @@ export interface Ran {
   durationMs?: number;
 }
 
+/** One pass: sweep every repository, let the loops propose, order the items, and run them. */
 export async function runPass(deps: PassDependencies): Promise<void> {
-  const queue = [...deps.repositories];
-  const worker = async (): Promise<void> => {
-    const slug = queue.shift();
-    if (slug === undefined || deps.stopping()) return;
-    await passRepository(slug, deps).catch((error: unknown) =>
-      deps.log({
-        event: 'error',
-        repo: slug,
-        message: error instanceof Error ? error.message : String(error),
-      }),
-    );
-    return worker();
-  };
-  await Promise.all(Array.from({ length: Math.max(1, deps.jobs) }, worker));
+  const swept = await sweep(deps);
+  const policies = Object.fromEntries(swept.map(({ slug, policy }) => [slug, policy]));
+  const items = swept.flatMap((each) => propose(each, deps.loops));
+  const paths = new Map(swept.map(({ slug, path }) => [slug, path]));
+  await runQueue(
+    order(items, policies, new Date()).map(({ item }) => item),
+    {
+      limits: { ...defaultLimits, worktrees: Math.max(1, deps.jobs) },
+      claims: (item) => claimsOf(item, deps.agentRunners),
+      run: (item) => runItem(item, paths.get(item.repo) ?? '', deps),
+      stopping: deps.stopping,
+    },
+  );
 }
 
-async function passRepository(slug: string, deps: PassDependencies): Promise<void> {
-  const path = await deps.clone(slug);
-  const pulls = (await (await deps.forgeFor(path)).openPullRequests()).filter(
-    (pull) => !pull.draft,
-  );
-  deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  if (deps.loops.includes('record') && !deps.stopping())
-    await step(deps, slug, path, ['quality:record']);
-  for (const pull of pulls) {
-    for (const loop of deps.loops.filter((each) => !repositoryLoops.includes(each))) {
-      if (deps.stopping()) return;
-      await step(deps, slug, path, [`stage:${loop}`, String(pull.number)], pull.number);
-    }
-  }
-  for (const loop of (['learn', 'improve'] as const).filter((each) => deps.loops.includes(each))) {
-    if (deps.stopping()) return;
-    await step(deps, slug, path, [`stage:${loop}`]);
+async function runItem(item: WorkItem, path: string, deps: PassDependencies): Promise<void> {
+  const command = commands[item.kind] ?? item.kind;
+  const pull = item.subject.kind === 'pull' ? { pull: item.subject.number } : {};
+  const args = [
+    ...('pull' in pull ? [String(pull.pull)] : []),
+    '--json',
+    ...(deps.dryRun ? ['--dry-run'] : []),
+  ];
+  try {
+    const { output, ...ran } = await deps.runCommand([command, ...args], path);
+    deps.log({
+      event: 'command',
+      repo: item.repo,
+      ...pull,
+      command,
+      args,
+      ...ran,
+      envelope: parse(output),
+    });
+  } catch (error) {
+    deps.log({ event: 'error', repo: item.repo, ...pull, message: messageOf(error) });
   }
 }
 
@@ -68,24 +71,4 @@ function parse(output: string): unknown {
   } catch {
     return output;
   }
-}
-
-async function step(
-  deps: PassDependencies,
-  slug: string,
-  path: string,
-  [command, ...args]: string[],
-  pull?: number,
-) {
-  const flags = ['--json', ...(deps.dryRun ? ['--dry-run'] : [])];
-  const { output, ...ran } = await deps.runCommand([command ?? '', ...args, ...flags], path);
-  deps.log({
-    event: 'command',
-    repo: slug,
-    ...(pull !== undefined && { pull }),
-    command,
-    args: [...args, ...flags],
-    ...ran,
-    envelope: parse(output),
-  });
 }

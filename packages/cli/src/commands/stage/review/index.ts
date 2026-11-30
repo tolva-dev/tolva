@@ -134,7 +134,7 @@ async function reviewHead(
   }
   const registry = await loadRegistry(ctx);
   const origin = originOf(pull, registry.bots);
-  const decision = selectReview({ origin, files, failedBefore: [] });
+  const decision = selectReview({ files });
   if (!decision.run) return skip(decision.reason ?? '');
   const request = {
     ctx,

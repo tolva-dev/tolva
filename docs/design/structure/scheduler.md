@@ -75,6 +75,11 @@ Finish what is closest to done, then what others wait on, then new work.
 | 7 Improve              | One candidate per repository, from Improve's `choose`                      | Improve's existing score       |
 | 8 Ledger               | Issue create, update, close; `record` and `learn`                          | none (age)                     |
 
+An item sits in the best-placed tier its kind or facts qualify it for: `blocks > 0` qualifies for
+tier 2, `waiting: person` for tier 3, a `deadline` within the window for tier 4. `escalate` belongs
+to tier 2, since it hands a stuck change to a person; `triage` and `build-round` to tier 7; a
+`decision` that is neither answered nor defaulting soon to tier 8.
+
 Policy may move tiers up for its own repository: listed tiers come first, the rest keep the order
 above (keys are the names in kebab case, `verify-review` for tier 6). The owner config sets limits
 and how repositories share a tier (round robin, so one busy repository cannot starve the others).
@@ -163,21 +168,34 @@ only orders the optional methods, and those past `verify.budget.agentMinutes` ar
 
 ## Today
 
-- The daemon works on `--jobs` repositories at once and runs everything inside one repository in
-  sequence: `quality:record`, then review, revise, and land for each pull request in the order the
-  API returns them, then `stage:learn` and `stage:improve`. Only the periodic sweep triggers passes.
-- Land has no train: in one pass every behind pull request gets `update-base`.
-- Improve's `choose` (`commands/improve/select.ts`) is the only priority logic: status, weight,
-  severity, deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and
-  module budgets.
-- `selectReview` takes `failedBefore` and `origin`, but the review command passes `failedBefore: []`
-  and nothing reads `origin`; the model's `risk` is only displayed.
-- No rate limits or cost budgets beyond `review.budgetMinutes` (#111).
+- Work items, the tier table, and the pure `order` live in core (`flow/work-items.ts`,
+  `flow/tiers.ts`, `flow/order.ts`); `scheduler.tiers` and `scheduler.defaultingWindowHours` are read
+  from the repository config. `cost` is not a field yet: nothing estimates it before admission.
+- The daemon's loops propose from the sweep alone: `record`, `learn`, and `improve` once per
+  repository, and `review`, `revise`, and `merge` (Land's item; `stage:land` then decides between
+  update, merge, and escalate) per open pull request, with `since` from when the pull request was
+  opened. No other facts are filled in yet, so review's `risk`, `blocks`, and `waiting` play no part.
+- The daemon runs the ordered items with one item per subject at a time and the resource limits
+  above: Land serial per repository, agent calls 2 per machine and 1 per runner (the runners
+  `pickAgents` would use; every agent item uses the first, so agent items run one at a time in
+  practice), `--jobs` worktrees for revise, improve, and learn, and forge-only items (`record`)
+  unlimited. Items of one subject also keep the loop order (review, revise, land; record, learn,
+  improve), because Land reads the review status a review in the same pass writes. Only the periodic
+  sweep triggers passes.
+- Land has a train: a behind pull request gets `update-base` only at the head of the line and
+  reports `queued` otherwise. The train is read by `stage:land` itself, only for a behind pull
+  request, from the other open pull requests a land rule allows that are verified or being verified
+  again (CI or `tolva/verify` pending); its order is `order` over `merge` and `update-base` items.
+- Improve's `choose` (`commands/improve/select.ts`) is the only score: status, weight, severity,
+  deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and module budgets.
+- `selectReview` takes only the changed files: `failedBefore` was removed, because review runs only
+  on heads whose `tolva/verify` passed, and the unread `origin` with it.
+- No admission yet: no hold or rate-limit check before an item starts, and no cost budgets beyond
+  `review.budgetMinutes` (#111).
 
-Migration order: work items and the pure order in core, with the daemon still sequential; the merge
-train; subject locks and resource limits, so one repository runs in parallel; admission with the
-writer's rate limits and #111 budgets; event triggers; wiring or removing `failedBefore` and
-`origin`; `rank` behind its policy switches last.
+Migration order: work items and the pure order in core (done); the merge train (done); subject
+locks and resource limits, so one repository runs in parallel (done); admission with the writer's
+rate limits and #111 budgets; event triggers; `rank` behind its policy switches last.
 
 ## Open questions
 
