@@ -39,7 +39,8 @@ export const vulnerableDependency: Rule = {
 export const vulnerabilities: Module = {
   id: 'vulnerabilities',
   summary: 'Known vulnerabilities of locked dependencies in every lockfile, by OSV-Scanner',
-  appliesTo: (facts) => facts.packageManagers.length > 0 || facts.languages.length > 0,
+  appliesTo: (facts) =>
+    facts.packageManagers.length > 0 || facts.languages.some((language) => language !== 'shell'),
   requires: { tools: [osvScannerTool] },
   providers: [osvScanner],
   rules: [vulnerableDependency],

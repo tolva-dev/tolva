@@ -9,8 +9,8 @@ import { run } from '../../../runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
 import { doctorCommand } from './index.ts';
 
-/** The tools the modules of every repository require: gitleaks (secrets) and shellcheck (shell). */
-const everywhere = toolsOf({ gitleaks: '', shellcheck: '' });
+/** The tool the modules of every repository use: gitleaks (secrets). */
+const everywhere = toolsOf({ gitleaks: '' });
 const equipped = () => fakeIo({}, { system: { ...fakeIo().system, tools: () => everywhere } });
 
 async function doctor(io = equipped()) {
@@ -22,8 +22,8 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(7).fill('ok'));
-    expect(checks[6]).toEqual({
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(6).fill('ok'));
+    expect(checks[5]).toEqual({
       id: 'identity',
       status: 'ok',
       detail: 'no origin on a known forge',
@@ -49,7 +49,7 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(7);
+    expect(io.out[0]?.split('\n')).toHaveLength(6);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
@@ -104,13 +104,7 @@ describe('repo:doctor', () => {
       {
         id: 'tool',
         status: 'warning',
-        detail: 'shellcheck 0.11.0 is not installed; shell skipped',
-        fix: 'Install shellcheck 0.11.0',
-      },
-      {
-        id: 'tool',
-        status: 'warning',
-        detail: 'gitleaks 8.30.1 is not installed; secrets skipped',
+        detail: 'gitleaks 8.30.1 is not installed; optional: secrets runs without it',
         fix: 'Install gitleaks 8.30.1',
       },
       {
@@ -118,6 +112,24 @@ describe('repo:doctor', () => {
         status: 'warning',
         detail: 'osv-scanner 2.7.1 is not installed; vulnerabilities skipped',
         fix: 'Install osv-scanner 2.7.1',
+      },
+    ]);
+  });
+
+  it('recommends shellcheck where there are shell scripts, and no lizard or osv-scanner', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    await writeFiles(root, { 'bin/setup': '#!/bin/sh\necho\n' });
+    const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
+    const system = { ...fakeIo().system, tools: () => toolsOf({ gitleaks: '', jscpd: '' }) };
+    const io = fakeIo({}, { cwd: root, system });
+    await run(['repo:doctor', '--json'], [doctorCommand(probe)], io);
+    const checks = JSON.parse(io.out[0] as string).result.checks;
+    expect(checks.filter((c: { status: string }) => c.status === 'warning')).toEqual([
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'shellcheck 0.11.0 is not installed; shell skipped',
+        fix: 'Install shellcheck 0.11.0',
       },
     ]);
   });
