@@ -119,10 +119,28 @@ a pull request cannot change what tolva executes.
       sets `tools.fetchInCi`
 - [ ] A missing tool as a conformance signal (open: a missing local tool depends on the machine,
       not the repository, so today it is a skipped module and a `repo:doctor` warning)
-- [ ] vulnerabilities: OSV-Scanner over every lockfile (one tool for npm, Bundler, Cargo, Gradle,
-      PyPI); deterministic fix when a patched version is within range
-- [ ] unused code: knip (TypeScript/JavaScript); cargo-udeps (Rust) for unused dependencies
-- [ ] duplicates: jscpd (language-neutral)
+- [x] vulnerabilities: OSV-Scanner 2.7.1 (binary only; OSV ships no npm or PyPI package) over
+      every lockfile (npm, pnpm, yarn, Bundler, Cargo, Go, Gradle/Maven, PyPI, Composer, NuGet):
+      `vulnerabilities/vulnerable-dependency`, one signal per package and advisory with the CVSS or
+      database severity, keyed by lockfile, package, and advisory id. A fixed version within the
+      caret range of the locked one runs the ecosystem's lockfile-only `update` (pnpm, npm, Cargo);
+      a fix outside it, or a lockfile without an update command, goes to an agent; no fixed
+      version is report only
+- [x] unused code: knip (TypeScript/JavaScript): `unused/file`, `unused/export` (agent),
+      `unused/dependency`, `unused/dev-dependency` (a manifest edit, then the lockfile synced by
+      `pnpm install --lockfile-only` or `npm install --package-lock-only`). knip loads the knip
+      config and the config files of the tools it knows (a `vitest.config.mjs` runs), which the tool
+      runner otherwise forbids, so the module requires `modules.unused.runRepositoryConfigs: true`
+      (`requires.optIn`), the same trust the repository grants by listing a plugin file of its own
+- [ ] unused code without running repository code: knip with a tolva config that turns every
+      plugin off reports config files and their dependencies as unused, so it needs an ignore list
+      first
+- [ ] unused Rust dependencies: cargo-machete (reads sources, runs nothing); cargo-udeps needs a
+      nightly toolchain and builds the crate, running its build scripts, so it is not planned
+- [x] duplicates: jscpd (language-neutral): `duplicates/block` per duplicated block pair above
+      `modules.duplicates.minTokens` (default 50) and `minLines` (default 5); jscpd scans at 25
+      tokens and 3 lines, the lowest the options go; clones in data formats (JSON, YAML), documentation,
+      generated files, or only between tests are left out
 - [x] complexity: lizard (language-neutral cyclomatic complexity and function length):
       `complexity/complex-function` and `complexity/long-function`
 

@@ -86,7 +86,7 @@ async function moduleStatus(
   if (selectedRules(module, select).length === 0) {
     return { id: module.id, status: 'skipped', reason: 'not selected' };
   }
-  const missing = await missingRequirement(module, artifacts, tools);
+  const missing = await missingRequirement(module, artifacts, tools, config?.[module.id]);
   if (missing) return { id: module.id, status: 'skipped', reason: missing };
   return { id: module.id, status: 'ran' };
 }

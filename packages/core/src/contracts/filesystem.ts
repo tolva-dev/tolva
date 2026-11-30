@@ -1,1 +1,1 @@
-export type { FileSystem } from '@tolva/plugin';
+export type { BlameLine, FileSystem } from '@tolva/plugin';

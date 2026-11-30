@@ -1,5 +1,6 @@
 import {
   detectFacts,
+  optedIn,
   toolLabel,
   type Module,
   type ToolRequirement,
@@ -10,7 +11,7 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { Check } from './index.ts';
 
-/** One check per tool the applicable modules require: can it run here, and if not, why. */
+/** One check per tool the applicable, opted-in modules require: can it run here, and if not, why. */
 export async function checkModuleTools(
   context: CommandContext,
   tools: ToolSource,
@@ -19,7 +20,10 @@ export async function checkModuleTools(
   if (!registry) return [];
   const { ecosystems, ci, modules } = registry;
   const facts = await detectFacts(nodeFileSystem(context.cwd), { ecosystems, ci });
-  const applicable = modules.filter((module) => module.appliesTo(facts, ecosystems));
+  const config = context.config.repo?.modules ?? {};
+  const applicable = modules.filter(
+    (module) => module.appliesTo(facts, ecosystems) && optedIn(module, config[module.id]),
+  );
   return Promise.all(requiredTools(applicable).map((need) => toolCheck(need, tools)));
 }
 
