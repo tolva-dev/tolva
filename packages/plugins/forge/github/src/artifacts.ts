@@ -1,5 +1,5 @@
 import type { Download, Request } from './client.ts';
-import { unzip } from './zip.ts';
+import { unzip } from '@tolva/plugin';
 
 interface Run {
   id: number;

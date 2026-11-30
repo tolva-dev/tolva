@@ -5,6 +5,8 @@ export interface DiffFile {
   added: string[];
   removed: string[];
   addedLines: number[];
+  /** Each hunk's lines in order, with their ` `, `-`, or `+` prefix. */
+  hunks?: string[][];
   /** The change deletes the file. */
   deleted?: boolean;
 }
@@ -33,9 +35,18 @@ export function parseUnifiedDiff(diff: string): DiffFile[] {
         added: body.filter((line) => line.startsWith('+')).map((line) => line.slice(1)),
         removed: body.filter((line) => line.startsWith('-')).map((line) => line.slice(1)),
         addedLines: addedLineNumbers(body),
+        hunks: hunksOf(body),
         ...(/^deleted file mode/m.test(chunk) && { deleted: true }),
       };
     });
+}
+
+function hunksOf(body: string[]): string[][] {
+  return body.reduce<string[][]>((hunks, line) => {
+    if (line.startsWith('@@')) return [...hunks, []];
+    if (/^[ +-]/.test(line)) hunks.at(-1)?.push(line);
+    return hunks;
+  }, []);
 }
 
 function addedLineNumbers(body: string[]): number[] {
