@@ -64,6 +64,7 @@ packages/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
+examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
 ```
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
