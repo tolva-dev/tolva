@@ -1,10 +1,10 @@
-import { featureStatuses, type FeatureStatus } from '@tolva/core';
+import { featureStatuses, type FeatureStatus, type RuntimeResult } from '@tolva/core';
 import type { FeatureView } from '../../feature/views.ts';
 
 export interface ClaimRow {
   text: string;
-  /** The latest recorded result of the claim's cases; null while none is recorded. */
-  result: 'pass' | 'fail' | null;
+  /** The newest default-branch result of the claim's cases; null while none is recorded. */
+  result: RuntimeResult | null;
 }
 
 export interface FeatureRow {
@@ -21,7 +21,7 @@ export interface FeatureRow {
 export type FeaturesByStatus = Record<FeatureStatus, FeatureRow[]>;
 
 /** Recorded claim results by feature id, in claim order. */
-type ClaimResults = ReadonlyMap<string, readonly ('pass' | 'fail' | null)[]>;
+export type ClaimResults = ReadonlyMap<string, readonly (RuntimeResult | null)[]>;
 
 /** Features grouped by lifecycle status, in lifecycle order, each sorted by id. */
 export function featuresByStatus(

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import type { RunEvent } from '@tolva/core';
 import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
@@ -23,13 +24,19 @@ export async function pullRequest(base: Record<string, string>, change: Record<s
   return { ...repo, head };
 }
 
-/** Runs `stage:verify 5` with the given owner config and returns its exit code and output. */
+/** Runs `stage:verify 5` with the given owner config: its exit code, output, and events. */
 export async function verify(root: string, head: string, owner = optedIn) {
   const env = { PATH: process.env.PATH };
-  const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env });
+  const events: RunEvent[] = [];
+  const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env, events: (e) => events.push(e) });
   const command = verifyCommand(builtinModules, async () => forgeFor(head));
   const code = await run(['verify', '5'], [command] as never, io);
-  return { code, out: io.out.join('\n') };
+  return { code, out: io.out.join('\n'), events };
+}
+
+/** The payloads of the events of `kind`. */
+export function payloadsOf(events: readonly RunEvent[], kind: RunEvent['kind']) {
+  return events.flatMap((event) => (event.kind === kind ? [event.payload] : []));
 }
 
 function forgeFor(head: string) {

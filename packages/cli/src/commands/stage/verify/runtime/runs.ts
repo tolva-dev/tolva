@@ -2,6 +2,7 @@ import {
   smokeCase,
   type CaseResult,
   type ClaimCheck,
+  type RuntimeSide,
   type SmokeCheck,
   type SmokeResult,
 } from '@tolva/core';
@@ -22,7 +23,7 @@ export interface RuntimeRevisions {
 
 export type BothRuns =
   | { status: 'ran'; claims: ClaimCheck[]; smoke: SmokeResult[] }
-  | { status: 'setup-failed'; reason: string };
+  | { status: 'setup-failed'; side: RuntimeSide; reason: string; declared: Declared };
 
 interface Results {
   cases: (CaseResult | undefined)[];
@@ -40,16 +41,32 @@ export async function runOnHeadAndBase(
   options: RunOptions,
 ): Promise<BothRuns> {
   const head = await runDeclared(root, revisions.head, declared, options);
-  if (head.status === 'setup-failed') return failed('head', head.reason);
+  if (head.status === 'setup-failed') return failed('head', head.reason, declared);
   const again = againOnBase(declared, head.results);
   const base = await runDeclared(root, revisions.base, again, options);
-  if (base.status === 'setup-failed') return failed('base', base.reason);
-  const caseBase = aligned(declared.cases, again.cases, base.results.cases);
-  const smokeBase = aligned(declared.smoke, again.smoke, base.results.smoke);
+  if (base.status === 'setup-failed') return failed('base', base.reason, again);
+  const cases = aligned(declared.cases, again.cases, base.results.cases);
+  const smoke = aligned(declared.smoke, again.smoke, base.results.smoke);
+  return ran(declared, head.results, { cases, smoke });
+}
+
+/** Runs everything declared on `revision` alone, with no base to tell its results apart from. */
+export async function runOnRevision(
+  root: string,
+  revision: string,
+  declared: Declared,
+  options: RunOptions,
+): Promise<BothRuns> {
+  const runs = await runDeclared(root, revision, declared, options);
+  if (runs.status === 'setup-failed') return failed('head', runs.reason, declared);
+  return ran(declared, runs.results, { cases: [], smoke: [] });
+}
+
+function ran(declared: Declared, head: Results, base: Results): BothRuns {
   return {
     status: 'ran',
-    claims: declared.cases.map((c, i) => claimCheck(c, head.results.cases[i], caseBase[i])),
-    smoke: declared.smoke.map((s, i) => smokeResult(s, head.results.smoke[i], smokeBase[i])),
+    claims: declared.cases.map((c, i) => claimCheck(c, head.cases[i], base.cases[i])),
+    smoke: declared.smoke.map((s, i) => smokeResult(s, head.smoke[i], base.smoke[i])),
   };
 }
 
@@ -80,8 +97,8 @@ function againOnBase(declared: Declared, head: Results): Declared {
   };
 }
 
-function failed(where: string, reason: string): BothRuns {
-  return { status: 'setup-failed', reason: `on the ${where}, ${reason}` };
+function failed(side: RuntimeSide, reason: string, declared: Declared): BothRuns {
+  return { status: 'setup-failed', side, reason: `on the ${side}, ${reason}`, declared };
 }
 
 const didNotRun: CaseResult = { status: 'fail', reason: 'did not run' };

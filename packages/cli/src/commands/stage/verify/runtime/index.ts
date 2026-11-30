@@ -1,9 +1,9 @@
-import type { RuntimeOutcome, SmokeOutcome } from '@tolva/core';
+import type { RuntimeOutcome, RuntimeResults, SmokeOutcome } from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
-import { toolEnv } from '../../../../runtime/tools/env.ts';
 import { readClaimCases, type PlannedCases } from './cases.ts';
-import type { RunOptions } from './run.ts';
+import { runOptions } from './options.ts';
+import { runtimeResults } from './results.ts';
 import { runOnHeadAndBase, type BothRuns, type Declared, type RuntimeRevisions } from './runs.ts';
 
 export type { RuntimeRevisions } from './runs.ts';
@@ -15,7 +15,11 @@ export interface RuntimeOutcomes {
   smoke?: SmokeOutcome;
 }
 
-export const defaultCaseTimeoutSeconds = 60;
+export interface RuntimeVerification {
+  outcomes: RuntimeOutcomes;
+  /** What the run log records; `undefined` when nothing was allowed to run. */
+  results?: RuntimeResults;
+}
 
 type Runs = BothRuns | { status: 'skipped'; reason: string };
 
@@ -26,15 +30,16 @@ type Runs = BothRuns | { status: 'skipped'; reason: string };
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
-): Promise<RuntimeOutcomes> {
+): Promise<RuntimeVerification> {
   const planned = await readClaimCases(await gitFileSystem(ctx.cwd, revisions.policy));
   const smoke = ctx.config.repo?.verify?.runtime?.smoke ?? [];
   const runs = await runDeclared(ctx, revisions, { cases: planned.cases, smoke });
   const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
-  return {
+  const outcomes = {
     ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
     ...(smoke.length > 0 && { smoke: smokeOutcome(runs) }),
   };
+  return { outcomes, ...(runs.status !== 'skipped' && { results: runtimeResults(runs) }) };
 }
 
 async function runDeclared(
@@ -64,13 +69,4 @@ function claimOutcome(runs: Runs, planned: PlannedCases): RuntimeOutcome {
 function smokeOutcome(runs: Runs): SmokeOutcome {
   if (runs.status === 'ran') return { status: 'ran', checks: runs.smoke };
   return { status: 'skipped', reason: runs.reason, checks: [] };
-}
-
-function runOptions(ctx: CommandContext): RunOptions {
-  const runtime = ctx.config.repo?.verify?.runtime;
-  return {
-    env: toolEnv(ctx.env, [ctx.cwd]),
-    ...(runtime?.setup && { setup: runtime.setup }),
-    timeoutSeconds: runtime?.timeoutSeconds ?? defaultCaseTimeoutSeconds,
-  };
 }

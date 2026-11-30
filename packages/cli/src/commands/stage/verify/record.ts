@@ -2,6 +2,7 @@ import {
   askedEvent,
   decisionId,
   judgmentEvents,
+  runtimeResultEvents,
   verdictDecision,
   verdictTopic,
   type EventDraft,
@@ -13,7 +14,7 @@ import type { EventRecorder } from '../../../runtime/history/events.ts';
 import { recordMeasurement } from '../../../runtime/history/measurements.ts';
 import { statusContext, type Change } from './gather.ts';
 
-/** The head's measurement, the answers read, the findings and verdict, and an ask when needed. */
+/** The head's measurement and runtime results, answers, findings, verdict, and any ask. */
 export function recordJudgment(
   ctx: CommandContext,
   forge: ForgeView,
@@ -23,12 +24,13 @@ export function recordJudgment(
   const repo = slugOf(forge.repo);
   const pull = change.pull.number;
   const subject = { kind: 'pull' as const, number: pull };
-  recordMeasurement(ctx.events, { repo, subject, version: change.head }, change.inputs.quality);
+  const measured = { repo, subject, version: change.head };
+  recordMeasurement(ctx.events, measured, change.inputs.quality);
+  const runtime = change.runtimeResults ? runtimeResultEvents(measured, change.runtimeResults) : [];
   const scope = { repo, pull, head: change.head, status: statusContext, origin: change.origin };
   const asked = verdict === 'needs-decision' ? askedOnce(ctx.events, repo, pull, change.head) : [];
-  [...change.decisionEvents, ...judgmentEvents(scope, verdict, findings), ...asked].forEach(
-    ctx.events.record,
-  );
+  const judged = judgmentEvents(scope, verdict, findings);
+  [...runtime, ...change.decisionEvents, ...judged, ...asked].forEach(ctx.events.record);
 }
 
 const question =

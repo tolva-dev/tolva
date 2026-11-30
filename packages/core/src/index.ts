@@ -26,6 +26,8 @@ export * from './events/query.ts';
 export * from './events/quality-events.ts';
 export * from './events/redact.ts';
 export * from './events/run-event.ts';
+export * from './events/runtime-events.ts';
+export * from './events/runtime-payloads.ts';
 export * from './events/subjects.ts';
 export * from './events/write-payload.ts';
 export * from './facts/facts-detect.ts';

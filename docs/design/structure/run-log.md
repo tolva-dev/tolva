@@ -51,6 +51,8 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | `rank/result`       | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result                                   |
 | `pull/outcome`      | pull, merge commit      | `outcome` (`merged`, `closed`, `reverted`), `origin`, Improve `rule`, forge time `at`, `commit`, reverting `by`                                            |
 | `notification`      | the item's subject      | `key`, `reason`, `channel`, `notifier`, `outcome` (`sent`, `failed`), `digest`, masked `error` ([notifications](../interfaces/decisions.md#notifications)) |
+| `claim/result`      | repository or pull, SHA | `feature`, `claim`, `side` (`head`, `base`), `result` (`pass`, `fail`, `error`), `reason`: one per claim and side                                          |
+| `smoke/result`      | repository or pull, SHA | `name`, `side`, `result`, `reason`: one per smoke check and side                                                                                           |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -80,6 +82,7 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `rank/result`                            | `stage:improve`, when `scheduler.rank.improve` is on and a valid `rank` result came back for a new input (with its `agent/task` and `agent/report`, stage `rank`)                         |
 | `pull/outcome`                           | `quality:record`, once per pull request and outcome, for the recently closed pull requests and the reverts it finds ([below](#pull-outcomes))                                             |
 | `notification`                           | `operate:daemon`, after each pass, once per item it sent or failed to send to each owner channel                                                                                          |
+| `claim/result`, `smoke/result`           | `stage:verify` (the pull request head, and the base where a case reran there), when runtime methods ran; `quality:record --runtime` (the recorded default-branch commit, head side only)  |
 
 A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
 the digest differs from the last snapshot of the same repository and subject the command can read,
@@ -88,6 +91,9 @@ repository, with the decision's own subject in `about` (`indicator/<id>`). Plugi
 recorded through `ctx.events` like any other; their `v` defaults to 1. An `agent/report` from
 [agent contract](../interfaces/agent-contract.md#report) runs carries those reports in full in
 `reports`, each validated against its kind's report schema.
+A `claim/result` folds the cases of one claim: `fail` when any failed (with the first failure's
+`reason`), `error` with the setup's reason when a failed setup kept the side from running. Runtime
+methods the owner did not allow on this machine record nothing.
 An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, goal, files,
 constraints, budget, rounds, and session, with the instructions and each attachment as `{ digest,
 size }`; its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
@@ -123,6 +129,7 @@ pull request. Applied Improve `pull-open` writes carry the `number` they opened,
 | Budgets and rate limits                             | Today's `agent/report` usage; `write` outcomes per repository and kind        |
 | Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
 | `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out     |
+| `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                 |
 | Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`    |
 | `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since |
 
