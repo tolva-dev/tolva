@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { renderWrite } from './render.ts';
+import { writeOf } from './writes.fixtures.ts';
+
+const own = '<!-- tolva:own -->';
+
+describe('renderWrite', () => {
+  it.each([
+    [
+      'a comment, bound to a head',
+      writeOf('comment', { body: 'hi @alice <!-- x -->', head: 'abc' }),
+      { body: `hi \`@alice\` \n\n<!-- tolva:revise abc -->\n\n${own}`, head: 'abc' },
+    ],
+    [
+      'a verbatim bot command',
+      writeOf('comment', { body: '@dependabot rebase', verbatim: true }),
+      { body: `@dependabot rebase\n\n${own}`, verbatim: true },
+    ],
+    [
+      'a summary comment',
+      writeOf('summary-comment', { marker: 'verify', body: '<!-- tolva:own -->report' }),
+      { marker: 'verify', body: `report\n\n${own}` },
+    ],
+    [
+      'an answer, without a marker',
+      writeOf('answer', { body: '/tolva accept fp @bob' }, { as: 'person' }),
+      { body: '/tolva accept fp `@bob`' },
+    ],
+    [
+      'a status description, truncated',
+      writeOf('status', {
+        sha: 'h1',
+        context: 'c',
+        state: 'success',
+        description: 'd'.repeat(200),
+      }),
+      { sha: 'h1', context: 'c', state: 'success', description: `${'d'.repeat(139)}…` },
+    ],
+    [
+      'a pull request body, verbatim',
+      writeOf('pull-body', { body: '- [x] <!-- rebase-check -->', head: 'abc', verbatim: true }),
+      {
+        body: `- [x] <!-- rebase-check -->\n\n<!-- tolva:revise abc -->\n\n${own}`,
+        head: 'abc',
+        verbatim: true,
+      },
+    ],
+    [
+      'a merge title',
+      writeOf('merge', { sha: 'h1', title: 'Merge @x' }),
+      { sha: 'h1', title: 'Merge `@x`' },
+    ],
+  ])('renders %s', (_, write, payload) => {
+    expect(renderWrite(write).payload).toEqual(payload);
+  });
+
+  it('marks a review for reuse and every inline comment as tolva’s', () => {
+    const write = writeOf('review', {
+      commit: 'h1',
+      body: 'looks fine',
+      comments: [{ path: 'a.ts', line: 1, body: 'nit' }],
+      marker: { patch: 'ab12', verdict: 'pass' },
+    });
+    expect(renderWrite(write).payload).toEqual({
+      commit: 'h1',
+      body: `looks fine\n\n<!-- tolva:review patch=ab12 verdict=pass -->\n\n${own}`,
+      comments: [{ path: 'a.ts', line: 1, body: `nit\n\n${own}` }],
+      marker: { patch: 'ab12', verdict: 'pass' },
+    });
+  });
+
+  it('gives an issue its fingerprint and own markers', () => {
+    const write = writeOf('issue-create', {
+      fingerprint: 'ledger/rule/x',
+      title: 'Fix @all',
+      body: 'body',
+      labels: ['tolva:report'],
+    });
+    expect(renderWrite(write).payload).toEqual({
+      fingerprint: 'ledger/rule/x',
+      title: 'Fix `@all`',
+      body: `body\n\n<!-- tolva:fingerprint ledger/rule/x -->\n\n${own}`,
+      labels: ['tolva:report'],
+    });
+  });
+});

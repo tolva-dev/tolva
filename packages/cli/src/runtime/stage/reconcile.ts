@@ -8,6 +8,7 @@ export interface Pass<Snapshot extends Observed, Result> {
   apply(action: Action, snapshot: Snapshot): Promise<Result>;
   record?(entry: PassRecord<Result>): void;
   now?: () => Date;
+  /** Apply still runs, against a writer that performs nothing; the pass is `planned`. */
   dryRun?: boolean;
 }
 
@@ -32,13 +33,6 @@ export async function reconcileOnce<Snapshot extends Observed, Result>(
   const done = (entry: PassRecord<Result>) => (pass.record?.(entry), entry);
   if (!decision.action)
     return done({ digest, action: undefined, outcome: 'none', reason: decision.reason });
-  if (pass.dryRun)
-    return done({
-      digest,
-      action: decision.action,
-      outcome: 'planned',
-      reason: decision.action.reason,
-    });
   const current = await pass.read();
   const stale = staleness(decision.action, current);
   if (stale) return done({ digest, action: decision.action, outcome: 'stale', reason: stale });
@@ -46,7 +40,7 @@ export async function reconcileOnce<Snapshot extends Observed, Result>(
   return done({
     digest,
     action: decision.action,
-    outcome: 'applied',
+    outcome: pass.dryRun ? 'planned' : 'applied',
     reason: decision.action.reason,
     result,
   });

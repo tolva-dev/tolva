@@ -1,12 +1,11 @@
-import type { Observed, RebaseRequest } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import { reviseAttemptPrefix, reviseMarker, type Observed, type RebaseRequest } from '@tolva/core';
+import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { originOf } from '../verify/origin.ts';
 import { rebaseRequest } from './repairs.ts';
 
-export const reviseMarker = (head: string) => `<!-- tolva:revise ${head} -->`;
 const defaultPush = ['build', 'improve'];
 const defaultAttempts = 3;
 
@@ -29,7 +28,7 @@ export interface ReviseSnapshot extends Observed {
 
 export async function readRevise(
   ctx: CommandContext,
-  forge: Forge,
+  forge: ForgeView,
   number: number,
 ): Promise<ReviseSnapshot> {
   const settings = ctx.config.repo?.revise ?? {};
@@ -52,7 +51,7 @@ export async function readRevise(
     labels: pull.labels,
     pushable: (settings.push ?? defaultPush).includes(originOf(pull, bots)) && sameRepository,
     revisedThisHead: marked(pull.body) || comments.some(marked),
-    attempts: comments.filter((comment) => comment.includes('<!-- tolva:revise ')).length,
+    attempts: comments.filter((comment) => comment.includes(reviseAttemptPrefix)).length,
     attemptLimit: settings.attempts ?? defaultAttempts,
     failing: checks.some(
       (check) => check.name !== 'tolva/review' && check.conclusion === 'failure',

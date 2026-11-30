@@ -37,7 +37,7 @@ describe('stage:revise', () => {
     expect(first.code).toBe(3);
     expect(first.forge.comment).toHaveBeenCalledWith(
       5,
-      `@dependabot rebase\n\n<!-- tolva:revise ${head} -->`,
+      `@dependabot rebase\n\n<!-- tolva:revise ${head} -->\n\n<!-- tolva:own -->`,
     );
     const again = await revise({ mergeability: 'conflict' }, [
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->`,

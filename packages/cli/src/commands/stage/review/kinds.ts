@@ -5,7 +5,7 @@ import {
   type DiffFile,
   type ReviewOutcome,
 } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { ForgeView } from '@tolva/forge';
 import type { AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
@@ -17,7 +17,7 @@ import { runReview, type ReviewInput } from './review.ts';
 export interface ReviewRequest {
   ctx: CommandContext;
   agentsFor: AgentPicker;
-  forge: Forge;
+  forge: ForgeView;
   runner: Runner;
   head: string;
   pull: PullContext;

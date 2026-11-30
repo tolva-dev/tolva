@@ -59,14 +59,15 @@ Commands record events through `ctx.events`, which stamps the id, the run, the t
 plain CLI run has no sink and records nothing; the daemon passes the run log to every command it
 invokes, then appends that command's `command/run` under the same run id.
 
-| Kind                                     | Emitted by                                                                                                      |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `command/run`                            | `operate:daemon`, for every command it runs                                                                     |
-| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                             |
-| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer |
-| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft          |
+| Kind                                     | Emitted by                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command/run`                            | `operate:daemon`, for every command it runs                                                                                                     |
+| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                             |
+| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                 |
+| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft                                          |
+| `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger` |
 
-The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `write`, `indicator/value`) and
+The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `indicator/value`) and
 plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
 [agent contract](../interfaces/agent-contract.md#report) runs carries those reports in full in
 `reports`, each validated against its kind's report schema.

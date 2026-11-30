@@ -1,6 +1,7 @@
 import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
+import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
 
@@ -88,6 +89,7 @@ export const eventPayloads = {
   'decision/answered': decisionAnswered,
   'decision/resolved': decisionResolved,
   'agent/report': agentReport,
+  write: writePayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -102,4 +104,5 @@ export const eventVersions: Record<EventKind, number> = {
   'decision/answered': 1,
   'decision/resolved': 1,
   'agent/report': 1,
+  write: 1,
 };

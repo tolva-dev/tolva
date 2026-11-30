@@ -1,7 +1,10 @@
 # `stage` commands
 
 Each command moves one idea or pull request one step through a [stage](../../stages/README.md).
-All have scope `forge`, support `--dry-run`, and exit with 3 when they stop to wait.
+All have scope `forge`, support `--dry-run`, and exit with 3 when they stop to wait. `verify`,
+`review`, `decide`, `land`, and `revise` make every change through the [writer](../../structure/writes.md):
+their `effects` are its write outcomes, one `write` run log event each, and on `--dry-run` each
+write is checked against the forge and shown with `applied: false`.
 
 Commands that judge or act on a pull request (`verify`, `review`, `land`, `revise`) read
 `.tolva/config.yml` from the pull request's base branch, never from the working tree, so a pull

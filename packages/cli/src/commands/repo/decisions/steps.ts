@@ -1,5 +1,5 @@
 import { decisionMarker, outboundText, topicOf, type DecisionMark, type Topic } from '@tolva/core';
-import type { IssueWrite } from '../../../runtime/issues/issue-plan.ts';
+import type { IssueInput } from '@tolva/forge';
 import { issueBody } from '../../../runtime/issues/issues.ts';
 import type { Ask } from './asks.ts';
 import { decisionDraft, withdrawnComment } from './body.ts';
@@ -20,8 +20,11 @@ export interface DecisionResult {
   applied?: { verb: string; by?: string };
 }
 
+/** Decision issues still call the forge directly; moving them to the writer is a follow-up. */
 export type DecisionWrite =
-  | IssueWrite
+  | { kind: 'create'; input: IssueInput }
+  | { kind: 'update'; number: number; fields?: { title: string; body: string }; labels: string[] }
+  | { kind: 'close'; number: number }
   | { kind: 'comment'; number: number; body: string }
   | { kind: 'label'; number: number; labels: string[] };
 

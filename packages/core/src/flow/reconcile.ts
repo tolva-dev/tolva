@@ -51,7 +51,12 @@ export function holdGate(decision: Step, observed: Observed): Step {
 
 /** The first expected fact that no longer holds, or undefined when the action may be applied. */
 export function staleness(action: Action, current: Observed): string | undefined {
-  const { head, base, labels } = action.expected;
+  return expectedStaleness(action.expected, current);
+}
+
+/** The first expected fact the current observation contradicts, or undefined when all hold. */
+export function expectedStaleness(expected: Expected, current: Observed): string | undefined {
+  const { head, base, labels } = expected;
   if (head !== undefined && current.head !== head)
     return `head moved to ${current.head?.slice(0, 7) ?? 'nothing'}`;
   if (base !== undefined && current.base !== base)

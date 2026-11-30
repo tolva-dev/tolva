@@ -1,0 +1,142 @@
+import type { RunEvent, Write, WriteKind, WriteOf } from '@tolva/core';
+import type { Forge } from '@tolva/forge';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge, pullDetails } from '../forge/forge.fixtures.ts';
+import { eventRecorder } from '../history/events.ts';
+import { createWriter, throwFailure, type WriterOptions } from './writer.ts';
+
+const head = 'h'.repeat(40);
+const source = { command: 'stage:test' };
+
+function write<K extends WriteKind>(
+  kind: K,
+  payload: WriteOf<K>['payload'],
+  overrides: Partial<Write> = {},
+): Write {
+  const subject = { kind: 'pull' as const, number: 5 };
+  return { kind, subject, payload, expected: { head }, as: 'tolva', source, ...overrides } as Write;
+}
+
+const label = write('label', { add: ['tolva:needs-human'], remove: [] });
+const comment = write('summary-comment', { marker: 'land', body: 'cannot land' });
+const merge = write('merge', { sha: head, title: 'Merge' });
+
+function writer(forge: Forge, options: Partial<WriterOptions> = {}) {
+  const events: RunEvent[] = [];
+  const push = vi.fn(async () => ({ pushed: true as const }));
+  const recorder = eventRecorder((event) => events.push(event));
+  const forges = { tolva: forge };
+  const made = createWriter({ forges, dryRun: false, events: recorder, push, ...options });
+  return { writer: made, events, push };
+}
+
+const pullAt = (sha: string, labels: string[] = []) =>
+  vi.fn(async () => pullDetails({ headSha: sha, labels }));
+
+describe('createWriter', () => {
+  it('performs a batch in order, re-reading the subject once, with one event per write', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head) });
+    const { writer: w, events } = writer(forge);
+    const records = await w.write([label, comment]);
+    expect(records.map((record) => record.outcome)).toEqual(['applied', 'applied']);
+    expect(forge.pullRequest).toHaveBeenCalledTimes(1);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(forge.upsertComment).toHaveBeenCalledWith(
+      5,
+      '<!-- tolva:land -->',
+      'cannot land\n\n<!-- tolva:own -->',
+    );
+    expect(events.map((event) => [event.kind, event.payload])).toMatchObject([
+      ['write', { kind: 'label', outcome: 'applied', observed: { head } }],
+      ['write', { kind: 'summary-comment', outcome: 'applied' }],
+    ]);
+  });
+
+  it('drops a write whose head moved and stops the batch there', async () => {
+    const forge = fakeForge({ pullRequest: pullAt('m'.repeat(40)) });
+    const { writer: w, events } = writer(forge);
+    const records = await w.write([label, comment]);
+    expect(records).toMatchObject([{ outcome: 'stale', reason: 'head moved to mmmmmmm' }]);
+    expect(forge.addLabels).not.toHaveBeenCalled();
+    expect(forge.upsertComment).not.toHaveBeenCalled();
+    expect(events).toHaveLength(1);
+  });
+
+  it('holds writes that change code while tolva:hold is open, and lets reports through', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head), hold: vi.fn(async () => 12) });
+    const { writer: w } = writer(forge);
+    expect(await w.write([merge])).toMatchObject([
+      { outcome: 'held', reason: 'held by #12 (tolva:hold)' },
+    ]);
+    expect(forge.merge).not.toHaveBeenCalled();
+    expect(await w.write([label])).toMatchObject([{ outcome: 'applied' }]);
+  });
+
+  it('skips only the forge call on a dry run', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head) });
+    const { writer: w } = writer(forge, { dryRun: true });
+    expect(await w.write([label, merge])).toMatchObject([
+      { outcome: 'dry-run', observed: { head } },
+      { outcome: 'dry-run' },
+    ]);
+    expect(forge.addLabels).not.toHaveBeenCalled();
+    expect(forge.merge).not.toHaveBeenCalled();
+  });
+
+  it('leaves a label that is already there unchanged', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head, ['tolva:needs-human']) });
+    expect(await writer(forge).writer.write([label])).toMatchObject([{ outcome: 'unchanged' }]);
+    expect(forge.addLabels).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Write, Partial<WriterOptions['forges']>]>([
+    ['a person writing anything but an answer', { ...label, as: 'person' }, {}],
+    ['an answer as tolva', write('answer', { body: '/tolva accept' }, { expected: {} }), {}],
+    ['a write expecting nothing', { ...label, expected: {} }, {}],
+  ])('refuses %s', async (_, refused) => {
+    const forge = fakeForge();
+    const { writer: w } = writer(forge, { forges: { tolva: forge, person: forge } });
+    expect(await w.write([refused])).toMatchObject([{ outcome: 'refused' }]);
+    expect(forge.addLabels).not.toHaveBeenCalled();
+    expect(forge.comment).not.toHaveBeenCalled();
+  });
+
+  it('refuses an answer when the person credential is an app', async () => {
+    const app = fakeForge({
+      identity: { kind: 'app', slug: 'tolva', installationId: 1, bot: { name: 'b', email: 'e' } },
+    });
+    const answer = write('answer', { body: '/tolva accept' }, { expected: {}, as: 'person' });
+    const records = await writer(app, { forges: { person: app } }).writer.write([answer]);
+    expect(records).toMatchObject([{ outcome: 'refused', identity: 'app:tolva' }]);
+  });
+
+  it('reports a declined merge as failed, and keeps a thrown error for the caller', async () => {
+    const declined = fakeForge({
+      pullRequest: pullAt(head),
+      merge: vi.fn(async () => ({ merged: false, message: 'Head branch was modified' })),
+    });
+    const [record] = await writer(declined).writer.write([merge]);
+    expect(record).toMatchObject({ outcome: 'failed', reason: 'Head branch was modified' });
+    expect(() => throwFailure(record ? [record] : [])).not.toThrow();
+    const broken = fakeForge({
+      pullRequest: pullAt(head),
+      addLabels: vi.fn(async () => Promise.reject(new Error('502'))),
+    });
+    const records = await writer(broken).writer.write([label, comment]);
+    expect(records).toMatchObject([{ outcome: 'failed', reason: '502' }]);
+    expect(() => throwFailure(records)).toThrow('502');
+  });
+
+  it('pushes with a lease on the expected ref and treats a rejected lease as stale', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head) });
+    const push = write(
+      'push',
+      { branch: 'feature', commit: 'c'.repeat(40) },
+      { expected: { head, ref: head } },
+    );
+    const rejecting = vi.fn(async () => ({ pushed: false as const, reason: 'feature moved' }));
+    const { writer: w } = writer(forge, { push: rejecting });
+    expect(await w.write([push])).toMatchObject([{ outcome: 'stale', reason: 'feature moved' }]);
+    expect(rejecting).toHaveBeenCalledWith('feature', 'c'.repeat(40), head);
+  });
+});

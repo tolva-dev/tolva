@@ -1,5 +1,6 @@
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
+import { revisionOf } from '@tolva/core';
 import { issueBody, planIssues, type IssueDraft, type IssueGuard } from './issue-plan.ts';
 
 describe('planIssues', () => {
@@ -66,27 +67,32 @@ describe('planIssues', () => {
     ).toEqual(plan);
   });
 
-  it('carries the writes each step needs', () => {
+  it('carries the writes each step needs, as raw text for the writer to render', () => {
     const open = [issue('a', 4, { title: 'old', labels: ['other'] }), issue('c', 6)];
     const steps = planIssues(open, [draft('a'), draft('b')], { maxNew: 1, closeMissing: true });
-    expect(steps.map((step) => step.write)).toEqual([
+    const expected = (number: number) => ({
+      revision: revisionOf(open.find((o) => o.number === number)?.body ?? ''),
+    });
+    expect(steps.map((step) => step.write)).toMatchObject([
       {
-        kind: 'update',
-        number: 4,
-        fields: { title: 'Title a', body: issueBody(draft('a')) },
-        labels: [label],
+        kind: 'issue-update',
+        subject: { kind: 'issue', number: 4 },
+        payload: { fingerprint: 'a', title: 'Title a', body: 'Body a', labels: [label] },
+        expected: expected(4),
       },
       {
-        kind: 'create',
-        input: { title: 'Title b', body: issueBody(draft('b')), labels: [label] },
+        kind: 'issue-create',
+        subject: { kind: 'repository' },
+        payload: { fingerprint: 'b', title: 'Title b', body: 'Body b', labels: [label] },
+        expected: {},
       },
-      { kind: 'close', number: 6 },
+      { kind: 'issue-close', payload: { fingerprint: 'c' }, expected: expected(6) },
     ]);
   });
 
   it('only adds labels when the text is the same', () => {
     const [step] = planIssues([issue('a', 4, { labels: [] })], [draft('a')]);
-    expect(step?.write).toEqual({ kind: 'update', number: 4, labels: [label] });
+    expect(step?.write?.payload).toEqual({ fingerprint: 'a', labels: [label] });
   });
 });
 

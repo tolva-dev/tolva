@@ -1,5 +1,13 @@
-import { fingerprintMarker, markOwn, outboundText, readFingerprint } from '@tolva/core';
-import type { Issue, IssueInput } from '@tolva/forge';
+import {
+  readFingerprint,
+  renderIssueBody,
+  renderTitle,
+  repositorySubject,
+  revisionOf,
+  type WriteOf,
+  type WriteSource,
+} from '@tolva/core';
+import type { Issue } from '@tolva/forge';
 
 /** What a feature wants an issue to say; the fingerprint decides which issue it is. */
 export interface IssueDraft {
@@ -28,11 +36,8 @@ export interface IssueGuard {
   closeMissing?: boolean;
 }
 
-/** The forge write a step needs, if any. */
-export type IssueWrite =
-  | { kind: 'create'; input: IssueInput }
-  | { kind: 'update'; number: number; fields?: { title: string; body: string }; labels: string[] }
-  | { kind: 'close'; number: number };
+/** The write a step needs, if any, for the writer to render and perform. */
+export type IssueWrite = WriteOf<'issue-create'> | WriteOf<'issue-update'> | WriteOf<'issue-close'>;
 
 export interface IssueStep extends IssueResult {
   write?: IssueWrite;
@@ -43,24 +48,20 @@ export function planIssues(
   open: readonly Issue[],
   drafts: readonly IssueDraft[],
   guard: IssueGuard = { maxNew: 1 },
+  source: WriteSource = { command: 'issues' },
 ): IssueStep[] {
   const existing = byFingerprint(open);
   const steps = drafts.reduce<IssueStep[]>((planned, draft) => {
     const mayCreate = planned.filter(isCreated).length < guard.maxNew;
-    return [...planned, stepFor(draft, existing.get(draft.fingerprint), mayCreate)];
+    return [...planned, stepFor(draft, existing.get(draft.fingerprint), mayCreate, source)];
   }, []);
-  return guard.closeMissing ? [...steps, ...closeSteps(existing, drafts)] : steps;
+  return guard.closeMissing ? [...steps, ...closeSteps(existing, drafts, source)] : steps;
 }
 
-/** The issue body tolva writes: sanitized content, the fingerprint, and tolva's own marker. */
+/** The issue body tolva writes: sanitized content, the markers, and tolva's own marker. */
 export function issueBody(draft: IssueDraft): string {
-  const content = outboundText(draft.body, bodyLimit);
-  const markers = [...(draft.markers ?? []), fingerprintMarker(draft.fingerprint)];
-  return markOwn([content, ...markers].join('\n\n'));
+  return renderIssueBody(draft.body, draft.fingerprint, draft.markers);
 }
-
-const bodyLimit = 60_000;
-const titleLimit = 200;
 
 const isCreated = (step: IssueResult) => step.outcome === 'created';
 
@@ -73,27 +74,38 @@ function byFingerprint(open: readonly Issue[]): Map<string, Issue> {
   );
 }
 
-function stepFor(draft: IssueDraft, issue: Issue | undefined, mayCreate: boolean): IssueStep {
-  const { fingerprint } = draft;
-  const fields = { title: outboundText(draft.title, titleLimit), body: issueBody(draft) };
-  if (issue) return { fingerprint, number: issue.number, ...refresh(issue, draft, fields) };
+function stepFor(
+  draft: IssueDraft,
+  issue: Issue | undefined,
+  mayCreate: boolean,
+  source: WriteSource,
+): IssueStep {
+  const { fingerprint, title, body, labels } = draft;
+  if (issue) return { fingerprint, number: issue.number, ...refresh(issue, draft, source) };
   if (!mayCreate) return { fingerprint, outcome: 'deferred' };
+  const payload = { fingerprint, title, body, labels };
+  const write = { kind: 'issue-create', subject: repositorySubject, payload, expected: {} };
   return {
     fingerprint,
     outcome: 'created',
-    write: { kind: 'create', input: { ...fields, labels: draft.labels } },
+    write: { ...write, as: 'tolva', source } as IssueWrite,
   };
 }
 
-function refresh(issue: Issue, draft: IssueDraft, fields: { title: string; body: string }) {
+function refresh(issue: Issue, draft: IssueDraft, source: WriteSource) {
   const labels = draft.labels.filter((label) => !issue.labels.includes(label));
-  const same = issue.title === fields.title && issue.body === fields.body;
+  const same = issue.title === renderTitle(draft.title) && issue.body === issueBody(draft);
   if (same && labels.length === 0) return { outcome: 'unchanged' as const };
-  const write = { kind: 'update' as const, number: issue.number, labels };
-  return { outcome: 'updated' as const, write: same ? write : { ...write, fields } };
+  const text = same ? {} : { title: draft.title, body: draft.body };
+  const payload = { fingerprint: draft.fingerprint, labels, ...text };
+  return { outcome: 'updated' as const, write: issueWrite('issue-update', issue, payload, source) };
 }
 
-function closeSteps(existing: Map<string, Issue>, drafts: readonly IssueDraft[]): IssueStep[] {
+function closeSteps(
+  existing: Map<string, Issue>,
+  drafts: readonly IssueDraft[],
+  source: WriteSource,
+): IssueStep[] {
   const wanted = new Set(drafts.map((draft) => draft.fingerprint));
   return [...existing]
     .filter(([fingerprint]) => !wanted.has(fingerprint))
@@ -101,6 +113,18 @@ function closeSteps(existing: Map<string, Issue>, drafts: readonly IssueDraft[])
       fingerprint,
       outcome: 'closed',
       number: issue.number,
-      write: { kind: 'close', number: issue.number },
+      write: issueWrite('issue-close', issue, { fingerprint }, source),
     }));
+}
+
+/** A write on an open issue, expecting the body it was planned against. */
+function issueWrite<K extends 'issue-update' | 'issue-close'>(
+  kind: K,
+  issue: Issue,
+  payload: WriteOf<K>['payload'],
+  source: WriteSource,
+): WriteOf<K> {
+  const subject = { kind: 'issue' as const, number: issue.number };
+  const expected = { revision: revisionOf(issue.body) };
+  return { kind, subject, payload, expected, as: 'tolva', source } as WriteOf<K>;
 }
