@@ -36,6 +36,7 @@ const shapes: Record<PluginCategory, Shape> = {
     noun: 'report format',
     members: { artifact: 'string', sniff: 'function', parse: 'function' },
   },
+  notifiers: { noun: 'notifier', members: { send: 'function' } },
   events: { noun: 'event kind', members: { payload: 'object' } },
 };
 

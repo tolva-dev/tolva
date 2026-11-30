@@ -337,6 +337,12 @@ importers:
       '@tolva/plugin-forge-github':
         specifier: workspace:*
         version: link:../plugins/forge/github
+      '@tolva/plugin-notifiers-slack':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/slack
+      '@tolva/plugin-notifiers-webhook':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/webhook
       '@tolva/plugin-reports-cobertura':
         specifier: workspace:*
         version: link:../plugins/reports/cobertura
@@ -666,6 +672,18 @@ importers:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../../../forge
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/slack:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/webhook:
+    dependencies:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

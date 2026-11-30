@@ -13,7 +13,8 @@ verification methods that need a long-running process.
       (stale worktrees removed; stage state comes from GitHub)
 - [x] systemd unit and health endpoint
 - [ ] Container image (needs the agents' logins inside it)
-- [ ] Notifications for decisions the owner must make
+- [x] Notifications for decisions the owner must make (webhook and Slack notifiers, daily digest,
+      quiet hours; [decisions](../design/interfaces/decisions.md#notifications))
 
 ### Run log
 

@@ -8,6 +8,7 @@ import {
   type ExternalReviewer,
   type ForgeProvider,
   type Module,
+  type Notifier,
   type Plugin,
   type PluginCategory,
   type ReportFormat,
@@ -27,6 +28,7 @@ export interface Registry {
   bots: UpdateBot[];
   ecosystems: Ecosystem[];
   reports: ReportFormat[];
+  notifiers: Notifier[];
   events: EventKindSpec[];
 }
 

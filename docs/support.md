@@ -78,30 +78,32 @@ Tools a repository already runs in CI feed tolva through four artifacts
 
 ## Tools and services
 
-| Kind                | Tool or service               | Status | How tolva uses it                                                                          |
-| ------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                   |
-| Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                            |
-| Forge               | GitLab, Bitbucket             | ⬜     |                                                                                            |
-| CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                     |
-| CI                  | CircleCI                      | 🟡     | Config rules, artifacts (`store_artifacts`); no gate or workflow                           |
-| Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                           |
-| External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                           |
-| External review     | Copilot code review, Greptile | ⬜     |                                                                                            |
-| Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                   |
-| Local command       | git                           | ✅     | Required                                                                                   |
-| Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                 |
-| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))          |
-| Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
-| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing             |
-| Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
-| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in       |
-| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
-| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached        |
-| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`         |
-| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows  |
-| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes             |
-| Local analysis tool | Semgrep                       | ⬜     | Through SARIF in `tolva-findings` today                                                    |
+| Kind                | Tool or service               | Status | How tolva uses it                                                                                      |
+| ------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                               |
+| Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
+| Forge               | GitLab, Bitbucket             | ⬜     |                                                                                                        |
+| CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
+| CI                  | CircleCI                      | 🟡     | Config rules, artifacts (`store_artifacts`); no gate or workflow                                       |
+| Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
+| External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
+| External review     | Copilot code review, Greptile | ⬜     |                                                                                                        |
+| Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
+| Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
+| Notifications       | Email, desktop                | ⬜     |                                                                                                        |
+| Local command       | git                           | ✅     | Required                                                                                               |
+| Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                             |
+| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
+| Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
+| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
+| Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
+| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
+| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |
+| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached                    |
+| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`                     |
+| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows              |
+| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                         |
+| Local analysis tool | Semgrep                       | ⬜     | Through SARIF in `tolva-findings` today                                                                |
 
 ### Coverage re-measurement
 

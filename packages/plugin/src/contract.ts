@@ -7,6 +7,7 @@ import type {
   UpdateBot,
 } from './providers.ts';
 import type { Ecosystem } from './ecosystem.ts';
+import type { Notifier } from './notifiers.ts';
 import type { ReportSource } from './reports.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
 
@@ -226,6 +227,8 @@ export interface Plugin {
   bots?: UpdateBot[];
   ecosystems?: Ecosystem[];
   reports?: ReportFormat[];
+  /** Channels that tell the owner about decisions; configured in the owner config only. */
+  notifiers?: Notifier[];
   /** Run log kinds the plugin records, each with the schema its payload must match. */
   events?: EventKindSpec[];
 }
@@ -252,5 +255,6 @@ export const pluginCategories = [
   'bots',
   'ecosystems',
   'reports',
+  'notifiers',
   'events',
 ] as const satisfies readonly PluginCategory[];

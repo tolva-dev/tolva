@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { runCheck, type Plugin, type TestCase } from '@tolva/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { memoryFs } from './cli/io.fixtures.ts';
 import { builtinPlugins } from './builtins/index.ts';
 import { loadPlugin } from './plugins.ts';
@@ -17,6 +17,7 @@ const categories = [
   'reviewer',
   'bot',
   'report',
+  'notifier',
   'event',
   'tool',
 ];
@@ -88,5 +89,19 @@ describe('example plugins', () => {
     const kind = (await example('event')).events?.[0];
     expect(kind?.payload.parse({ files: 3, missing: 1 })).toEqual({ files: 3, missing: 1 });
     expect(() => kind?.payload.parse({ files: 'x' })).toThrow();
+  });
+
+  it('posts the title and items with the notifier example', async () => {
+    const notifier = (await example('notifier')).notifiers?.[0];
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response());
+    const item = { key: 'k', reason: 'budget' as const, repo: 'o/r', subject: 'repository' };
+    const notification = {
+      ...{ title: 'o/r repository daily budget spent', digest: false },
+      items: [{ ...item, text: 'daily budget of 5 calls for the repository spent', at: 'now' }],
+    };
+    await notifier?.send(notification, { config: { url: 'https://push.example/t' }, fetch });
+    expect(fetch.mock.calls[0]?.[1]?.body).toBe(
+      'o/r repository daily budget spent\no/r repository: daily budget of 5 calls for the repository spent',
+    );
   });
 });

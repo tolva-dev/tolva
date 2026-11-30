@@ -14,6 +14,8 @@ import type { RepoLimits } from './admission.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
+import { daemonNotify } from './notifications.ts';
+import { channelsOf } from '../../../runtime/notify/channels.ts';
 import { runLoop } from './loop.ts';
 import { runPass, type Loop } from './pass.ts';
 import { retention } from './retention.ts';
@@ -33,6 +35,8 @@ export interface DaemonDependencies {
   clone(root: string, slug: string): Promise<string>;
   forgeFor(path: string, env: Record<string, string | undefined>): Promise<Forge>;
   openLog: RunLogOpener;
+  /** How notifiers reach the owner's channels; the global fetch when omitted. */
+  fetch?: typeof fetch;
 }
 
 const defaults: DaemonDependencies = {
@@ -80,7 +84,9 @@ async function daemon(
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
-  const runLog = dependencies.openLog(ctx.env, ctx.home, (await ownerRegistry(ctx)).events);
+  const registry = await ownerRegistry(ctx);
+  const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
+  const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
   const print = (event: Record<string, unknown>) =>
     ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
   const record = guardedSink(
@@ -122,6 +128,17 @@ async function daemon(
   const prune = retention(runLog, ctx.config.owner?.runLog?.retentionDays);
   const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
   const passDeps = { ...deps, admit, comments: watch.comments };
+  const notify = daemonNotify({
+    config: ctx.config.owner?.notifications,
+    channels,
+    ...{ read: runLog.query, record: eventRecorder(record).record, log: deps.log },
+    ...{ dryRun: ctx.dryRun, fetch: dependencies.fetch ?? fetch },
+  });
+  const notified = async <T>(pass: Promise<T>) => {
+    const result = await pass;
+    await notify();
+    return result;
+  };
   const passes = await runLoop({
     once: Boolean(ctx.values.once),
     intervalMs: interval,
@@ -132,9 +149,9 @@ async function daemon(
     sweep: () => {
       const pruned = prune();
       if (pruned) deps.log(pruned);
-      return runPass(passDeps);
+      return notified(runPass(passDeps));
     },
-    triggered: (triggered) => runPass(passDeps, triggered),
+    triggered: (triggered) => notified(runPass(passDeps, triggered)),
     passed: (count) =>
       Object.assign(health, {
         passes: count,

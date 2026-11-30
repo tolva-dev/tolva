@@ -14,6 +14,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
 | Ecosystems     | `Ecosystem` registry, 8 plugins | none for tests and dependency updates; some check rules name a language (below)         |
 | Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                          |
+| Notifiers      | `Notifier` registry, 2 plugins  | none: the daemon builds the notification; each plugin formats and posts it              |
 
 ## Registries
 
@@ -394,6 +395,36 @@ and `jacoco`, so their tools' own reports need no conversion. `tolva-sbom` has `
 `pnpm-licenses` (`pnpm licenses list --json`, from the javascript plugin); `quality:sbom` converts a
 listing in any format of the artifact into the CycloneDX tolva keeps.
 
+### Notifier
+
+```ts
+interface Notifier {
+  id: string; // 'webhook'
+  send(notification: Notification, context: NotifierContext): Promise<void>; // throws on failure
+}
+
+interface Notification {
+  title: string; // 'o/r pull/154 needs a decision', or 'tolva: 3 things need you' for a digest
+  digest: boolean;
+  items: NotificationItem[]; // { key, reason, repo, subject, text, where?, at }
+}
+
+interface NotifierContext {
+  config: Readonly<Record<string, unknown>>; // the channel's settings from the owner config
+  fetch: typeof fetch; // injected, so tests pass a fake
+}
+```
+
+A notifier is a channel that tells the owner when tolva stops for a person
+([notifications](decisions.md#notifications)). tolva decides what to send and when (dedupe, digest,
+quiet hours) and records the outcome; the notifier only formats and posts one `Notification`. Its
+settings come from its channel in the owner config's `notifications.channels`, unvalidated, and it
+must keep them (URLs, secrets) out of what it throws: `postJson` in `@tolva/plugin` fails with the
+status only, and the daemon masks configured strings in errors anyway. Examples: `webhook` POSTs the
+notification as JSON (`schema: tolva.notification/v1`) to `url`, signed with HMAC-SHA256 in
+`X-Tolva-Signature: sha256=<hex>` when `secret` is set; `slack` posts a header and one line per item
+(at most 20) to an incoming webhook `url`.
+
 ### EventKindSpec
 
 ```ts
@@ -410,7 +441,7 @@ is neither tolva's nor registered. `pluginIssues` rejects an id without the `<pl
 
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. How to write one per category, with examples that typecheck,
 is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
@@ -431,6 +462,8 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                            |
 | `@tolva/plugin-bots-renovate`        | update bot `renovate`                                              |
 | `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
+| `@tolva/plugin-notifiers-webhook`    | notifier `webhook`                                                 |
+| `@tolva/plugin-notifiers-slack`      | notifier `slack`                                                   |
 | `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
 | `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
 | `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |

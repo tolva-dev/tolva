@@ -32,6 +32,7 @@ interface Plugin {
   bots?: UpdateBot[];
   ecosystems?: Ecosystem[];
   reports?: ReportFormat[];
+  notifiers?: Notifier[];
   events?: EventKindSpec[];
 }
 ```
@@ -448,6 +449,53 @@ export const tap: ReportFormat<TestCase> = {
 ```
 
 `parse` may throw on a file it cannot read; the file then counts as no records.
+
+## Notifier
+
+A notifier is a channel that tells the owner when tolva stops for a person: a decision to make, an
+escalation, a learned suppression to review, a spent budget. tolva decides what is new, when to send
+(one message per item or a daily digest, outside quiet hours), and records each send; the notifier
+formats one `Notification` and posts it, and throws when that failed. Contract:
+[providers](../design/interfaces/providers.md#notifier).
+
+[examples/plugins/notifier/index.ts](../../examples/plugins/notifier/index.ts):
+
+```ts
+function textOf({ title, items }: Notification): string {
+  const lines = items.map((item) => `${item.repo} ${item.subject}: ${item.text}`);
+  return [title, ...lines].join('\n');
+}
+
+async function send(notification: Notification, { config, fetch }: NotifierContext) {
+  const url = channelSetting('acme-push', config, 'url');
+  const response = await fetch(url, { method: 'POST', body: textOf(notification) });
+  if (!response.ok) throw new Error(`acme-push answered ${response.status}`);
+}
+
+export const acmePush: Notifier = { id: 'acme-push', send };
+```
+
+The owner turns it on in the owner config only, from a plugin listed there; a repository cannot add
+or configure channels. Everything but `notifier` and `name` is the channel's settings, handed to
+`send` as `config`:
+
+```yaml
+# ~/.config/tolva/config.yml
+plugins: [tolva-plugin-acme-push]
+notifications:
+  channels:
+    - { notifier: acme-push, url: https://push.example/topic }
+    - { notifier: webhook, url: https://hooks.example/tolva, secret: … }
+    - { notifier: slack, url: https://hooks.slack.com/services/… }
+  digest: daily
+  quiet: { from: '22:00', to: '07:00' }
+```
+
+Keep settings out of errors: a webhook URL is often its secret. `postJson` from `@tolva/plugin`
+posts JSON with a timeout and fails with the status only, and `channelSetting` names a missing
+setting without its value; the daemon also masks every configured string in what it logs. The
+built-in `webhook` signs its JSON body with HMAC-SHA256 in `X-Tolva-Signature: sha256=<hex>` when
+the channel has a `secret`; a receiver recomputes it over the raw body.
 
 ## Event kind
 
