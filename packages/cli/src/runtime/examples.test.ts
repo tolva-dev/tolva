@@ -92,6 +92,20 @@ describe('example plugins', () => {
     expect(topicOf('verdict', registry.topics)?.id).toBe('verdict');
   });
 
+  it('asks the topic example when the changelog has unreleased changes, and ships', async () => {
+    const asker = (await example('topic')).asks?.[0];
+    const changelog = '# Changelog\n\n## Unreleased\n\n- adds x\n- fixes y\n\n## 1.0.0\n\n- z\n';
+    const input = { fs: memoryFs({ 'CHANGELOG.md': changelog }), indicators: [], records: [] };
+    const [ask] = (await asker?.ask(input)) ?? [];
+    expect(ask).toMatchObject({ subject: { kind: 'repository' }, facts: ['adds x', 'fixes y'] });
+    const empty = { ...input, fs: memoryFs({ 'CHANGELOG.md': '## Unreleased\n\n## 1.0.0\n' }) };
+    expect(await asker?.ask(empty)).toEqual([]);
+    const resolution = { topic: 'release-train:release', subject: { kind: 'repository' as const } };
+    const ship = { ...resolution, verb: 'ship', version: ask?.version ?? '', issue: 4 };
+    expect(asker?.apply?.(ship)).toMatchObject([{ kind: 'issue', key: ask?.version }]);
+    expect(asker?.apply?.({ ...ship, verb: 'skip' })).toBeUndefined();
+  });
+
   it('opens the forge example as a full forge that names what it does not implement', async () => {
     const forge = (await example('forge')).forges?.[0];
     const repo = forge?.matches('https://git.example.com/o/r.git');

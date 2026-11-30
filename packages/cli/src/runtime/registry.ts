@@ -1,6 +1,8 @@
 import {
+  builtInTopics,
   pluginCategories,
   type AgentRunner,
+  type Asker,
   type CiProvider,
   type Ecosystem,
   type EventKindSpec,
@@ -27,11 +29,13 @@ export interface Registry {
   reports: ReportFormat[];
   events: EventKindSpec[];
   topics: Topic[];
+  asks: Asker[];
 }
 
 /** Merges plugins in the order given; one id twice in a category is an error naming both plugins. */
 export function registryOf(plugins: readonly Plugin[]): Registry {
   pluginCategories.forEach((category) => assertUnique(plugins, category));
+  plugins.forEach(assertOwnTopics);
   const merged = pluginCategories.map((category) => [
     category,
     plugins.flatMap((plugin): readonly { id: string }[] => plugin[category] ?? []),
@@ -58,5 +62,15 @@ function assertUnique(plugins: readonly Plugin[], category: PluginCategory): voi
   const first = owned.find((entry) => entry.id === clash.id);
   throw new CliError(
     `two ${category} share the id ${clash.id} (${first?.plugin} and ${clash.plugin}); rename one in its plugin`,
+  );
+}
+
+/** An asker asks a topic its own plugin registers, or a built-in one. */
+function assertOwnTopics(plugin: Plugin): void {
+  const own = new Set([...builtInTopics, ...(plugin.topics ?? [])].map((topic) => topic.id));
+  const stray = (plugin.asks ?? []).find((asker) => !own.has(asker.topic));
+  if (!stray) return;
+  throw new CliError(
+    `${plugin.name} asker ${stray.id} asks the topic ${stray.topic}, which neither ${plugin.name} nor tolva registers`,
   );
 }

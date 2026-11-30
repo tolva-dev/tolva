@@ -10,6 +10,7 @@ import type { Ecosystem } from './ecosystem.ts';
 import type { ReportSource } from './reports.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
 import type { Topic } from './topics.ts';
+import type { Asker } from './asks.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -231,6 +232,8 @@ export interface Plugin {
   events?: EventKindSpec[];
   /** Decision topics the plugin asks: `id` is `<plugin>:<topic>`, so it never shadows tolva's own. */
   topics?: Topic[];
+  /** Ask decisions of the plugin's own topics, or of built-in ones. */
+  asks?: Asker[];
 }
 
 /**
@@ -257,4 +260,5 @@ export const pluginCategories = [
   'reports',
   'events',
   'topics',
+  'asks',
 ] as const satisfies readonly PluginCategory[];
