@@ -75,6 +75,15 @@ describe('githubForge', () => {
     expect(JSON.parse(String(create.mock.calls[0]?.[1]?.body))).toEqual(input);
   });
 
+  it('pushes over HTTPS with the same token as the API, kept out of the URL', async () => {
+    const forge = githubForge({ repo, token: async () => 'fresh', fetch: respond({}) });
+    expect(await forge.pushTarget?.()).toEqual({
+      url: 'https://github.com/o/r.git',
+      username: 'x-access-token',
+      password: 'fresh',
+    });
+  });
+
   it('surfaces API errors with status and body', async () => {
     const forge = githubForge({ repo, token: 't', fetch: respond({ message: 'Not Found' }, 404) });
     await expect(forge.defaultBranch()).rejects.toThrow(

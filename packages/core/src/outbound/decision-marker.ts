@@ -35,6 +35,14 @@ export function readDecisionMark(text: string): DecisionMark | undefined {
   return { ...(version && { version }), since, asked, ...(resolved && { resolved }) };
 }
 
+/** The text with its decision marker replaced by one for `mark`, or the marker appended. */
+export function withDecisionMark(text: string, mark: DecisionMark): string {
+  const start = text.indexOf(decisionPrefix);
+  const end = text.indexOf(' -->', start);
+  if (start < 0 || end < 0) return `${text}\n\n${decisionMarker(mark)}`;
+  return `${text.slice(0, start)}${decisionMarker(mark)}${text.slice(end + ' -->'.length)}`;
+}
+
 const keys = ['version', 'since', 'asked', 'resolved'] as const;
 
 const decisionPrefix = `${tolvaMarkerPrefix}decision `;

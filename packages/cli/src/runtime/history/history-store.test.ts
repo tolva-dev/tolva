@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitIn, repositoryWithRemote } from '../git/git.fixtures.ts';
-import { appendHistory, fetchHistory, pushHistory, readHistory } from './history-store.ts';
+import { appendHistory, fetchHistory, readHistory } from './history-store.ts';
 
 const entry = (commit: string, value: number) => ({
   commit,
@@ -30,7 +30,7 @@ describe('history store', () => {
   it('shares history through the remote', async () => {
     const { root, remote } = await repositoryWithRemote({ 'a.txt': 'a' });
     await appendHistory(root, entry('c1', 3));
-    await pushHistory(root);
+    execFileSync('git', ['push', '-q', 'origin', 'tolva/history'], { cwd: root });
     const other = join(root, '..', 'other');
     execFileSync('git', ['clone', '-q', remote, other], { stdio: 'ignore' });
     await fetchHistory(other);

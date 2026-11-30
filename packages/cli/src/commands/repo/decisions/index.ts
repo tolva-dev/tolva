@@ -1,5 +1,5 @@
 import { seriesOf, type DecisionComment, type HistoryEntry, type Module } from '@tolva/core';
-import type { Forge, Issue } from '@tolva/forge';
+import type { ForgeView, Issue } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -12,7 +12,8 @@ import { writersAmong } from '../../../runtime/stage/answers.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { measure } from '../../quality/check/measure.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
-import { applyDecisionSteps, effectsOf, resultOf } from './apply.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import { applyDecisionSteps } from './apply.ts';
 import { breachAsks } from './asks.ts';
 import { decisionLabel } from './body.ts';
 import { planDecisions } from './plan.ts';
@@ -51,7 +52,7 @@ async function decisions(
   forgeFor: ForgeFactory,
   history: HistoryReader,
 ) {
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const base = await forge.defaultBranch();
   const report = await measureBase(ctx, modules, base, await history(ctx.cwd));
   const issues = await forge.labeledIssues(decisionLabel);
@@ -60,12 +61,8 @@ async function decisions(
   const asks = breachAsks(report, modules);
   const now = new Date().toISOString();
   const steps = planDecisions({ asks, issues, comments, writers, now });
-  const results = ctx.dryRun ? steps.map(resultOf) : await applyDecisionSteps(forge, steps);
-  return {
-    result: { base, decisions: results },
-    effects: effectsOf(steps, !ctx.dryRun),
-    exitCode: exitCodes.ok,
-  };
+  const { decisions: results, effects } = await applyDecisionSteps(writer, steps);
+  return { result: { base, decisions: results }, effects, exitCode: exitCodes.ok };
 }
 
 async function measureBase(
@@ -82,7 +79,7 @@ async function measureBase(
   });
 }
 
-async function commentsOn(forge: Forge, issues: readonly Issue[]) {
+async function commentsOn(forge: ForgeView, issues: readonly Issue[]) {
   const open = issues.filter((issue) => issue.state === 'open');
   const lists = await Promise.all(open.map((issue) => forge.issueComments(issue.number)));
   return new Map<number, readonly DecisionComment[]>(

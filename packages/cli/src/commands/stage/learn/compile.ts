@@ -1,4 +1,4 @@
-import { parseImproveMarker } from '../improve/marker.ts';
+import { parseImproveMarker } from '@tolva/core';
 import { branchPrefix } from '../improve/select.ts';
 
 export const learnBranch = 'tolva/learn/improve';
