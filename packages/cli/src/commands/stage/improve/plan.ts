@@ -13,7 +13,7 @@ import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { measure } from '../../quality/check/measure.ts';
-import { forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
+import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
 import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';
 import { rankedCandidates } from './rank.ts';
@@ -43,7 +43,7 @@ export async function gatherInputs(ctx: CommandContext, forge: ForgeView): Promi
     readHistory(ctx.cwd).catch(() => []),
   ]);
   const pulls = { open: open.map((pull) => pull.headRef), closed };
-  return { base, pulls, history, artifacts: forgeArtifacts(forge, head) };
+  return { base, pulls, history, artifacts: await ciArtifacts(ctx, forge, head) };
 }
 
 export async function planIn(

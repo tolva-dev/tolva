@@ -11,7 +11,8 @@ import {
 } from '@tolva/core';
 import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { artifactsFrom, forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
+import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
+import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
@@ -39,7 +40,7 @@ export async function gatherChange(
   const isTest = testFiles(registry.ecosystems);
   const local = ctx.values.artifacts;
   const artifacts =
-    typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : forgeArtifacts(forge, head);
+    typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : await ciArtifacts(ctx, forge, head);
   const measured = await measureChange(
     root,
     { head, base, origin, artifacts },

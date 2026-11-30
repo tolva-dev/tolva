@@ -1,3 +1,5 @@
+import type { ForgeApi } from '@tolva/core';
+import { zipOf } from '@tolva/core/testing';
 import type { Forge, ForgeSite, PullRequestDetails } from '@tolva/forge';
 import { vi } from 'vitest';
 
@@ -26,7 +28,6 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     checks: vi.fn(async () => []),
     setStatus: vi.fn(async () => undefined),
     upsertComment: vi.fn(async () => 'https://github.com/o/r/pull/1#issuecomment-1'),
-    artifact: vi.fn(async () => undefined),
     updateBranch: vi.fn(async () => undefined),
     merge: vi.fn(async () => ({ merged: true, sha: 'm'.repeat(40), message: 'merged' })),
     addLabels: vi.fn(async () => undefined),
@@ -97,3 +98,21 @@ export function pullDetails(overrides: Partial<PullRequestDetails> = {}): PullRe
     ...overrides,
   };
 }
+
+/** A GitHub API serving one completed Actions run of any commit with these artifacts, zipped. */
+export function actionsApi(artifacts: Record<string, Record<string, string>>): ForgeApi {
+  const names = Object.keys(artifacts);
+  const listed = names.map((name, id) => ({ id, name, expired: false }));
+  const json = async (path: string) =>
+    path.startsWith('/actions/runs?')
+      ? { workflow_runs: [{ id: 1, status: 'completed' }] }
+      : { artifacts: listed };
+  const bytes = async (path: string) => {
+    const id = Number(/\/actions\/artifacts\/(\d+)\/zip$/.exec(path)?.[1]);
+    return zipOf(artifacts[names[id] ?? ''] ?? {});
+  };
+  return { forge: 'github', json: vi.fn(json) as ForgeApi['json'], bytes: vi.fn(bytes) };
+}
+
+/** A workflow file, so the repository detects GitHub Actions as its CI. */
+export const actionsWorkflow = { '.github/workflows/ci.yml': 'on: push\njobs: {}\n' };

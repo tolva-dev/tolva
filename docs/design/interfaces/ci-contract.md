@@ -25,6 +25,31 @@ scripts to resolve a project.
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.
 
+## Where tolva reads them
+
+tolva reads a commit's artifacts from the CI providers it detects for the repository, in order
+(`CiProvider.artifacts`, [providers](providers.md#ciprovider)); `--artifacts <dir>` reads a local
+directory of `<name>/<files>` instead.
+
+- **GitHub Actions**: an artifact uploaded under the name, from the commit's completed workflow runs,
+  through the forge's credential. The gate action uploads them.
+- **CircleCI**: files a job stored under the name as a path prefix, from the commit's newest
+  pipeline that stored any; a path two parallel nodes both stored is kept once per job and node.
+  `tolva repo:init` lists the steps in its pull request:
+
+  ```yaml
+  - store_artifacts:
+      path: coverage/lcov.info
+      destination: tolva-coverage/lcov.info
+  - store_artifacts:
+      path: reports/junit.xml
+      destination: tolva-tests/junit.xml
+  ```
+
+  A private project needs a CircleCI API token, `ci.circleci.token` in the owner config or
+  `CIRCLE_TOKEN`; `ci.circleci.project` overrides the project slug taken from `origin`
+  (`gh/<owner>/<name>`). The token is only sent to CircleCI and never reaches an agent.
+
 ## The gate action
 
 One entry point, added as the last step of a repository's existing CI job:
