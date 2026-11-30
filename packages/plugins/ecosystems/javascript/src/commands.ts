@@ -2,8 +2,8 @@ import type { PackageManagerCommands } from '@tolva/plugin';
 
 /**
  * Lockfile-only dedupes, syncs, and updates that skip lifecycle scripts and hooks, so no repository
- * code runs. yarn has none: v1 lacks `dedupe`, and Berry runs the release the repository commits
- * (`yarnPath`). Updates move a package to the newest version its declared ranges allow, at every
+ * code runs. yarn has none: both lines run the release the repository commits (`yarn-path` in
+ * .yarnrc for v1, `yarnPath` for Berry), and v1 has neither `dedupe` nor a lockfile-only mode. Updates move a package to the newest version its declared ranges allow, at every
  * depth, without rewriting the ranges.
  */
 export const javascriptCommands: PackageManagerCommands[] = [

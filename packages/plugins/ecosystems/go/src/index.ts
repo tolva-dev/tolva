@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { goCommands } from './commands.ts';
 import { goCoverProfile } from './cover-profile.ts';
 import { goCoverageCommand } from './coverage.ts';
 import { goRecipe } from './recipe.ts';
@@ -17,6 +18,7 @@ export const go: Ecosystem = {
   updateEcosystems: { gomod: 'gomod' },
   ciRecipes: [goRecipe],
   dependencyUpdates: [goModUpdates],
+  commands: [goCommands],
   coverage: [goCoverageCommand],
 };
 
