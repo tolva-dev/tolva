@@ -13,7 +13,9 @@ describe('built-in report formats', () => {
       ['cyclonedx', 'tolva-sbom'],
       ['pnpm-licenses', 'tolva-sbom'],
       ['pip-inspect', 'tolva-sbom'],
+      ['gem-metadata', 'tolva-sbom'],
       ['go-coverprofile', 'tolva-coverage'],
+      ['go-module-licenses', 'tolva-sbom'],
       ['jacoco', 'tolva-coverage'],
       ['cargo-metadata', 'tolva-sbom'],
     ]);

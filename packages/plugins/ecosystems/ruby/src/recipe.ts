@@ -7,6 +7,7 @@ import {
   type CiRecipe,
   type FileSystem,
 } from '@tolva/plugin';
+import { licenseListing } from './licenses.ts';
 
 const setupRuby = 'ruby/setup-ruby';
 const gemfiles = ['Gemfile', 'Gemfile.lock'];
@@ -30,6 +31,7 @@ export const rspecRecipe: CiRecipe = {
       ...(coverage && { lcov: coverageFiles[coverage] }),
     };
   },
+  licenses: licenseListing,
   steps: async (fs, _facts, pin) => {
     const coverage = await coverageOf(fs);
     const formatter = await hasJunitFormatter(fs);

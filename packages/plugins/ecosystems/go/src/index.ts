@@ -2,6 +2,7 @@ import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { goCommands } from './commands.ts';
 import { goCoverProfile } from './cover-profile.ts';
 import { goCoverageCommand } from './coverage.ts';
+import { goModuleLicenses } from './licenses.ts';
 import { goRecipe } from './recipe.ts';
 import { go as goRuntime } from './runtime.ts';
 import { goModUpdates } from './updates.ts';
@@ -26,7 +27,7 @@ export const go: Ecosystem = {
 export const plugin: Plugin = {
   name: '@tolva/plugin-ecosystems-go',
   ecosystems: [go],
-  reports: [goCoverProfile],
+  reports: [goCoverProfile, goModuleLicenses],
 };
 
 export default plugin;

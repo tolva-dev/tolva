@@ -1,0 +1,45 @@
+name: tolva
+
+# The tolva gate: tests with JUnit and coverage (go), an SBOM, then tolva's checks.
+# If your CI already runs the tests, you can instead add the tolva step at the end of that job.
+on:
+  pull_request:
+  push:
+    branches: [main] # keeps reports of the default branch to compare against
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write # post the tolva/verify status
+      pull-requests: write # post the report comment
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@ffffffffffffffffffffffffffffffffffffffff # v6
+        with:
+          go-version-file: go.mod
+      - name: Test with JUnit and coverage
+        run: mkdir -p reports && go run gotest.tools/gotestsum@latest --junitfile reports/junit.xml -- -coverprofile=reports/cover.out ./...
+      - name: Convert coverage to lcov
+        run: go run github.com/jandelgado/gcov2lcov@latest -infile reports/cover.out -outfile reports/lcov.info
+      - name: License listing of the required modules, for the SBOM
+        run: |
+          mkdir -p reports
+          go mod download -json > reports/go-modules.json
+          jq -r 'select(.Dir and (.Error | not)) | .Dir' reports/go-modules.json | while read -r dir; do
+            find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'unlicense*' \) -exec jq -Rs '{File: input_filename, Text: .}' {} \;
+          done > reports/go-license-files.json
+          jq -s '{modules: map(select(.Path)), licenseFiles: map(select(.File))}' reports/go-modules.json reports/go-license-files.json > reports/licenses.json
+      - uses: tolva-dev/tolva@2222222222222222222222222222222222222222 # v0.1.0
+        if: ${{ !cancelled() }}
+        with:
+          lcov: reports/lcov.info
+          junit: reports/junit.xml
+          licenses: reports/licenses.json

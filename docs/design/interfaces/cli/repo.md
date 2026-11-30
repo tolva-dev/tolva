@@ -23,8 +23,9 @@ drifted.
 The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
 repository matches a CI recipe (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
 installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action
-(pnpm, Cargo, and Python projects get a license listing step, `pnpm licenses list --json`, `cargo metadata`,
-or `pip inspect`, and the action's `licenses` input instead of syft);
+(pnpm, Cargo, Python, Go, and Bundler projects get a license listing step, `pnpm licenses list --json`,
+`cargo metadata`, `pip inspect`, the license files of the modules `go mod download` fetched, or the
+specifications in Bundler's cached gems, and the action's `licenses` input instead of syft);
 otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own
 `actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.

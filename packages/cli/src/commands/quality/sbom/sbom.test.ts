@@ -16,10 +16,26 @@ const pip = JSON.stringify({
   pip_version: '26.3',
   installed: [{ metadata: { name: 'Attrs', version: '26.1.0', license_expression: 'MIT' } }],
 });
+const go = JSON.stringify({
+  modules: [{ Path: 'golang.org/x/text', Version: 'v0.44.0', Dir: '/mod/x@v0.44.0' }],
+  licenseFiles: [
+    { File: '/mod/x@v0.44.0/LICENSE', Text: 'Licensed under the Apache License, Version 2.0' },
+  ],
+});
+const gems = [
+  '--- !ruby/object:Gem::Specification',
+  'name: rack',
+  'version: !ruby/object:Gem::Version',
+  '  version: 3.2.9',
+  'licenses:',
+  '- MIT',
+].join('\n');
 const files: Record<string, string> = {
   '/work/reports/licenses.json': listing,
   '/work/cargo.json': cargo,
   '/work/pip.json': pip,
+  '/work/go.json': go,
+  '/work/gems.yml': gems,
   '/work/notes.txt': 'not json',
 };
 const read = async (path: string) => files[path] ?? '';
@@ -54,6 +70,13 @@ describe('quality:sbom', () => {
   it.each([
     ['cargo.json', 'cargo-metadata', 'pkg:cargo/serde@1.0.0', 'MIT OR Apache-2.0'],
     ['pip.json', 'pip-inspect', 'pkg:pypi/attrs@26.1.0', { license: { id: 'MIT' } }],
+    [
+      'go.json',
+      'go-module-licenses',
+      'pkg:golang/golang.org/x/text@v0.44.0',
+      { license: { id: 'Apache-2.0' } },
+    ],
+    ['gems.yml', 'gem-metadata', 'pkg:gem/rack@3.2.9', { license: { id: 'MIT' } }],
   ])('converts %s, read as %s', async (path, from, purl, license) => {
     const io = fakeIo();
     await run(['quality:sbom', path, '--json'], commands as never, io);
