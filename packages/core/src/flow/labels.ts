@@ -32,6 +32,8 @@ export const specApprovedLabel = 'tolva:spec-approved';
 export const featuresProposedLabel = 'tolva:features-proposed';
 /** An approved idea whose feature pull request merged: its features are `goal`, planning next. */
 export const featuresGoalLabel = 'tolva:features-goal';
+/** On a goal idea once every planned issue is open, and on each planned issue itself. */
+export const plannedLabel = 'tolva:planned';
 
 /** The label triage leaves on an idea, one per class; any of them marks the idea triaged. */
 export const triageLabels = {
@@ -59,6 +61,11 @@ export const labelDefinitions: readonly LabelDefinition[] = [
     description: 'tolva: feature pull request open for the spec',
   },
   { name: featuresGoalLabel, color: '0e8a16', description: 'tolva: spec features merged as goal' },
+  {
+    name: plannedLabel,
+    color: '5319e7',
+    description: 'tolva: planned into one issue per pull request',
+  },
 ];
 
 /** The definitions of the labels tolva knows, for the ones named. */

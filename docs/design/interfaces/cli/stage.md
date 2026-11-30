@@ -49,16 +49,36 @@ step, read from the pull requests of its branch `tolva/build/features-<idea>`:
 - closed unmerged: it waits while the idea is labeled; removing `tolva:features-proposed` proposes
   again.
 
-The daemon's `build` loop counts these steps along with the rounds due.
+Each open `tolva:features-goal` idea without `tolva:planned` is then planned
+([issues](../../structure/issues.md#discussion)):
+
+- no plan in the running summary yet: the approved spec is read back as above, and one `plan-spec`
+  call (under the same budgets) gets the spec, the goal features with their claims on the default
+  branch, and the files the discussion names. A plan that repeats a key, depends on a later item,
+  or names a claim the spec lacks is skipped; otherwise it is written into the running summary,
+  its digest in the discussion marker (`plan=`), before any issue is opened.
+- a plan recorded: read back only when it digests to the marker (an edited plan is skipped), with
+  no model call.
+
+Then each item, in plan order, gets its `tolva:planned` issue (fingerprint `plan/<idea>/<key>`,
+body with the claims to make pass, the issues it depends on, and `Refs #<idea>`) through the
+writer: an open one is refreshed, a closed one is left alone, and a create past the writer's issue
+limit waits for a later run. The summary's plan then links each issue; once every item has one, the
+idea is labeled `tolva:planned` and a comment lists the issues.
+
+The daemon's `build` loop counts these steps along with the rounds due, and every goal idea not yet
+planned.
 
 `result`: `{ base, ideas[] }`, each idea with `outcome` `round` (with `round`, `questions`, and the
 `spec` revision drafted), `approved`, `parked`, or `dropped` (with `by` and `spec`),
-`features-proposed` or `features-merged` (with `pull`), `planned` (on `--dry-run`), `waiting` (no
+`features-proposed` or `features-merged` (with `pull`), `plan-opened` or `plan-partial` (with the
+`issues` open so far), `planned` (on `--dry-run`), `waiting` (no
 round due, or a feature pull request open or declined), `deferred`, `skipped` (a blocked or
-declined round, or an approved draft that no longer matches its revision or adds nothing), or
-`failed`, and a `reason`. `effects`: the `discussion-summary` and `comment` writes, the answer's
-`label` or `issue-close` and `comment`, or the feature step's `push`, `pull-request`, `label`, and
-`comment`. Planning the approved spec into issues is not built yet.
+declined round or plan, an approved draft that no longer matches its revision or adds nothing, or a
+plan that does not hold or was edited), or `failed`, and a `reason`. `effects`: the `discussion-summary` and `comment` writes, the answer's
+`label` or `issue-close` and `comment`, the feature step's `push`, `pull-request`, `label`, and
+`comment`, or the plan's `discussion-summary`, `issue-create` and `issue-update`, `label`, and
+`comment`.
 
 ## `stage:improve` (alias `improve`)
 

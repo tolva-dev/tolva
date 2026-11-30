@@ -71,7 +71,7 @@ export interface WritePayloads {
    * A Build discussion's running summary in an idea's body: the writer re-reads the body and
    * replaces only the part between the discussion markers, or puts it first, keeping the rest.
    */
-  'discussion-summary': { body: string; round: number; spec?: string };
+  'discussion-summary': { body: string; round: number; spec?: string; plan?: string };
   /** Becomes a body update when a pull request from the branch is already open. */
   'pull-open': {
     branch: string;

@@ -80,6 +80,25 @@ const draftClaimCases = z.object({
     .max(40),
 });
 
+const planKey = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*$/)
+  .max(40);
+const planSpec = z.object({
+  items: z
+    .array(
+      z.object({
+        key: planKey,
+        title: z.string(),
+        body: z.string(),
+        featureClaims: z.array(z.object({ feature: featureId, claim: z.string() })).max(20),
+        dependsOn: z.array(planKey).max(8),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),
@@ -127,6 +146,7 @@ export const agentResults = {
   ),
   'build-round': versioned('build-round', buildRound),
   'draft-claim-cases': versioned('draft-claim-cases', draftClaimCases),
+  'plan-spec': versioned('plan-spec', planSpec),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

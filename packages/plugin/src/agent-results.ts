@@ -13,6 +13,7 @@ export interface AgentResults {
   'triage-idea': TriageIdeaResult;
   'build-round': BuildRoundResult;
   'draft-claim-cases': DraftClaimCasesResult;
+  'plan-spec': PlanSpecResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -117,4 +118,20 @@ export interface DraftedClaimCase {
   exit: number | null;
   stdout: string | null;
   stderr: string | null;
+}
+
+/** An approved spec split into planned pull requests, each one issue; `dependsOn` names keys. */
+export interface PlanSpecResult {
+  items: PlannedItem[];
+}
+
+export interface PlannedItem {
+  /** A short kebab-case key, unique in the plan; the planned issue's fingerprint ends with it. */
+  key: string;
+  title: string;
+  body: string;
+  /** The spec's acceptance claims this pull request makes pass. */
+  featureClaims: { feature: string; claim: string }[];
+  /** Keys of earlier items this one builds on. */
+  dependsOn: string[];
 }

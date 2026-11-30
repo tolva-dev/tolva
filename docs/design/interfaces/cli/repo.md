@@ -128,8 +128,10 @@ closed once the rule has no signals; a rule that comes back gets a fresh issue. 
 whose module was skipped are left alone, and issues people opened under the label are never
 touched. It opens at most one new issue per run and defers the rest to the next run.
 
-Planned work will be listed the same way, fingerprinted `ledger/plan/<id>`, once Build planning produces
-it; until then the command lists rules only.
+Planned work is listed the same way, fingerprinted `ledger/plan/build/<idea>`: one issue per goal
+idea whose recorded [Build plan](stage.md#stagebuild-idea-alias-build) has items with no planned
+issue yet (the writer opens one new issue per run by default), listing those items; it closes once
+every item has its issue.
 
 ```
 tolva repo:ledger [--dry-run]
