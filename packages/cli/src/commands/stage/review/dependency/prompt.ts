@@ -15,9 +15,10 @@ export function dependencyPrompt(facts: DependencyFacts[], releaseNotes: string)
     'release notes, such as network access, credential or environment reads, obfuscation, or install',
     'hooks (use path "upstream:<file in the package>"), and changes the release notes hide or',
     'understate. Do not report ordinary improvements.',
-    'Reply with only a JSON object:',
-    '{"summary":"...","risk":{"level":"low","riskiest":[{"path":"...","why":"..."}]},',
-    ' "findings":[{"path":"src/a.ts","line":1,"severity":"high","title":"...","reasoning":"..."}]}',
+    'Put the overall judgment in `summary`, the risk in `result.risk`, the findings in',
+    '`result.findings` (line, reproduction, and suggestion are null when they do not apply), and in',
+    '`result.upstream` what changed upstream (`changes`) and whether it touches the usage above',
+    '(`touchesUsage`).',
   ].join('\n');
 }
 

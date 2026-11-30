@@ -7,6 +7,9 @@ import { run } from '../../../../runtime/cli/run.ts';
 import { reviewCommand } from '../index.ts';
 import type { Runner } from './facts.ts';
 import { refuteReply } from '../refute.fixtures.ts';
+import { reviewReply } from '../review.fixtures.ts';
+
+const upstream = { changes: 'Pads with spaces now.', touchesUsage: true };
 
 const manifest = (version: string) =>
   `{\n  "dependencies": {\n    "left-pad": "^${version}"\n  }\n}\n`;
@@ -54,7 +57,7 @@ function reviewer(prompts: string[], findings: unknown[] = []): Agent {
       prompts.push(task.prompt);
       const message = task.prompt.includes('Another reviewer')
         ? refuteReply('confirmed', 'y')
-        : JSON.stringify({ summary: 'Patch update.', findings });
+        : reviewReply(findings as object[], { summary: 'Patch update.', upstream });
       return { agent: 'claude' as const, ok: true, message };
     }),
   };
@@ -119,6 +122,9 @@ describe('dependency review', () => {
     expect(input?.body).toContain('**🔴 high · Adds or changes a postinstall script**');
     expect(input?.body).toContain('`node steal.js`');
     expect(input?.body).toContain('| `left-pad` | npm | 1.0.0 → 1.1.0 | 2 places |');
+    expect(input?.body).toContain(
+      "**Upstream** (touches this repository's usage): Pads with spaces now.",
+    );
   });
 
   it('skips dependency pull requests without an npm or GitHub Actions update', async () => {

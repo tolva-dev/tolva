@@ -6,6 +6,7 @@ import { refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { refuteReply } from './refute.fixtures.ts';
+import { reviewReply } from './review.fixtures.ts';
 
 const pull = { title: 'Add sum', body: '', diff: '+const sum = (a, b) => a - b;' };
 const finding = {
@@ -29,7 +30,7 @@ describe('runReview', () => {
       'claude',
       () =>
         '```json\n' +
-        JSON.stringify({ findings: [finding, { ...finding, title: 'Style', severity: 'low' }] }) +
+        reviewReply([finding, { ...finding, title: 'Style', severity: 'low' }]) +
         '\n```',
     );
     const refuter = agent('codex', (task) =>
@@ -52,7 +53,7 @@ describe('runReview', () => {
       calls += 1;
       return 'not sure';
     });
-    const reviewer = agent('claude', () => JSON.stringify({ findings: [finding] }));
+    const reviewer = agent('claude', () => reviewReply([finding]));
     const outcome = await runReview({
       reviewer,
       refuter: refuterAgent,
@@ -177,10 +178,9 @@ describe('withWorktree', () => {
 
 describe('runReview summary and risk', () => {
   it('keeps the summary and risk assessment the reviewer returns', async () => {
-    const reply = JSON.stringify({
+    const reply = reviewReply([], {
       summary: 'Adds sum.',
       risk: { level: 'medium', riskiest: [{ path: 'src/sum.ts', why: 'math' }] },
-      findings: [],
     });
     const reviewer = agent('claude', () => reply);
     expect(await runReview({ reviewer, refuter: reviewer, cwd: '/w', pull })).toMatchObject({
@@ -197,7 +197,7 @@ describe('runReview usage and budget', () => {
       run: async () => ({
         agent: 'claude',
         ok: true,
-        message: JSON.stringify({ findings: [finding] }),
+        message: reviewReply([finding]),
         usage: { inputTokens: 1000, outputTokens: 200, costUsd: 0.03 },
       }),
     };

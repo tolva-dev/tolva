@@ -1,4 +1,4 @@
-import { defaultRounds, type Agent, type AgentPrompt } from '@tolva/agents';
+import { defaultTaskRounds, type Agent, type AgentPrompt } from '@tolva/agents';
 import type { IsTestFile, Module } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -44,7 +44,7 @@ async function attemptFix(
   if (!result.ok)
     return { ok: false, outcome: 'unfixed', detail: result.error ?? 'the agent failed' };
   const outcome = await checkFix(path, candidate, context);
-  if (outcome.ok || round >= defaultRounds || !result.session || !('remaining' in outcome))
+  if (outcome.ok || round >= defaultTaskRounds || !result.session || !('remaining' in outcome))
     return withoutRemaining(outcome);
   const prompt = `These findings are still there after your change:\n${outcome.remaining.join('\n')}\nFix them within the same limits.`;
   return attemptFix(
