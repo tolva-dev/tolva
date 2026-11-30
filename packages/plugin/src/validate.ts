@@ -1,6 +1,6 @@
 import { pluginCategories, type PluginCategory } from './contract.ts';
 
-type Kind = 'string' | 'function' | 'array';
+type Kind = 'string' | 'function' | 'array' | 'object';
 
 interface Shape {
   noun: string;
@@ -15,7 +15,10 @@ export function pluginIssues(value: unknown): string[] {
   const name = plugin.name;
   const present = pluginCategories.filter((category) => plugin[category] !== undefined);
   if (present.length === 0) return [`${name} contributes nothing; give it modules or another part`];
-  return present.flatMap((category) => categoryIssues(name, category, plugin[category]));
+  return [
+    ...present.flatMap((category) => categoryIssues(name, category, plugin[category])),
+    ...eventKindIssues(name, plugin.events),
+  ];
 }
 
 const shapes: Record<PluginCategory, Shape> = {
@@ -33,6 +36,7 @@ const shapes: Record<PluginCategory, Shape> = {
     noun: 'report format',
     members: { artifact: 'string', sniff: 'function', parse: 'function' },
   },
+  events: { noun: 'event kind', members: { payload: 'object' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {
@@ -46,6 +50,15 @@ function categoryIssues(name: string, category: PluginCategory, entries: unknown
     (id) => `${name} has two ${category} with the id ${id}`,
   );
   return [...malformed, ...repeated];
+}
+
+/** An event kind is `<plugin>:<kind>`, so it never shadows one of tolva's own kinds. */
+function eventKindIssues(name: string, events: unknown): string[] {
+  if (!Array.isArray(events)) return [];
+  return events
+    .map((entry: { id?: unknown } | undefined) => entry?.id)
+    .filter((id) => typeof id === 'string' && id !== '' && !/^[^:\s]+:[^:\s]+$/.test(id))
+    .map((id) => `${name} event kind ${String(id)} is not named <plugin>:<kind>`);
 }
 
 function isEntry(entry: unknown, members: Shape['members']): boolean {

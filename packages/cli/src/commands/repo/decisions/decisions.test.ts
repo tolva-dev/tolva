@@ -1,4 +1,4 @@
-import { outputOf, type Module, type ProviderContext } from '@tolva/core';
+import { outputOf, type Module, type ProviderContext, type RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
@@ -13,8 +13,20 @@ describe('repo:decisions', () => {
   it('opens a decision issue for an indicator in breach that no rule can fix', async () => {
     const { root } = await repositoryWithRemote({ 'secrets.txt': leaks });
     const forge = fakeForge();
-    const { code, envelope } = await decisions(root, forge);
+    const { code, envelope, events } = await decisions(root, forge);
     expect(code).toBe(0);
+    expect(events.filter((event) => event.kind === 'decision/asked')).toMatchObject([
+      {
+        subject: { kind: 'repository' },
+        version: '5',
+        payload: {
+          topic: 'breach',
+          about: 'indicator/secrets/leak',
+          where: 'issue/9',
+          options: ['accept', 'hold', 'wait'],
+        },
+      },
+    ]);
     expect(envelope.result.decisions).toEqual([
       {
         id: expect.stringMatching(/^decision\/breach\//),
@@ -32,8 +44,9 @@ describe('repo:decisions', () => {
   it('plans the issue without writing it on --dry-run', async () => {
     const { root } = await repositoryWithRemote({ 'secrets.txt': leaks });
     const forge = fakeForge();
-    const { envelope } = await decisions(root, forge, '--dry-run');
+    const { envelope, events } = await decisions(root, forge, '--dry-run');
     expect(envelope.effects).toMatchObject([{ kind: 'open-issue', applied: false }]);
+    expect(events.some((event) => event.kind === 'decision/asked')).toBe(false);
     expect(forge.createIssue).not.toHaveBeenCalled();
   });
 
@@ -68,11 +81,12 @@ async function askedBody(root: string): Promise<string> {
 }
 
 async function decisions(root: string, forge: ReturnType<typeof fakeForge>, ...argv: string[]) {
-  const io = fakeIo({}, { cwd: root });
+  const events: RunEvent[] = [];
+  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
   const history = async () => [{ commit: 'c', recordedAt: 'r', values: { 'secrets/leak': 0 } }];
   const command = decisionsCommand([secrets], async () => forge, history);
   const code = await run(['repo:decisions', '--json', ...argv], [command] as never, io);
-  return { code, envelope: JSON.parse(io.out.join('\n')) };
+  return { code, envelope: JSON.parse(io.out.join('\n')), events };
 }
 
 const secretsFile = {

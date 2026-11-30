@@ -24,8 +24,17 @@ describe('pluginIssues', () => {
       bots: [{ id: 'snyk', owns: fn }],
       ecosystems: [{ id: 'elixir' }],
       reports: [{ id: 'cobertura', artifact: 'tolva-coverage', sniff: fn, parse: fn }],
+      events: [{ id: 'p:deploy', payload: { parse: fn } }],
     };
     expect(pluginIssues(plugin)).toEqual([]);
+  });
+
+  it('names event kinds <plugin>:<kind>', () => {
+    const events = [{ id: 'finding', payload: { parse: fn } }, { id: 'p:a' }];
+    expect(pluginIssues({ name: 'p', events })).toEqual([
+      'p event kind p:a needs id and payload',
+      'p event kind finding is not named <plugin>:<kind>',
+    ]);
   });
 
   it.each([

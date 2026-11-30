@@ -6,6 +6,7 @@ import {
   type DiffReport,
   type FileSystem,
   type HistoryEntry,
+  type MeasurementScope,
   type Module,
 } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
@@ -14,6 +15,7 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
+import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
@@ -25,6 +27,8 @@ export interface CheckSources {
   workingTree(root: string): FileSystem;
   revision(root: string, revision: string): Promise<FileSystem>;
   history(root: string): Promise<HistoryEntry[]>;
+  /** Where the measurement is recorded in the run log; nothing is recorded without one. */
+  scope?(root: string): Promise<MeasurementScope | undefined>;
 }
 
 const formats = ['table', 'json', 'sarif'];
@@ -33,6 +37,7 @@ export const defaultSources: CheckSources = {
   workingTree: nodeFileSystem,
   revision: gitFileSystem,
   history: readHistory,
+  scope: repositoryScope,
 };
 
 export function checkCommand(
@@ -70,6 +75,8 @@ export function checkCommand(
       const baseReport =
         base && (await measure(await sources.revision(context.cwd, base), options));
       const report = base && baseReport ? diffReports(baseReport, head, base) : head;
+      const scope = await sources.scope?.(context.cwd);
+      if (scope) recordMeasurement(context.events, scope, report);
       const exitCode = failed(report, threshold) ? exitCodes.negative : exitCodes.ok;
       const output = format === 'sarif' ? { output: toSarif(report) } : {};
       return { result: report, effects: [], exitCode, ...output };

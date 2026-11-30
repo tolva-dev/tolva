@@ -9,12 +9,14 @@ import { parseRepoConfig } from '../../../runtime/config/config.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import { createAdmit } from './admit.ts';
 import type { RepoLimits } from './admission.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
 import { runPass, type Loop } from './pass.ts';
+import { retention } from './retention.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 
 export interface DaemonResult {
@@ -74,7 +76,7 @@ async function daemon(
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
-  const runLog = dependencies.openLog(ctx.env, ctx.home);
+  const runLog = dependencies.openLog(ctx.env, ctx.home, (await loadRegistry(ctx)).events);
   const print = (event: Record<string, unknown>) =>
     ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
   const record = guardedSink(
@@ -110,8 +112,11 @@ async function daemon(
     },
     { record: eventRecorder(record).record, log: deps.log },
   );
+  const prune = retention(runLog, ctx.config.owner?.runLog?.retentionDays);
   let passes = 0;
   do {
+    const pruned = prune();
+    if (pruned) deps.log(pruned);
     await runPass({ ...deps, admit });
     passes += 1;
     Object.assign(health, {
