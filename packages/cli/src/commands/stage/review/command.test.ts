@@ -10,6 +10,7 @@ import {
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { reviewCommand } from './index.ts';
+import { refuteReply } from './refute.fixtures.ts';
 
 async function pullRequest(change: Record<string, string>) {
   const repo = await repositoryWithRemote({
@@ -73,7 +74,7 @@ const confirmed = (findings: unknown[]) => ({
     agent: 'claude' as const,
     ok: true,
     message: task.prompt.includes('Another reviewer')
-      ? JSON.stringify({ verdict: 'confirmed', reason: 'yes' })
+      ? refuteReply('confirmed', 'yes')
       : JSON.stringify({ summary: 'Adds mul.', findings }),
   })),
 });
@@ -291,7 +292,7 @@ describe('stage:review with external reviewers', () => {
       run: async () => ({
         agent: 'codex',
         ok: true,
-        message: JSON.stringify({ verdict: 'refuted', reason: 'it multiplies' }),
+        message: refuteReply('refuted', 'it multiplies'),
       }),
     };
     const config = 'review:\n  code: [coderabbit]\n  refuteExternal: true\n';

@@ -1,10 +1,11 @@
-import type { Agent, AgentTask } from '@tolva/agents';
+import type { Agent, AgentPrompt } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
 import { refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { refuteReply } from './refute.fixtures.ts';
 
 const pull = { title: 'Add sum', body: '', diff: '+const sum = (a, b) => a - b;' };
 const finding = {
@@ -15,10 +16,10 @@ const finding = {
   reasoning: 'uses -',
 };
 
-function agent(name: 'claude' | 'codex', reply: (task: AgentTask) => string, ok = true): Agent {
+function agent(name: 'claude' | 'codex', reply: (task: AgentPrompt) => string, ok = true): Agent {
   return {
     name,
-    run: vi.fn(async (task: AgentTask) => ({ agent: name, ok, message: reply(task) })),
+    run: vi.fn(async (task: AgentPrompt) => ({ agent: name, ok, message: reply(task) })),
   };
 }
 
@@ -32,10 +33,7 @@ describe('runReview', () => {
         '\n```',
     );
     const refuter = agent('codex', (task) =>
-      JSON.stringify({
-        verdict: task.prompt.includes('Subtracts') ? 'confirmed' : 'refuted',
-        reason: 'r',
-      }),
+      refuteReply(task.prompt.includes('Subtracts') ? 'confirmed' : 'refuted', 'r'),
     );
     const outcome = await runReview({ reviewer, refuter, cwd: '/w', pull });
     expect(outcome).toMatchObject({
@@ -205,7 +203,7 @@ describe('runReview usage and budget', () => {
     };
     const refuter: Agent = {
       name: 'codex',
-      run: vi.fn(async (task: AgentTask) => ({
+      run: vi.fn(async (task: AgentPrompt) => ({
         agent: 'codex' as const,
         ok: false,
         message: '',

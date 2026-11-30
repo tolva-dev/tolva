@@ -117,11 +117,17 @@ must be exactly the input ids or the call fails and the deterministic order stan
   with zod in `@tolva/core` and exported as JSON Schema: `agentReplySchema(kind)` covers only the
   fields the model writes and is what runners constrain their output to; `agentReportSchema(kind)`
   is the whole report, the task echo and `run` included.
-- **Native structured output first.** Adapters pass the JSON Schema to runners that support it
-  (Claude Code `--json-schema`, Codex `exec --output-schema`); others get the schema in the prompt
-  and the adapter extracts the JSON from the reply.
+- **Native structured output first.** A runner plugin declares the `structuredOutput` capability
+  when its CLI can constrain the reply to a JSON Schema, and maps the schema to its own flag (Claude
+  Code `--json-schema`, Codex `exec --output-schema <file>`); others get the schema in the prompt
+  and the runtime extracts the JSON from the reply.
 - **Always validated.** Code validates every report. A violation goes back to the same session once
-  with the errors; after the last round the call fails.
+  with the errors (never more replies than the task's `rounds`); after that the call fails.
+- **One entry point.** `runTask(agent, task, { cwd })` in `@tolva/agents` builds the prompt from the
+  task, sends it, validates the reply, and returns either the report with `run` filled (agent,
+  model when the runner reports it, session, rounds, duration, summed usage) or `failed` with the
+  reason and the same `run`. `buildTask(kind, fields)` fills the envelope, the mode from the kind,
+  and empty defaults.
 - **Status steers, checks decide.** No field in a report makes a change pass, merge, or skip a
   check. A report decides only whether to ask again, what to tell people, and which intents to
   consider.

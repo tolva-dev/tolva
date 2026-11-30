@@ -1,0 +1,32 @@
+import { buildTask, runTask, type Agent, type AgentRun } from '@tolva/agents';
+import type { ModelFinding } from '@tolva/core';
+import { refutePrompt, type PullContext } from './prompts.ts';
+
+export interface RefuteInput {
+  refuter: Agent;
+  cwd: string;
+  pull: PullContext;
+  deadline?: number | undefined;
+}
+
+export type Refutation =
+  | { verdict: 'confirmed' | 'refuted'; reason: string; runs: AgentRun[] }
+  | { verdict: 'unverified'; runs: AgentRun[] };
+
+/** Asks the refuter to prove a finding wrong; a failed or blocked call leaves it unverified. */
+export async function refute(finding: ModelFinding, input: RefuteInput): Promise<Refutation> {
+  const outcome = await runTask(input.refuter, refuteTask(finding, input), { cwd: input.cwd });
+  if (!outcome.ok) return { verdict: 'unverified', runs: [outcome.run] };
+  const { status, result, run } = outcome.report;
+  if (status === 'blocked') return { verdict: 'unverified', runs: [run] };
+  return { verdict: result.verdict, reason: result.reason, runs: [run] };
+}
+
+export function refuteTask(finding: ModelFinding, { pull, deadline }: RefuteInput) {
+  return buildTask('refute', {
+    goal: 'Prove the reported finding wrong, or confirm it.',
+    instructions: refutePrompt(finding, pull),
+    context: { repository: pull.repository ?? '', head: pull.head ?? '' },
+    budget: deadline === undefined ? {} : { timeoutMs: Math.max(1, deadline - Date.now()) },
+  });
+}

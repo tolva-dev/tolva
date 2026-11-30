@@ -1,4 +1,5 @@
 import { slugOf, type Credential, type Identity, type RepoRef } from '@tolva/forge';
+import { lackingPermissions } from './app-manifest.ts';
 import type { AppAuth, AppSettings } from './github-app.ts';
 import { resolveUserToken, type RunCommand } from './token.ts';
 
@@ -15,10 +16,10 @@ export async function resolveCredential(options: CredentialOptions): Promise<Cre
   const { app, auth, repo } = options;
   const access = app && (await auth.access(app, repo));
   if (app && access?.installation) {
-    const { id, token, bot } = access.installation;
+    const { id, token, bot, permissions } = access.installation;
     const identity: Identity = { kind: 'app', slug: access.slug, installationId: id, bot };
     const fresh = async () => (await auth.access(app, repo)).installation?.token ?? token;
-    return described(repo, identity, fresh);
+    return withLacking(described(repo, identity, fresh), lackingPermissions(permissions));
   }
   const user = await resolveUserToken(options.env, options.run);
   const identity: Identity = {
@@ -53,4 +54,14 @@ function uninstalled(identity: Identity, slug: string, description: string) {
     detail: `GitHub App ${app} is not installed on ${slug}; acting as the ${description}`,
     fix: `Install the GitHub App ${app} on ${slug}`,
   };
+}
+
+function withLacking(credential: Credential, lacking: string[]): Credential {
+  if (lacking.length === 0 || credential.identity.kind !== 'app') return credential;
+  const app = credential.identity.slug;
+  const problem = {
+    detail: `GitHub App ${app} lacks permissions tolva needs: ${lacking.join(', ')}`,
+    fix: `Grant them in the settings of ${app}, then accept the new permissions on its installation`,
+  };
+  return { ...credential, problem };
 }

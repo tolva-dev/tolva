@@ -19,6 +19,18 @@ describe('resolveCredential', () => {
     expect(await credential.token()).toBe('ghs_2');
   });
 
+  it('names the permissions the installation lacks as a problem', async () => {
+    const permissions = { contents: 'read', metadata: 'read', issues: 'admin' };
+    const auth = appAuth({ fetch: fakeGitHub({ permissions }), now: () => start });
+    const credential = await resolveCredential({ repo, env: {}, run, app, auth });
+    expect(credential.identity.kind).toBe('app');
+    expect(credential.problem?.detail).toBe(
+      'GitHub App tolva-bot lacks permissions tolva needs: contents: write, pull_requests: write, ' +
+        'statuses: write, checks: read, workflows: write, actions: read',
+    );
+    expect(credential.problem?.fix).toContain('accept the new permissions');
+  });
+
   it('falls back to the user token when the app is not installed', async () => {
     const auth = appAuth({ fetch: fakeGitHub({ installed: false }) });
     const env = { GH_TOKEN: 'user' };

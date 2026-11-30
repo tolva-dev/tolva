@@ -174,7 +174,7 @@ export function repoConfigPath({ cwd }: ConfigSources): string {
   return join(cwd, '.tolva', 'config.yml');
 }
 
-export function ownerConfigPath({ home, env }: ConfigSources): string {
+export function ownerConfigPath({ home, env }: Pick<ConfigSources, 'home' | 'env'>): string {
   return (
     env.TOLVA_CONFIG ?? join(env.XDG_CONFIG_HOME ?? join(home, '.config'), 'tolva', 'config.yml')
   );

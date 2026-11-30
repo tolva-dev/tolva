@@ -27,8 +27,18 @@ otherwise it is the minimal gate with a pointer to the producer table. Every act
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own
 `actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
 
-`result`: facts, enabled modules with requirement status, drafted files, baseline summary.
-`effects`: branch, commits, pull request, labels.
+`init` also says who tolva will act as on the repository, from the credential the forge resolves
+([identity](#identity)), and explains it in the output and in a section of the pull request:
+
+| Identity                      | What `init` writes and says                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App installed                 | The workflow mints a token of the app from repository secrets (the CI's `app` variant), so `tolva/verify` and the report come from the app; the secrets to add are listed |
+| App configured, not installed | A warning with the forge's installation URL; the workflow posts with the CI's own token                                                                                   |
+| User token                    | Nothing identity-specific; the workflow posts with the CI's own token                                                                                                     |
+
+`result`: facts, enabled modules with requirement status, drafted files, baseline summary, and
+`identity` (`kind` `app`, `uninstalled-app`, or `user`, who acts, and the secrets or installation
+URL). `effects`: branch, commits, pull request, labels.
 
 ## `repo:status` (alias `status`)
 
@@ -51,7 +61,8 @@ the history store. Each problem comes with the fix, and the conformance signal i
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
 its installation, or the source of the user token. An app that is configured but not installed on
-the repository is a problem; tolva then falls back to the user token. No credentials at all is a
+the repository is a problem; tolva then falls back to the user token. An installed app that lacks
+a permission tolva needs is a problem too, naming the permissions to grant. No credentials at all is a
 warning that does not fail doctor. `result.identity` carries the same identity, never the
 credential.
 
@@ -76,7 +87,8 @@ For the app, tolva signs a short-lived JWT with the private key, looks up the ap
 the repository, and mints an installation token, which it reuses until shortly before it expires.
 The bot author is `<slug>[bot]` with the email `<bot user id>+<slug>[bot]@users.noreply.github.com`.
 Environment variables override the owner config. tolva never puts the private key or a token in a
-prompt ([llm.md](../../structure/llm.md)); the full setup guide is a separate page.
+prompt ([llm.md](../../structure/llm.md)). [`operate:app`](operate.md#operateapp) creates the app,
+and the [app guide](../../../guides/github-app.md) covers the setup end to end.
 
 ## `repo:modules`
 

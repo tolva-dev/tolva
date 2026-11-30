@@ -30,9 +30,11 @@ tolva improve         # open one pull request that fixes the most pressing signa
 tolva review <pr>     # review a pull request the gate passed
 tolva land <pr>       # merge a verified pull request under the land rules
 tolva operate:daemon  # run review, revise, land, and improve across repositories
+tolva operate:app     # create the tolva GitHub App so tolva acts as a bot, not as you
 ```
 
-What tolva checks, for which ecosystems and tools, is in [docs/support.md](docs/support.md).
+What tolva checks, for which ecosystems and tools, is in [docs/support.md](docs/support.md). tolva acts
+on GitHub as your token or as a GitHub App; [the app guide](docs/guides/github-app.md) sets the app up.
 
 Every command has `--json` for the envelope other tools read, and `--dry-run` where it writes.
 Running `tolva` without a command lists them all.

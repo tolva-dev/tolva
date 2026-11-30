@@ -31,6 +31,15 @@ interface ForgeProvider {
   personCredential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>; // never an app
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
   cloneUrl?(slug: string): string; // where the daemon clones `owner/name` from
+  appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
+}
+
+interface AppSetup {
+  manifest(request: AppRequest): unknown; // the forge's app manifest
+  form(request: AppRequest, state: string): { action: string; fields: Record<string, string> };
+  convert(code: string): Promise<{ id: string; slug: string; privateKey: string }>;
+  installUrl(slug: string): string; // where the owner installs the app
+  settings(app: { id: string; privateKeyPath: string }): Record<string, unknown>; // owner config section
 }
 
 interface CredentialSources {
@@ -82,7 +91,9 @@ Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, a
 `clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
 state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
 `success`; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
-`GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these); reads CI artifacts
+`GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these), and reports an
+installation that lacks one of the app's permissions; registers the app through GitHub's manifest
+flow (`appSetup`, the only place the permission list lives); reads CI artifacts
 from Actions runs; links into `https://github.com/<owner>/<name>` and caps comments at 65,536
 characters; and is the only place
 `mergeable_state` appears.
@@ -103,10 +114,12 @@ interface CiWorkflow {
   path: string; // where init writes it
   uses: string[]; // references it pins before rendering
   pins: Record<string, string>; // pins known without a lookup
+  app?: { uses: string[]; secrets: { name: string; value: string }[] }; // posting as the forge app
   render(input: {
     defaultBranch: string;
     pins: ReadonlyMap<string, string>;
     recipe?: WorkflowRecipe;
+    app?: boolean; // init: the repository acts as an installed app
   }): string;
 }
 ```
@@ -117,7 +130,9 @@ provider with an event and hands the report to every `summary`; `init` writes th
 of the first detected provider that has one, around the steps of the ecosystem's recipe. Example:
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
-`.circleci/config.yml` and nothing else yet. A CI plugin also carries the modules that check its
+`.circleci/config.yml` and nothing else yet. With `app`, `github-actions` adds an
+`actions/create-github-app-token` step reading the `TOLVA_APP_ID` and `TOLVA_APP_PRIVATE_KEY`
+secrets and passes its token to the tolva step; `init` asks for it only when the app is installed. A CI plugin also carries the modules that check its
 configuration: `actions` and `ci` in `github-actions`, `circleci` in `circleci`. Artifacts are
 read through the forge (`artifact`; the `github` forge lists Actions runs). The [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend
 on the CI.
@@ -134,7 +149,8 @@ interface AgentRunner {
 ```
 
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. `@tolva/agents` keeps the runtime
-(the `Agent` contract, the process runner, the environment allowlist, typed output); each runner
+(the `Agent` contract, the process runner, the environment allowlist, `runTask` from task to report);
+an `Agent` declares `capabilities.structuredOutput` when it takes the reply schema natively, and each runner
 gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the registry instead of a fixed map. A runner implements
 the [agent contract](agent-contract.md); tolva still owns every write.

@@ -1,6 +1,7 @@
 export * from './agent-contract.ts';
 export * from './agent-results.ts';
 export * from './agent-schemas.ts';
+export * from './app-setup.ts';
 export * from './contract.ts';
 export * from './dependency-updates.ts';
 export * from './ecosystem.ts';
