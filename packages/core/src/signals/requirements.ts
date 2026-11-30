@@ -1,36 +1,56 @@
 import type { ArtifactSource } from '../contracts/artifacts.ts';
-import type { Module } from '../contracts/module.ts';
-import type { ToolSource } from '../contracts/plugin.ts';
+import type { Module, ModuleRequirements } from '../contracts/module.ts';
+import type { Ecosystem, ToolRequirement, ToolSource } from '../contracts/plugin.ts';
+import type { RepoFacts } from '../facts/facts.ts';
+
+/** A module or one of its providers: whatever declares `requires`. */
+interface Requiring {
+  requires?: ModuleRequirements;
+}
 
 /**
- * Why a module cannot run here: an opt-in its config does not give, a missing CI artifact or tool,
- * or undefined when it can.
+ * Why a module or provider cannot run here: an opt-in the module's config does not give, a missing
+ * CI artifact or tool, or undefined when it can.
  */
 export async function missingRequirement(
   module: Module,
-  artifacts: ArtifactSource,
-  tools: ToolSource,
+  owner: Requiring,
+  sources: { artifacts: ArtifactSource; tools: ToolSource },
   config?: unknown,
 ): Promise<string | undefined> {
-  if (!optedIn(module, config)) return optInReason(module);
-  const missing = await missingArtifacts(module, artifacts);
+  if (!optedIn(owner, config)) return optInReason(module, owner);
+  const missing = await missingArtifacts(owner, sources.artifacts);
   if (missing.length > 0) return `missing artifact ${missing.join(', ')}`;
-  const reasons = await Promise.all((module.requires?.tools ?? []).map((t) => tools.missing(t)));
+  const tools = owner.requires?.tools ?? [];
+  const reasons = await Promise.all(tools.map((tool) => sources.tools.missing(tool)));
   return reasons.find((reason) => reason !== undefined);
 }
 
-/** Whether the module's config section gives the opt-in it requires, if any. */
-export function optedIn(module: Module, config: unknown): boolean {
-  const key = module.requires?.optIn;
+/** Whether the module's config section gives the opt-in a module or provider requires, if any. */
+export function optedIn(owner: Requiring, config: unknown): boolean {
+  const key = owner.requires?.optIn;
   return key === undefined || (config as Record<string, unknown> | undefined)?.[key] === true;
 }
 
-function optInReason(module: Module): string {
-  return `opt-in: set modules.${module.id}.${module.requires?.optIn}: true to run it`;
+/** The tools a module would run here: its own and those of its applicable providers, as opted in. */
+export function moduleTools(
+  module: Module,
+  here: { facts: RepoFacts; ecosystems: readonly Ecosystem[]; config: unknown },
+): ToolRequirement[] {
+  if (!optedIn(module, here.config)) return [];
+  const providers = module.providers.filter(
+    (provider) =>
+      (provider.appliesTo?.(here.facts, here.ecosystems) ?? true) && optedIn(provider, here.config),
+  );
+  return [module, ...providers].flatMap((owner) => owner.requires?.tools ?? []);
 }
 
-async function missingArtifacts(module: Module, artifacts: ArtifactSource): Promise<string[]> {
-  const names = module.requires?.artifacts ?? [];
+function optInReason(module: Module, owner: Requiring): string {
+  return `opt-in: set modules.${module.id}.${owner.requires?.optIn}: true to run it`;
+}
+
+async function missingArtifacts(owner: Requiring, artifacts: ArtifactSource): Promise<string[]> {
+  const names = owner.requires?.artifacts ?? [];
   const present = await Promise.all(
     names.map(async (name) => (await artifacts.get(name)) !== undefined),
   );

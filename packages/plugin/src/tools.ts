@@ -19,6 +19,8 @@ export interface ToolRequirement {
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;
+  /** How long a cached run stays valid, for tools that read external data; cached runs never expire when omitted. */
+  cacheTtlMs?: number;
 }
 
 /** What a tool printed and wrote; checkout paths are rewritten relative to the repository root. */

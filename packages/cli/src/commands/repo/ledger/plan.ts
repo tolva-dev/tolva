@@ -14,7 +14,8 @@ export interface LedgerInputs {
 /**
  * Decides the ledger writes without I/O: one issue per report-only rule and per planned piece of
  * work, at most one new issue per run, and closing the rest. Issues of rules whose module was
- * skipped are left alone, since a skipped module says nothing about its signals.
+ * skipped, or that read a provider which was skipped, are left alone, since a skipped module or
+ * provider says nothing about its signals.
  */
 export function planLedger({ open, report, modules, planned }: LedgerInputs): IssueStep[] {
   const drafts = [...reportOnlyRules(report).map(ruleDraft), ...planned.map(planDraft)];
@@ -31,12 +32,11 @@ export function plannedWork(): PlannedWork[] {
 }
 
 function unmeasured(report: CheckReport, modules: readonly Module[]): Set<string> {
-  const skipped = new Set(
-    report.modules.filter((status) => status.status === 'skipped').map((status) => status.id),
-  );
-  return new Set(
-    modules
-      .filter((module) => skipped.has(module.id))
-      .flatMap((module) => module.rules.map((rule) => ruleFingerprint(rule.id))),
-  );
+  const unknownRules = modules.flatMap((module) => {
+    const status = report.modules.find((each) => each.id === module.id);
+    if (status?.status === 'skipped') return module.rules;
+    const providers = new Set(status?.skippedProviders?.map((each) => each.id));
+    return module.rules.filter((rule) => rule.uses.some((id) => providers.has(id)));
+  });
+  return new Set(unknownRules.map((rule) => ruleFingerprint(rule.id)));
 }

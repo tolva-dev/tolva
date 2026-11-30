@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseOsvJson, scoreSeverity } from './osv.ts';
+import { osvScannerTool, parseOsvJson, scoreSeverity } from './osv.ts';
 import { compareVersions, fixedAbove, withinRange } from './versions.ts';
 import { remediesOf } from './updates.ts';
 
@@ -131,5 +131,11 @@ describe('remediesOf', () => {
       { fixedIn: '0.2.23' },
       {},
     ]);
+  });
+});
+
+describe('osvScannerTool', () => {
+  it('reuses a cached scan for a day at most, since advisories change without the tree', () => {
+    expect(osvScannerTool.cacheTtlMs).toBe(24 * 60 * 60_000);
   });
 });

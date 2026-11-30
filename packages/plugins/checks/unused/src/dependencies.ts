@@ -1,18 +1,33 @@
-import { outputOf, signalOf, type Rule, type RuleInput, type Signal } from '@tolva/plugin';
-import type { Ecosystem, FixCommand, FixContext, FixStep, RepoFacts } from '@tolva/plugin';
-import { knip, type UnusedKind } from './knip.ts';
+import { outputIfRan, signalOf, type Rule, type RuleInput, type Signal } from '@tolva/plugin';
+import type { FixContext, FixStep } from '@tolva/plugin';
+import { cargoMachete } from './cargo-machete.ts';
+import { withoutCrate } from './cargo-manifest.ts';
+import { knip, type UnusedItem, type UnusedKind } from './knip.ts';
+import { lockfileSync } from './lockfile-sync.ts';
 import { withoutDependency } from './manifest.ts';
 
 export const unusedDependency: Rule = dependencyRule('dependency', 'dependencies', 'medium');
 export const unusedDevDependency: Rule = dependencyRule('devDependency', 'devDependencies', 'low');
 
+/** How one kind of manifest is edited, and which ecosystem syncs its lockfile. */
+interface ManifestKind {
+  ecosystem: string;
+  without(text: string, field: string, name: string): string | undefined;
+}
+
+const cargoToml: ManifestKind = {
+  ecosystem: 'rust',
+  without: (text, _, name) => withoutCrate(text, name),
+};
+const packageJson: ManifestKind = { ecosystem: 'javascript', without: withoutDependency };
+
 function dependencyRule(kind: UnusedKind, field: string, severity: Rule['severity']): Rule {
   const rule: Rule = {
     id: kind === 'dependency' ? 'unused/dependency' : 'unused/dev-dependency',
-    summary: `Packages in ${field} of a package.json that nothing imports or runs`,
+    summary: `Packages in ${field} of a package.json or Cargo.toml that nothing uses`,
     aspect: 'maintainability',
     severity,
-    uses: [knip.id],
+    uses: kind === 'dependency' ? [knip.id, cargoMachete.id] : [knip.id],
     detect: (input) => dependencySignals(rule, kind, field, input),
     fix: (signal, context) => removeDependency(signal, context),
   };
@@ -20,8 +35,8 @@ function dependencyRule(kind: UnusedKind, field: string, severity: Rule['severit
 }
 
 function dependencySignals(rule: Rule, kind: UnusedKind, field: string, input: RuleInput) {
-  const fixable = lockfileSync(input.ecosystems, input.facts) ? 'deterministic' : 'none';
-  return outputOf(input, knip)
+  const items = [knip, cargoMachete].flatMap((provider) => outputIfRan(input, provider) ?? []);
+  return items
     .filter((item) => item.kind === kind)
     .map((item) =>
       signalOf(rule, 'unused', {
@@ -30,37 +45,29 @@ function dependencySignals(rule: Rule, kind: UnusedKind, field: string, input: R
         message: `${item.name} in ${field} of ${item.path} is unused`,
         value: { name: item.name, field, manifest: item.path },
         key: [item.path, item.name],
-        fixable,
+        fixable: fixable(item, input),
       }),
     );
+}
+
+function fixable(item: UnusedItem, input: RuleInput): Signal['fixable'] {
+  const sync = lockfileSync(input.ecosystems, input.facts, manifestKind(item.path).ecosystem);
+  return sync ? 'deterministic' : 'none';
 }
 
 /** The manifest without the package, then the lockfile synced by the repository's package manager. */
 async function removeDependency(signal: Signal, context: FixContext): Promise<FixStep[]> {
   const { name, field, manifest } = signal.value;
-  const sync = lockfileSync(context.ecosystems ?? [], context.facts);
   if (typeof name !== 'string' || typeof field !== 'string' || typeof manifest !== 'string')
     return [];
+  const kind = manifestKind(manifest);
+  const sync = lockfileSync(context.ecosystems ?? [], context.facts, kind.ecosystem);
   const text = await context.fs.read(manifest);
-  const content = text === undefined ? undefined : withoutDependency(text, field, name);
+  const content = text === undefined ? undefined : kind.without(text, field, name);
   if (!sync || content === undefined) return [];
   return [{ path: manifest, content }, ...sync];
 }
 
-/**
- * Commands that sync every JavaScript lockfile the repository has after a manifest edit: none
- * without a lockfile, undefined when a package manager in use has no such command (yarn).
- */
-export function lockfileSync(
-  ecosystems: readonly Ecosystem[],
-  facts: RepoFacts,
-): FixCommand[] | undefined {
-  const javascript = ecosystems.find((ecosystem) => ecosystem.id === 'javascript');
-  const managers = (javascript?.lockfiles ?? [])
-    .map((spec) => spec.packageManager)
-    .filter((manager) => facts.packageManagers.includes(manager));
-  const syncs = managers.map((manager) =>
-    javascript?.commands?.find((each) => each.packageManager === manager)?.syncLockfile?.(),
-  );
-  return syncs.every((sync) => sync !== undefined) ? syncs.flat() : undefined;
+function manifestKind(path: string): ManifestKind {
+  return /(^|\/)Cargo\.toml$/.test(path) ? cargoToml : packageJson;
 }

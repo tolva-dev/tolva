@@ -35,6 +35,8 @@ export const osvScannerTool: ToolRequirement = {
     '--verbosity=error',
     '{root}',
   ],
+  /** New advisories apply to unchanged lockfiles, so a cached scan is reused for a day at most. */
+  cacheTtlMs: 24 * 60 * 60_000,
 };
 
 /** Known vulnerabilities of the packages in every lockfile of the commit, from OSV-Scanner. */

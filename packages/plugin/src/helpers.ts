@@ -33,6 +33,17 @@ export function signalOf(rule: Rule, module: string, spec: SignalSpec): Signal {
   };
 }
 
+/**
+ * The output of a provider in `uses` that may not run here (it does not apply, or its own
+ * requirements are unmet), for a rule that reads several such providers.
+ */
+export function outputIfRan<Output>(
+  input: RuleInput,
+  provider: Provider<Output>,
+): Output | undefined {
+  return input.outputs.get(provider.id) as Output | undefined;
+}
+
 /** The output of a provider the rule lists in `uses`. */
 export function outputOf<Output>(input: RuleInput, provider: Provider<Output>): Output {
   if (!input.outputs.has(provider.id)) throw new Error(`provider ${provider.id} has not run`);

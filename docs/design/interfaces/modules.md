@@ -140,6 +140,16 @@ leaves its tools out until the repository sets that key to `true`, the same trus
 listing a plugin file of its own. Reporting a conformance signal
 that Improve can fix by adding the tool or the CI job is still open.
 
+A module with one provider per ecosystem puts the per-ecosystem part on the provider: an optional
+`appliesTo(facts)` and its own `requires` (tools, artifacts, `optIn` naming a key of the module's
+config section). A provider that does not apply is left out silently; one whose requirements are
+unmet does not run, the module runs its other providers and the rules that read one of them, and
+the check lists it under the module (`skippedProviders`). The module is skipped only when none of
+its applicable providers can run. Rules that read several such providers use `outputIfRan`, and
+`repo:ledger` leaves the issues of rules reading a skipped provider alone. `unused` is the example:
+knip (JavaScript, opt-in, since it runs config files) and cargo-machete (Rust, no opt-in, since it
+only reads sources) both feed `unused/dependency`.
+
 ### Local tools
 
 ```ts
@@ -151,6 +161,7 @@ interface ToolRequirement {
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
+  cacheTtlMs?: number; // how long a cached run stays valid; default forever
 }
 
 interface ToolSource {
@@ -176,7 +187,9 @@ to judge, since scanners exit non-zero when they find something. The cli runs th
   credentials) and a timeout; a timeout or a failure to start throws, which skips the module.
   Checkout paths in stdout and written files are rewritten relative to the repository root.
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
-  and tree hash, so a commit already measured is not measured again.
+  and tree hash, so a commit already measured is not measured again. A tool whose output depends on
+  external data as well as the tree (an advisory database) declares `cacheTtlMs`; an entry older
+  than that, by the time it was written, is a miss.
 
 Every command that measures gives modules a tool source, built the same way from the owner config
 and the tree it measures (`toolSource` in the cli, backed by `System.tools`): `quality:check` (the

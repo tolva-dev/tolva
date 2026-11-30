@@ -58,9 +58,12 @@ describe('unused module', () => {
     expect(report.modules[0]?.reason).toBe('knip 6.49.0 is not installed');
   });
 
-  it('applies to JavaScript and TypeScript only', () => {
-    expect(unused.appliesTo({ ...noFacts, languages: ['javascript'] })).toBe(true);
-    expect(unused.appliesTo({ ...noFacts, languages: ['rust'] })).toBe(false);
+  it.each([
+    [['javascript'], true],
+    [['rust'], true],
+    [['python'], false],
+  ])('applies to %o: %s', (languages, applies) => {
+    expect(unused.appliesTo({ ...noFacts, languages })).toBe(applies);
   });
 });
 

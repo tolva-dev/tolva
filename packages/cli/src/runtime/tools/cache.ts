@@ -9,33 +9,52 @@ export interface ToolCache {
   set(tool: ToolRequirement, tree: string, output: ToolOutput): Promise<void>;
 }
 
+/** Milliseconds since the epoch; tests pass a fake one. */
+export type Clock = () => number;
+
 /** Where tool outputs are cached: `$XDG_CACHE_HOME/tolva/tools`, `~/.cache/tolva/tools` by default. */
 export function toolCacheDir(env: Record<string, string | undefined>, home: string): string {
   return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'tolva', 'tools');
 }
 
-/** A cache of one JSON file per entry; an unreadable entry is a miss. */
-export function fileToolCache(dir: string): ToolCache {
+/** A cache of one JSON file per entry; an unreadable or expired entry is a miss. */
+export function fileToolCache(dir: string, now: Clock = Date.now): ToolCache {
   return {
     get: async (tool, tree) => {
       const text = await readFile(entryPath(dir, tool, tree), 'utf8').catch(() => undefined);
-      return text === undefined ? undefined : parseEntry(text);
+      const entry = text === undefined ? undefined : parseEntry(text);
+      return entry && fresh(tool, entry, now) ? entry.output : undefined;
     },
     set: async (tool, tree, output) => {
       const path = entryPath(dir, tool, tree);
       await mkdir(dirname(path), { recursive: true });
       const files = [...output.files.entries()];
-      await writeFile(path, JSON.stringify({ ...output, files }));
+      await writeFile(path, JSON.stringify({ ...output, files, writtenAt: now() }));
     },
   };
 }
 
-export function memoryToolCache(): ToolCache {
-  const entries = new Map<string, ToolOutput>();
+export function memoryToolCache(now: Clock = Date.now): ToolCache {
+  const entries = new Map<string, Entry>();
   return {
-    get: async (tool, tree) => entries.get(entryKey(tool, tree)),
-    set: async (tool, tree, output) => void entries.set(entryKey(tool, tree), output),
+    get: async (tool, tree) => {
+      const entry = entries.get(entryKey(tool, tree));
+      return entry && fresh(tool, entry, now) ? entry.output : undefined;
+    },
+    set: async (tool, tree, output) =>
+      void entries.set(entryKey(tool, tree), { output, writtenAt: now() }),
   };
+}
+
+interface Entry {
+  output: ToolOutput;
+  /** When the entry was written; entries cached before expiry existed have none. */
+  writtenAt?: number;
+}
+
+function fresh(tool: ToolRequirement, entry: Entry, now: Clock): boolean {
+  if (tool.cacheTtlMs === undefined) return true;
+  return entry.writtenAt !== undefined && now() - entry.writtenAt < tool.cacheTtlMs;
 }
 
 function entryPath(dir: string, tool: ToolRequirement, tree: string): string {
@@ -49,14 +68,18 @@ function entryKey(tool: ToolRequirement, tree: string): string {
     .digest('hex');
 }
 
-function parseEntry(text: string): ToolOutput | undefined {
+function parseEntry(text: string): Entry | undefined {
   try {
     const entry = JSON.parse(text) as {
       exitCode: number;
       stdout: string;
       files: [string, string][];
+      writtenAt?: unknown;
     };
-    return { exitCode: entry.exitCode, stdout: entry.stdout, files: new Map(entry.files) };
+    const output = { exitCode: entry.exitCode, stdout: entry.stdout, files: new Map(entry.files) };
+    return typeof entry.writtenAt === 'number'
+      ? { output, writtenAt: entry.writtenAt }
+      : { output };
   } catch {
     return undefined;
   }

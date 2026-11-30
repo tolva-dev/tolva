@@ -96,14 +96,26 @@ export interface ModuleRequirements {
   artifacts?: string[];
   tools?: ToolRequirement[];
   /**
-   * A key of the module's config section that must be `true`: for a module whose tool runs code
-   * from the repository, such as configuration files it loads, which the repository opts into.
+   * A key of the module's config section that must be `true`: for a module or provider whose tool
+   * runs code from the repository, such as configuration files it loads, which the repository opts
+   * into.
    */
   optIn?: string;
 }
 
 export interface Provider<Output = unknown> {
   id: string;
+  /**
+   * Whether it runs here, for a module with one provider per ecosystem; always when omitted. A
+   * provider that does not apply is left out without a reason.
+   */
+  appliesTo?(facts: RepoFacts, ecosystems?: readonly Ecosystem[]): boolean;
+  /**
+   * What this provider alone needs. When unmet it does not run, the module runs its other providers
+   * and the rules that use one of them, and reports the provider skipped with the reason; the module
+   * is skipped only when none of its applicable providers can run.
+   */
+  requires?: ModuleRequirements;
   run(context: ProviderContext): Promise<Output>;
 }
 
