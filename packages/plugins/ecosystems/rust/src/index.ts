@@ -1,12 +1,14 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { cargoCommands } from './commands.ts';
 import { llvmCovCoverageCommand } from './coverage.ts';
+import { cargoMetadata } from './licenses.ts';
 import { cargoPackages } from './lockfile.ts';
 import { rustRecipe } from './recipe.ts';
 import { cargoUpdates } from './updates.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
+  sourceExtensions: ['rs'],
   markers: [
     { file: 'Cargo.toml', fact: 'languages', value: 'rust' },
     { file: 'Cargo.lock', fact: 'packageManagers', value: 'cargo' },
@@ -19,6 +21,10 @@ export const rust: Ecosystem = {
   coverage: [llvmCovCoverageCommand],
 };
 
-export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-rust', ecosystems: [rust] };
+export const plugin: Plugin = {
+  name: '@tolva/plugin-ecosystems-rust',
+  ecosystems: [rust],
+  reports: [cargoMetadata],
+};
 
 export default plugin;

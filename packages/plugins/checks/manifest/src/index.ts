@@ -1,14 +1,14 @@
 import type { Module, Plugin } from '@tolva/core';
-import { noLinter, noTestScript } from './conformance.ts';
 import { manifestFiles } from './files.ts';
-import { missingManifestLicense } from './license.ts';
+import { noLinter } from './linters.ts';
 
+/** Manifests and conventions; the ecosystems add the rules for their own manifests. */
 export const manifest: Module = {
   id: 'manifest',
   summary: 'Manifests and conventions: package license fields, linters, and test scripts',
   appliesTo: () => true,
   providers: [manifestFiles],
-  rules: [missingManifestLicense, noLinter, noTestScript],
+  rules: [noLinter],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-manifest', modules: [manifest] };

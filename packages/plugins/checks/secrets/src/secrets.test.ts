@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Ecosystem } from '@tolva/core';
 import { signalsOf } from '@tolva/core/testing';
 import { secrets } from './index.ts';
 
@@ -9,6 +10,7 @@ const key = ['-----BEGIN ', 'OPENSSH PRIVATE KEY-----'].join('');
 const placeholder = ['AK', 'IA', 'IOSFODNN7EXAMPLE'].join('');
 const slack = ['xo', 'xb-', '123456789012-1234567890123-', 'aB3dE6gH9jK2mN5pQ8sT1vW4'].join('');
 const fakeSlack = ['xo', 'xp-', 'test-token-value'].join('');
+const toy: Ecosystem = { id: 'toy', lockfiles: [{ path: 'toy.lock', packageManager: 'toypm' }] };
 
 describe('secrets module', () => {
   it('finds credentials in source, dotfiles, and dot directories', async () => {
@@ -18,10 +20,11 @@ describe('secrets module', () => {
       '.github/deploy/id_ed25519': `${key}\nb3BlbnNzaC1rZXktdjEAAAAA\n`,
       'docs/aws.md': `Use a key such as ${placeholder}.\n`,
       'src/slack.ts': `const real = '${slack}';\nconst fixture = '${fakeSlack}';\n`,
-      'pnpm-lock.yaml': `integrity: ${github}\n`,
+      'toy.lock': `integrity: ${github}\n`,
+      'sub/toy.lock': `integrity: ${github}\n`,
       'logo.png': github,
     };
-    const signals = await signalsOf(secrets, files);
+    const signals = await signalsOf(secrets, files, {}, [toy]);
     expect(signals.map((s) => [s.location?.path, s.value.kind])).toEqual([
       ['.env', 'AWS access key'],
       ['.github/deploy/id_ed25519', 'private key'],

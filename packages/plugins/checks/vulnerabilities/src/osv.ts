@@ -24,6 +24,7 @@ export interface Vulnerability {
 export const osvScannerTool: ToolRequirement = {
   name: 'osv-scanner',
   version: '2.7.1',
+  releases: { registry: 'github', name: 'google/osv-scanner' },
   launcher: 'binary',
   run: [
     'scan',

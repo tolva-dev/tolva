@@ -10,6 +10,7 @@ import type { AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudgets } from '../../../runtime/limits/budget.ts';
+import { withContents } from './dependency/contents.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import type { Fetcher } from './dependency/fetch.ts';
 import { dependencyPrompt, upstreamContext } from './dependency/prompt.ts';
@@ -23,6 +24,8 @@ export interface ReviewRequest {
   runner: Runner;
   fetcher: Fetcher;
   head: string;
+  /** The merge base the diff starts from, for readers that compare whole files. */
+  base: string;
   pull: PullContext;
   files: DiffFile[];
   /** The registered readers of dependency updates, from ecosystems and CI providers. */
@@ -34,7 +37,9 @@ export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {
 }
 
 export async function dependencyReview(request: ReviewRequest): Promise<ReviewOutcome | undefined> {
-  const updates = dependencyUpdates(request.files, request.readers).slice(0, 5);
+  const { ctx, base, head } = request;
+  const files = await withContents(request.files, { root: ctx.cwd, base, head });
+  const updates = dependencyUpdates(files, request.readers).slice(0, 5);
   if (updates.length === 0) return undefined;
   const facts = await Promise.all(updates.map((update) => factsOf(update, request)));
   const { pull } = request;

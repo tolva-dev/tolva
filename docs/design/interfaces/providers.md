@@ -12,7 +12,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                      |
 | Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                         |
 | Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
-| Ecosystems     | `Ecosystem` registry, 8 plugins | none for tests and dependency updates; some check rules name a language (below)         |
+| Ecosystems     | `Ecosystem` registry, 9 plugins | none: check rules read the ecosystems' parts (below)                                    |
 | Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                          |
 | Notifiers      | `Notifier` registry, 2 plugins  | none: the daemon builds the notification; each plugin formats and posts it              |
 
@@ -81,7 +81,10 @@ interface RepoWeb {
 }
 ```
 
-`@tolva/forge` holds the `Forge` interface and its normalized types; it names no vendor.
+`@tolva/plugin` defines the `Forge` interface and its normalized types, types only, so a forge
+plugin outside the repository implements the whole interface; `@tolva/forge` re-exports them with
+the runtime around them (`readOnly`, `slugOf`, `gateNote`, the credential errors). Neither names a
+vendor.
 `PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
 splits into commit statuses and check runs; `setStatus` takes a `GateState`. The optional
 `setCheckRun(run)` creates or updates the check run with a name on a head (conclusion, title,
@@ -202,8 +205,9 @@ interface AgentRunner {
 }
 ```
 
-Built in: `claude` and `codex`, in `packages/plugins/agents/`. `@tolva/agents` keeps the runtime
-(the `Agent` contract, the process runner, the environment allowlist, `runTask` from task to report);
+Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
+`AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime
+(the process runner, the environment allowlist, `runTask` from task to report);
 an `Agent` declares `capabilities.structuredOutput` when it takes the reply schema natively, and each runner
 gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the registry instead of a fixed map. A runner implements
@@ -214,7 +218,7 @@ the [agent contract](agent-contract.md); tolva still owns every write.
 ```ts
 interface ExternalReviewer {
   id: string; // 'coderabbit'
-  read(forge: Forge, pull: number, head: string): Promise<ReviewOutcome | 'waiting'>;
+  read(forge: ForgeView, pull: number, head: string): Promise<ReviewOutcome | 'waiting'>;
 }
 ```
 
@@ -266,11 +270,28 @@ interface Ecosystem {
   }[];
   updateEcosystems?: Record<string, string>; // package manager → Dependabot ecosystem
   ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit; `licenses(facts)` replaces
-  // the syft SBOM step with a license listing when the lockfile carries no licenses (pnpm)
+  // the syft SBOM step with a license listing when syft cannot read licenses (pnpm, Cargo, pip)
   testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
   coverage?: CoverageCommand[]; // tests with coverage, to re-measure an agent's tests
+  sourceExtensions?: string[]; // 'py': the files `sourceFiles` reads
+  typeEscapes?: TypeEscapeSpec[]; // what `types/escapes` counts
+  moduleRules?: ModuleRules[]; // rules joined to a check module under its id
+}
+
+interface TypeEscapeSpec {
+  language: string; // the language fact the `types` module applies to, 'typescript'
+  extensions: string[]; // 'ts', 'tsx', 'mts', 'cts'
+  code: RegExp; // matched outside comments and strings: `: any`
+  directive: RegExp; // matched anywhere: `@ts-ignore`
+  comment: string; // the line comment marker, '//'
+}
+
+interface ModuleRules {
+  module: string; // 'manifest'
+  providers?: Provider[]; // what the rules read beyond the module's own providers
+  rules: Rule[]; // their signals keep the module's id
 }
 
 interface PackageManagerCommands {
@@ -312,6 +333,8 @@ interface DependencyUpdateReader {
     added: string[];
     removed: string[];
     hunks?: string[][];
+    base?: string; // the whole file at the merge base, when the host read it
+    head?: string; // the whole file at the pull request head
   }): DependencyUpdate[];
   references(name: string): string[]; // how code names the package, for the usage search
   ignore?: string[]; // files that only list versions; no usage search reads them
@@ -329,14 +352,17 @@ interface UpstreamTools {
 | ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `markers`           | `detectFacts(fs, ecosystems)`                                              | every ecosystem plugin                                                         |
 | `runtimes`          | the `runtime` module                                                       | all but `rust`                                                                 |
-| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`                           | parsers in `javascript`, `rust`                                                |
+| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`; `secrets` skips them     | parsers in `javascript`, `rust`                                                |
 | `linters`           | `manifest/no-linter`                                                       | `javascript`, `python`, `go`, `ruby`                                           |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`                                           | every ecosystem plugin                                                         |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts          | every ecosystem plugin; `github-actions` (CI plugin)                           |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                | `javascript`, `python`, `go`, `rust`, `dotnet`                                 |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                       | `jvm` (`Test.kt`, `Test.java`)                                                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                                         | `javascript`, `python`, `rust`, `go`, `ruby`, `docker`                         |
+| `dependencyUpdates` | `stage:review`'s dependency review                                         | every ecosystem plugin                                                         |
 | `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor` | `javascript` (pnpm, npm), `rust` (cargo)                                       |
 | `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                        | every language ecosystem ([support](../../support.md#coverage-re-measurement)) |
+| `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                         | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                            |
+| `typeEscapes`       | `types/escapes`; the `types` module applies to their languages             | `javascript` (TypeScript), `python`                                            |
+| `moduleRules`       | the plugin registry, which joins them to the module with that id           | `javascript` (`manifest`, `types`)                                             |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
@@ -351,23 +377,38 @@ Core keeps only the language-neutral test pattern (`tests/`, `__tests__/`, `.tes
 `readEvidence`, `outsideBudget`, `transitionFindings`, and the change summary. `stage:review` asks
 the readers of the registered ecosystems, then of the CI providers (`github-actions` reads workflow
 `uses:`), for the updates in a diff, and each reader looks upstream: `npm diff` and install hooks for
-`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, and `bundler` the registry's
-release metadata and a diff of the two published archives, fetched through `tools.fetch` and
-unpacked in process (`untar`, `unzip`, `treeDiff` from `@tolva/plugin`) without running package
-code. `docker` reads Dockerfile `FROM` lines (a tag or digest change of the same image and stage, with
-the `ARG` defaults the hunks show substituted) and compares the two versions' linux/amd64 image
+`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, `bundler`, `composer`
+(Packagist p2 metadata and the zip dists), `nuget` (nuspec and `.nupkg` from nuget.org's flat
+container), and `maven` (poms and jars from Maven Central or Google's Maven repository; classes are
+listed by name, never decompiled) the registry's release metadata and a diff of the two published
+archives, fetched through `tools.fetch` and unpacked in process (`untar`, `unzip`, `treeDiff` from
+`@tolva/plugin`) without running package code. `docker` reads Dockerfile `FROM` lines (a tag or
+digest change of the same image and stage, with the `ARG` defaults the hunks show substituted) and
+compose `image:` lines, and compares the two versions' linux/amd64 image
 manifests and config blobs from the registry HTTP API (an anonymous pull token on Docker Hub and
 ghcr.io): created date, platforms, runtime settings, labels, and layer count and size, never
-pulling a layer. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
-it in the hunk (`tableUpdates`); an update that a manifest and its lockfile both show is reviewed once.
+pulling a layer. `stage:review` hands each reader the whole base (merge base) and head blob of a
+changed file with its hunks (for up to 100 changed files), and readers compare the entries they parse
+from both (`blobUpdates`): `[[package]]` lockfiles (`tableUpdates`), Gemfile.lock specs, composer.lock,
+packages.lock.json, and Pipfile.lock as JSON, gradle.lockfile lines, version catalog libraries with
+`version.ref` resolved from `[versions]`, pom.xml blocks with `${property}` versions resolved from
+`<properties>`, and MSBuild package elements with `$(Prop)` resolved from the same file. Without both
+blobs a reader falls back to the hunks: a `[[package]]` lockfile names a changed `version` line by the
+`name` line before it in the hunk, and JSON and XML files whose entries name themselves before their
+version use the same walk with their own key lines (`keyedUpdates`), so an entry whose key falls
+outside the hunk's context is not read. A pull request with no update any reader finds is skipped
+with a fixed reason (`no supported dependency update found`); the check run's summary lists the
+readers. An update that a manifest and its lockfile both show is
+reviewed once.
 
-Still outside the ecosystems: the `github-actions` update ecosystem (a CI provider's, not a
-language's), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
-share a module id with neutral rules, so moving them would change module ids or outputs: the
-JavaScript-only `manifest` rules (`package.json` licenses and test scripts), the TypeScript and
-Python patterns and the `tsconfig` strict rule in `types`, the lockfile names `secrets` skips (the
-ecosystems declare more, so reading theirs would scan fewer files), and the source extensions of
-`sourceFiles` in `@tolva/plugin`.
+The `github-actions` CI plugin also registers an ecosystem, `github-actions`, whose only part maps
+the CI fact to its update ecosystem. The JavaScript rules of other modules are module rules of
+`javascript`: `manifest/missing-license` and `manifest/no-test-script` with their `package-manifests`
+provider, and `types/strict-off` with the `tsconfig` provider; the registry (and `signalsOf` in
+tests) appends them to the `manifest` and `types` modules, so their ids and fingerprints stay the
+same. `secrets` skips the lockfiles the ecosystems name, in any directory. Still outside the
+ecosystems: `Package.resolved` (no Swift ecosystem), and the comment markers per file extension
+that `notes` reads, which cover file formats as well as languages.
 
 ### ReportFormat
 
@@ -392,7 +433,8 @@ an artifact is parsed by the first format of that artifact whose `sniff` accepts
 `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
 normalized coverage, so neither knows a format; the `go` and `jvm` plugins add `go-coverprofile`
 and `jacoco`, so their tools' own reports need no conversion. `tolva-sbom` has `cyclonedx`, which also writes, and
-`pnpm-licenses` (`pnpm licenses list --json`, from the javascript plugin); `quality:sbom` converts a
+license listings from the ecosystem plugins: `pnpm-licenses` (`pnpm licenses list --json`),
+`cargo-metadata` (`cargo metadata`), and `pip-inspect` (`pip inspect`); `quality:sbom` converts a
 listing in any format of the artifact into the CycloneDX tolva keeps.
 
 ### Notifier
@@ -439,14 +481,97 @@ A plugin adds a [run log](../structure/run-log.md) kind by registering its paylo
 log appends an event of that kind only after `payload.parse` accepts it, and rejects any kind that
 is neither tolva's nor registered. `pluginIssues` rejects an id without the `<plugin>:` prefix.
 
+### Topic
+
+```ts
+interface Topic {
+  id: string; // '<plugin>:<topic>', in letters, digits, `.`, `_`, `@`, and `-` on each side
+  options: DecisionOption[]; // { verb, argument?, stops?, summary? }
+  answeredBy: 'writers' | 'owners';
+  default: { verb: string; afterDays?: number }; // `wait` keeps the decision open
+}
+```
+
+A plugin adds a [decision](decisions.md#topics) topic the way tolva registers its own. The id goes
+into decision markers and fingerprints, so `pluginIssues` rejects one without the `<plugin>:` prefix
+or with other characters, and a plugin topic never shadows a built-in one: `topicOf` looks at the
+built-in topics first. `stage:decide`, `repo:decisions`, and the daemon's decision deadlines resolve
+registered topics like built-in ones. A plugin asks one with an [asker](#asker).
+
+### Asker
+
+```ts
+interface Asker {
+  id: string; // unique among askers, '<plugin>:<name>' by convention
+  topic: string; // the plugin's own topic, or a built-in one
+  ask(input: AskInput): DecisionAsk[] | Promise<DecisionAsk[]>;
+  apply?(resolution: DecisionResolution): DecisionWrite[] | undefined;
+}
+
+interface AskInput {
+  fs: FileSystem; // the default branch
+  indicators: AskedIndicator[]; // { id, summary, unit, value, best, status, signals }
+  records: HistoryEntry[];
+}
+
+interface DecisionAsk {
+  subject: DecisionSubject; // { kind, number?, id? }
+  version?: string;
+  title: string;
+  question: string;
+  facts: string[];
+}
+
+interface DecisionResolution {
+  topic: string;
+  subject: DecisionSubject;
+  version?: string;
+  verb: string;
+  argument?: string;
+  reason?: string;
+  by?: string; // absent when the default applied
+  issue: number;
+}
+
+type DecisionWrite =
+  | { kind: 'comment'; body: string } // on the decision issue
+  | { kind: 'label'; add: string[]; remove?: string[] } // on the decision issue
+  | { kind: 'issue'; key: string; title: string; body: string; labels?: string[] };
+```
+
+An asker is a dedicated part rather than a rule output, because a decision is not a finding: it has
+no location, severity, or fix, it may come from files no rule reads, and its effect runs after
+people answer, not while the check runs. It reads what `repo:decisions` already measured, so asking
+adds no second check.
+
+- **Ownership.** The registry rejects an asker whose topic is neither built in nor in its own
+  plugin's `topics`, so a plugin never asks, or applies, another plugin's topic.
+- **Asking.** `repo:decisions` calls every asker on the default branch after the breach asks, in
+  load order. Each decision is `{ topic: asker.topic, subject, version }`, with the same id, one
+  open decision per subject (any topic), at most one new decision issue per day, and `settled` and
+  withdrawn handling as the built-in ones; an open decision the asker no longer returns is
+  withdrawn. The body is rendered by code: the question, the facts as a list, the topic's options
+  with their summaries, and the default with its deadline. An asker that throws fails the command
+  with its id.
+- **Effect.** When an option applies (a writer's answer, or the default when due), `apply` gets
+  the resolution and returns writes or nothing. They are performed through the
+  [writer](../structure/writes.md) as tolva, in the same batch after the resolution comment and
+  before the issue closes, with `source.action` set to the asker's id; an `issue` write is
+  fingerprinted by the asker id and `key`, so it is opened once. Nothing else is reachable: no
+  push, merge, or pull request write. Without `apply`, the comment says the answer is recorded only.
+
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events?, topics?, asks? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. How to write one per category, with examples that typecheck,
 is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
-dependencies: where an entry hands back a host type (the `Forge`, an `Agent`, a `ReviewOutcome`),
-the contract takes it as a type parameter and the cli's registry fixes it.
+dependencies. The host types an entry implements or hands back (the `Forge` and its values,
+`Credential`, `RepoRef`, an `Agent`, a `ReviewOutcome` and its findings, a `Topic`, a `DecisionSubject`) are defined there
+as types-only exports, which `@tolva/forge`, `@tolva/agents`, and `@tolva/core` import, and the
+contracts default their type parameters to them. `@tolva/plugin/testing` publishes the test doubles
+a plugin's tests need: `memoryFs`, `toolsOf`, `reportsOf`, `signalsOf`, `recordedTools`, and the
+archive builders.
 
 Built-ins are plugins. The cli builds one registry per command from the default set first, then
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
@@ -476,6 +601,10 @@ reached through the registry.
   modules today; there is no silent override.
 - **Precedence.** Where several entries could answer (two forges match a remote, two CI providers
   detect), the first in load order wins: built-ins, then owner plugins, then repository plugins.
+- **Owner registry.** What runs before a repository's base config is read, or spans repositories,
+  loads the built-ins and owner plugins only: the forge that matches `origin`, `operate:app`, and
+  the daemon. `stage:verify --ci` finds its pull request through the built-in CI providers alone,
+  since the head's own plugins must not run.
 - **Runtimes.** A plugin adds a runtime as `ecosystems: [{ id, runtimes: [spec] }]`. The single
   `runtime` module reads every registered spec; `runtimeModule(extra)` and its duplicate module id
   are gone.

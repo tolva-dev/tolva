@@ -1,0 +1,201 @@
+{
+  "packages": [
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#adler2@2.0.1",
+      "license": "0BSD OR MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "A simple clean-room implementation of the Adler-32 checksum",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "rustc-std-workspace-core",
+          "req": "^1.0.0",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/adler2-2.0.1/Cargo.toml"
+    },
+    {
+      "name": "anyhow",
+      "version": "1.0.104",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#anyhow@1.0.104",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "Flexible concrete Error type built on std::error::Error",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "futures",
+          "req": "^0.3",
+          "kind": "dev"
+        },
+        {
+          "name": "rustversion",
+          "req": "^1.0.6",
+          "kind": "dev"
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.104/Cargo.toml"
+    },
+    {
+      "name": "bitstream-io",
+      "version": "4.9.0",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#bitstream-io@4.9.0",
+      "license": "MIT/Apache-2.0",
+      "license_file": null,
+      "description": "Library for reading/writing un-aligned values from/to streams in big-endian and little-endian formats.",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "core2",
+          "req": "^0.4",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitstream-io-4.9.0/Cargo.toml"
+    },
+    {
+      "name": "icu_collections",
+      "version": "2.1.1",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#icu_collections@2.1.1",
+      "license": "Unicode-3.0",
+      "license_file": null,
+      "description": "Collection of API for use in ICU libraries.",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "databake",
+          "req": "^0.2.0",
+          "kind": null
+        },
+        {
+          "name": "displaydoc",
+          "req": "^0.2.3",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_collections-2.1.1/Cargo.toml"
+    },
+    {
+      "name": "memchr",
+      "version": "2.7.6",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#memchr@2.7.6",
+      "license": "Unlicense OR MIT",
+      "license_file": null,
+      "description": "Provides extremely fast (uses SIMD on x86_64, aarch64 and wasm32) routines for\n1, 2 or 3 byte search and single substring search.\n",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "rustc-std-workspace-core",
+          "req": "^1.0.0",
+          "kind": null
+        },
+        {
+          "name": "log",
+          "req": "^0.4.20",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.7.6/Cargo.toml"
+    },
+    {
+      "name": "ring",
+      "version": "0.17.14",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#ring@0.17.14",
+      "license": "Apache-2.0 AND ISC",
+      "license_file": null,
+      "description": "An experiment.",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "cfg-if",
+          "req": "^1.0.0",
+          "kind": null
+        },
+        {
+          "name": "getrandom",
+          "req": "^0.2.10",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/Cargo.toml"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.229",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "description": "A generic serialization/deserialization framework",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "serde_core",
+          "req": "=1.0.229",
+          "kind": null
+        },
+        {
+          "name": "serde_derive",
+          "req": "^1",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/Cargo.toml"
+    },
+    {
+      "name": "steamfetch",
+      "version": "0.5.7",
+      "id": "path+file:///home/runner/work/steamfetch/steamfetch#steamfetch@0.5.7",
+      "license": "ISC",
+      "license_file": null,
+      "description": "neofetch for Steam - Display your Steam stats in terminal",
+      "source": null,
+      "dependencies": [
+        {
+          "name": "anyhow",
+          "req": "^1",
+          "kind": null
+        },
+        {
+          "name": "base64",
+          "req": "^0.23.0",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/work/steamfetch/steamfetch/Cargo.toml"
+    },
+    {
+      "name": "steamworks",
+      "version": "0.13.1",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#steamworks@0.13.1",
+      "license": "MIT / Apache-2.0",
+      "license_file": null,
+      "description": "Provides rust friendly bindings to the steamworks sdk",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "dependencies": [
+        {
+          "name": "bitflags",
+          "req": "^2.9",
+          "kind": null
+        },
+        {
+          "name": "image",
+          "req": "^0.25.1",
+          "kind": null
+        }
+      ],
+      "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/steamworks-0.13.1/Cargo.toml"
+    }
+  ],
+  "workspace_members": ["path+file:///home/runner/work/steamfetch/steamfetch#steamfetch@0.5.7"],
+  "workspace_default_members": [
+    "path+file:///home/runner/work/steamfetch/steamfetch#steamfetch@0.5.7"
+  ],
+  "resolve": null,
+  "target_directory": "/home/runner/work/steamfetch/steamfetch/target",
+  "version": 1,
+  "workspace_root": "/home/runner/work/steamfetch/steamfetch",
+  "metadata": null
+}
