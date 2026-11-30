@@ -1,17 +1,29 @@
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
-import { exitCodes, type Command, type ExitCode, type System } from './command.ts';
+import {
+  exitCodes,
+  type Command,
+  type ExitCode,
+  type InvokeOptions,
+  type System,
+} from './command.ts';
 import { loadConfig, type Config, type ConfigSources } from '../config/config.ts';
 import { CliError, messageOf } from './errors.ts';
 import { renderCategory, renderCommandHelp, renderHelp } from './help.ts';
 import { render } from './output.ts';
 import { resolve } from './resolve.ts';
 import { version } from './version.ts';
+import { eventRecorder, type EventSink } from '../history/events.ts';
+import { ulid } from '../history/ulid.ts';
 
 export interface Io extends ConfigSources {
   stdout(output: string): void;
   stderr(output: string): void;
   readStdin(): Promise<string>;
   system: System;
+  /** Where commands record run log events; nothing is recorded without it. */
+  events?: EventSink;
+  /** The run id the next command gets; `invoke` sets it so the caller knows it. */
+  run?: string;
 }
 
 const globalOptions = {
@@ -64,13 +76,15 @@ async function execute(
     home: io.home,
     env: io.env,
     print: io.stdout,
-    invoke: (argv: string[], cwd: string) => invoke(argv, cwd, commands, io),
+    invoke: (argv: string[], cwd: string, options?: InvokeOptions) =>
+      invoke(argv, cwd, commands, { ...io, ...options }),
     positionals,
     values,
     dryRun,
     input,
     config,
     system: io.system,
+    events: eventRecorder(io.events, io.run),
   };
   const outcome = await command.run(context);
   io.stdout(
@@ -107,6 +121,7 @@ function print(io: Io, output: string): ExitCode {
 async function invoke(argv: string[], cwd: string, commands: Command[], io: Io) {
   const output: string[] = [];
   const capture = (text: string) => output.push(text);
-  const code = await run(argv, commands, { ...io, cwd, stdout: capture, stderr: capture });
-  return { code, output: output.join('\n') };
+  const id = ulid();
+  const code = await run(argv, commands, { ...io, cwd, run: id, stdout: capture, stderr: capture });
+  return { code, output: output.join('\n'), run: id };
 }

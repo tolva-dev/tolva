@@ -1,14 +1,15 @@
+import { eventKinds, parseSubject, type EventKind, type RunEvent } from '@tolva/core';
 import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import {
   openDefaultRunLog,
-  type RunEntry,
-  type RunFilter,
+  type EventFilter,
   type RunLogOpener,
 } from '../../../runtime/history/run-log.ts';
+import { renderEvent } from './render.ts';
 
 export interface LogView {
-  entries: RunEntry[];
+  events: RunEvent[];
 }
 
 export function logCommand(openLog: RunLogOpener = openDefaultRunLog): Command<LogView> {
@@ -20,6 +21,8 @@ export function logCommand(openLog: RunLogOpener = openDefaultRunLog): Command<L
     options: {
       repo: { type: 'string' },
       since: { type: 'string' },
+      kind: { type: 'string' },
+      subject: { type: 'string' },
       command: { type: 'string' },
       pr: { type: 'string' },
       limit: { type: 'string' },
@@ -28,7 +31,7 @@ export function logCommand(openLog: RunLogOpener = openDefaultRunLog): Command<L
       const log = openLog(ctx.env, ctx.home);
       try {
         return {
-          result: { entries: log.query(filterOf(ctx.values)) },
+          result: { events: log.query(filterOf(ctx.values)) },
           effects: [],
           exitCode: exitCodes.ok,
         };
@@ -36,23 +39,38 @@ export function logCommand(openLog: RunLogOpener = openDefaultRunLog): Command<L
         log.close();
       }
     },
-    render: ({ entries }) =>
-      entries.length === 0 ? 'No runs recorded.' : entries.map(renderEntry).join('\n'),
+    render: ({ events }) =>
+      events.length === 0 ? 'Nothing recorded.' : events.map(renderEvent).join('\n'),
   };
 }
 
-function filterOf(values: Record<string, unknown>): RunFilter {
+function filterOf(values: Record<string, unknown>): EventFilter {
   const text = (name: string) => (typeof values[name] === 'string' ? values[name] : undefined);
-  const since = text('since');
-  if (since !== undefined && Number.isNaN(Date.parse(since)))
-    throw new CliError(`--since is not a date: ${since}`);
+  const pull = numberOf('pr', text('pr'));
   return {
     repo: text('repo'),
-    since: since && new Date(since).toISOString(),
+    since: sinceOf(text('since')),
+    kind: kindOf(text('kind')),
+    subject: pull === undefined ? subjectOf(text('subject')) : `pull/${pull}`,
     command: text('command'),
-    pull: numberOf('pr', text('pr')),
     limit: numberOf('limit', text('limit')),
   };
+}
+
+function sinceOf(since: string | undefined): string | undefined {
+  if (since !== undefined && Number.isNaN(Date.parse(since)))
+    throw new CliError(`--since is not a date: ${since}`);
+  return since && new Date(since).toISOString();
+}
+
+function kindOf(kind: string | undefined): EventKind | undefined {
+  if (kind === undefined || eventKinds.includes(kind as EventKind)) return kind as EventKind;
+  throw new CliError(`unknown --kind ${kind}; use ${eventKinds.join(', ')}`);
+}
+
+function subjectOf(subject: string | undefined): string | undefined {
+  if (subject === undefined || parseSubject(subject)) return subject;
+  throw new CliError(`--subject is not pull/<n>, issue/<n>, spec/<n>, or repository: ${subject}`);
 }
 
 function numberOf(name: string, value: string | undefined): number | undefined {
@@ -61,9 +79,4 @@ function numberOf(name: string, value: string | undefined): number | undefined {
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError(`--${name} must be a positive integer`);
   return number;
-}
-
-function renderEntry(entry: RunEntry): string {
-  const target = entry.pull === undefined ? entry.repo : `${entry.repo}#${entry.pull}`;
-  return `${entry.at}  ${String(entry.code).padEnd(2)}${entry.command.padEnd(16)}${target}`;
 }

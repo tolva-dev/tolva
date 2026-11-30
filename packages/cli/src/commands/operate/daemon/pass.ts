@@ -13,7 +13,15 @@ export interface PassDependencies extends SweepDependencies {
   dryRun: boolean;
   /** The agent runners `pickAgents` uses, reviewer first, to limit calls per runner. */
   agentRunners: string[];
-  runCommand(argv: string[], cwd: string): Promise<{ code: number; output: string }>;
+  runCommand(argv: string[], cwd: string): Promise<Ran>;
+}
+
+export interface Ran {
+  code: number;
+  output: string;
+  /** The run id the command's events carry. */
+  run?: string;
+  durationMs?: number;
 }
 
 /** One pass: sweep every repository, let the loops propose, order the items, and run them. */
@@ -36,16 +44,20 @@ export async function runPass(deps: PassDependencies): Promise<void> {
 async function runItem(item: WorkItem, path: string, deps: PassDependencies): Promise<void> {
   const command = commands[item.kind] ?? item.kind;
   const pull = item.subject.kind === 'pull' ? { pull: item.subject.number } : {};
-  const target = 'pull' in pull ? [String(pull.pull)] : [];
-  const argv = [command, ...target, '--json', ...(deps.dryRun ? ['--dry-run'] : [])];
+  const args = [
+    ...('pull' in pull ? [String(pull.pull)] : []),
+    '--json',
+    ...(deps.dryRun ? ['--dry-run'] : []),
+  ];
   try {
-    const { code, output } = await deps.runCommand(argv, path);
+    const { output, ...ran } = await deps.runCommand([command, ...args], path);
     deps.log({
       event: 'command',
       repo: item.repo,
       ...pull,
       command,
-      code,
+      args,
+      ...ran,
       envelope: parse(output),
     });
   } catch (error) {

@@ -32,20 +32,20 @@ th { color: var(--muted); font-weight: 500; }
 const outcomes = ['ok', 'negative', 'error', 'waiting'];
 const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
 const row = (cells) => { const tr = document.createElement('tr'); tr.append(...cells); return tr; };
-const target = (e) => e.pull === undefined ? e.repo : e.repo + '#' + e.pull;
-const outcome = (e) => cell(outcomes[e.code] ?? String(e.code), 'c' + e.code);
+const target = (e) => e.subject.number === undefined ? e.repo : e.repo + '#' + e.subject.number;
+const outcome = (e) => cell(outcomes[e.payload.code] ?? String(e.payload.code), 'c' + e.payload.code);
 function latestPerPull(entries) {
   const seen = new Map();
-  entries.filter((e) => e.pull !== undefined).forEach((e) => { if (!seen.has(target(e))) seen.set(target(e), e); });
+  entries.filter((e) => e.subject.kind === 'pull').forEach((e) => { if (!seen.has(target(e))) seen.set(target(e), e); });
   return [...seen.values()];
 }
 async function load() {
   const repo = document.getElementById('repo').value.trim();
-  const query = new URLSearchParams({ limit: '500', ...(repo && { repo }) });
+  const query = new URLSearchParams({ kind: 'command/run', limit: '500', ...(repo && { repo }) });
   const envelope = await (await fetch('/api/operate:log?' + query)).json();
-  const entries = envelope.result?.entries ?? [];
-  document.getElementById('pulls').replaceChildren(...latestPerPull(entries).map((e) => row([cell(target(e)), cell(e.command), outcome(e), cell(e.at, 'muted')])));
-  document.getElementById('runs').replaceChildren(...entries.slice(0, 100).map((e) => row([cell(e.at, 'muted'), cell(target(e)), cell(e.command), outcome(e)])));
+  const entries = envelope.result?.events ?? [];
+  document.getElementById('pulls').replaceChildren(...latestPerPull(entries).map((e) => row([cell(target(e)), cell(e.payload.command), outcome(e), cell(e.at, 'muted')])));
+  document.getElementById('runs').replaceChildren(...entries.slice(0, 100).map((e) => row([cell(e.at, 'muted'), cell(target(e)), cell(e.payload.command), outcome(e)])));
 }
 document.getElementById('repo').addEventListener('change', load);
 load();

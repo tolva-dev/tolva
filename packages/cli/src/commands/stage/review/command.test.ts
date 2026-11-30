@@ -1,3 +1,4 @@
+import type { RunEvent } from '@tolva/core';
 import type { Agent } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
@@ -49,13 +50,14 @@ async function review(
   reviewer: Agent,
   ...args: string[]
 ) {
-  const io = fakeIo({}, { cwd: root });
+  const events: RunEvent[] = [];
+  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
   const command = reviewCommand(
     async () => forge,
     () => ({ reviewer, refuter: reviewer }),
   );
   const code = await run(['review', '5', ...args], [command] as never, io);
-  return { code, out: io.out.join('\n') };
+  return { code, out: io.out.join('\n'), events };
 }
 
 const finding = {
@@ -82,12 +84,23 @@ describe('stage:review', () => {
       'src/mul.ts': 'export const mul = (a, b) => a + b;\n',
     });
     const forge = forgeFor(head);
-    const { code, out } = await review(
+    const { code, out, events } = await review(
       root,
       forge,
       confirmed([finding, { ...finding, path: 'src/sum.ts', title: 'Old code' }]),
     );
     expect(code).toBe(3);
+    expect(events.map((event) => event.kind)).toEqual([
+      'agent/report',
+      'finding',
+      'finding',
+      'verdict',
+    ]);
+    expect(events[0]?.payload).toMatchObject({ stage: 'review', agent: 'claude', outcome: 'ran' });
+    expect(events.at(-1)).toMatchObject({
+      version: head,
+      payload: { status: 'tolva/review', verdict: 'needs-decision' },
+    });
     expect(out).toContain('needs-decision');
     expect(forge.setStatus).toHaveBeenCalledWith(
       head,

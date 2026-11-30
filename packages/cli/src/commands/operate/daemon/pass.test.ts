@@ -60,9 +60,20 @@ describe('runPass', () => {
       repo: 'o/r',
       pull: 1,
       command: 'stage:review',
+      args: ['1', '--json'],
       code: 0,
       envelope: { schema: 'stage:review' },
     });
+  });
+
+  it('logs the run id and duration of every item it runs, for its command/run event', async () => {
+    const { deps: d, events } = deps({
+      loops: ['record'],
+      runCommand: vi.fn(async () => ({ code: 0, output: '{}', run: 'r1', durationMs: 4 })),
+    });
+    await runPass(d);
+    expect(events[1]).toMatchObject({ command: 'quality:record', args: ['--json'], run: 'r1' });
+    expect(events[1]).toMatchObject({ durationMs: 4 });
   });
 
   it('keeps going after a repository or a command fails, and stops starting work when asked', async () => {

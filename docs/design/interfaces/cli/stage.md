@@ -133,3 +133,20 @@ drops the action if either moved. `result.pass` carries the snapshot digest and 
 Land merges only when `tolva/verify` passed and `tolva/review`, if present, passed too. It waits
 (`deciding`) while either says it needs a decision, and while a review is running or failed
 ([verdicts](../verdicts.md)).
+
+## `stage:decide <pr|issue> <verb> [argument] [reason…]` (alias `decide`)
+
+Answers an open [decision](../decisions.md#channels) from the terminal. On a pull request the
+decision is the verdict on its head; on an issue it is the decision named by the issue's
+`decision/<topic>/<id>` fingerprint, and an issue without one is refused. A verb that is not an
+option of that topic is refused before anything is posted.
+
+The `/tolva <verb> …` line is posted as a comment with the person's own credential, which the forge
+plugin resolves through `personCredential` (for `github`: `GH_TOKEN`, `GITHUB_TOKEN`, or
+`gh auth token`). The App is never used, so the command refuses when only an App is configured. The
+comments are then read back and judged as reconcile judges them.
+
+`result`: the topic, the posted command and its URL, `outcome` (the answer counted, or was ignored
+and why), and `resolution` (`answered` with the chosen answers, `open`, `defaulted`, or
+`superseded`). `effects`: one `answer`. Exit 0 when the answer counted, 1 when it was ignored, 3
+when it was not read back yet. `--dry-run` prints the command without posting it.
