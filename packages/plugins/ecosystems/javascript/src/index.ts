@@ -1,6 +1,6 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { javascriptCommands } from './commands.ts';
-import { vitestCoverageCommand } from './coverage.ts';
+import { jestCoverageCommand, vitestCoverageCommand } from './coverage.ts';
 import { npmPackages, pnpmPackages, yarnPackages } from './lockfiles.ts';
 import { vitestRecipe } from './recipe.ts';
 import { pnpmLicenses } from './licenses.ts';
@@ -44,7 +44,7 @@ export const javascript: Ecosystem = {
   ciRecipes: [vitestRecipe],
   dependencyUpdates: [npmUpdates],
   commands: javascriptCommands,
-  coverage: [vitestCoverageCommand],
+  coverage: [vitestCoverageCommand, jestCoverageCommand],
 };
 
 export const plugin: Plugin = {

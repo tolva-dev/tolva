@@ -48,7 +48,7 @@ const missingCoverage = ciComment([
 ]);
 
 /** PHPUnit measures nothing without a source filter in its configuration. */
-async function measuresSource(fs: FileSystem): Promise<boolean> {
+export async function measuresSource(fs: FileSystem): Promise<boolean> {
   return (
     (await filesMention(fs, phpunitConfigs, '<source')) ||
     (await filesMention(fs, phpunitConfigs, '<coverage'))

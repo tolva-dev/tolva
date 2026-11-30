@@ -48,6 +48,15 @@ ecosystem.
   compose files, and workflow `container:` and `services:`.
 - `notes/aging` reads comments in C-family, hash, SQL and Lua, Lisp, Erlang and TeX, and HTML and
   XML syntaxes, chosen by file extension, and dates them by blame, so it needs the git history.
+- Local analysis tools run at the pinned version from the PATH, or through `uvx` (zizmor) when the
+  owner sets `tools.fetch`; gitleaks, hadolint, actionlint, and shellcheck are release binaries.
+  Findings a built-in rule already reports are left out: `secrets/gitleaks` drops a line
+  `secrets/committed` reported, `container/hadolint` drops DL3002, DL3006, and DL3007, and
+  `workflows/zizmor` (`unpinned-uses`, `template-injection`) and `workflows/actionlint` (untrusted
+  input in scripts) drop what the `actions/*` rules report. Signals are keyed by the text of their
+  line (zizmor: their place in the YAML), not its number. `shell/shellcheck` applies shellcheck's
+  own fix when it edits only the finding's line and the line has no tabs; other findings go to an
+  agent.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.
@@ -57,13 +66,15 @@ ecosystem.
 Tools a repository already runs in CI feed tolva through four artifacts
 ([CI contract](design/interfaces/ci-contract.md)). Any tool that writes the format works.
 
-| Artifact         | Format         | Status | Read by                                 | Typical producers                                 |
-| ---------------- | -------------- | ------ | --------------------------------------- | ------------------------------------------------- |
-| `tolva-coverage` | lcov           | ✅     | `coverage/lines`, Verify patch coverage | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo |
-| `tolva-coverage` | Cobertura XML  | ✅     | `coverage/lines`, Verify patch coverage | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
-| `tolva-tests`    | JUnit XML      | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle  |
-| `tolva-findings` | SARIF          | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
-| `tolva-sbom`     | CycloneDX JSON | ✅     | `licenses/*`                            | syft; pnpm via `pnpm licenses list --json`        |
+| Artifact         | Format           | Status | Read by                                 | Typical producers                                 |
+| ---------------- | ---------------- | ------ | --------------------------------------- | ------------------------------------------------- |
+| `tolva-coverage` | lcov             | ✅     | `coverage/lines`, Verify patch coverage | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo |
+| `tolva-coverage` | Cobertura XML    | ✅     | `coverage/lines`, Verify patch coverage | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
+| `tolva-coverage` | Go cover profile | ✅     | `coverage/lines`, Verify patch coverage | `go test -coverprofile`                           |
+| `tolva-coverage` | JaCoCo XML       | ✅     | `coverage/lines`, Verify patch coverage | JaCoCo, Kover                                     |
+| `tolva-tests`    | JUnit XML        | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle  |
+| `tolva-findings` | SARIF            | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
+| `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; pnpm via `pnpm licenses list --json`        |
 
 ## Tools and services
 
@@ -80,56 +91,85 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                   |
 | Local command       | git                           | ✅     | Required                                                                                   |
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                 |
-| Local command       | vitest (through pnpm or npm)  | ✅     | Re-measures coverage after an agent adds tests                                             |
+| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))          |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing             |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
 | Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in       |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
+| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached        |
+| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`         |
+| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows  |
+| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes             |
+| Local analysis tool | Semgrep                       | ⬜     | Through SARIF in `tolva-findings` today                                                    |
+
+### Coverage re-measurement
+
+`stage:improve` accepts an agent's tests for `coverage/lines` after running the project's own test
+runner with coverage in the fix worktree (agent environment, no forge credentials). A command
+applies only when the project already uses the tool, and is skipped when its first executable is
+missing. Files the run leaves in the worktree that git would commit are removed afterwards.
+
+| Ecosystem  | Applies when                                                     | Runs                                                                                              |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| JavaScript | vitest with a coverage provider, or jest; pnpm or npm lockfile   | `pnpm install --frozen-lockfile --ignore-scripts` (or `npm ci --ignore-scripts`), then the runner |
+| Python     | pytest-cov is a dependency                                       | `python -m pytest --cov` (through `uv run --frozen` with uv); dependencies installed              |
+| Go         | go.mod                                                           | `go test -coverprofile`, read as the Go cover profile format                                      |
+| Rust       | Cargo.lock and cargo-llvm-cov installed                          | `cargo llvm-cov --locked --lcov`                                                                  |
+| Gradle     | the wrapper and the jacoco plugin                                | `./gradlew test jacocoTestReport` with an init script that writes JaCoCo XML                      |
+| Maven      | jacoco-maven-plugin in pom.xml (prepare-agent bound)             | `./mvnw` or `mvn test org.jacoco:jacoco-maven-plugin:report`, reports read from `target/`         |
+| .NET       | a project references coverlet.collector                          | `dotnet test --collect:"XPlat Code Coverage"` (Cobertura)                                         |
+| PHP        | PHPUnit with a source filter; pcov or Xdebug installed           | `composer install --no-scripts --no-plugins`, then PHPUnit `--coverage-cobertura`                 |
+| Ruby       | RSpec with simplecov-lcov or simplecov-cobertura; gems installed | `bundle exec rspec`, reports read from `coverage/`                                                |
 
 ## Built-in rules
 
 **Fix**: D deterministic (`tolva fix`, `tolva improve`), A agent with the rule's brief, R report only.
 
-| Module          | Rule                                         | Aspect                 | Fix  | Needs                         |
-| --------------- | -------------------------------------------- | ---------------------- | ---- | ----------------------------- |
-| repository      | `repository/missing-license`                 | maintainability        | R    |                               |
-| repository      | `repository/missing-readme`                  | usability              | A    |                               |
-| repository      | `repository/uncovered-ecosystem`             | security               | D    |                               |
-| features        | `features/invalid-feature`                   | functional suitability | A    | `.tolva/features`             |
-| features        | `features/unbacked-invariant`                | functional suitability | A    | `.tolva/features`             |
-| actions         | `actions/unpinned-action`                    | security               | D    | GitHub Actions                |
-| actions         | `actions/missing-permissions`                | security               | A    | GitHub Actions                |
-| actions         | `actions/pull-request-target-checkout`       | security               | A    | GitHub Actions                |
-| actions         | `actions/expression-injection`               | security               | A    | GitHub Actions                |
-| actions         | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                |
-| circleci        | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                      |
-| ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                |
-| ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                |
-| coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`              |
-| types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python          |
-| types           | `types/strict-off`                           | maintainability        | A    | TypeScript                    |
-| metrics         | `metrics/long-files`                         | maintainability        | A    |                               |
-| notes           | `notes/aging`                                | maintainability        | R, A | git history                   |
-| docs            | `docs/broken-link`                           | usability              | A    |                               |
-| docs            | `docs/readme-sections`                       | usability              | A    |                               |
-| runtime         | `runtime/end-of-life`                        | security               | A    |                               |
-| container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                    |
-| container       | `container/root-user`                        | security               | A    | Dockerfile                    |
-| manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                  |
-| manifest        | `manifest/no-linter`                         | maintainability        | A    |                               |
-| manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                  |
-| lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)    |
-| duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                         |
-| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                          |
-| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)     |
-| unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo          |
-| tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                 |
-| tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                 |
-| sarif           | `sarif/security`                             | security               | A    | `tolva-findings`              |
-| sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`              |
-| secrets         | `secrets/committed`                          | security               | R    |                               |
-| vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile |
+| Module          | Rule                                         | Aspect                 | Fix  | Needs                             |
+| --------------- | -------------------------------------------- | ---------------------- | ---- | --------------------------------- |
+| repository      | `repository/missing-license`                 | maintainability        | R    |                                   |
+| repository      | `repository/missing-readme`                  | usability              | A    |                                   |
+| repository      | `repository/uncovered-ecosystem`             | security               | D    |                                   |
+| features        | `features/invalid-feature`                   | functional suitability | A    | `.tolva/features`                 |
+| features        | `features/unbacked-invariant`                | functional suitability | A    | `.tolva/features`                 |
+| actions         | `actions/unpinned-action`                    | security               | D    | GitHub Actions                    |
+| actions         | `actions/missing-permissions`                | security               | A    | GitHub Actions                    |
+| actions         | `actions/pull-request-target-checkout`       | security               | A    | GitHub Actions                    |
+| actions         | `actions/expression-injection`               | security               | A    | GitHub Actions                    |
+| actions         | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                    |
+| circleci        | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                          |
+| ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                    |
+| ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                    |
+| coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                  |
+| types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python              |
+| types           | `types/strict-off`                           | maintainability        | A    | TypeScript                        |
+| metrics         | `metrics/long-files`                         | maintainability        | A    |                                   |
+| notes           | `notes/aging`                                | maintainability        | R, A | git history                       |
+| docs            | `docs/broken-link`                           | usability              | A    |                                   |
+| docs            | `docs/readme-sections`                       | usability              | A    |                                   |
+| runtime         | `runtime/end-of-life`                        | security               | A    |                                   |
+| container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                        |
+| container       | `container/root-user`                        | security               | A    | Dockerfile                        |
+| container       | `container/hadolint`                         | reliability            | A    | hadolint 2.15.1, Dockerfile       |
+| workflows       | `workflows/actionlint`                       | reliability            | A    | actionlint 1.7.12, GitHub Actions |
+| workflows       | `workflows/zizmor`                           | security               | A    | zizmor 1.33.1, GitHub Actions     |
+| shell           | `shell/shellcheck`                           | reliability            | D, A | shellcheck 0.11.0, shell scripts  |
+| manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                      |
+| manifest        | `manifest/no-linter`                         | maintainability        | A    |                                   |
+| manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
+| lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)        |
+| duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                             |
+| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
+| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)         |
+| unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
+| tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                     |
+| tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                     |
+| sarif           | `sarif/security`                             | security               | A    | `tolva-findings`                  |
+| sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`                  |
+| secrets         | `secrets/committed`                          | security               | R    |                                   |
+| secrets         | `secrets/gitleaks`                           | security               | R    | gitleaks 8.30.1                   |
+| vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile     |
 
 `vulnerabilities/vulnerable-dependency` updates a fixed version within the caret range of the locked
 one with the package manager's own command, which runs no repository code: pnpm and npm
@@ -148,3 +188,5 @@ The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lo
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
 Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).
+To support another language, CI service, forge, agent, reviewer, update bot, or report format, write
+a plugin: the [plugin guide](guides/plugins.md) has an example for each.

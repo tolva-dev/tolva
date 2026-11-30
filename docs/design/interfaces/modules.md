@@ -182,7 +182,11 @@ interface ToolSource {
 ```
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
-to judge, since scanners exit non-zero when they find something. The cli runs the tool so:
+to judge, since scanners exit non-zero when they find something. A tool that takes files rather than a
+directory (hadolint, shellcheck) runs as `withFiles(tool, paths)`, the declared requirement with
+`{root}/<path>` arguments appended, so the files are part of the cached invocation. Line-based
+findings are keyed by `anchored(findings, fs)`: the trimmed text of the line and its occurrence
+among equal lines, so a finding keeps its fingerprint when lines above it move. The cli runs the tool so:
 
 - **Resolve.** An executable `name` on the PATH whose `--version` output names the pinned version
   runs as is. Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
@@ -236,7 +240,9 @@ interface AgentFixPolicy {
 A rule whose module reads a CI artifact is agent-fixed only with `remeasure`: its signals cannot be
 re-detected from the worktree alone, so the re-check runs an ecosystem command that writes the
 artifact again (today `tolva-coverage`, through `Ecosystem.coverage`) and re-runs the rule on it.
-That command runs the tests, so a failing run fails the fix with its output. Without such a command
+That command runs the tests, so a failing run fails the fix with its output; files the run leaves
+in the worktree that git would commit are removed, and tracked files it changed restored, before
+the fix is committed. Without such a command
 a `changes: 'tests'` fix stands on `revise.test`, if set, and the pull request says the indicator
 was not re-measured; any other fix is not accepted.
 
@@ -249,7 +255,8 @@ file's uncovered line count fell in the re-measured report.
 
 A plugin is a named package of modules and other parts (see [providers.md](providers.md)); tolva's
 own modules are built-in plugins, one per module under `packages/plugins/checks/`, loaded the same
-way as any other. Built-ins are loaded first, then owner plugins, then repository plugins.
+way as any other. Built-ins are loaded first, then owner plugins, then repository plugins. The
+[plugin guide](../../guides/plugins.md) walks through writing one, with an example per category.
 
 ```ts
 import { definePlugin, signalOf } from '@tolva/plugin';
@@ -276,8 +283,9 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider with
-`isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider with
+`isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
+the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
 

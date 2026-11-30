@@ -9,7 +9,11 @@ import { run } from '../../../runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
 import { doctorCommand } from './index.ts';
 
-async function doctor(io = fakeIo()) {
+/** The tools the modules of every repository require: gitleaks (secrets) and shellcheck (shell). */
+const everywhere = toolsOf({ gitleaks: '', shellcheck: '' });
+const equipped = () => fakeIo({}, { system: { ...fakeIo().system, tools: () => everywhere } });
+
+async function doctor(io = equipped()) {
   const code = await run(['repo:doctor', '--json'], commands, io);
   return { code, checks: JSON.parse(io.out[0] as string).result.checks };
 }
@@ -18,14 +22,8 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual([
-      'ok',
-      'ok',
-      'ok',
-      'ok',
-      'ok',
-    ]);
-    expect(checks[4]).toEqual({
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(7).fill('ok'));
+    expect(checks[6]).toEqual({
       id: 'identity',
       status: 'ok',
       detail: 'no origin on a known forge',
@@ -49,9 +47,9 @@ describe('repo:doctor', () => {
   });
 
   it('renders one line per check', async () => {
-    const io = fakeIo();
+    const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(5);
+    expect(io.out[0]?.split('\n')).toHaveLength(7);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
@@ -102,6 +100,18 @@ describe('repo:doctor', () => {
         status: 'warning',
         detail: 'knip 6.49.0 is not installed; unused skipped',
         fix: 'Install knip 6.49.0',
+      },
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'shellcheck 0.11.0 is not installed; shell skipped',
+        fix: 'Install shellcheck 0.11.0',
+      },
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'gitleaks 8.30.1 is not installed; secrets skipped',
+        fix: 'Install gitleaks 8.30.1',
       },
       {
         id: 'tool',

@@ -155,6 +155,24 @@ a pull request cannot change what tolva executes.
       generated files, or only between tests are left out
 - [x] complexity: lizard (language-neutral cyclomatic complexity and function length):
       `complexity/complex-function` and `complexity/long-function`
+- [x] secrets: gitleaks 8.30.1 (`binary`; `dir` over the checkout, secrets redacted to 15% before
+      the report is written and cached): `secrets/gitleaks` for what the built-in token formats miss,
+      leaving out a line `secrets/committed` already reported; report only
+- [x] container: hadolint 2.15.1 (`binary`) over every Dockerfile, with the repository's
+      `.hadolint.yaml`: `container/hadolint` at hadolint's level, without DL3002, DL3006, and DL3007,
+      which the built-in rules report; agent fix (hadolint has no autofix)
+- [x] workflows: actionlint 1.7.12 (`binary`, its shellcheck and pyflakes integrations off so the
+      output does not depend on the machine) and zizmor 1.33.1 (`uvx`, `--offline`):
+      `workflows/actionlint` and `workflows/zizmor`, without what `actions/*` reports (unpinned
+      actions, expression injection); agent fix (zizmor's fixes are mostly marked unsafe)
+- [x] shell: shellcheck 0.11.0 (`binary`; the `shellcheck-py` wheel has its own version numbers)
+      over `.sh` and `.bash` scripts: `shell/shellcheck`, fixed with shellcheck's own replacements
+      when they stay on the finding's line and the line has no tabs, else by an agent
+- [ ] shellcheck over workflow `run:` blocks (through actionlint's integration, which needs
+      shellcheck resolved by the tool runner rather than whatever is on the PATH)
+- [ ] gitleaks over the git history (`gitleaks git`), which needs the history in the checkout
+- [ ] Semgrep with local rule files only (registry rules need the network); SARIF covers it today
+- [ ] ruff and golangci-lint as fallbacks when CI publishes no SARIF
 
 ### Phase D: language-specific fixes
 

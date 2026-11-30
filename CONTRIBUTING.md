@@ -30,6 +30,7 @@ node packages/cli/src/main.ts repo:doctor
 | `packages/cli`     | The `tolva` command, published to npm as one bundled file   |
 | `packages/plugins` | Built-in plugins; `checks/<concern>` holds each module      |
 | `packages/forge`   | GitHub access: repository, pull requests, tokens            |
+| `examples`         | Example plugins, one per category, typechecked and tested   |
 | `docs/design`      | What tolva is and why                                       |
 | `docs/plan`        | Milestones and their tasks                                  |
 
