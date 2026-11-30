@@ -11,6 +11,7 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import { toolsAt } from '../../../runtime/tools/local.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
 import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
@@ -62,6 +63,7 @@ export async function planIn(
     records: inputs.history,
     weights,
     artifacts: onlyArtifacts(inputs.artifacts, agentRules.artifacts),
+    tools: toolsAt(ctx, path),
   });
   const settings = {
     wip: ctx.config.repo?.improve?.wip ?? 2,

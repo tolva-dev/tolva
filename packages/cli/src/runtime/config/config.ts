@@ -157,6 +157,8 @@ const ownerConfig = z.strictObject({
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
   scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
+  /** Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed. */
+  tools: z.strictObject({ fetch: z.boolean().optional() }).optional(),
   github: z
     .strictObject({
       app: z.strictObject({

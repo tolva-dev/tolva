@@ -6,6 +6,8 @@ import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { commands } from '../../../registry.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { toolsOf } from '@tolva/core/testing';
+import { doctorCommand } from './index.ts';
 
 async function doctor(io = fakeIo()) {
   const code = await run(['repo:doctor', '--json'], commands, io);
@@ -65,6 +67,24 @@ describe('repo:doctor', () => {
         status: 'warning',
         detail: 'cargo not found; cargo fixes are skipped',
         fix: 'Install cargo',
+      },
+    ]);
+  });
+
+  it('lists the tools modules require, warning about missing ones', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    await writeFiles(root, { 'package.json': '{}' });
+    const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
+    const command = doctorCommand(probe, () => toolsOf({}));
+    const io = fakeIo({}, { cwd: root });
+    expect(await run(['repo:doctor', '--json'], [command], io)).toBe(0);
+    const checks = JSON.parse(io.out[0] as string).result.checks;
+    expect(checks.filter((c: { id: string }) => c.id === 'tool')).toEqual([
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'lizard 1.26.1 is not installed; complexity skipped',
+        fix: 'Install lizard 1.26.1',
       },
     ]);
   });

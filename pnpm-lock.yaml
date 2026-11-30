@@ -232,6 +232,9 @@ importers:
       '@tolva/plugin-checks-community':
         specifier: workspace:*
         version: link:../plugins/checks/community
+      '@tolva/plugin-checks-complexity':
+        specifier: workspace:*
+        version: link:../plugins/checks/complexity
       '@tolva/plugin-checks-container':
         specifier: workspace:*
         version: link:../plugins/checks/container
@@ -389,6 +392,15 @@ importers:
       '@tolva/core':
         specifier: workspace:*
         version: link:../../../core
+
+  packages/plugins/checks/complexity:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
 
   packages/plugins/checks/container:
     dependencies:

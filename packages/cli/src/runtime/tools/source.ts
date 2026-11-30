@@ -1,0 +1,96 @@
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runProcess, type RunProcess } from '@tolva/agents';
+import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
+import type { GitTree } from '../git/tree.ts';
+import type { ToolCache } from './cache.ts';
+import { argumentsFor, collectOutput } from './output.ts';
+import { resolveTool, type Launch } from './resolve.ts';
+
+export interface LocalToolsOptions {
+  tree: GitTree;
+  cache: ToolCache;
+  /** The tool environment (`toolEnv`): no forge credentials, no PATH entries in the repository. */
+  env: Record<string, string>;
+  fetch: boolean;
+  run?: RunProcess;
+  timeoutMs?: number;
+}
+
+export const toolTimeoutMs = 10 * 60_000;
+
+/**
+ * Runs tools at one tree: each in a fresh checkout of it, from a scratch directory outside the
+ * repository, with a timeout; outputs are cached by tool, version, invocation, and tree hash.
+ */
+export function localTools(options: LocalToolsOptions): ToolSource {
+  const run = options.run ?? runProcess;
+  const launches = new Map<string, Promise<Launch | string>>();
+  const runs = new Map<string, Promise<ToolOutput>>();
+  const launch = (tool: ToolRequirement) =>
+    memo(launches, toolLabel(tool), () => resolveIn(tool, { ...options, run }));
+  return {
+    missing: async (tool) => {
+      const resolved = await launch(tool);
+      return typeof resolved === 'string' ? resolved : undefined;
+    },
+    run: (tool) => memo(runs, toolLabel(tool), () => cachedRun(tool, launch, { ...options, run })),
+  };
+}
+
+type Resolved = (tool: ToolRequirement) => Promise<Launch | string>;
+type Options = LocalToolsOptions & { run: RunProcess };
+
+async function cachedRun(tool: ToolRequirement, launch: Resolved, options: Options) {
+  const resolved = await launch(tool);
+  if (typeof resolved === 'string') throw new Error(resolved);
+  const tree = await options.tree.hash();
+  const cached = await options.cache.get(tool, tree);
+  if (cached) return cached;
+  const output = await withScratch((dir) => runOnce(tool, resolved, dir, options));
+  await options.cache.set(tool, tree, output);
+  return output;
+}
+
+async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, options: Options) {
+  const [root, output] = [join(dir, 'tree'), join(dir, 'output')];
+  await Promise.all([mkdir(root), mkdir(output)]);
+  await options.tree.checkout(root);
+  const timeoutMs = tool.timeoutMs ?? options.timeoutMs ?? toolTimeoutMs;
+  const args = [...launch.prefix, ...argumentsFor(tool, { root, output })];
+  const { env } = options;
+  const result = await options.run({
+    command: launch.command,
+    args,
+    cwd: output,
+    env,
+    stdin: '',
+    timeoutMs,
+  });
+  if (result.timedOut) throw new Error(`${toolLabel(tool)} timed out after ${timeoutMs / 1000}s`);
+  if (result.exitCode === null || result.exitCode < 0)
+    throw new Error(`${toolLabel(tool)} could not start: ${result.stderr.trim()}`);
+  return collectOutput({ exitCode: result.exitCode, stdout: result.stdout }, { root, output });
+}
+
+async function resolveIn(tool: ToolRequirement, options: Options) {
+  return withScratch((cwd) => resolveTool(tool, { ...options, cwd }));
+}
+
+async function withScratch<T>(use: (dir: string) => Promise<T>): Promise<T> {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'tolva-tool-')));
+  try {
+    return await use(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+function memo<T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>) {
+  const existing = cache.get(key);
+  if (existing) return existing;
+  const made = make();
+  cache.set(key, made);
+  return made;
+}

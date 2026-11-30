@@ -8,6 +8,7 @@ import {
   type HistoryEntry,
   type MeasurementScope,
   type Module,
+  type ToolSource,
 } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
@@ -22,6 +23,7 @@ import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { toolsAt } from '../../../runtime/tools/local.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
@@ -29,6 +31,8 @@ export interface CheckSources {
   history(root: string): Promise<HistoryEntry[]>;
   /** Where the measurement is recorded in the run log; nothing is recorded without one. */
   scope?(root: string): Promise<MeasurementScope | undefined>;
+  /** Runs the tools modules require, at the working tree or a revision; none when omitted. */
+  tools?(context: CommandContext, revision?: string): ToolSource;
 }
 
 const formats = ['table', 'json', 'sarif'];
@@ -38,6 +42,7 @@ export const defaultSources: CheckSources = {
   revision: gitFileSystem,
   history: readHistory,
   scope: repositoryScope,
+  tools: (context, revision) => toolsAt(context, context.cwd, revision),
 };
 
 export function checkCommand(
@@ -71,9 +76,11 @@ export function checkCommand(
         weights,
         select: context.positionals,
       };
-      const head = await measure(workingTree, { ...options, artifacts });
-      const baseReport =
-        base && (await measure(await sources.revision(context.cwd, base), options));
+      const tools = (revision?: string) =>
+        sources.tools && { tools: sources.tools(context, revision) };
+      const head = await measure(workingTree, { ...options, artifacts, ...tools() });
+      const baseFs = base && (await sources.revision(context.cwd, base));
+      const baseReport = baseFs && (await measure(baseFs, { ...options, ...tools(base) }));
       const report = base && baseReport ? diffReports(baseReport, head, base) : head;
       const scope = await sources.scope?.(context.cwd);
       if (scope) recordMeasurement(context.events, scope, report);
