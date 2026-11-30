@@ -40,6 +40,15 @@ export function reviseMarker(head: string): string {
   return `${reviseAttemptPrefix}${head} -->`;
 }
 
+/**
+ * The marker that stops Revise on a head where the agent is blocked, without counting as one of
+ * its attempts.
+ */
+export function reviseBlockedMarker(head: string): string {
+  if (!/^[0-9a-zA-Z]+$/.test(head)) throw new Error(`Invalid revise head: ${head}`);
+  return `${tolvaMarkerPrefix}revise-blocked ${head} -->`;
+}
+
 /** Any revise attempt's marker, whatever head it names. */
 export const reviseAttemptPrefix = `${tolvaMarkerPrefix}revise `;
 

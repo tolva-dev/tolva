@@ -141,18 +141,26 @@ must be exactly the input ids or the call fails and the deterministic order stan
 - **Status steers, checks decide.** No field in a report makes a change pass, merge, or skip a
   check. A report decides only whether to ask again, what to tell people, and which intents to
   consider.
+- **One edit loop.** `runEdit(agent, task, { cwd, check })` in `@tolva/agents` acts on the status
+  table above for edit kinds: `check` runs the stage's checks after every `done` or `partial` reply
+  and returns what is left, which goes back to the same session while the task's rounds remain; a
+  change that weakens tests is refused at once. It returns `passed`, `rejected`, `blocked`,
+  `declined`, or `failed`, with every reply and the checks that followed it.
 
 ## Intents
 
-| Intent     | Fields                  | Allowed for            | Performed by                                                     |
-| ---------- | ----------------------- | ---------------------- | ---------------------------------------------------------------- |
-| `comment`  | `body`                  | edit kinds, reviews    | The stage, on the pull request, with its marker                  |
-| `suppress` | `fingerprint`, `reason` | `fix-signals`, reviews | `stage:learn`, as a proposal to `.tolva/`                        |
-| `decision` | `question`, `options[]` | edit kinds             | The [issues](../structure/issues.md) ledger, as a decision issue |
-| `followup` | `title`, `body`         | edit kinds             | Not performed yet; recorded in the run log                       |
+| Intent     | Fields                  | Allowed for            | Performed by                                                               |
+| ---------- | ----------------------- | ---------------------- | -------------------------------------------------------------------------- |
+| `comment`  | `body`                  | edit kinds, reviews    | The stage, on the pull request, with its marker                            |
+| `suppress` | `fingerprint`, `reason` | `fix-signals`, reviews | `stage:learn`, as a proposal to `.tolva/` (planned)                        |
+| `decision` | `question`, `options[]` | edit kinds             | The [issues](../structure/issues.md) ledger, as a decision issue (planned) |
+| `followup` | `title`, `body`         | edit kinds             | Not performed yet; recorded in the run log                                 |
 
 Reviews are `review` and `dependency-review`; `agentKinds` in `@tolva/plugin` lists each kind's mode
-and allowed intents. An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
+and allowed intents (`screenIntents` in `@tolva/core` applies them). Today the edit stages perform
+`comment` through the [writer](../structure/writes.md) on the pull request (Improve on the one it
+just opened) and only record `suppress`, `decision`, and `followup`: they are in the `agent/report`
+event and listed as follow-ups in the pull request body or the revise comment. An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
 grants is dropped and recorded ([LLM boundaries](../structure/llm.md#intents-not-actions)).
 
 ## Text that leaves the machine

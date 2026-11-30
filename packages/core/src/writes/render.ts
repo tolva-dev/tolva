@@ -1,4 +1,10 @@
-import { fingerprintMarker, ownMarker, reviewMarker, reviseMarker } from '../outbound/markers.ts';
+import {
+  fingerprintMarker,
+  ownMarker,
+  reviewMarker,
+  reviseBlockedMarker,
+  reviseMarker,
+} from '../outbound/markers.ts';
 import { outboundText } from '../outbound/outbound.ts';
 import type { Write, WriteKind, WriteOf, WritePayloads } from './write.ts';
 
@@ -34,10 +40,11 @@ export function renderTitle(title: string): string {
 type Renderers = { [K in WriteKind]: (payload: WritePayloads[K]) => WritePayloads[K] };
 
 const renderers: Renderers = {
-  comment: ({ body, head, verbatim }) => ({
-    body: marked(verbatim ? body : bodyText(body), head === undefined ? '' : reviseMarker(head)),
+  comment: ({ body, head, verbatim, blocked }) => ({
+    body: marked(verbatim ? body : bodyText(body), headMarker(head, blocked)),
     ...(head !== undefined && { head }),
     ...(verbatim && { verbatim }),
+    ...(blocked && { blocked }),
   }),
   'summary-comment': ({ marker, body }) => ({ marker, body: marked(bodyText(body)) }),
   answer: ({ body }) => ({ body: bodyText(body) }),
@@ -75,6 +82,11 @@ function renderReview({ marker, comments, ...rest }: WriteOf<'review'>['payload'
     comments: comments.map((comment) => ({ ...comment, body: marked(bodyText(comment.body)) })),
     ...(marker && { marker }),
   };
+}
+
+function headMarker(head: string | undefined, blocked: boolean | undefined): string {
+  if (head === undefined) return '';
+  return blocked ? reviseBlockedMarker(head) : reviseMarker(head);
 }
 
 function bodyText(text: string): string {

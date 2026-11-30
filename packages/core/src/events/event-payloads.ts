@@ -1,4 +1,4 @@
-import { agentKindNames } from '@tolva/plugin';
+import { agentKindNames, intentKinds } from '@tolva/plugin';
 import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { writePayload } from './write-payload.ts';
@@ -74,6 +74,10 @@ const agentReport = z.object({
     .optional(),
   /** The agent contract reports behind this outcome, in full: the call itself, then any follow-ups. */
   reports: z.array(anyContractReport()).optional(),
+  /** Intents an edit report proposed that its kind does not allow, with why they were dropped. */
+  dropped: z.array(z.object({ kind: z.enum(intentKinds), reason: z.string() })).optional(),
+  /** The outcome of the checks that followed an edit reply; `not-run` for blocked and declined. */
+  checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
 });
 
 function anyContractReport() {
