@@ -51,7 +51,10 @@ describe('repo:ledger', () => {
       state: 'open' as const,
     };
     const body = 'old\n\n<!-- tolva:fingerprint ledger/rule/secrets/leak -->\n\n<!-- tolva:own -->';
-    const forge = fakeForge({ openIssues: vi.fn(async () => [{ ...open, body }]) });
+    const forge = fakeForge({
+      openIssues: vi.fn(async () => [{ ...open, body }]),
+      issue: vi.fn(async () => ({ ...open, body, pull: false })),
+    });
     const { envelope } = await ledger(root, forge);
     expect(envelope.result.issues).toEqual([
       { fingerprint: 'ledger/rule/secrets/leak', outcome: 'closed', number: 4 },

@@ -6,7 +6,7 @@ import {
   type EventDraft,
   type Override,
 } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { ForgeView } from '@tolva/forge';
 import { resolveAnswers, type DecisionState } from './answers.ts';
 
 export interface VerdictAnswers {
@@ -19,7 +19,7 @@ export interface VerdictAnswers {
 
 /** `/tolva accept` and `/tolva reject` answers given on this head by people with write access. */
 export async function readVerdictAnswers(
-  forge: Forge,
+  forge: ForgeView,
   number: number,
   head: string,
 ): Promise<VerdictAnswers> {
@@ -29,7 +29,7 @@ export async function readVerdictAnswers(
 
 /** The verdict decision on this head: its answers and resolution. */
 export async function readVerdict(
-  forge: Forge,
+  forge: ForgeView,
   number: number,
   head: string,
 ): Promise<DecisionState> {
@@ -40,7 +40,7 @@ export async function readVerdict(
   return resolveAnswers(forge, verdictTopic, verdictDecision(number, head, since), comments);
 }
 
-export async function readOverrides(forge: Forge, number: number, head: string) {
+export async function readOverrides(forge: ForgeView, number: number, head: string) {
   return (await readVerdictAnswers(forge, number, head)).overrides;
 }
 

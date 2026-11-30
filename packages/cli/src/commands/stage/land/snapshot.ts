@@ -1,5 +1,5 @@
 import type { LandRule, Observed } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -24,7 +24,7 @@ export interface LandSnapshot extends Observed {
 
 export async function readLand(
   ctx: CommandContext,
-  forge: Forge,
+  forge: ForgeView,
   number: number,
 ): Promise<LandSnapshot> {
   const [pull, held, { bots }] = await Promise.all([

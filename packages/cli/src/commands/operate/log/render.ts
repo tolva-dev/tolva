@@ -19,6 +19,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${topic} ${state} ${chosen.join(',')} by ${by}`.replace(/\s+/g, ' '),
   'agent/report': ({ stage, agent, outcome, usage }) =>
     `${stage} ${agent} ${outcome}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
+  write: ({ kind, outcome, as, reason }) =>
+    `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
 };
 
 function detailOf(event: RunEvent): string {

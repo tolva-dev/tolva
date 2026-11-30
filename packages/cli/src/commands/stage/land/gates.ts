@@ -1,5 +1,5 @@
 import { areasOf, decideLand, updateTypeOf, type LandRule, type UpdateBot } from '@tolva/core';
-import type { Forge, Gate, PullRequestDetails } from '@tolva/forge';
+import type { ForgeView, Gate, PullRequestDetails } from '@tolva/forge';
 import { originOf } from '../verify/origin.ts';
 
 /** What a land rule is matched against, besides the pull request itself. */
@@ -16,7 +16,7 @@ export function isVerified(checks: Gate[]): boolean {
 }
 
 /** The land decision for the pull request under the rules. */
-export async function landDecision(pull: PullRequestDetails, forge: Forge, land: LandRules) {
+export async function landDecision(pull: PullRequestDetails, forge: ForgeView, land: LandRules) {
   const changed = land.areas ? await forge.changedFiles(pull.number) : [];
   const facts = {
     origin: originOf(pull, land.bots),

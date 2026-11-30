@@ -58,12 +58,11 @@ describe('reconcileOnce', () => {
     expect(p.apply).not.toHaveBeenCalled();
   });
 
-  it('plans on --dry-run and does nothing while held', async () => {
+  it('plans on --dry-run through a writer that performs nothing, and does nothing while held', async () => {
     const dry = pass([{ head: 'h1', base: 'b1' }], { dryRun: true });
-    expect(await dry.run()).toMatchObject({ outcome: 'planned' });
+    expect(await dry.run()).toMatchObject({ outcome: 'planned', result: 'merged' });
     const held = pass([{ head: 'h1', base: 'b1', held: 'held by #3' }]);
     expect(await held.run()).toMatchObject({ outcome: 'none', reason: 'held: held by #3' });
-    expect(dry.apply).not.toHaveBeenCalled();
     expect(held.apply).not.toHaveBeenCalled();
   });
 });

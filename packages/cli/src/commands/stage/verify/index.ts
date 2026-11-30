@@ -1,11 +1,14 @@
 import {
   decideVerify,
   judgmentEvents,
+  writeEffect,
+  type Effect,
   type Module,
   type Override,
   type VerifyOutcome,
+  type Write,
 } from '@tolva/core';
-import { siteOf, slugOf, type Forge, type RepoRef } from '@tolva/forge';
+import { siteOf, slugOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -15,6 +18,9 @@ import { verifyReport, type ReportInput } from './report/index.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import { pullWrite } from '../../../runtime/writer/build.ts';
+import { throwFailure, type Writer, type Written } from '../../../runtime/writer/writer.ts';
 
 export interface VerifyResult extends ReportInput {
   repo: RepoRef;
@@ -28,7 +34,7 @@ export type ForgeFactory = (
   env: Record<string, string | undefined>,
 ) => Promise<Forge>;
 
-const marker = '<!-- tolva:verify -->';
+const source = { command: 'stage:verify' };
 const states = {
   pass: 'success',
   fail: 'failure',
@@ -72,7 +78,7 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const number = pullNumber(
     ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
   );
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const judged = await basePolicy(ctx, (await forge.pullRequest(number)).baseRef);
   const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
   const outcome = decideVerify(change.inputs);
@@ -82,12 +88,12 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
   const exitCode =
     ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];
-  return { result, effects: await publishIn(ctx, forge, result), exitCode };
+  return { result, effects: await publishIn(ctx, writer, result), exitCode };
 }
 
 function recordJudgment(
   ctx: CommandContext,
-  forge: Forge,
+  forge: ForgeView,
   change: Change,
   { verdict, findings }: VerifyOutcome,
 ) {
@@ -102,7 +108,7 @@ function recordJudgment(
   );
 }
 
-function resultOf(number: number, forge: Forge, change: Change, outcome: VerifyOutcome) {
+function resultOf(number: number, forge: ForgeView, change: Change, outcome: VerifyOutcome) {
   const { head, base, origin, summary, policy, ignoredAnswers } = change;
   const { quality, checks, verdicts } = change.inputs;
   return {
@@ -113,17 +119,17 @@ function resultOf(number: number, forge: Forge, change: Change, outcome: VerifyO
   };
 }
 
-async function publishIn(ctx: CommandContext, forge: Forge, result: VerifyResult) {
-  try {
-    return await publish(forge, result, ctx.dryRun);
-  } catch (error) {
-    if (!ctx.values.ci) throw error;
-    const reason = `not posted: ${error instanceof Error ? error.message : String(error)}`.slice(
-      0,
-      200,
-    );
-    return [{ kind: 'status', target: `#${result.number}`, applied: false, ref: reason }];
-  }
+async function publishIn(ctx: CommandContext, writer: Writer, result: VerifyResult) {
+  const records = await writer.write(publishWrites(result));
+  if (!ctx.values.ci) throwFailure(records);
+  return records.map(ciEffect);
+}
+
+/** In CI a write that failed is reported, not raised, so the job still shows the verdict. */
+function ciEffect(record: Written): Effect {
+  if (record.outcome !== 'failed') return writeEffect(record);
+  const ref = `not posted: ${record.reason ?? ''}`.slice(0, 200);
+  return { ...writeEffect(record), ref };
 }
 
 function pullNumber(value: string | number | undefined): number {
@@ -134,19 +140,12 @@ function pullNumber(value: string | number | undefined): number {
   return number;
 }
 
-async function publish(forge: Forge, result: VerifyResult, dryRun: boolean) {
-  const target = `#${result.number}@${result.head.slice(0, 7)}`;
-  if (dryRun) {
-    return [
-      { kind: 'status', target, applied: false },
-      { kind: 'comment', target: `#${result.number}`, applied: false },
-    ];
-  }
+function publishWrites(result: VerifyResult): Write[] {
   const verdict = result.outcome.verdict;
-  await forge.setStatus(result.head, statusContext, states[verdict], descriptions[verdict]);
-  const url = await forge.upsertComment(result.number, marker, verifyReport(result));
+  const pull = { number: result.number, head: result.head };
+  const status = { sha: result.head, context: statusContext, state: states[verdict] };
   return [
-    { kind: 'status', target, applied: true, ref: states[verdict] },
-    { kind: 'comment', target: `#${result.number}`, applied: true, ref: url },
+    pullWrite('status', pull, { ...status, description: descriptions[verdict] }, source),
+    pullWrite('summary-comment', pull, { marker: 'verify', body: verifyReport(result) }, source),
   ];
 }

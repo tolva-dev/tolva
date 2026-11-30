@@ -372,15 +372,21 @@ describe('stage:verify overrides', () => {
     ]);
     expect(result.outcome.findings[0].because).toBe('accepted by owner');
     const [, , body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
-    expect(body).toContain('### Overrides\n\n- accepted all findings (by @owner)');
+    expect(body).toContain('### Overrides\n\n- accepted all findings (by `@owner`)');
     expect(events.map((event) => event.kind)).toEqual([
       'decision/answered',
       'decision/resolved',
       'finding',
       'verdict',
+      'write',
+      'write',
     ]);
     expect(new Set(events.map((event) => event.run)).size).toBe(1);
-    expect(events.at(-1)).toMatchObject({
+    expect(events.slice(-2).map((event) => event.payload)).toMatchObject([
+      { kind: 'status', outcome: 'applied', as: 'tolva', expected: { head } },
+      { kind: 'summary-comment', outcome: 'applied', payload: { marker: 'verify' } },
+    ]);
+    expect(events.at(-3)).toMatchObject({
       repo: 'o/r',
       subject: { kind: 'pull', number: 5 },
       version: head,

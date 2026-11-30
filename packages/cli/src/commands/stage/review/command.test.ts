@@ -96,9 +96,15 @@ describe('stage:review', () => {
       'finding',
       'finding',
       'verdict',
+      'write',
+      'write',
     ]);
     expect(events[0]?.payload).toMatchObject({ stage: 'review', agent: 'claude', outcome: 'ran' });
-    expect(events.at(-1)).toMatchObject({
+    expect(events.slice(-2).map((event) => event.payload)).toMatchObject([
+      { kind: 'status', outcome: 'applied', payload: { state: 'pending' } },
+      { kind: 'review', outcome: 'applied', expected: { head } },
+    ]);
+    expect(events.at(-3)).toMatchObject({
       version: head,
       payload: { status: 'tolva/review', verdict: 'needs-decision' },
     });

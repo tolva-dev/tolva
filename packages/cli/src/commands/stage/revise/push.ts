@@ -33,11 +33,13 @@ export interface PushSettings {
 }
 
 export interface PushOutcome {
-  outcome: 'pushed' | 'unchanged' | 'conflict' | 'moved' | 'unfixed';
+  /** `ready`: a commit to push is in the repository's object store; the writer pushes it. */
+  outcome: 'ready' | 'unchanged' | 'conflict' | 'moved' | 'unfixed';
   detail: string;
   sha?: string;
 }
 
+/** Prepares the repair in a temporary worktree and leaves the commit for the writer to push. */
 export async function pushRepair(
   root: string,
   pull: PullRequestDetails,
@@ -63,11 +65,10 @@ export async function pushRepair(
         ? await mergeBase(path, pull.baseRef, settings)
         : await runFixes(path, settings);
     if (prepared) return prepared;
-    await git(path, ['push', '--quiet', 'origin', `HEAD:refs/heads/${pull.headRef}`]);
     const sha = (await git(path, ['rev-parse', 'HEAD'])).trim();
     const detail =
       mode === 'merge' ? 'merged the base and resolved its conflicts' : 'applied fixes';
-    return { outcome: 'pushed', detail, sha } satisfies PushOutcome;
+    return { outcome: 'ready', detail, sha } satisfies PushOutcome;
   } finally {
     await git(root, ['worktree', 'remove', '--force', path]).catch(() => undefined);
   }

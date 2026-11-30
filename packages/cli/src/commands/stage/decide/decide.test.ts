@@ -20,6 +20,7 @@ describe('stage:decide', () => {
     const { code, envelope, events } = await decide(forge, '5', 'reject', 'too', 'big');
     expect(code).toBe(0);
     expect(events.map((event) => [event.kind, event.payload])).toMatchObject([
+      ['write', { kind: 'answer', as: 'person', outcome: 'applied', ref: postedUrl }],
       ['decision/answered', { topic: 'verdict', verb: 'reject', author: 'owner', valid: true }],
       ['decision/resolved', { state: 'answered', chosen: ['reject'], by: 'person' }],
     ]);

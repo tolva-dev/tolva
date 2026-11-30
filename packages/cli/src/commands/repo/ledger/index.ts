@@ -1,9 +1,10 @@
-import type { Effect, Module } from '@tolva/core';
+import type { Module } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
-import { applyIssueSteps, resultOf, type IssueResult } from '../../../runtime/issues/issues.ts';
+import { applyIssueSteps, type IssueResult } from '../../../runtime/issues/issues.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { measure } from '../../quality/check/measure.ts';
@@ -37,7 +38,7 @@ export function ledgerCommand(
 }
 
 async function ledger(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const report = await withWorktree(ctx.cwd, `origin/${base}`, (path) =>
@@ -45,26 +46,8 @@ async function ledger(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   );
   const open = await forge.openIssues(ledgerLabel);
   const steps = planLedger({ open, report, modules, planned: plannedWork() });
-  const issues = ctx.dryRun ? steps.map(resultOf) : await applyIssueSteps(forge, steps);
-  return {
-    result: { base, issues },
-    effects: effectsOf(issues, !ctx.dryRun),
-    exitCode: exitCodes.ok,
-  };
-}
-
-const effectKinds: Partial<Record<IssueResult['outcome'], string>> = {
-  created: 'open-issue',
-  updated: 'edit-issue',
-  closed: 'close-issue',
-};
-
-function effectsOf(issues: IssueResult[], applied: boolean): Effect[] {
-  return issues.flatMap((issue) => {
-    const kind = effectKinds[issue.outcome];
-    const target = issue.number === undefined ? issue.fingerprint : `#${issue.number}`;
-    return kind ? [{ kind, target, applied, ref: issue.fingerprint }] : [];
-  });
+  const { issues, effects } = await applyIssueSteps(writer, steps);
+  return { result: { base, issues }, effects, exitCode: exitCodes.ok };
 }
 
 function describe(issue: IssueResult): string {
