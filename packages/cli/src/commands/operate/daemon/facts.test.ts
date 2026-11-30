@@ -86,4 +86,24 @@ describe('withFacts', () => {
     expect(withFacts(item('review'), inputs([run])).cost).toEqual({ minutes: 2 });
     expect(withFacts(item('merge'), inputs([run])).cost).toBeUndefined();
   });
+
+  it('estimates a runtime record from the earlier records that ran the runtime checks', () => {
+    const record = (minutes: number, runtime?: string) =>
+      ({
+        ...commandRun('quality:record', repository, 't1'),
+        payload: {
+          ...{ command: 'quality:record', args: [], code: 0 },
+          ...{ envelope: { result: runtime ? { runtime } : {} }, durationMs: minutes * 60_000 },
+        },
+      }) as RunEvent;
+    const events = [record(1), record(1), record(9, 'recorded'), record(1, 'already-recorded')];
+    const recordItem = item('record', repository);
+    expect(withFacts(recordItem, inputs(events)).cost).toEqual({ minutes: 1 });
+    expect(withFacts(recordItem, inputs(events, { recordRuntime: true })).cost).toEqual({
+      minutes: 9,
+    });
+    expect(withFacts(recordItem, inputs([record(1)], { recordRuntime: true })).cost).toEqual({
+      minutes: 1,
+    });
+  });
 });

@@ -57,7 +57,7 @@ export async function runPass(
     {
       limits: { ...defaultLimits, worktrees: Math.max(1, deps.jobs) },
       claims: (item) => claimsOf(item, deps.agentRunners),
-      run: (item) => runItem(item, repos.get(item.repo)?.path ?? '', deps),
+      run: (item) => runItem(item, repos.get(item.repo) ?? { path: '' }, deps),
       stopping: deps.stopping,
       ...(admit && { admit: (item: WorkItem) => admit(item, admissionOf(repos.get(item.repo))) }),
     },
@@ -79,6 +79,7 @@ function itemsOf(
       commandTimes(seen, swept.pulls).toSorted(([, a], [, b]) => a.localeCompare(b)),
     ),
     deadline: swept.deadline,
+    recordRuntime: swept.recordRuntime,
   };
   const proposed = propose(swept, deps.loops)
     .map((item) => withFacts(item, inputs))

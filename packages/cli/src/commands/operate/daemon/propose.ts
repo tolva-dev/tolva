@@ -30,6 +30,8 @@ export interface Swept {
   discussions?: number | undefined;
   /** Planned issues ready to implement while Build's WIP has room. */
   implementations?: number | undefined;
+  /** Whether the record item passes `--runtime`: the default branch opts in, the owner allows. */
+  recordRuntime?: boolean | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
@@ -59,11 +61,6 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   'build-round': 'stage:build',
   'build-implement': 'stage:build',
   promote: 'feature:promote',
-};
-
-/** The options an item's command runs with beyond `--json`, by kind. */
-export const commandOptions: Readonly<Partial<Record<WorkKind, readonly string[]>>> = {
-  'build-implement': ['--implement'],
 };
 
 const repositoryLoops: readonly Loop[] = [

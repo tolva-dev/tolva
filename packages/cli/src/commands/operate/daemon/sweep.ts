@@ -26,6 +26,8 @@ export interface SweepDependencies {
   readPolicy(path: string): Promise<SchedulerPolicy>;
   /** The repository's own budgets and write limits, read the same way; none without it. */
   readLimits?(path: string): Promise<RepoLimits>;
+  /** Whether the record item runs the runtime checks, read the same way; never without it. */
+  readRecordRuntime?(path: string): Promise<boolean>;
   /** Whether to read the open decisions' deadlines, which only the decisions loop uses. */
   decisions?: boolean;
   /** Whether to count the open ideas, which only the triage loop uses. */
@@ -70,13 +72,14 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const pulls = (await forge.openPullRequests()).filter((pull) => !pull.draft);
   const policy = await deps.readPolicy(path);
   const limits = (await deps.readLimits?.(path)) ?? {};
+  const recordRuntime = (await deps.readRecordRuntime?.(path)) ?? false;
   const held = await heldBy(forge);
   const deadline = deps.decisions ? await decisionDeadline(forge, deps.topics) : undefined;
   const ideas = deps.triage ? await ideaCounts(forge) : undefined;
   const discussions = deps.build ? await discussionsDue(forge) : undefined;
   const implementations = deps.build ? await implementationsDue(forge, limits.buildWip) : undefined;
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  const counts = { ideas, discussions, implementations };
+  const counts = { ideas, discussions, implementations, recordRuntime };
   return { slug, path, pulls, policy, limits, held, deadline, ...counts };
 }
 

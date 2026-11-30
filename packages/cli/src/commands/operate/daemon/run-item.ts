@@ -1,20 +1,20 @@
 import type { WorkItem } from '@tolva/core';
+import { commandArgs } from './args.ts';
 import type { PassDependencies } from './pass.ts';
-import { commandOptions, commands } from './propose.ts';
+import { commands, type Swept } from './propose.ts';
 import { messageOf } from './sweep.ts';
 
 /** Runs an item's command in the repository's clone and logs it; never rejects. */
-export async function runItem(item: WorkItem, path: string, deps: PassDependencies): Promise<void> {
+export async function runItem(
+  item: WorkItem,
+  repo: Pick<Swept, 'path' | 'recordRuntime'>,
+  deps: PassDependencies,
+): Promise<void> {
   const command = commands[item.kind] ?? item.kind;
   const pull = item.subject.kind === 'pull' ? { pull: item.subject.number } : {};
-  const args = [
-    ...('pull' in pull ? [String(pull.pull)] : []),
-    '--json',
-    ...(commandOptions[item.kind] ?? []),
-    ...(deps.dryRun ? ['--dry-run'] : []),
-  ];
+  const args = commandArgs(item, { dryRun: deps.dryRun, recordRuntime: repo.recordRuntime });
   try {
-    const { output, ...ran } = await deps.runCommand([command, ...args], path);
+    const { output, ...ran } = await deps.runCommand([command, ...args], repo.path);
     deps.log({
       event: 'command',
       repo: item.repo,
