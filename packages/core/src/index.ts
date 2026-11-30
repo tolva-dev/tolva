@@ -2,6 +2,8 @@ export * from './agents/agent-report.ts';
 export * from './agents/agent-results.ts';
 export * from './agents/agent-schemas.ts';
 export * from './agents/agent-task.ts';
+export * from './agents/changes.ts';
+export * from './agents/intents.ts';
 export * from './contracts/artifacts.ts';
 export * from './contracts/filesystem.ts';
 export * from './contracts/module.ts';

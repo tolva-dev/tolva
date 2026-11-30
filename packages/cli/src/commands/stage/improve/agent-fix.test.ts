@@ -1,12 +1,11 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import type { Agent, AgentPrompt } from '@tolva/agents';
-import { outputOf, type Module, type ProviderContext } from '@tolva/core';
+import type { Agent } from '@tolva/agents';
+import { outputOf, type Module, type ProviderContext, type RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { editReply, editingAgent } from '../../../runtime/edits/edits.fixtures.ts';
 import { improveCommand } from './index.ts';
 
 const notes = { id: 'notes', run: async ({ fs }: ProviderContext) => fs.read('NOTES.md') };
@@ -44,20 +43,9 @@ const notesModule: Module = {
   ],
 };
 
-function agentWriting(files: Record<string, string>): Agent & { tasks: AgentPrompt[] } {
-  const tasks: AgentPrompt[] = [];
-  return {
-    name: 'claude',
-    tasks,
-    run: async (task) => {
-      tasks.push(task);
-      await Promise.all(
-        Object.entries(files).map(([path, content]) => writeFile(join(task.cwd, path), content)),
-      );
-      return { agent: 'claude', ok: true, message: 'done' };
-    },
-  };
-}
+const fix = (status: Parameters<typeof editReply>[1] = 'done', fields = {}) =>
+  editReply('fix-signals', status, fields);
+const writes = (text: string) => ({ files: { 'NOTES.md': text }, reply: fix() });
 
 async function improve(agent: Agent | undefined, files: Record<string, string> = {}) {
   const { root, git } = await repositoryWithRemote({
@@ -66,7 +54,8 @@ async function improve(agent: Agent | undefined, files: Record<string, string> =
     ...files,
   });
   const forge = fakeForge({ createPullRequest: vi.fn(async () => ({ number: 8, url: 'pull/8' })) });
-  const io = fakeIo({}, { cwd: root });
+  const events: RunEvent[] = [];
+  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
   const code = await run(
     ['improve', '--json'],
     [
@@ -78,35 +67,51 @@ async function improve(agent: Agent | undefined, files: Record<string, string> =
     ] as never,
     io,
   );
-  return { code, result: JSON.parse(io.out.join('\n')).result, forge, git };
+  return { code, result: JSON.parse(io.out.join('\n')).result, forge, git, events };
 }
 
+const reports = (events: RunEvent[]) =>
+  events.filter((event) => event.kind === 'agent/report').map((event) => event.payload);
+
 describe('stage:improve with an agent', () => {
-  it('hands the rule’s brief to the agent in write mode and opens a pull request once the signal is gone', async () => {
-    const agent = agentWriting({ 'NOTES.md': 'written' });
-    const { code, result, forge, git } = await improve(agent);
+  it('sends a fix-signals task in write mode and opens a pull request once the signal is gone', async () => {
+    const changes = [
+      { path: 'NOTES.md', why: 'wrote them' },
+      { path: 'b.ts', why: 'unused' },
+    ];
+    const agent = editingAgent([
+      { files: { 'NOTES.md': 'written' }, reply: fix('done', { changes }) },
+    ]);
+    const { code, result, forge, git, events } = await improve(agent);
     expect(code).toBe(0);
     expect(result).toMatchObject({ outcome: 'opened', fixer: 'agent', rule: 'notes/unwritten' });
-    expect(agent.tasks[0]?.mode).toBe('write');
-    expect(agent.tasks[0]?.prompt).toContain('Write the notes.');
-    expect(agent.tasks[0]?.prompt).toContain('NOTES.md:1: The notes are empty');
+    expect(agent.prompts[0]).toMatchObject({ mode: 'write', schema: { type: 'object' } });
+    expect(agent.prompts[0]?.prompt).toContain('Write the notes.');
+    expect(agent.prompts[0]?.prompt).toContain('NOTES.md:1: The notes are empty');
     expect(git('show', 'origin/tolva/improve/notes-unwritten:NOTES.md')).toBe('written');
-    expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain(
-      'an agent following',
-    );
+    const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body;
+    expect(body).toContain('an agent following');
+    expect(body).toContain('**Agent** (`fix-signals`, done): fix-signals done');
+    expect(body).toContain('Listed by the agent but unchanged: `b.ts`');
+    expect(reports(events)).toMatchObject([
+      { stage: 'improve', outcome: 'ran', reports: [{ status: 'done' }], checks: 'passed' },
+    ]);
   });
 
   it('refuses changes that weaken tests and changes that resolve nothing', async () => {
-    const weakened = await improve(agentWriting({ 'NOTES.md': 'written', 'a.test.ts': '\n' }));
+    const weakening = { files: { 'NOTES.md': 'written', 'a.test.ts': '\n' }, reply: fix() };
+    const weakened = await improve(editingAgent([weakening]));
     expect(weakened.result).toMatchObject({
       outcome: 'refused',
       detail: expect.stringContaining('weakens tests'),
     });
-    const unresolved = await improve(agentWriting({ 'NOTES.md': 'still empty' }));
+    expect(reports(weakened.events)).toMatchObject([{ checks: 'refused' }]);
+    const unresolved = await improve(editingAgent([writes('still empty')]));
     expect(unresolved.result).toMatchObject({
       outcome: 'unfixed',
       detail: 'no signal was resolved by the agent',
     });
+    expect(reports(unresolved.events)).toMatchObject([{ checks: 'failed' }, { checks: 'failed' }]);
     expect(unresolved.forge.createPullRequest).not.toHaveBeenCalled();
   });
 
@@ -115,11 +120,10 @@ describe('stage:improve with an agent', () => {
       name: 'codex',
       run: async () => ({ agent: 'codex', ok: false, message: '', error: 'timed out' }),
     };
-    expect((await improve(failing)).result).toMatchObject({
-      outcome: 'unfixed',
-      detail: 'timed out',
-    });
-    expect((await improve(agentWriting({}))).result).toMatchObject({
+    const failed = await improve(failing);
+    expect(failed.result).toMatchObject({ outcome: 'unfixed', detail: 'timed out' });
+    expect(reports(failed.events)).toMatchObject([{ agent: 'codex', outcome: 'failed' }]);
+    expect((await improve(editingAgent([{ reply: fix() }]))).result).toMatchObject({
       detail: 'the agent changed nothing',
     });
   });
@@ -129,21 +133,75 @@ describe('stage:improve with an agent', () => {
     expect(result.outcome).toBe('idle');
   });
 
-  it('tells the same session which findings remain, once', async () => {
-    const tasks: AgentPrompt[] = [];
-    const learning: Agent = {
-      name: 'claude',
-      run: async (task) => {
-        tasks.push(task);
-        await writeFile(join(task.cwd, 'NOTES.md'), tasks.length === 1 ? 'still empty' : 'written');
-        return { agent: 'claude', ok: true, message: 'done', session: 's-9' };
-      },
-    };
-    const { result } = await improve(learning);
+  it('asks a partial fix again in the same session with the findings that remain', async () => {
+    const agent = editingAgent([
+      { files: { 'NOTES.md': 'still empty' }, reply: fix('partial') },
+      writes('written'),
+    ]);
+    const { result, events } = await improve(agent);
     expect(result).toMatchObject({ outcome: 'opened' });
-    expect(tasks[1]).toMatchObject({
-      session: 's-9',
+    expect(agent.prompts[1]).toMatchObject({
+      session: 's-1',
       prompt: expect.stringContaining('NOTES.md:1: The notes are empty'),
+    });
+    expect(reports(events).map((report) => report.reports?.[0]?.status)).toEqual([
+      'partial',
+      'done',
+    ]);
+  });
+
+  it('skips with the blockers when the agent is blocked, without asking again', async () => {
+    const blockers = [{ kind: 'information', detail: 'what should the notes say?' }];
+    const agent = editingAgent([{ reply: fix('blocked', { blockers }) }]);
+    const { code, result, events, forge } = await improve(agent);
+    expect(code).toBe(1);
+    expect(result).toMatchObject({
+      outcome: 'blocked',
+      detail:
+        'the agent is blocked: fix-signals blocked Blockers: information: what should the notes say?',
+    });
+    expect(agent.prompts).toHaveLength(1);
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
+    expect(reports(events)).toMatchObject([
+      { reports: [{ status: 'blocked', blockers }], checks: 'not-run' },
+    ]);
+  });
+
+  it('records a declined task as evidence and opens nothing', async () => {
+    const intents = [{ kind: 'suppress', fingerprint: 'n1', reason: 'notes are optional here' }];
+    const reply = fix('declined', { summary: 'a false positive', intents });
+    const { result, events, forge } = await improve(editingAgent([{ reply }]));
+    expect(result).toMatchObject({
+      outcome: 'declined',
+      detail: 'the agent declined: a false positive',
+    });
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
+    expect(reports(events)).toMatchObject([
+      { reports: [{ status: 'declined', intents }], dropped: [] },
+    ]);
+  });
+
+  it('posts comment intents on the opened pull request and lists the others as follow-ups', async () => {
+    const intents = [
+      { kind: 'comment', body: 'Notes are now required.' },
+      { kind: 'followup', title: 'Document the notes format', body: 'b' },
+    ];
+    const agent = editingAgent([
+      { files: { 'NOTES.md': 'written' }, reply: fix('done', { intents }) },
+    ]);
+    const { forge, events } = await improve(agent);
+    expect(vi.mocked(forge.comment).mock.calls[0]).toEqual([
+      8,
+      expect.stringContaining('Notes are now required.'),
+    ]);
+    expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain(
+      '- follow-up: Document the notes format',
+    );
+    const writes = events.filter((event) => event.kind === 'write');
+    expect(writes.map((event) => event.payload.kind)).toEqual(['push', 'pull-open', 'comment']);
+    expect(writes.at(-1)?.payload).toMatchObject({
+      kind: 'comment',
+      source: { command: 'stage:improve', intent: 'comment' },
     });
   });
 });

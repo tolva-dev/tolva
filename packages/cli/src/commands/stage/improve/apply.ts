@@ -1,6 +1,6 @@
 import type { Agent } from '@tolva/agents';
 import { writeEffect, type Effect, type IsTestFile, type Module } from '@tolva/core';
-import { commitAuthor, type ForgeView, type GitAuthor } from '@tolva/forge';
+import { commitAuthor, slugOf, type ForgeView, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
@@ -9,12 +9,13 @@ import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { improveBody, improveTitle } from './body.ts';
+import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
 
 const testFile = /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$|_(test|spec)\.\w+$/;
 
 export interface Applied {
-  outcome: 'opened' | 'unfixed' | 'refused' | 'held' | 'stale';
+  outcome: 'opened' | 'held' | 'stale' | Exclude<FixOutcome, { ok: true }>['outcome'];
   detail: string;
   url?: string;
   files?: string[];
@@ -39,6 +40,7 @@ export async function applyCandidate(
   const fixed = await fixCandidate(path, candidate, context);
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
+  const notes = fixed.edit ? await agentNotes(path, fixed.edit) : '';
   const title = improveTitle(candidate);
   const commit = await commitOn(path, branch, title, commitAuthor(context.forge.identity));
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
@@ -46,7 +48,8 @@ export async function applyCandidate(
     rule: candidate.rule,
     fingerprints: candidate.signals.map((each) => each.fingerprint),
   };
-  const body = improveBody({ ...candidate, signals }, candidate.value - fixed.resolved.length);
+  const after = candidate.value - fixed.resolved.length;
+  const body = improveBody({ ...candidate, signals }, after, notes);
   const remote = await remoteBranch(path, branch);
   const proposal = { branch, commit, remote, base: context.base, title, body, improve };
   const records = await context.writer.write(
@@ -54,12 +57,11 @@ export async function applyCandidate(
   );
   const proposed = proposedBy(records);
   const effects = records.map(writeEffect);
-  if (proposed.outcome !== 'opened')
-    return {
-      outcome: proposed.outcome === 'held' ? 'held' : 'stale',
-      detail: proposed.reason,
-      effects,
-    };
+  if (proposed.outcome !== 'opened') {
+    const outcome = proposed.outcome === 'held' ? 'held' : 'stale';
+    return { outcome, detail: proposed.reason, effects };
+  }
+  if (fixed.edit) await postCommentIntents(context.writer, proposed.number, fixed.edit);
   const detail = `opened #${proposed.number}`;
   return { outcome: 'opened', detail, url: proposed.url, files: fixed.files, effects };
 }
@@ -76,6 +78,7 @@ async function fixCandidate(
       ctx,
       modules,
       agent,
+      repository: slugOf(forge.repo),
       test: ctx.config.repo?.revise?.test,
       isTest,
     });

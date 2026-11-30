@@ -23,6 +23,7 @@ import { initBody, type PlannedFile } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
 import { renderInit, type InitResult } from './render.ts';
 import { draftModel, type Draft } from './draft.ts';
+import { draftEvent } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { appSecrets, workflowFile } from './workflow.ts';
@@ -89,7 +90,11 @@ async function init(
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
   const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);
   const drafted = context.values.draft
-    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), root, base)
+    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), {
+        root,
+        base,
+        repo: slugOf(forge.repo),
+      })
     : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
@@ -99,6 +104,7 @@ async function init(
     agent: drafted.agent,
     features: drafted.draft.features.length,
     ...(drafted.draft.error && { error: drafted.draft.error }),
+    ...(drafted.draft.stopped && { stopped: drafted.draft.stopped }),
   };
   const result = {
     branch,
@@ -125,11 +131,12 @@ async function init(
 async function draftWith(
   context: CommandContext,
   agentsFor: AgentPicker,
-  root: string,
-  base: string,
+  { root, base, repo }: { root: string; base: string; repo: string },
 ) {
   const { reviewer } = agentsFor(context);
-  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd));
+  const subject = { repository: repo, head: base };
+  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject));
+  context.events.record(draftEvent({ repo, base }, draft));
   return { agent: reviewer.name, draft };
 }
 

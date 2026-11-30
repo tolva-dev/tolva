@@ -12,6 +12,15 @@ describe('renderWrite', () => {
       { body: `hi \`@alice\` \n\n<!-- tolva:revise abc -->\n\n${own}`, head: 'abc' },
     ],
     [
+      'a comment, blocked on a head',
+      writeOf('comment', { body: 'blocked', head: 'abc', blocked: true }),
+      {
+        body: `blocked\n\n<!-- tolva:revise-blocked abc -->\n\n${own}`,
+        head: 'abc',
+        blocked: true,
+      },
+    ],
+    [
       'a verbatim bot command',
       writeOf('comment', { body: '@dependabot rebase', verbatim: true }),
       { body: `@dependabot rebase\n\n${own}`, verbatim: true },

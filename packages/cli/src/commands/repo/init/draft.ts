@@ -1,63 +1,48 @@
-import { askTyped, type Agent } from '@tolva/agents';
-import { aspects, parseFeature, parsePurpose } from '@tolva/core';
-import { z } from 'zod';
+import { runTask, stopReason, type Agent, type AgentReport, type TaskOutcome } from '@tolva/agents';
+import { parseFeature, parsePurpose } from '@tolva/core';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
-import { validator } from '../../stage/review/review.ts';
+import { draftTask } from './draft-task.ts';
 import { featureMarkdown, purposeMarkdown } from './templates.ts';
-
-const draftSchema = z.object({
-  purpose: z.object({
-    summary: z.string(),
-    users: z.string(),
-    qualities: z.record(z.string(), z.enum(['critical', 'high', 'normal', 'low'])),
-    nonGoals: z.string(),
-  }),
-  features: z
-    .array(
-      z.object({
-        id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
-        title: z.string(),
-        description: z.string(),
-        claims: z.array(z.string()).min(1),
-      }),
-    )
-    .max(40),
-});
 
 export interface Draft {
   purpose?: string;
   features: FileChange[];
+  /** The runner failed: a timeout, a crash, or a reply that never fit the schema. */
   error?: string;
+  /** The agent reported itself blocked or declined, with its summary and blockers. */
+  stopped?: string;
+  /** What the call returned, for the run log. */
+  outcome: TaskOutcome<'draft-model'>;
 }
 
-export async function draftModel(agent: Agent, cwd: string): Promise<Draft> {
-  const parsed = await askTyped(agent, { cwd, prompt: draftPrompt() }, validator(draftSchema));
-  if (!parsed.ok) return { features: [], error: parsed.error };
-  const purpose = purposeMarkdown(parsed.value.purpose);
-  const features = parsed.value.features
+/** Drafts the purpose and features; a partial draft is used for what in it is valid. */
+export async function draftModel(
+  agent: Agent,
+  cwd: string,
+  repository = { repository: '', head: '' },
+): Promise<Draft> {
+  const outcome = await runTask(agent, draftTask(repository), { cwd });
+  if (!outcome.ok) return { features: [], error: outcome.reason, outcome };
+  const { report } = outcome;
+  if (report.status === 'blocked' || report.status === 'declined')
+    return { features: [], stopped: stoppedReason(report), outcome };
+  return { ...drafted(report.result), outcome };
+}
+
+function drafted({ purpose, features }: AgentReport<'draft-model'>['result']) {
+  const markdown = purposeMarkdown(purpose);
+  const files = features
     .map((feature) => ({
       path: `.tolva/features/${feature.id}.md`,
       content: featureMarkdown({ ...feature, status: 'proposed' }),
     }))
     .filter((file) => parseFeature(file.path, file.content).issues.length === 0);
-  return { ...(parsePurpose(purpose).issues.length === 0 && { purpose }), features };
+  return {
+    ...(parsePurpose(markdown).issues.length === 0 && { purpose: markdown }),
+    features: files,
+  };
 }
 
-function draftPrompt(): string {
-  return [
-    'Read this repository (the current directory) and draft two things for its maintainer to correct.',
-    '',
-    '1. The purpose: a one or two sentence summary of what it is for and who it is for; who uses it and',
-    '   how; a weight for each quality; and what it deliberately does not do. Qualities:',
-    `   ${aspects.join(', ')}.`,
-    '   Weights: critical (must never get worse), high, normal, low (measured, rarely acted on).',
-    '2. The features: what the product does today, as users see it, each with an id in kebab-case, a',
-    '   title, a one-sentence description, and claims that can be checked by running the product or',
-    '   its tests. Prefer fewer, user-visible features over internal details.',
-    '',
-    'Base everything on the code, the README, and the tests; do not invent features.',
-    'Reply with only a JSON object:',
-    '{"purpose":{"summary":"...","users":"...","qualities":{"security":"high"},"nonGoals":"..."},',
-    ' "features":[{"id":"order-cancel","title":"...","description":"...","claims":["..."]}]}',
-  ].join('\n');
+function stoppedReason(report: AgentReport): string {
+  return `${report.status === 'declined' ? 'declined' : 'was blocked'}: ${stopReason(report)}`;
 }

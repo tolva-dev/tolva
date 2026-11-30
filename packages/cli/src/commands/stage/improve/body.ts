@@ -16,7 +16,7 @@ export function improveTitle(candidate: Candidate): string {
   return `fix(${candidate.module}): ${candidate.summary.charAt(0).toLowerCase()}${candidate.summary.slice(1)}`;
 }
 
-export function improveBody(candidate: Candidate, after: number): string {
+export function improveBody(candidate: Candidate, after: number, notes = ''): string {
   const signals = candidate.signals.map((signal) => {
     const where = signal.location
       ? `${signal.location.path}:${signal.location.startLine ?? 1}`
@@ -37,5 +37,6 @@ export function improveBody(candidate: Candidate, after: number): string {
     ...made[candidate.fixer],
     'Closing this pull request without merging keeps tolva from proposing the same improvement',
     'during the cool-down.',
+    ...(notes ? ['', notes] : []),
   ].join('\n');
 }

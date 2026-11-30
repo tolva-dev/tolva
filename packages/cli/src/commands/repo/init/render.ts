@@ -11,7 +11,7 @@ export interface InitResult {
   /** Who tolva will act as on the repository; absent when a setup pull request is already open. */
   identity?: InitIdentity;
   repo?: string;
-  draft?: { agent: string; features: number; error?: string };
+  draft?: { agent: string; features: number; error?: string; stopped?: string };
 }
 
 export function renderInit(result: InitResult): string {
@@ -33,5 +33,6 @@ function draftLine(draft: InitResult['draft']): string[] {
   if (!draft) return [];
   if (draft.error)
     return [`Draft by ${draft.agent} failed (${draft.error}); templates used instead.`];
+  if (draft.stopped) return [`Draft by ${draft.agent} ${draft.stopped}; templates used instead.`];
   return [`Drafted by ${draft.agent}: purpose and ${draft.features} feature(s), all proposed.`];
 }

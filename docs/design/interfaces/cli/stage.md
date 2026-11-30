@@ -30,8 +30,13 @@ request.
 
 Deterministic signals are fixed with `quality:fix`, and changes to test files are refused. A rule
 with only `fixable: agent` signals is handed to an agent in write mode, up to five signals at a time,
-with the rule's `brief`; its change is refused when it weakens tests, and kept only when the signals
-are gone and `revise.test`, if set, passes. Without an agent on the PATH, such rules are skipped.
+with the rule's `brief`, as a `fix-signals` [task](../agent-contract.md#task); its change is refused
+when it weakens tests, and kept only when at least one signal is gone and `revise.test`, if set,
+passes. A `partial` reply, or a `done` one the checks fail, is asked again in the same session with
+the findings that are left while rounds remain. A `blocked` or `declined` agent stops the pass. The
+pull request body carries the agent's summary, its changes and where they differ from the diff,
+and its proposed follow-ups; its `comment` intents go on the pull request. Without an agent on the
+PATH, such rules are skipped.
 
 Selection skips rules with an open improvement branch and rules whose improvement was closed
 unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
@@ -40,8 +45,9 @@ module. Among the rest it prefers indicator status (breach, near, dip,
 ok), then the aspect weight, then signal severity, deterministic over agent fixes, and count.
 
 `result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
-`planned` (on `--dry-run`), `idle` (and why), `unfixed`, `refused`, or, exiting 3, `held` or `stale`
-(the branch moved before the push). `effects`: the `push` and `pull-request`
+`planned` (on `--dry-run`), `idle` (and why), `unfixed`, `refused`, `blocked` (with the agent's
+summary and blockers), `declined` (with its reason), or, exiting 3, `held` or `stale` (the branch
+moved before the push). `effects`: the `push` and `pull-request`
 [writes](../../structure/writes.md), made as the forge credential.
 
 Rules and fingerprints listed under `improve.ignore` in `.tolva/config.yml` are never selected.
@@ -94,6 +100,10 @@ documentation-only changes, and asks agents for a code review with a refutation 
 `tolva/review` status (`success`, `failure` for confirmed medium or high findings, `error` when the
 agents fail) and a pull request review: findings on added lines as line comments, the rest, the
 summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
+The review and each refutation are [agent tasks](../agent-contract.md) (`review`, `refute`); a
+reviewer that reports itself `blocked` or `declined` gives no findings, and the review is
+unavailable (`review/unavailable`) with its summary and blockers as the reason, like a runner
+failure. A `partial` review keeps the findings it reported.
 
 `review.code` lists the code reviewers (default `[tolva]`); `coderabbit` reads CodeRabbit instead of
 running an agent. tolva waits (exit 3) until CodeRabbit's check run finishes on the head, reports a
@@ -107,12 +117,20 @@ Dependabot and Renovate pull requests get a **dependency review** instead: tolva
 updated npm packages and GitHub Actions from the manifest and workflow diffs, gathers the diff
 between the published npm versions (`npm diff`) or the action's tags, new install hooks and
 dependencies, and the places this repository uses them, and asks the agent whether the update
-breaks that usage or adds anything suspicious. New install hooks are findings without refutation.
+breaks that usage or adds anything suspicious (the `dependency-review` task, whose
+`upstream` reading is shown under the updates table). New install hooks are findings without
+refutation.
 
 ## `stage:revise <pr>`
 
 Repairs a pull request tolva did not produce after it failed Verify: deterministic repairs first,
-then an agent, within the attempt limit.
+then an agent, within the attempt limit. Failing tests go to the agent as a `repair-tests` task and
+source conflicts as `resolve-conflicts`; the tests, the test-weakening check, and leftover conflict
+markers decide, and what they leave goes back to the same session while rounds remain. The revise
+comment carries the agent's summary, changes, where they differ from the diff, and its proposed
+follow-ups; its `comment` intents are posted as comments. A `blocked` agent labels the pull request
+`tolva:needs-human` and comments with its blockers under a blocked marker, which stops Revise on that
+head without counting as an attempt; a `declined` one stops with its reason.
 
 `result`: failure causes, repairs made, attempt count. `effects`: pushes or a replacement pull
 request, a comment.
