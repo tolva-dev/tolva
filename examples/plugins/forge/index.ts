@@ -12,11 +12,15 @@ import {
 import { unsupported } from './client.ts';
 
 const host = 'git.example.com';
-const remote = new RegExp(`^(?:https://${host}/|git@${host}:)([^/]+)/([^/]+?)(?:\\.git)?$`);
+const prefixes = [`https://${host}/`, `git@${host}:`];
 
+/** `owner/name` from an https or ssh remote on this forge; plain string checks, no regex. */
 function matches(url: string): RepoRef | undefined {
-  const [, owner, name] = remote.exec(url) ?? [];
-  return owner && name ? { owner, name } : undefined;
+  const prefix = prefixes.find((each) => url.startsWith(each));
+  if (!prefix) return undefined;
+  const path = url.slice(prefix.length);
+  const [owner, name, ...rest] = (path.endsWith('.git') ? path.slice(0, -4) : path).split('/');
+  return owner && name && rest.length === 0 ? { owner, name } : undefined;
 }
 
 async function credential(_repo: RepoRef, sources: CredentialSources): Promise<Credential> {
