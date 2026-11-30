@@ -68,7 +68,8 @@ Declarative rules that map a change or task to required verdicts and an allowed 
 | L1    | Set a required status that blocks merging | Behavior verification                   |
 | L2    | Act on its own: push fixes, merge         | Dependency updates, unused-code removal |
 
-Policy assigns a level per kind of work. Raising a level is a policy change backed by the run log.
+Policy assigns a level per kind of work. Raising a level is a policy change backed by the run log's
+merge, revert, and override rates ([trust](../model/learning.md#trust)), never an automatic one.
 
 ## Run log
 

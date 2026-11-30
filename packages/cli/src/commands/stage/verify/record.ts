@@ -24,7 +24,7 @@ export function recordJudgment(
   const pull = change.pull.number;
   const subject = { kind: 'pull' as const, number: pull };
   recordMeasurement(ctx.events, { repo, subject, version: change.head }, change.inputs.quality);
-  const scope = { repo, pull, head: change.head, status: statusContext };
+  const scope = { repo, pull, head: change.head, status: statusContext, origin: change.origin };
   const asked = verdict === 'needs-decision' ? askedOnce(ctx.events, repo, pull, change.head) : [];
   [...change.decisionEvents, ...judgmentEvents(scope, verdict, findings), ...asked].forEach(
     ctx.events.record,

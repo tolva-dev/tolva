@@ -16,7 +16,7 @@ import {
 import { addLabels, mergePull, updateBranch } from './landing.ts';
 import { ensureLabels } from './labels.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
-import { toDetails, type PullResponse } from './pulls.ts';
+import { closedOf, toDetails, type PullResponse } from './pulls.ts';
 import { createReview } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import { githubSite } from './site.ts';
@@ -134,13 +134,7 @@ export function githubForge(options: GitHubOptions): Forge {
           'GET',
           '/pulls?state=closed&sort=updated&direction=desc&per_page=100',
         )
-      ).map((pull) => ({
-        number: pull.number,
-        headRef: pull.head.ref,
-        body: pull.body ?? '',
-        merged: Boolean(pull.merged_at),
-        closedAt: pull.closed_at ?? '',
-      })),
+      ).map(closedOf),
     resolveRef: async (slug, ref) => {
       const [owner = '', name = ''] = slug.split('/');
       const other = client({ ...options, repo: { owner, name } });

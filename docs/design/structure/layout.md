@@ -36,6 +36,7 @@ packages/
 │  ├─ outbound/       markers, outbound text, steering, ledger
 │  ├─ writes/         the Write type, rendering, staleness, outcomes, and the write event
 │  ├─ limits/         model budgets, write rate limits, and the counters both read from the run log
+│  ├─ trust/          pull request outcomes and reverts, and the rates trust levels read
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env

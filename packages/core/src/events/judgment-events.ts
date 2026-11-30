@@ -1,3 +1,4 @@
+import type { Origin } from '../flow/change.ts';
 import type { Judged } from '../judgment/verdicts.ts';
 import type { EventPayload } from './event-payloads.ts';
 import type { EventDraft } from './run-event.ts';
@@ -8,6 +9,8 @@ export interface JudgmentScope {
   head: string;
   /** The status the verdict is posted as: `tolva/verify` or `tolva/review`. */
   status: string;
+  /** Who sent the pull request, so trust rates can group its verdict and overrides. */
+  origin?: Origin;
 }
 
 type VerdictValue = EventPayload<'verdict'>['verdict'];
@@ -23,14 +26,18 @@ export function judgmentEvents(
     subject: { kind: 'pull' as const, number: scope.pull },
     version: scope.head,
   };
-  const status = scope.status;
+  const { status, origin } = scope;
   return [
     ...findings.map((finding) => ({
       ...base,
       kind: 'finding' as const,
       payload: { status, finding },
     })),
-    { ...base, kind: 'verdict', payload: { status, verdict, findings: byEffect(findings) } },
+    {
+      ...base,
+      kind: 'verdict',
+      payload: { status, ...(origin && { origin }), verdict, findings: byEffect(findings) },
+    },
   ];
 }
 
