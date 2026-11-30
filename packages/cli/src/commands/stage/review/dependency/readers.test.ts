@@ -9,7 +9,10 @@ describe('updateReaders', () => {
       'pip',
       'bundler',
       'gomod',
+      'maven',
+      'composer',
       'cargo',
+      'nuget',
       'docker',
       'github-actions',
     ]);
@@ -20,7 +23,7 @@ describe('noUpdateReason', () => {
   it.each([
     [
       updateReaders(builtins),
-      'no npm, PyPI, RubyGems, Go modules, crates.io, Docker images, or GitHub Actions update found',
+      'no npm, PyPI, RubyGems, Go modules, Maven Central, Packagist, crates.io, NuGet, Docker images, or GitHub Actions update found',
     ],
     [updateReaders(builtins).slice(0, 2), 'no npm or PyPI update found'],
     [[], 'no readable dependency update found'],

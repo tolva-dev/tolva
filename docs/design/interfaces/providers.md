@@ -12,7 +12,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                      |
 | Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                         |
 | Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
-| Ecosystems     | `Ecosystem` registry, 8 plugins | none for tests and dependency updates; some check rules name a language (below)         |
+| Ecosystems     | `Ecosystem` registry, 9 plugins | none: check rules read the ecosystems' parts (below)                                    |
 | Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                          |
 
 ## Registries
@@ -258,7 +258,7 @@ contracts are in `packages/plugin/src/ecosystem.ts`.
 ```ts
 interface Ecosystem {
   id: string; // 'javascript'
-  markers?: Marker[]; // facts: file or glob → language, package manager, test runner
+  markers?: Marker[]; // facts: file or glob (optionally its first line) → language, package manager, test runner
   runtimes?: RuntimeSpec[]; // version files, setup key, images, end-of-life lines
   lockfiles?: { path: string; packageManager: string; parse?(text: string): Locked[] }[];
   linters?: {
@@ -274,6 +274,23 @@ interface Ecosystem {
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
   coverage?: CoverageCommand[]; // tests with coverage, to re-measure an agent's tests
+  sourceExtensions?: string[]; // 'py': the files `sourceFiles` reads
+  typeEscapes?: TypeEscapeSpec[]; // what `types/escapes` counts
+  moduleRules?: ModuleRules[]; // rules joined to a check module under its id
+}
+
+interface TypeEscapeSpec {
+  language: string; // the language fact the `types` module applies to, 'typescript'
+  extensions: string[]; // 'ts', 'tsx', 'mts', 'cts'
+  code: RegExp; // matched outside comments and strings: `: any`
+  directive: RegExp; // matched anywhere: `@ts-ignore`
+  comment: string; // the line comment marker, '//'
+}
+
+interface ModuleRules {
+  module: string; // 'manifest'
+  providers?: Provider[]; // what the rules read beyond the module's own providers
+  rules: Rule[]; // their signals keep the module's id
 }
 
 interface PackageManagerCommands {
@@ -332,19 +349,22 @@ interface UpstreamTools {
 | ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `markers`           | `detectFacts(fs, ecosystems)`                                              | every ecosystem plugin                                                         |
 | `runtimes`          | the `runtime` module                                                       | all but `rust`                                                                 |
-| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`                           | parsers in `javascript`, `rust`                                                |
+| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`; `secrets` skips them     | parsers in `javascript`, `rust`                                                |
 | `linters`           | `manifest/no-linter`                                                       | `javascript`, `python`, `go`, `ruby`                                           |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`                                           | every ecosystem plugin                                                         |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts          | every ecosystem plugin; `github-actions` (CI plugin)                           |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                | `javascript`, `python`, `go`, `rust`, `dotnet`                                 |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                       | `jvm` (`Test.kt`, `Test.java`)                                                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                                         | `javascript`, `python`, `rust`, `go`, `ruby`, `docker`                         |
+| `dependencyUpdates` | `stage:review`'s dependency review                                         | every ecosystem plugin                                                         |
 | `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor` | `javascript` (pnpm, npm), `rust` (cargo)                                       |
 | `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                        | every language ecosystem ([support](../../support.md#coverage-re-measurement)) |
+| `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                         | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                            |
+| `typeEscapes`       | `types/escapes`; the `types` module applies to their languages             | `javascript` (TypeScript), `python`                                            |
+| `moduleRules`       | the plugin registry, which joins them to the module with that id           | `javascript` (`manifest`, `types`)                                             |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
 `detectFacts` (with the CI providers), `runCheck`, `generatedPaths`, and the `init` workflow. Load order is the precedence:
-the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, `docker`, so fact
+the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, `docker`, `shell`, so fact
 values list in that order and the first applicable CI recipe wins. Example: `ruby` declares
 `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec, `.rubocop.yml` and `.standard.yml`
 linter configs, `Gemfile.lock` by name, and `bundler` → `bundler`.
@@ -354,23 +374,32 @@ Core keeps only the language-neutral test pattern (`tests/`, `__tests__/`, `.tes
 `readEvidence`, `outsideBudget`, `transitionFindings`, and the change summary. `stage:review` asks
 the readers of the registered ecosystems, then of the CI providers (`github-actions` reads workflow
 `uses:`), for the updates in a diff, and each reader looks upstream: `npm diff` and install hooks for
-`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, and `bundler` the registry's
-release metadata and a diff of the two published archives, fetched through `tools.fetch` and
-unpacked in process (`untar`, `unzip`, `treeDiff` from `@tolva/plugin`) without running package
-code. `docker` reads Dockerfile `FROM` lines (a tag or digest change of the same image and stage, with
-the `ARG` defaults the hunks show substituted) and compares the two versions' linux/amd64 image
+`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, `bundler`, `composer`
+(Packagist p2 metadata and the zip dists), `nuget` (nuspec and `.nupkg` from nuget.org's flat
+container), and `maven` (poms and jars from Maven Central or Google's Maven repository; classes are
+listed by name, never decompiled) the registry's release metadata and a diff of the two published
+archives, fetched through `tools.fetch` and unpacked in process (`untar`, `unzip`, `treeDiff` from
+`@tolva/plugin`) without running package code. `docker` reads Dockerfile `FROM` lines (a tag or
+digest change of the same image and stage, with the `ARG` defaults the hunks show substituted) and
+compose `image:` lines, and compares the two versions' linux/amd64 image
 manifests and config blobs from the registry HTTP API (an anonymous pull token on Docker Hub and
 ghcr.io): created date, platforms, runtime settings, labels, and layer count and size, never
 pulling a layer. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
-it in the hunk (`tableUpdates`); an update that a manifest and its lockfile both show is reviewed once.
+it in the hunk (`tableUpdates`); JSON and XML lockfiles and manifests whose entries name themselves
+before their version (composer.lock, packages.lock.json, Pipfile.lock, pom.xml blocks) use the same
+walk with their own key lines (`keyedUpdates`), so an entry whose key falls outside the hunk's
+context is not read, and a version set through a property or catalog reference is not read either.
+Readers see only the diff, not both blobs. An update that a manifest and its lockfile both show is
+reviewed once.
 
-Still outside the ecosystems: the `github-actions` update ecosystem (a CI provider's, not a
-language's), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
-share a module id with neutral rules, so moving them would change module ids or outputs: the
-JavaScript-only `manifest` rules (`package.json` licenses and test scripts), the TypeScript and
-Python patterns and the `tsconfig` strict rule in `types`, the lockfile names `secrets` skips (the
-ecosystems declare more, so reading theirs would scan fewer files), and the source extensions of
-`sourceFiles` in `@tolva/plugin`.
+The `github-actions` CI plugin also registers an ecosystem, `github-actions`, whose only part maps
+the CI fact to its update ecosystem. The JavaScript rules of other modules are module rules of
+`javascript`: `manifest/missing-license` and `manifest/no-test-script` with their `package-manifests`
+provider, and `types/strict-off` with the `tsconfig` provider; the registry (and `signalsOf` in
+tests) appends them to the `manifest` and `types` modules, so their ids and fingerprints stay the
+same. `secrets` skips the lockfiles the ecosystems name, in any directory. Still outside the
+ecosystems: `Package.resolved` (no Swift ecosystem), and the comment markers per file extension
+that `notes` reads, which cover file formats as well as languages.
 
 ### ReportFormat
 

@@ -7,6 +7,8 @@ import {
   signalOf,
   type Module,
   type Provider,
+  tomlTables,
+  type IgnoreFile,
   type Rule,
   type ToolRequirement,
 } from '@tolva/plugin';
@@ -21,6 +23,7 @@ interface Typo {
 export const typosTool: ToolRequirement = {
   name: 'typos',
   version: '1.29.4',
+  releases: { registry: 'github', name: 'crate-ci/typos' },
   launcher: 'binary',
   run: ['--format', 'json', '{root}'],
 };
@@ -58,12 +61,23 @@ const misspelling: Rule = {
     ),
 };
 
+// Words a repository accepts in `_typos.toml` silence findings, so Verify flags new ones.
+const typosIgnores: IgnoreFile = {
+  tool: 'typos',
+  paths: ['_typos.toml', 'typos.toml'],
+  entries: (content) =>
+    tomlTables(content)
+      .filter((table) => table.header.startsWith('default.extend-'))
+      .flatMap((table) => [...table.values.keys()].map((word) => `${table.header}: ${word}`)),
+};
+
 export const typosModule: Module = {
   id: 'typos',
   summary: 'Spelling, with typos',
   appliesTo: () => true,
   providers: [typos],
   rules: [misspelling],
+  ignoreFiles: [typosIgnores],
 };
 
 export default definePlugin({ name: 'tolva-plugin-typos', modules: [typosModule] });

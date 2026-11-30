@@ -7,6 +7,7 @@ import type {
   UpdateBot,
 } from './providers.ts';
 import type { Ecosystem } from './ecosystem.ts';
+import type { IgnoreFile } from './ignore-files.ts';
 import type { ReportSource } from './reports.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
 import type { Topic } from './topics.ts';
@@ -92,6 +93,8 @@ export interface Module {
   requires?: ModuleRequirements;
   providers: Provider[];
   rules: Rule[];
+  /** Files its tools read ignores from, so Verify flags a change that adds or widens one. */
+  ignoreFiles?: IgnoreFile[];
 }
 
 export interface ModuleRequirements {

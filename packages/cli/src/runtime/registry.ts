@@ -14,6 +14,7 @@ import {
   type ReportFormat,
   type Topic,
   type UpdateBot,
+  withModuleRules,
 } from '@tolva/core';
 import { CliError } from './cli/errors.ts';
 
@@ -32,7 +33,10 @@ export interface Registry {
   asks: Asker[];
 }
 
-/** Merges plugins in the order given; one id twice in a category is an error naming both plugins. */
+/**
+ * Merges plugins in the order given, with the ecosystems' module rules joined to their modules; one
+ * id twice in a category is an error naming both plugins.
+ */
 export function registryOf(plugins: readonly Plugin[]): Registry {
   pluginCategories.forEach((category) => assertUnique(plugins, category));
   plugins.forEach(assertOwnTopics);
@@ -40,7 +44,8 @@ export function registryOf(plugins: readonly Plugin[]): Registry {
     category,
     plugins.flatMap((plugin): readonly { id: string }[] => plugin[category] ?? []),
   ]);
-  return Object.fromEntries(merged) as Registry;
+  const registry = Object.fromEntries(merged) as Registry;
+  return { ...registry, modules: withModuleRules(registry.modules, registry.ecosystems) };
 }
 
 /** The entry registered under this id in one category, if any. */

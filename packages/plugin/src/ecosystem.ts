@@ -1,5 +1,6 @@
 import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
+import type { ModuleRules, TypeEscapeSpec } from './ecosystem-checks.ts';
 import type { LicenseListing } from './providers.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
@@ -10,7 +11,7 @@ export interface Ecosystem {
   runtimes?: RuntimeSpec[];
   lockfiles?: LockfileSpec[];
   linters?: LinterSpec[];
-  /** Package manager fact → the ecosystem name dependency update tools use. */
+  /** Package manager or CI fact → the ecosystem name dependency update tools use. */
   updateEcosystems?: Record<string, string>;
   ciRecipes?: CiRecipe[];
   /** Test file paths this language names beyond the language-neutral ones (`tests/`, `.test.`). */
@@ -21,6 +22,12 @@ export interface Ecosystem {
   commands?: PackageManagerCommands[];
   /** Commands that run the tests with line coverage, so Improve can re-measure an agent's tests. */
   coverage?: CoverageCommand[];
+  /** Extensions of source files people write in this language, without the dot, as `py`. */
+  sourceExtensions?: string[];
+  /** Type checker escapes the `types` module counts. */
+  typeEscapes?: TypeEscapeSpec[];
+  /** Rules this language adds to a check module, under the module's id. */
+  moduleRules?: ModuleRules[];
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */
@@ -61,10 +68,15 @@ export interface PackageUpdate {
   directory: string;
 }
 
-/** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */
+/**
+ * A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`.
+ * With `firstLine`, a file counts only when its first line matches, such as a shebang; a glob
+ * then reads a bounded number of its files.
+ */
 export type Marker = ({ file: string } | { glob: string }) & {
   fact: keyof RepoFacts;
   value: string;
+  firstLine?: RegExp;
 };
 
 /** One language runtime: where repositories pin it, how to read a release line, and when lines end. */

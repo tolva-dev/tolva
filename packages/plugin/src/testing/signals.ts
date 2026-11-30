@@ -8,12 +8,11 @@ export const noFacts: RepoFacts = { languages: [], packageManagers: [], testRunn
 /** What else a module sees besides its files; `config` is its section of `modules:`. */
 export type SignalsContext = Partial<Omit<ProviderContext, 'fs' | 'facts'>> & {
   facts?: Partial<RepoFacts>;
-  config?: unknown;
 };
 
 /**
  * The signals of one module over in-memory files, as tolva reports them once the module runs: its
- * applicable providers, then every rule whose outputs are present, sorted by location unless it has
+ * applicable providers, given the module's `config`, then every rule whose outputs are present, sorted by location unless it has
  * a metric. `appliesTo` and `requires` are not checked; test them on their own.
  */
 export async function signalsOf(
@@ -28,11 +27,7 @@ export async function signalsOf(
   const ran = await Promise.all(
     applicable.map(async (each) => [each.id, await each.run(provider)]),
   );
-  const input = {
-    outputs: new Map(ran as [string, unknown][]),
-    ...provider,
-    config: context.config,
-  };
+  const input = { outputs: new Map(ran as [string, unknown][]), ...provider };
   return module.rules
     .filter((rule) => rule.uses.length === 0 || rule.uses.some((id) => input.outputs.has(id)))
     .flatMap((rule) => sorted(rule, rule.detect(input)));
@@ -48,7 +43,7 @@ function providerContext(files: Record<string, string>, context: SignalsContext)
   } = context;
   const artifacts = context.artifacts ?? { get: async () => undefined };
   const facts = { ...noFacts, ...context.facts };
-  const config = context.config;
+  const { config } = context;
   return {
     fs: memoryFs(files),
     facts,

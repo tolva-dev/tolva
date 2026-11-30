@@ -83,7 +83,15 @@ it adds next to it.
 Commands that judge a pull request (`stage:verify`, `stage:review`, `stage:revise`, `stage:land`)
 read `.tolva/config.yml` from the pull request's **base branch**, so a pull request cannot change the
 plugin list, or any other policy, it is judged by. `stage:improve` and the daemon measure the
-default branch. A plugin path still resolves from the checkout the command runs in.
+default branch. A plugin path such as `./tools/tolva/rules.ts` then loads from that branch too:
+tolva copies the file, the files it imports by relative path, and the nearest `package.json` files
+out of the base commit into a scratch directory and imports the copy, so a checkout that edits the
+plugin still runs the merged version. Only literal relative imports are followed (`import`,
+`export ... from`, `import('./x.ts')`, `require('./x.cjs')`; `new URL('./data', import.meta.url)`
+is copied when present); a relative import missing from the base commit, or a path outside the
+repository, stops the command. A package name resolves from the `node_modules` installed on the
+machine, as do bare imports inside a copied plugin: that code is whatever was installed, not what
+the pull request or the base branch pins, so install from the base branch's lockfile.
 
 `tolva repo:modules` lists the modules of the loaded registry and whether each applies; a plugin
 that fails to load or has the wrong shape stops the command with the reason
@@ -94,7 +102,8 @@ that fails to load or has the wrong shape stops the command with the reason
 A plugin is code that runs with the permissions of whoever runs tolva.
 
 - **Only merged plugin code runs unattended.** `improve`, `land`, and the daemon take the plugin
-  list from the owner config and the default or base branch. Running `tolva quality:check` in a
+  list from the owner config and the default or base branch, and load relative plugin files from
+  that branch's commit, not the checkout. Running `tolva quality:check` without `--diff` in a
   checkout of an untrusted pull request runs that pull request's plugins, as running its tests would.
 - **CI is no new exposure.** The gate already runs the pull request's code, so a plugin changed in
   the pull request runs with the same rights as its tests.
@@ -181,18 +190,21 @@ An ecosystem bundles what tolva knows about one language. Every part is optional
 each part from every registered ecosystem in load order. Contract and readers:
 [providers](../design/interfaces/providers.md#ecosystem).
 
-| Part                | What it gives tolva                                                              |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`          |
-| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`    |
-| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules        |
-| `linters`           | linter configuration files, for `manifest/no-linter`                             |
-| `updateEcosystems`  | package manager → update bot ecosystem, for `repository/uncovered-ecosystem`     |
-| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`             |
-| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering    |
-| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review |
-| `commands`          | lockfile-only repair commands that deterministic fixes run                       |
-| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests              |
+| Part                | What it gives tolva                                                                |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`            |
+| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`      |
+| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules          |
+| `linters`           | linter configuration files, for `manifest/no-linter`                               |
+| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem` |
+| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`               |
+| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering      |
+| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review   |
+| `commands`          | lockfile-only repair commands that deterministic fixes run                         |
+| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                |
+| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)             |
+| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                             |
+| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules      |
 
 [examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Dart with pub
 (the dependency reader is in [updates.ts](../../examples/plugins/ecosystem/updates.ts)):
@@ -214,6 +226,16 @@ export const dart: Ecosystem = {
   dependencyUpdates: [pubUpdates],
   commands: [pubCommands],
   coverage: [dartCoverage],
+  sourceExtensions: ['dart'],
+  typeEscapes: [
+    {
+      language: 'dart',
+      extensions: ['dart'],
+      code: /\bdynamic\b/, // matched outside comments and strings
+      directive: /\/\/\s*ignore:/, // matched anywhere on the line
+      comment: '//',
+    },
+  ],
 };
 
 const pubCommands: PackageManagerCommands = {
@@ -245,6 +267,9 @@ const dartCoverage: CoverageCommand = {
 - A dependency reader's `upstream` gets `tools.fetch` (https, timed out and size-capped),
   `tools.compare` (the forge's compare), and `tools.run`; `publishedDiff`, `untar`, `unzip`, and
   `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them.
+  Its `read` sees the diff only: `pairedUpdates` pairs removed and added lines by name, and
+  `tableUpdates` and `keyedUpdates` name a changed version line by the entry key before it in the
+  hunk, as lockfiles that list a package's name before its version need.
 - A plugin that only adds a runtime is an ecosystem with one part:
   `ecosystems: [{ id: 'deno', runtimes: [denoRuntime] }]`.
 
@@ -568,6 +593,7 @@ export const typosTool: ToolRequirement = {
   name: 'typos',
   version: '1.29.4',
   launcher: 'binary',
+  releases: { registry: 'github', name: 'crate-ci/typos' }, // where newer versions are listed
   run: ['--format', 'json', '{root}'], // {root} is the checkout, {output} a directory for files
 };
 
@@ -590,7 +616,25 @@ The exit code is the provider's to judge, since scanners exit non-zero when they
 Checkout paths in the output are already relative to the repository root. A tool whose output
 depends on external data, such as an advisory database, sets `cacheTtlMs`; a tool that runs the
 repository's code (configuration files it loads) names a config key in `requires.optIn`, which the
-repository sets to `true`.
+repository sets to `true`. A `binary` tool names where its releases are published in `releases`,
+so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
+
+A tool that reads suppressions from the repository declares that file on the module as an
+`IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included, and `optIn` when the tool reads it only in a mode the repository opts into.
+`stage:verify` then reports a change that adds or widens one as `transition/ignores-added`
+([ignore files](../design/interfaces/modules.md#ignore-files)); the same example lists the words
+`_typos.toml` accepts:
+
+```ts
+const typosIgnores: IgnoreFile = {
+  tool: 'typos',
+  paths: ['_typos.toml', 'typos.toml'],
+  entries: (content) =>
+    tomlTables(content)
+      .filter((table) => table.header.startsWith('default.extend-'))
+      .flatMap((table) => [...table.values.keys()].map((word) => `${table.header}: ${word}`)),
+};
+```
 
 ## Testing
 
