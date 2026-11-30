@@ -279,6 +279,12 @@ interface PackageManagerCommands {
   syncLockfile?(): FixCommand[]; // after a manifest edit, without installing or running scripts
   update?(update: PackageUpdate): FixCommand[]; // lockfile only, within the declared ranges
 }
+// Every command runs without repository code: lifecycle scripts, plugins, hooks, builds, and
+// committed releases are switched off by the tool's flags, or the manager has no commands.
+// Built in: pnpm, npm, cargo (dedupe, sync, update), gomod (go get + go mod tidy), uv
+// (--no-build), composer (--no-scripts --no-plugins); yarn, bundler, poetry, nuget have none.
+// The vulnerabilities rule finds them by lockfile name, or by a marker naming the package
+// manager for a manifest OSV-Scanner reads (go.mod); an update with no commands goes to an agent.
 
 interface PackageUpdate {
   name: string;

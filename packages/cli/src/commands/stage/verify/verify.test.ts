@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { RunEvent } from '@tolva/core';
 import { actionsApi, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
@@ -267,6 +268,21 @@ describe('stage:verify patch coverage and policy', () => {
       ),
     ).toBe(2);
     expect(broken.err[0]).toContain('the base branch config is invalid');
+  });
+
+  it('does not load a plugin the pull request adds, even from a checkout of its head', async () => {
+    const plugin = `import { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('./ran', import.meta.url), '');\nexport default { name: 'pr', agents: [{ id: 'pr', command: 'pr', create: () => ({}) }] };\n`;
+    const config = 'plugins: [./plugin.mjs]\n';
+    const { root, head, git } = await pullRequest({
+      'plugin.mjs': plugin,
+      '.tolva/config.yml': config,
+    });
+    git('switch', '-q', 'feature');
+    const io = fakeIo({ [`${root}/.tolva/config.yml`]: config }, { cwd: root });
+    const forge = forgeFor(head);
+    await run(['verify', '5'], [verifyCommand(builtinModules, async () => forge)] as never, io);
+    expect(io.err).toEqual([]);
+    expect(existsSync(`${root}/ran`)).toBe(false);
   });
 
   it('needs a decision when a base-branch rule says so, as a pending status', async () => {

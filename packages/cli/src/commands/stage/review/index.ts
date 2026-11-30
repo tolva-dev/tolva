@@ -108,10 +108,11 @@ async function review(
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:review <pull request number>');
-  const access = writeAccess(context, { tolva: await forgeFor(context.cwd, context.env) });
-  const forge = access.view;
-  const pull = await forge.pullRequest(number);
+  const tolva = await forgeFor(context.cwd, context.env);
+  const pull = await tolva.pullRequest(number);
   const ctx = await basePolicy(context, pull.baseRef);
+  const access = writeAccess(ctx, { tolva });
+  const forge = access.view;
   const pass = await reconcileOnce<ReviewSnapshot, Reviewed>({
     read: () => readReview(forge, number),
     decide: (snapshot) => decideReview(snapshot, ctx.values.force === true),
