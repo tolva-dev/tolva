@@ -1,12 +1,14 @@
 import type { AppSetup } from './app-setup.ts';
 import type { ArtifactSource, FileEdit, FileSystem } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
+import type { Agent } from './agent.ts';
+import type { Forge, ForgeView } from './forge/forge.ts';
+import type { Credential as HostCredential } from './forge/identity.ts';
+import type { RepoRef } from './forge/repo.ts';
+import type { ReviewOutcome } from './review.ts';
 
-/**
- * A forge tolva talks to. `Repo`, `Credential`, and `Forge` are the host's types (`@tolva/forge`);
- * this package stays dependency-free, so a plugin names them when it implements the contract.
- */
-export interface ForgeProvider<Repo = unknown, Credential = unknown, Forge = unknown> {
+/** A forge tolva talks to: which origin URLs it owns, whose credential it acts with, its client. */
+export interface ForgeProvider<Repo = RepoRef, Credential = HostCredential, Client = Forge> {
   id: string;
   /** Parses an origin URL into the repository it names, or nothing when it is not this forge's. */
   matches(remote: string): Repo | undefined;
@@ -14,7 +16,7 @@ export interface ForgeProvider<Repo = unknown, Credential = unknown, Forge = unk
   credential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
   /** The person's own credential, for answers to decisions; never an app identity. */
   personCredential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
-  open(repo: Repo, credential: Credential): Forge;
+  open(repo: Repo, credential: Credential): Client;
   /** Where the daemon clones an `owner/name` repository from. */
   cloneUrl?(slug: string): string;
   /** Registering tolva's app, for forges that act as an app when one is configured. */
@@ -131,21 +133,21 @@ export interface LicenseListing {
   path: string;
 }
 
-/** A coding agent that runs the agent contract; `create` returns the host's `Agent`. */
-export interface AgentRunner<Agent = unknown> {
+/** A coding agent that runs the agent contract; `create` returns the `Agent` tolva prompts. */
+export interface AgentRunner<Runner = Agent> {
   id: string;
   /** Must be on the PATH for the agent to be picked. */
   command: string;
   /** Prefixes of the agent's own login and configuration variables, such as `ANTHROPIC_`. */
   envPrefixes?: readonly string[];
   /** `env` is the agent environment: no forge credentials, only this runner's own prefixes. */
-  create(env: Record<string, string>): Agent;
+  create(env: Record<string, string>): Runner;
 }
 
 /** A reviewer outside tolva whose review of a head tolva reads as findings. */
-export interface ExternalReviewer<Forge = unknown, Outcome = unknown> {
+export interface ExternalReviewer<View = ForgeView, Outcome = ReviewOutcome> {
   id: string;
-  read(forge: Forge, pull: number, head: string): Promise<Outcome | 'waiting'>;
+  read(forge: View, pull: number, head: string): Promise<Outcome | 'waiting'>;
 }
 
 export interface BotPullRequest {
