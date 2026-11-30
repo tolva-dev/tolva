@@ -72,7 +72,8 @@ the tool is missing; `repo:doctor` lists what is missing
 
 Decided by the owner: a tool is used when it is already installed at the pinned version (a binary
 on the PATH whose `--version` matches). Fetching on demand (`npx -y pkg@x.y.z`, `uvx tool==x.y.z`)
-is opt-in through the owner config, `tools.fetch: true`, and off by default. Nothing ever runs from
+is opt-in through the owner config, `tools.fetch: true`, and off by default; in CI
+(`stage:verify --ci`) it needs `tools.fetchInCi: true` instead. Nothing ever runs from
 the repository under review: PATH entries inside it are ignored and launchers start outside it, so
 a pull request cannot change what tolva executes.
 
@@ -114,7 +115,10 @@ a pull request cannot change what tolva executes.
 ### Phase C: local tools
 
 - [x] Tool runner: `requires.tools`, pinned versions, cache by tree hash, timeouts, `doctor`;
-      used by `quality:check` and `stage:improve`, other measuring commands skip such modules
+      used by every measuring command; in `stage:verify --ci` only from the PATH unless the owner
+      sets `tools.fetchInCi`
+- [ ] A missing tool as a conformance signal (open: a missing local tool depends on the machine,
+      not the repository, so today it is a skipped module and a `repo:doctor` warning)
 - [ ] vulnerabilities: OSV-Scanner over every lockfile (one tool for npm, Bundler, Cargo, Gradle,
       PyPI); deterministic fix when a patched version is within range
 - [ ] unused code: knip (TypeScript/JavaScript); cargo-udeps (Rust) for unused dependencies

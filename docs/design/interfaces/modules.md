@@ -168,8 +168,19 @@ to judge, since scanners exit non-zero when they find something. The cli runs th
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
   and tree hash, so a commit already measured is not measured again.
 
-`quality:check` (head and base) and `stage:improve` give modules a tool source; other commands that
-measure skip modules needing one. Test doubles: `toolsOf` in `@tolva/core/testing`.
+Every command that measures gives modules a tool source, built the same way from the owner config
+and the tree it measures (`toolSource` in the cli, backed by `System.tools`): `quality:check` (the
+working tree, and the `--diff` base by revision), `quality:record` (the recorded commit),
+`quality:fix` (the working tree before and after fixing), `stage:verify` (the head and the merge
+base by revision, so a base measured before hits the cache), `stage:improve` (its worktree, when planning, re-checking a fix, and re-measuring a CI artifact), and
+`repo:decisions` and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
+source whether each tool can run.
+
+In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does not apply there, and
+fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants
+at their pinned versions instead.
+
+Test doubles: `toolsOf` in `@tolva/core/testing`.
 
 ## Agent briefs
 

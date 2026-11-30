@@ -4,6 +4,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { ledgerCommand } from './index.ts';
 
 describe('repo:ledger', () => {
@@ -60,6 +61,15 @@ describe('repo:ledger', () => {
       { fingerprint: 'ledger/rule/secrets/leak', outcome: 'closed', number: 4 },
     ]);
     expect(forge.updateIssue).toHaveBeenCalledWith(4, { state: 'closed' });
+  });
+
+  it('runs tools at the default branch', async () => {
+    const { root } = await repositoryWithRemote({ 'a.txt': 'a' });
+    const { system, calls } = recordingTools();
+    const io = fakeIo({}, { cwd: root, system });
+    const command = ledgerCommand([toyModule], async () => fakeForge());
+    expect(await run(['repo:ledger', '--dry-run'], [command] as never, io)).toBe(0);
+    expect(calls).toEqual([{ root, revision: 'origin/main', runs: ['toy 1.2.3'] }]);
   });
 });
 

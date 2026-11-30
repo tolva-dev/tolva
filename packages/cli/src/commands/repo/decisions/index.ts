@@ -11,6 +11,7 @@ import { resolveModules } from '../../../runtime/plugins.ts';
 import { writersAmong } from '../../../runtime/stage/answers.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { measure } from '../../quality/check/measure.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { applyDecisionSteps } from './apply.ts';
@@ -77,7 +78,15 @@ async function measureBase(
   return withWorktree(ctx.cwd, `origin/${base}`, async (path) => {
     const fs = nodeFileSystem(path);
     const weights = (await loadPurpose(fs))?.weights ?? {};
-    return measure(fs, { modules, context: ctx, history: seriesOf(records), records, weights });
+    const tools = toolSource(ctx, ctx.cwd, `origin/${base}`);
+    return measure(fs, {
+      modules,
+      context: ctx,
+      history: seriesOf(records),
+      records,
+      weights,
+      tools,
+    });
   });
 }
 

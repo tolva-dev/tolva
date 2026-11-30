@@ -8,6 +8,9 @@ import { run } from '../../../runtime/cli/run.ts';
 import { editReply, editingAgent } from '../../../runtime/edits/edits.fixtures.ts';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import type { Module } from '@tolva/core';
+import type { System } from '../../../runtime/cli/command.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { improveCommand } from './index.ts';
 
 const coverageModules = builtinModules.filter((module) => module.id === 'coverage');
@@ -55,6 +58,7 @@ async function improve(
   agent: Agent,
   runner: ReturnType<typeof fakeRunner>,
   devDependencies: Record<string, string> = vitestWithCoverage,
+  { system, modules = coverageModules }: { system?: System; modules?: Module[] } = {},
 ) {
   const { root } = await repositoryWithRemote({
     'package.json': JSON.stringify({ devDependencies }),
@@ -68,16 +72,17 @@ async function improve(
       name === 'tolva-coverage' ? new Map([['lcov.info', lcov([2, 3])]]) : undefined,
     ),
   });
-  const io = fakeIo({}, { cwd: root, env: { GH_TOKEN: 'secret', PATH: '/usr/bin' } });
+  const env = { GH_TOKEN: 'secret', PATH: '/usr/bin' };
+  const io = fakeIo({}, { cwd: root, env, ...(system && { system }) });
   const command = improveCommand(
-    coverageModules,
+    modules,
     async () => forge,
     () => agent,
     runner,
   );
   const code = await run(['improve', '--json'], [command] as never, io);
   const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body ?? '';
-  return { code, result: JSON.parse(io.out.join('\n')).result, body, forge };
+  return { code, result: JSON.parse(io.out.join('\n')).result, body, forge, root };
 }
 
 describe('stage:improve on coverage signals', () => {
@@ -141,5 +146,20 @@ describe('stage:improve on coverage signals', () => {
     expect(runner.calls).toEqual([]);
     expect(body).toContain('| `coverage/lines` | 40 | not re-measured | ok |');
     expect(body).toContain('Coverage not re-measured: no ecosystem command runs the tests');
+  });
+
+  it('runs tools at the fix worktree when re-measuring', async () => {
+    const { system, calls } = recordingTools('');
+    const modules = [...coverageModules, toyModule];
+    const agent = editingAgent([addsTest]);
+    const { result, root } = await improve(agent, fakeRunner(lcov([3])), undefined, {
+      system,
+      modules,
+    });
+    expect(result).toMatchObject({ outcome: 'opened' });
+    const remeasured = calls.at(-1);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(remeasured).toMatchObject({ revision: undefined, runs: ['toy 1.2.3'] });
+    expect(remeasured?.root).not.toBe(root);
   });
 });
