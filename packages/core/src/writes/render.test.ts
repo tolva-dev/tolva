@@ -101,6 +101,19 @@ describe('renderWrite', () => {
     });
   });
 
+  it('leaves a suggestion block in an inline comment as written', () => {
+    const body = 'Add `@Override`, @alice.\n\n```suggestion\n@Override\nvoid run() {\n```';
+    const write = writeOf('review', {
+      commit: 'h1',
+      body: 'ok',
+      comments: [{ path: 'a.ts', line: 1, body }],
+    });
+    const rendered = renderWrite(write).payload as { comments: { body: string }[] };
+    expect(rendered.comments[0]?.body).toBe(
+      `Add \`@Override\`, \`@alice\`.\n\n\`\`\`suggestion\n@Override\nvoid run() {\n\`\`\`\n\n${own}`,
+    );
+  });
+
   it('gives an issue its fingerprint and own markers', () => {
     const write = writeOf('issue-create', {
       fingerprint: 'ledger/rule/x',
