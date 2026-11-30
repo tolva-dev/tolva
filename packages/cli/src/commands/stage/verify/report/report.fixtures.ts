@@ -5,6 +5,7 @@ import {
   type DiffSignal,
 } from '@tolva/core';
 import type { ReportInput } from './input.ts';
+import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
 
 export const head = 'c3f8bb0'.padEnd(40, '0');
 
@@ -73,7 +74,7 @@ export function sampleInput(): ReportInput {
     verdicts: { context: { origin: 'human', areas: [] }, head },
   });
   return {
-    ...{ outcome, quality: measured, repo: { owner: 'o', name: 'r' }, head, base: 'b'.repeat(40) },
+    ...{ outcome, quality: measured, forge: fakeSite, head, base: 'b'.repeat(40) },
     ...{ origin: 'human', checks, number: 5, policy: { ref: 'main', sha: 'd'.repeat(40) } },
     change: {
       budget: 1000,

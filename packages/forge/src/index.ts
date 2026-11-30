@@ -4,3 +4,4 @@ export * from './issues.ts';
 export * from './pulls.ts';
 export * from './repo.ts';
 export * from './state.ts';
+export * from './web.ts';

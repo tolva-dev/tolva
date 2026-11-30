@@ -262,7 +262,7 @@ function reportOf(
   rest: { files: DiffFile[]; judged: Judged[] },
 ) {
   const { number, head, verdict, external = [], overrides } = result;
-  const base = { repo: forge.repo, head, number, verdict, outcome, external };
+  const base = { forge, head, number, verdict, outcome, external };
   return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 

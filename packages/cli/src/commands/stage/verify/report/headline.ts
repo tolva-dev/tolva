@@ -32,9 +32,9 @@ function attentionLine({ outcome, overrides }: ReportInput): string {
     : '**Nothing needs a person.**';
 }
 
-function identity({ repo, head, base, origin, change }: ReportInput): string {
+function identity({ forge, head, base, origin, change }: ReportInput): string {
   const added = change.files.reduce((sum, file) => sum + file.added, 0);
   const removed = change.files.reduce((sum, file) => sum + file.removed, 0);
   const stats = `${plural(change.files.length, 'file')} +${added} −${removed}`;
-  return `Head [\`${head.slice(0, 7)}\`](${commitUrl(repo, head)}) · base \`${base.slice(0, 7)}\` · origin \`${origin}\` · ${stats}`;
+  return `Head [\`${head.slice(0, 7)}\`](${commitUrl(forge, head)}) · base \`${base.slice(0, 7)}\` · origin \`${origin}\` · ${stats}`;
 }

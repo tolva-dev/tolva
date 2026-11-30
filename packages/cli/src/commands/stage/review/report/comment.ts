@@ -1,10 +1,10 @@
-import { fitted } from '../../../../runtime/report/limit.ts';
+import { fitted, type CommentLimit } from '../../../../runtime/report/limit.ts';
 import { severityBadges } from '../../../../runtime/report/markdown.ts';
 import { answer, type Placed } from './placed.ts';
 
 /** A line comment: badge and title, reasoning, the fix as a suggestion, the reproduction collapsed. */
-export function commentBody(placed: Placed): string {
-  return fitted(findingLines(placed), [], []);
+export function commentBody(placed: Placed, limit: CommentLimit): string {
+  return fitted(findingLines(placed), [], [], limit);
 }
 
 export function findingLines(placed: Placed): string[] {
