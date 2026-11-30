@@ -1,6 +1,7 @@
 import type {
   DifferentialOutcome,
   FileSystem,
+  Origin,
   RuntimeResults,
   RuntimeOutcome,
   SmokeOutcome,
@@ -13,6 +14,7 @@ import { runOptions } from './options.ts';
 import { claimOutcome, differentialOutcome, smokeOutcome, type Runs } from './outcomes.ts';
 import { runtimeResults } from './results.ts';
 import { runOnHeadAndBase, type Declared, type RuntimeRevisions } from './runs.ts';
+import { selectMethod, type MethodSelection } from './selection.ts';
 
 export type { RuntimeRevisions } from './runs.ts';
 
@@ -33,27 +35,35 @@ export interface RuntimeVerification {
 
 /**
  * Claim cases, smoke checks, and differential checks declared on the base branch, run against the
- * head, and against the base where a change between the two is what counts.
+ * head, and against the base where a change between the two is what counts. Claim cases always run;
+ * smoke and differential checks only for the origins they are selected for.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
+  origin: Origin,
 ): Promise<RuntimeVerification> {
   const policy = await gitFileSystem(ctx.cwd, revisions.policy);
-  const declaredRuntime = ctx.config.repo?.verify?.runtime;
+  const configured = ctx.config.repo?.verify?.runtime;
   const planned = await readClaimCases(policy);
-  const smoke = declaredRuntime?.smoke ?? [];
-  const checks = declaredRuntime?.differential ?? [];
-  const differential = await planDifferential(policy, checks);
-  const declared = { cases: planned.cases, smoke, differential: differential.runs };
+  const smoke = selectMethod('smoke', origin, configured?.smoke);
+  const checks = selectMethod('differential', origin, configured?.differential);
+  const differential = await planDifferential(policy, checks.run);
+  const declared = { cases: planned.cases, smoke: smoke.run, differential: differential.runs };
   const runs = await runDeclared(ctx, revisions, declared, policy);
   const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
   const outcomes = {
     ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
-    ...(smoke.length > 0 && { smoke: smokeOutcome(runs) }),
-    ...(checks.length > 0 && { differential: differentialOutcome(runs, differential) }),
+    ...(smoke.declared.length > 0 && { smoke: smokeOutcome(unselected(smoke) ?? runs) }),
+    ...(checks.declared.length > 0 && {
+      differential: differentialOutcome(unselected(checks) ?? runs, differential),
+    }),
   };
   return { outcomes, ...(runs.status !== 'skipped' && { results: runtimeResults(runs) }) };
+}
+
+function unselected(selection: MethodSelection<unknown>): Runs | undefined {
+  return selection.skipped ? { status: 'skipped', reason: selection.skipped } : undefined;
 }
 
 async function runDeclared(

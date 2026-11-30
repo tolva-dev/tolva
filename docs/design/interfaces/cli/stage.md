@@ -98,7 +98,8 @@ come from the PATH only, unless the owner config sets `tools.fetchInCi`. The bas
 [smoke checks](../../stages/verify/runtime.md#smoke-run), and
 [differential checks](../../stages/verify/runtime.md#differential-testing) run against the head
 (and the base) under `--ci`, and
-locally only when the owner config sets `runtime.local: true`.
+locally only when the owner config sets `runtime.local: true`; smoke and differential checks only
+for the [origins](../../stages/verify/runtime.md#selection-by-origin) they are selected for.
 
 ```jsonc
 {
