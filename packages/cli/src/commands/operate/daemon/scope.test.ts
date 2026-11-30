@@ -67,6 +67,12 @@ describe('scopeOf', () => {
       'command',
     ],
     [
+      'triage, for an answer on an idea',
+      [comment(9, '/tolva discuss')],
+      item('triage', repository),
+      'command',
+    ],
+    [
       'record after a merge',
       [{ kind: 'base-moved', sha: 'b2' }],
       item('record', repository),
