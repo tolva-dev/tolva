@@ -1,0 +1,50 @@
+/** How tolva launches a tool that is not installed, when the owner allows fetching (`tools.fetch`). */
+export type ToolLauncher = 'binary' | 'npx' | 'uvx';
+
+/**
+ * A local analysis tool a module runs, at one exact version. tolva runs an installed executable
+ * whose version output names `version`, or fetches the pinned package through its launcher when the
+ * owner opted in; never anything from the repository under review.
+ */
+export interface ToolRequirement {
+  /** The executable, such as `lizard` or `osv-scanner`. */
+  name: string;
+  /** An exact version, such as `1.26.1`; ranges are not accepted. */
+  version: string;
+  launcher: ToolLauncher;
+  /** The npm or PyPI package, when it differs from `name`. */
+  package?: string;
+  /** Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes. */
+  run: string[];
+  /** Arguments that print the version; `--version` when omitted. */
+  versionArgs?: string[];
+  timeoutMs?: number;
+}
+
+/** What a tool printed and wrote; checkout paths are rewritten relative to the repository root. */
+export interface ToolOutput {
+  exitCode: number;
+  stdout: string;
+  /** Files written under `{output}`, by path relative to it. */
+  files: ReadonlyMap<string, string>;
+}
+
+/** Runs the tools modules declare in `requires.tools`, at the commit being checked. */
+export interface ToolSource {
+  /** Why the tool cannot run here, or undefined when it can. */
+  missing(tool: ToolRequirement): Promise<string | undefined>;
+  /** Runs the tool, or a cached run of it on the same tree; throws when it times out or cannot start. */
+  run(tool: ToolRequirement): Promise<ToolOutput>;
+}
+
+export const noTools: ToolSource = {
+  missing: async () => 'no tool runner',
+  run: async (tool) => {
+    throw new Error(`${tool.name} cannot run without a tool runner`);
+  },
+};
+
+/** `name version`, as tool runs and missing-tool reasons name a tool. */
+export function toolLabel(tool: ToolRequirement): string {
+  return `${tool.name} ${tool.version}`;
+}

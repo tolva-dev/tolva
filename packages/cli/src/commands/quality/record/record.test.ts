@@ -5,6 +5,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { actionsApi, actionsWorkflow, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { recordCommand } from './index.ts';
 
 const commands = [recordCommand(builtinModules, async () => fakeForge())] as never;
@@ -60,6 +61,16 @@ describe('quality:record', () => {
     expect(await run(['quality:record'], [forgeless] as never, io)).toBe(2);
     expect(io.err.join('\n')).toContain('record with --local');
     expect(git('ls-remote', 'origin', 'tolva/history')).toBe('');
+  });
+
+  it('runs tools at the recorded commit', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.txt': 'a' });
+    const { system, calls } = recordingTools();
+    const io = fakeIo({}, { cwd: root, system });
+    const command = recordCommand([toyModule], async () => fakeForge());
+    expect(await run(['quality:record', '--local'], [command] as never, io)).toBe(0);
+    expect(calls).toEqual([{ root, revision: git('rev-parse', 'HEAD'), runs: ['toy 1.2.3'] }]);
+    expect((await readHistory(root))[0]?.values).toMatchObject({ 'toy/line': 1 });
   });
 
   it('refuses to record a dirty working tree', async () => {

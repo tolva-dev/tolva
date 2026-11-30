@@ -68,6 +68,10 @@ the history store. Each problem comes with the fix, and the conformance signal i
 A `fix-tool` check names the tool of each package manager in the repository whose ecosystem
 declares fix commands (`pnpm`, `cargo`); a missing one is a warning, since its fixes are skipped.
 
+A `tool` check names each local tool the applicable modules require (`requires.tools`) at its
+pinned version, and whether it can run here: installed at that version, or fetchable when the
+owner set `tools.fetch`. A missing one is a warning naming the modules that are skipped.
+
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
 its installation, or the source of the user token. An app that is configured but not installed on
 the repository is a problem; tolva then falls back to the user token. An installed app that lacks

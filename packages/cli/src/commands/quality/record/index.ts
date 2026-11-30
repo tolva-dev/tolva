@@ -29,6 +29,7 @@ import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { reportsIn } from '../../../runtime/reports.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 
 export interface RecordResult {
   commit: string;
@@ -81,6 +82,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     records: history,
     weights,
     artifacts,
+    tools: toolSource(context, root, commit),
   };
   const report = await measure(fs, options);
   await recordValues(context, forge, commit, report);

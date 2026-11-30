@@ -6,6 +6,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { fixCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 
@@ -63,5 +64,14 @@ describe('quality:fix', () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-fix-'));
     await writeFiles(root, { LICENSE: '', 'README.md': '' });
     expect((await fix(root)).out).toBe('No deterministic fixes apply.');
+  });
+
+  it('runs tools at the working tree before and after fixing', async () => {
+    const root = await repo();
+    const { system, calls } = recordingTools();
+    const io = fakeIo({}, { cwd: root, system });
+    await run(['fix'], [fixCommand([toyModule], async () => fakeForge())] as never, io);
+    const measured = { root, revision: undefined, runs: ['toy 1.2.3'] };
+    expect(calls).toEqual([measured, measured]);
   });
 });
