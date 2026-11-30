@@ -16,6 +16,7 @@ import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { learnBranch, lessonsFrom, type IgnoreEntry } from './compile.ts';
 import { configPath, withIgnores } from './config-edit.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
+import { defaultPolicy } from '../../../runtime/config/policy.ts';
 
 export interface LearnView {
   outcome: 'opened' | 'planned' | 'idle' | 'held' | 'stale' | 'refused';
@@ -40,8 +41,10 @@ export function learnCommand(forgeFor: ForgeFactory = originForge) {
   return command;
 }
 
-async function learn(ctx: CommandContext, forgeFor: ForgeFactory) {
-  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
+async function learn(context: CommandContext, forgeFor: ForgeFactory) {
+  const tolva = await forgeFor(context.cwd, context.env);
+  const ctx = await defaultPolicy(context, tolva);
+  const { view: forge, writer } = writeAccess(ctx, { tolva });
   const held = await heldBy(forge);
   if (held) return waiting({ outcome: 'held', detail: held, entries: [] });
   const [open, closed] = await Promise.all([forge.openPullRequests(), forge.closedPullRequests()]);
