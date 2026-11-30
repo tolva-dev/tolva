@@ -11,12 +11,13 @@ export function featuresPull(
 ) {
   const body = [
     `The owners approved the spec of #${idea.number} (revision \`${spec}\`). This pull request ` +
-      'adds its acceptance claims to the feature list as `goal`. **Merging it is the owners’ ' +
-      'approval of these features**; closing it leaves them unapproved.',
+      'adds its acceptance claims to the feature list, new features as `goal`. **Merging it is ' +
+      'the owners’ approval of these features**; closing it leaves them unapproved.',
     `**Goal**: ${draft.goal}`,
     `**Scope**: ${draft.scope}`,
     `**Non-goals**: ${draft.nonGoals}`,
     ['**Features**', '', ...features.map(featureLines)].join('\n'),
+    ...invariantNote(features),
     `Refs #${idea.number}`,
   ].join('\n\n');
   return { title: `feat(tolva): goal features for #${idea.number}`, body };
@@ -49,8 +50,21 @@ export function mergedComment(pull: number, ids: readonly string[]): string {
   );
 }
 
-function featureLines({ id, kind, claims }: TouchedFeature): string {
-  const what = kind === 'added' ? 'new' : claims.length > 0 ? 'gains claims' : 'becomes goal';
+/** Claims added to an `invariant` feature are not tracked as `goal`: the model has no per-claim status. */
+function invariantNote(features: readonly TouchedFeature[]): string[] {
+  const kept = features.filter(({ status, claims }) => status === 'invariant' && claims.length > 0);
+  if (kept.length === 0) return [];
+  const ids = kept.map(({ id }) => `\`${id}\``).join(', ');
+  return [
+    `${ids} ${kept.length === 1 ? 'stays' : 'stay'} \`invariant\`: **once this is merged, the new ` +
+      'claims are enforced like the others**, and a change that breaks one of their claim cases ' +
+      'fails Verify. Make sure they already hold, or move the feature back to `goal` here first.',
+  ];
+}
+
+function featureLines({ id, kind, claims, status }: TouchedFeature): string {
+  const gains = status === 'invariant' ? 'gains claims, stays invariant' : 'gains claims';
+  const what = kind === 'added' ? 'new' : claims.length > 0 ? gains : 'becomes goal';
   return [`- \`${id}\` (${what})`, ...claims.map((claim) => `  - ${claim}`)].join('\n');
 }
 

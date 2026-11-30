@@ -160,6 +160,7 @@ describe('verify findings', () => {
         changes: [],
         lostEvidence: [{ feature: 'add', path: 'a.test.ts', removed: 1 }],
         needsOwner: false,
+        gated: false,
       },
     });
     expect(lost.findings).toMatchObject([{ kind: 'features/evidence-lost', effect: 'block' }]);
@@ -167,10 +168,11 @@ describe('verify findings', () => {
     const owner = decideVerify({
       ...base,
       features: {
-        status: 'fail',
+        status: 'decide',
         changes: [{ id: 'new', kind: 'added', to: 'goal' }],
         lostEvidence: [],
         needsOwner: true,
+        gated: true,
       },
     });
     expect(owner).toMatchObject({

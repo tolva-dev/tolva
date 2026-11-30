@@ -26,6 +26,8 @@ describe('originOf', () => {
     expect(originOf({ author: 'someone', headRef: 'snyk-fix-1' }, [snyk])).toBe('dependency');
     expect(originOf({ author: 'tolva[bot]', headRef: 'tolva/improve/x' }, [snyk])).toBe('improve');
     expect(originOf({ author: 'someone', headRef: 'tolva/build/x' }, [snyk])).toBe('build');
+    const promote = { author: 'tolva[bot]', headRef: 'tolva/features/promote-x' };
+    expect(originOf(promote, [snyk])).toBe('build');
     expect(originOf({ author: 'someone', headRef: 'feature' }, [snyk])).toBe('human');
   });
 

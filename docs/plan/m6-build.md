@@ -33,7 +33,10 @@ stay open in the design, so M6 starts by settling them.
 - [x] Approval moves the spec's features to `goal`: `stage:build` opens a pull request adding the
       spec's claims to `.tolva/features/*` as `goal`, and its merge is the owners' approval
       (`tolva:features-proposed`, then `tolva:features-goal`)
-- [ ] `goal` becomes `invariant` when claims pass
+- [x] `goal` becomes `invariant` when claims pass: `feature:promote` (the daemon's `promote` loop)
+      proposes it once every claim passed `features.promoteAfter` records in a row (default 3);
+      merging is the owner's approval, and nothing demotes automatically
+- [x] `feature:propose` and `feature:retire` open the owner's feature changes as pull requests
 - [ ] Ideas checked against the purpose before discussion starts
 - [x] Splitting an approved spec into issues linked to it: a `plan-spec` call per goal idea,
       recorded in the running summary, then one `tolva:planned` issue per planned pull request

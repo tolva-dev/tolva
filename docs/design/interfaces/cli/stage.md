@@ -38,8 +38,10 @@ step, read from the pull requests of its branch `tolva/build/features-<idea>`:
 - none yet: the spec draft is read back from the running summary, and only when it digests to the
   approved revision, a commit on the default branch (as the forge's identity) adds its acceptance
   claims to `.tolva/features/*`: a new feature id becomes `<id>.md` with status `goal`, an existing
-  feature gains the claims it lacks and moves to `goal` (one that already has them all and is
-  `goal` or `invariant` is left alone). The writer pushes the branch and opens a pull request whose
+  feature gains the claims it lacks. A `goal` or `invariant` one keeps its status (one that already
+  has them all is left alone), and for an `invariant` one the body says the new claims are enforced
+  once merged, since claims have no status of their own; a `proposed` or `retired` one becomes
+  `goal`. The writer pushes the branch and opens a pull request whose
   body renders the spec and the features it touches and ends with `Refs #<idea>`; the idea is then
   labeled `tolva:features-proposed`. Merging the pull request is the owners' approval of those
   features ([`feature:propose`](feature.md#featurepropose-id) describes the same approval).

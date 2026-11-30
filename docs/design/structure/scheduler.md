@@ -39,6 +39,7 @@ an item says what is worth doing, never how, and carries no write.
 | `improve`, `learn`          | Improve, Learn       | Worktree, agent call     |
 | `ledger`, `record`          | Issue ledger, record | Forge write              |
 | `triage`, `build-round`     | [Issues](issues.md)  | Agent call               |
+| `promote`                   | Feature promotion    | Forge write              |
 
 `facts` are fixed fields: `since` (when the subject started waiting on tolva), `blocks` (items that
 cannot move until this one does), `waiting` (`person` when a person asked, answered, or authored the
@@ -73,7 +74,7 @@ Finish what is closest to done, then what others wait on, then new work.
 | 5 Revise               | Failing heads within the revise round limit                                | origin: external before own    |
 | 6 Verify and review    | New heads, then reviews of heads that passed the gate                      | `risk`, then diff size (small) |
 | 7 Improve              | One candidate per repository, from Improve's `choose`                      | Improve's existing score       |
-| 8 Ledger               | Issue create, update, close; `record` and `learn`                          | none (age)                     |
+| 8 Ledger               | Issue create, update, close; `record`, `learn`, and `promote`              | none (age)                     |
 
 An item sits in the best-placed tier its kind or facts qualify it for: `blocks > 0` qualifies for
 tier 2, `waiting: person` for tier 3, a `deadline` within the window for tier 4. `escalate` belongs
@@ -132,13 +133,13 @@ the loops stop proposing when they are reached.
 
 A trigger only says "look at this subject"; what to do comes from reading it.
 
-| Event                          | Seen by                                                 | Subjects queued                                             |
-| ------------------------------ | ------------------------------------------------------- | ----------------------------------------------------------- |
-| New or updated pull request    | Pull list polled by `updated_at`, with ETags            | That pull request (`new-head` or `pull-updated`)            |
-| Check suite or status finished | Statuses and check suites of each open head, with ETags | That pull request (`check-completed`)                       |
-| Comment with `/tolva`          | Comments since the last poll                            | Its pull request, or the decisions for an issue (`command`) |
-| Merge to the default branch    | Default branch head, with an ETag                       | `record`, and the pull requests last queued in the train    |
-| Periodic sweep                 | `--interval`                                            | Every open subject of every loop                            |
+| Event                          | Seen by                                                 | Subjects queued                                                     |
+| ------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------- |
+| New or updated pull request    | Pull list polled by `updated_at`, with ETags            | That pull request (`new-head` or `pull-updated`)                    |
+| Check suite or status finished | Statuses and check suites of each open head, with ETags | That pull request (`check-completed`)                               |
+| Comment with `/tolva`          | Comments since the last poll                            | Its pull request, or the decisions for an issue (`command`)         |
+| Merge to the default branch    | Default branch head, with an ETag                       | `record`, `promote`, and the pull requests last queued in the train |
+| Periodic sweep                 | `--interval`                                            | Every open subject of every loop                                    |
 
 The daemon polls between sweeps (`--poll`, default 60 seconds) through the forge's optional
 [`changes`](../interfaces/providers.md) capability; a 304 costs no rate limit, so an idle repository
@@ -241,7 +242,7 @@ model methods in selection; its switch parses but does nothing yet.
   on heads whose `tolva/verify` passed, and the unread `origin` with it.
 - Admission (`commands/operate/daemon/admission.ts`) checks, when the order reaches an item, the
   hold (read once per repository per pass) for the kinds that change code, branches, or history
-  (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`), the
+  (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`, `promote`), the
   machine-wide daily budget, the repository and kind daily budgets for items that call a model (by
   the item's kind, which is the `stage` its reports name) against the item's `cost`, and the write
   rate a `decision` item's issue would exceed, with the repository's `agents.budget` and

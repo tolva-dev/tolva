@@ -37,19 +37,71 @@ pull request; with `--dry-run` they are planned and nothing is written.
 
 ## `feature:propose <id>`
 
-Scope `forge`. Opens a pull request that adds or changes a feature file with status `proposed`.
-Merging it is the owner's approval; tolva then moves it to `goal`. A person can use it directly for
-a small, already clear feature. Not built yet.
+Scope `forge`. Opens a pull request from `tolva/features/propose-<id>` that adds or changes
+`.tolva/features/<id>.md`, committed on the default branch as the forge's identity and opened
+through the writer. Merging it is the owner's approval, so the feature is written as `goal`
+directly: a new one with the claims given and `--title` (else a title read from the id), an
+existing one gaining the claims it lacks. A `goal` or `invariant` feature keeps its status; an
+`invariant` one's pull request says its new claims are enforced once merged
+([claims have no status](../../model/features.md#lifecycle)). A `proposed` or `retired` one becomes
+`goal`. A person uses it directly for a small, already clear feature.
+
+```
+tolva feature:propose <id> --claim "<claim>" [--claim "<claim>" ...] [--title "<title>"] [--dry-run]
+```
+
+At least one `--claim` is required; an approved feature that already has every claim given proposes
+nothing and exits 2. Nothing is opened while a pull request from the branch is open.
 
 At the end of a discussion, [`stage:build`](stage.md#stagebuild-idea-alias-build) opens the same
-kind of pull request for the approved spec, but writes its features as `goal` directly: the spec
-was approved already, and merging the pull request is the owner's approval of the feature files.
+kind of pull request for the approved spec.
 
-`effects`: branch, commit, pull request.
+Pull requests from `tolva/features/*` have origin `build`, like Build's own: Verify leaves their
+feature changes to the owner as `features/change-needs-owner` (`decide`), so they wait for a
+decision instead of passing as a person's change.
+
+`result`: the id, branch, default branch, the status once merged, the claims added, and the pull
+request or why the writer did not open it (exit 3). `effects`: commit, push, pull request; with
+`--dry-run` they are planned.
 
 ## `feature:retire <id>`
 
-Scope `forge`. Opens a pull request that marks a feature `retired` and lists the evidence that
-will be deleted with it once merged.
+Scope `forge`. Opens a pull request from `tolva/features/retire-<id>` that marks a feature
+`retired`. Its body gives `--reason`, the claims retired, and the evidence to delete with it once
+merged: the tests naming the feature (`@feature <id>`) and its claim cases file. tolva deletes no
+test itself; the owner removes them in the pull request or right after it. An unknown or already
+retired feature exits 2.
 
-`effects`: branch, commit, pull request.
+```
+tolva feature:retire <id> [--reason "<why>"] [--dry-run]
+```
+
+`result` and `effects`: as for `feature:propose`.
+
+## `feature:promote`
+
+Scope `forge`. Proposes each `goal` feature whose claims keep passing as `invariant`, one pull
+request from `tolva/features/promote-<id>` each. A feature is ready when it parses cleanly and every
+claim's newest `features.promoteAfter` results (default 3) on the default branch passed: the
+head side of the repository-level `claim/result` events in the run log, which
+`quality:record --runtime` records for each default-branch commit (verify records its results on
+the pull request, which do not count). A claim with fewer results is not ready.
+
+```
+tolva feature:promote [--dry-run]
+```
+
+```yaml
+# .tolva/config.yml on the default branch
+features:
+  promoteAfter: 5 # passing records in a row each claim needs
+```
+
+Nothing is proposed for a feature while its promotion pull request is open. When the owner closes
+one unmerged, the feature stays `goal` and its claims need `promoteAfter` passing records recorded
+after the close before it is proposed again. tolva never moves a feature back to `goal`. The
+daemon's `promote` loop runs it once per sweep and after each merge to the default branch.
+
+`result`: the default branch, `promoteAfter`, and per `goal` feature what happened: opened (with the
+pull request), planned, open (waiting for the owner), waiting (how many claims passed), or deferred
+(why the writer did not open it). `effects`: commit, push, pull request per feature.

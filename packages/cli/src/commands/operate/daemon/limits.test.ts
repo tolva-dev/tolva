@@ -50,9 +50,10 @@ describe('propose', () => {
       path: '/clone',
       pulls: [{ number: 4, headSha: 'h', headRef: 'x', draft: false, createdAt: '2026-11-01' }],
     };
-    const items = propose(swept, ['record', 'review', 'land']);
+    const items = propose(swept, ['record', 'review', 'land', 'promote']);
     expect(items.map((each) => [each.kind, each.subject, each.facts])).toEqual([
       ['record', { kind: 'repository' }, {}],
+      ['promote', { kind: 'repository' }, {}],
       ['review', { kind: 'pull', number: 4 }, { since: '2026-11-01' }],
       ['merge', { kind: 'pull', number: 4 }, { since: '2026-11-01' }],
     ]);

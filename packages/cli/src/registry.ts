@@ -10,6 +10,9 @@ import { purposeShow } from './commands/purpose/show/index.ts';
 import { featureListCommand } from './commands/feature/list/index.ts';
 import { featureShowCommand } from './commands/feature/show/index.ts';
 import { featureCasesCommand } from './commands/feature/cases/index.ts';
+import { featureProposeCommand } from './commands/feature/propose/index.ts';
+import { featureRetireCommand } from './commands/feature/retire/index.ts';
+import { featurePromoteCommand } from './commands/feature/promote/index.ts';
 import { checkCommand } from './commands/quality/check/index.ts';
 import { fixCommand } from './commands/quality/fix/index.ts';
 import { recordCommand } from './commands/quality/record/index.ts';
@@ -43,6 +46,9 @@ export const commands: Command[] = [
   featureListCommand() as Command,
   featureShowCommand() as Command,
   featureCasesCommand() as Command,
+  featureProposeCommand() as Command,
+  featureRetireCommand() as Command,
+  featurePromoteCommand() as Command,
   checkCommand() as Command,
   fixCommand() as Command,
   buildCommand() as Command,

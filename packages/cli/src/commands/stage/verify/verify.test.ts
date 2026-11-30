@@ -35,7 +35,11 @@ async function pullRequest(change: Record<string, string>) {
   return { ...repo, head };
 }
 
-function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as const }]) {
+function forgeFor(
+  head: string,
+  checks = [{ name: 'ci', conclusion: 'success' as const }],
+  headRef = 'feature',
+) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({
       number: 5,
@@ -44,7 +48,7 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
       body: '',
       author: 'someone',
       headSha: head,
-      headRef: 'feature',
+      headRef,
       headRepo: 'o/r',
       baseRef: 'main',
       baseSha: 'b'.repeat(40),
@@ -188,6 +192,29 @@ describe('stage:verify features', () => {
     expect(out).toContain('<b>Features</b> · 1 change(s) for the owner');
     expect(out).toContain('- `new`: added as invariant');
   });
+
+  it.each(['tolva/features/propose-new', 'tolva/build/features-5'])(
+    'leaves a feature change tolva opened from %s to the owner, as a decision',
+    async (branch) => {
+      const { root, head } = await pullRequest({
+        '.tolva/features/new.md': invariant.replace('id: add', 'id: new'),
+      });
+      const checks = [{ name: 'ci', conclusion: 'success' as const }];
+      const { code, out, events } = await verify(root, forgeFor(head, checks, branch), '5');
+      expect(code).toBe(3);
+      expect(out).toContain('## tolva verify: 🟡 needs a decision');
+      expect(out).toContain('<b>Features</b> · 1 change(s) for the owner to decide');
+      const verdict = events.find((event) => event.kind === 'verdict');
+      expect(verdict?.payload).toMatchObject({ verdict: 'needs-decision', origin: 'build' });
+      const findings = events.flatMap((event) =>
+        event.kind === 'finding' ? [event.payload.finding] : [],
+      );
+      expect(findings).toContainEqual(
+        expect.objectContaining({ kind: 'features/change-needs-owner', effect: 'decide' }),
+      );
+      expect(findings.filter((finding) => finding.effect === 'block')).toEqual([]);
+    },
+  );
 });
 
 describe('stage:verify --wait', () => {

@@ -1,7 +1,7 @@
-import { parseFeature } from '@tolva/core';
+import { parseFeature, type FeatureFile } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
-import { featureFiles, type FeatureFile } from './feature-files.ts';
+import { featureFiles } from './feature-files.ts';
 import { approvedIdeas, featureStep } from './feature-step.ts';
 import { featuresPull, mergedComment } from './feature-writes.ts';
 import { approvedBody, draft } from './build.fixtures.ts';
@@ -48,15 +48,25 @@ describe('featureFiles', () => {
   it('adds new features as goal and the missing claims to existing ones', () => {
     const { changes, features } = featureFiles(draft, [cancel]);
     expect(features).toEqual([
-      { id: 'order-export', kind: 'added', claims: ['exports CSV'] },
-      { id: 'order-cancel', kind: 'changed', claims: ['emails the owner'] },
+      { id: 'order-export', kind: 'added', claims: ['exports CSV'], status: 'goal' },
+      { id: 'order-cancel', kind: 'changed', claims: ['emails the owner'], status: 'invariant' },
     ]);
     const parsed = changes.map(({ path, content }) => parseFeature(path, content));
     expect(parsed).toMatchObject([
       { id: 'order-export', status: 'goal', title: 'Order export', claims: ['exports CSV'] },
-      { id: 'order-cancel', status: 'goal', claims: ['cancels', 'emails the owner'] },
+      { id: 'order-cancel', status: 'invariant', claims: ['cancels', 'emails the owner'] },
     ]);
     expect(parsed.flatMap(({ issues }) => issues)).toEqual([]);
+  });
+
+  it.each([
+    ['a goal feature', 'goal', 'goal'],
+    ['a proposed feature', 'proposed', 'goal'],
+    ['a retired feature', 'retired', 'goal'],
+  ] as const)('gives the claims of %s and its status', (_, status, next) => {
+    const existing = { ...cancel, status, text: cancel.text.replace('invariant', status) };
+    const [change] = featureFiles(draft, [existing]).changes.slice(1);
+    expect(parseFeature(change?.path ?? '', change?.content ?? '').status).toBe(next);
   });
 
   it.each([
@@ -107,7 +117,12 @@ describe('feature writes', () => {
     expect(body).toContain('**Merging it is the owners’ approval of these features**');
     expect(body).toContain('**Goal**: Export orders.\n\nAs CSV first.');
     expect(body).toContain('- `order-export` (new)\n  - exports CSV');
-    expect(body).toContain('- `order-cancel` (gains claims)\n  - emails the owner');
+    expect(body).toContain(
+      '- `order-cancel` (gains claims, stays invariant)\n  - emails the owner',
+    );
+    expect(body).toContain(
+      '`order-cancel` stays `invariant`: **once this is merged, the new claims',
+    );
     expect(body.endsWith('Refs #5')).toBe(true);
     expect(mergedComment(8, ['order-export'])).toContain(
       "#8 merged: the spec's features (`order-export`) are now `goal`",

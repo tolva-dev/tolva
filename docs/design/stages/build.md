@@ -67,15 +67,20 @@ and drafts at once; the running summary lives in the issue body; and the owners 
 `spec` decision. Approval records the decision and stops the rounds. On the next run `stage:build`
 reads the approved draft back from the summary (only when it still digests to the approved
 revision) and opens a pull request that adds its acceptance claims to the feature files: new
-features as `goal`, existing ones gaining the claims they lack and moving to `goal`. The pull
-request renders the spec and links the idea; merging it is the owners' approval of those features,
-after which tolva says so on the idea. The next run plans it: one `plan-spec` call splits the spec
-into at most eight items, each one reviewable pull request with the acceptance claims it makes pass
-and the earlier items it depends on. Code checks the plan against the spec, records it in the
-running summary (bound to its digest) before anything is opened, then opens one `tolva:planned`
-issue per item, fingerprinted `plan/<idea>/<key>`, as the writer's issue limit allows, so a plan
-may take several runs to open. The plan in the summary becomes a checklist of those issues, and
-once every item has one the idea is labeled `tolva:planned`. The implement phase is not built yet.
+features as `goal`, existing ones gaining the claims they lack. An `invariant` feature stays
+`invariant` rather than moving back to `goal`, so the claims that already hold stay protected; the
+pull request says its new claims are enforced once merged (claims have no status of their own,
+[lifecycle](../model/features.md#lifecycle)). The pull request renders the spec and links the idea;
+merging it is the owners' approval of those features, after which tolva says so on the idea. The
+next run plans it: one `plan-spec` call splits the spec into at most eight items, each one
+reviewable pull request with the acceptance claims it makes pass and the earlier items it depends
+on. Code checks the plan against the spec, records it in the running summary (bound to its digest)
+before anything is opened, then opens one `tolva:planned` issue per item, fingerprinted
+`plan/<idea>/<key>`, as the writer's issue limit allows, so a plan may take several runs to open.
+The plan in the summary becomes a checklist of those issues, and once every item has one the idea
+is labeled `tolva:planned`. The implement phase is not built yet. Once every claim of a `goal`
+feature keeps passing on the default branch,
+[`feature:promote`](../interfaces/cli/feature.md#featurepromote) proposes it as `invariant`.
 
 ## Undecided
 

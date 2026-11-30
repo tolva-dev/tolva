@@ -16,6 +16,7 @@ export const workKinds = [
   'record',
   'triage',
   'build-round',
+  'promote',
 ] as const;
 
 export type WorkKind = (typeof workKinds)[number];
@@ -70,6 +71,7 @@ export const heldKinds: readonly WorkKind[] = [
   'improve',
   'learn',
   'build-round',
+  'promote',
 ];
 
 export type WorkItemInput = Omit<WorkItem, 'id'>;

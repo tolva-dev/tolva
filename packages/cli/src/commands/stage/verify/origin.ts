@@ -9,16 +9,22 @@ const budgets: Record<Origin, number | null> = {
   dependency: null,
 };
 
-/** Pull requests a registered update bot owns are dependency updates. */
+/**
+ * Pull requests a registered update bot owns are dependency updates; tolva's own branches are its
+ * origins: `tolva/improve/` is Improve, and Build's `tolva/build/` and the feature pull requests of
+ * `tolva/features/` are `build`, so a feature change tolva opened never passes as a person's.
+ */
 export function originOf(
   pull: Pick<PullRequestDetails, 'author' | 'headRef'>,
   bots: readonly UpdateBot[],
 ): Origin {
   if (bots.some((bot) => bot.owns(pull))) return 'dependency';
   if (pull.headRef.startsWith('tolva/improve/')) return 'improve';
-  if (pull.headRef.startsWith('tolva/build/')) return 'build';
+  if (buildBranches.some((prefix) => pull.headRef.startsWith(prefix))) return 'build';
   return 'human';
 }
+
+const buildBranches = ['tolva/build/', 'tolva/features/'];
 
 export function budgetFor(
   origin: Origin,
