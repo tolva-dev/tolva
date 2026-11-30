@@ -1,5 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, sep } from 'node:path';
 import type { ToolOutput, ToolRequirement } from '@tolva/core';
 
 export interface ToolDirs {
@@ -7,12 +7,28 @@ export interface ToolDirs {
   root: string;
   /** Where the tool writes files, and its working directory. */
   output: string;
+  /** Where tolva writes the tool's `files` before the run. */
+  input: string;
 }
 
-/** The tool's arguments with `{root}` and `{output}` replaced by the directories of this run. */
+/** The tool's arguments with `{root}`, `{output}`, and `{input}` replaced by the directories of this run. */
 export function argumentsFor(tool: ToolRequirement, dirs: ToolDirs): string[] {
   return tool.run.map((arg) =>
-    arg.replaceAll('{root}', dirs.root).replaceAll('{output}', dirs.output),
+    arg
+      .replaceAll('{root}', dirs.root)
+      .replaceAll('{output}', dirs.output)
+      .replaceAll('{input}', dirs.input),
+  );
+}
+
+/** Writes the tool's `files` under `dir`, by path relative to it. */
+export async function writeInputs(tool: ToolRequirement, dir: string): Promise<void> {
+  const files = Object.entries(tool.files ?? {});
+  await Promise.all(
+    files.map(async ([path, content]) => {
+      await mkdir(dirname(join(dir, path)), { recursive: true });
+      await writeFile(join(dir, path), content);
+    }),
   );
 }
 

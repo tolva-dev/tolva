@@ -83,55 +83,55 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | vitest (through pnpm or npm)  | ✅     | Re-measures coverage after an agent adds tests                                             |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
-| Local analysis tool | knip                          | 🟡     | `unused`, only when the repository opts in (it runs config files)                          |
+| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in       |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
 
 ## Built-in rules
 
 **Fix**: D deterministic (`tolva fix`, `tolva improve`), A agent with the rule's brief, R report only.
 
-| Module          | Rule                                         | Aspect                 | Fix  | Needs                             |
-| --------------- | -------------------------------------------- | ---------------------- | ---- | --------------------------------- |
-| repository      | `repository/missing-license`                 | maintainability        | R    |                                   |
-| repository      | `repository/missing-readme`                  | usability              | A    |                                   |
-| repository      | `repository/uncovered-ecosystem`             | security               | D    |                                   |
-| features        | `features/invalid-feature`                   | functional suitability | A    | `.tolva/features`                 |
-| features        | `features/unbacked-invariant`                | functional suitability | A    | `.tolva/features`                 |
-| actions         | `actions/unpinned-action`                    | security               | D    | GitHub Actions                    |
-| actions         | `actions/missing-permissions`                | security               | A    | GitHub Actions                    |
-| actions         | `actions/pull-request-target-checkout`       | security               | A    | GitHub Actions                    |
-| actions         | `actions/expression-injection`               | security               | A    | GitHub Actions                    |
-| actions         | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                    |
-| circleci        | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                          |
-| ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                    |
-| ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                    |
-| coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                  |
-| types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python              |
-| types           | `types/strict-off`                           | maintainability        | A    | TypeScript                        |
-| metrics         | `metrics/long-files`                         | maintainability        | A    |                                   |
-| notes           | `notes/aging`                                | maintainability        | R, A | git history                       |
-| docs            | `docs/broken-link`                           | usability              | A    |                                   |
-| docs            | `docs/readme-sections`                       | usability              | A    |                                   |
-| runtime         | `runtime/end-of-life`                        | security               | A    |                                   |
-| container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                        |
-| container       | `container/root-user`                        | security               | A    | Dockerfile                        |
-| manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                      |
-| manifest        | `manifest/no-linter`                         | maintainability        | A    |                                   |
-| manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
-| lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)        |
-| duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                             |
-| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip, opt-in                      |
-| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip, opt-in; npm, pnpm (yarn: R) |
-| unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
-| tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                     |
-| tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                     |
-| sarif           | `sarif/security`                             | security               | A    | `tolva-findings`                  |
-| sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`                  |
-| secrets         | `secrets/committed`                          | security               | R    |                                   |
-| vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile     |
-| community       | `community/*` (5 files)                      | usability              | A    | a license file                    |
-| licenses        | `licenses/not-allowed`                       | compatibility          | R    | `tolva-sbom`                      |
-| licenses        | `licenses/unknown`                           | compatibility          | R, A | `tolva-sbom`                      |
+| Module          | Rule                                         | Aspect                 | Fix  | Needs                         |
+| --------------- | -------------------------------------------- | ---------------------- | ---- | ----------------------------- |
+| repository      | `repository/missing-license`                 | maintainability        | R    |                               |
+| repository      | `repository/missing-readme`                  | usability              | A    |                               |
+| repository      | `repository/uncovered-ecosystem`             | security               | D    |                               |
+| features        | `features/invalid-feature`                   | functional suitability | A    | `.tolva/features`             |
+| features        | `features/unbacked-invariant`                | functional suitability | A    | `.tolva/features`             |
+| actions         | `actions/unpinned-action`                    | security               | D    | GitHub Actions                |
+| actions         | `actions/missing-permissions`                | security               | A    | GitHub Actions                |
+| actions         | `actions/pull-request-target-checkout`       | security               | A    | GitHub Actions                |
+| actions         | `actions/expression-injection`               | security               | A    | GitHub Actions                |
+| actions         | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                |
+| circleci        | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                      |
+| ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                |
+| ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                |
+| coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`              |
+| types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python          |
+| types           | `types/strict-off`                           | maintainability        | A    | TypeScript                    |
+| metrics         | `metrics/long-files`                         | maintainability        | A    |                               |
+| notes           | `notes/aging`                                | maintainability        | R, A | git history                   |
+| docs            | `docs/broken-link`                           | usability              | A    |                               |
+| docs            | `docs/readme-sections`                       | usability              | A    |                               |
+| runtime         | `runtime/end-of-life`                        | security               | A    |                               |
+| container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                    |
+| container       | `container/root-user`                        | security               | A    | Dockerfile                    |
+| manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                  |
+| manifest        | `manifest/no-linter`                         | maintainability        | A    |                               |
+| manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                  |
+| lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)    |
+| duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                         |
+| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                          |
+| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)     |
+| unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo          |
+| tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                 |
+| tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                 |
+| sarif           | `sarif/security`                             | security               | A    | `tolva-findings`              |
+| sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`              |
+| secrets         | `secrets/committed`                          | security               | R    |                               |
+| vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile |
+| community       | `community/*` (5 files)                      | usability              | A    | a license file                |
+| licenses        | `licenses/not-allowed`                       | compatibility          | R    | `tolva-sbom`                  |
+| licenses        | `licenses/unknown`                           | compatibility          | R, A | `tolva-sbom`                  |
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
 Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).
