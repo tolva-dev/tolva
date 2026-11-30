@@ -4,6 +4,7 @@ import { fakeIo, memoryFs } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { entryOf } from '../../../runtime/registry.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { checkCommand } from './index.ts';
 
 const actions = entryOf(builtins, 'modules', 'actions') as Module;
@@ -154,6 +155,16 @@ describe('quality:check --diff', () => {
     await run(['check', '--diff', 'main'], [checkCommand([actions], reversed)] as never, io);
     expect(io.out[0]).toContain('Resolved (1)');
     expect(io.out[0]).toContain('    - medium .github/workflows/ci.yml:10  example/action-5');
+  });
+
+  it('runs tools at the working tree and at the base revision', async () => {
+    const { system, calls } = recordingTools();
+    const io = fakeIo({}, { system });
+    await run(['check', '--diff', 'main'], [checkCommand([toyModule], sources)] as never, io);
+    expect(calls).toEqual([
+      { root: '/work', revision: undefined, runs: ['toy 1.2.3'] },
+      { root: '/work', revision: 'main', runs: ['toy 1.2.3'] },
+    ]);
   });
 });
 
