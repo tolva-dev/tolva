@@ -1,9 +1,22 @@
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import type { Forge, ForgeSite, PullRequestDetails } from '@tolva/forge';
 import { vi } from 'vitest';
+
+/** A GitHub-shaped site for `o/r`, so report links read as they do on github.com. */
+export const fakeSite: ForgeSite = {
+  name: 'GitHub',
+  web: {
+    blob: 'https://github.com/o/r/blob/{ref}/{path}',
+    commit: 'https://github.com/o/r/commit/{sha}',
+    line: '#L{start}',
+    lines: '#L{start}-L{end}',
+  },
+  limits: { commentChars: 65_536 },
+};
 
 export function fakeForge(overrides: Partial<Forge> = {}): Forge {
   return {
     repo: { owner: 'o', name: 'r' },
+    ...fakeSite,
     defaultBranch: async () => 'main',
     findOpenPullRequest: vi.fn(async () => undefined),
     createPullRequest: vi.fn(async () => ({ number: 3, url: 'https://github.com/o/r/pull/3' })),

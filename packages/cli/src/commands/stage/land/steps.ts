@@ -8,6 +8,7 @@ export type LandState =
   | 'manual'
   | 'unverified'
   | 'pending'
+  | 'queued'
   | 'updating'
   | 'conflict'
   | 'blocked'
@@ -94,6 +95,9 @@ export function decideLandStep(snapshot: LandSnapshot): Step {
 export function stepOf(snapshot: LandSnapshot): LandStep {
   const decision = { action: snapshot.allowed ? 'merge' : 'comment', rule: snapshot.rule } as const;
   const step = nextStep(snapshot.pull, snapshot.verified, decision, snapshot.repairable);
-  if (!snapshot.waiting || step.state === 'draft' || step.state === 'manual') return step;
-  return { state: snapshot.waiting.state, reason: snapshot.waiting.reason };
+  if (snapshot.waiting && step.state !== 'draft' && step.state !== 'manual')
+    return { state: snapshot.waiting.state, reason: snapshot.waiting.reason };
+  if (step.action === 'update' && snapshot.ahead !== undefined)
+    return { state: 'queued', reason: `waiting in the merge train behind #${snapshot.ahead}` };
+  return step;
 }

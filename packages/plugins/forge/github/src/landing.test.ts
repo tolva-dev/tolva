@@ -157,7 +157,14 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
   it('lists open pull requests and manages comments and bodies', async () => {
     const fetch = recording((path) => {
       if (path === '/pulls?state=open&per_page=100') {
-        return Response.json([{ number: 3, head: { sha: 'abc', ref: 'x' }, draft: true }]);
+        return Response.json([
+          {
+            number: 3,
+            head: { sha: 'abc', ref: 'x' },
+            draft: true,
+            created_at: '2026-11-01T00:00:00Z',
+          },
+        ]);
       }
       if (path === '/issues/3/comments?per_page=100') return Response.json([{ body: 'hi' }]);
       if (path === '/issues/3/comments') return Response.json({ html_url: 'comment' });
@@ -165,7 +172,7 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
     });
     const forge = githubForge({ repo, token: 't', fetch });
     expect(await forge.openPullRequests()).toEqual([
-      { number: 3, headSha: 'abc', headRef: 'x', draft: true },
+      { number: 3, headSha: 'abc', headRef: 'x', draft: true, createdAt: '2026-11-01T00:00:00Z' },
     ]);
     expect(await forge.comments(3)).toEqual(['hi']);
     expect(await forge.comment(3, '@dependabot rebase')).toBe('comment');

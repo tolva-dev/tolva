@@ -1,5 +1,5 @@
 import { defaultRounds, type Agent, type AgentTask } from '@tolva/agents';
-import type { Module } from '@tolva/core';
+import type { IsTestFile, Module } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { signalsIn } from '../../quality/fix/index.ts';
@@ -15,6 +15,7 @@ interface FixContext {
   modules: Module[];
   agent: Agent;
   test: string | undefined;
+  isTest: IsTestFile;
 }
 
 /** Up to two rounds: the second tells the same session which findings are left. */
@@ -61,7 +62,7 @@ async function checkFix(path: string, candidate: Candidate, context: FixContext)
   const files = await changedFiles(path);
   if (files.length === 0)
     return { ok: false, outcome: 'unfixed', detail: 'the agent changed nothing' };
-  const weakened = await tampering(path);
+  const weakened = await tampering(path, context.isTest);
   if (weakened)
     return { ok: false, outcome: 'refused', detail: `the change weakens tests (${weakened})` };
   const remaining = new Set(

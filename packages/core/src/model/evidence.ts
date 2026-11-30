@@ -1,4 +1,5 @@
 import type { FileSystem } from '../contracts/filesystem.ts';
+import type { IsTestFile } from './test-files.ts';
 
 export interface FeatureEvidence {
   feature: string;
@@ -7,12 +8,13 @@ export interface FeatureEvidence {
 }
 
 const annotation = /@feature\s+([a-z0-9][a-z0-9-]*)/g;
-export const testFilePattern =
-  /(^|\/)(tests?|spec|__tests__)\/|[._-](test|spec)\.[a-z]+$|_test\.go$|Test\.(kt|java)$/;
 
-export function findEvidence(files: ReadonlyMap<string, string>): FeatureEvidence[] {
+export function findEvidence(
+  files: ReadonlyMap<string, string>,
+  isTest: IsTestFile,
+): FeatureEvidence[] {
   return [...files.entries()]
-    .filter(([path]) => testFilePattern.test(path))
+    .filter(([path]) => isTest(path))
     .flatMap(([path, text]) =>
       text.split('\n').flatMap((line, index) =>
         [...line.matchAll(annotation)].map((match) => ({
@@ -31,8 +33,8 @@ export function evidenceByFeature(evidence: FeatureEvidence[]): Map<string, Feat
   );
 }
 
-export async function readEvidence(fs: FileSystem): Promise<FeatureEvidence[]> {
-  const paths = (await fs.glob('**/*')).filter((path) => testFilePattern.test(path));
+export async function readEvidence(fs: FileSystem, isTest: IsTestFile): Promise<FeatureEvidence[]> {
+  const paths = (await fs.glob('**/*')).filter(isTest);
   const texts = await Promise.all(paths.map((path) => fs.read(path)));
-  return findEvidence(new Map(paths.map((path, index) => [path, texts[index] ?? ''])));
+  return findEvidence(new Map(paths.map((path, index) => [path, texts[index] ?? ''])), isTest);
 }

@@ -1,6 +1,6 @@
 import { matchesGlob } from 'node:path';
-import { testFilePattern } from '../model/evidence.ts';
 import type { Ecosystem } from '../contracts/plugin.ts';
+import type { IsTestFile } from '../model/test-files.ts';
 
 /** Lockfiles of package managers no ecosystem covers yet. */
 const sharedLockfiles = ['Package.resolved'];
@@ -14,12 +14,13 @@ const documentationRoots = new Set(['docs', 'doc', 'documentation']);
  */
 export function outsideBudget(
   gitattributes: string | undefined,
-  lockfiles: readonly string[] = [],
+  lockfiles: readonly string[],
+  isTest: IsTestFile,
 ): (path: string) => boolean {
   const generated = generatedPaths(gitattributes, lockfiles);
   const documented = attributePatterns(gitattributes, isDocumentation);
   return (path) =>
-    testFilePattern.test(path) ||
+    isTest(path) ||
     generated(path) ||
     isDocumentationPath(path) ||
     documented.some((pattern) => matches(path, pattern));

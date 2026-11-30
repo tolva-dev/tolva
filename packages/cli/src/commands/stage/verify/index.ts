@@ -1,5 +1,11 @@
-import { decideVerify, type Module, type Override, type VerifyOutcome } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import {
+  decideVerify,
+  judgmentEvents,
+  type Module,
+  type Override,
+  type VerifyOutcome,
+} from '@tolva/core';
+import { siteOf, slugOf, type Forge, type RepoRef } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -11,6 +17,7 @@ import { basePolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 
 export interface VerifyResult extends ReportInput {
+  repo: RepoRef;
   number: number;
   /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
   overrides: Override[];
@@ -69,6 +76,7 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const judged = await basePolicy(ctx, (await forge.pullRequest(number)).baseRef);
   const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
   const outcome = decideVerify(change.inputs);
+  recordJudgment(ctx, forge, change, outcome);
   const result = resultOf(number, forge, change, outcome);
   if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
@@ -77,11 +85,29 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   return { result, effects: await publishIn(ctx, forge, result), exitCode };
 }
 
+function recordJudgment(
+  ctx: CommandContext,
+  forge: Forge,
+  change: Change,
+  { verdict, findings }: VerifyOutcome,
+) {
+  const scope = {
+    repo: slugOf(forge.repo),
+    pull: change.pull.number,
+    head: change.head,
+    status: statusContext,
+  };
+  [...change.decisionEvents, ...judgmentEvents(scope, verdict, findings)].forEach(
+    ctx.events.record,
+  );
+}
+
 function resultOf(number: number, forge: Forge, change: Change, outcome: VerifyOutcome) {
   const { head, base, origin, summary, policy, ignoredAnswers } = change;
   const { quality, checks, verdicts } = change.inputs;
   return {
-    ...{ number, repo: forge.repo, head, base, origin, outcome, quality, checks, policy },
+    ...{ number, repo: forge.repo, forge: siteOf(forge), head, base, origin, outcome, quality },
+    ...{ checks, policy },
     ...{ change: summary, overrides: verdicts.overrides },
     ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
   };

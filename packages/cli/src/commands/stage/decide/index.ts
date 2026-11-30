@@ -55,12 +55,13 @@ async function decide(ctx: CommandContext, forgeFor: ForgeFactory) {
   const command = commandFor(open, number, verb, words);
   const planned = { number, topic: open.topic.id, command };
   if (ctx.dryRun) return outcome(planned, [answerEffect(number, false)], exitCodes.ok);
-  return post(forge, open, planned);
+  return post(ctx, forge, open, planned);
 }
 
-async function post(forge: Forge, open: OpenDecision, planned: DecideResult) {
+async function post(ctx: CommandContext, forge: Forge, open: OpenDecision, planned: DecideResult) {
   const url = await forge.comment(planned.number, planned.command);
-  const { answers, resolution } = await open.read();
+  const { answers, resolution, events } = await open.read();
+  events.forEach(ctx.events.record);
   const answered = outcomeOf(answers, planned.command);
   const result = { ...planned, url, resolution, outcome: answered };
   return outcome(result, [answerEffect(planned.number, true, url)], exitCodeOf(answered));

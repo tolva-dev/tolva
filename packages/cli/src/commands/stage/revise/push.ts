@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
+import type { IsTestFile } from '@tolva/core';
 import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
 import {
@@ -27,6 +28,8 @@ export interface PushSettings {
   test: string | undefined;
   agent: Agent | undefined;
   author?: GitAuthor | undefined;
+  /** Which paths are tests, so an agent's repair that weakens them is refused. */
+  isTest: IsTestFile;
 }
 
 export interface PushOutcome {
@@ -91,7 +94,7 @@ async function commitChanges(path: string, message: string, author: GitAuthor | 
 
 async function repairTests(
   path: string,
-  { test, agent }: PushSettings,
+  { test, agent, isTest }: PushSettings,
 ): Promise<PushOutcome | undefined> {
   if (!test) return undefined;
   const before = await runTests(path, test);
@@ -100,11 +103,15 @@ async function repairTests(
     return { outcome: 'unfixed', detail: 'the tests still fail and no agent is available' };
   const failed = await askAgent(agent, path, fixPrompt(before.output));
   if (failed) return { outcome: 'unfixed', detail: failed };
-  return verifyAgentChange(path, test);
+  return verifyAgentChange(path, test, isTest);
 }
 
-async function verifyAgentChange(path: string, test: string): Promise<PushOutcome | undefined> {
-  const weakened = await tampering(path);
+async function verifyAgentChange(
+  path: string,
+  test: string,
+  isTest: IsTestFile,
+): Promise<PushOutcome | undefined> {
+  const weakened = await tampering(path, isTest);
   if (weakened)
     return { outcome: 'unfixed', detail: `refused a change that weakens tests (${weakened})` };
   const after = await runTests(path, test);

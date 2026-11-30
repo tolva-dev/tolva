@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { subjectText } from '../decisions/decisions.ts';
+import { parseRunEvent } from './run-event.ts';
+import { parseSubject } from './subjects.ts';
+
+const event = {
+  id: '01JE3000000000000000000000',
+  run: '01JE2000000000000000000000',
+  at: '2026-11-30T09:12:44.000Z',
+  repo: 'tolva-dev/tolva',
+  subject: { kind: 'pull', number: 154 },
+  version: 'c3f8bb0',
+  kind: 'verdict',
+  v: 1,
+  payload: { status: 'tolva/verify', verdict: 'pass', findings: { inform: ['fp1'] } },
+};
+
+describe('parseSubject', () => {
+  it.each([
+    ['pull/154', { kind: 'pull', number: 154 }],
+    ['issue/9', { kind: 'issue', number: 9 }],
+    ['repository', { kind: 'repository' }],
+    ['pull/x', undefined],
+    ['pull/0', undefined],
+    ['branch/1', undefined],
+    ['pull/1/2', undefined],
+  ])('reads %s', (text, expected) => {
+    expect(parseSubject(text)).toEqual(expected);
+  });
+
+  it('is the inverse of subjectText', () => {
+    expect(subjectText(parseSubject('pull/154') ?? { kind: 'repository' })).toBe('pull/154');
+  });
+});
+
+describe('parseRunEvent', () => {
+  it('accepts an envelope whose payload matches its kind', () => {
+    expect(parseRunEvent(event)).toEqual(event);
+  });
+
+  it.each([
+    ['an unknown kind', { ...event, kind: 'nope' }],
+    ['a payload of another kind', { ...event, payload: { command: 'x', args: [], code: 0 } }],
+    ['a bad time', { ...event, at: 'yesterday' }],
+    ['a bad subject', { ...event, subject: { kind: 'branch' } }],
+  ])('rejects %s', (_, value) => {
+    expect(() => parseRunEvent(value)).toThrow();
+  });
+});

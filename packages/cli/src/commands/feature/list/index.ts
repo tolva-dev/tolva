@@ -11,7 +11,7 @@ export function featureListCommand(fileSystem: (root: string) => FileSystem = no
     summary: 'List features by status with the tests that back them',
     options: { status: { type: 'string' } },
     async run(context) {
-      const all = await featureViews(fileSystem(context.cwd));
+      const all = await featureViews(context, fileSystem(context.cwd));
       const status = context.values.status;
       const features =
         typeof status === 'string' ? all.filter((feature) => feature.status === status) : all;

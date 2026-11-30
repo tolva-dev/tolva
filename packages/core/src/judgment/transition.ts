@@ -1,4 +1,4 @@
-import { testFilePattern as testPath } from '../model/evidence.ts';
+import type { IsTestFile } from '../model/test-files.ts';
 
 export interface DiffFile {
   path: string;
@@ -59,6 +59,7 @@ export function changedLines(files: DiffFile[]): number {
 export function transitionFindings(
   files: DiffFile[],
   budget: number | null,
+  isTest: IsTestFile,
   outside: (path: string) => boolean = () => false,
 ): TransitionFinding[] {
   const written = files.filter((file) => !outside(file.path));
@@ -75,7 +76,7 @@ export function transitionFindings(
           },
         ]
       : [];
-  const tests = files.filter((file) => testPath.test(file.path));
+  const tests = files.filter((file) => isTest(file.path));
   const kept = tests.filter((file) => !removedWithSubject(file, files));
   return [...overBudget, ...lostAssertions(kept), ...tests.flatMap(newSkips)];
 }

@@ -3,9 +3,9 @@ import type { ReportInput } from './input.ts';
 import { commitUrl } from '../../../../runtime/report/links.ts';
 
 /** Which tolva and which policy judged the head, and how to judge it again. */
-export function footer({ repo, policy, number }: ReportInput): string[] {
+export function footer({ forge, policy, number }: ReportInput): string[] {
   const commit = policy.sha
-    ? ` at [\`${policy.sha.slice(0, 7)}\`](${commitUrl(repo, policy.sha)})`
+    ? ` at [\`${policy.sha.slice(0, 7)}\`](${commitUrl(forge, policy.sha)})`
     : '';
   const rerun = `\`tolva stage:verify${number === undefined ? '' : ` ${number}`}\``;
   return [

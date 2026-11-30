@@ -1,9 +1,9 @@
 # Run log
 
-The run log is the local record of what this tolva instance saw, asked, decided, and wrote. Today it
-stores one row per command with its output envelope as an opaque blob
-(`packages/cli/src/runtime/history/run-log.ts`); trust levels, [learning](../model/learning.md), the cost report, and
-the web UI need to query it by what happened, so it becomes a log of typed events.
+The run log is the local record of what this tolva instance saw, asked, decided, and wrote: a log of
+typed events, so trust levels, [learning](../model/learning.md), the cost report, and the web UI can
+query it by what happened. The envelope and the payload schemas are pure code in
+`packages/core/src/events/`; the store is `packages/cli/src/runtime/history/run-log.ts`.
 
 ```
 command run ──► events ──► run log (SQLite) ──► operate:log, web UI, trust, learning, cost
@@ -35,11 +35,11 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 
 | Kind                | Subject, version        | Payload                                                                                                             |
 | ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the envelope's `effects` and `errors`, its `result`               |
+| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text |
 | `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                           |
 | `agent/task`        | pull, head SHA          | The [task](../interfaces/agent-contract.md#task) minus prompt and attachment text: `id`, `kind`, `mode`, files, ... |
-| `agent/report`      | pull, head SHA          | The [report](../interfaces/agent-contract.md#report), or `failed` with the runner's reason; `run.usage` for cost    |
-| `finding`           | pull, head SHA          | The [finding](../interfaces/verdicts.md#finding), its `effect`, and the index of the rule that gave it              |
+| `agent/report`      | pull, head SHA          | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage` for cost                       |
+| `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                |
 | `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                               |
 | `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                  |
 | `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                            |
@@ -48,8 +48,27 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 | `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                                        |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
+`decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
+or superseded; an open decision records nothing.
 Every write a stage performs or drops, including model [intents](../interfaces/agent-contract.md#intents), is a
 `write` event with its outcome; `reconcile` records its snapshot digest in the `command/run` of that pass.
+
+### Emitted today
+
+Commands record events through `ctx.events`, which stamps the id, the run, the time, and `v`. A
+plain CLI run has no sink and records nothing; the daemon passes the run log to every command it
+invokes, then appends that command's `command/run` under the same run id.
+
+| Kind                                     | Emitted by                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `command/run`                            | `operate:daemon`, for every command it runs                                                                     |
+| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                             |
+| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer |
+| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage                                                         |
+
+The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `write`, `indicator/value`) and
+plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
+an [agent contract](../interfaces/agent-contract.md#report) run will carry that report.
 
 ## Readers
 
@@ -89,7 +108,8 @@ The stored model text is exactly the text that may leave the machine through
 [rendering](../interfaces/agent-contract.md#text-that-leaves-the-machine), so the log holds nothing more sensitive
 than GitHub could. The file is created `0600` and never pushed. Typed events are kept; the
 `command/run` `result` and full `signal/snapshot` sets are pruned after 90 days to their counts,
-configurable as `runLog.retentionDays` in the owner config.
+configurable as `runLog.retentionDays` in the owner config. Pruning and argument redaction are not
+implemented yet; the daemon's arguments are a pull request number and flags.
 
 ## Storage
 
@@ -98,7 +118,8 @@ table holds the envelope as columns (`subject` as text) and `payload` as JSON, i
 `(repo, subject, at)` and `(kind, at)`. `pragma user_version` tracks the schema. Migration from
 today's `runs` table runs once on open: each row becomes a `command/run` event with a new run id,
 subject `pull/<n>` or `repository`, version from the envelope's `commit`, and the envelope as its
-payload; the old table is renamed `runs_v0` and dropped one release later.
+payload's `envelope` (with empty `args`); the old table is renamed `runs_v0` and dropped one release
+later. `append` validates every event against its kind's schema before writing it.
 
 ## Ids and fingerprints
 
@@ -139,7 +160,7 @@ Stability rules:
    fingerprint is weak, which is fine because overrides are bound to one head anyway.
 
 Today's code follows this except `transition/*`, which uses the check name (`diff-budget`) as the
-namespace, and `review/finding`, which hashes the raw title; the store pull request fixes both.
+namespace, and `review/finding`, which hashes the raw title; a follow-up fixes both.
 
 ### Markers
 

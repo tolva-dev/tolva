@@ -10,7 +10,6 @@ import {
 } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
 import { reportsIn } from '../../../runtime/reports.ts';
 
 export interface MeasureOptions {
@@ -25,10 +24,10 @@ export interface MeasureOptions {
 
 export async function measure(fs: FileSystem, options: MeasureOptions) {
   const { modules, context, history, records = [], weights, artifacts, select = [] } = options;
-  const { ecosystems, bots } = await loadRegistry(context);
-  const facts = await detectFacts(fs, { ecosystems, ci: builtins.ci });
+  const { ecosystems, bots, ci, reports: formats } = await loadRegistry(context);
+  const facts = await detectFacts(fs, { ecosystems, ci });
   const config = context.config.repo?.modules;
-  const reports = artifacts && { artifacts, reports: reportsIn(artifacts) };
+  const reports = artifacts && { artifacts, reports: reportsIn(artifacts, formats) };
   const optional = { ...(config && { config }), ...reports };
   return runCheck({
     modules,

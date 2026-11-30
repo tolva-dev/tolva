@@ -33,14 +33,14 @@ export function headline(input: ReviewReportInput): string[] {
   ];
 }
 
-function counts({ judged, outcome, external, repo, head }: ReviewReportInput): string {
+function counts({ judged, outcome, external, forge, head }: ReviewReportInput): string {
   const refuted = [outcome, ...external].reduce((sum, each) => sum + each.refuted, 0);
   const unverified = [outcome, ...external].reduce((sum, each) => sum + (each.unverified ?? 0), 0);
   return [
     `${plural(judged.length, 'finding')}${bySeverity(judged)}`,
     `${refuted} refuted`,
     ...(unverified > 0 ? [`${unverified} unverified`] : []),
-    `head [\`${head.slice(0, 7)}\`](${commitUrl(repo, head)})`,
+    `head [\`${head.slice(0, 7)}\`](${commitUrl(forge, head)})`,
   ].join(' · ');
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commentLimit } from '../../../../runtime/report/limit.ts';
+import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
 import { version } from '../../../../runtime/cli/version.ts';
 import { reviewReport } from './index.ts';
 import { fingerprintOf } from './placed.ts';
@@ -86,7 +86,7 @@ describe('reviewReport', () => {
     const { body } = reviewReport(
       sampleInput({ outcome: { ...sampleInput().outcome, findings: many } }),
     );
-    expect(body.length).toBeLessThan(commentLimit);
+    expect(body.length).toBeLessThan(fakeSite.limits.commentChars);
     expect(body).toContain('- … 16 more findings');
   });
 });

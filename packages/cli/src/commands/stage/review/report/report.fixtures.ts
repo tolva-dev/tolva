@@ -1,5 +1,6 @@
 import { judge, reviewOutcomeFindings, type ModelFinding, type ReviewOutcome } from '@tolva/core';
 import type { ReviewReportInput } from './input.ts';
+import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
 
 export const head = 'c3f8bb0a1d2e3f405162738495a6b7c8d9e0f1a2';
 
@@ -69,7 +70,7 @@ export function sampleInput(overrides: Partial<ReviewReportInput> = {}): ReviewR
   };
   const all = { ...{ outcome, external: [coderabbit] }, ...overrides };
   return {
-    repo: { owner: 'o', name: 'r' },
+    forge: fakeSite,
     head,
     number: 5,
     verdict: 'needs-decision',

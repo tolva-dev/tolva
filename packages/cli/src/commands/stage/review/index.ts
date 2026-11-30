@@ -1,6 +1,7 @@
 import {
   areasOf,
   judge,
+  judgmentEvents,
   parseUnifiedDiff,
   reviewOutcomeFindings,
   selectReview,
@@ -11,7 +12,7 @@ import {
   type Override,
   type ReviewOutcome,
 } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import { slugOf, type Forge, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtime/agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -20,11 +21,13 @@ import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
+import { noUpdateReason, updateReaders } from './dependency/readers.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
 import { dependencyReview } from './kinds.ts';
-import { readOverrides } from '../../../runtime/stage/overrides.ts';
+import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
+import { agentReportEvents } from './events.ts';
 import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
 import { reviewReport, type ReviewPost, type ReviewVerdict } from './report/index.ts';
@@ -132,7 +135,7 @@ async function reviewHead(
   }
   const registry = await loadRegistry(ctx);
   const origin = originOf(pull, registry.bots);
-  const decision = selectReview({ origin, files, failedBefore: [] });
+  const decision = selectReview({ files });
   if (!decision.run) return skip(decision.reason ?? '');
   const request = {
     ctx,
@@ -141,15 +144,18 @@ async function reviewHead(
     runner,
     head,
     pull: { title: pull.title, body: pull.body, diff },
+    readers: updateReaders(registry),
     files,
   };
   const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
-  if (!reviews) return skip('no npm or GitHub Actions update found');
+  if (!reviews) return skip(noUpdateReason(request.readers));
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
-  const overrides = await readOverrides(forge, number, head);
+  const { overrides, events } = await readVerdictAnswers(forge, number, head);
+  const scope = { repo: slugOf(forge.repo), pull: number, head };
+  [...events, ...agentReportEvents(scope, all)].forEach(ctx.events.record);
   const judged = judgmentOf(all, ctx, { pull, files, overrides, origin });
   const result = {
     number,
@@ -236,6 +242,13 @@ async function finish(
   files: DiffFile[],
   judged: Judged[] = [],
 ) {
+  const scope = {
+    repo: slugOf(forge.repo),
+    pull: result.number,
+    head: result.head,
+    status: reviewContext,
+  };
+  judgmentEvents(scope, result.verdict, judged).forEach(ctx.events.record);
   const state = states[result.verdict as keyof typeof states];
   const target = `#${result.number}@${result.head.slice(0, 7)}`;
   if (ctx.dryRun || !state)
@@ -262,7 +275,7 @@ function reportOf(
   rest: { files: DiffFile[]; judged: Judged[] },
 ) {
   const { number, head, verdict, external = [], overrides } = result;
-  const base = { repo: forge.repo, head, number, verdict, outcome, external };
+  const base = { forge, head, number, verdict, outcome, external };
   return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 

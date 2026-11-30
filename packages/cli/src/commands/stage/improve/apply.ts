@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import type { Module } from '@tolva/core';
+import type { IsTestFile, Module } from '@tolva/core';
 import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
@@ -23,6 +23,7 @@ export interface ApplyContext {
   forge: Forge;
   base: string;
   agent: Agent | undefined;
+  isTest: IsTestFile;
 }
 
 export async function applyCandidate(
@@ -49,7 +50,7 @@ async function fixCandidate(
   candidate: Candidate,
   context: ApplyContext,
 ): Promise<FixOutcome> {
-  const { ctx, modules, forge, agent } = context;
+  const { ctx, modules, forge, agent, isTest } = context;
   if (candidate.fixer === 'agent') {
     if (!agent) return { ok: false, outcome: 'unfixed', detail: 'no agent is available' };
     return fixByAgent(path, candidate, {
@@ -57,6 +58,7 @@ async function fixCandidate(
       modules,
       agent,
       test: ctx.config.repo?.revise?.test,
+      isTest,
     });
   }
   const only = candidate.signals.map((signal) => signal.fingerprint);

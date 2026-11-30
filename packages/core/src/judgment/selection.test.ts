@@ -5,45 +5,12 @@ const files = (...paths: string[]) =>
   paths.map((path) => ({ path, added: [], removed: [], addedLines: [] }));
 
 describe('selectReview', () => {
-  it('reviews code changes', () => {
-    expect(
-      selectReview({ origin: 'human', files: files('src/a.ts', 'README.md'), failedBefore: [] }),
-    ).toEqual({ run: true });
-  });
-
-  it('stops early when cheaper checks already failed', () => {
-    expect(
-      selectReview({
-        origin: 'human',
-        files: files('src/a.ts'),
-        failedBefore: ['CI', 'transition'],
-      }),
-    ).toEqual({
-      run: false,
-      reason: 'CI and transition already failed',
-    });
-  });
-
   it.each([
-    [{ origin: 'human', files: files() }, 'no changes'],
-    [
-      { origin: 'human', files: files('docs/x.md', 'LICENSE', 'CHANGELOG.md') },
-      'documentation only',
-    ],
-  ] as const)('skips %j', (input, reason) => {
-    expect(selectReview({ ...input, files: [...input.files], failedBefore: [] })).toEqual({
-      run: false,
-      reason,
-    });
-  });
-
-  it('always reviews dependency updates, which get a dependency review', () => {
-    expect(
-      selectReview({
-        origin: 'dependency',
-        files: files('package.json', 'pnpm-lock.yaml'),
-        failedBefore: [],
-      }).run,
-    ).toBe(true);
+    [files('src/a.ts', 'README.md'), { run: true }],
+    [files('package.json', 'pnpm-lock.yaml'), { run: true }],
+    [files(), { run: false, reason: 'no changes' }],
+    [files('docs/x.md', 'LICENSE', 'CHANGELOG.md'), { run: false, reason: 'documentation only' }],
+  ])('decides %j', (changed, decision) => {
+    expect(selectReview({ files: changed })).toEqual(decision);
   });
 });

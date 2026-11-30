@@ -7,8 +7,8 @@ import {
 } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { resolveEcosystems, resolveModules } from '../../../runtime/plugins.ts';
-import { builtinModules, builtins } from '../../../runtime/builtins/index.ts';
+import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
+import { builtinModules } from '../../../runtime/builtins/index.ts';
 
 export interface ModuleView {
   id: string;
@@ -29,8 +29,8 @@ export function modulesCommand(
     summary: 'List modules, whether they apply here, and their rules',
     options: {},
     async run(context) {
-      const ecosystems = await resolveEcosystems(context);
-      const facts = await detectFacts(fileSystem(context.cwd), { ecosystems, ci: builtins.ci });
+      const { ecosystems, ci } = await loadRegistry(context);
+      const facts = await detectFacts(fileSystem(context.cwd), { ecosystems, ci });
       const active = await resolveModules(context, modules);
       const views = active.map((module) => toView(module, { facts, ecosystems }, context));
       return { result: { facts, modules: views }, effects: [], exitCode: exitCodes.ok };

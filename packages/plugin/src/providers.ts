@@ -1,4 +1,5 @@
 import type { FileEdit, FileSystem } from './contract.ts';
+import type { DependencyUpdateReader } from './dependency-updates.ts';
 
 /**
  * A forge tolva talks to. `Repo`, `Credential`, and `Forge` are the host's types (`@tolva/forge`);
@@ -38,6 +39,8 @@ export interface CiProvider {
   summary?(env: CiEnv, markdown: string): Promise<void>;
   /** The workflow `tolva init` proposes in this CI's syntax. */
   workflow?: CiWorkflow;
+  /** Readers of the dependency updates in this CI's configuration, for the dependency review. */
+  dependencyUpdates?: DependencyUpdateReader[];
 }
 
 export type CiEnv = Record<string, string | undefined>;

@@ -3,6 +3,7 @@ import {
   verdictDecision,
   verdictTopic,
   type Answers,
+  type EventDraft,
   type Override,
 } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
@@ -12,6 +13,8 @@ export interface VerdictAnswers {
   overrides: Override[];
   /** Commands that did not count, with why, for the run log. */
   ignored: Answers['ignored'];
+  /** Every answer, valid or ignored, and the resolution, as run log events. */
+  events: EventDraft[];
 }
 
 /** `/tolva accept` and `/tolva reject` answers given on this head by people with write access. */
@@ -20,8 +23,8 @@ export async function readVerdictAnswers(
   number: number,
   head: string,
 ): Promise<VerdictAnswers> {
-  const { answers, resolution } = await readVerdict(forge, number, head);
-  return { overrides: overridesOf(resolution, head), ignored: answers.ignored };
+  const { answers, resolution, events } = await readVerdict(forge, number, head);
+  return { overrides: overridesOf(resolution, head), ignored: answers.ignored, events };
 }
 
 /** The verdict decision on this head: its answers and resolution. */
