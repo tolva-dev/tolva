@@ -1,6 +1,7 @@
 import { newSignals } from '../signals/diff.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { reviewFindingFingerprint, transitionFingerprint } from './finding-fingerprints.ts';
+import { runtimeFindings } from './runtime-findings.ts';
 import type { TransitionFinding } from './transition.ts';
 import type { Finding } from './verdicts.ts';
 import type { ReviewOutcome, VerifyInput } from './verify.ts';
@@ -16,6 +17,7 @@ export function verifyFindings(input: VerifyInput): Finding[] {
     ...coverageFindings(input),
     ...transitionFindings(input),
     ...featureFindings(input),
+    ...runtimeFindings(input.runtime),
     ...reviewFindings(input),
   ];
 }

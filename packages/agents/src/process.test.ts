@@ -31,6 +31,18 @@ describe('runProcess', () => {
     expect(missing.stderr).toContain('ENOENT');
   });
 
+  it('ignores input a child exits without reading', async () => {
+    const output = await runProcess({
+      command: 'true',
+      args: [],
+      cwd: '.',
+      stdin: 'x'.repeat(1 << 20),
+      timeoutMs: 5000,
+      env: {},
+    });
+    expect(output.exitCode).toBe(0);
+  });
+
   it('spawns the child with nothing but the given environment', async () => {
     const printed = await node('process.stdout.write(JSON.stringify(process.env))', 5000, {
       TOLVA_TEST_ONLY: 'yes',

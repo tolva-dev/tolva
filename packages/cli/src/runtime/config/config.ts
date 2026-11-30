@@ -77,6 +77,13 @@ const repoConfig = z.strictObject({
   verify: z
     .strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
+      /** Claim cases: a setup command run once in the head's worktree, and the per-case timeout. */
+      runtime: z
+        .strictObject({
+          setup: z.string().min(1).optional(),
+          timeoutSeconds: z.number().positive().optional(),
+        })
+        .optional(),
       budget: z
         .strictObject({
           human: originBudget,
@@ -166,6 +173,11 @@ const ownerConfig = z.strictObject({
   tools: z
     .strictObject({ fetch: z.boolean().optional(), fetchInCi: z.boolean().optional() })
     .optional(),
+  /**
+   * Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this
+   * machine only when `runtime.local` is set.
+   */
+  runtime: z.strictObject({ local: z.boolean().optional() }).optional(),
   github: z
     .strictObject({
       app: z.strictObject({
