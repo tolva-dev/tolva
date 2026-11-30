@@ -61,9 +61,20 @@ function depth(line: string): number {
   );
 }
 
+/** The table name of a `[name]` header line (not an array of tables), quotes and spaces removed. */
 function headerOf(line: string): string | undefined {
-  const match = /^\s*\[\s*([^[\]]+?)\s*\]\s*(?:#.*)?$/.exec(line);
-  return match?.[1]?.replace(/\s*\.\s*/g, '.').replace(/["']/g, '');
+  const text = line.trimStart();
+  const close = text.indexOf(']');
+  if (!text.startsWith('[') || close < 0) return undefined;
+  const rest = text.slice(close + 1).trim();
+  const inner = text.slice(1, close);
+  if ((rest && !rest.startsWith('#')) || inner.includes('[') || !inner.trim()) return undefined;
+  return inner
+    .split('.')
+    .map((part) => part.trim())
+    .join('.')
+    .replaceAll('"', '')
+    .replaceAll("'", '');
 }
 
 function nextHeader(lines: string[], from: number): number {
