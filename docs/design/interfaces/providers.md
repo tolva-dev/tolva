@@ -269,7 +269,7 @@ interface Ecosystem {
   }[];
   updateEcosystems?: Record<string, string>; // package manager → Dependabot ecosystem
   ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit; `licenses(facts)` replaces
-  // the syft SBOM step with a license listing when the lockfile carries no licenses (pnpm)
+  // the syft SBOM step with a license listing when syft cannot read licenses (pnpm, Cargo, pip)
   testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
@@ -432,7 +432,8 @@ an artifact is parsed by the first format of that artifact whose `sniff` accepts
 `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
 normalized coverage, so neither knows a format; the `go` and `jvm` plugins add `go-coverprofile`
 and `jacoco`, so their tools' own reports need no conversion. `tolva-sbom` has `cyclonedx`, which also writes, and
-`pnpm-licenses` (`pnpm licenses list --json`, from the javascript plugin); `quality:sbom` converts a
+license listings from the ecosystem plugins: `pnpm-licenses` (`pnpm licenses list --json`),
+`cargo-metadata` (`cargo metadata`), and `pip-inspect` (`pip inspect`); `quality:sbom` converts a
 listing in any format of the artifact into the CycloneDX tolva keeps.
 
 ### EventKindSpec
