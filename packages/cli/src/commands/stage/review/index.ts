@@ -32,6 +32,7 @@ import { noUpdateReason, updateReaders } from './dependency/readers.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
+import { defaultFetcher, type Fetcher } from './dependency/fetch.ts';
 import { dependencyReview } from './kinds.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
 import { agentReportEvents } from './events.ts';
@@ -83,6 +84,7 @@ export function reviewCommand(
   forgeFor: ForgeFactory = originForge,
   agentsFor: AgentPicker = pickAgents,
   runner: Runner = defaultRunner,
+  fetcher: Fetcher = defaultFetcher,
 ) {
   const command: Command<ReviewResult> = {
     name: 'stage:review',
@@ -90,7 +92,7 @@ export function reviewCommand(
     scope: 'forge',
     summary: 'Review a pull request the gate passed, as an external reviewer would',
     options: { force: { type: 'boolean' } },
-    run: (ctx) => review(ctx, forgeFor, agentsFor, runner),
+    run: (ctx) => review(ctx, forgeFor, agentsFor, { runner, fetcher }),
     render: (r) =>
       `#${r.number} @ ${r.head.slice(0, 7)}: ${r.verdict}${r.reason ? ` (${r.reason})` : ''}${r.url ? `\n${r.url}` : ''}`,
   };
@@ -101,7 +103,7 @@ async function review(
   context: CommandContext,
   forgeFor: ForgeFactory,
   agentsFor: AgentPicker,
-  runner: Runner,
+  upstream: Upstream,
 ) {
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
@@ -113,7 +115,7 @@ async function review(
   const pass = await reconcileOnce<ReviewSnapshot, Reviewed>({
     read: () => readReview(forge, number),
     decide: (snapshot) => decideReview(snapshot, ctx.values.force === true),
-    apply: (_action, current) => reviewHead(ctx, access, current.pull, { agentsFor, runner }),
+    apply: (_action, current) => reviewHead(ctx, access, current.pull, { agentsFor, ...upstream }),
   });
   if (pass.outcome === 'applied' && pass.result) return pass.result;
   const verdict = pass.reason === alreadyReviewed ? 'skipped' : 'waiting';
@@ -122,11 +124,17 @@ async function review(
 
 type Reviewed = ReturnType<typeof done>;
 
+/** How readers look upstream: commands and https GETs. */
+interface Upstream {
+  runner: Runner;
+  fetcher: Fetcher;
+}
+
 async function reviewHead(
   ctx: CommandContext,
   access: WriteAccess,
   pull: PullRequestDetails,
-  { agentsFor, runner }: { agentsFor: AgentPicker; runner: Runner },
+  { agentsFor, runner, fetcher }: Upstream & { agentsFor: AgentPicker },
 ): Promise<Reviewed> {
   const { number } = pull;
   const forge = access.view;
@@ -155,6 +163,7 @@ async function reviewHead(
     agentsFor: (context: AgentContext) => agentsFor(context, registry.agents),
     forge,
     runner,
+    fetcher,
     head,
     pull: { title: pull.title, body: pull.body, diff, repository: slugOf(forge.repo), head },
     readers: updateReaders(registry),

@@ -32,6 +32,8 @@ export interface ChangedLines {
   path: string;
   added: string[];
   removed: string[];
+  /** Each hunk's lines in order, prefixed with ` `, `-`, or `+`, for entries that span lines. */
+  hunks?: string[][];
 }
 
 /** What the host lends a reader to look upstream. */
@@ -39,6 +41,8 @@ export interface UpstreamTools {
   run(command: string, args: string[]): Promise<string>;
   /** The files changed between two refs of a repository on the forge, by `owner/name`. */
   compare(slug: string, from: string, to: string): Promise<{ filename: string; patch?: string }[]>;
+  /** GETs a URL with the host's timeout and size limit; rejects when the status is not 2xx. */
+  fetch(url: string, headers?: Record<string, string>): Promise<Uint8Array>;
 }
 
 export interface UpstreamFacts {

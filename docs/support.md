@@ -16,13 +16,13 @@ ecosystem.
 | Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules | Dependency review |
 | --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- |
 | JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            |
-| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ⬜                |
+| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ✅ PyPI           |
 | Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                |
-| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ⬜                |
-| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ⬜                |
+| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ module proxy   |
+| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ✅ crates.io      |
 | C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                |
 | PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                |
-| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ⬜                |
+| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       |
 | GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                |
 | Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 |
 
@@ -32,7 +32,12 @@ ecosystem.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
   detected package manager needs, Docker included when the repository has a Dockerfile.
 - **Dependency review**: `stage:review` on Dependabot and Renovate pull requests reads the upstream
-  diff (`npm diff`, the action's tags), install scripts, and where the repository uses the package.
+  diff, install-time code, and where the repository uses the package. npm uses `npm diff` and
+  install scripts; Actions the forge's compare of the two tags. PyPI (requirements files, uv,
+  Poetry, and PDM lockfiles), crates.io (`Cargo.lock`), the Go module proxy (`go.mod`), and RubyGems
+  (`Gemfile.lock`) diff the two published archives, which tolva downloads over https and unpacks
+  without running anything; new `.pth` files, build scripts, and native extensions are findings.
+  Docker base images are not reviewed yet.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.

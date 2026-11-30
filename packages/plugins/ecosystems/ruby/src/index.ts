@@ -1,5 +1,6 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { ruby as rubyRuntime } from './runtime.ts';
+import { bundlerUpdates } from './updates.ts';
 
 export const ruby: Ecosystem = {
   id: 'ruby',
@@ -12,6 +13,7 @@ export const ruby: Ecosystem = {
   lockfiles: [{ path: 'Gemfile.lock', packageManager: 'bundler' }],
   linters: [{ language: 'ruby', configs: ['.rubocop.yml', '.standard.yml'] }],
   updateEcosystems: { bundler: 'bundler' },
+  dependencyUpdates: [bundlerUpdates],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-ruby', ecosystems: [ruby] };
