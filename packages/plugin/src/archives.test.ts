@@ -16,6 +16,11 @@ describe('archives', () => {
     expect(decoded(unzip(zipOf(files)))).toEqual(files);
   });
 
+  it('reads stored zip entries and rejects data that is not a zip archive', () => {
+    expect(decoded(unzip(zipOf({ 'a.txt': 'stored' }, 0)))).toEqual({ 'a.txt': 'stored' });
+    expect(() => unzip(new Uint8Array(40))).toThrow('not a zip archive');
+  });
+
   it.each([
     [{ 'pkg-1.0/a': '1', 'pkg-1.0/b/c': '2' }, ['a', 'b/c']],
     [{ 'pkg/a': '1', 'pkg-1.0.dist-info/RECORD': '2' }, ['pkg/a', 'pkg-1.0.dist-info/RECORD']],

@@ -1,5 +1,5 @@
 import type { AppSetup } from './app-setup.ts';
-import type { FileEdit, FileSystem } from './contract.ts';
+import type { ArtifactSource, FileEdit, FileSystem } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
 
 /**
@@ -44,9 +44,43 @@ export interface CiProvider {
   workflow?: CiWorkflow;
   /** Readers of the dependency updates in this CI's configuration, for the dependency review. */
   dependencyUpdates?: DependencyUpdateReader[];
+  /** The CI contract artifacts this CI uploaded for a commit. */
+  artifacts?(context: CiArtifactContext): ArtifactSource;
+  /** What to add to the repository's own configuration to publish the artifacts, without a workflow. */
+  artifactSetup?: CiArtifactSetup;
+}
+
+export interface CiArtifactSetup {
+  /** The configuration file the snippet goes into. */
+  path: string;
+  /** Configuration in this CI's syntax that stores the reports under the contract's names. */
+  snippet: string;
 }
 
 export type CiEnv = Record<string, string | undefined>;
+
+/** What a CI reads a commit's artifacts with; credentials stay inside the provider. */
+export interface CiArtifactContext {
+  /** The commit whose artifacts are read. */
+  sha: string;
+  /** The origin URL, for a CI that names projects after the forge repository. */
+  remote: string | undefined;
+  /** Authenticated reads of the forge's API, for a CI the forge hosts. */
+  forge: ForgeApi | undefined;
+  env: CiEnv;
+  /** The owner config's `ci:` section named after the provider's id, such as `ci.circleci`. */
+  settings: unknown;
+  /** Replaces the global fetch, for recorded responses. */
+  fetch?: typeof fetch;
+}
+
+/** Authenticated GETs of the forge's own API, relative to the repository; never a write. */
+export interface ForgeApi {
+  /** The forge provider's id, such as `github`. */
+  forge: string;
+  json<T>(path: string): Promise<T>;
+  bytes(path: string): Promise<Uint8Array>;
+}
 
 export interface CiEvent {
   /** The pull request the run is for, if any. */

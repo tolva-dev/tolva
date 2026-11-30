@@ -1,4 +1,5 @@
 import type {
+  CiArtifactSetup,
   CiProvider,
   CiRecipe,
   CiWorkflow,
@@ -60,6 +61,16 @@ export function appSecrets(
   providers: readonly CiProvider[] = builtins.ci,
 ): WorkflowSecret[] {
   return workflowOf(facts, providers)?.app?.secrets ?? [];
+}
+
+/** How to publish the CI contract artifacts in the detected CI's own configuration, when it has no workflow. */
+export function artifactSetupOf(
+  facts: RepoFacts,
+  providers: readonly CiProvider[] = builtins.ci,
+): CiArtifactSetup | undefined {
+  if (workflowOf(facts, providers)) return undefined;
+  return providers.find((provider) => facts.ci.includes(provider.id) && provider.artifactSetup)
+    ?.artifactSetup;
 }
 
 /** The first recipe of the registered ecosystems that applies to the repository, if any. */

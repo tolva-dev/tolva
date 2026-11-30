@@ -14,6 +14,7 @@ import type { Signal } from './signals/signal.ts';
 
 /** Test doubles for plugin packages, exported as `@tolva/core/testing`. */
 export { memoryFs };
+export { zipOf } from '@tolva/plugin/testing';
 
 export const noFacts: RepoFacts = { languages: [], packageManagers: [], testRunners: [], ci: [] };
 

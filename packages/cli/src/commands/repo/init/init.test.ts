@@ -65,6 +65,20 @@ describe('repo:init', () => {
     expect(out).toContain('Would open a pull request from tolva/init');
   });
 
+  it('shows the CircleCI steps that store the contract artifacts instead of a workflow', async () => {
+    const { root, remote } = await repositoryWithRemote({
+      'README.md': readme,
+      '.circleci/config.yml': 'version: 2.1\njobs: {}\n',
+    });
+    const target = { url: remote, username: 'x-access-token', password: 'token' };
+    const forge = fakeForge({ pushTarget: vi.fn(async () => target) });
+    expect((await init(root, forge)).out).not.toContain('tolva.yml');
+    const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body ?? '';
+    expect(body).toContain('## CI artifacts');
+    expect(body).toContain('Add to `.circleci/config.yml`:');
+    expect(body).toContain('    destination: tolva-coverage/lcov.info');
+  });
+
   it('does nothing when already set up or when a setup pull request is open', async () => {
     const { root } = await repositoryWithRemote({
       '.tolva/purpose.md': '',

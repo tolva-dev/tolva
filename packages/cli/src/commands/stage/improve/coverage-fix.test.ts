@@ -6,7 +6,7 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { editReply, editingAgent } from '../../../runtime/edits/edits.fixtures.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { actionsApi, actionsWorkflow, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { improveCommand } from './index.ts';
 
@@ -61,12 +61,11 @@ async function improve(
     'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
     'src/a.ts': source,
     'src/b.ts': 'export const b = 1;\n',
+    ...actionsWorkflow,
   });
   const forge = fakeForge({
     createPullRequest: vi.fn(async () => ({ number: 9, url: 'pull/9' })),
-    artifact: vi.fn(async (_: string, name: string) =>
-      name === 'tolva-coverage' ? new Map([['lcov.info', lcov([2, 3])]]) : undefined,
-    ),
+    api: actionsApi({ 'tolva-coverage': { 'lcov.info': lcov([2, 3]) } }),
   });
   const io = fakeIo({}, { cwd: root, env: { GH_TOKEN: 'secret', PATH: '/usr/bin' } });
   const command = improveCommand(

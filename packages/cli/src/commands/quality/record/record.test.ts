@@ -1,11 +1,10 @@
-import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
 import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { actionsApi, actionsWorkflow, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { recordCommand } from './index.ts';
 
 const commands = [recordCommand(builtinModules, async () => fakeForge())] as never;
@@ -74,25 +73,26 @@ describe('quality:record', () => {
 });
 
 describe('quality:record artifacts', () => {
-  it('downloads the commit CI artifacts when no directory is given', async () => {
-    const { root, git } = await repositoryWithRemote({ 'src/a.ts': 'export const a = 1;\n' });
+  it('downloads the commit CI artifacts from the detected CI when no directory is given', async () => {
+    const { root, git } = await repositoryWithRemote({
+      'src/a.ts': 'export const a = 1;\n',
+      ...actionsWorkflow,
+    });
     const head = git('rev-parse', 'HEAD');
     const junit =
       '<testsuite><testcase classname="a" name="breaks"><failure/></testcase><testcase classname="a" name="works"/></testsuite>';
-    const forge = fakeForge({
-      artifact: vi.fn(async (_sha: string, name: string) =>
-        name === 'tolva-tests'
-          ? new Map([['junit.xml', junit]])
-          : new Map([['lcov.info', 'SF:src/a.ts\nDA:1,1\nend_of_record\n']]),
-      ),
+    const api = actionsApi({
+      'tolva-tests': { 'junit.xml': junit },
+      'tolva-coverage': { 'lcov.info': 'SF:src/a.ts\nDA:1,1\nend_of_record\n' },
     });
+    const forge = fakeForge({ api });
     const io = fakeIo({}, { cwd: root });
     await run(
       ['quality:record', '--local'],
       [recordCommand(builtinModules, async () => forge)] as never,
       io,
     );
-    expect(forge.artifact).toHaveBeenCalledWith(head, 'tolva-coverage');
+    expect(api.json).toHaveBeenCalledWith(`/actions/runs?head_sha=${head}&per_page=20`);
     const [entry] = await readHistory(root);
     expect(entry?.values['coverage/lines']).toBe(100);
     expect(entry?.failedTests).toEqual(['a > breaks']);
