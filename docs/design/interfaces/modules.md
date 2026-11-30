@@ -23,17 +23,26 @@ are cached per commit, and rules are tested with fixture data alone.
 interface Module {
   id: string; // "license"
   configSchema: Schema; // validated section in .tolva/config.yml
-  requires: Requirement[]; // tools, CI artifacts, or ecosystems it needs
+  requires?: { artifacts?: string[]; tools?: ToolRequirement[] }; // skipped when one is missing
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
 }
 
 interface Provider<T> {
-  id: string; // "sbom", "knip", "coverage", "sarif"
-  appliesTo(facts: RepoFacts): boolean; // e.g. one provider per ecosystem
-  requires: Requirement[];
-  run(ctx: ProviderContext): Promise<T>; // cached by provider, commit, tool version, config
+  id: string; // "sbom", "lizard", "coverage", "sarif"
+  run(ctx: ProviderContext): Promise<T>; // once per check; a throw skips the modules using it
+}
+
+interface ProviderContext {
+  fs: FileSystem; // the commit being checked
+  facts: RepoFacts;
+  ecosystems: readonly Ecosystem[];
+  bots: readonly UpdateBot[];
+  artifacts: ArtifactSource; // CI contract artifacts
+  reports: ReportSource; // the artifacts parsed by the report formats
+  tools: ToolSource; // local tools from requires.tools, run at this commit
+  records: readonly HistoryEntry[];
 }
 
 interface Rule {
@@ -115,14 +124,57 @@ tolva is written in TypeScript but checks repositories in any language. Two thin
   Rust, debride for Ruby, detekt for Kotlin.
 
 Polyglot tools (syft, osv-scanner, Semgrep, lizard, jscpd, gitleaks, actionlint) come first, since
-one provider then covers every repository. tolva does not bundle tools; repositories install them
-through their own toolchain, and `repo:init` proposes the setup.
+one provider then covers every repository. tolva does not bundle tools: they run in CI and arrive
+as contract artifacts, or run on the owner's machine as [local tools](#local-tools) at a pinned
+version.
 
 ## Requirements
 
-A module declares what it needs: a tool on the path, a CI artifact, an ecosystem. When something is
-missing, the module is not silently skipped: it reports a conformance signal, which Improve can fix
-by adding the tool or the CI job.
+A module declares what it needs: CI artifacts (`requires.artifacts`) and local tools
+(`requires.tools`). When one is missing the module is skipped with the reason, which `check` lists
+under its skipped modules and `repo:doctor` reports with the fix. Reporting a conformance signal
+that Improve can fix by adding the tool or the CI job is still open.
+
+### Local tools
+
+```ts
+interface ToolRequirement {
+  name: string; // the executable: "lizard"
+  version: string; // an exact pin: "1.26.1"
+  launcher: 'binary' | 'npx' | 'uvx'; // how a missing tool is fetched, when allowed
+  package?: string; // the npm or PyPI package, when it differs from name
+  run: string[]; // arguments; {root} is the checkout, {output} a directory for written files
+  versionArgs?: string[]; // default ["--version"]
+  timeoutMs?: number; // default 10 minutes
+}
+
+interface ToolSource {
+  missing(tool: ToolRequirement): Promise<string | undefined>; // why it cannot run here
+  run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, files }
+}
+```
+
+A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
+to judge, since scanners exit non-zero when they find something. The cli runs the tool so:
+
+- **Resolve.** An executable `name` on the PATH whose `--version` output names the pinned version
+  runs as is. Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
+  through its launcher (`npx --yes --package=<package>@<version> -- <name>`,
+  `uvx --from <package>==<version> <name>`); a `binary` tool is never fetched. Anything else is
+  missing, with the version found if any. Ranges and tags are refused.
+- **Never from the repository.** PATH entries that are relative or inside the repository are
+  dropped, and the tool and its launcher start in a scratch directory outside it, so neither a
+  committed `node_modules/.bin` nor the repository's `.npmrc` or `uv.toml` decides what runs.
+  Fetching is an owner setting only; the repository configuration cannot turn it on.
+- **Run.** The commit's tree (the working tree, untracked files included, when checking it) is
+  written to a fresh directory, and the tool runs with the agent environment (no forge
+  credentials) and a timeout; a timeout or a failure to start throws, which skips the module.
+  Checkout paths in stdout and written files are rewritten relative to the repository root.
+- **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
+  and tree hash, so a commit already measured is not measured again.
+
+`quality:check` (head and base) and `stage:improve` give modules a tool source; other commands that
+measure skip modules needing one. Test doubles: `toolsOf` in `@tolva/core/testing`.
 
 ## Agent briefs
 
@@ -187,7 +239,7 @@ Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The co
 helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider with
 `isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
-test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`).
+test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
 formats, each under its own field of `Plugin`. The default set is the plugins under

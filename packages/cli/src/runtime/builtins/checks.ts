@@ -1,5 +1,6 @@
 import type { Plugin } from '@tolva/core';
 import community from '@tolva/plugin-checks-community';
+import complexity from '@tolva/plugin-checks-complexity';
 import container from '@tolva/plugin-checks-container';
 import coverage from '@tolva/plugin-checks-coverage';
 import docs from '@tolva/plugin-checks-docs';
@@ -24,6 +25,7 @@ export const checkPlugins: Plugin[] = [
   types,
   metrics,
   notes,
+  complexity,
   docs,
   runtime,
   container,

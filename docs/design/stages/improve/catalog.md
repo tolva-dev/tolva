@@ -39,13 +39,13 @@ when it is obsolete, never the code. A bare keyword is report only, and
 
 ## Code metrics
 
-| Rule                                     | Signal source                     | Fix | Status                          |
-| ---------------------------------------- | --------------------------------- | --- | ------------------------------- |
-| Complexity (cyclomatic, cognitive)       | Language analyzers                | A   | ⬜                              |
-| Function and file length                 | AST                               | A   | 🟡 `metrics/long-files` (files) |
-| Hotspots                                 | Complexity × change frequency     | A   | ⬜                              |
-| Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   | ⬜                              |
-| Coupling (fan-in, fan-out)               | Import graph                      | R   | ⬜                              |
+| Rule                                     | Signal source                     | Fix | Status                                              |
+| ---------------------------------------- | --------------------------------- | --- | --------------------------------------------------- |
+| Complexity (cyclomatic, cognitive)       | lizard (local tool)               | A   | 🟡 `complexity/complex-function` (cyclomatic)       |
+| Function and file length                 | lizard (local tool), line counts  | A   | ✅ `complexity/long-function`, `metrics/long-files` |
+| Hotspots                                 | Complexity × change frequency     | A   | ⬜                                                  |
+| Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   | ⬜                                                  |
+| Coupling (fan-in, fan-out)               | Import graph                      | R   | ⬜                                                  |
 
 Metrics are indicators with drawdown tolerances from the purpose; see [quality.md](../../model/quality.md).
 
