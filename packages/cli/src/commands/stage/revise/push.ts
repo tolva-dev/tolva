@@ -7,14 +7,8 @@ import type { Agent } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
-import {
-  askAgent,
-  conflictPrompt,
-  fixPrompt,
-  leftoverMarkers,
-  runTests,
-  tampering,
-} from './agent-repair.ts';
+import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
+import { runTests } from './agent-repair.ts';
 
 const sh = promisify(execFile);
 const lockfiles =
@@ -30,13 +24,23 @@ export interface PushSettings {
   author?: GitAuthor | undefined;
   /** Which paths are tests, so an agent's repair that weakens them is refused. */
   isTest: IsTestFile;
+  /** `owner/name`, for the agent's task. */
+  repository: string;
+}
+
+/** The settings plus what the agent's tasks are about, and where their records are collected. */
+interface Preparing extends PushSettings {
+  revision: Revision;
+  edits: EditRecord[];
 }
 
 export interface PushOutcome {
   /** `ready`: a commit to push is in the repository's object store; the writer pushes it. */
-  outcome: 'ready' | 'unchanged' | 'conflict' | 'moved' | 'unfixed';
+  outcome: 'ready' | 'unchanged' | 'conflict' | 'moved' | 'unfixed' | 'blocked' | 'declined';
   detail: string;
   sha?: string;
+  /** The agent's edit call, when one ran. */
+  edit?: EditRecord;
 }
 
 /** Prepares the repair in a temporary worktree and leaves the commit for the writer to push. */
@@ -45,6 +49,19 @@ export async function pushRepair(
   pull: PullRequestDetails,
   mode: PushMode,
   settings: PushSettings,
+): Promise<PushOutcome> {
+  const revision = { repository: settings.repository, head: pull.headSha, base: pull.baseSha };
+  const preparing: Preparing = { ...settings, revision, edits: [] };
+  const outcome = await prepare(root, pull, mode, preparing);
+  const [edit] = preparing.edits;
+  return edit ? { ...outcome, edit } : outcome;
+}
+
+async function prepare(
+  root: string,
+  pull: PullRequestDetails,
+  mode: PushMode,
+  settings: Preparing,
 ) {
   const path = join(await mkdtemp(join(tmpdir(), 'tolva-revise-')), 'tree');
   const ref = `refs/tolva/revise/${pull.number}`;
@@ -74,7 +91,7 @@ export async function pushRepair(
   }
 }
 
-async function runFixes(path: string, settings: PushSettings): Promise<PushOutcome | undefined> {
+async function runFixes(path: string, settings: Preparing): Promise<PushOutcome | undefined> {
   const start = (await git(path, ['rev-parse', 'HEAD'])).trim();
   for (const command of settings.fix) await shell(path, command);
   await commitChanges(path, 'fix: apply tolva revise fixes', settings.author);
@@ -93,38 +110,22 @@ async function commitChanges(path: string, message: string, author: GitAuthor | 
   await commit(path, author, ['-m', message]);
 }
 
-async function repairTests(
-  path: string,
-  { test, agent, isTest }: PushSettings,
-): Promise<PushOutcome | undefined> {
+async function repairTests(path: string, settings: Preparing): Promise<PushOutcome | undefined> {
+  const { test, agent } = settings;
   if (!test) return undefined;
   const before = await runTests(path, test);
   if (before.ok) return undefined;
   if (!agent)
     return { outcome: 'unfixed', detail: 'the tests still fail and no agent is available' };
-  const failed = await askAgent(agent, path, fixPrompt(before.output));
-  if (failed) return { outcome: 'unfixed', detail: failed };
-  return verifyAgentChange(path, test, isTest);
-}
-
-async function verifyAgentChange(
-  path: string,
-  test: string,
-  isTest: IsTestFile,
-): Promise<PushOutcome | undefined> {
-  const weakened = await tampering(path, isTest);
-  if (weakened)
-    return { outcome: 'unfixed', detail: `refused a change that weakens tests (${weakened})` };
-  const after = await runTests(path, test);
-  return after.ok
-    ? undefined
-    : { outcome: 'unfixed', detail: 'the tests still fail after the agent’s change' };
+  const repaired = await repairByAgent(path, agent, { ...settings, test }, before.output);
+  settings.edits.push(repaired.record);
+  return repaired.failure;
 }
 
 async function mergeBase(
   path: string,
   baseRef: string,
-  settings: PushSettings,
+  settings: Preparing,
 ): Promise<PushOutcome | undefined> {
   const merged = await commit(
     path,
@@ -149,7 +150,11 @@ async function mergeBase(
   return undefined;
 }
 
-async function resolveConflicts(path: string, conflicted: string[], settings: PushSettings) {
+async function resolveConflicts(
+  path: string,
+  conflicted: string[],
+  settings: Preparing,
+): Promise<PushOutcome | undefined> {
   const locks = conflicted.filter((file) => lockfiles.test(file));
   const sources = conflicted.filter((file) => !lockfiles.test(file));
   const unresolvable =
@@ -161,13 +166,9 @@ async function resolveConflicts(path: string, conflicted: string[], settings: Pu
     } as const;
   }
   if (sources.length > 0 && settings.agent) {
-    const failed = await askAgent(settings.agent, path, conflictPrompt(sources));
-    const left = failed ? sources : await leftoverMarkers(path, sources);
-    if (left.length > 0)
-      return {
-        outcome: 'conflict',
-        detail: `conflicts in ${left.join(', ')} need a person`,
-      } as const;
+    const resolved = await resolveByAgent(path, settings.agent, sources, settings.revision);
+    settings.edits.push(resolved.record);
+    if (resolved.failure) return resolved.failure;
   }
   if (locks.length > 0 && settings.lockfile) {
     await git(path, ['checkout', '--ours', '--', ...locks]);

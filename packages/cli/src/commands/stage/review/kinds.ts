@@ -38,6 +38,7 @@ export async function dependencyReview(request: ReviewRequest): Promise<ReviewOu
   const { pull } = request;
   const context = { ...pull, diff: `${upstreamContext(facts)}\n\n${pull.diff}` };
   const extra = {
+    kind: 'dependency-review' as const,
     prompt: dependencyPrompt(facts, pull.body),
     confirmed: facts.flatMap((fact) => fact.findings),
   };
@@ -58,7 +59,7 @@ function factsOf(update: DependencyUpdate, { ctx, head, forge, runner, readers }
 async function reviewWith(
   { ctx, agentsFor, head }: ReviewRequest,
   pull: PullContext,
-  extra: Pick<ReviewInput, 'prompt' | 'confirmed'> = {},
+  extra: Pick<ReviewInput, 'kind' | 'prompt' | 'confirmed'> = {},
 ) {
   const agents = agentsFor(ctx);
   const { timeoutMs } = taskBudget(ctx, 'review');

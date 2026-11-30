@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { Agent } from '@tolva/agents';
 import { parseUnifiedDiff, transitionFindings, type IsTestFile } from '@tolva/core';
 import { git } from '../../../runtime/git/git.ts';
 
@@ -20,15 +19,6 @@ export async function runTests(path: string, command: string): Promise<TestRun> 
       output: `${error.stdout ?? ''}${error.stderr ?? ''}` || error.message,
     }),
   );
-}
-
-export async function askAgent(
-  agent: Agent,
-  path: string,
-  prompt: string,
-): Promise<string | undefined> {
-  const result = await agent.run({ cwd: path, prompt, mode: 'write' });
-  return result.ok ? undefined : (result.error ?? 'the agent failed');
 }
 
 /** Refuses agent changes that remove assertions or skip tests, so a repair never weakens the tests. */

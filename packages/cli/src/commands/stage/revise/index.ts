@@ -9,14 +9,8 @@ import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
 import { decideRevise } from './decide.ts';
-import {
-  applyPush,
-  defaultRepairAgent,
-  escalateWrites,
-  reviseSource,
-  type RepairAgent,
-  type Repaired,
-} from './pushed.ts';
+import { applyPush, defaultRepairAgent, type RepairAgent, type Repaired } from './pushed.ts';
+import { escalateWrites, reviseSource } from './push-writes.ts';
 import { readRevise, type ReviseSnapshot } from './snapshot.ts';
 
 export interface ReviseResult {

@@ -10,6 +10,7 @@ const snapshot = (overrides: Partial<ReviseSnapshot> = {}): ReviseSnapshot => ({
   labels: [],
   pushable: true,
   revisedThisHead: false,
+  blockedThisHead: false,
   attempts: 0,
   attemptLimit: 3,
   failing: true,
@@ -48,6 +49,7 @@ describe('decideRevise', () => {
 
   it.each([
     ['already revised this head', snapshot({ revisedThisHead: true })],
+    ['the agent is blocked on this head', snapshot({ blockedThisHead: true, attempts: 3 })],
     ['nothing to repair', snapshot({ failing: false })],
     ['neither revise.fix nor revise.test is configured', snapshot({ configured: false })],
     [

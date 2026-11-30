@@ -1,6 +1,6 @@
 import type { CheckedFinding, ModelFinding, ReviewOutcome } from '@tolva/core';
 import { refute, type RefuteInput, type Refutation } from '../refute.ts';
-import { usageOf } from '../review.ts';
+import { usageOf } from '../usage.ts';
 
 const maxFindings = 10;
 
@@ -21,10 +21,8 @@ export async function refuteExternal(
     refuted: count('refuted'),
     unverified: count('unverified'),
     checked: candidates.map((finding, index) => checkedOf(finding, checked[index])),
-    usage: usageOf(
-      [],
-      checked.flatMap((check) => check.runs),
-    ),
+    usage: usageOf(checked.flatMap((check) => check.runs)),
+    reports: checked.flatMap((check) => check.report ?? []),
   };
 }
 

@@ -38,7 +38,7 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 | `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text |
 | `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                           |
 | `agent/task`        | pull, head SHA          | The [task](../interfaces/agent-contract.md#task) minus prompt and attachment text: `id`, `kind`, `mode`, files, ... |
-| `agent/report`      | pull, head SHA          | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage` for cost                       |
+| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, the full `reports` behind it  |
 | `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                |
 | `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                               |
 | `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                  |
@@ -62,18 +62,24 @@ invokes, then appends that command's `command/run` under the same run id. `ctx.e
 earlier events for the [rate limits](writes.md#rate-limits) and [budgets](llm.md#budgets): the run
 log when the daemon passed one (`history`), else only what the command itself recorded.
 
-| Kind                                     | Emitted by                                                                                                                                      |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command/run`                            | `operate:daemon`, for every command it runs                                                                                                     |
-| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                             |
-| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                 |
-| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage                                                                                         |
-| `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger` |
-| `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                            |
+| Kind                                     | Emitted by                                                                                                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command/run`                            | `operate:daemon`, for every command it runs                                                                                                                                               |
+| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                                                                       |
+| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                                                           |
+| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft; `stage:improve` and `stage:revise`, one per edit reply and one per runner failure |
+| `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger`                                           |
+| `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                      |
 
 The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `indicator/value`) and
 plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
-an [agent contract](../interfaces/agent-contract.md#report) run will carry that report.
+[agent contract](../interfaces/agent-contract.md#report) runs carries those reports in full in
+`reports`, each validated against its kind's report schema.
+An edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) records one event per reply with
+that reply's report, the intents its kind does not allow as `dropped` with why, and `checks`
+(`passed`, `failed`, `refused`, or `not-run` for `blocked` and `declined`). `stage:improve` records
+it on the repository at the base commit, before a pull request exists; `stage:revise` on the pull
+request head.
 
 ## Readers
 
