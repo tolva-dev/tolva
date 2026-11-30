@@ -21,7 +21,7 @@ wrong behavior that still compiles, passes lint, and passes the tests someone ha
 | Differential testing       | Not yet ([#263](https://github.com/tolva-dev/tolva/issues/263))      |
 | Existing end-to-end suites | Through CI, as `ci/failed` findings                                  |
 | Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))      |
-| Smoke run                  | Not yet ([#265](https://github.com/tolva-dev/tolva/issues/265))      |
+| Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch  |
 | App setup, agent cases     | Not yet ([#266](https://github.com/tolva-dev/tolva/issues/266))      |
 | Generated properties       | Not yet                                                              |
 | Preview deploy             | Not yet                                                              |
@@ -71,11 +71,49 @@ what it runs and with what:
   commands execute is the head's.
 - **The agent environment.** Commands get the environment an agent gets: no forge credentials, no
   variables named like tokens or secrets, and a PATH without entries inside the repository.
-- **A fresh worktree and a timeout** per command, removed afterwards.
+- **A fresh worktree and a timeout** per command, removed afterwards. Each command runs in its own
+  process group (on POSIX): a timeout stops everything it started, and processes it leaves running
+  in the background, such as a server it started to probe, are stopped when it exits.
 - **The owner opts in per machine.** Under `stage:verify --ci` the cases run in CI's sandbox. Run
   locally, they need `runtime.local: true` in the owner config; otherwise they are reported as
   skipped. A machine that verifies pull requests from strangers should leave it off or run in a
   sandbox.
+
+[Smoke checks](#smoke-run) run by the same runner under the same rules.
+
+## Smoke run
+
+The first slice: smoke checks declared in the base branch's `.tolva/config.yml`, each a command
+exercising an entry point of the app or CLI, such as its `--help` or a start followed by a request
+to a health endpoint:
+
+```yaml
+verify:
+  runtime:
+    setup: pnpm install --frozen-lockfile
+    smoke:
+      - name: cli help
+        run: node bin/cli.js --help
+        expect: { exit: 0, stdout: Usage } # exit 0 when left out; stdout must contain the text
+      - name: health
+        run: node server.js & sleep 2; curl -fsS localhost:3000/health
+        expect: { stdout: ok }
+        timeoutSeconds: 30 # `verify.runtime.timeoutSeconds` (60) otherwise
+```
+
+1. Run the setup and every smoke check in a worktree of the head, after the claim cases.
+2. Run the checks that failed on the head again on the base (with its setup), next to the `goal`
+   cases.
+3. Report `runtime/smoke-failed` for each check failing on the head: `block` by default when it
+   passed on the base, `inform` when the base fails it too.
+
+The report has a **Smoke checks** section with each check's result on the head, and on the base
+for those the head failed. A failing setup or an opted-out machine skips the checks with that
+reason, as it does the claim cases.
+
+Not yet: selecting smoke checks by origin ([selection](selection.md) runs them for dependency
+updates and unused-code removals; today they run on every change when declared), and drafting them
+in `repo:init` from bin entries, CLI help, and start scripts.
 
 ## Behavior verification
 

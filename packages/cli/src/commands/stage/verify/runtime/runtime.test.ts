@@ -1,47 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../../runtime/cli/run.ts';
-import { builtinModules } from '../../../../runtime/builtins/index.ts';
-import { verifyCommand } from '../index.ts';
+import { describe, expect, it } from 'vitest';
+import { pullRequest, verify } from './runtime.fixtures.ts';
 
 const feature = (status: string, claim: string) =>
   `---\nid: greet\nstatus: ${status}\n---\n\n# Greet\n\n## Claims\n\n- ${claim}\n`;
 const cases = (claim: string, command: string, extra = '') =>
   `- claim: ${claim}\n  run: ${command}\n${extra}`;
-const ownerConfig = '/home/user/.config/tolva/config.yml';
-
-async function pullRequest(base: Record<string, string>, change: Record<string, string>) {
-  const repo = await repositoryWithRemote({ 'README.md': '', ...base });
-  repo.git('switch', '-q', '-c', 'feature');
-  await writeFiles(repo.root, change);
-  repo.git('add', '.');
-  repo.git('commit', '-qm', 'change');
-  repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
-  const head = repo.git('rev-parse', 'HEAD');
-  repo.git('switch', '-q', 'main');
-  return { ...repo, head };
-}
-
-function forgeFor(head: string) {
-  return fakeForge({
-    pullRequest: vi.fn(async () => ({
-      ...{ number: 5, url: 'u', title: 'T', body: '', author: 'someone', headSha: head },
-      ...{ headRef: 'feature', headRepo: 'o/r', baseRef: 'main', baseSha: 'b'.repeat(40) },
-      ...{ draft: false, labels: [], mergeability: 'clean' as const },
-    })),
-    checks: vi.fn(async () => [{ name: 'ci', conclusion: 'success' as const }]),
-  });
-}
-
-async function verify(root: string, head: string, owner = 'runtime:\n  local: true\n') {
-  const env = { PATH: process.env.PATH };
-  const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env });
-  const command = verifyCommand(builtinModules, async () => forgeFor(head));
-  const code = await run(['verify', '5'], [command] as never, io);
-  return { code, out: io.out.join('\n') };
-}
 
 describe('stage:verify claim cases', () => {
   const invariant = {

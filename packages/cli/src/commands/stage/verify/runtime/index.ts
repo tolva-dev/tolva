@@ -1,59 +1,70 @@
-import type { CaseResult, ClaimCheck, RuntimeOutcome } from '@tolva/core';
+import type { RuntimeOutcome, SmokeOutcome } from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
 import { toolEnv } from '../../../../runtime/tools/env.ts';
-import { readClaimCases, type PlannedCase, type PlannedCases } from './cases.ts';
-import { runCasesAt, type RunOptions } from './run.ts';
+import { readClaimCases, type PlannedCases } from './cases.ts';
+import type { RunOptions } from './run.ts';
+import { runOnHeadAndBase, type BothRuns, type Declared, type RuntimeRevisions } from './runs.ts';
 
-export interface RuntimeRevisions {
-  /** Where the cases are read from: the base branch, never the pull request. */
-  policy: string;
-  head: string;
-  base: string;
+export type { RuntimeRevisions } from './runs.ts';
+
+export interface RuntimeOutcomes {
+  /** `undefined` when the base branch declares no claim cases. */
+  runtime?: RuntimeOutcome;
+  /** `undefined` when the base branch declares no smoke checks. */
+  smoke?: SmokeOutcome;
 }
 
 export const defaultCaseTimeoutSeconds = 60;
 
+type Runs = BothRuns | { status: 'skipped'; reason: string };
+
 /**
- * Claim cases declared on the base branch, run against the head (and the base for `goal`
- * features); `undefined` when the base declares none.
+ * Claim cases and smoke checks declared on the base branch, run against the head, and against the
+ * base where a change between the two is what counts.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
-): Promise<RuntimeOutcome | undefined> {
+): Promise<RuntimeOutcomes> {
   const planned = await readClaimCases(await gitFileSystem(ctx.cwd, revisions.policy));
-  if (planned.cases.length === 0 && planned.notes.length === 0) return undefined;
-  const reason = skipReason(ctx, planned);
-  if (reason) return skipped(planned, reason);
-  return runPlanned(ctx, revisions, planned);
+  const smoke = ctx.config.repo?.verify?.runtime?.smoke ?? [];
+  const runs = await runDeclared(ctx, revisions, { cases: planned.cases, smoke });
+  const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
+  return {
+    ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
+    ...(smoke.length > 0 && { smoke: smokeOutcome(runs) }),
+  };
 }
 
-function skipReason(ctx: CommandContext, planned: PlannedCases): string | undefined {
-  if (planned.cases.length === 0) return 'no claim case names a claim of its feature';
+async function runDeclared(
+  ctx: CommandContext,
+  revisions: RuntimeRevisions,
+  declared: Declared,
+): Promise<Runs> {
+  const reason = trustReason(ctx);
+  if (reason) return { status: 'skipped', reason };
+  return runOnHeadAndBase(ctx.cwd, revisions, declared, runOptions(ctx));
+}
+
+function trustReason(ctx: CommandContext): string | undefined {
   if (ctx.values.ci === true || ctx.config.owner?.runtime?.local === true) return undefined;
   return 'running pull request code on this machine needs `runtime.local: true` in the owner config';
 }
 
-async function runPlanned(ctx: CommandContext, revisions: RuntimeRevisions, planned: PlannedCases) {
-  const options = runOptions(ctx);
-  const at = (revision: string, cases: PlannedCase[]) =>
-    runCasesAt(ctx.cwd, revision, cases.map(caseOf), options);
-  const head = await at(revisions.head, planned.cases);
-  if (head.status === 'setup-failed') return skipped(planned, `on the head, ${head.reason}`);
-  const goals = planned.cases.filter((c) => c.status === 'goal');
-  const base = goals.length > 0 ? await at(revisions.base, goals) : undefined;
-  if (base?.status === 'setup-failed') return skipped(planned, `on the base, ${base.reason}`);
-  const baseOf = new Map(goals.map((c, index) => [c, base?.results[index]]));
-  const claims = planned.cases.map((c, index) => claimCheck(c, head.results[index], baseOf.get(c)));
-  return { status: 'ran' as const, claims, notes: planned.notes };
+function claimOutcome(runs: Runs, planned: PlannedCases): RuntimeOutcome {
+  const { notes } = planned;
+  const skipped = (reason: string) => ({ status: 'skipped' as const, reason, claims: [], notes });
+  if (planned.cases.length === 0) return skipped('no claim case names a claim of its feature');
+  return runs.status === 'ran'
+    ? { status: 'ran', claims: runs.claims, notes }
+    : skipped(runs.reason);
 }
 
-function skipped(planned: PlannedCases, reason: string): RuntimeOutcome {
-  return { status: 'skipped', reason, claims: [], notes: planned.notes };
+function smokeOutcome(runs: Runs): SmokeOutcome {
+  if (runs.status === 'ran') return { status: 'ran', checks: runs.smoke };
+  return { status: 'skipped', reason: runs.reason, checks: [] };
 }
-
-const caseOf = (planned: PlannedCase) => planned.case;
 
 function runOptions(ctx: CommandContext): RunOptions {
   const runtime = ctx.config.repo?.verify?.runtime;
@@ -61,23 +72,5 @@ function runOptions(ctx: CommandContext): RunOptions {
     env: toolEnv(ctx.env, [ctx.cwd]),
     ...(runtime?.setup && { setup: runtime.setup }),
     timeoutSeconds: runtime?.timeoutSeconds ?? defaultCaseTimeoutSeconds,
-  };
-}
-
-function claimCheck(
-  planned: PlannedCase,
-  head: CaseResult | undefined,
-  base?: CaseResult,
-): ClaimCheck {
-  const { feature, status, path } = planned;
-  const { claim, run } = planned.case;
-  return {
-    feature,
-    status,
-    claim,
-    run,
-    path,
-    head: head ?? { status: 'fail', reason: 'did not run' },
-    ...(base && { base }),
   };
 }
