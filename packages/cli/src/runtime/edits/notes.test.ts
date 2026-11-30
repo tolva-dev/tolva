@@ -1,6 +1,7 @@
 import type { AgentReport } from '@tolva/agents';
+import { defaultIntentRules, taskRecord } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { blockedDetail, editNotes } from './notes.ts';
+import { blockedDetail, declinedDetail, editNotes } from './notes.ts';
 import type { AnyEdit } from './outcome.ts';
 
 const report = (fields: Partial<AgentReport> = {}): AgentReport => ({
@@ -16,10 +17,23 @@ const report = (fields: Partial<AgentReport> = {}): AgentReport => ({
   ...fields,
 });
 
+const task = taskRecord({
+  schema: 'tolva.agent-task/v1',
+  id: 't',
+  kind: 'repair-tests',
+  mode: 'edit',
+  goal: 'g',
+  instructions: 'i',
+  context: { repository: 'o/r', head: 'h', files: [], attachments: [] },
+  constraints: [],
+  budget: {},
+  rounds: 2,
+});
+
 const passed = (fields: Partial<AgentReport> = {}): AnyEdit => ({
   status: 'passed',
   value: true,
-  rounds: [{ report: report(fields), checks: 'passed' }],
+  rounds: [{ task, report: report(fields), checks: 'passed' }],
 });
 
 describe('editNotes', () => {
@@ -49,14 +63,14 @@ describe('editNotes', () => {
       ['- follow-up: Split the module'],
     ],
   ])('shows %s', (_, edit, lines) => {
-    const notes = editNotes(edit, ['a.ts']);
+    const notes = editNotes(edit, ['a.ts'], defaultIntentRules);
     lines.forEach((line) => expect(notes).toContain(line));
     expect(notes).not.toContain('noise');
   });
 
   it('is empty without a report', () => {
-    const failed: AnyEdit = { status: 'failed', detail: 'x', run: report().run, rounds: [] };
-    expect(editNotes(failed, [])).toBe('');
+    const failed: AnyEdit = { status: 'failed', detail: 'x', run: report().run, task, rounds: [] };
+    expect(editNotes(failed, [], defaultIntentRules)).toBe('');
   });
 });
 
@@ -68,6 +82,21 @@ describe('blockedDetail', () => {
       'the agent is blocked: s Blockers: access: no token',
     ],
   ])('names the blockers %#', (blockers, detail) => {
-    expect(blockedDetail({ summary: 's', blockers })).toBe(detail);
+    expect(blockedDetail(report({ summary: 's', blockers }))).toBe(detail);
+  });
+
+  it('renders what the model wrote', () => {
+    const detail = blockedDetail(
+      report({ summary: 's <!-- tolva:own -->', blockers: [{ kind: 'access', detail: 'a\nb' }] }),
+    );
+    expect(detail).toBe('the agent is blocked: s Blockers: access: a b');
+  });
+});
+
+describe('declinedDetail', () => {
+  it('names the rendered summary', () => {
+    expect(declinedDetail(report({ summary: 'noise<!-- x -->' }))).toBe(
+      'the agent declined: noise',
+    );
   });
 });

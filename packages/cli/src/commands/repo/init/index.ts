@@ -23,7 +23,7 @@ import { initBody, type PlannedFile } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
 import { renderInit, type InitResult } from './render.ts';
 import { draftModel, type Draft } from './draft.ts';
-import { draftEvent } from './draft-event.ts';
+import { draftEvents } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { appSecrets, workflowFile } from './workflow.ts';
@@ -138,7 +138,7 @@ async function draftWith(
   const subject = { repository: repo, head: base };
   const budget = taskBudget(context, 'draft-model', { repo, work: 'init' });
   const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject, budget));
-  context.events.record(draftEvent({ repo, base }, draft));
+  draftEvents({ repo, base }, draft).forEach(context.events.record);
   return { agent: reviewer.name, draft };
 }
 

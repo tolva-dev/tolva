@@ -1,8 +1,8 @@
-import { agentReplySchema } from '@tolva/core';
+import { agentReplySchema, taskRecord } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import type { Agent, AgentPrompt, AgentResult } from './agent.ts';
 import { buildTask } from './build-task.ts';
-import { runTask } from './task.ts';
+import { callOf, runTask } from './task.ts';
 
 const reply = {
   status: 'done',
@@ -59,6 +59,7 @@ describe('runTask', () => {
         ...reply,
         run: { agent: 'fake', model: 'm-1', session: 's-1', rounds: 1, durationMs: 200, usage },
       },
+      task: taskRecord(task),
     });
     expect(agent.prompts[0]).toMatchObject({
       cwd: '/w',
@@ -130,6 +131,29 @@ describe('runTask', () => {
     const agent = scripted([{ message: '', ok: false, error: 'timed out' }]);
     expect(await runTask(agent, task, { cwd: '/w' })).toMatchObject({
       ok: false,
+      reason: 'timed out',
+    });
+  });
+});
+
+describe('callOf', () => {
+  it('records the task with the report status and the checks that followed', async () => {
+    const outcome = await runTask(scripted([{ message: JSON.stringify(reply) }]), task, {
+      cwd: '/w',
+    });
+    expect(callOf(outcome, 'passed')).toEqual({
+      task: taskRecord(task),
+      outcome: 'done',
+      checks: 'passed',
+    });
+  });
+
+  it('records a runner failure with its reason', async () => {
+    const agent = scripted([{ message: '', ok: false, error: 'timed out' }]);
+    const outcome = await runTask(agent, task, { cwd: '/w' });
+    expect(callOf(outcome)).toEqual({
+      task: taskRecord(task),
+      outcome: 'failed',
       reason: 'timed out',
     });
   });

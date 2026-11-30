@@ -1,13 +1,17 @@
-import { agentReplySchema } from '@tolva/core';
+import { agentReplySchema, taskRecord, type AgentCall, type AgentTaskRecord } from '@tolva/core';
 import type { AgentKind, AgentReply, AgentReport, AgentRun, AgentTask } from '@tolva/plugin';
 import type { Agent, AgentPrompt, AgentResult } from './agent.ts';
 import { checkReply } from './reply.ts';
 import { runOf } from './run.ts';
 import { correctionPrompt, taskPrompt } from './task-prompt.ts';
 
-/** A report, or a runner failure: a timeout, a crash, or a reply that never fit the schema. */
-export type TaskOutcome<K extends AgentKind = AgentKind> =
-  { ok: true; report: AgentReport<K> } | { ok: false; reason: string; run: AgentRun };
+/**
+ * A report, or a runner failure: a timeout, a crash, or a reply that never fit the schema. Either
+ * way it carries the task as the run log keeps it.
+ */
+export type TaskOutcome<K extends AgentKind = AgentKind> = { task: AgentTaskRecord } & (
+  { ok: true; report: AgentReport<K> } | { ok: false; reason: string; run: AgentRun }
+);
 
 export interface TaskCall {
   /** The worktree the agent works in. */
@@ -31,8 +35,20 @@ export async function runTask<K extends AgentKind>(
   { cwd, clock = Date.now }: TaskCall,
 ): Promise<TaskOutcome<K>> {
   const call = { agent, task, clock, started: clock() };
-  return attempt(call, firstPrompt(agent, task, cwd), []);
+  const outcome = await attempt(call, firstPrompt(agent, task, cwd), []);
+  return { task: taskRecord(task), ...outcome };
 }
+
+/** The call as the run log keeps it: the task, the report's status or `failed`, and its checks. */
+export function callOf(outcome: TaskOutcome, checks?: AgentCall['checks']): AgentCall {
+  const ended = outcome.ok
+    ? { outcome: outcome.report.status }
+    : { outcome: 'failed' as const, reason: outcome.reason };
+  return { task: outcome.task, ...ended, ...(checks && { checks }) };
+}
+
+type Attempted<K extends AgentKind> =
+  { ok: true; report: AgentReport<K> } | { ok: false; reason: string; run: AgentRun };
 
 interface Call<K extends AgentKind> {
   agent: Agent;
@@ -45,12 +61,12 @@ async function attempt<K extends AgentKind>(
   call: Call<K>,
   prompt: AgentPrompt,
   earlier: AgentResult[],
-): Promise<TaskOutcome<K>> {
+): Promise<Attempted<K>> {
   const result = await call.agent.run({ ...prompt, ...remaining(call) });
   const results = [...earlier, result];
   const elapsed = call.clock() - call.started;
   const run = () => runOf(call.agent.name, results, elapsed);
-  const failed = (reason: string): TaskOutcome<K> => ({ ok: false, reason, run: run() });
+  const failed = (reason: string): Attempted<K> => ({ ok: false, reason, run: run() });
   const late = overTime(call.task.budget, elapsed);
   if (late) return failed(result.ok ? late : `${late}: ${result.error ?? 'the agent failed'}`);
   if (!result.ok) return failed(result.error ?? 'the agent failed');

@@ -157,26 +157,61 @@ must be exactly the input ids or the call fails and the deterministic order stan
 | `followup` | `title`, `body`         | edit kinds             | Not performed yet; recorded in the run log                                 |
 
 Reviews are `review` and `dependency-review`; `agentKinds` in `@tolva/plugin` lists each kind's mode
-and allowed intents (`screenIntents` in `@tolva/core` applies them). Today the edit stages perform
-`comment` through the [writer](../structure/writes.md) on the pull request (Improve on the one it
-just opened) and only record `suppress`, `decision`, and `followup`: they are in the `agent/report`
-event and listed as follow-ups in the pull request body or the revise comment. An intent of a kind not allowed for the task, over a rate limit, or above the trust level the policy
-grants is dropped and recorded ([LLM boundaries](../structure/llm.md#intents-not-actions)).
+and allowed intents. `screenIntents` in `@tolva/core` is the one place intents are judged, in this
+order, and sorts each into `perform`, `record`, or `dropped` with the reason
+([LLM boundaries](../structure/llm.md#intents-not-actions)):
+
+| Check  | Dropped when                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| Schema | It does not match the intent schema (`does not match the intent schema`)                                     |
+| Kind   | `agentKinds` does not allow it for the task's kind (`not allowed for <kind>`)                                |
+| Trust  | The repository's policy drops the kind (`dropped by the intent policy`)                                      |
+| Limit  | The report already has the most of that kind: one `comment`, ten `suppress`, one `decision`, five `followup` |
+
+Trust is per intent kind: `perform`, `record`, or `drop`. The default, which is also the ceiling, is
+`comment: perform` and `record` for the rest, since nothing performs them yet; `intents:` in
+`.tolva/config.yml` may lower a kind (`comment: record` keeps comments in the run log only) and never
+raise it. `intentRules` in the CLI's config runtime builds the rules: a report's comments share one
+subject, head, and source, so their cap is also the shared `comment` write limit (`writes.limits`,
+[rate limits](../structure/writes.md#rate-limits)); the kinds that are only recorded keep their
+per-report caps. Today the edit stages perform `comment`
+through the [writer](../structure/writes.md) on the pull request (Improve on the one it just opened)
+and list the recorded `suppress`, `decision`, and `followup` as follow-ups in the pull request body
+or the revise comment. `stage:review` posts one review and performs no intent; it screens its
+reports' intents for the record. Every `agent/report` carries the dropped intents with their
+reasons.
 
 ## Text that leaves the machine
 
-`summary`, `blockers`, and intent bodies can end up on GitHub. Code renders them: it removes HTML
-comments (so a model cannot forge tolva's markers), turns `@mentions` into code spans, truncates to
-the field limits, and adds tolva's own marker. Text tolva wrote is never read back as an instruction
-or a person's answer ([issues](../structure/issues.md#rules)).
+`summary`, `blockers`, intent bodies, and the text in results (finding titles, reasoning,
+reproductions, and suggestions; risk reasons; refutation reasons; upstream readings; repair causes)
+can end up on GitHub. Code renders them in two steps:
+
+1. **Per field**, before a stage composes anything: `renderReport` in `@tolva/core` shapes every
+   model-written field with `agentText` for its kind of field. It removes HTML comments (so a model
+   cannot forge tolva's markers), keeps titles and one-line fields on one line with table pipes
+   escaped, and truncates to the field limit: summary 1,200, title 200, line 500, paragraph 4,000.
+   A suggestion longer than 4,000 is dropped rather than cut, since a cut suggestion is wrong code.
+   Stages read only the rendered report; the run log keeps the report as it came.
+2. **Per write**, in the [writer](../structure/writes.md#outbound-text): the whole body goes through
+   `outboundText` once more (comments, `@mentions` into code spans, the body limit), and the writer
+   adds tolva's own marker. Mentions are handled only here, so a mention is never wrapped twice.
+
+Text tolva wrote is never read back as an instruction or a person's answer
+([issues](../structure/issues.md#rules)).
 
 ## Recording
 
 Every task and report is stored in the [run log](../structure/run-log.md) as `agent/task` and `agent/report`
-events with the stage, the subject, and the
-outcome of the checks that followed. Today `agent/report` carries the full reports behind a stage
-outcome in `reports` (a review, then its refutations); `agent/task` is not recorded yet. That record is the audit trail, the cost report, and the input
-for learning: `declined` reports feed suppression proposals and `blocked` ones feed decisions.
+events with the stage, the subject, and the outcome of the checks that followed. Each call
+(`runTask` returns the task's record with its outcome) is one `agent/task`: the task without its
+prompt and attachment text (`id`, `kind`, `mode`, repository, head, base, goal, files, constraints,
+budget, rounds, session, and the digest and size of the instructions and each attachment), how the
+call ended (the report's status or `failed` with the reason), and for edit replies the `checks` that
+followed. `agent/report` carries the full reports behind a stage outcome in `reports` (a review,
+then its refutations) and the ids of its tasks in `tasks`, so a failed call with no report is linked
+too. That record is the audit trail, the cost report, and the input for learning: `declined`
+reports feed suppression proposals and `blocked` ones feed decisions.
 
 ## Versioning
 

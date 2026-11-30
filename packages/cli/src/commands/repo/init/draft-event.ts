@@ -1,15 +1,25 @@
-import type { EventDraft } from '@tolva/core';
+import { callOf } from '@tolva/agents';
+import { agentTaskEvents, type EventDraft } from '@tolva/core';
 import type { Draft } from './draft.ts';
 
-/** The `agent/report` of a draft: used (`ran`), stopped (`error`), or a runner failure (`failed`). */
-export function draftEvent(scope: { repo: string; base: string }, draft: Draft): EventDraft {
+/**
+ * The `agent/task` of a draft, then its `agent/report`: used (`ran`), stopped (`error`), or a
+ * runner failure (`failed`).
+ */
+export function draftEvents(scope: { repo: string; base: string }, draft: Draft): EventDraft[] {
+  const where = { repo: scope.repo, subject: { kind: 'repository' as const }, version: scope.base };
+  const task = agentTaskEvents({ ...where, stage: 'init' }, [callOf(draft.outcome)]);
+  return [...task, reportEvent(where, draft)];
+}
+
+type Where = Pick<EventDraft, 'repo' | 'subject' | 'version'>;
+
+function reportEvent(where: Where, draft: Draft): EventDraft {
   const { outcome } = draft;
   const run = outcome.ok ? outcome.report.run : outcome.run;
   const reason = draft.error ?? draft.stopped;
   return {
-    repo: scope.repo,
-    subject: { kind: 'repository' },
-    version: scope.base,
+    ...where,
     kind: 'agent/report',
     payload: {
       stage: 'init',
@@ -17,6 +27,7 @@ export function draftEvent(scope: { repo: string; base: string }, draft: Draft):
       outcome: draft.error ? 'failed' : draft.stopped ? 'error' : 'ran',
       ...(reason !== undefined && { reason }),
       usage: { calls: run.rounds, ...run.usage },
+      tasks: [outcome.task.id],
       ...(outcome.ok && { reports: [outcome.report] }),
     },
   };

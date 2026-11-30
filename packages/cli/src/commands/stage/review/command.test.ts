@@ -71,6 +71,8 @@ async function review(
   return { code, out: io.out.join('\n'), events };
 }
 
+type AgentCallEvent = { task: { id: string; kind: string }; outcome: string };
+
 const finding = {
   path: 'src/mul.ts',
   line: 1,
@@ -102,6 +104,9 @@ describe('stage:review', () => {
     );
     expect(code).toBe(3);
     expect(events.map((event) => event.kind)).toEqual([
+      'agent/task',
+      'agent/task',
+      'agent/task',
       'agent/report',
       'finding',
       'finding',
@@ -109,9 +114,18 @@ describe('stage:review', () => {
       'write',
       'write',
     ]);
-    expect(events[0]?.payload).toMatchObject({ stage: 'review', agent: 'claude', outcome: 'ran' });
-    const reports = (events[0]?.payload as { reports: { task: { kind: string } }[] }).reports;
-    expect(reports.map((report) => report.task.kind)).toEqual(['review', 'refute', 'refute']);
+    const tasks = events.slice(0, 3).map((event) => event.payload as AgentCallEvent);
+    expect(tasks.map(({ task, outcome }) => [task.kind, outcome])).toEqual([
+      ['review', 'done'],
+      ['refute', 'done'],
+      ['refute', 'done'],
+    ]);
+    expect(tasks[0]?.task).not.toHaveProperty('instructions.text');
+    expect(events[3]?.payload).toMatchObject({ stage: 'review', agent: 'claude', outcome: 'ran' });
+    const report = events[3]?.payload as unknown as { reports: AgentCallEvent[]; tasks: string[] };
+    expect(report.reports.map((each) => each.task.kind)).toEqual(['review', 'refute', 'refute']);
+    expect(report.tasks).toEqual(report.reports.map((each) => each.task.id));
+    expect(report.tasks).toEqual(tasks.map((each) => each.task.id));
     expect(events.slice(-2).map((event) => event.payload)).toMatchObject([
       { kind: 'status', outcome: 'applied', payload: { state: 'pending' } },
       { kind: 'review', outcome: 'applied', expected: { head } },

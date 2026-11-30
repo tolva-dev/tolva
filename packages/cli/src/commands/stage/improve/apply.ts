@@ -9,6 +9,7 @@ import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { improveBody, improveTitle } from './body.ts';
+import { intentRules } from '../../../runtime/config/intents.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
 
@@ -40,7 +41,8 @@ export async function applyCandidate(
   const fixed = await fixCandidate(path, candidate, context);
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
-  const notes = fixed.edit ? await agentNotes(path, fixed.edit) : '';
+  const rules = intentRules(context.ctx.config);
+  const notes = fixed.edit ? await agentNotes(path, fixed.edit, rules) : '';
   const title = improveTitle(candidate);
   const commit = await commitOn(path, branch, title, commitAuthor(context.forge.identity));
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
@@ -61,7 +63,7 @@ export async function applyCandidate(
     const outcome = proposed.outcome === 'held' ? 'held' : 'stale';
     return { outcome, detail: proposed.reason, effects };
   }
-  if (fixed.edit) await postCommentIntents(context.writer, proposed.number, fixed.edit);
+  if (fixed.edit) await postCommentIntents(context.writer, proposed.number, fixed.edit, rules);
   const detail = `opened #${proposed.number}`;
   return { outcome: 'opened', detail, url: proposed.url, files: fixed.files, effects };
 }

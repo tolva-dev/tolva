@@ -1,39 +1,47 @@
 import type { AgentKind, EditRound } from '@tolva/agents';
-import { screenIntents, type EventDraft, type Subject } from '@tolva/core';
-import type { AnyEdit } from './outcome.ts';
+import {
+  agentTaskEvents,
+  screenIntents,
+  type AgentScope,
+  type EventDraft,
+  type IntentRules,
+} from '@tolva/core';
+import { editCalls, type AnyEdit } from './outcome.ts';
 
-export interface EditScope {
-  repo: string;
-  subject: Subject;
-  version: string | null;
-  stage: string;
+export interface EditScope extends AgentScope {
+  rules: IntentRules;
 }
 
 type ReportPayload = Extract<EventDraft, { kind: 'agent/report' }>['payload'];
 
-/** One `agent/report` per reply with the checks that followed, and one for a runner failure. */
+/**
+ * One `agent/task` per call, then one `agent/report` per reply with the checks that followed and
+ * the intents the rules dropped, and one for a runner failure; each names its task.
+ */
 export function editEvents(scope: EditScope, edit: AnyEdit): EventDraft[] {
-  const replies = edit.rounds.map((round) => draft(scope, reportPayload(scope.stage, round)));
-  if (edit.status !== 'failed') return replies;
+  const tasks = agentTaskEvents(scope, editCalls(edit));
+  const replies = edit.rounds.map((round) => draft(scope, reportPayload(scope, round)));
+  if (edit.status !== 'failed') return [...tasks, ...replies];
   const { agent, usage } = edit.run;
   const failed = { stage: scope.stage, agent, outcome: 'failed' as const, reason: edit.detail };
-  return [...replies, draft(scope, { ...failed, usage })];
+  return [...tasks, ...replies, draft(scope, { ...failed, tasks: [edit.task.id], usage })];
 }
 
-function reportPayload(stage: string, round: EditRound<AgentKind>): ReportPayload {
-  const { report, checks, detail } = round;
+function reportPayload({ stage, rules }: EditScope, round: EditRound<AgentKind>): ReportPayload {
+  const { task, report, checks, detail } = round;
   return {
     stage,
     agent: report.run.agent,
     outcome: 'ran',
     ...(detail !== undefined && { reason: detail }),
     usage: report.run.usage,
+    tasks: [task.id],
     reports: [report],
-    dropped: screenIntents(report.task.kind, report.intents).dropped,
+    dropped: screenIntents(report.task.kind, report.intents, rules).dropped,
     checks,
   };
 }
 
-function draft({ repo, subject, version }: EditScope, payload: ReportPayload): EventDraft {
+function draft({ repo, subject, version }: AgentScope, payload: ReportPayload): EventDraft {
   return { repo, subject, version, kind: 'agent/report', payload };
 }

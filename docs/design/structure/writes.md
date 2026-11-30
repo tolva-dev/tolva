@@ -116,6 +116,12 @@ messages 4,000). Then it appends the markers the kind needs from
 review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
 never write `<!-- tolva:` themselves, so no path can forge or forget one.
 
+Model text reaches a payload already shaped per field: stages compose from the report
+`renderReport` returned, whose fields are cut to their own limits and kept on one line where a
+table or a list needs it ([text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine)).
+The writer's pass is the one that defangs mentions, so nothing is wrapped twice; Improve's agent
+notes reach GitHub only through the `pull-open` body render.
+
 One exception skips `outboundText` but not the markers: a registered update bot's rebase request is
 `verbatim`, because the mention (`@dependabot rebase`) or the checkbox comment in the bot's own pull
 request body (Renovate's `rebase-check`) is the request. It comes from the bot plugin, never from a
@@ -136,6 +142,10 @@ reset them; without a run log (a plain CLI run) the writer counts only the write
 [budgets](llm.md#budgets) in the owner config and share their counters and reporting; repository
 policy may lower a limit, never raise it. The [scheduler](scheduler.md#concurrency-and-admission)
 reads the same counters before it starts an item.
+Model intents are screened before they become writes
+([intents](../interfaces/agent-contract.md#intents)): a report's `comment` intents are capped at
+the `comment` limit, since they share one subject, head, and source, and the kinds that are only
+recorded keep per-report caps in `screenIntents`.
 
 | Limit            | Counts                                                                 | Default |
 | ---------------- | ---------------------------------------------------------------------- | ------- |

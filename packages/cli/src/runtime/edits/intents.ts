@@ -1,27 +1,18 @@
-import { screenIntents, type WriteExpected, type WriteOf, type WriteSource } from '@tolva/core';
+import type { IntentRules, WriteExpected, WriteOf, WriteSource } from '@tolva/core';
 import { pullWrite } from '../writer/build.ts';
-import { finalReport, type AnyEdit } from './outcome.ts';
+import { screenedIntents, type AnyEdit } from './outcome.ts';
 
-/** The `comment` intents of an edit call's final report, as comments on the pull request. */
+/** The `comment` intents the rules let an edit call perform, as comments on the pull request. */
 export function commentWrites(
   pull: { number: number; head: string },
   edit: AnyEdit,
-  source: WriteSource,
+  { source, rules }: { source: WriteSource; rules: IntentRules },
   expected: WriteExpected = { head: pull.head },
 ): WriteOf<'comment'>[] {
-  const report = finalReport(edit);
-  if (!report) return [];
-  return screenIntents(report.task.kind, report.intents).kept.flatMap((intent) =>
-    intent.kind === 'comment'
-      ? [
-          pullWrite(
-            'comment',
-            pull,
-            { body: intent.body },
-            { ...source, intent: 'comment' },
-            expected,
-          ),
-        ]
+  const intent = { ...source, intent: 'comment' };
+  return screenedIntents(edit, rules).perform.flatMap((each) =>
+    each.kind === 'comment'
+      ? [pullWrite('comment', pull, { body: each.body }, intent, expected)]
       : [],
   );
 }

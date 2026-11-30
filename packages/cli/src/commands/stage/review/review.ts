@@ -1,5 +1,5 @@
-import { runTask, type Agent, type AgentReport, type AgentRun } from '@tolva/agents';
-import type { ModelFinding, ReviewOutcome } from '@tolva/core';
+import { callOf, runTask, type Agent, type AgentReport, type AgentRun } from '@tolva/agents';
+import { renderReport, type AgentCall, type ModelFinding, type ReviewOutcome } from '@tolva/core';
 import { refute, type Refutation } from './refute.ts';
 import {
   modelFinding,
@@ -23,35 +23,41 @@ export interface ReviewInput extends ReviewTaskInput {
 /**
  * Runs the review task and refutes its findings. A runner failure, or a reviewer that reports
  * itself blocked or declined, leaves the review unavailable with the reason; a partial review
- * keeps what it found.
+ * keeps what it found. What people read comes from the rendered report; `reports` keep it as it
+ * came, for the run log.
  */
 export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
   const outcome = await runTask(input.reviewer, reviewTask(input), { cwd: input.cwd });
-  if (!outcome.ok) return unavailable(input, outcome.reason, [outcome.run], []);
+  const call = callOf(outcome);
+  if (!outcome.ok) return unavailable(input, outcome.reason, [outcome.run], { call, reports: [] });
   const { report } = outcome;
-  if (report.status === 'blocked' || report.status === 'declined')
-    return unavailable(input, stoppedReason(report), [report.run], [report]);
-  return reviewed(input, report);
+  if (report.status === 'blocked' || report.status === 'declined') {
+    const reason = stoppedReason(renderReport(report));
+    return unavailable(input, reason, [report.run], { call, reports: [report] });
+  }
+  return reviewed(input, report, call);
 }
 
 function unavailable(
   { reviewer, refuter }: ReviewInput,
   error: string,
   runs: AgentRun[],
-  reports: AgentReport[],
+  { call, reports }: { call: AgentCall; reports: AgentReport[] },
 ): ReviewOutcome {
   const names = { reviewer: reviewer.name, refuter: refuter.name };
   const usage = usageOf(runs);
-  return { status: 'error', ...names, findings: [], refuted: 0, usage, reports, error };
+  const calls = [call];
+  return { status: 'error', ...names, findings: [], refuted: 0, usage, reports, calls, error };
 }
 
 async function reviewed(
   input: ReviewInput,
   report: AgentReport<ReviewKind>,
+  call: AgentCall,
 ): Promise<ReviewOutcome> {
-  const candidates = report.result.findings.slice(0, maxFindings).map(modelFinding);
+  const { summary, result } = renderReport(report);
+  const candidates = result.findings.slice(0, maxFindings).map(modelFinding);
   const checked = await Promise.all(candidates.map((finding) => refute(finding, input)));
-  const { summary, result } = report;
   return {
     status: 'ran',
     reviewer: input.reviewer.name,
@@ -63,6 +69,7 @@ async function reviewed(
     ...counts(checked),
     usage: usageOf([report.run, ...checked.flatMap((check) => check.runs)]),
     reports: [report, ...checked.flatMap((check) => check.report ?? [])],
+    calls: [call, ...checked.flatMap((check) => check.calls)],
   };
 }
 
