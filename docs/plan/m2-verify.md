@@ -52,7 +52,8 @@ repositories can get a tolva report, even before tolva merges anything.
       from `@feature <id>` annotations, the `features` module, `feature:list`, `feature:show`, and
       feature counts in `repo:status`
 - [x] Feature check in Verify: removed evidence of invariant features fails; feature changes are
-      flagged for the owner and fail when the change is not a person's, except goal → invariant
+      flagged for the owner and need a decision when the change is not a person's
+      (`features/change-needs-owner`), except goal → invariant
 - [x] Indicator breach check: drawdown and trend after the change, against default-branch history
 - [x] Transition checks separated from state checks in the verdict and the report
 - [x] `tolva init --draft`: an agent drafts the purpose and the features (all `proposed`) for the

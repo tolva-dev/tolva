@@ -61,6 +61,12 @@ Every move is a pull request against `.tolva/features/`, and merging it is the o
 - into `retired`: [`feature:retire`](../interfaces/cli/feature.md#featureretire-id), which lists
   the evidence that goes with it.
 
+These pull requests come from tolva's branches (`tolva/features/*`, `tolva/build/*`), so Verify
+gives them origin `build`, never `human`: a feature added, removed, or edited there is
+`features/change-needs-owner`, which needs the owner's decision
+([verdicts](../interfaces/verdicts.md)) before the pull request can land. A promotion changes only `goal` to `invariant`, which any
+origin may do, so it passes.
+
 Claims have no status of their own: a feature's status applies to all of its claims. A claim added
 to an `invariant` feature (by `feature:propose` or an approved spec) therefore does not move the
 feature back to `goal`, which would drop the protection of the claims that already hold; the

@@ -116,10 +116,9 @@ function featureFindings({ features }: VerifyInput): Finding[] {
     evidence: { path: lost.path },
     fingerprint: fingerprint('features/evidence-lost', lost.feature, lost.path),
   }));
-  const blocked = features.status === 'fail' && features.lostEvidence.length === 0;
   const changes = features.changes.map((change) => ({
     check: 'features',
-    kind: blocked ? 'features/change-needs-owner' : 'features/change',
+    kind: features.gated ? 'features/change-needs-owner' : 'features/change',
     severity: 'medium' as const,
     subject: change.id,
     message: `Feature \`${change.id}\`: ${change.kind === 'status' ? `${change.from} → ${change.to}` : change.kind === 'added' ? `added as ${change.to}` : change.kind}`,

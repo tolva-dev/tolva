@@ -56,6 +56,10 @@ nothing and exits 2. Nothing is opened while a pull request from the branch is o
 At the end of a discussion, [`stage:build`](stage.md#stagebuild-idea-alias-build) opens the same
 kind of pull request for the approved spec.
 
+Pull requests from `tolva/features/*` have origin `build`, like Build's own: Verify leaves their
+feature changes to the owner as `features/change-needs-owner` (`decide`), so they wait for a
+decision instead of passing as a person's change.
+
 `result`: the id, branch, default branch, the status once merged, the claims added, and the pull
 request or why the writer did not open it (exit 3). `effects`: commit, push, pull request; with
 `--dry-run` they are planned.

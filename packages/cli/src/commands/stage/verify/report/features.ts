@@ -37,13 +37,18 @@ function changeLine(change: FeatureChange): string {
   return `- \`${change.id}\`: ${what}`;
 }
 
+function ownerText({ gated, needsOwner }: FeatureOutcome): string {
+  if (gated) return ' for the owner to decide';
+  return needsOwner ? ' for the owner' : '';
+}
+
 function featureResult(features: FeatureOutcome): string {
   const parts = [
     ...(features.lostEvidence.length > 0
       ? [`evidence removed for ${features.lostEvidence.length} invariant(s)`]
       : []),
     ...(features.changes.length > 0
-      ? [`${features.changes.length} change(s)${features.needsOwner ? ' for the owner' : ''}`]
+      ? [`${features.changes.length} change(s)${ownerText(features)}`]
       : []),
   ];
   return parts.length === 0 ? 'pass' : parts.join(', ');

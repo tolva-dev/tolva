@@ -91,24 +91,26 @@ describe('compareFeatures', () => {
       changes: [],
       lostEvidence: [{ feature: 'a', path: 't.test.ts', removed: 1 }],
       needsOwner: false,
+      gated: false,
     });
   });
 
-  it('lets people change features but flags it, and blocks others', () => {
+  it('lets people change features but flags it, and leaves others to the owner', () => {
     const base = { features: [feature('a', 'invariant'), feature('gone', 'goal')], evidence: [] };
     const head = {
       features: [feature('a', 'retired', ['c', 'd']), feature('new', 'proposed')],
       evidence: [],
     };
     const human = compareFeatures(base, head, 'human');
-    expect(human).toMatchObject({ status: 'pass', needsOwner: true });
+    expect(human).toMatchObject({ status: 'pass', needsOwner: true, gated: false });
     expect(human.changes).toEqual([
       { id: 'a', kind: 'status', from: 'invariant', to: 'retired' },
       { id: 'a', kind: 'claims' },
       { id: 'new', kind: 'added', to: 'proposed' },
       { id: 'gone', kind: 'removed' },
     ]);
-    expect(compareFeatures(base, head, 'improve').status).toBe('fail');
+    expect(compareFeatures(base, head, 'improve')).toMatchObject({ status: 'decide', gated: true });
+    expect(compareFeatures(base, head, 'build')).toMatchObject({ status: 'decide', gated: true });
   });
 
   it('allows any origin to promote a goal to invariant', () => {
@@ -117,6 +119,7 @@ describe('compareFeatures', () => {
     expect(compareFeatures(base, head, 'improve')).toMatchObject({
       status: 'pass',
       needsOwner: false,
+      gated: false,
     });
   });
 });
