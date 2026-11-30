@@ -1,8 +1,8 @@
 import { workSubjectText, type EventDraft, type Subject, type WorkItem } from '@tolva/core';
-import { admission, type AdmissionSources, type RepoLimits } from './admission.ts';
+import { admission, type AdmissionSources, type RepoAdmission } from './admission.ts';
 
 /** Admits an item or says why not; the daemon keeps one across passes. */
-export type Admit = (item: WorkItem, repo: RepoLimits) => string | undefined;
+export type Admit = (item: WorkItem, repo: RepoAdmission) => string | undefined;
 
 export interface AdmitOutputs {
   record(draft: EventDraft): void;

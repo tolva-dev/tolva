@@ -74,6 +74,13 @@ export const agentResults = {
       ),
     }),
   ),
+  rank: versioned(
+    'rank',
+    z.object({
+      order: z.array(z.string()),
+      reasons: z.array(z.object({ id: z.string(), reason: z.string() })),
+    }),
+  ),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

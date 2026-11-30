@@ -9,6 +9,7 @@ export interface AgentResults {
   'fix-signals': FixSignalsResult;
   'repair-tests': RepairTestsResult;
   'resolve-conflicts': ResolveConflictsResult;
+  rank: RankResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -63,4 +64,10 @@ export interface RepairTestsResult {
 
 export interface ResolveConflictsResult {
   files: { path: string; kept: 'ours' | 'theirs' | 'both' | 'rewritten'; why: string }[];
+}
+
+/** A reordering of the candidates code listed: every input id exactly once, with why. */
+export interface RankResult {
+  order: string[];
+  reasons: { id: string; reason: string }[];
 }

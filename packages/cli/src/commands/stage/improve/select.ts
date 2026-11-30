@@ -64,7 +64,20 @@ export function choose(
   pulls: PullState,
   settings: ImproveSettings,
   now: Date,
-) {
+): { candidate?: Candidate; reason?: string } {
+  const chosen = eligibleOf(candidates, pulls, settings, now);
+  if ('reason' in chosen) return chosen;
+  const [candidate] = chosen.eligible;
+  return candidate ? { candidate } : { reason: 'nothing to improve within the module budgets' };
+}
+
+/** The candidates Improve may act on now, most pressing first, or why none may be. */
+export function eligibleOf(
+  candidates: Candidate[],
+  pulls: PullState,
+  settings: ImproveSettings,
+  now: Date,
+): { eligible: Candidate[] } | { reason: string } {
   const open = pulls.open.filter((ref) => ref.startsWith(branchPrefix));
   if (open.length >= settings.wip)
     return { reason: `the WIP limit of ${settings.wip} open improvements is reached` };
@@ -80,8 +93,7 @@ export function choose(
       !suppressed.has(branchFor(c.rule)) &&
       withinBudget(c.module, open, settings.budgets),
   );
-  const [candidate] = eligible.toSorted((a, b) => score(b) - score(a));
-  return candidate ? { candidate } : { reason: 'nothing to improve within the module budgets' };
+  return { eligible: eligible.toSorted((a, b) => improveScore(b) - improveScore(a)) };
 }
 
 function withinBudget(module: string, open: string[], budgets: ImproveSettings['budgets']) {
@@ -89,9 +101,14 @@ function withinBudget(module: string, open: string[], budgets: ImproveSettings['
   return held < (budgets[module] ?? defaultBudget);
 }
 
-function score(candidate: Candidate): number {
+/** Improve's score: pressure (status, then weight), severity, a deterministic fixer, signals. */
+export function improveScore(candidate: Candidate): number {
   const severity = Math.max(...candidate.signals.map((signal) => severityRank[signal.severity]));
   const fixer = candidate.fixer === 'deterministic' ? 5 : 0;
-  const pressure = statusRank[candidate.status] * 1000 + weightRank[candidate.weight] * 100;
-  return pressure + severity * 10 + fixer + Math.min(candidate.signals.length, 4);
+  return pressureOf(candidate) + severity * 10 + fixer + Math.min(candidate.signals.length, 4);
+}
+
+/** The indicator's status and the aspect's weight: candidates tied on it are what `rank` orders. */
+export function pressureOf(candidate: Candidate): number {
+  return statusRank[candidate.status] * 1000 + weightRank[candidate.weight] * 100;
 }

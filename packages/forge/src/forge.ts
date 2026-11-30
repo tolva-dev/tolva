@@ -1,3 +1,4 @@
+import type { ChangeFeed } from './changes.ts';
 import type { Identity } from './identity.ts';
 import type {
   Issue,
@@ -82,6 +83,11 @@ export interface Forge extends ForgeSite {
    * pusher. Without it, pushes go to the origin remote with git's own credential.
    */
   pushTarget?(): Promise<PushTarget>;
+  /**
+   * What changed since the last look, read with conditional requests; present where the forge can
+   * answer cheaply. Without it the daemon relies on its periodic sweep alone.
+   */
+  changes?: ChangeFeed['changes'];
 }
 
 /** The forge methods that change something; only the writer holds them. */

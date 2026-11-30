@@ -1,5 +1,6 @@
 import type { Agent } from '@tolva/agents';
 import { testFiles, type AgentRunner, type Effect, type Module } from '@tolva/core';
+import { slugOf } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import {
   exitCodes,
@@ -25,6 +26,8 @@ export interface ImproveView {
   branch?: string;
   fixer?: Candidate['fixer'];
   signals?: string[];
+  /** Improve's score of the chosen candidate; the daemon reads it as the item's `score`. */
+  score?: number;
   outcome: Applied['outcome'] | 'planned' | 'idle';
   detail: string;
   url?: string;
@@ -76,15 +79,17 @@ async function improve(
     ctx.cwd,
     `origin/${inputs.base}`,
     async (path): Promise<ImproveView & { effects?: Effect[] }> => {
-      const { candidate, reason } = await planIn(path, inputs, {
+      const { candidate, score, reason } = await planIn(path, inputs, {
         ctx,
         modules,
-        agents: agent !== undefined,
+        agent,
+        repo: slugOf(forge.repo),
       });
       if (!candidate) return { outcome: 'idle', detail: reason ?? 'nothing to improve' };
+      const chosen = { ...describe(candidate), ...(score !== undefined && { score }) };
       if (ctx.dryRun)
         return {
-          ...describe(candidate),
+          ...chosen,
           outcome: 'planned',
           detail: 'would fix the signals and open a pull request',
           effects: plannedProposal(branchFor(candidate.rule)),
@@ -98,7 +103,7 @@ async function improve(
         agent,
         isTest: testFiles(ecosystems),
       });
-      return { ...describe(candidate), ...applied };
+      return { ...chosen, ...applied };
     },
   );
   return { result: view, effects, exitCode: exitCodeOf(view.outcome) };

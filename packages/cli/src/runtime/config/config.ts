@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { aspects, tierNames } from '@tolva/core';
 import { z } from 'zod';
-import { budgetConfig, writesConfig } from './limits.ts';
+import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
 
@@ -128,6 +128,15 @@ const repoConfig = z.strictObject({
     .strictObject({
       tiers: z.array(z.enum(tierNames)).optional(),
       defaultingWindowHours: z.number().positive().optional(),
+      rank: z
+        .strictObject({
+          improve: z.boolean(),
+          triage: z.boolean(),
+          methods: z.boolean(),
+          max: z.number().int().min(2),
+        })
+        .partial()
+        .optional(),
     })
     .optional(),
 });
@@ -145,6 +154,8 @@ const ownerConfig = z.strictObject({
     .optional(),
   writes: writesConfig,
   land: landRules,
+  /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
+  scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
   github: z
     .strictObject({

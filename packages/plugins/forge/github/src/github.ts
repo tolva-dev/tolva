@@ -1,5 +1,7 @@
 import { holdLabel, slugOf, type CompareFile, type Forge } from '@tolva/forge';
+import { changesSince } from './changes.ts';
 import { checksFor, statusState } from './checks.ts';
+import { conditional } from './conditional.ts';
 import { artifactFor } from './artifacts.ts';
 import { setCheckRun } from './check-runs.ts';
 import { client, downloader, tokenOf, type GitHubOptions, type Request } from './client.ts';
@@ -47,6 +49,7 @@ export function githubForge(options: GitHubOptions): Forge {
     pullRequest: async (number) =>
       toDetails(await request<PullResponse>('GET', `/pulls/${number}`)),
     checks: (sha) => checksFor(request, sha),
+    changes: (cursor) => changesSince(conditional(options), cursor),
     artifact: (sha, name) => artifactFor(request, download, sha, name),
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, number, sha, title),

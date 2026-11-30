@@ -1,3 +1,4 @@
+import type { RankPolicy } from './rank.ts';
 import type { WorkItem, WorkKind } from './work-items.ts';
 
 /** The tiers in their default order: finish what is closest to done, then what others wait on. */
@@ -18,6 +19,8 @@ export type TierName = (typeof tierNames)[number];
 export interface SchedulerPolicy {
   tiers?: readonly TierName[] | undefined;
   defaultingWindowHours?: number | undefined;
+  /** Bounded judgment: which `rank` uses are on, and how many candidates one call may see. */
+  rank?: RankPolicy | undefined;
 }
 
 export const defaultingWindowHours = 24;

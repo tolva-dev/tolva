@@ -30,7 +30,7 @@ export function resolveOpen(
     return { ...base, ...apply(tracked, topic, resolution.verb, undefined) };
   const next =
     resolution.state === 'superseded' ? { since: inputs.now, asked: mark.asked, ...current } : mark;
-  const writes = refreshWrites(tracked, ask, topic, next);
+  const writes = refreshWrites(tracked, ask, topic, { ...next, topic: topic.id });
   return { ...base, outcome: writes.length > 0 ? 'updated' : 'unchanged', writes };
 }
 

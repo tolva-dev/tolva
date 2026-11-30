@@ -8,7 +8,7 @@ const callBudget = z
   })
   .partial();
 
-const dailyBudget = z
+export const dailyBudget = z
   .strictObject({
     calls: z.number().int().nonnegative(),
     costUsd: z.number().nonnegative(),

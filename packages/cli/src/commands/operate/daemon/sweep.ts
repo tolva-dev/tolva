@@ -1,11 +1,17 @@
 import type { SchedulerPolicy } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { RepoLimits } from './admission.ts';
+import { decisionDeadline } from './deadline.ts';
 import type { Swept } from './propose.ts';
+import { heldBy } from '../../../runtime/stage/hold.ts';
 
 export interface SweptRepository extends Swept {
   policy: SchedulerPolicy;
   limits: RepoLimits;
+  /** Why writes are stopped for the repository (`tolva:hold`), when they are. */
+  held?: string | undefined;
+  /** The earliest default deadline of its open decisions, when the decisions loop runs. */
+  deadline?: string | undefined;
 }
 
 export interface SweepDependencies {
@@ -17,17 +23,23 @@ export interface SweepDependencies {
   readPolicy(path: string): Promise<SchedulerPolicy>;
   /** The repository's own budgets and write limits, read the same way; none without it. */
   readLimits?(path: string): Promise<RepoLimits>;
+  /** Whether to read the open decisions' deadlines, which only the decisions loop uses. */
+  decisions?: boolean;
   log(event: Record<string, unknown>): void;
   stopping(): boolean;
 }
 
 /**
- * Reads every repository once: refreshes its clone, lists its open non-draft pull requests, and
- * reads its scheduler policy, `jobs` repositories at a time. A repository that fails is logged and
- * left out of this pass.
+ * Reads every repository once (or only those named): refreshes its clone, lists its open non-draft
+ * pull requests, and reads its scheduler policy and hold, `jobs` repositories at a time. A
+ * repository that fails is logged and left out of this pass.
  */
-export async function sweep(deps: SweepDependencies): Promise<SweptRepository[]> {
-  const queue = [...deps.repositories];
+export async function sweep(
+  deps: SweepDependencies,
+  only?: ReadonlySet<string>,
+): Promise<SweptRepository[]> {
+  const repositories = deps.repositories.filter((slug) => !only || only.has(slug));
+  const queue = [...repositories];
   const swept: SweptRepository[] = [];
   const worker = async (): Promise<void> => {
     const slug = queue.shift();
@@ -40,17 +52,19 @@ export async function sweep(deps: SweepDependencies): Promise<SweptRepository[]>
     return worker();
   };
   await Promise.all(Array.from({ length: Math.max(1, deps.jobs) }, worker));
-  return deps.repositories.flatMap((slug) => swept.filter((each) => each.slug === slug));
+  return repositories.flatMap((slug) => swept.filter((each) => each.slug === slug));
 }
 
 async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRepository> {
   const path = await deps.clone(slug);
-  const open = await (await deps.forgeFor(path)).openPullRequests();
-  const pulls = open.filter((pull) => !pull.draft);
+  const forge = await deps.forgeFor(path);
+  const pulls = (await forge.openPullRequests()).filter((pull) => !pull.draft);
   const policy = await deps.readPolicy(path);
   const limits = (await deps.readLimits?.(path)) ?? {};
+  const held = await heldBy(forge);
+  const deadline = deps.decisions ? await decisionDeadline(forge) : undefined;
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  return { slug, path, pulls, policy, limits };
+  return { slug, path, pulls, policy, limits, held, deadline };
 }
 
 export function messageOf(error: unknown): string {

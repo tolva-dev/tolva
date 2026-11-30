@@ -1,7 +1,7 @@
 import { workItem, type WorkItem, type WorkKind } from '@tolva/core';
 import type { OpenPullRequest } from '@tolva/forge';
 
-export type Loop = 'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve';
+export type Loop = 'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve' | 'decisions';
 
 /** One repository as the sweep read it: its clone and its open, non-draft pull requests. */
 export interface Swept {
@@ -18,6 +18,7 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   land: 'merge',
   learn: 'learn',
   improve: 'improve',
+  decisions: 'decision',
 };
 
 /** The command that does an item's work, by kind. */
@@ -28,9 +29,10 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   merge: 'stage:land',
   learn: 'stage:learn',
   improve: 'stage:improve',
+  decision: 'repo:decisions',
 };
 
-const repositoryLoops: readonly Loop[] = ['record', 'learn', 'improve'];
+const repositoryLoops: readonly Loop[] = ['record', 'learn', 'improve', 'decisions'];
 const source = { trigger: 'sweep' };
 
 /** The items the enabled loops propose for one swept repository, as the sweep sees it today. */

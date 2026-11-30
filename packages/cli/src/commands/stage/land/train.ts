@@ -11,7 +11,7 @@ export interface TrainContext {
 /** A pull request in the merge train: land-eligible, and verified or being verified again. */
 interface Member {
   pull: PullRequestDetails;
-  /** Verified on the current base, so its item is a merge rather than an update. */
+  /** Verified on the current base or in flight on it, so its item is a merge, not an update. */
   ready: boolean;
 }
 
@@ -39,14 +39,27 @@ async function memberOf(
   train: TrainContext,
 ): Promise<Member | undefined> {
   const pull = await forge.pullRequest(number);
-  if (pull.draft || pull.mergeability === 'conflict' || pull.mergeability === 'blocked') return;
+  if (pull.draft || pull.mergeability === 'conflict') return;
   const checks = await forge.checks(pull.headSha);
   const waiting = waitingOn(checks);
   if (waiting && waiting.state !== 'pending') return;
   const verified = isVerified(checks);
-  if (!verified && !isVerifying(checks)) return;
+  const verifying = isVerifying(checks);
+  if (!verified && !verifying) return;
+  if (pull.mergeability === 'blocked' && !verifying) return;
   if ((await landDecision(pull, forge, train.land)).action !== 'merge') return;
-  return { pull, ready: verified && pull.mergeability === 'clean' };
+  return { pull, ready: readyOf(pull, verified, verifying) };
+}
+
+/**
+ * Verified on the current base, or in flight: being verified again on it after its update. An
+ * in-flight head keeps its place at the front, so an older pull request that becomes eligible
+ * meanwhile waits behind it instead of being updated as well (the forge reports a head whose
+ * required checks are running as blocked or not computed yet).
+ */
+function readyOf(pull: PullRequestDetails, verified: boolean, verifying: boolean): boolean {
+  if (verified && pull.mergeability === 'clean') return true;
+  return verifying && pull.mergeability !== 'behind';
 }
 
 /** The train's order is the scheduler's: merges first, then updates, each oldest first. */

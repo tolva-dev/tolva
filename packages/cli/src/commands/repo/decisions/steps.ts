@@ -46,7 +46,12 @@ export function summaryOf(id: string, { decision }: Ask) {
 
 /** Opens the issue asking a new decision. */
 export function createStep(id: string, ask: Ask, inputs: DecisionInputs): DecisionStep {
-  const mark = { ...versionOf(ask), since: inputs.now, asked: inputs.now };
+  const mark = {
+    ...versionOf(ask),
+    since: inputs.now,
+    asked: inputs.now,
+    topic: ask.decision.topic,
+  };
   const { title, body, labels } = decisionDraft(id, ask, topicFor(ask, inputs), mark);
   const payload = { fingerprint: id, title, body, labels, decision: mark, role: 'decision' };
   const create = {

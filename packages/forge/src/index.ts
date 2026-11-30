@@ -1,3 +1,4 @@
+export * from './changes.ts';
 export * from './forge.ts';
 export * from './identity.ts';
 export * from './issues.ts';

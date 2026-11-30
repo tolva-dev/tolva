@@ -90,6 +90,14 @@ const agentTask = agentCall.extend({ stage: z.string() });
 /** A work item the scheduler did not admit, with the limit that stopped it; recorded on change. */
 const workLimited = z.object({ kind: z.string(), reason: z.string() });
 
+/** A recorded `rank` result: the order a model gave the candidates whose input has this digest. */
+const rankResult = z.object({
+  use: z.string(),
+  digest: z.string(),
+  order: z.array(z.string()),
+  reasons: z.array(z.object({ id: z.string(), reason: z.string() })),
+});
+
 function anyContractReport() {
   const [first, ...rest] = agentKindNames.map((kind) => contractReport(kind));
   return first ? z.union([first, ...rest]) : z.never();
@@ -109,6 +117,7 @@ export const eventPayloads = {
   write: writePayload,
   'indicator/value': indicatorValue,
   'work/limited': workLimited,
+  'rank/result': rankResult,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -129,4 +138,5 @@ export const eventVersions: Record<EventKind, number> = {
   write: 1,
   'indicator/value': 1,
   'work/limited': 1,
+  'rank/result': 1,
 };

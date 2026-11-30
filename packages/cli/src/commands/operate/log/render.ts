@@ -29,6 +29,7 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
   'work/limited': ({ kind, reason }) => `${kind} limited: ${reason}`,
+  'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
 };
 
 function reportOf(

@@ -30,6 +30,21 @@ describe('loadConfig', () => {
     expect(invalid.issues).toHaveLength(1);
   });
 
+  it('reads the rank switches per repository and the machine budget from the owner', async () => {
+    const config = await loadConfig(
+      fakeIo({
+        '/work/.tolva/config.yml': 'scheduler:\n  rank: { improve: true, max: 5 }\n',
+        '/home/user/.config/tolva/config.yml':
+          'scheduler: { budget: { calls: 40, costUsd: 10 } }\n',
+      }),
+    );
+    expect(config.repo?.scheduler?.rank).toEqual({ improve: true, max: 5 });
+    expect(config.owner?.scheduler?.budget).toEqual({ calls: 40, costUsd: 10 });
+    const unknown = 'scheduler:\n  rank: { everything: true }\n';
+    const invalid = await loadConfig(fakeIo({ '/work/.tolva/config.yml': unknown }));
+    expect(invalid.issues).toHaveLength(1);
+  });
+
   it('reads budgets and write limits in both layers and rejects unknown limits', async () => {
     const owner = [
       'agents:',

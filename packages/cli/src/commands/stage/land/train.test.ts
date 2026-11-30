@@ -95,6 +95,48 @@ describe('stage:land merge train', () => {
     expect(forge.updateBranch).toHaveBeenCalledWith(5, self.headSha);
   });
 
+  const newer = { number: 7, createdAt: '2026-11-20T00:00:00Z' };
+  const running: Gate[] = [{ name: 'ci', conclusion: 'pending' }];
+
+  it.each([
+    [
+      'blocked on its running required checks',
+      other({ ...newer, mergeability: 'blocked' }, running),
+    ],
+    ['still computing mergeability', other({ ...newer, mergeability: 'unknown' }, running)],
+    [
+      'clean with tolva/verify pending',
+      other({ ...newer, mergeability: 'clean' }, [{ name: 'tolva/verify', conclusion: 'pending' }]),
+    ],
+  ])(
+    'keeps a newer head in flight first when it is being verified again, %s',
+    async (_name, ahead) => {
+      const { code, out, forge } = await land([ahead]);
+      expect(code).toBe(3);
+      expect(out).toContain('queued (waiting in the merge train behind #7)');
+      expect(forge.updateBranch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['blocked without running checks', other({ ...newer, mergeability: 'blocked' })],
+    [
+      'behind with CI still running on the old base',
+      other({ ...newer, mergeability: 'behind' }, running),
+    ],
+  ])('updates the older one first when the newer one is %s', async (_name, ahead) => {
+    const { out, forge } = await land([ahead]);
+    expect(out).toContain('updating');
+    expect(forge.updateBranch).toHaveBeenCalledWith(5, self.headSha);
+  });
+
+  it('names the pull request it waits behind in its result', async () => {
+    const forge = await land([other()]);
+    const io = fakeIo({ '/work/.tolva/config.yml': config });
+    await run(['land', '5', '--json'], [landCommand(async () => forge.forge)] as never, io);
+    expect(JSON.parse(io.out.join('\n')).result.ahead).toBe(3);
+  });
+
   it('decides nothing for a queued snapshot', () => {
     const snapshot = {
       pull: self,

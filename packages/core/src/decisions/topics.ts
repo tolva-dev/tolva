@@ -36,3 +36,11 @@ export const builtInTopics: readonly Topic[] = [verdictTopic, breachTopic, suppr
 export function topicOf(id: string, extra: readonly Topic[] = []): Topic | undefined {
   return [...extra, ...builtInTopics].find((topic) => topic.id === id);
 }
+
+/** When the topic's default applies to a decision asked at `since`; none for a topic that waits. */
+export function defaultDeadline(topic: Topic, since: string): string | undefined {
+  const { verb, afterDays } = topic.default;
+  if (verb === 'wait' || afterDays === undefined) return undefined;
+  const at = Date.parse(since);
+  return Number.isNaN(at) ? undefined : new Date(at + afterDays * 86_400_000).toISOString();
+}

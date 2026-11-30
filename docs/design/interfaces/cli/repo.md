@@ -140,9 +140,10 @@ without a brief. The `suppression` topic is registered and planned the same way,
 yet: `stage:learn` proposes its ignore entries as a pull request, which is its own yes or no.
 
 One issue per decision: its fingerprint is `decision/<topic>/<decision id>`, and a hidden
-`<!-- tolva:decision version=… since=… asked=… resolved=… -->` marker records the version asked
-(the indicator value for `breach`), when it was asked on that version, when the issue was opened,
-and the option tolva applied. The body states the question, the facts behind it, each option as the
+`<!-- tolva:decision version=… since=… asked=… topic=… resolved=… -->` marker records the version
+asked (the indicator value for `breach`), when it was asked on that version, when the issue was
+opened, the topic, and the option tolva applied; an open issue asked before `topic` was recorded
+gains it on the next run. The body states the question, the facts behind it, each option as the
 exact `/tolva <verb> [reason]` command with what it does, and the default with its deadline.
 
 | Situation                                         | What the pass does                                                          |
