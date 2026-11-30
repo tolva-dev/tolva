@@ -1,4 +1,4 @@
-import type { Agent } from '@tolva/agents';
+import type { Agent, RunProcess } from '@tolva/agents';
 import { writeEffect, type Effect, type IsTestFile, type Module } from '@tolva/core';
 import { commitAuthor, slugOf, type ForgeView, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
@@ -9,7 +9,7 @@ import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { changedFiles } from './fix-checks.ts';
-import { improveBody, improveTitle } from './body.ts';
+import { afterValue, improveBody, improveTitle, withMeasurement } from './body.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
@@ -32,6 +32,8 @@ export interface ApplyContext {
   base: string;
   agent: Agent | undefined;
   isTest: IsTestFile;
+  /** Runs the commands that re-measure a CI artifact; the real process runner when omitted. */
+  run?: RunProcess | undefined;
 }
 
 export async function applyCandidate(
@@ -51,8 +53,8 @@ export async function applyCandidate(
     rule: candidate.rule,
     fingerprints: candidate.signals.map((each) => each.fingerprint),
   };
-  const after = candidate.value - fixed.resolved.length;
-  const body = improveBody({ ...candidate, signals }, after, notes);
+  const after = afterValue(candidate, fixed);
+  const body = improveBody({ ...candidate, signals }, after, withMeasurement(fixed, notes));
   const remote = await remoteBranch(path, branch);
   const proposal = { branch, commit, remote, base: context.base, title, body, improve };
   const records = await context.writer.write(
@@ -74,7 +76,7 @@ async function fixCandidate(
   candidate: Candidate,
   context: ApplyContext,
 ): Promise<FixOutcome> {
-  const { ctx, modules, forge, agent, isTest } = context;
+  const { ctx, modules, forge, agent, isTest, run } = context;
   if (candidate.fixer === 'agent') {
     if (!agent) return { ok: false, outcome: 'unfixed', detail: 'no agent is available' };
     return fixByAgent(path, candidate, {
@@ -84,6 +86,7 @@ async function fixCandidate(
       repository: slugOf(forge.repo),
       test: ctx.config.repo?.revise?.test,
       isTest,
+      run,
     });
   }
   const only = candidate.signals.map((signal) => signal.fingerprint);

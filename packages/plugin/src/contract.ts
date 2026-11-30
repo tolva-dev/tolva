@@ -118,6 +118,26 @@ export interface Rule {
   brief?: string;
   /** Deterministic repair of one signal: files to write and commands to run, or none when it cannot be fixed. */
   fix?(signal: Signal, context: FixContext): Promise<FixStep[]>;
+  /** How Improve groups and checks an agent's fix of this rule beyond re-running it. */
+  agentFix?: AgentFixPolicy;
+}
+
+/**
+ * Agent-fix settings for one rule. A rule whose module reads a CI artifact is agent-fixed only with
+ * `remeasure`, since its signals cannot be re-detected from the worktree alone.
+ */
+export interface AgentFixPolicy {
+  /** `tests`: the fix may change test files only, and any other change rejects it. */
+  changes?: 'tests';
+  /** Signals one pull request takes, most valuable first; five when omitted. */
+  batch?: number;
+  /**
+   * The CI artifact the signals come from, re-measured in the fix worktree by an ecosystem command;
+   * without one, a `changes: 'tests'` fix stands on passing tests and is marked as not re-measured.
+   */
+  remeasure?: string;
+  /** Whether a signal still present after the fix counts as resolved because its value improved. */
+  improved?(before: Signal, after: Signal): boolean;
 }
 
 export type FixStep = FileEdit | FixCommand;

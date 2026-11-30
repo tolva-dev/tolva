@@ -244,12 +244,21 @@ interface Ecosystem {
   testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
+  coverage?: CoverageCommand[]; // tests with coverage, to re-measure an agent's tests
 }
 
 interface PackageManagerCommands {
   packageManager: string; // the fact, 'pnpm'
   tool: string; // the executable; fixes are skipped and doctor warns when it is missing
   dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
+}
+
+interface CoverageCommand {
+  id: string; // 'javascript-vitest'
+  applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
+  // run in order at the root, no shell, agent environment; the last runs the tests and writes
+  // lcov or Cobertura into `directory`, outside the repository
+  commands(directory: string, facts: RepoFacts): FixCommand[];
 }
 
 interface DependencyUpdateReader {
@@ -284,6 +293,7 @@ interface UpstreamTools {
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                         |
 | `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript`, `python`, `rust`, `go`, `ruby`, `docker` |
 | `commands`          | `lockfile/duplicate-versions` fix; `repo:doctor`     | `javascript` (pnpm, npm), `rust` (cargo)               |
+| `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes  | `javascript` (vitest with pnpm or npm)                 |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to

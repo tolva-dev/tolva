@@ -1,4 +1,12 @@
-import { detectFacts, planFixes, type FixResult, type Module, type Signal } from '@tolva/core';
+import {
+  detectFacts,
+  planFixes,
+  type ArtifactSource,
+  type CheckReport,
+  type FixResult,
+  type Module,
+  type Signal,
+} from '@tolva/core';
 import type { Forge, ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
@@ -110,14 +118,26 @@ export async function signalsIn(
   root: string,
   ctx: CommandContext,
   modules: Module[],
+  artifacts?: ArtifactSource,
 ): Promise<Signal[]> {
-  const fs = nodeFileSystem(root);
-  const weights = (await loadPurpose(fs))?.weights ?? {};
-  const tools = toolSource(ctx, root);
-  const report = await measure(fs, { modules, context: ctx, history: new Map(), weights, tools });
+  const report = await reportIn(root, ctx, modules, artifacts);
   return report.aspects.flatMap((aspect) =>
     aspect.indicators.flatMap((indicator) => indicator.signals),
   );
+}
+
+/** Measures the working tree at `root` with its local tools, without history, and with CI artifacts if given. */
+export async function reportIn(
+  root: string,
+  ctx: CommandContext,
+  modules: Module[],
+  artifacts?: ArtifactSource,
+): Promise<CheckReport> {
+  const fs = nodeFileSystem(root);
+  const weights = (await loadPurpose(fs))?.weights ?? {};
+  const tools = toolSource(ctx, root);
+  const options = { modules, context: ctx, history: new Map(), weights, tools };
+  return measure(fs, { ...options, ...(artifacts && { artifacts }) });
 }
 
 function renderFix({ results }: FixView): string {
