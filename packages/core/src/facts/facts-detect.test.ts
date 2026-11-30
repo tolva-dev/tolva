@@ -54,6 +54,33 @@ describe('detectFacts', () => {
   });
 });
 
+describe('detectFacts with first-line markers', () => {
+  const scripted: Ecosystem = {
+    id: 'scripted',
+    markers: [
+      { glob: 'bin/*', fact: 'languages', value: 'toy', firstLine: /^#!.*toy$/ },
+      { file: 'run', fact: 'testRunners', value: 'toytest', firstLine: /^#!.*toy$/ },
+    ],
+  };
+  const detect = async (files: Record<string, string>) =>
+    detectFacts(memoryFs(files), { ecosystems: [scripted] });
+
+  it.each([
+    [{ 'bin/a': 'echo\n', 'bin/b': '#!/usr/bin/env toy\nrun\n' }, ['toy'], []],
+    [{ 'bin/a': 'echo #!/usr/bin/env toy\n', run: '#!/bin/toy' }, [], ['toytest']],
+    [{ 'bin/a': '', run: '#!/bin/sh\n' }, [], []],
+  ])('counts a file only when its first line matches (%o)', async (files, languages, runners) => {
+    expect(await detect(files)).toMatchObject({ languages, testRunners: runners });
+  });
+
+  it('reads at most 200 files of a glob', async () => {
+    const files = Object.fromEntries(
+      Array.from({ length: 201 }, (_, i) => [`bin/${String(i).padStart(3, '0')}`, '']),
+    );
+    expect((await detect({ ...files, 'bin/200': '#!/bin/toy' })).languages).toEqual([]);
+  });
+});
+
 describe('fingerprint', () => {
   it('is stable, short, and sensitive to every part', () => {
     expect(fingerprint('a', 'b')).toBe(fingerprint('a', 'b'));

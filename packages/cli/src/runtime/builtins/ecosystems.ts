@@ -8,6 +8,7 @@ import php from '@tolva/plugin-ecosystems-php';
 import python from '@tolva/plugin-ecosystems-python';
 import ruby from '@tolva/plugin-ecosystems-ruby';
 import rust from '@tolva/plugin-ecosystems-rust';
+import shell from '@tolva/plugin-ecosystems-shell';
 
 /** The built-in ecosystems in the order their facts, runtimes, and CI recipes are read. */
 export const ecosystemPlugins: Plugin[] = [
@@ -20,4 +21,5 @@ export const ecosystemPlugins: Plugin[] = [
   rust,
   dotnet,
   docker,
+  shell,
 ];

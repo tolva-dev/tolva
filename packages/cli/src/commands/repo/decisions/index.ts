@@ -7,10 +7,11 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
-import { resolveModules } from '../../../runtime/plugins.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
+import type { Registry } from '../../../runtime/registry.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { writersAmong } from '../../../runtime/stage/answers.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
@@ -43,7 +44,7 @@ export function decisionsCommand(
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
-      return decisions(ctx, await resolveModules(ctx, modules), tolva, history);
+      return decisions(ctx, await loadRegistry(ctx, builtinPlugins(modules)), tolva, history);
     },
     render: (view) =>
       view.decisions.length === 0
@@ -55,7 +56,7 @@ export function decisionsCommand(
 
 async function decisions(
   ctx: CommandContext,
-  modules: Module[],
+  { modules, topics }: Pick<Registry, 'modules' | 'topics'>,
   tolva: Forge,
   history: HistoryReader,
 ) {
@@ -67,9 +68,9 @@ async function decisions(
   const writers = await writersAmong(forge, [...comments.values()].flat());
   const asks = breachAsks(report, modules);
   const now = new Date().toISOString();
-  const steps = planDecisions({ asks, issues, comments, writers, now });
+  const steps = planDecisions({ asks, issues, comments, writers, now, topics });
   const { decisions: results, effects } = await applyDecisionSteps(writer, steps);
-  askedEvents(slugOf(forge.repo), asks, results).forEach(ctx.events.record);
+  askedEvents(slugOf(forge.repo), asks, results, topics).forEach(ctx.events.record);
   return { result: { base, decisions: results }, effects, exitCode: exitCodes.ok };
 }
 
