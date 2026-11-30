@@ -66,13 +66,15 @@ ecosystem.
 Tools a repository already runs in CI feed tolva through four artifacts
 ([CI contract](design/interfaces/ci-contract.md)). Any tool that writes the format works.
 
-| Artifact         | Format         | Status | Read by                                 | Typical producers                                 |
-| ---------------- | -------------- | ------ | --------------------------------------- | ------------------------------------------------- |
-| `tolva-coverage` | lcov           | ✅     | `coverage/lines`, Verify patch coverage | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo |
-| `tolva-coverage` | Cobertura XML  | ✅     | `coverage/lines`, Verify patch coverage | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
-| `tolva-tests`    | JUnit XML      | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle  |
-| `tolva-findings` | SARIF          | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
-| `tolva-sbom`     | CycloneDX JSON | ✅     | `licenses/*`                            | syft; pnpm via `pnpm licenses list --json`        |
+| Artifact         | Format           | Status | Read by                                 | Typical producers                                 |
+| ---------------- | ---------------- | ------ | --------------------------------------- | ------------------------------------------------- |
+| `tolva-coverage` | lcov             | ✅     | `coverage/lines`, Verify patch coverage | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo |
+| `tolva-coverage` | Cobertura XML    | ✅     | `coverage/lines`, Verify patch coverage | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
+| `tolva-coverage` | Go cover profile | ✅     | `coverage/lines`, Verify patch coverage | `go test -coverprofile`                           |
+| `tolva-coverage` | JaCoCo XML       | ✅     | `coverage/lines`, Verify patch coverage | JaCoCo, Kover                                     |
+| `tolva-tests`    | JUnit XML        | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle  |
+| `tolva-findings` | SARIF            | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
+| `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; pnpm via `pnpm licenses list --json`        |
 
 ## Tools and services
 
@@ -89,7 +91,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                   |
 | Local command       | git                           | ✅     | Required                                                                                   |
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                 |
-| Local command       | vitest (through pnpm or npm)  | ✅     | Re-measures coverage after an agent adds tests                                             |
+| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))          |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing             |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
@@ -100,6 +102,25 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows  |
 | Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes             |
 | Local analysis tool | Semgrep                       | ⬜     | Through SARIF in `tolva-findings` today                                                    |
+
+### Coverage re-measurement
+
+`stage:improve` accepts an agent's tests for `coverage/lines` after running the project's own test
+runner with coverage in the fix worktree (agent environment, no forge credentials). A command
+applies only when the project already uses the tool, and is skipped when its first executable is
+missing. Files the run leaves in the worktree that git would commit are removed afterwards.
+
+| Ecosystem  | Applies when                                                     | Runs                                                                                              |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| JavaScript | vitest with a coverage provider, or jest; pnpm or npm lockfile   | `pnpm install --frozen-lockfile --ignore-scripts` (or `npm ci --ignore-scripts`), then the runner |
+| Python     | pytest-cov is a dependency                                       | `python -m pytest --cov` (through `uv run --frozen` with uv); dependencies installed              |
+| Go         | go.mod                                                           | `go test -coverprofile`, read as the Go cover profile format                                      |
+| Rust       | Cargo.lock and cargo-llvm-cov installed                          | `cargo llvm-cov --locked --lcov`                                                                  |
+| Gradle     | the wrapper and the jacoco plugin                                | `./gradlew test jacocoTestReport` with an init script that writes JaCoCo XML                      |
+| Maven      | jacoco-maven-plugin in pom.xml (prepare-agent bound)             | `./mvnw` or `mvn test org.jacoco:jacoco-maven-plugin:report`, reports read from `target/`         |
+| .NET       | a project references coverlet.collector                          | `dotnet test --collect:"XPlat Code Coverage"` (Cobertura)                                         |
+| PHP        | PHPUnit with a source filter; pcov or Xdebug installed           | `composer install --no-scripts --no-plugins`, then PHPUnit `--coverage-cobertura`                 |
+| Ruby       | RSpec with simplecov-lcov or simplecov-cobertura; gems installed | `bundle exec rspec`, reports read from `coverage/`                                                |
 
 ## Built-in rules
 
