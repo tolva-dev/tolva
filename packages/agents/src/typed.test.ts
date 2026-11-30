@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Agent, AgentTask } from './agent.ts';
+import type { Agent, AgentPrompt } from './agent.ts';
 import { askTyped, type Validate } from './typed.ts';
 
 const isCount: Validate<{ count: number }> = (value) =>
@@ -7,8 +7,8 @@ const isCount: Validate<{ count: number }> = (value) =>
     ? { value: value as { count: number } }
     : { error: 'count must be a number' };
 
-function scripted(replies: string[], session?: string): Agent & { tasks: AgentTask[] } {
-  const tasks: AgentTask[] = [];
+function scripted(replies: string[], session?: string): Agent & { tasks: AgentPrompt[] } {
+  const tasks: AgentPrompt[] = [];
   return {
     name: 'claude',
     tasks,

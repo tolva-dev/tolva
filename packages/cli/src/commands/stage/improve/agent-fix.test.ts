@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Agent, AgentTask } from '@tolva/agents';
+import type { Agent, AgentPrompt } from '@tolva/agents';
 import { outputOf, type Module, type ProviderContext } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
@@ -44,8 +44,8 @@ const notesModule: Module = {
   ],
 };
 
-function agentWriting(files: Record<string, string>): Agent & { tasks: AgentTask[] } {
-  const tasks: AgentTask[] = [];
+function agentWriting(files: Record<string, string>): Agent & { tasks: AgentPrompt[] } {
+  const tasks: AgentPrompt[] = [];
   return {
     name: 'claude',
     tasks,
@@ -130,7 +130,7 @@ describe('stage:improve with an agent', () => {
   });
 
   it('tells the same session which findings remain, once', async () => {
-    const tasks: AgentTask[] = [];
+    const tasks: AgentPrompt[] = [];
     const learning: Agent = {
       name: 'claude',
       run: async (task) => {

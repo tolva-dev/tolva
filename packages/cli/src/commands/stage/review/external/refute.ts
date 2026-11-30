@@ -1,12 +1,13 @@
 import type { CheckedFinding, ModelFinding, ReviewOutcome } from '@tolva/core';
-import { refute, usageOf, type ReviewInput } from '../review.ts';
+import { refute, type RefuteInput, type Refutation } from '../refute.ts';
+import { usageOf } from '../review.ts';
 
 const maxFindings = 10;
 
 /** Drops external findings tolva's refuter disproves; findings it cannot check stay, as the reviewer reported them. */
 export async function refuteExternal(
   outcome: ReviewOutcome,
-  input: Pick<ReviewInput, 'refuter' | 'cwd' | 'pull' | 'deadline'>,
+  input: RefuteInput,
 ): Promise<ReviewOutcome> {
   if (outcome.status !== 'ran') return outcome;
   const candidates = outcome.findings.slice(0, maxFindings);
@@ -20,14 +21,14 @@ export async function refuteExternal(
     refuted: count('refuted'),
     unverified: count('unverified'),
     checked: candidates.map((finding, index) => checkedOf(finding, checked[index])),
-    usage: usageOf(checked.flatMap((check) => check.results)),
+    usage: usageOf(
+      [],
+      checked.flatMap((check) => check.runs),
+    ),
   };
 }
 
-function checkedOf(
-  finding: ModelFinding,
-  check: Awaited<ReturnType<typeof refute>> | undefined,
-): CheckedFinding {
+function checkedOf(finding: ModelFinding, check: Refutation | undefined): CheckedFinding {
   const verdict = check?.verdict ?? 'unverified';
   return { finding, verdict, ...(check && 'reason' in check && { reason: check.reason }) };
 }

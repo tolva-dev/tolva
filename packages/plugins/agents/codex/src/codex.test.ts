@@ -1,6 +1,7 @@
+import { access, readFile } from 'node:fs/promises';
 import type { RunProcess } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
-import { codexAgent } from './codex.ts';
+import { codexAgent, codexArgs } from './codex.ts';
 import { codexPlugin } from './index.ts';
 import { parseCodex } from './parse.ts';
 
@@ -75,6 +76,30 @@ describe('codex', () => {
     const codex = await codexAgent(run).run({ cwd: '/w', prompt: 'p', session: 'x-0' });
     expect(codex.session).toBe('x-1');
     expect(run.mock.calls[0]?.[0]?.args.slice(-3)).toEqual(['resume', 'x-0', '-']);
+  });
+});
+
+describe('codex structured output', () => {
+  const schema = { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object' };
+
+  it('declares native structured output and passes the schema in a file to --output-schema', async () => {
+    const written: string[] = [];
+    const run = vi.fn<RunProcess>(async (input) => {
+      const file = input.args[input.args.indexOf('--output-schema') + 1] ?? '';
+      written.push(await readFile(file, 'utf8'));
+      return success;
+    });
+    const codex = codexAgent(run);
+    await codex.run({ cwd: '/w', prompt: 'p', schema, session: 'x-0' });
+    const args = run.mock.calls[0]?.[0].args ?? [];
+    expect(codex.capabilities).toEqual({ structuredOutput: true });
+    expect(args.slice(-3)).toEqual(['resume', 'x-0', '-']);
+    expect(JSON.parse(written[0] ?? '')).toEqual({ type: 'object' });
+    await expect(access(args[args.indexOf('--output-schema') + 1] ?? '')).rejects.toThrow();
+  });
+
+  it('leaves --output-schema out without a schema', () => {
+    expect(codexArgs({ cwd: '/w', prompt: 'p' })).not.toContain('--output-schema');
   });
 });
 

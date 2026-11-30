@@ -14,10 +14,12 @@ export function claudeAgent(
 ): Agent {
   return {
     name: 'claude',
-    run: async (task) => {
-      const resume = task.session ? ['--resume', task.session] : [];
-      const args = [...claudeArgs(task.mode ?? 'read'), ...resume];
-      return parseClaude(await run(agentProcess('claude', args, task, env)));
+    capabilities: { structuredOutput: true },
+    run: async (prompt) => {
+      const schema = prompt.schema ? ['--json-schema', JSON.stringify(prompt.schema)] : [];
+      const resume = prompt.session ? ['--resume', prompt.session] : [];
+      const args = [...claudeArgs(prompt.mode ?? 'read'), ...schema, ...resume];
+      return parseClaude(await run(agentProcess('claude', args, prompt, env)));
     },
   };
 }

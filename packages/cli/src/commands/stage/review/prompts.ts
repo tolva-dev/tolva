@@ -6,6 +6,9 @@ export interface PullContext {
   title: string;
   body: string;
   diff: string;
+  /** The repository and head the refuter's task names; empty when unknown. */
+  repository?: string;
+  head?: string;
 }
 
 export function reviewPrompt({ title, body, diff }: PullContext): string {
@@ -57,7 +60,8 @@ export function refutePrompt(finding: ModelFinding, { diff }: PullContext): stri
     '',
     'Answer "refuted" when the code does not behave as claimed, when the finding rests on assumptions',
     'the code does not support, or when it is a style preference. Otherwise answer "confirmed".',
-    'Reply with only a JSON object: {"verdict":"confirmed","reason":"..."}',
+    'Put the verdict and the reason for it in `result`; use status "blocked" only when you cannot',
+    'read the code needed to decide.',
   ].join('\n');
 }
 

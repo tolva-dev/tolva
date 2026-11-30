@@ -143,7 +143,7 @@ async function reviewHead(
     forge,
     runner,
     head,
-    pull: { title: pull.title, body: pull.body, diff },
+    pull: { title: pull.title, body: pull.body, diff, repository: slugOf(forge.repo), head },
     readers: updateReaders(registry),
     files,
   };

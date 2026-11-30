@@ -134,7 +134,8 @@ interface AgentRunner {
 ```
 
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. `@tolva/agents` keeps the runtime
-(the `Agent` contract, the process runner, the environment allowlist, typed output); each runner
+(the `Agent` contract, the process runner, the environment allowlist, `runTask` from task to report);
+an `Agent` declares `capabilities.structuredOutput` when it takes the reply schema natively, and each runner
 gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the registry instead of a fixed map. A runner implements
 the [agent contract](agent-contract.md); tolva still owns every write.
