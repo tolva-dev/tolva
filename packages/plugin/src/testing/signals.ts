@@ -48,7 +48,18 @@ function providerContext(files: Record<string, string>, context: SignalsContext)
   } = context;
   const artifacts = context.artifacts ?? { get: async () => undefined };
   const facts = { ...noFacts, ...context.facts };
-  return { fs: memoryFs(files), facts, ecosystems, bots, artifacts, reports, tools, records };
+  const config = context.config;
+  return {
+    fs: memoryFs(files),
+    facts,
+    ecosystems,
+    bots,
+    artifacts,
+    reports,
+    tools,
+    records,
+    config,
+  };
 }
 
 function sorted(rule: Rule, signals: Signal[]): Signal[] {
