@@ -14,13 +14,37 @@ export interface ToolRequirement {
   launcher: ToolLauncher;
   /** The npm or PyPI package, when it differs from `name`. */
   package?: string;
-  /** Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes. */
+  /**
+   * Where new versions are published, so the pin can be kept current: required for `binary` tools,
+   * the npm or PyPI package of an `npx` or `uvx` tool when omitted.
+   */
+  releases?: ToolReleases;
+  /**
+   * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
+   * `{input}` a directory holding `files`.
+   */
   run: string[];
+  /** Files tolva writes to `{input}` before the run, by path relative to it: a generated config. */
+  files?: Readonly<Record<string, string>>;
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;
   /** How long a cached run stays valid, for tools that read external data; cached runs never expire when omitted. */
   cacheTtlMs?: number;
+}
+
+/** A registry a tool's releases are listed in: a GitHub repository (`owner/name`) or a package. */
+export interface ToolReleases {
+  registry: 'github' | 'npm' | 'pypi' | 'crates';
+  name: string;
+}
+
+/** Where a tool's releases are listed: its own `releases`, or the package its launcher fetches. */
+export function releasesOf(tool: ToolRequirement): ToolReleases | undefined {
+  if (tool.releases) return tool.releases;
+  const name = tool.package ?? tool.name;
+  if (tool.launcher === 'npx') return { registry: 'npm', name };
+  return tool.launcher === 'uvx' ? { registry: 'pypi', name } : undefined;
 }
 
 /** What a tool printed and wrote; checkout paths are rewritten relative to the repository root. */

@@ -334,6 +334,9 @@ importers:
       '@tolva/plugin-ecosystems-rust':
         specifier: workspace:*
         version: link:../plugins/ecosystems/rust
+      '@tolva/plugin-ecosystems-shell':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/shell
       '@tolva/plugin-forge-github':
         specifier: workspace:*
         version: link:../plugins/forge/github
@@ -438,6 +441,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/checks/coverage:
     dependencies:
@@ -564,6 +570,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/checks/vulnerabilities:
     dependencies:
@@ -582,6 +591,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/ci/circleci:
     dependencies:
@@ -661,6 +673,12 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/ecosystems/rust:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/shell:
     dependencies:
       '@tolva/plugin':
         specifier: workspace:*

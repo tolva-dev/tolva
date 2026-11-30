@@ -18,6 +18,7 @@ import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { summarizeChange } from './change-summary.ts';
+import { ignoreFindings } from './ignores.ts';
 import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
@@ -64,7 +65,13 @@ export async function gatherChange(
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
   const lockfiles = lockfileNames(registry.ecosystems);
   const outside = outsideBudget(attributes, lockfiles, isTest);
-  const transition = transitionFindings(files, budget, isTest, outside);
+  const transition = [
+    ...transitionFindings(files, budget, isTest, outside),
+    ...(await ignoreFindings(root, { base, head }, files, {
+      modules,
+      ...(ctx.config.repo?.modules && { config: ctx.config.repo.modules }),
+    })),
+  ];
   const configured = ctx.config.repo?.areas;
   const summary = summarizeChange(
     files,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { runCheck, type Ecosystem, type ToolSource } from '@tolva/core';
+import { runCheck, type Ecosystem, type ToolRequirement, type ToolSource } from '@tolva/core';
 import { memoryFs, noFacts, toolsOf } from '@tolva/core/testing';
 import { knipOutput } from './knip.fixtures.ts';
-import { parseKnipJson, unused } from './index.ts';
+import { knipSafeTool, knipTool, parseKnipJson, unused } from './index.ts';
 
 const pnpm: Ecosystem = {
   id: 'javascript',
@@ -10,10 +10,10 @@ const pnpm: Ecosystem = {
   commands: [{ packageManager: 'pnpm', tool: 'pnpm', syncLockfile: () => [] }],
 };
 
-async function check(tools: ToolSource, config: unknown = { runRepositoryConfigs: true }) {
+async function check(tools: ToolSource, config: unknown = {}, files = {}) {
   return runCheck({
     modules: [unused],
-    fs: memoryFs({}),
+    fs: memoryFs(files),
     facts: { ...noFacts, languages: ['typescript'], packageManagers: ['pnpm'] },
     ecosystems: [pnpm],
     tools,
@@ -42,15 +42,23 @@ describe('unused module', () => {
     ]);
   });
 
-  it('is skipped until the repository opts into running its config files', async () => {
-    const report = await check(toolsOf({ knip: knipOutput }), {});
-    expect(report.modules).toEqual([
-      {
-        id: 'unused',
-        status: 'skipped',
-        reason: 'opt-in: set modules.unused.runRepositoryConfigs: true to run it',
-      },
-    ]);
+  it.each([
+    [{}, knipSafeTool],
+    [{ runRepositoryConfigs: false }, knipSafeTool],
+    [{ runRepositoryConfigs: true }, knipTool],
+  ])('runs knip safe unless the repository opts into its configs (%o)', async (config, tool) => {
+    const ran: ToolRequirement[] = [];
+    const tools = toolsOf({ knip: knipOutput });
+    await check({ ...tools, run: async (t) => (ran.push(t), tools.run(t)) }, config);
+    expect(ran).toEqual([tool]);
+  });
+
+  it('is skipped when pnpm-workspace.yaml names files knip would run', async () => {
+    const files = { 'pnpm-workspace.yaml': 'packages: [a]\ninclude:\n  ./catalog.mjs: true\n' };
+    const report = await check(toolsOf({ knip: knipOutput }), {}, files);
+    expect(report.modules[0]?.reason).toBe(
+      'knip failed: pnpm-workspace.yaml has an include, whose files knip runs; set modules.unused.runRepositoryConfigs: true to run knip anyway',
+    );
   });
 
   it('is skipped with the reason when knip is missing', async () => {

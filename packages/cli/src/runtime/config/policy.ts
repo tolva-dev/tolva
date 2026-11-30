@@ -35,14 +35,23 @@ export async function revisionPolicy(
   return (await inRepository(ctx.cwd)) ? policyAt(ctx, revision) : ctx;
 }
 
+/** The config and the repository plugins it names both come from the commit `revision` names. */
 async function policyAt(ctx: CommandContext, revision: string): Promise<CommandContext> {
-  const source = await gitOrUndefined(ctx.cwd, ['show', `${revision}:${configPath}`]);
+  const commit = await commitOf(ctx.cwd, revision);
+  const source = commit
+    ? await gitOrUndefined(ctx.cwd, ['show', `${commit}:${configPath}`])
+    : undefined;
   const { value, issues } = parseRepoConfig(source, `${revision}:${configPath}`);
   if (issues.length > 0)
     throw new CliError(
       `the base branch config is invalid: ${issues.map((i) => i.message).join('; ')}`,
     );
-  return { ...ctx, config: { ...ctx.config, repo: value } };
+  return { ...ctx, config: { ...ctx.config, repo: value, repoRevision: commit } };
+}
+
+async function commitOf(cwd: string, revision: string): Promise<string | undefined> {
+  const commit = await gitOrUndefined(cwd, ['rev-parse', '--verify', `${revision}^{commit}`]);
+  return commit?.trim() || undefined;
 }
 
 async function inRepository(cwd: string): Promise<boolean> {

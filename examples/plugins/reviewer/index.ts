@@ -1,54 +1,24 @@
-// An external reviewer: a review service whose comments on a head tolva reads as findings. `Forge`
-// and `ReviewOutcome` are the host's types (`@tolva/forge` and `@tolva/core`, not published yet);
-// the shapes below mirror the parts this example uses, and tolva checks them structurally.
-import { definePlugin, type ExternalReviewer, type Severity } from '@tolva/plugin';
-
-interface Gate {
-  name: string;
-  conclusion: 'pending' | 'success' | 'failure' | 'neutral' | 'skipped';
-}
-
-interface ReviewComment {
-  author: string;
-  path: string;
-  line: number | null;
-  body: string;
-  resolved: boolean;
-}
-
-/** The read-only forge reviewers receive; only the reads this example makes. */
-interface ForgeView {
-  checks(sha: string): Promise<Gate[]>;
-  reviewComments(pull: number): Promise<ReviewComment[]>;
-}
-
-interface Finding {
-  path: string;
-  line?: number;
-  severity: Severity;
-  title: string;
-  reasoning: string;
-}
-
-interface ReviewOutcome {
-  status: 'ran' | 'error' | 'skipped';
-  reviewer: string;
-  refuter: string;
-  findings: Finding[];
-  refuted: number;
-  error?: string;
-}
+// An external reviewer: a review service whose comments on a head tolva reads as findings. The
+// read-only `ForgeView` it gets and the `ReviewOutcome` it returns are host types published in
+// `@tolva/plugin`.
+import {
+  definePlugin,
+  type ExternalReviewer,
+  type ForgeView,
+  type ModelFinding,
+  type ReviewOutcome,
+  type ReviewThreadComment,
+} from '@tolva/plugin';
 
 const bot = 'acme-review[bot]';
 const names = { reviewer: 'acme-review', refuter: 'none', refuted: 0 };
 
-function findingOf(comment: ReviewComment): Finding {
+function findingOf(comment: ReviewThreadComment): ModelFinding {
   const [title = 'Acme Review comment', ...rest] = comment.body.split('\n');
-  const severity: Severity = title.startsWith('[high]') ? 'high' : 'medium';
   return {
     path: comment.path,
     line: comment.line ?? 1,
-    severity,
+    severity: title.startsWith('[high]') ? 'high' : 'medium',
     title,
     reasoning: rest.join(' '),
   };
@@ -67,6 +37,6 @@ async function read(
   return { status: 'ran', ...names, findings: open.map(findingOf) };
 }
 
-export const acmeReview: ExternalReviewer<ForgeView, ReviewOutcome> = { id: 'acme-review', read };
+export const acmeReview: ExternalReviewer = { id: 'acme-review', read };
 
 export default definePlugin({ name: 'tolva-plugin-acme-review', reviewers: [acmeReview] });

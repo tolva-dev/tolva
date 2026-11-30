@@ -126,14 +126,16 @@ commented. With `review.refuteExternal: true`, tolva's refuter checks external f
 drops the ones it disproves; findings it cannot check stay.
 
 Dependabot and Renovate pull requests get a **dependency review** instead: the registered
-readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems), Docker base images,
-and GitHub Actions from the manifest, lockfile, Dockerfile, and workflow diffs; tolva gathers the
+readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems, Packagist, NuGet, Maven
+Central), Docker base and compose images,
+and GitHub Actions from the manifest, lockfile, Dockerfile, compose, and workflow diffs; tolva gathers the
 diff between the published versions (`npm diff`, the two registry archives, the two images'
 configs from the registry API, or the action's tags), new install-time code and
 dependencies, and the places this repository uses them, and asks the agent whether the update
 breaks that usage or adds anything suspicious (the `dependency-review` task, whose
 `upstream` reading is shown under the updates table). New install hooks, `.pth` files, build
-scripts, and native extensions are findings without refutation.
+scripts, native extensions, Composer plugins, MSBuild targets, analyzers, and annotation processors
+are findings without refutation.
 
 ## `stage:revise <pr>`
 

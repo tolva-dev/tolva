@@ -68,10 +68,15 @@ export interface PackageUpdate {
   directory: string;
 }
 
-/** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */
+/**
+ * A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`.
+ * With `firstLine`, a file counts only when its first line matches, such as a shebang; a glob
+ * then reads a bounded number of its files.
+ */
 export type Marker = ({ file: string } | { glob: string }) & {
   fact: keyof RepoFacts;
   value: string;
+  firstLine?: RegExp;
 };
 
 /** One language runtime: where repositories pin it, how to read a release line, and when lines end. */

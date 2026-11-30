@@ -21,6 +21,7 @@ export type {
   EventKindSpec,
   ExternalReviewer,
   FileCoverage,
+  IgnoreFile,
   ForgeApi,
   ForgeProvider,
   LinterSpec,
