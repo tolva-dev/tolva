@@ -1,4 +1,9 @@
-import { decisionFingerprint, fingerprintMarker, type DecisionComment } from '@tolva/core';
+import {
+  decisionFingerprint,
+  fingerprintMarker,
+  type DecisionComment,
+  type RunEvent,
+} from '@tolva/core';
 import type { Forge, IssueDetails } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
@@ -12,8 +17,12 @@ const later = '2026-11-30T11:00:00Z';
 describe('stage:decide', () => {
   it('posts the answer on a pull request and prints the resolution it came to', async () => {
     const forge = pullForge([{ author: 'owner', body: '/tolva reject too big', createdAt: later }]);
-    const { code, envelope } = await decide(forge, '5', 'reject', 'too', 'big');
+    const { code, envelope, events } = await decide(forge, '5', 'reject', 'too', 'big');
     expect(code).toBe(0);
+    expect(events.map((event) => [event.kind, event.payload])).toMatchObject([
+      ['decision/answered', { topic: 'verdict', verb: 'reject', author: 'owner', valid: true }],
+      ['decision/resolved', { state: 'answered', chosen: ['reject'], by: 'person' }],
+    ]);
     expect(forge.comment).toHaveBeenCalledWith(5, '/tolva reject too big');
     expect(envelope.result).toMatchObject({
       topic: 'verdict',
@@ -126,9 +135,10 @@ function issueDetails(overrides: Partial<IssueDetails>): IssueDetails {
 }
 
 async function decide(forge: Forge, ...argv: string[]) {
-  const io = fakeIo();
+  const events: RunEvent[] = [];
+  const io = fakeIo({}, { events: (event) => events.push(event) });
   const code = await run(['decide', '--json', ...argv], [decideCommand(async () => forge)], io);
-  return { code, envelope: JSON.parse(io.out.join('\n')) };
+  return { code, envelope: JSON.parse(io.out.join('\n')), events };
 }
 
 async function decideText(forge: Forge, ...argv: string[]) {

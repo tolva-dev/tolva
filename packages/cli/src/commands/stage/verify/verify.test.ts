@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { RunEvent } from '@tolva/core';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import {
   commitOnMain,
@@ -58,13 +59,14 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
 }
 
 async function verify(root: string, forge: ReturnType<typeof fakeForge>, ...args: string[]) {
-  const io = fakeIo({}, { cwd: root });
+  const events: RunEvent[] = [];
+  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
   const code = await run(
     ['verify', ...args],
     [verifyCommand(builtinModules, async () => forge)] as never,
     io,
   );
-  return { code, out: io.out.join('\n'), err: io.err.join('\n') };
+  return { code, out: io.out.join('\n'), err: io.err.join('\n'), events };
 }
 
 describe('stage:verify', () => {
@@ -356,12 +358,14 @@ describe('stage:verify overrides', () => {
     vi.mocked(forge.issueComments).mockResolvedValue(comments);
     vi.mocked(forge.commitDate).mockResolvedValue('2026-11-30T10:00:00Z');
     vi.mocked(forge.canWrite).mockImplementation(async (login) => login === 'owner');
-    const { code, out } = await verify(root, forge, '5', '--json');
-    return { code, head, forge, result: JSON.parse(out).result };
+    const { code, out, events } = await verify(root, forge, '5', '--json');
+    return { code, head, forge, result: JSON.parse(out).result, events };
   }
 
   it('passes a head a person with write access accepted, and records who did', async () => {
-    const { code, head, forge, result } = await verifyWithComments([comment('/tolva accept')]);
+    const { code, head, forge, result, events } = await verifyWithComments([
+      comment('/tolva accept'),
+    ]);
     expect(code).toBe(0);
     expect(result.overrides).toEqual([
       { head, action: 'accept', by: 'owner', at: '2026-11-30T11:00:00Z' },
@@ -369,6 +373,23 @@ describe('stage:verify overrides', () => {
     expect(result.outcome.findings[0].because).toBe('accepted by owner');
     const [, , body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
     expect(body).toContain('### Overrides\n\n- accepted all findings (by @owner)');
+    expect(events.map((event) => event.kind)).toEqual([
+      'decision/answered',
+      'decision/resolved',
+      'finding',
+      'verdict',
+    ]);
+    expect(new Set(events.map((event) => event.run)).size).toBe(1);
+    expect(events.at(-1)).toMatchObject({
+      repo: 'o/r',
+      subject: { kind: 'pull', number: 5 },
+      version: head,
+      payload: {
+        status: 'tolva/verify',
+        verdict: 'pass',
+        findings: { inform: [expect.any(String)] },
+      },
+    });
   });
 
   it('ignores overrides from people without write access and from before the push', async () => {

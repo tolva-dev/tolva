@@ -1,18 +1,22 @@
 import {
   answersTo,
+  decisionEvents,
   parseCommands,
   resolve,
   type Answers,
   type Decision,
   type DecisionComment,
+  type EventDraft,
   type Resolution,
   type Topic,
 } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import { slugOf, type Forge } from '@tolva/forge';
 
 export interface DecisionState {
   answers: Answers;
   resolution: Resolution;
+  /** Every answer, valid or ignored, and the resolution, as run log events. */
+  events: EventDraft[];
 }
 
 /** The answers in the comments, judged by who may answer, and what the decision comes to now. */
@@ -27,7 +31,8 @@ export async function resolveAnswers(
     now: new Date().toISOString(),
     ...(decision.version !== undefined && { version: decision.version }),
   });
-  return { answers, resolution };
+  const events = decisionEvents(slugOf(forge.repo), decision, answers, resolution);
+  return { answers, resolution, events };
 }
 
 async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {

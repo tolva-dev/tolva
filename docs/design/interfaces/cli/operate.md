@@ -36,19 +36,24 @@ tolva operate:serve [--port <n>]   # default 7879, on 127.0.0.1
 ```
 
 Today the API is read-only: `GET /api/operate:log` takes the `operate:log` filters as query
-parameters and returns its envelope. The page shows each pull request's latest command and outcome
-and the recent runs, refreshed every 30 seconds.
+parameters and returns its envelope. The page reads `command/run` events and shows each pull
+request's latest command and outcome and the recent runs, refreshed every 30 seconds.
 
 ## `operate:log`
 
 Scope `read`. Reads the run log.
 
 ```
-tolva operate:log [--repo <owner/name>] [--since <date>] [--command <name>] [--pr <n>] [--limit <n>]
+tolva operate:log [--repo <owner/name>] [--since <date>] [--kind <kind>] [--subject pull/<n>]
+                  [--command <name>] [--pr <n>] [--limit <n>]
 ```
 
-The daemon appends every command it runs, with its envelope, to a SQLite file at `$TOLVA_RUN_LOG`,
-else `$XDG_STATE_HOME/tolva/runs.sqlite`, else `~/.local/state/tolva/runs.sqlite`.
+The daemon appends a `command/run` event for every command it runs, with its envelope, and the
+commands append their own typed events under the same run id, to a SQLite file at
+`$TOLVA_RUN_LOG`, else `$XDG_STATE_HOME/tolva/runs.sqlite`, else
+`~/.local/state/tolva/runs.sqlite` ([run log](../../structure/run-log.md)). `--pr <n>` is short for
+`--subject pull/<n>`; `--command` keeps only `command/run` events of that command.
 
-`result`: entries with the command, its effects and verdicts, overrides, and who resolved each
-decision (rule, agent, or person).
+`result`: `events`, newest first, each the [event envelope](../../structure/run-log.md#event) with
+its typed payload: commands and their envelopes, verdicts and findings, answers to decisions and who
+resolved them (rule, agent, or person), and agent usage.

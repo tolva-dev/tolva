@@ -1,0 +1,96 @@
+import { z } from 'zod';
+
+const effect = z.enum(['block', 'decide', 'inform']);
+
+const commandRun = z.object({
+  command: z.string(),
+  args: z.array(z.string()),
+  code: z.int(),
+  durationMs: z.number().nonnegative().optional(),
+  /** The command's output envelope (`schema`, `result`, `effects`, `errors`), or its raw output. */
+  envelope: z.unknown(),
+});
+
+const judgedFinding = z.object({
+  check: z.string(),
+  kind: z.string(),
+  severity: z.enum(['low', 'medium', 'high']),
+  subject: z.string(),
+  message: z.string(),
+  evidence: z
+    .object({ path: z.string().optional(), line: z.int().optional(), url: z.string().optional() })
+    .optional(),
+  fingerprint: z.string(),
+  source: z.enum(['check', 'model']).optional(),
+  effect,
+  because: z.string().optional(),
+});
+
+const finding = z.object({ status: z.string(), finding: judgedFinding });
+
+const verdict = z.object({
+  status: z.string(),
+  verdict: z.enum(['pass', 'fail', 'pending', 'needs-decision', 'skipped', 'waiting']),
+  /** Finding fingerprints per effect. */
+  findings: z.partialRecord(effect, z.array(z.string())),
+});
+
+const decisionAnswered = z.object({
+  id: z.string(),
+  topic: z.string(),
+  author: z.string(),
+  verb: z.string(),
+  argument: z.string().optional(),
+  reason: z.string().optional(),
+  at: z.string(),
+  url: z.string().optional(),
+  valid: z.boolean(),
+  because: z.enum(['not-an-option', 'no-authority', 'before-version']).optional(),
+});
+
+const decisionResolved = z.object({
+  id: z.string(),
+  topic: z.string(),
+  state: z.enum(['answered', 'defaulted', 'superseded']),
+  chosen: z.array(z.string()),
+  by: z.enum(['rule', 'agent', 'person']),
+});
+
+const agentReport = z.object({
+  stage: z.string(),
+  agent: z.string(),
+  outcome: z.enum(['ran', 'error', 'skipped', 'failed']),
+  reason: z.string().optional(),
+  usage: z
+    .object({
+      calls: z.int().nonnegative().optional(),
+      inputTokens: z.int().nonnegative(),
+      outputTokens: z.int().nonnegative(),
+      costUsd: z.number().nonnegative().optional(),
+    })
+    .optional(),
+});
+
+/** The payload schema of each event kind; `v` in the envelope is its version below. */
+export const eventPayloads = {
+  'command/run': commandRun,
+  finding,
+  verdict,
+  'decision/answered': decisionAnswered,
+  'decision/resolved': decisionResolved,
+  'agent/report': agentReport,
+} as const;
+
+export type EventKind = keyof typeof eventPayloads;
+export type EventPayload<K extends EventKind> = z.infer<(typeof eventPayloads)[K]>;
+
+export const eventKinds = Object.keys(eventPayloads) as [EventKind, ...EventKind[]];
+
+export const eventVersions: Record<EventKind, number> = {
+  'command/run': 1,
+  finding: 1,
+  verdict: 1,
+  'decision/answered': 1,
+  'decision/resolved': 1,
+  'agent/report': 1,
+};

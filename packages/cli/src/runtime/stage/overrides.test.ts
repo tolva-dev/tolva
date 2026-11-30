@@ -21,7 +21,7 @@ describe('readOverrides', () => {
 });
 
 describe('readVerdictAnswers', () => {
-  it('reports commands that did not count', async () => {
+  it('reports commands that did not count, and records them as run log events', async () => {
     const forge = fakeForge({
       issueComments: vi.fn(async () => [
         { author: 'a', body: '/tolva approve', createdAt: '2026-11-30T11:00:00Z' },
@@ -30,11 +30,20 @@ describe('readVerdictAnswers', () => {
       commitDate: vi.fn(async () => '2026-11-30T10:00:00Z'),
       canWrite: vi.fn(async (author: string) => author === 'a'),
     });
-    const { overrides, ignored } = await readVerdictAnswers(forge, 5, 'h');
+    const { overrides, ignored, events } = await readVerdictAnswers(forge, 5, 'h');
     expect(overrides).toEqual([]);
     expect(ignored.map((each) => [each.by, each.because])).toEqual([
       ['a', 'not-an-option'],
       ['b', 'no-authority'],
+    ]);
+    expect(events).toMatchObject([
+      {
+        repo: 'o/r',
+        kind: 'decision/answered',
+        version: 'h',
+        payload: { author: 'a', valid: false },
+      },
+      { kind: 'decision/answered', payload: { author: 'b', because: 'no-authority' } },
     ]);
   });
 });
