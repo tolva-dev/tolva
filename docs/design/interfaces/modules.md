@@ -141,6 +141,7 @@ interface ToolRequirement {
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
+  cacheTtlMs?: number; // how long a cached run stays valid; default forever
 }
 
 interface ToolSource {
@@ -166,7 +167,9 @@ to judge, since scanners exit non-zero when they find something. The cli runs th
   credentials) and a timeout; a timeout or a failure to start throws, which skips the module.
   Checkout paths in stdout and written files are rewritten relative to the repository root.
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
-  and tree hash, so a commit already measured is not measured again.
+  and tree hash, so a commit already measured is not measured again. A tool whose output depends on
+  external data as well as the tree (an advisory database) declares `cacheTtlMs`; an entry older
+  than that, by the time it was written, is a miss.
 
 `quality:check` (head and base) and `stage:improve` give modules a tool source; other commands that
 measure skip modules needing one. Test doubles: `toolsOf` in `@tolva/core/testing`.
