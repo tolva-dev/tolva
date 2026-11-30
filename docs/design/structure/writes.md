@@ -42,7 +42,8 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `merge`           | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
 
 Commits stay local work in a temporary worktree; the write is the push. `check-run` is the planned
-successor of `status` where the GitHub App is installed.
+successor of `status` where the GitHub App is installed. `check-run` and `pull-open` are not in the
+`Write` type yet; they land with the first command that needs them.
 
 ## Expected state
 
@@ -53,8 +54,10 @@ write as `stale` when one differs; the subject is queued for another pass.
 
 Where the forge can check atomically, the expected value is passed through, so a change between the
 re-read and the write fails the write instead of racing it: `merge` sends the head SHA,
-`update-branch` sends `expected_head_sha`, and `push` uses `--force-with-lease=<branch>:<sha>` (or a
-plain fast-forward push). A write with no expected facts is allowed only for `comment`, `answer`, and
+`update-branch` sends `expected_head_sha`, and `push` uses `--force-with-lease=<branch>:<sha>` (an
+empty SHA when the branch must not exist yet). The writer does not re-read `ref`; the lease checks it
+atomically, and a rejected lease is `stale`. `revision` is compared for issues, whose body the writer
+re-reads; a summary comment is found by its marker and carries the head instead. A write with no expected facts is allowed only for `comment`, `answer`, and
 `issue-create`, which the fingerprint search guards.
 
 A batch (an escalation is `label` then `summary-comment`) runs in order and stops at the first write
@@ -80,9 +83,14 @@ request titles and bodies, status descriptions, check-run summaries, and merge t
 [text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine): `outboundText`
 removes HTML comments, turns mentions into code spans, and truncates to the field limit (status
 description 140, titles 200, bodies 60,000). Then it appends the markers the kind needs from
-`markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to, and
-`ownMarker` on all of them except `answer`. Callers name a marker; they never write `<!-- tolva:`
-themselves, so no path can forge or forget one.
+`markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to, the
+review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
+never write `<!-- tolva:` themselves, so no path can forge or forget one.
+
+One exception skips `outboundText` but not the markers: a registered update bot's rebase request is
+`verbatim`, because the mention (`@dependabot rebase`) or the checkbox comment in the bot's own pull
+request body (Renovate's `rebase-check`) is the request. It comes from the bot plugin, never from a
+model or a person.
 
 ## Hold
 
@@ -93,7 +101,9 @@ reconcile loops yet, and it is read once per batch. A held write is recorded as 
 
 ## Rate limits
 
-Limits are counted per repository and kind from the run log, so a restart does not reset them. They
+Not implemented yet: the writer has no `limited` path, and the ledger's one-new-issue-per-run guard
+still lives in its planner. Limits are counted per repository and kind from the run log, so a restart
+does not reset them. They
 live next to the model budgets in the owner config and share their counters and reporting (#111);
 repository policy may lower a limit, never raise it.
 
@@ -111,14 +121,20 @@ A limited write is recorded as `limited` and deferred to a later pass; it is not
 
 With `--dry-run` the writer runs render, hold, limit, and compare against the real forge, and skips
 only perform. Each write ends as `dry-run` with its rendered payload, and `effects` shows it with
-`applied: false`. Commands stop branching on `dryRun` themselves.
+`applied: false`. Commands stop branching on `dryRun` themselves: a reconcile pass on `--dry-run`
+still re-reads and applies its action against a writer that performs nothing, and reports the pass as
+`planned`. Local work that only prepares a write is not run: Revise does not build its repair in a
+temporary worktree on a dry run, so its `push` is shown as planned without a commit.
 
 ## Recording
 
 Each write produces one `write` event in the [run log](run-log.md): subject, kind, `as` and the
 resolved identity, expected and observed facts, the outcome, the forge reference (URL or SHA), the
 rendered payload, and its source. The command envelope's `effects` are built from these events, so
-the output and the log cannot disagree. Tokens never reach an event.
+the output and the log cannot disagree; they keep the kinds commands reported before the writer
+(`summary-comment` shows as `comment`, `pull-body` as `body`, the issue kinds as `open-issue`,
+`edit-issue`, and `close-issue`). Tokens and thrown errors never reach an event; a command that fails
+when a write fails rethrows the error from the record.
 
 | Outcome     | Means                                                                  |
 | ----------- | ---------------------------------------------------------------------- |
@@ -155,28 +171,36 @@ state, and `as: tolva`.
 
 ## Enforcement
 
-The `Write` type and the pure steps (render, limit check, staleness) live in core; the writer lives
-in the CLI, where the forge, git, and the run log are. Commands receive a read-only forge view; only
-the writer holds the write methods, so a direct call fails to type-check.
+The `Write` type and the pure steps (render, limit check, staleness) live in core
+(`packages/core/src/writes/`); the writer lives in the CLI (`packages/cli/src/runtime/writer/`), where
+the forge, git, and the run log are. Commands receive a read-only forge view; only the writer holds
+the write methods, so a direct call fails to type-check. A migrated command opens its forges, hands
+them to `writeAccess`, and keeps only the returned `view` (a `ForgeView`, with the write methods
+stripped at run time too) and `writer`.
 
 ## Migration
 
-| Call site                        | Today                                                    | Becomes                                       |
-| -------------------------------- | -------------------------------------------------------- | --------------------------------------------- |
-| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch        | `status`, `summary-comment` (expected head)   |
-| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup | `status`, `review` (head, no review on it)    |
-| `land/index.ts` `act`            | `updateBranch`, `addLabels` + `upsertComment`, `merge`   | `update-branch`, escalate batch, `merge`      |
-| `revise/index.ts` `apply`        | `comment`, `updateBody` with a head marker               | `comment`, `pull-body` (expected head)        |
-| `revise/push.ts` `pushRepair`    | `git push` after a local head check                      | `push` with a lease on the head               |
-| `revise/pushed.ts`               | `comment`, `escalate` (`addLabels` + `upsertComment`)    | `comment`, escalate batch                     |
-| `improve`, `learn`, `init`       | push, `createPullRequest`                                | `push`, `pull-open`                           |
-| `issues.ts` `upsertIssues`       | `outboundText`, `markOwn`, fingerprint, `maxNew` guard   | `issue-create` / `issue-update`; limit table  |
-| `hold.ts` `heldBy`               | Read by each snapshot                                    | Snapshots still read it; writer checks too    |
-| `identity.ts`, `forge.ts`        | One credential per command, origin remote for pushes     | Resolved per write by `as`; pushes use it too |
-| `core/outbound.ts`, `markers.ts` | Called by each command                                   | Called by the writer; readers keep `isOwn`    |
+| Call site                        | Today                                                     | Becomes                                       | Status                              |
+| -------------------------------- | --------------------------------------------------------- | --------------------------------------------- | ----------------------------------- |
+| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch         | `status`, `summary-comment` (expected head)   | Done                                |
+| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup  | `status`, `review` (head, no review on it)    | Done; the dedup stays in its reader |
+| `decide/index.ts` `post`         | `comment` through the person's forge, own `dryRun` branch | `answer` as `person`                          | Done                                |
+| `land/index.ts` `act`            | `updateBranch`, `addLabels` + `upsertComment`, `merge`    | `update-branch`, escalate batch, `merge`      | Done                                |
+| `revise/index.ts` `apply`        | `comment`, `updateBody` with a head marker                | `comment`, `pull-body` (expected head)        | Done                                |
+| `revise/push.ts` `pushRepair`    | push after a local head check                             | `push` with a lease on the head               | Done; origin remote credential      |
+| `revise/pushed.ts`               | `comment`, `escalate` (`addLabels` + `upsertComment`)     | `comment`, escalate batch                     | Done                                |
+| `issues.ts` `upsertIssues`       | `outboundText`, `markOwn`, fingerprint, `maxNew` guard    | `issue-create` / `issue-update`; limit table  | Done for `repo:ledger`; guard kept  |
+| `decisions/apply.ts`             | `createIssue`, `updateIssue`, `comment`, `addLabels`      | issue writes, `comment`, `label`              | Not yet                             |
+| `improve`, `learn`, `init`       | push, `createPullRequest`                                 | `push`, `pull-open`                           | Not yet                             |
+| `quality:record`                 | push of `tolva/history`                                   | `push`                                        | Not yet                             |
+| `hold.ts` `heldBy`               | Read by each snapshot                                     | Snapshots still read it; writer checks too    | Done                                |
+| `identity.ts`, `forge.ts`        | One credential per command, origin remote for pushes      | Resolved per write by `as`; pushes use it too | `as` done; pushes with #158         |
+| `core/outbound.ts`, `markers.ts` | Called by each command                                    | Called by the writer; readers keep `isOwn`    | Done for the migrated commands      |
 
 Order: the writer and the read-only view with verify and review first, then land and revise, then
-the issue ledger, then the push sites with #158.
+the issue ledger, then the push sites with #158. Decision issues rewrite their own body's decision
+marker in place, which needs an `issue-update` that edits a marker rather than re-rendering the body;
+they move next.
 
 ## Open questions
 

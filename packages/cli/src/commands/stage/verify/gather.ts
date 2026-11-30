@@ -9,7 +9,7 @@ import {
   type EffectRule,
   type Module,
 } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { artifactsFrom, forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -27,7 +27,7 @@ export type Change = Awaited<ReturnType<typeof gatherChange>>;
 
 export async function gatherChange(
   ctx: CommandContext,
-  forge: Forge,
+  forge: ForgeView,
   number: number,
   modules: Module[],
 ) {
@@ -110,7 +110,7 @@ export async function gatherChange(
 
 const pollSeconds = 15;
 
-async function settledChecks(forge: Forge, head: string, wait: number) {
+async function settledChecks(forge: ForgeView, head: string, wait: number) {
   const deadline = Date.now() + wait * 1000;
   for (;;) {
     const checks = (await forge.checks(head)).filter((check) => check.name !== statusContext);

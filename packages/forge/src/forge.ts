@@ -72,3 +72,32 @@ export interface Forge extends ForgeSite {
   reviewComments(number: number): Promise<ReviewThreadComment[]>;
   updateBody(number: number, body: string): Promise<void>;
 }
+
+/** The forge methods that change something; only the writer holds them. */
+export const forgeWriteMethods = [
+  'createPullRequest',
+  'setStatus',
+  'upsertComment',
+  'updateBranch',
+  'merge',
+  'addLabels',
+  'removeLabel',
+  'createIssue',
+  'updateIssue',
+  'createReview',
+  'comment',
+  'updateBody',
+] as const satisfies readonly (keyof Forge)[];
+
+export type ForgeWriteMethod = (typeof forgeWriteMethods)[number];
+
+/** The forge as a command sees it: reads only, so a direct write fails to type-check. */
+export type ForgeView = Omit<Forge, ForgeWriteMethod>;
+
+/** The forge without its write methods, so a write cannot be made through it at run time either. */
+export function readOnly(forge: ForgeView): ForgeView {
+  const writes: readonly string[] = forgeWriteMethods;
+  return Object.fromEntries(
+    Object.entries(forge).filter(([key]) => !writes.includes(key)),
+  ) as unknown as ForgeView;
+}

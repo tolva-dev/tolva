@@ -34,6 +34,7 @@ packages/
 │  ├─ events/         the run log event envelope, payload schemas per kind, subjects
 │  ├─ flow/           reconcile, task, change, envelope, policy, work items and their order
 │  ├─ outbound/       markers, outbound text, steering, ledger
+│  ├─ writes/         the Write type, rendering, staleness, outcomes, and the write event
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
@@ -48,6 +49,7 @@ packages/
 │     ├─ forge/       the origin forge, credentials, artifacts
 │     ├─ stage/       holds, overrides, and the reconcile pass the stage commands share
 │     ├─ issues/      report issues and their plan
+│     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
 │     ├─ history/     the history branch and the run log
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin

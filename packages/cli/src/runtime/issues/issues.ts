@@ -1,4 +1,6 @@
-import type { Forge } from '@tolva/forge';
+import { writeEffect, type Effect, type WriteSource } from '@tolva/core';
+import type { WriteAccess } from '../writer/access.ts';
+import { throwFailure, type Writer, type Written } from '../writer/writer.ts';
 import {
   planIssues,
   type IssueDraft,
@@ -15,7 +17,13 @@ export {
   type IssueOutcome,
   type IssueResult,
   type IssueStep,
+  type IssueWrite,
 } from './issue-plan.ts';
+
+export interface AppliedIssues {
+  issues: IssueResult[];
+  effects: Effect[];
+}
 
 /**
  * Brings one open issue per draft, found by its fingerprint among open issues carrying the
@@ -23,38 +31,40 @@ export {
  * With `closeMissing`, it also closes the open issues no draft holds any more.
  */
 export async function upsertIssues(
-  forge: Forge,
+  { view, writer }: WriteAccess,
   label: string,
   drafts: readonly IssueDraft[],
   guard: IssueGuard = { maxNew: 1 },
-): Promise<IssueResult[]> {
-  return applyIssueSteps(forge, planIssues(await forge.openIssues(label), drafts, guard));
+  source: WriteSource = { command: 'issues' },
+): Promise<AppliedIssues> {
+  return applyIssueSteps(writer, planIssues(await view.openIssues(label), drafts, guard, source));
 }
 
-/** Performs the planned writes one at a time and reports each step without its write. */
+/** Hands the planned writes to the writer one step at a time and reports each step. */
 export async function applyIssueSteps(
-  forge: Forge,
+  writer: Writer,
   steps: readonly IssueStep[],
-): Promise<IssueResult[]> {
-  return steps.reduce<Promise<IssueResult[]>>(
-    async (pending, step) => [...(await pending), await applyStep(forge, step)],
+): Promise<AppliedIssues> {
+  const applied = await steps.reduce<Promise<{ step: IssueStep; record?: Written }[]>>(
+    async (pending, step) => [...(await pending), { step, ...(await written(writer, step)) }],
     Promise.resolve([]),
   );
+  const records = applied.flatMap(({ record }) => (record ? [record] : []));
+  throwFailure(records);
+  return {
+    issues: applied.map(({ step, record }) => resultOf(step, record?.number)),
+    effects: records.map(writeEffect),
+  };
 }
 
-/** A step as a result, without its write. */
-export function resultOf({ fingerprint, outcome, number }: IssueStep): IssueResult {
-  return number === undefined ? { fingerprint, outcome } : { fingerprint, outcome, number };
+/** A step as a result, without its write; `created` is the number a create opened. */
+export function resultOf({ fingerprint, outcome, number }: IssueStep, created?: number) {
+  const known = number ?? created;
+  return known === undefined ? { fingerprint, outcome } : { fingerprint, outcome, number: known };
 }
 
-async function applyStep(forge: Forge, step: IssueStep): Promise<IssueResult> {
-  const { write } = step;
-  if (write?.kind === 'create')
-    return { ...resultOf(step), number: (await forge.createIssue(write.input)).number };
-  if (write?.kind === 'close') await forge.updateIssue(write.number, { state: 'closed' });
-  if (write?.kind === 'update') {
-    if (write.fields) await forge.updateIssue(write.number, write.fields);
-    if (write.labels.length > 0) await forge.addLabels(write.number, write.labels);
-  }
-  return resultOf(step);
+async function written(writer: Writer, step: IssueStep): Promise<{ record?: Written }> {
+  if (!step.write) return {};
+  const [record] = await writer.write([step.write]);
+  return record ? { record } : {};
 }

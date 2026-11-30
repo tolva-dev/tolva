@@ -3,16 +3,20 @@ import {
   judge,
   judgmentEvents,
   parseUnifiedDiff,
+  readReviewMarker,
   reviewOutcomeFindings,
   selectReview,
   type DiffFile,
+  type Effect,
   type EffectRule,
   type Judged,
   type Origin,
   type Override,
   type ReviewOutcome,
+  type Write,
+  writeEffect,
 } from '@tolva/core';
-import { slugOf, type Forge, type PullRequestDetails } from '@tolva/forge';
+import { slugOf, type Forge, type ForgeView, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtime/agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -30,8 +34,11 @@ import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
 import { agentReportEvents } from './events.ts';
 import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
-import { reviewReport, type ReviewPost, type ReviewVerdict } from './report/index.ts';
+import { reviewReport, type ReviewVerdict } from './report/index.ts';
 import { codeReviews, type CodeReviews } from './reviewers.ts';
+import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
+import { pullWrite } from '../../../runtime/writer/build.ts';
+import { throwFailure } from '../../../runtime/writer/writer.ts';
 
 export type { ReviewVerdict };
 
@@ -54,6 +61,7 @@ export type ForgeFactory = (
 ) => Promise<Forge>;
 
 export const reviewContext = 'tolva/review';
+const source = { command: 'stage:review' };
 const exits: Record<ReviewVerdict, ExitCode> = {
   pass: 0,
   fail: 1,
@@ -95,13 +103,14 @@ async function review(
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:review <pull request number>');
-  const forge = await forgeFor(context.cwd, context.env);
+  const access = writeAccess(context, { tolva: await forgeFor(context.cwd, context.env) });
+  const forge = access.view;
   const pull = await forge.pullRequest(number);
   const ctx = await basePolicy(context, pull.baseRef);
   const pass = await reconcileOnce<ReviewSnapshot, Reviewed>({
     read: () => readReview(forge, number),
     decide: (snapshot) => decideReview(snapshot, ctx.values.force === true),
-    apply: (_action, current) => reviewHead(ctx, forge, current.pull, { agentsFor, runner }),
+    apply: (_action, current) => reviewHead(ctx, access, current.pull, { agentsFor, runner }),
   });
   if (pass.outcome === 'applied' && pass.result) return pass.result;
   const verdict = pass.reason === alreadyReviewed ? 'skipped' : 'waiting';
@@ -112,17 +121,18 @@ type Reviewed = ReturnType<typeof done>;
 
 async function reviewHead(
   ctx: CommandContext,
-  forge: Forge,
+  access: WriteAccess,
   pull: PullRequestDetails,
   { agentsFor, runner }: { agentsFor: AgentPicker; runner: Runner },
 ): Promise<Reviewed> {
   const { number } = pull;
+  const forge = access.view;
   const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const patchId = await patchIdOf(ctx.cwd, diff);
   const skip = (reason: string) =>
-    finish(ctx, forge, { number, head, verdict: 'skipped', reason }, files);
+    finish(ctx, access, { number, head, verdict: 'skipped', reason }, files);
   const earlier = ctx.values.force ? undefined : await earlierVerdict(forge, number, patchId);
   if (earlier) {
     const reused = {
@@ -131,7 +141,7 @@ async function reviewHead(
       verdict: earlier,
       reason: 'same change as an earlier reviewed head',
     };
-    return finish(ctx, forge, reused, files);
+    return finish(ctx, access, reused, files);
   }
   const registry = await loadRegistry(ctx);
   const origin = originOf(pull, registry.bots);
@@ -167,7 +177,7 @@ async function reviewHead(
     ...(reviews.external.length > 0 && { external: reviews.external }),
     ...(error && { reason: error }),
   };
-  return finish(ctx, forge, result, files, judged.findings);
+  return finish(ctx, access, result, files, judged.findings);
 }
 
 async function reviewsFor(
@@ -184,28 +194,24 @@ async function reviewsFor(
   return codeReviews(request, number, reviewers, registry.reviewers);
 }
 
-const markerPattern = /<!-- tolva:review patch=([0-9a-f]+) verdict=(pass|fail) -->/;
-
 async function patchIdOf(root: string, diff: string): Promise<string> {
   if (!diff.trim()) return '';
   return (await git(root, ['patch-id', '--stable'], { input: diff })).split(' ')[0] ?? '';
 }
 
-async function earlierVerdict(forge: Forge, number: number, patchId: string) {
+async function earlierVerdict(forge: ForgeView, number: number, patchId: string) {
   if (!patchId) return undefined;
   const matching = (await forge.reviews(number))
-    .map((body) => markerPattern.exec(body))
-    .filter((m) => m?.[1] === patchId);
-  return matching.at(-1)?.[2] as 'pass' | 'fail' | undefined;
+    .map(readReviewMarker)
+    .filter((marker) => marker?.patch === patchId);
+  return matching.at(-1)?.verdict;
 }
 
-function withMarker(post: ReviewPost, result: ReviewResult) {
-  const reusable = !result.overrides && (result.verdict === 'pass' || result.verdict === 'fail');
-  if (!result.patchId || !reusable) return post;
-  return {
-    ...post,
-    body: `${post.body}\n\n<!-- tolva:review patch=${result.patchId} verdict=${result.verdict} -->`,
-  };
+/** The marker that lets a later head with the same patch reuse a plain pass or fail. */
+function reuseMarker(result: ReviewResult) {
+  const { patchId: patch, verdict, overrides } = result;
+  const reusable = !overrides && (verdict === 'pass' || verdict === 'fail');
+  return patch && reusable ? { marker: { patch, verdict } } : {};
 }
 
 /** The shared judgment over every reviewer's findings, with the base branch's rules. */
@@ -237,39 +243,45 @@ function judgmentOf(
 
 async function finish(
   ctx: CommandContext,
-  forge: Forge,
+  { view, writer }: WriteAccess,
   result: ReviewResult,
   files: DiffFile[],
   judged: Judged[] = [],
 ) {
   const scope = {
-    repo: slugOf(forge.repo),
+    repo: slugOf(view.repo),
     pull: result.number,
     head: result.head,
     status: reviewContext,
   };
   judgmentEvents(scope, result.verdict, judged).forEach(ctx.events.record);
+  const records = await writer.write(reviewWrites(view, result, { files, judged }));
+  throwFailure(records);
+  const url = records.find((record) => record.write.kind === 'review')?.ref;
+  return done({ ...result, ...(url && { url }) }, records.map(writeEffect));
+}
+
+/** The status for the verdict, then the review itself when the own reviewer ran. */
+function reviewWrites(
+  forge: ForgeView,
+  result: ReviewResult,
+  rest: { files: DiffFile[]; judged: Judged[] },
+): Write[] {
   const state = states[result.verdict as keyof typeof states];
-  const target = `#${result.number}@${result.head.slice(0, 7)}`;
-  if (ctx.dryRun || !state)
-    return done(result, state ? [{ kind: 'status', target, applied: false }] : []);
+  if (!state) return [];
+  const pull = { number: result.number, head: result.head };
   const shown = result.verdict === 'needs-decision' ? 'needs a decision' : result.verdict;
   const description = `tolva review: ${shown}${result.reason ? ` (${result.reason})` : ''}`;
-  await forge.setStatus(result.head, reviewContext, state, description);
-  const status = { kind: 'status', target, applied: true, ref: state };
-  if (result.outcome?.status !== 'ran') return done(result, [status]);
-  const url = await forge.createReview(result.number, {
-    commitId: result.head,
-    ...withMarker(reportOf(forge, result, result.outcome, { files, judged }), result),
-  });
-  return done({ ...result, url }, [
-    status,
-    { kind: 'review', target: `#${result.number}`, applied: true, ref: url },
-  ]);
+  const status = { sha: result.head, context: reviewContext, state, description };
+  const statusWrite = pullWrite('status', pull, status, source);
+  if (result.outcome?.status !== 'ran') return [statusWrite];
+  const post = reportOf(forge, result, result.outcome, rest);
+  const review = { commit: result.head, ...post, ...reuseMarker(result) };
+  return [statusWrite, pullWrite('review', pull, review, source)];
 }
 
 function reportOf(
-  forge: Forge,
+  forge: ForgeView,
   result: ReviewResult,
   outcome: ReviewOutcome,
   rest: { files: DiffFile[]; judged: Judged[] },
@@ -279,9 +291,6 @@ function reportOf(
   return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 
-function done(
-  result: ReviewResult,
-  effects: { kind: string; target: string; applied: boolean; ref?: string }[],
-) {
+function done(result: ReviewResult, effects: Effect[]) {
   return { result, effects, exitCode: exits[result.verdict] };
 }

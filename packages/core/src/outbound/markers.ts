@@ -28,6 +28,33 @@ export function readFingerprint(text: string): string | undefined {
   return isFingerprintValue(value) ? value : undefined;
 }
 
+/** The marker of a summary comment, one per pull request and name: `verify`, `land`, … */
+export function summaryMarker(name: string): string {
+  if (!/^[a-z][a-z-]*$/.test(name)) throw new Error(`Invalid summary marker name: ${name}`);
+  return `${tolvaMarkerPrefix}${name} -->`;
+}
+
+/** The marker that binds a revise attempt to the head it was made for. */
+export function reviseMarker(head: string): string {
+  if (!/^[0-9a-zA-Z]+$/.test(head)) throw new Error(`Invalid revise head: ${head}`);
+  return `${reviseAttemptPrefix}${head} -->`;
+}
+
+/** Any revise attempt's marker, whatever head it names. */
+export const reviseAttemptPrefix = `${tolvaMarkerPrefix}revise `;
+
+/** The marker on a review whose verdict a later head with the same patch may reuse. */
+export function reviewMarker({ patch, verdict }: { patch: string; verdict: 'pass' | 'fail' }) {
+  if (!/^[0-9a-f]+$/.test(patch)) throw new Error(`Invalid review patch id: ${patch}`);
+  return `${tolvaMarkerPrefix}review patch=${patch} verdict=${verdict} -->`;
+}
+
+/** The patch id and verdict in a review's marker, if it has one. */
+export function readReviewMarker(text: string) {
+  const match = /<!-- tolva:review patch=([0-9a-f]+) verdict=(pass|fail) -->/.exec(text);
+  return match ? { patch: match[1] ?? '', verdict: match[2] as 'pass' | 'fail' } : undefined;
+}
+
 const fingerprintPrefix = `${tolvaMarkerPrefix}fingerprint `;
 
 const fingerprintChars = new Set(

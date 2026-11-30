@@ -1,0 +1,46 @@
+import { unguarded, type Write, type WriteObserved } from '@tolva/core';
+import type { ForgeView } from '@tolva/forge';
+
+/** Why the write is not allowed at all, or undefined when it may go on. */
+export function refusal(write: Write, forge: ForgeView | undefined): string | undefined {
+  if (!forge) return `no ${write.as} credential is available`;
+  if (write.as === 'person' && write.kind !== 'answer')
+    return 'only an answer is written as a person';
+  if (write.kind === 'answer' && write.as !== 'person') return 'an answer is written as a person';
+  if (write.as === 'person' && forge.identity?.kind === 'app')
+    return 'an app cannot answer for a person';
+  if (unguarded(write)) return `a ${write.kind} write needs the facts it expects`;
+  return undefined;
+}
+
+/** Whether the forge, as just re-read, already holds what the write would make. */
+export function unchanged(write: Write, observed: WriteObserved): boolean {
+  if (write.kind === 'label') return labelsHeld(write.payload, observed.labels);
+  if (write.kind === 'pull-body') return observed.body === write.payload.body;
+  if (write.kind === 'issue-close') return observed.open === false;
+  if (write.kind === 'issue-update') return issueHeld(write.payload, observed);
+  return false;
+}
+
+function labelsHeld(
+  { add, remove }: { add: string[]; remove: string[] },
+  labels: readonly string[] | undefined,
+): boolean {
+  if (!labels) return false;
+  return (
+    add.every((label) => labels.includes(label)) && !remove.some((label) => labels.includes(label))
+  );
+}
+
+function issueHeld(
+  payload: { title?: string; body?: string; labels: string[] },
+  observed: WriteObserved,
+): boolean {
+  const same = (key: 'title' | 'body') =>
+    payload[key] === undefined || payload[key] === observed[key];
+  return (
+    same('title') &&
+    same('body') &&
+    labelsHeld({ add: payload.labels, remove: [] }, observed.labels)
+  );
+}
