@@ -48,7 +48,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | `tolva-coverage` | Cobertura XML  | ✅     | `coverage/lines`, Verify patch coverage   | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
 | `tolva-tests`    | JUnit XML      | ✅     | `tests/slow`, `tests/flaky`               | vitest, jest, pytest, nextest, gotestsum, Gradle  |
 | `tolva-findings` | SARIF          | ✅     | `sarif/security`, `sarif/findings`        | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
-| `tolva-sbom`     | CycloneDX JSON | 🟡     | `licenses/*`; vulnerabilities are planned | syft (pnpm projects lack licenses)                |
+| `tolva-sbom`     | CycloneDX JSON | ✅     | `licenses/*`; vulnerabilities are planned | syft; pnpm via `pnpm licenses list --json`        |
 
 ## Tools and services
 

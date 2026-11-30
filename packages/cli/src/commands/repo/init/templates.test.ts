@@ -94,9 +94,17 @@ describe('workflowTemplate', () => {
     expect(text).toContain(
       '--outputFile.junit=reports/junit.xml --coverage.enabled --coverage.reporter=lcov',
     );
-    expect(text).toContain('artifact-name: tolva-sbom');
+    expect(text).toContain('pnpm licenses list --json --recursive > reports/licenses.json');
+    expect(text).not.toContain('anchore/sbom-action');
     expect(text).toContain('          lcov: reports/coverage/lcov.info');
+    expect(text).toContain('          licenses: reports/licenses.json');
     expect(await actionSignals(text)).toEqual([]);
+  });
+
+  it.each(['pnpm', 'npm'])('writes the SBOM step a %s project reads licenses with', async (pm) => {
+    const files = { 'package.json': JSON.stringify({ devDependencies: { vitest: '5' } }) };
+    const text = await workflow(files, facts({ languages: ['javascript'], packageManagers: [pm] }));
+    await expect(text).toMatchFileSnapshot(`__snapshots__/tolva-${pm}.yml`);
   });
 
   it('tests Python with pytest through uv or pip, and Go with gotestsum', async () => {

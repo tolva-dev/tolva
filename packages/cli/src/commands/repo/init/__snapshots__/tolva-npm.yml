@@ -1,0 +1,41 @@
+name: tolva
+
+# The tolva gate: tests with JUnit and coverage (javascript-vitest), an SBOM, then tolva's checks.
+# If your CI already runs the tests, you can instead add the tolva step at the end of that job.
+on:
+  pull_request:
+  push:
+    branches: [main] # keeps reports of the default branch to compare against
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write # post the tolva/verify status
+      pull-requests: write # post the report comment
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@cccccccccccccccccccccccccccccccccccccccc # v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Test with JUnit and coverage
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - name: SBOM from the installed packages
+        uses: anchore/sbom-action@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb # v0
+        with:
+          format: cyclonedx-json
+          artifact-name: tolva-sbom
+      - uses: tolva-dev/tolva@2222222222222222222222222222222222222222 # v0.1.0
+        if: ${{ !cancelled() }}
+        with:
+          junit: reports/junit.xml

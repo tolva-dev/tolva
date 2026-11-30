@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
+import { run } from '../../../runtime/cli/run.ts';
+import { sbomCommand } from './index.ts';
+
+const listing = JSON.stringify({
+  MIT: [{ name: '@scope/a', versions: ['1.0.0', '2.0.0'] }],
+  Unknown: [{ name: 'b', versions: ['3.0.0'] }],
+});
+const files: Record<string, string> = {
+  '/work/reports/licenses.json': listing,
+  '/work/notes.txt': 'not json',
+};
+const read = async (path: string) => files[path] ?? '';
+const commands = [sbomCommand(read)];
+
+describe('quality:sbom', () => {
+  it('prints a pnpm license listing as CycloneDX JSON', async () => {
+    const io = fakeIo();
+    expect(await run(['quality:sbom', 'reports/licenses.json'], commands as never, io)).toBe(0);
+    const sbom = JSON.parse(io.out[0] ?? '') as {
+      bomFormat: string;
+      components: { purl: string; licenses: unknown[] }[];
+    };
+    expect(sbom.bomFormat).toBe('CycloneDX');
+    expect(sbom.components.map(({ purl, licenses }) => [purl, licenses.length])).toEqual([
+      ['pkg:npm/%40scope/a@1.0.0', 1],
+      ['pkg:npm/%40scope/a@2.0.0', 1],
+      ['pkg:npm/b@3.0.0', 0],
+    ]);
+  });
+
+  it('reports what it read as JSON', async () => {
+    const io = fakeIo();
+    await run(['quality:sbom', 'reports/licenses.json', '--json'], commands as never, io);
+    expect(JSON.parse(io.out[0] ?? '').result).toEqual({
+      from: 'pnpm-licenses',
+      components: 3,
+      licensed: 2,
+    });
+  });
+
+  it('fails on a file in no SBOM format', async () => {
+    const io = fakeIo();
+    expect(await run(['quality:sbom', 'notes.txt'], commands as never, io)).toBe(2);
+    expect(io.err.join('\n')).toContain('notes.txt is not in a format tolva can convert');
+  });
+});
