@@ -65,6 +65,8 @@ packages/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
+deploy/systemd/                the user unit that runs the daemon
+deploy/container/              the image's entrypoint, tool scripts, and pinned tools (Dockerfile at the root)
 ```
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,

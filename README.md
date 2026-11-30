@@ -35,6 +35,7 @@ tolva operate:app     # create the tolva GitHub App so tolva acts as a bot, not 
 
 What tolva checks, for which ecosystems and tools, is in [docs/support.md](docs/support.md). tolva acts
 on GitHub as your token or as a GitHub App; [the app guide](docs/guides/github-app.md) sets the app up.
+The daemon also ships as a container image; [the container guide](docs/guides/container.md) runs it.
 Everything concrete in tolva is a plugin, and [the plugin guide](docs/guides/plugins.md) shows how to
 write one for each category.
 

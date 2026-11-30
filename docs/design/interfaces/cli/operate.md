@@ -35,7 +35,9 @@ work before exiting. On start and then once a day it prunes the run log to count
 
 `--health <port>` serves `GET /health` on 127.0.0.1: the passes, the last pass time, and the error
 count, with status 503 once no pass has finished for three intervals. A user unit that runs the
-daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service).
+daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service),
+and the [container guide](../../../guides/container.md) runs it from the image the repository's
+`Dockerfile` builds.
 
 ## `operate:serve`
 
