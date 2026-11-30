@@ -13,7 +13,7 @@ export interface UnusedItem {
 /**
  * knip at a pinned version over the checkout. It loads the repository's configuration and the
  * config files of the tools it knows (vite, vitest, eslint, ...), running them as JavaScript, so
- * the module that uses it requires an opt-in.
+ * it runs only when the repository opts in.
  */
 export const knipTool: ToolRequirement = {
   name: 'knip',
@@ -34,6 +34,8 @@ export const knipTool: ToolRequirement = {
 
 export const knip: Provider<UnusedItem[]> = {
   id: 'knip',
+  appliesTo: (facts) => ['javascript', 'typescript'].some((l) => facts.languages.includes(l)),
+  requires: { tools: [knipTool], optIn: 'runRepositoryConfigs' },
   run: async ({ tools }) => parseKnipJson((await tools.run(knipTool)).stdout),
 };
 

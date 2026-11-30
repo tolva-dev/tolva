@@ -82,7 +82,8 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | vitest (through pnpm or npm)  | ✅     | Re-measures coverage after an agent adds tests                          |
 | Local analysis tool | lizard, jscpd                 | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`) |
 | Local analysis tool | knip                          | 🟡     | `unused`, only when the repository opts in (it runs config files)       |
-| Local analysis tool | OSV-Scanner, cargo-machete    | ⬜     | Phase C                                                                 |
+| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in       |
+| Local analysis tool | OSV-Scanner                   | ⬜     | Phase C                                                                 |
 
 ## Built-in rules
 
@@ -119,6 +120,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | duplicates | `duplicates/block`                           | maintainability        | A    | jscpd                             |
 | unused     | `unused/file`, `unused/export`               | maintainability        | A    | knip, opt-in                      |
 | unused     | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip, opt-in; npm, pnpm (yarn: R) |
+| unused     | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
 | tests      | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                     |
 | tests      | `tests/flaky`                                | reliability            | A    | `tolva-tests`                     |
 | sarif      | `sarif/security`                             | security               | A    | `tolva-findings`                  |

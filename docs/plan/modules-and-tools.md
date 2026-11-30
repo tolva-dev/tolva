@@ -126,8 +126,10 @@ a pull request cannot change what tolva executes.
 - [ ] unused code without running repository code: knip with a tolva config that turns every
       plugin off reports config files and their dependencies as unused, so it needs an ignore list
       first
-- [ ] unused Rust dependencies: cargo-machete (reads sources, runs nothing); cargo-udeps needs a
-      nightly toolchain and builds the crate, running its build scripts, so it is not planned
+- [x] unused Rust dependencies: cargo-machete 0.10.1 (`binary`; reads sources, runs nothing, so
+      no opt-in: requirements and opt-ins are per provider): `unused/dependency` on the Cargo.toml
+      line, fixed by removing the entry and `cargo update --workspace`; cargo-udeps needs a nightly
+      toolchain and builds the crate, running its build scripts, so it is not planned
 - [x] duplicates: jscpd (language-neutral): `duplicates/block` per duplicated block pair above
       `modules.duplicates.minTokens` (default 50) and `minLines` (default 5); jscpd scans at 25
       tokens and 3 lines, the lowest the options go; clones in data formats (JSON, YAML), documentation,

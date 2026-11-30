@@ -21,4 +21,10 @@ describe('cargo commands', () => {
       })),
     );
   });
+
+  it('syncs the lockfile by re-resolving the workspace members only', () => {
+    expect(cargoCommands.syncLockfile?.()).toEqual([
+      { command: 'cargo', args: ['update', '--workspace'] },
+    ]);
+  });
 });

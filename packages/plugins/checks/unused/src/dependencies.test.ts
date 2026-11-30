@@ -46,7 +46,9 @@ describe('lockfileSync', () => {
     [['pnpm'], [sync]],
     [['pnpm', 'yarn'], undefined],
   ])('for package managers %o is %o', (packageManagers, expected) => {
-    expect(lockfileSync([javascript], { ...noFacts, packageManagers })).toEqual(expected);
+    expect(lockfileSync([javascript], { ...noFacts, packageManagers }, 'javascript')).toEqual(
+      expected,
+    );
   });
 });
 
