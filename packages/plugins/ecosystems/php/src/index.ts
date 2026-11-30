@@ -2,6 +2,7 @@ import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { composerCommands } from './commands.ts';
 import { phpunitRecipe } from './recipe.ts';
 import { php as phpRuntime } from './runtime.ts';
+import { composerUpdates } from './updates.ts';
 
 export const php: Ecosystem = {
   id: 'php',
@@ -13,6 +14,7 @@ export const php: Ecosystem = {
   lockfiles: [{ path: 'composer.lock', packageManager: 'composer' }],
   updateEcosystems: { composer: 'composer' },
   ciRecipes: [phpunitRecipe],
+  dependencyUpdates: [composerUpdates],
   commands: [composerCommands],
 };
 
