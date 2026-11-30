@@ -1,0 +1,81 @@
+import type { AgentKind, AgentReport, AgentResults, Intent, IntentKind } from '@tolva/plugin';
+import { agentCode, agentText } from '../outbound/agent-text.ts';
+
+/**
+ * Pure: the report as stages may show it. Every model-written text field is shaped by
+ * `agentText` for its field (summary, titles, lines, paragraphs, suggestions); ids, statuses, and
+ * the runner's fields stay as they are. The run log keeps the report as it came.
+ */
+export function renderReport<K extends AgentKind>(report: AgentReport<K>): AgentReport<K> {
+  const result = (results[report.task.kind] as (value: unknown) => unknown)(report.result);
+  return {
+    ...report,
+    summary: agentText(report.summary, 'summary'),
+    result: result as AgentResults[K],
+    changes: report.changes.map(pathWhy),
+    blockers: report.blockers.map((each) => ({ ...each, detail: agentText(each.detail, 'line') })),
+    intents: report.intents.map(renderIntent),
+  };
+}
+
+type ResultRenderers = { [K in AgentKind]: (result: AgentResults[K]) => AgentResults[K] };
+type Review = AgentResults['review'];
+
+const results: ResultRenderers = {
+  review: (result) => renderReview(result),
+  'dependency-review': (result) => ({
+    ...renderReview(result),
+    upstream: { ...result.upstream, changes: agentText(result.upstream.changes, 'paragraph') },
+  }),
+  refute: (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  'draft-model': (result) => result,
+  'fix-signals': (result) => result,
+  'repair-tests': (result) => ({ cause: agentText(result.cause, 'paragraph') }),
+  'resolve-conflicts': (result) => ({
+    files: result.files.map((file) => ({ ...file, ...pathWhy(file) })),
+  }),
+};
+
+function renderReview<T extends Review>(result: T): T {
+  const risk = result.risk && { ...result.risk, riskiest: result.risk.riskiest.map(pathWhy) };
+  return { ...result, risk, findings: result.findings.map(renderFinding) };
+}
+
+function renderFinding(finding: Review['findings'][number]): Review['findings'][number] {
+  const { reproduction, suggestion } = finding;
+  return {
+    ...finding,
+    path: agentText(finding.path, 'line'),
+    title: agentText(finding.title, 'title'),
+    reasoning: agentText(finding.reasoning, 'paragraph'),
+    reproduction: reproduction === null ? null : agentText(reproduction, 'paragraph'),
+    suggestion: suggestion === null ? null : agentCode(suggestion),
+  };
+}
+
+function renderIntent(intent: Intent): Intent {
+  return (intents[intent.kind] as (value: Intent) => Intent)(intent);
+}
+
+type IntentRenderers = {
+  [K in IntentKind]: (intent: Extract<Intent, { kind: K }>) => Extract<Intent, { kind: K }>;
+};
+
+const intents: IntentRenderers = {
+  comment: ({ body }) => ({ kind: 'comment', body: agentText(body, 'paragraph') }),
+  suppress: (intent) => ({ ...intent, reason: agentText(intent.reason, 'line') }),
+  decision: ({ question, options }) => ({
+    kind: 'decision',
+    question: agentText(question, 'line'),
+    options: options.map((option) => agentText(option, 'line')),
+  }),
+  followup: ({ title, body }) => ({
+    kind: 'followup',
+    title: agentText(title, 'title'),
+    body: agentText(body, 'paragraph'),
+  }),
+};
+
+function pathWhy({ path, why }: { path: string; why: string }) {
+  return { path: agentText(path, 'line'), why: agentText(why, 'line') };
+}

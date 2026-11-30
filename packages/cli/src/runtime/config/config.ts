@@ -55,8 +55,20 @@ const verdictRules = z
 /** Changed lines of code; `null` removes the limit. */
 const originBudget = z.number().int().positive().nullable().optional();
 
+const intentTrust = z.enum(['perform', 'record', 'drop']);
+
 const repoConfig = z.strictObject({
   verdicts: verdictRules,
+  /** How far model intents are trusted per kind; lowers the default, never raises it. */
+  intents: z
+    .strictObject({
+      comment: intentTrust,
+      suppress: intentTrust,
+      decision: intentTrust,
+      followup: intentTrust,
+    })
+    .partial()
+    .optional(),
   plugins: z.array(z.string()).optional(),
   rules: z.array(localRule).optional(),
   modules: z.record(z.string(), z.unknown()).optional(),

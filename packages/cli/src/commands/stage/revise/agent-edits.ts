@@ -1,7 +1,7 @@
 import { buildTask, runEdit, type Agent, type EditCheck } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import { editedFiles } from '../../../runtime/edits/files.ts';
-import { blockedDetail } from '../../../runtime/edits/notes.ts';
+import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
 import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
 import { conflictPrompt, fixPrompt, leftoverMarkers, runTests, tampering } from './agent-repair.ts';
 
@@ -111,5 +111,5 @@ function failureOf(edit: AnyEdit, failed: (edit: Unsuccessful) => EditFailure) {
   if (edit.status === 'rejected' || edit.status === 'failed') return failed(edit);
   if (edit.status === 'blocked')
     return { outcome: 'blocked', detail: blockedDetail(edit.report) } as const;
-  return { outcome: 'declined', detail: `the agent declined: ${edit.report.summary}` } as const;
+  return { outcome: 'declined', detail: declinedDetail(edit.report) } as const;
 }

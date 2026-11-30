@@ -6,6 +6,7 @@ import { botIdentity, git } from '../../../runtime/git/git.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { improveBody, improveTitle } from './body.ts';
+import { intentRules } from '../../../runtime/config/intents.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
 
@@ -35,7 +36,8 @@ export async function applyCandidate(
   const fixed = await fixCandidate(path, candidate, context);
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
-  const notes = fixed.edit ? await agentNotes(path, fixed.edit) : '';
+  const rules = intentRules(context.ctx.config);
+  const notes = fixed.edit ? await agentNotes(path, fixed.edit, rules) : '';
   await commitAndPush(path, branch, improveTitle(candidate), commitAuthor(context.forge.identity));
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
   const pull = await context.forge.createPullRequest({

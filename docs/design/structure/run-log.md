@@ -37,8 +37,8 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 | ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text |
 | `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                           |
-| `agent/task`        | pull, head SHA          | The [task](../interfaces/agent-contract.md#task) minus prompt and attachment text: `id`, `kind`, `mode`, files, ... |
-| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, the full `reports` behind it  |
+| `agent/task`        | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, `outcome`, `checks`     |
+| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`   |
 | `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                |
 | `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                               |
 | `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                  |
@@ -64,16 +64,23 @@ invokes, then appends that command's `command/run` under the same run id.
 | `command/run`                            | `operate:daemon`, for every command it runs                                                                                                                                               |
 | `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                                                                       |
 | `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                                                           |
+| `agent/task`                             | Every agent call of `stage:review`, `repo:init --draft`, `stage:improve`, and `stage:revise`, before the `agent/report` that links it                                                     |
 | `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft; `stage:improve` and `stage:revise`, one per edit reply and one per runner failure |
 | `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger`                                           |
 
-The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `indicator/value`) and
+The other kinds (`signal/snapshot`, `decision/asked`, `indicator/value`) and
 plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
 [agent contract](../interfaces/agent-contract.md#report) runs carries those reports in full in
 `reports`, each validated against its kind's report schema.
-An edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) records one event per reply with
-that reply's report, the intents its kind does not allow as `dropped` with why, and `checks`
-(`passed`, `failed`, `refused`, or `not-run` for `blocked` and `declined`). `stage:improve` records
+An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, goal, files,
+constraints, budget, rounds, and session, with the instructions and each attachment as `{ digest,
+size }`; its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
+the `checks` that followed. Its `agent/report` lists the task ids in `tasks`, and the reports echo
+them in `task.id`. An edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) records one
+`agent/report` per reply with that reply's report, the intents
+[screened](../interfaces/agent-contract.md#intents) out as `dropped` with why (schema, kind, policy,
+or limit), and `checks` (`passed`, `failed`, `refused`, or `not-run` for `blocked` and
+`declined`); a review's `agent/report` carries its dropped intents the same way. `stage:improve` records
 it on the repository at the base commit, before a pull request exists; `stage:revise` on the pull
 request head.
 

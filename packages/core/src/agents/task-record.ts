@@ -1,0 +1,67 @@
+import { createHash } from 'node:crypto';
+import { agentKindNames, agentStatuses, type AgentTask } from '@tolva/plugin';
+import { z } from 'zod';
+
+const text = z.object({ digest: z.string(), size: z.int().nonnegative() });
+
+/** A task as the run log keeps it: everything but the prompt and attachment text, which become digests. */
+export const agentTaskRecord = z.object({
+  id: z.string(),
+  kind: z.enum(agentKindNames),
+  mode: z.enum(['judgment', 'edit']),
+  repository: z.string(),
+  head: z.string(),
+  base: z.string().optional(),
+  goal: z.string(),
+  instructions: text,
+  files: z.array(z.object({ path: z.string(), why: z.string() })),
+  attachments: z.array(text.extend({ name: z.string() })),
+  constraints: z.array(z.string()),
+  budget: z.object({ timeoutMs: z.number().optional(), maxCostUsd: z.number().optional() }),
+  rounds: z.int().positive(),
+  session: z.string().optional(),
+});
+
+/** How a call ended: the report's status, or `failed` for a runner failure. */
+export const agentCallOutcomes = [...agentStatuses, 'failed'] as const;
+
+/** One agent call as the run log keeps it: the task, how it ended, and the checks that followed. */
+export const agentCall = z.object({
+  task: agentTaskRecord,
+  outcome: z.enum(agentCallOutcomes),
+  reason: z.string().optional(),
+  /** The checks after an edit reply; `not-run` for blocked and declined. */
+  checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
+});
+
+export type AgentTaskRecord = z.infer<typeof agentTaskRecord>;
+export type AgentCallOutcome = (typeof agentCallOutcomes)[number];
+export type AgentCall = z.infer<typeof agentCall>;
+
+/** Pure: the record of a task, its prompt and attachments reduced to digest and size. */
+export function taskRecord(task: AgentTask): AgentTaskRecord {
+  const { context } = task;
+  return {
+    id: task.id,
+    kind: task.kind,
+    mode: task.mode,
+    repository: context.repository,
+    head: context.head,
+    ...(context.base !== undefined && { base: context.base }),
+    goal: task.goal,
+    instructions: digestOf(task.instructions),
+    files: context.files,
+    attachments: context.attachments.map(({ name, text }) => ({ name, ...digestOf(text) })),
+    constraints: task.constraints,
+    budget: task.budget,
+    rounds: task.rounds,
+    ...(task.session !== undefined && { session: task.session }),
+  };
+}
+
+function digestOf(value: string) {
+  return {
+    digest: createHash('sha256').update(value).digest('hex').slice(0, 16),
+    size: value.length,
+  };
+}

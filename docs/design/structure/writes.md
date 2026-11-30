@@ -87,6 +87,13 @@ description 140, titles 200, bodies 60,000). Then it appends the markers the kin
 review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
 never write `<!-- tolva:` themselves, so no path can forge or forget one.
 
+Model text reaches a payload already shaped per field: stages compose from the report
+`renderReport` returned, whose fields are cut to their own limits and kept on one line where a
+table or a list needs it ([text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine)).
+The writer's pass is the one that defangs mentions, so nothing is wrapped twice. Improve's pull
+request body is the one model text not yet written by the writer (#158); it calls `outboundText`
+itself until `pull-open` lands.
+
 One exception skips `outboundText` but not the markers: a registered update bot's rebase request is
 `verbatim`, because the mention (`@dependabot rebase`) or the checkbox comment in the bot's own pull
 request body (Renovate's `rebase-check`) is the request. It comes from the bot plugin, never from a
@@ -102,7 +109,8 @@ reconcile loops yet, and it is read once per batch. A held write is recorded as 
 ## Rate limits
 
 Not implemented yet: the writer has no `limited` path, and the ledger's one-new-issue-per-run guard
-still lives in its planner. Limits are counted per repository and kind from the run log, so a restart
+still lives in its planner. Model intents have their own per-report limits in `screenIntents`
+([intents](../interfaces/agent-contract.md#intents)) until these land. Limits are counted per repository and kind from the run log, so a restart
 does not reset them. They
 live next to the model budgets in the owner config and share their counters and reporting (#111);
 repository policy may lower a limit, never raise it.

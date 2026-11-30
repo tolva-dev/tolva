@@ -17,6 +17,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${verb} by @${author}${valid ? '' : ` ignored: ${because ?? 'unknown'}`}`,
   'decision/resolved': ({ topic, state, chosen, by }) =>
     `${topic} ${state} ${chosen.join(',')} by ${by}`.replace(/\s+/g, ' '),
+  'agent/task': ({ stage, task, outcome, checks }) =>
+    `${stage} ${task.kind} ${task.id} ${outcome}${checks ? ` checks ${checks}` : ''}`,
   'agent/report': ({ stage, agent, outcome, usage, reports, checks }) =>
     `${stage} ${agent} ${outcome}${reportOf(reports?.at(-1), checks)}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
   write: ({ kind, outcome, as, reason }) =>

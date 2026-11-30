@@ -2,7 +2,8 @@ import { runEdit, type Agent, type EditOutcome } from '@tolva/agents';
 import { repositorySubject } from '@tolva/core';
 import { git } from '../../../runtime/git/git.ts';
 import { editEvents } from '../../../runtime/edits/events.ts';
-import { blockedDetail } from '../../../runtime/edits/notes.ts';
+import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
+import { intentRules } from '../../../runtime/config/intents.ts';
 import { checkFix, type CheckContext, type Fixed } from './fix-checks.ts';
 import { fixTask } from './fix-task.ts';
 import type { Candidate } from './select.ts';
@@ -32,7 +33,8 @@ export async function fixByAgent(
   const check = () => checkFix(path, candidate, context);
   const edit = await runEdit(context.agent, task, { cwd: path, check });
   const scope = { repo: context.repository, subject: repositorySubject, version: head };
-  editEvents({ ...scope, stage: 'improve' }, edit).forEach(context.ctx.events.record);
+  const rules = intentRules(context.ctx.config);
+  editEvents({ ...scope, stage: 'improve', rules }, edit).forEach(context.ctx.events.record);
   return fixOutcome(edit);
 }
 
@@ -43,5 +45,5 @@ function fixOutcome(edit: FixEdit): FixOutcome {
   if (edit.status === 'failed') return { ok: false, outcome: 'unfixed', detail: edit.detail };
   if (edit.status === 'blocked')
     return { ok: false, outcome: 'blocked', detail: blockedDetail(edit.report) };
-  return { ok: false, outcome: 'declined', detail: `the agent declined: ${edit.report.summary}` };
+  return { ok: false, outcome: 'declined', detail: declinedDetail(edit.report) };
 }

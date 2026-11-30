@@ -1,4 +1,12 @@
-import type { EventDraft, ReviewOutcome } from '@tolva/core';
+import type { AgentReport } from '@tolva/agents';
+import {
+  agentTaskEvents,
+  screenIntents,
+  taskIds,
+  type EventDraft,
+  type IntentRules,
+  type ReviewOutcome,
+} from '@tolva/core';
 
 interface ReviewScope {
   repo: string;
@@ -6,23 +14,43 @@ interface ReviewScope {
   head: string;
 }
 
-/** One `agent/report` per reviewer outcome, with its usage for the cost report and its full reports. */
-export function agentReportEvents(scope: ReviewScope, outcomes: ReviewOutcome[]): EventDraft[] {
-  return outcomes.map(({ reviewer, status, usage, error, reason, reports = [] }) => {
-    const why = error ?? reason;
-    return {
-      repo: scope.repo,
-      subject: { kind: 'pull', number: scope.pull },
-      version: scope.head,
-      kind: 'agent/report',
-      payload: {
-        stage: 'review',
-        agent: reviewer,
-        outcome: status,
-        ...(why !== undefined && { reason: why }),
-        ...(usage && { usage }),
-        ...(reports.length > 0 && { reports }),
-      },
-    };
-  });
+/**
+ * Per reviewer outcome, one `agent/task` per call it made, then one `agent/report` with its usage
+ * for the cost report, its full reports, and the intents dropped. The review posts nothing from
+ * intents; the ones kept are recorded in the reports.
+ */
+export function agentReportEvents(
+  scope: ReviewScope,
+  outcomes: ReviewOutcome[],
+  rules: IntentRules,
+): EventDraft[] {
+  const where = {
+    repo: scope.repo,
+    subject: { kind: 'pull' as const, number: scope.pull },
+    version: scope.head,
+  };
+  return outcomes.flatMap((outcome) => [
+    ...agentTaskEvents({ ...where, stage: 'review' }, outcome.calls ?? []),
+    { ...where, kind: 'agent/report' as const, payload: reportPayload(outcome, rules) },
+  ]);
+}
+
+function reportPayload(outcome: ReviewOutcome, rules: IntentRules) {
+  const { reviewer, status, usage, error, reason, reports = [], calls = [] } = outcome;
+  const why = error ?? reason;
+  const dropped = reports.flatMap((report) => droppedIntents(report, rules));
+  return {
+    stage: 'review',
+    agent: reviewer,
+    outcome: status,
+    ...(why !== undefined && { reason: why }),
+    ...(usage && { usage }),
+    ...(calls.length > 0 && { tasks: taskIds(calls) }),
+    ...(reports.length > 0 && { reports }),
+    ...(dropped.length > 0 && { dropped }),
+  };
+}
+
+function droppedIntents(report: AgentReport, rules: IntentRules) {
+  return screenIntents(report.task.kind, report.intents, rules).dropped;
 }

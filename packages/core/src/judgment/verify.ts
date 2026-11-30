@@ -1,4 +1,5 @@
 import type { AgentReport } from '@tolva/plugin';
+import type { AgentCall } from '../agents/task-record.ts';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
 import type { TransitionFinding } from './transition.ts';
@@ -73,6 +74,8 @@ export interface ReviewOutcome {
   upstreamReview?: { changes: string; touchesUsage: boolean };
   /** Every agent report behind this outcome: the review itself, then each refutation. */
   reports?: AgentReport[];
+  /** Every agent call behind this outcome, for the run log's `agent/task` events. */
+  calls?: AgentCall[];
   error?: string;
   reason?: string;
 }

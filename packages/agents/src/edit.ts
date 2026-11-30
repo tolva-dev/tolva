@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { AgentTaskRecord } from '@tolva/core';
 import type { AgentKind, AgentReport, AgentRun, AgentTask } from '@tolva/plugin';
 import type { Agent } from './agent.ts';
 import { runTask, type TaskCall } from './task.ts';
@@ -12,6 +13,8 @@ export type EditChecks = 'passed' | 'failed' | 'refused' | 'not-run';
 
 /** One reply of an edit call, with the outcome of the checks that followed it. */
 export interface EditRound<K extends AgentKind> {
+  /** The task this reply answered, as the run log keeps it. */
+  task: AgentTaskRecord;
   report: AgentReport<K>;
   checks: EditChecks;
   detail?: string;
@@ -21,7 +24,7 @@ export type EditOutcome<K extends AgentKind, T> = { rounds: EditRound<K>[] } & (
   | { status: 'passed'; value: T }
   | { status: 'rejected'; detail: string; refused: boolean }
   | { status: 'blocked' | 'declined'; report: AgentReport<K> }
-  | { status: 'failed'; detail: string; run: AgentRun }
+  | { status: 'failed'; detail: string; run: AgentRun; task: AgentTaskRecord }
 );
 
 export interface EditCall<K extends AgentKind, T> extends TaskCall {
@@ -54,12 +57,16 @@ async function editRound<K extends AgentKind, T>(
   rounds: EditRound<K>[],
 ): Promise<EditOutcome<K, T>> {
   const outcome = await runTask(edit.agent, current, edit.call);
-  if (!outcome.ok) return { status: 'failed', detail: outcome.reason, run: outcome.run, rounds };
+  const { task } = outcome;
+  if (!outcome.ok)
+    return { status: 'failed', detail: outcome.reason, run: outcome.run, task, rounds };
   const { report } = outcome;
-  if (report.status === 'blocked' || report.status === 'declined')
-    return { status: report.status, report, rounds: [...rounds, { report, checks: 'not-run' }] };
+  if (report.status === 'blocked' || report.status === 'declined') {
+    const stopped = { task, report, checks: 'not-run' as const };
+    return { status: report.status, report, rounds: [...rounds, stopped] };
+  }
   const checked = await edit.call.check(report);
-  const done = [...rounds, roundOf(report, checked)];
+  const done = [...rounds, { task, ...roundOf(report, checked) }];
   if (!checked.ok && checked.refused)
     return { status: 'rejected', detail: checked.detail, refused: true, rounds: done };
   if (checked.ok && report.status === 'done')

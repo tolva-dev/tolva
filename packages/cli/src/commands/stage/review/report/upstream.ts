@@ -1,8 +1,7 @@
-import { outboundText, type ReviewOutcome, type UpstreamSummary } from '@tolva/core';
+import type { ReviewOutcome, UpstreamSummary } from '@tolva/core';
 import { plural, table, type Section } from '../../../../runtime/report/markdown.ts';
 import type { ReviewReportInput } from './input.ts';
 
-const changesLimit = 1200;
 const header = ['Package', 'Ecosystem', 'Version', 'Referenced here', 'Upstream diff', 'Notes'];
 
 /** What the dependency review read upstream for each update. */
@@ -17,14 +16,11 @@ export function upstreamSection({ outcome }: ReviewReportInput): Section | undef
   };
 }
 
-/** The reviewer's own reading of the upstream changes, under the table. */
+/** The reviewer's own reading of the upstream changes, under the table; rendered with its report. */
 function reading(review: ReviewOutcome['upstreamReview']): string[] {
   if (!review) return [];
   const usage = review.touchesUsage ? 'touches' : 'does not touch';
-  return [
-    '',
-    `**Upstream** (${usage} this repository's usage): ${outboundText(review.changes, changesLimit)}`,
-  ];
+  return ['', `**Upstream** (${usage} this repository's usage): ${review.changes}`];
 }
 
 function row(update: UpstreamSummary): string[] {

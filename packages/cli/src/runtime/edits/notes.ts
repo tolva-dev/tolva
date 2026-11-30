@@ -1,15 +1,16 @@
 import { stopReason, type AgentReport, type Intent } from '@tolva/agents';
-import { changesVsDiff, screenIntents } from '@tolva/core';
-import { finalReport, type AnyEdit } from './outcome.ts';
+import { changesVsDiff, renderReport, type IntentRules } from '@tolva/core';
+import { screenedIntents, shownReport, type AnyEdit } from './outcome.ts';
 
 /**
- * What people read about an edit call: the agent's summary, its changes, where they differ from
- * the actual diff, its blockers, and the follow-ups it proposed, which are recorded, not performed.
+ * What people read about an edit call, every model-written field rendered: the agent's summary,
+ * its changes, where they differ from the actual diff, its blockers, and the intents the rules
+ * record rather than perform.
  */
-export function editNotes(edit: AnyEdit, changed: readonly string[]): string {
-  const report = finalReport(edit);
+export function editNotes(edit: AnyEdit, changed: readonly string[], rules: IntentRules): string {
+  const report = shownReport(edit);
   if (!report) return '';
-  const { kept } = screenIntents(report.task.kind, report.intents);
+  const { record } = screenedIntents(edit, rules);
   return [
     `**Agent** (\`${report.task.kind}\`, ${report.status}): ${report.summary}`,
     list(
@@ -21,15 +22,20 @@ export function editNotes(edit: AnyEdit, changed: readonly string[]): string {
       'Blockers',
       report.blockers.map(({ kind, detail }) => `${kind}: ${detail}`),
     ),
-    list('Follow-ups proposed (recorded, not performed)', kept.flatMap(followUp)),
+    list('Follow-ups proposed (recorded, not performed)', record.flatMap(followUp)),
   ]
     .filter((section) => section !== '')
     .join('\n\n');
 }
 
-/** One line for a blocked report: its summary and what it is blocked on. */
-export function blockedDetail(report: Pick<AgentReport, 'summary' | 'blockers'>): string {
-  return `the agent is blocked: ${stopReason(report)}`;
+/** One line for a blocked report: its rendered summary and what it is blocked on. */
+export function blockedDetail(report: AgentReport): string {
+  return `the agent is blocked: ${stopReason(renderReport(report))}`;
+}
+
+/** One line for a declined report: its rendered summary. */
+export function declinedDetail(report: AgentReport): string {
+  return `the agent declined: ${renderReport(report).summary}`;
 }
 
 function mismatchLines(changes: readonly { path: string }[], changed: readonly string[]) {

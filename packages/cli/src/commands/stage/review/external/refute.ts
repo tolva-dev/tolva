@@ -23,6 +23,7 @@ export async function refuteExternal(
     checked: candidates.map((finding, index) => checkedOf(finding, checked[index])),
     usage: usageOf(checked.flatMap((check) => check.runs)),
     reports: checked.flatMap((check) => check.report ?? []),
+    calls: checked.flatMap((check) => check.calls),
   };
 }
 

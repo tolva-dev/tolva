@@ -142,9 +142,15 @@ describe('repo:init --draft', () => {
       'Draft by claude declined: Nothing to draft from. Blockers: information: no README; templates used instead.',
     );
     expect(events.map((event) => [event.kind, event.subject.kind])).toEqual([
+      ['agent/task', 'repository'],
       ['agent/report', 'repository'],
     ]);
     expect(events[0]?.payload).toMatchObject({
+      stage: 'init',
+      task: { kind: 'draft-model', mode: 'judgment' },
+      outcome: 'declined',
+    });
+    expect(events[1]?.payload).toMatchObject({
       stage: 'init',
       agent: 'claude',
       outcome: 'error',

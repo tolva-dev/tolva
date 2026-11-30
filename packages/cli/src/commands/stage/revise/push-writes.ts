@@ -1,4 +1,4 @@
-import type { Write } from '@tolva/core';
+import type { IntentRules, Write } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 import { commentWrites } from '../../../runtime/edits/intents.ts';
 import { editNotes } from '../../../runtime/edits/notes.ts';
@@ -26,38 +26,45 @@ export function pushWrites(
   pull: PullRequestDetails,
   mode: PushMode,
   prepared: PushOutcome,
+  rules: IntentRules,
 ): Write[] {
   const at = { number: pull.number, head: pull.headSha };
-  if (prepared.outcome === 'blocked') return blockedWrites(pull, mode, prepared);
+  if (prepared.outcome === 'blocked') return blockedWrites(pull, mode, prepared, rules);
   const lease = { head: pull.headSha, ref: pull.headSha };
   const push =
     prepared.outcome === 'ready' && prepared.sha
       ? [pullWrite('push', at, { branch: pull.headRef, commit: prepared.sha }, reviseSource, lease)]
       : [];
-  const body = withNotes(`tolva revise (${mode}): ${prepared.detail}.`, prepared);
+  const body = withNotes(`tolva revise (${mode}): ${prepared.detail}.`, prepared, rules);
   const comment = pullWrite('comment', at, { body, head: pull.headSha }, reviseSource);
   const conflict = `tolva could not resolve the conflict: ${prepared.detail}.`;
   const escalation = prepared.outcome === 'conflict' ? escalateWrites(pull, conflict) : [];
-  return [...push, comment, ...escalation, ...intentWrites(pull, prepared)];
+  return [...push, comment, ...escalation, ...intentWrites(pull, prepared, rules)];
 }
 
-function blockedWrites(pull: PullRequestDetails, mode: PushMode, prepared: PushOutcome): Write[] {
+function blockedWrites(
+  pull: PullRequestDetails,
+  mode: PushMode,
+  prepared: PushOutcome,
+  rules: IntentRules,
+): Write[] {
   const at = { number: pull.number, head: pull.headSha };
   const stopped = `tolva revise (${mode}) stopped on this head: the agent is blocked and needs a person.`;
-  const body = withNotes(stopped, prepared);
+  const body = withNotes(stopped, prepared, rules);
   return [
     pullWrite('label', at, { add: [needsHumanLabel], remove: [] }, reviseSource),
     pullWrite('comment', at, { body, head: pull.headSha, blocked: true }, reviseSource),
-    ...intentWrites(pull, prepared),
+    ...intentWrites(pull, prepared, rules),
   ];
 }
 
-function withNotes(line: string, { edit }: PushOutcome): string {
-  const notes = edit ? editNotes(edit.edit, edit.files) : '';
+function withNotes(line: string, { edit }: PushOutcome, rules: IntentRules): string {
+  const notes = edit ? editNotes(edit.edit, edit.files, rules) : '';
   return notes ? `${line}\n\n${notes}` : line;
 }
 
-function intentWrites(pull: PullRequestDetails, { edit }: PushOutcome): Write[] {
+function intentWrites(pull: PullRequestDetails, { edit }: PushOutcome, rules: IntentRules) {
   if (!edit) return [];
-  return commentWrites({ number: pull.number, head: pull.headSha }, edit.edit, reviseSource);
+  const at = { number: pull.number, head: pull.headSha };
+  return commentWrites(at, edit.edit, { source: reviseSource, rules });
 }

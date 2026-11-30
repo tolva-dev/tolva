@@ -1,6 +1,7 @@
-import { agentKindNames, intentKinds } from '@tolva/plugin';
+import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
+import { agentCall } from '../agents/task-record.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -72,13 +73,18 @@ const agentReport = z.object({
       costUsd: z.number().nonnegative().optional(),
     })
     .optional(),
+  /** The task ids behind this outcome (`agent/task` `task.id`), failed calls included. */
+  tasks: z.array(z.string()).optional(),
   /** The agent contract reports behind this outcome, in full: the call itself, then any follow-ups. */
   reports: z.array(anyContractReport()).optional(),
-  /** Intents an edit report proposed that its kind does not allow, with why they were dropped. */
-  dropped: z.array(z.object({ kind: z.enum(intentKinds), reason: z.string() })).optional(),
+  /** Intents the report proposed that were dropped (schema, kind, policy, limit), with why. */
+  dropped: z.array(z.object({ kind: z.string(), reason: z.string() })).optional(),
   /** The outcome of the checks that followed an edit reply; `not-run` for blocked and declined. */
   checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
 });
+
+/** One agent call: the task without its prompt and attachment text, how it ended, and its checks. */
+const agentTask = agentCall.extend({ stage: z.string() });
 
 function anyContractReport() {
   const [first, ...rest] = agentKindNames.map((kind) => contractReport(kind));
@@ -92,6 +98,7 @@ export const eventPayloads = {
   verdict,
   'decision/answered': decisionAnswered,
   'decision/resolved': decisionResolved,
+  'agent/task': agentTask,
   'agent/report': agentReport,
   write: writePayload,
 } as const;
@@ -107,6 +114,7 @@ export const eventVersions: Record<EventKind, number> = {
   verdict: 1,
   'decision/answered': 1,
   'decision/resolved': 1,
+  'agent/task': 1,
   'agent/report': 1,
   write: 1,
 };

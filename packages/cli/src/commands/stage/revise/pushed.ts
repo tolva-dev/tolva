@@ -3,6 +3,7 @@ import { testFiles, writeEffect, type AgentRunner, type Effect } from '@tolva/co
 import { commitAuthor, slugOf, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
+import { intentRules } from '../../../runtime/config/intents.ts';
 import { editEvents } from '../../../runtime/edits/events.ts';
 import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -50,7 +51,7 @@ export async function applyPush(
     repository: slugOf(view.repo),
   });
   if (prepared.edit) recordEdit(ctx, slugOf(view.repo), pull, prepared.edit.edit);
-  const records = await writer.write(pushWrites(pull, mode, prepared));
+  const records = await writer.write(pushWrites(pull, mode, prepared, intentRules(ctx.config)));
   throwFailure(records);
   return { ...repairOf(prepared, records), effects: records.map(writeEffect) };
 }
@@ -65,5 +66,8 @@ function repairOf(prepared: PushOutcome, records: readonly Written[]) {
 
 function recordEdit(ctx: CommandContext, repo: string, pull: PullRequestDetails, edit: AnyEdit) {
   const scope = { repo, subject: { kind: 'pull' as const, number: pull.number } };
-  editEvents({ ...scope, version: pull.headSha, stage: 'revise' }, edit).forEach(ctx.events.record);
+  const rules = intentRules(ctx.config);
+  editEvents({ ...scope, version: pull.headSha, stage: 'revise', rules }, edit).forEach(
+    ctx.events.record,
+  );
 }

@@ -20,6 +20,7 @@ import { slugOf, type Forge, type ForgeView, type PullRequestDetails } from '@to
 import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtime/agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
+import { intentRules } from '../../../runtime/config/intents.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -165,7 +166,8 @@ async function reviewHead(
   const error = all.find((outcome) => outcome.error)?.error;
   const { overrides, events } = await readVerdictAnswers(forge, number, head);
   const scope = { repo: slugOf(forge.repo), pull: number, head };
-  [...events, ...agentReportEvents(scope, all)].forEach(ctx.events.record);
+  const rules = intentRules(ctx.config);
+  [...events, ...agentReportEvents(scope, all, rules)].forEach(ctx.events.record);
   const judged = judgmentOf(all, ctx, { pull, files, overrides, origin });
   const result = {
     number,

@@ -34,8 +34,10 @@ Every write outside the worktree is performed by code from an intent the call re
 | Merge                                     | `stage:land` only, from a reconcile decision                |
 
 Each of these is a [write](writes.md) performed by one writer, which owns identity, markers, the
-hold, compare-and-set, and rate limits. A model never holds the forge token. An intent it returns is validated (schema, allowed kinds for
-this stage, trust level, rate limits) and may be dropped; it is a proposal, never an instruction.
+hold, compare-and-set, and rate limits. A model never holds the forge token. An intent it returns is validated in one place, `screenIntents`
+(schema, allowed kinds for this stage, the trust the repository's policy grants, rate limits), and
+may be dropped with the reason recorded ([intents](../interfaces/agent-contract.md#intents)); it is
+a proposal, never an instruction.
 
 Agent CLIs run with an allowlisted environment: what they need to start and log in (`PATH`, `HOME`,
 locale, proxies, `XDG_*`, and the prefixes their runner declares, such as Claude's `ANTHROPIC_*`
