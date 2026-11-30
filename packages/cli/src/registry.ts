@@ -11,6 +11,7 @@ import { featureShowCommand } from './commands/feature/show/index.ts';
 import { checkCommand } from './commands/quality/check/index.ts';
 import { fixCommand } from './commands/quality/fix/index.ts';
 import { recordCommand } from './commands/quality/record/index.ts';
+import { sbomCommand } from './commands/quality/sbom/index.ts';
 import { improveCommand } from './commands/stage/improve/index.ts';
 import { learnCommand } from './commands/stage/learn/index.ts';
 import { verifyCommand } from './commands/stage/verify/index.ts';
@@ -38,6 +39,7 @@ export const commands: Command[] = [
   improveCommand() as Command,
   learnCommand() as Command,
   recordCommand() as Command,
+  sbomCommand() as Command,
   verifyCommand() as Command,
   reviewCommand() as Command,
   reviseCommand() as Command,

@@ -1,4 +1,5 @@
 import { ciRun, ciStep, type CiRecipe, type FileSystem } from '@tolva/plugin';
+import { licenseListing } from './licenses.ts';
 
 export const vitestRecipe: CiRecipe = {
   id: 'javascript-vitest',
@@ -9,6 +10,7 @@ export const vitestRecipe: CiRecipe = {
     junit: 'reports/junit.xml',
     ...((await vitestCoverage(fs)) && { lcov: 'reports/coverage/lcov.info' }),
   }),
+  licenses: licenseListing,
   steps: async (fs, facts, pin) => {
     const manager =
       facts.packageManagers.find((each) => ['pnpm', 'yarn', 'npm'].includes(each)) ?? 'npm';

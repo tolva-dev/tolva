@@ -21,6 +21,7 @@ export type {
   FileCoverage,
   ForgeProvider,
   LinterSpec,
+  LicenseListing,
   Locked,
   LockfileSpec,
   Marker,
