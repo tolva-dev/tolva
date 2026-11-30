@@ -1,4 +1,3 @@
-import type { Agent } from '@tolva/agents';
 import {
   pluginCategories,
   type AgentRunner,
@@ -11,23 +10,23 @@ import {
   type Plugin,
   type PluginCategory,
   type ReportFormat,
-  type ReviewOutcome,
+  type Topic,
   type UpdateBot,
 } from '@tolva/core';
-import type { Credential, Forge, ForgeView, RepoRef } from '@tolva/forge';
 import { CliError } from './cli/errors.ts';
 
 /** Every registered entry by category, in load order: built-ins, owner plugins, repository plugins. */
 export interface Registry {
   modules: Module[];
-  forges: ForgeProvider<RepoRef, Credential, Forge>[];
+  forges: ForgeProvider[];
   ci: CiProvider[];
-  agents: AgentRunner<Agent>[];
-  reviewers: ExternalReviewer<ForgeView, ReviewOutcome>[];
+  agents: AgentRunner[];
+  reviewers: ExternalReviewer[];
   bots: UpdateBot[];
   ecosystems: Ecosystem[];
   reports: ReportFormat[];
   events: EventKindSpec[];
+  topics: Topic[];
 }
 
 /** Merges plugins in the order given; one id twice in a category is an error naming both plugins. */

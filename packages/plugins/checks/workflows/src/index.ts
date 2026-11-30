@@ -1,5 +1,6 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/plugin';
 import { actionlint } from './actionlint.ts';
+import { actionlintIgnores, zizmorIgnores } from './ignores.ts';
 import { zizmor, type ZizmorFinding } from './zizmor.ts';
 
 export { actionlint, actionlintTool, parseActionlintJson } from './actionlint.ts';
@@ -54,6 +55,7 @@ export const workflows: Module = {
   appliesTo: (facts) => facts.ci.includes('github-actions'),
   providers: [actionlint, zizmor],
   rules: [actionlintError, zizmorFinding],
+  ignoreFiles: [actionlintIgnores, zizmorIgnores],
 };
 
 function zizmorSignal(finding: ZizmorFinding) {

@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { runProcess, type RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
 import type { GitTree } from '../git/tree.ts';
-import type { ToolCache } from './cache.ts';
-import { argumentsFor, collectOutput } from './output.ts';
+import { invocationKey, type ToolCache } from './cache.ts';
+import { argumentsFor, collectOutput, writeInputs, type ToolDirs } from './output.ts';
 import { resolveTool, type Launch } from './resolve.ts';
 
 export interface LocalToolsOptions {
@@ -35,7 +35,8 @@ export function localTools(options: LocalToolsOptions): ToolSource {
       const resolved = await launch(tool);
       return typeof resolved === 'string' ? resolved : undefined;
     },
-    run: (tool) => memo(runs, toolLabel(tool), () => cachedRun(tool, launch, { ...options, run })),
+    run: (tool) =>
+      memo(runs, invocationKey(tool), () => cachedRun(tool, launch, { ...options, run })),
   };
 }
 
@@ -54,16 +55,14 @@ async function cachedRun(tool: ToolRequirement, launch: Resolved, options: Optio
 }
 
 async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, options: Options) {
-  const [root, output] = [join(dir, 'tree'), join(dir, 'output')];
-  await Promise.all([mkdir(root), mkdir(output)]);
-  await options.tree.checkout(root);
+  const dirs = await prepare(tool, dir, options.tree);
   const timeoutMs = tool.timeoutMs ?? options.timeoutMs ?? toolTimeoutMs;
-  const args = [...launch.prefix, ...argumentsFor(tool, { root, output })];
+  const args = [...launch.prefix, ...argumentsFor(tool, dirs)];
   const { env } = options;
   const result = await options.run({
     command: launch.command,
     args,
-    cwd: output,
+    cwd: dirs.output,
     env,
     stdin: '',
     timeoutMs,
@@ -71,7 +70,15 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   if (result.timedOut) throw new Error(`${toolLabel(tool)} timed out after ${timeoutMs / 1000}s`);
   if (result.exitCode === null || result.exitCode < 0)
     throw new Error(`${toolLabel(tool)} could not start: ${result.stderr.trim()}`);
-  return collectOutput({ exitCode: result.exitCode, stdout: result.stdout }, { root, output });
+  return collectOutput({ exitCode: result.exitCode, stdout: result.stdout }, dirs);
+}
+
+/** The checkout, the output directory, and the tool's `files`, side by side in the scratch directory. */
+async function prepare(tool: ToolRequirement, dir: string, tree: GitTree): Promise<ToolDirs> {
+  const dirs = { root: join(dir, 'tree'), output: join(dir, 'output'), input: join(dir, 'input') };
+  await Promise.all(Object.values(dirs).map((path) => mkdir(path)));
+  await Promise.all([tree.checkout(dirs.root), writeInputs(tool, dirs.input)]);
+  return dirs;
 }
 
 async function resolveIn(tool: ToolRequirement, options: Options) {

@@ -16,6 +16,7 @@ describe('fileToolCache', () => {
     expect(await cache.get(toy, 'tree-2')).toBeUndefined();
     expect(await cache.get({ ...toy, version: '1.0.1' }, 'tree-1')).toBeUndefined();
     expect(await cache.get({ ...toy, run: ['-v', '{root}'] }, 'tree-1')).toBeUndefined();
+    expect(await cache.get({ ...toy, files: { 'a.json': '{}' } }, 'tree-1')).toBeUndefined();
   });
 
   it('treats an unreadable entry as a miss', async () => {

@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { runCheck, type Plugin, type TestCase } from '@tolva/core';
+import { runCheck, topicOf, type Plugin, type TestCase } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { memoryFs } from './cli/io.fixtures.ts';
 import { builtinPlugins } from './builtins/index.ts';
@@ -18,6 +18,7 @@ const categories = [
   'bot',
   'report',
   'event',
+  'topic',
   'tool',
 ];
 
@@ -82,6 +83,22 @@ describe('example plugins', () => {
       ['adds', false],
       ['subtracts', true],
     ]);
+  });
+
+  it('registers the topic example so decisions resolve it after the built-in topics', async () => {
+    const registry = registryOf([...builtinPlugins(), await example('topic')]);
+    const release = topicOf('release-train:release', registry.topics);
+    expect(release?.default).toEqual({ verb: 'ship', afterDays: 3 });
+    expect(topicOf('verdict', registry.topics)?.id).toBe('verdict');
+  });
+
+  it('opens the forge example as a full forge that names what it does not implement', async () => {
+    const forge = (await example('forge')).forges?.[0];
+    const repo = forge?.matches('https://git.example.com/o/r.git');
+    expect(repo).toEqual({ owner: 'o', name: 'r' });
+    const credential = { identity: { kind: 'user' as const, source: 't' }, token: async () => 't' };
+    const client = repo && forge?.open(repo, { ...credential, description: 't' });
+    await expect(client?.merge(1, 'sha', 'title')).rejects.toThrow('does not implement merge');
   });
 
   it('rejects a payload that does not match the event example', async () => {

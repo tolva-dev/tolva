@@ -97,6 +97,13 @@ describe('runCheck', () => {
     });
   });
 
+  it("hands each provider its module's config section", async () => {
+    const seen = vi.fn(async () => []);
+    const module = { ...demo, providers: [{ id: 'files', run: seen }] };
+    await runCheck({ modules: [module], fs, facts, config: { demo: { mode: 'safe' } } });
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ config: { mode: 'safe' } }));
+  });
+
   it('fails loudly when a rule reads a provider that did not run', () => {
     const input = { outputs: new Map(), facts, ecosystems: [], config: undefined };
     expect(() => outputOf(input, files)).toThrow('provider files has not run');
