@@ -95,6 +95,11 @@ describe('writeEvent', () => {
     const event = { ...draft, id: 'i', run: 'r', at: '2026-11-30T00:00:00Z', v: 1 };
     expect(parseRunEvent(event).payload).not.toHaveProperty('observed.body');
   });
+
+  it('records the number a create opened', () => {
+    const draft = writeEvent('o/r', { write: opened, outcome: 'applied', number: 12, ref: 'u' });
+    expect(draft.payload).toMatchObject({ kind: 'pull-open', number: 12, ref: 'u' });
+  });
 });
 
 describe('continues', () => {

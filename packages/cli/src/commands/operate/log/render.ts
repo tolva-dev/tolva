@@ -30,7 +30,14 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
   'work/limited': ({ kind, reason }) => `${kind} limited: ${reason}`,
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
+  'pull/outcome': ({ outcome, origin, rule, by }) =>
+    `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,
 };
+
+function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {
+  if (by?.pull !== undefined) return ` by #${by.pull}`;
+  return by?.commit ? ` by ${by.commit.slice(0, 7)}` : '';
+}
 
 function reportOf(
   report: { task: { kind: string }; status: string } | undefined,

@@ -94,6 +94,11 @@ App's bot user when acting as the App, else by `tolva`, and never touch the work
 a [write](../../structure/writes.md) as the forge credential, leased on the branch as it was fetched;
 without a forge credential it is refused unless `--local` is given.
 
+Before measuring, it records how the forge's recently closed pull requests ended and which merged
+ones were reverted since, once each, as `pull/outcome` events
+([pull outcomes](../../structure/run-log.md#pull-outcomes)); this runs even when `HEAD` is already
+recorded, and needs a forge.
+
 ```
 tolva quality:record [--local] [--dry-run]
 ```

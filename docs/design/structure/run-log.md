@@ -41,14 +41,15 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | `agent/task`        | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, `outcome`, `checks`          |
 | `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`        |
 | `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                     |
-| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                                    |
+| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                 |
 | `decision/asked`    | the decision's subject  | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))              |
 | `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                 |
 | `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                         |
-| `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, rendered payload, source                   |
+| `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, created `number`, rendered payload, source |
 | `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `base`, `baseStatus`                                                                     |
 | `work/limited`      | the item's subject      | `kind` of the work item and the `reason`: the hold, budget, or rate limit that held it back                              |
 | `rank/result`       | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result |
+| `pull/outcome`      | pull, merge commit      | `outcome` (`merged`, `closed`, `reverted`), `origin`, Improve `rule`, forge time `at`, `commit`, reverting `by`          |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -76,6 +77,7 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger`                                           |
 | `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                      |
 | `rank/result`                            | `stage:improve`, when `scheduler.rank.improve` is on and a valid `rank` result came back for a new input (with its `agent/task` and `agent/report`, stage `rank`)                         |
+| `pull/outcome`                           | `quality:record`, once per pull request and outcome, for the recently closed pull requests and the reverts it finds ([below](#pull-outcomes))                                             |
 
 A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
 the digest differs from the last snapshot of the same repository and subject the command can read,
@@ -96,11 +98,24 @@ or limit), and `checks` (`passed`, `failed`, `refused`, or `not-run` for `blocke
 it on the repository at the base commit, before a pull request exists; `stage:revise` on the pull
 request head.
 
+### Pull outcomes
+
+`quality:record` reads the forge's recently closed pull requests and records each one's end once:
+`merged` with its merge commit, or `closed`. Each carries the pull request's origin (as Verify
+classifies it) and, for Improve, the rule from its `improve` marker, and `at` is when it happened on
+the forge, so a first pass over old pull requests does not crowd today's window. A merged pull
+request is `reverted` when a later commit on the default branch says `This reverts commit <sha>`
+for its merge commit (the standard revert message, kept by most merge strategies), or when a merged
+pull request is the forge's revert of it (for `github`, the Revert button's `revert-<n>-…` branch or
+`Reverts owner/repo#<n>` body, recognized in the plugin as `reverts`); `by` names the commit or the
+pull request. Applied Improve `pull-open` writes carry the `number` they opened, and Verify's
+`verdict` its `origin`, so rates can group overrides and openings without asking the forge again.
+
 ## Readers
 
 | Reader                                              | Reads                                                                         |
 | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Trust levels](../overview/concepts.md#trust-level) | `write` merges and later reverts, `decision/answered` per origin              |
+| [Trust levels](../overview/concepts.md#trust-level) | `operate:rates`: `pull/outcome`, Improve `pull-open`, `verdict`, `decision/*` |
 | [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides  |
 | Cost report                                         | `agent/report` usage per kind, stage, and repository                          |
 | Budgets and rate limits                             | Today's `agent/report` usage; `write` outcomes per repository and kind        |
