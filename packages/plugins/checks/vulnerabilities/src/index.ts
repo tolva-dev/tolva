@@ -8,6 +8,7 @@ import {
   type Signal,
 } from '@tolva/core';
 import { osvScanner, osvScannerTool, type Vulnerability } from './osv.ts';
+import { osvScannerIgnores } from './osv-ignores.ts';
 import { remediesOf, updateCommands, type Remedy } from './updates.ts';
 
 export { osvScanner, osvScannerTool, parseOsvJson, type Vulnerability } from './osv.ts';
@@ -39,10 +40,12 @@ export const vulnerableDependency: Rule = {
 export const vulnerabilities: Module = {
   id: 'vulnerabilities',
   summary: 'Known vulnerabilities of locked dependencies in every lockfile, by OSV-Scanner',
-  appliesTo: (facts) => facts.packageManagers.length > 0 || facts.languages.length > 0,
+  appliesTo: (facts) =>
+    facts.packageManagers.length > 0 || facts.languages.some((language) => language !== 'shell'),
   requires: { tools: [osvScannerTool] },
   providers: [osvScanner],
   rules: [vulnerableDependency],
+  ignoreFiles: [osvScannerIgnores],
 };
 
 function vulnerabilitySignal(

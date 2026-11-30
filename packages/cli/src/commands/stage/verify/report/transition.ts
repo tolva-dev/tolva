@@ -32,7 +32,7 @@ export function transitionSection({ outcome, change }: ReportInput): Section {
 }
 
 function statusOf(findings: readonly TransitionFinding[]): Section['status'] {
-  if (findings.some((finding) => finding.check === 'diff-budget')) return 'fail';
+  if (findings.some((finding) => finding.check !== 'test-tampering')) return 'fail';
   return findings.length > 0 ? 'info' : 'pass';
 }
 

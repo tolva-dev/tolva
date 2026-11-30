@@ -78,7 +78,9 @@ Judges the pull request head and posts the report. With `--ci` it runs as the ga
 repository's CI: the pull request comes from the event, reports from `--artifacts <dir>`, CI
 results are left to the checks themselves, and the report also goes to the job summary. Head and
 base are measured with [local tools](../modules.md#local-tools) at each revision; under `--ci` they
-come from the PATH only, unless the owner config sets `tools.fetchInCi`.
+come from the PATH only, unless the owner config sets `tools.fetchInCi`. The base branch's
+[claim cases](../../stages/verify/runtime.md#claim-cases) run against the head under `--ci`, and
+locally only when the owner config sets `runtime.local: true`.
 
 ```jsonc
 {
@@ -126,14 +128,16 @@ commented. With `review.refuteExternal: true`, tolva's refuter checks external f
 drops the ones it disproves; findings it cannot check stay.
 
 Dependabot and Renovate pull requests get a **dependency review** instead: the registered
-readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems), Docker base images,
-and GitHub Actions from the manifest, lockfile, Dockerfile, and workflow diffs; tolva gathers the
+readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems, Packagist, NuGet, Maven
+Central), Docker base and compose images,
+and GitHub Actions from the manifest, lockfile, Dockerfile, compose, and workflow diffs; tolva gathers the
 diff between the published versions (`npm diff`, the two registry archives, the two images'
 configs from the registry API, or the action's tags), new install-time code and
 dependencies, and the places this repository uses them, and asks the agent whether the update
 breaks that usage or adds anything suspicious (the `dependency-review` task, whose
 `upstream` reading is shown under the updates table). New install hooks, `.pth` files, build
-scripts, and native extensions are findings without refutation.
+scripts, native extensions, Composer plugins, MSBuild targets, analyzers, and annotation processors
+are findings without refutation.
 
 ## `stage:revise <pr>`
 

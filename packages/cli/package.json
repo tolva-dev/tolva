@@ -74,6 +74,7 @@
     "@tolva/plugin-ecosystems-python": "workspace:*",
     "@tolva/plugin-ecosystems-ruby": "workspace:*",
     "@tolva/plugin-ecosystems-rust": "workspace:*",
+    "@tolva/plugin-ecosystems-shell": "workspace:*",
     "@tolva/plugin-ecosystems-swift": "workspace:*",
     "esbuild": "^0.28.2",
     "yaml": "^2.9.1",

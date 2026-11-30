@@ -7,6 +7,7 @@ import { dartRecipe, flutterRecipe } from './recipe.ts';
  */
 export const dart: Ecosystem = {
   id: 'dart',
+  sourceExtensions: ['dart'],
   markers: [
     { file: 'pubspec.yaml', fact: 'languages', value: 'dart' },
     { file: 'pubspec.yaml', fact: 'packageManagers', value: 'pub' },

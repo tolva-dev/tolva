@@ -5,6 +5,7 @@ import { mixRecipe } from './recipe.ts';
 /** Elixir with Mix and Hex. */
 export const elixir: Ecosystem = {
   id: 'elixir',
+  sourceExtensions: ['ex', 'exs'],
   markers: [
     { file: 'mix.exs', fact: 'languages', value: 'elixir' },
     { file: 'mix.exs', fact: 'packageManagers', value: 'mix' },

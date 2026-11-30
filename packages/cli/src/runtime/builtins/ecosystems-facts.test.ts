@@ -60,6 +60,16 @@ describe('built-in ecosystem facts', () => {
       packageManagers: ['swiftpm', 'pub', 'mix'],
     });
   });
+
+  it.each([
+    [{ 'scripts/deploy.sh': 'echo\n' }, ['shell']],
+    [{ 'lib/prompt.zsh': '' }, ['shell']],
+    [{ 'bin/setup': '#!/usr/bin/env bash\nset -eu\n' }, ['shell']],
+    [{ 'bin/console': '#!/usr/bin/env ruby\n', Makefile: 'all:\n' }, []],
+  ])('detects shell scripts by extension or shebang (%o)', async (files, languages) => {
+    const facts = await detectFacts(memoryFs(files), { ecosystems, ci: builtins.ci });
+    expect(facts.languages).toEqual(languages);
+  });
 });
 
 const pins = async (files: Record<string, string>) =>

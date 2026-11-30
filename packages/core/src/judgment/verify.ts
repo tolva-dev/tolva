@@ -1,7 +1,7 @@
-import type { AgentReport } from '@tolva/plugin';
-import type { AgentCall } from '../agents/task-record.ts';
+import type { ReviewOutcome } from '@tolva/plugin';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
+import type { RuntimeOutcome } from './runtime-findings.ts';
 import type { TransitionFinding } from './transition.ts';
 import {
   judge,
@@ -13,6 +13,15 @@ import {
 } from './verdicts.ts';
 import { verifyFindings } from './verify-findings.ts';
 
+export type {
+  CheckedFinding,
+  ModelFinding,
+  ReviewOutcome,
+  ReviewUsage,
+  RiskAssessment,
+  UpstreamSummary,
+} from '@tolva/plugin';
+
 export type CheckConclusion = 'success' | 'failure' | 'pending' | 'neutral' | 'skipped';
 export type VerifyVerdict = Verdict;
 
@@ -20,71 +29,6 @@ export interface ExternalCheck {
   name: string;
   conclusion: CheckConclusion;
   url?: string;
-}
-
-export interface ModelFinding {
-  path: string;
-  line?: number;
-  severity: 'low' | 'medium' | 'high';
-  title: string;
-  reasoning: string;
-  reproduction?: string;
-  /** The exact replacement for `line`, posted as a GitHub suggestion. */
-  suggestion?: string;
-}
-
-/** What a refuter said about one finding of another reviewer. */
-export interface CheckedFinding {
-  finding: ModelFinding;
-  verdict: 'confirmed' | 'refuted' | 'unverified';
-  reason?: string;
-}
-
-/** A dependency update as the dependency review saw it upstream. */
-export interface UpstreamSummary {
-  name: string;
-  ecosystem: string;
-  from: string;
-  to: string;
-  notes: string[];
-  /** Places in this repository that reference the dependency. */
-  references: number;
-  diffLines: number;
-}
-
-export interface RiskAssessment {
-  level: 'low' | 'medium' | 'high';
-  riskiest: { path: string; why: string }[];
-}
-
-export interface ReviewOutcome {
-  status: 'ran' | 'error' | 'skipped';
-  summary?: string;
-  risk?: RiskAssessment;
-  reviewer: string;
-  refuter: string;
-  findings: ModelFinding[];
-  refuted: number;
-  unverified?: number;
-  usage?: ReviewUsage;
-  /** Each finding the refuter checked, when it checked another reviewer's findings. */
-  checked?: CheckedFinding[];
-  upstream?: UpstreamSummary[];
-  /** The dependency reviewer's own reading of the upstream changes. */
-  upstreamReview?: { changes: string; touchesUsage: boolean };
-  /** Every agent report behind this outcome: the review itself, then each refutation. */
-  reports?: AgentReport[];
-  /** Every agent call behind this outcome, for the run log's `agent/task` events. */
-  calls?: AgentCall[];
-  error?: string;
-  reason?: string;
-}
-
-export interface ReviewUsage {
-  calls: number;
-  inputTokens: number;
-  outputTokens: number;
-  costUsd: number;
 }
 
 export interface PatchCoverageOutcome {
@@ -103,6 +47,8 @@ export interface VerifyInput {
   review?: ReviewOutcome;
   features?: FeatureOutcome;
   patchCoverage?: PatchCoverageOutcome;
+  /** Claim cases from the base branch, run against the head. */
+  runtime?: RuntimeOutcome;
   /** In CI the gate is one of the checks, so CI results are left to the checks themselves. */
   skipChecks?: boolean;
   /** Effect rules from the default branch, what they may match, and overrides for this head. */
@@ -132,12 +78,13 @@ export interface VerifyOutcome {
   review?: ReviewOutcome & { verdict: 'pass' | 'fail' };
   features?: FeatureOutcome;
   patchCoverage?: PatchCoverageOutcome;
+  runtime?: RuntimeOutcome;
 }
 
 const blocking = new Set(['medium', 'high']);
 
 export function decideVerify(input: VerifyInput): VerifyOutcome {
-  const { quality, checks, transition, review, features, patchCoverage } = input;
+  const { quality, checks, transition, review, features, patchCoverage, runtime } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ciStatus = input.skipChecks
@@ -172,6 +119,7 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
     ...(reviewed && { review: reviewed }),
     ...(features && { features }),
     ...(patchCoverage && { patchCoverage }),
+    ...(runtime && { runtime }),
   };
   return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
 }

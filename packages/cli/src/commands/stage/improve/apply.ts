@@ -14,8 +14,6 @@ import { intentRules } from '../../../runtime/config/intents.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
 
-const testFile = /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$|_(test|spec)\.\w+$/;
-
 export interface Applied {
   outcome: 'opened' | 'held' | 'stale' | Exclude<FixOutcome, { ok: true }>['outcome'];
   detail: string;
@@ -97,7 +95,7 @@ async function fixCandidate(
   if (resolved.length === 0)
     return { ok: false, outcome: 'unfixed', detail: 'no signal was resolved by its fix' };
   const files = await changedFiles(path);
-  const touched = files.filter((file) => testFile.test(file));
+  const touched = files.filter(isTest);
   if (touched.length > 0)
     return {
       ok: false,

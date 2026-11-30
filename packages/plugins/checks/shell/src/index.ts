@@ -8,6 +8,7 @@ import {
 } from '@tolva/plugin';
 import { appliesByColumns, shellcheckFix, type LineFix } from './fix.ts';
 import { shellcheck, type ShellFinding } from './shellcheck.ts';
+import { shellcheckIgnores } from './shellcheck-ignores.ts';
 
 export { applied, shellcheckFix, type LineFix } from './fix.ts';
 export { parseShellcheckJson, shellcheck, shellcheckTool, type Replacement } from './shellcheck.ts';
@@ -27,9 +28,10 @@ export const shellcheckFinding: Rule = {
 export const shell: Module = {
   id: 'shell',
   summary: 'Shell scripts checked by shellcheck',
-  appliesTo: () => true,
+  appliesTo: (facts) => facts.languages.includes('shell'),
   providers: [shellcheck],
   rules: [shellcheckFinding],
+  ignoreFiles: [shellcheckIgnores],
 };
 
 function findingSignal(finding: AnchoredFinding<ShellFinding>) {

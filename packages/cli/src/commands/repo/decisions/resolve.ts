@@ -2,6 +2,7 @@ import { answersTo, resolve, type Decision, type Topic } from '@tolva/core';
 import { holdLabel } from '@tolva/forge';
 import type { Ask } from './asks.ts';
 import { resolutionComment } from './body.ts';
+import { effectWrites, type Chosen } from './effects.ts';
 import type { DecisionInputs, Tracked } from './plan.ts';
 import { refreshWrites, resolutionWrites, versionOf, type DecisionStep } from './steps.ts';
 
@@ -24,10 +25,10 @@ export function resolveOpen(
   const base = { id, topic: topic.id, number: issue.number };
   if (resolution.state === 'answered') {
     const [first] = resolution.answers;
-    return { ...base, ...apply(tracked, topic, first?.verb ?? '', first?.by) };
+    return { ...base, ...apply(tracked, ask, topic, first ?? { verb: '' }) };
   }
   if (resolution.state === 'defaulted')
-    return { ...base, ...apply(tracked, topic, resolution.verb, undefined) };
+    return { ...base, ...apply(tracked, ask, topic, { verb: resolution.verb }) };
   const next =
     resolution.state === 'superseded' ? { since: inputs.now, asked: mark.asked, ...current } : mark;
   const writes = refreshWrites(tracked, ask, topic, { ...next, topic: topic.id });
@@ -45,12 +46,15 @@ function askedDecision({ mark }: Tracked, ask: Ask): Decision {
   };
 }
 
-function apply(tracked: Tracked, topic: Topic, verb: string, by: string | undefined) {
+function apply(tracked: Tracked, ask: Ask, topic: Topic, chosen: Chosen) {
+  const { verb, by } = chosen;
   const hold = holdingOptions.has(`${topic.id}:${verb}`) ? holdLabel : undefined;
-  const comment = resolutionComment(topic, verb, by);
+  const recorded = ask.asker !== undefined && !ask.asker.apply;
+  const comment = resolutionComment(topic, verb, by, recorded);
+  const effects = effectWrites(tracked, ask, chosen);
   return {
     outcome: hold ? ('held' as const) : ('closed' as const),
     applied: { verb, ...(by && { by }) },
-    writes: resolutionWrites(tracked, verb, comment, hold),
+    writes: resolutionWrites(tracked, verb, comment, { hold, effects }),
   };
 }

@@ -12,22 +12,26 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 | Check      | Source                                                    | Finds                                                                       |
 | ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
 | CI         | The repository's own checks on the head                   | Failed checks                                                               |
-| Features   | Claims of `invariant` [features](../../model/features.md) | Broken claims; progress on `goal` claims                                    |
+| Features   | Claims of `invariant` [features](../../model/features.md) | Broken claims and lost evidence; progress on `goal` claims                  |
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
-| Transition | The change and its origin                                 | A diff over its budget, and assertions removed or tests skipped             |
+| Transition | The change and its origin                                 | A diff over its budget, assertions removed or tests skipped, ignores added  |
 
 Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
 for information is decided by policy, the same way for every check and for reviews
 ([verdicts](../../interfaces/verdicts.md)). Removing tests is normal, so by default it is information;
-an indicator breach or a broken invariant claim blocks.
+an indicator breach or a broken invariant claim blocks. Silencing a tool instead of fixing what it
+found needs a person: a change that adds or widens an entry in an ignore file a module declares
+(`ignoreFiles`, such as an advisory in `osv-scanner.toml`) is a `transition/ignores-added`
+finding listing each new entry, `decide` by default.
 
 ## Where it runs
 
 Verify is split by the CI rule: **gates in CI, everything else local**.
 
-- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, all
-  deterministic. It runs in CI with `--ci`, or locally.
+- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, and the
+  [claim cases](runtime.md#claim-cases) the base branch declares, all deterministic. It runs in CI
+  with `--ci`, or locally (where claim cases need the owner's opt-in).
 - `stage:review` is the model layer, run locally like an external reviewer (compare CodeRabbit):
   a **code review** for changes by people, Build, and Improve, and a **dependency review** for
   Dependabot and Renovate that reads the dependency's release notes, the diff between the published

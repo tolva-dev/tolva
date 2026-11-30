@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@tolva/core": "workspace:*",
-    "@tolva/plugin": "workspace:*"
+    "@tolva/plugin": "workspace:*",
+    "yaml": "^2.9.1"
   }
 }

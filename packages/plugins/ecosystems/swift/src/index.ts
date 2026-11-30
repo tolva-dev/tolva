@@ -6,6 +6,7 @@ import { swift as swiftRuntime } from './runtime.ts';
 /** Swift packages built with the Swift Package Manager. */
 export const swift: Ecosystem = {
   id: 'swift',
+  sourceExtensions: ['swift'],
   markers: [
     { file: 'Package.swift', fact: 'languages', value: 'swift' },
     { file: 'Package.swift', fact: 'packageManagers', value: 'swiftpm' },

@@ -114,7 +114,8 @@ tolva quality:record [--local] [--dry-run]
 
 Scope `read`. Converts a license listing of the installed packages into the CycloneDX JSON of the
 `tolva-sbom` artifact and prints it. The input is read by the first `tolva-sbom` report format that
-recognizes it, as `pnpm licenses list --json`; the gate action runs it for its `licenses` input.
+recognizes it, as `pnpm licenses list --json`, `cargo metadata --format-version 1`, or `pip inspect`;
+the gate action runs it for its `licenses` input.
 
 ```
 tolva quality:sbom <listing> > sbom.cdx.json

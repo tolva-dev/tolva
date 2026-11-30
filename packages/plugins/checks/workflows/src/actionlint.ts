@@ -17,6 +17,7 @@ import {
 export const actionlintTool: ToolRequirement = {
   name: 'actionlint',
   version: '1.7.12',
+  releases: { registry: 'github', name: 'rhysd/actionlint' },
   launcher: 'binary',
   run: ['-format', '{{json .}}', '-shellcheck=', '-pyflakes=', '-no-color'],
 };

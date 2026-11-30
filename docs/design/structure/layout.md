@@ -62,7 +62,7 @@ packages/
    ├─ reviewers/coderabbit/
    ├─ bots/dependabot/     bots/renovate/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
-   │             swift/  dart/  elixir/  cpp/
+   │             shell/  swift/  dart/  elixir/  cpp/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
@@ -97,8 +97,10 @@ extracted one category at a time, smallest first: agents, reviewers, update bots
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
 The agent runners are extracted to `packages/plugins/agents/`, and GitHub to
 `packages/plugins/forge/github/`.
-The thirteen ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
+The fourteen ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
 them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
 plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their
-test doubles in `@tolva/core/testing`, so no check plugin imports another.
+test doubles in `@tolva/plugin/testing` and `@tolva/core/testing`, so no check plugin imports another.
+The host types plugins implement (`Forge`, `Agent`, `ReviewOutcome`, `Topic`) are defined in
+`@tolva/plugin`, types only, and the private packages import them from there.
 The cli groups its commands by namespace, one folder per command, and its runtime by concern.

@@ -124,6 +124,16 @@ describe('workflowTemplate', () => {
     expect(await actionSignals(go)).toEqual([]);
   });
 
+  it.each([
+    ['uv', { 'pyproject.toml': '[dependency-groups]\ndev = ["pytest"]\n' }],
+    ['pip', { 'requirements.txt': 'pytest\n' }],
+  ])('lists the licenses a %s environment holds for the SBOM', async (pm, files) => {
+    const text = await workflow(files, facts({ languages: ['python'], packageManagers: [pm] }));
+    expect(text).not.toContain('anchore/sbom-action');
+    expect(await actionSignals(text)).toEqual([]);
+    await expect(text).toMatchFileSnapshot(`__snapshots__/tolva-${pm}.yml`);
+  });
+
   it('falls back to the minimal gate when an action could not be pinned', async () => {
     const text = await workflowTemplate({
       defaultBranch: 'trunk',
@@ -163,7 +173,9 @@ describe('workflowTemplate for Rust and .NET', () => {
       'cargo llvm-cov nextest --profile tolva --lcov --output-path reports/lcov.info',
     );
     expect(text).toContain('          junit: reports/junit.xml');
+    expect(text).not.toContain('anchore/sbom-action');
     expect(await actionSignals(text)).toEqual([]);
+    await expect(text).toMatchFileSnapshot('__snapshots__/tolva-cargo.yml');
   });
 
   it('tests .NET and passes only the reports its packages can write', async () => {

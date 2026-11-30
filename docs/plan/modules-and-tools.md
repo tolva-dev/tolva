@@ -55,8 +55,8 @@ The contract already defines `tolva-coverage` (lcov), `tolva-tests` (JUnit), `to
 | Ruby                  | simplecov-cobertura or simplecov-lcov        | rspec_junit_formatter         | RuboCop SARIF formatter, Brakeman  |
 
 The SBOM comes from one language-neutral step (syft through anchore/sbom-action, CycloneDX), except
-for pnpm, whose lockfile syft reads without licenses: there `pnpm licenses list --json` writes a
-listing the gate action converts to CycloneDX (`licenses` input).
+where syft reads no licenses: pnpm (`pnpm licenses list --json`), Cargo (`cargo metadata`), and
+Python (`pip inspect`) write a listing the gate action converts to CycloneDX (`licenses` input).
 
 `tolva init` writes these steps into the gate workflow for the ecosystems it detects. A recipe
 writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit source
@@ -104,8 +104,9 @@ a pull request cannot change what tolva executes.
       tool's severity; covers CodeQL, ESLint, RuboCop, clippy, detekt, ruff, hadolint, Semgrep
 - [x] licenses: dependency licenses from `tolva-sbom` against an allow list (permissive by default,
       `modules.licenses.allow`); an SBOM that knows the license of fewer than half its
-      packages is reported once and points to `repo:init`; pnpm projects list licenses with
-      `pnpm licenses list --json`, which the gate action converts to CycloneDX
+      packages is reported once and points to `repo:init`; pnpm, Cargo, and Python projects list
+      licenses (`pnpm licenses list --json`, `cargo metadata`, `pip inspect`), which the gate
+      action converts to CycloneDX
 - [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
       run) and from runner retry markers
 - [x] `init` writes the artifact steps per built-in ecosystem: JavaScript/TypeScript (vitest), Python
@@ -168,6 +169,15 @@ a pull request cannot change what tolva executes.
 - [x] shell: shellcheck 0.11.0 (`binary`; the `shellcheck-py` wheel has its own version numbers)
       over `.sh` and `.bash` scripts: `shell/shellcheck`, fixed with shellcheck's own replacements
       when they stay on the finding's line and the line has no tabs, else by an agent
+- [x] Ignore files (`Module.ignoreFiles`): `stage:verify` flags ignores a change adds or widens in
+      `osv-scanner.toml`, `.gitleaksignore`, `.gitleaks.toml`, `.hadolint.yaml`, actionlint and
+      zizmor configs, `.shellcheckrc`, and knip's config (only with `runRepositoryConfigs: true`,
+      since the safe mode ignores it) as `transition/ignores-added` (`decide`) (#245)
+- [ ] Inline suppressions (`# shellcheck disable=`, `# zizmor: ignore[...]`, `gitleaks:allow`) as
+      ignores added
+- [x] Pins kept current: `releases` on each requirement, `scripts/tool-pins.ts` and the weekly
+      `Tool pins` workflow that opens an issue for newer releases, and a test that every built-in
+      requirement is an exact pin (#244)
 - [ ] shellcheck over workflow `run:` blocks (through actionlint's integration, which needs
       shellcheck resolved by the tool runner rather than whatever is on the PATH)
 - [ ] gitleaks over the git history (`gitleaks git`), which needs the history in the checkout

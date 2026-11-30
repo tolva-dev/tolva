@@ -1,7 +1,8 @@
 // An ecosystem: everything tolva knows about one language, here Gleam. Every part is optional;
 // tolva reads each part from every registered ecosystem. Gleam has no linter configuration (the
 // compiler warns), no Dependabot ecosystem, and no coverage tool, so `linters`,
-// `updateEcosystems`, and `coverage` stay out; the built-in ecosystems show those parts.
+// `updateEcosystems`, and `coverage` stay out, as do `typeEscapes` (Gleam has no escape from its
+// type checker but FFI); the built-in ecosystems show those parts.
 import {
   ciRun,
   ciStep,
@@ -70,6 +71,7 @@ export const gleam: Ecosystem = {
   testFiles: [/_test\.gleam$/],
   dependencyUpdates: [hexUpdates],
   commands: [gleamCommands],
+  sourceExtensions: ['gleam'],
 };
 
 export default definePlugin({ name: 'tolva-plugin-gleam', ecosystems: [gleam] });

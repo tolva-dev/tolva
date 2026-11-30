@@ -58,9 +58,16 @@ describe('secrets module with gitleaks', () => {
     expect(signals(result)).toEqual([['secrets/committed', 'src/config.ts', 1, 'GitHub token']]);
   });
 
-  it('is skipped with the reason when gitleaks writes no report', async () => {
+  it('keeps the built-in patterns when gitleaks fails', async () => {
     const result = await check(toolsOf({ gitleaks: '' }));
-    expect(result.modules[0]?.reason).toBe('gitleaks failed: gitleaks exited with 0');
+    expect(result.modules).toEqual([
+      {
+        id: 'secrets',
+        status: 'ran',
+        skippedProviders: [{ id: 'gitleaks', reason: 'failed: gitleaks exited with 0' }],
+      },
+    ]);
+    expect(signals(result)).toEqual([['secrets/committed', 'src/config.ts', 1, 'GitHub token']]);
   });
 });
 

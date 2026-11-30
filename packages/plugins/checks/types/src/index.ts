@@ -1,17 +1,14 @@
-import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
+import {
+  outputOf,
+  signalOf,
+  type Ecosystem,
+  type Module,
+  type Plugin,
+  type Rule,
+  type TypeEscapeSpec,
+} from '@tolva/core';
 import { isTestFile, sourceFiles, type SourceFile } from '@tolva/plugin';
-import { tsconfig } from './tsconfig.ts';
 
-const typed = ['.ts', '.tsx', '.mts', '.cts', '.py'];
-/** Escapes in code (`any` forms) are matched outside comments; directives live in comments. */
-const languages = {
-  typescript: {
-    code: new RegExp([String.raw`(?::|\bas)\s*any\b`, '<any>', String.raw`\bany\[\]`].join('|')),
-    directive: new RegExp(['@ts-ignore', '@ts-nocheck'].join('|')),
-    comment: '//',
-  },
-  python: { code: /(?::|->)\s*Any\b/, directive: /#\s*type:\s*ignore/, comment: '#' },
-};
 const strings = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
 
 export const typeEscapes: Rule = {
@@ -26,10 +23,13 @@ export const typeEscapes: Rule = {
     direction: 'down',
     unit: 'escapes',
     value: (input) =>
-      escapesIn(outputOf(input, sourceFiles)).reduce((sum, file) => sum + file.count, 0),
+      escapesIn(outputOf(input, sourceFiles), input.ecosystems).reduce(
+        (sum, file) => sum + file.count,
+        0,
+      ),
   },
   detect: (input) =>
-    escapesIn(outputOf(input, sourceFiles))
+    escapesIn(outputOf(input, sourceFiles), input.ecosystems)
       .toSorted((a, b) => b.count - a.count)
       .map((file) =>
         signalOf(typeEscapes, 'types', {
@@ -43,62 +43,45 @@ export const typeEscapes: Rule = {
       ),
 };
 
-export const strictOff: Rule = {
-  id: 'types/strict-off',
-  summary: 'TypeScript projects without strict mode',
-  aspect: 'maintainability',
-  severity: 'medium',
-  uses: [tsconfig.id],
-  brief:
-    'Enable `"strict": true` in tsconfig.json and fix the type errors it reveals without changing behavior. If that is too large, enable it and add the narrowest per-line suppressions with a TODO.',
-  detect: (input) => {
-    const config = outputOf(input, tsconfig);
-    if (!config || config.strict !== false) return [];
-    const location = { path: config.path, startLine: 1 };
-    const spec = {
-      target: { kind: 'file', id: config.path },
-      location,
-      message: 'strict mode is off',
-      key: [config.path],
-      fixable: 'agent' as const,
-    };
-    return [signalOf(strictOff, 'types', spec)];
-  },
-};
-
+/** Type safety; the ecosystems bring the escapes it counts and their compiler settings rules. */
 export const types: Module = {
   id: 'types',
   summary: 'Type safety: escapes from the type checker and strict compiler settings',
-  appliesTo: (facts) =>
-    facts.languages.some((language) => ['typescript', 'python'].includes(language)),
-  providers: [sourceFiles, tsconfig],
-  rules: [typeEscapes, strictOff],
+  appliesTo: (facts, ecosystems = []) =>
+    escapeSpecs(ecosystems).some((spec) => facts.languages.includes(spec.language)),
+  providers: [sourceFiles],
+  rules: [typeEscapes],
 };
-
-function escapesIn(files: SourceFile[]) {
-  return files
-    .filter(
-      (file) => typed.some((extension) => file.path.endsWith(extension)) && !isTestFile(file.path),
-    )
-    .map((file) => {
-      const language = file.path.endsWith('.py') ? languages.python : languages.typescript;
-      const hits = file.lines.flatMap((line, index) =>
-        escapes(line, language) ? [index + 1] : [],
-      );
-      return { path: file.path, count: hits.length, firstLine: hits[0] ?? 1 };
-    })
-    .filter((file) => file.count > 0);
-}
-
-function escapes(line: string, language: (typeof languages)['typescript']): boolean {
-  const text = line.replaceAll(strings, '""');
-  const trimmed = text.trimStart();
-  const inComment =
-    trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith(language.comment);
-  const code = inComment ? '' : (text.split(language.comment)[0] ?? '');
-  return language.directive.test(text) || language.code.test(code);
-}
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-types', modules: [types] };
 
 export default plugin;
+
+function escapeSpecs(ecosystems: readonly Ecosystem[]): TypeEscapeSpec[] {
+  return ecosystems.flatMap((ecosystem) => ecosystem.typeEscapes ?? []);
+}
+
+function escapesIn(files: SourceFile[], ecosystems: readonly Ecosystem[]) {
+  const specs = escapeSpecs(ecosystems);
+  return files
+    .filter((file) => !isTestFile(file.path))
+    .flatMap((file) => {
+      const spec = specs.find((each) => each.extensions.some((e) => file.path.endsWith(`.${e}`)));
+      return spec ? [countIn(file, spec)] : [];
+    })
+    .filter((file) => file.count > 0);
+}
+
+function countIn(file: SourceFile, spec: TypeEscapeSpec) {
+  const hits = file.lines.flatMap((line, index) => (escapes(line, spec) ? [index + 1] : []));
+  return { path: file.path, count: hits.length, firstLine: hits[0] ?? 1 };
+}
+
+function escapes(line: string, spec: TypeEscapeSpec): boolean {
+  const text = line.replaceAll(strings, '""');
+  const trimmed = text.trimStart();
+  const inComment =
+    trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith(spec.comment);
+  const code = inComment ? '' : (text.split(spec.comment)[0] ?? '');
+  return spec.directive.test(text) || spec.code.test(code);
+}

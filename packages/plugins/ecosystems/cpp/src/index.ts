@@ -3,6 +3,7 @@ import type { Ecosystem, Plugin } from '@tolva/plugin';
 /** C and C++ by their build files; language-neutral modules and standard reports cover the rest. */
 export const cpp: Ecosystem = {
   id: 'cpp',
+  sourceExtensions: ['c', 'cc', 'cpp', 'cxx', 'h', 'hpp'],
   markers: [
     { file: 'CMakeLists.txt', fact: 'languages', value: 'cpp' },
     { file: 'meson.build', fact: 'languages', value: 'cpp' },
