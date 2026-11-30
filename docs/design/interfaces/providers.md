@@ -239,7 +239,8 @@ interface Ecosystem {
     inline?(fs): Promise<boolean>;
   }[];
   updateEcosystems?: Record<string, string>; // package manager → Dependabot ecosystem
-  ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit
+  ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit; `licenses(facts)` replaces
+  // the syft SBOM step with a license listing when the lockfile carries no licenses (pnpm)
   testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
@@ -319,6 +320,7 @@ interface ReportFormat<Record> {
   artifact: string; // 'tolva-coverage' | 'tolva-tests' | 'tolva-findings' | 'tolva-sbom'
   sniff(path: string, text: string): boolean; // by extension and root element
   parse(text: string): Record[]; // the artifact's normalized shape; a throw counts as none
+  write?(records: Record[]): string; // the format tolva converts the artifact's other formats into
 }
 
 interface ReportSource {
@@ -331,7 +333,9 @@ The artifact names (`reportArtifacts`) and their normalized shapes (`FileCoverag
 an artifact is parsed by the first format of that artifact whose `sniff` accepts it. Providers read
 `ProviderContext.reports`; the cli builds the source from the registry's formats. Example:
 `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
-normalized coverage, so neither knows a format.
+normalized coverage, so neither knows a format. `tolva-sbom` has `cyclonedx`, which also writes, and
+`pnpm-licenses` (`pnpm licenses list --json`, from the javascript plugin); `quality:sbom` converts a
+listing in any format of the artifact into the CycloneDX tolva keeps.
 
 ### EventKindSpec
 

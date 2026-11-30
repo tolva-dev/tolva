@@ -44,9 +44,11 @@ describe('licenses module', () => {
 
   it('reports one conformance signal when most of the SBOM has no license data', async () => {
     const mostlyUnknown = [component('a', ['MIT']), component('b'), component('c')];
-    expect(await messages(mostlyUnknown)).toEqual([
-      'licenses/unknown: The SBOM has license data for 1 of 3 dependencies; generate it from installed packages',
-    ]);
+    const [message] = await messages(mostlyUnknown);
+    expect(message).toContain(
+      'licenses/unknown: The SBOM has license data for only 1 of 3 dependencies, so license checks cannot judge the rest',
+    );
+    expect(message).toContain('`tolva repo:init`');
     expect(await messages([])).toEqual([]);
   });
 });

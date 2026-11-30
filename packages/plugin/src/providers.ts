@@ -86,6 +86,15 @@ export interface WorkflowRecipe {
   steps: string[];
   /** Report paths the steps write. */
   reports: { lcov?: string; junit?: string };
+  /** Replaces the language-neutral SBOM step when it cannot read this ecosystem's licenses. */
+  licenses?: LicenseListing;
+}
+
+/** Steps that write a license listing of the installed packages; the gate action keeps it as the SBOM. */
+export interface LicenseListing {
+  steps: string[];
+  /** The file the steps write, in a `tolva-sbom` report format. */
+  path: string;
 }
 
 /** A coding agent that runs the agent contract; `create` returns the host's `Agent`. */
@@ -148,4 +157,6 @@ export interface ReportFormat<Record = unknown> {
   sniff(path: string, text: string): boolean;
   /** The records of one file; a throw counts as none. */
   parse(text: string): Record[];
+  /** Writes records as one file, for the format other formats of the artifact convert into. */
+  write?(records: Record[]): string;
 }

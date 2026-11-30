@@ -2,6 +2,7 @@ import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { javascriptCommands } from './commands.ts';
 import { npmPackages, pnpmPackages, yarnPackages } from './lockfiles.ts';
 import { vitestRecipe } from './recipe.ts';
+import { pnpmLicenses } from './licenses.ts';
 import { node } from './runtime.ts';
 import { eslintInPackageJson } from './linters.ts';
 import { npmUpdates } from './updates.ts';
@@ -47,6 +48,7 @@ export const javascript: Ecosystem = {
 export const plugin: Plugin = {
   name: '@tolva/plugin-ecosystems-javascript',
   ecosystems: [javascript],
+  reports: [pnpmLicenses],
 };
 
 export default plugin;
