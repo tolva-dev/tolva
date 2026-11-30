@@ -148,6 +148,9 @@ const valid: AgentResults = {
       },
     ],
   },
+  'implement-plan': {
+    claims: [{ feature: 'order-export', claim: 'exports CSV', evidence: 'csv.test.ts' }],
+  },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -170,6 +173,7 @@ const invalid: Record<AgentKind, unknown> = {
   },
   'draft-claim-cases': { cases: [{ feature: 'order-cancel', claim: 'c', run: 'x', exit: 1.5 }] },
   'plan-spec': { items: [] },
+  'implement-plan': { claims: [{ feature: 'Bad Id', claim: 'c', evidence: 'e' }] },
 };
 
 function reply(kind: AgentKind) {

@@ -134,6 +134,8 @@ const repoConfig = z.strictObject({
         .optional(),
     })
     .optional(),
+  /** `stage:build --implement`: how many implementation pull requests may be open at once. */
+  build: z.strictObject({ wip: z.number().int().positive().optional() }).optional(),
   /** `feature:promote`: passing default-branch records in a row each claim needs to promote. */
   features: z.strictObject({ promoteAfter: z.number().int().positive().optional() }).optional(),
   /** `repo:triage`: how many untriaged ideas one run asks the model about. */

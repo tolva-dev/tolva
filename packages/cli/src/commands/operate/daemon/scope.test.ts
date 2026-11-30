@@ -97,6 +97,12 @@ describe('scopeOf', () => {
       'base-merged',
     ],
     [
+      'Build implementation after a merge',
+      [{ kind: 'base-moved', sha: 'b2' }],
+      item('build-implement', repository),
+      'base-merged',
+    ],
+    [
       'the train’s next head after a merge',
       [{ kind: 'base-moved', sha: 'b2' }],
       item('merge', pull(5)),

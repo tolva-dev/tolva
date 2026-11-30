@@ -278,6 +278,26 @@ describe('runPass', () => {
     await runPass(d);
     expect(commandsOf(d)).toEqual(runs ? ['/clones/o/r:stage:build --json'] : []);
   });
+
+  const planned = (state: 'open' | 'closed' = 'open') => ({
+    number: 21,
+    url: 'u',
+    title: 't',
+    body: 'x\n<!-- tolva:fingerprint plan/5/csv-writer -->',
+    labels: ['tolva:planned'],
+    state,
+  });
+
+  it.each([
+    ['a planned issue ready to implement', [planned()], true],
+    ['only closed planned issues', [planned('closed')], false],
+  ])('implements for %s', async (_name, labeled, runs) => {
+    const forge = fakeForge({ labeledIssues: vi.fn(async () => labeled) });
+    const { deps: d } = deps({ loops: ['build'], build: true, forgeFor: async () => forge });
+    await runPass(d);
+    const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+    expect(argv).toEqual(runs ? ['stage:build --json --implement'] : []);
+  });
 });
 
 function idea(number: number, labels: string[], body = '') {

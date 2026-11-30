@@ -13,7 +13,7 @@ export interface Scope {
  * checks queue that pull request; a `/tolva` command queues its pull request, or the decisions
  * and triage (which applies idea answers) when it was written on an issue; any comment on an
  * issue queues a Build round, which runs only for a discussion due one; a merge to the default
- * branch queues `record`, `promote`, and the train's next heads, the pull requests whose latest
+ * branch queues `record`, `promote`, Build's implementation, and the train's next heads, the pull requests whose latest
  * Land run was queued.
  */
 export function scopeOf(
@@ -33,12 +33,14 @@ export function scopeOf(
   const onIssues = commands.some((trigger) => !open.has(numberOf(trigger)));
   const discussed = triggers.some((t) => t.kind === 'comment' && !open.has(numberOf(t)));
   const repository = [
-    ...(moved ? [['record', 'base-merged'] as const, ['promote', 'base-merged'] as const] : []),
+    ...(moved ? baseMerged.map((kind) => [kind, 'base-merged'] as const) : []),
     ...(onIssues ? [['decision', 'command'] as const, ['triage', 'command'] as const] : []),
     ...(discussed ? [['build-round', 'comment'] as const] : []),
   ];
   return { pulls: new Map(named.toReversed()), repository: new Map(repository) };
 }
+
+const baseMerged = ['record', 'promote', 'build-implement'] as const;
 
 /** Why the item is in scope, or undefined when no trigger names it. */
 export function triggerOf(item: WorkItem, scope: Scope): string | undefined {

@@ -99,6 +99,12 @@ const planSpec = z.object({
     .max(8),
 });
 
+const implementPlan = z.object({
+  claims: z
+    .array(z.object({ feature: featureId, claim: z.string(), evidence: z.string() }))
+    .max(20),
+});
+
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),
@@ -147,6 +153,7 @@ export const agentResults = {
   'build-round': versioned('build-round', buildRound),
   'draft-claim-cases': versioned('draft-claim-cases', draftClaimCases),
   'plan-spec': versioned('plan-spec', planSpec),
+  'implement-plan': versioned('implement-plan', implementPlan),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

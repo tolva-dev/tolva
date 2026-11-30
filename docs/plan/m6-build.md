@@ -10,7 +10,8 @@ stay open in the design, so M6 starts by settling them.
 - [x] Where discussions happen (issue comments, web UI, chat) and how they are mirrored: in the
       idea's issue comments, the running summary in its body; the web UI answers through
       `stage:decide` like any decision
-- [ ] How an approved spec is implemented: one agent per planned issue or one per spec
+- [x] How an approved spec is implemented: one agent per planned issue (`implement-plan`), done
+      when its acceptance claims pass
 - [ ] Whether acceptance criteria become required verdicts automatically
 
 ### Discussion
@@ -44,7 +45,10 @@ stay open in the design, so M6 starts by settling them.
 
 ### Implementation
 
-- [ ] Agent implementation of planned issues; pull requests enter Verify with origin `build`
+- [x] Agent implementation of planned issues; pull requests enter Verify with origin `build`
+      (`stage:build --implement`: one `implement-plan` edit per ready planned issue, branch
+      `tolva/build/<idea>-<key>`, under `build.wip` and the `build-implement` budgets; the daemon's
+      `build` loop proposes it)
 - [ ] Acceptance criteria fed to Verify as behavior cases
 
 ## Exit criteria

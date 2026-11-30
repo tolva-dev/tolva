@@ -14,6 +14,7 @@ export interface AgentResults {
   'build-round': BuildRoundResult;
   'draft-claim-cases': DraftClaimCasesResult;
   'plan-spec': PlanSpecResult;
+  'implement-plan': ImplementPlanResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -134,4 +135,9 @@ export interface PlannedItem {
   featureClaims: { feature: string; claim: string }[];
   /** Keys of earlier items this one builds on. */
   dependsOn: string[];
+}
+
+/** One planned issue implemented; each claim with the test or behavior that shows it passes. */
+export interface ImplementPlanResult {
+  claims: { feature: string; claim: string; evidence: string }[];
 }

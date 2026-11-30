@@ -52,7 +52,8 @@ export function plannedComment(numbers: readonly number[]): string {
   return (
     `The spec is planned as ${numbers.length} ${numbers.length === 1 ? 'issue' : 'issues'}, ` +
     `one pull request each: ${list}. The plan is at the top of this issue, and this idea is ` +
-    `\`${plannedLabel}\`. Implementing the planned issues is not built yet.`
+    `\`${plannedLabel}\`. tolva implements each planned issue once the issues it depends on are ` +
+    'closed, one pull request at a time.'
   );
 }
 

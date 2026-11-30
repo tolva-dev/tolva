@@ -38,6 +38,7 @@ export const kindTiers: Readonly<Record<WorkKind, TierName>> = {
   improve: 'improve',
   triage: 'improve',
   'build-round': 'improve',
+  'build-implement': 'improve',
   learn: 'ledger',
   ledger: 'ledger',
   record: 'ledger',

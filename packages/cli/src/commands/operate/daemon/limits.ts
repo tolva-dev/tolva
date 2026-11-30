@@ -6,7 +6,7 @@ export interface Limits {
   agents: number;
   /** Agent calls per agent runner (`claude`, `codex`, ...). */
   perRunner: number;
-  /** Worktrees for verify, revise, improve, and learn: the daemon's `--jobs`. */
+  /** Worktrees for verify, revise, improve, learn, and Build's implementation: `--jobs`. */
   worktrees: number;
 }
 
@@ -29,6 +29,7 @@ const uses: Readonly<Record<WorkKind, readonly Resource[]>> = {
   record: [],
   triage: ['agent'],
   'build-round': ['agent'],
+  'build-implement': ['worktree', 'agent'],
   promote: [],
 };
 

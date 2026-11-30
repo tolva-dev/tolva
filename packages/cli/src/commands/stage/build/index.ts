@@ -1,25 +1,26 @@
-import type { Agent } from '@tolva/agents';
 import { discussingLabel, featuresGoalLabel, specApprovedLabel } from '@tolva/core';
-import { slugOf, type Forge, type Issue } from '@tolva/forge';
+import type { Forge, Issue } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { buildApproved, type ApprovedRun, type Built } from './approved.ts';
-import { readModel } from './context.ts';
-import { lazy, once } from './lazy.ts';
+import { buildRun, ideaArgument } from './build-run.ts';
 import { approvedIdeas } from './feature-step.ts';
 import { buildIdea, type IdeaRound, type IdeaRun } from './idea.ts';
 import { discussedIdeas, goalIdeas, roundsPerRun } from './ideas.ts';
+import { describeImplementation, implement } from './implement-command.ts';
+import type { ImplementRound } from './implement-run.ts';
+import { lazy } from './lazy.ts';
 import { buildPlan } from './plan-step.ts';
 
 export interface BuildView {
   base: string;
   ideas: IdeaRound[];
+  /** With `--implement`: the planned issues the run looked at, in order. */
+  implemented?: ImplementRound[];
+  held?: string;
 }
 
 export function buildCommand(
@@ -32,34 +33,36 @@ export function buildCommand(
     scope: 'forge',
     summary:
       "Take the next Build discussion round, apply owners' answers, propose approved features, " +
-      'or plan goal features into issues',
-    options: {},
+      'plan goal features into issues, or with --implement implement the next planned issue',
+    options: { implement: { type: 'boolean' } },
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
-      return build(await defaultPolicy(context, tolva), tolva, agentsFor);
+      const ctx = await defaultPolicy(context, tolva);
+      return ctx.values.implement ? implement(ctx, tolva, agentsFor) : build(ctx, tolva, agentsFor);
     },
-    render: (view) =>
-      view.ideas.length === 0
-        ? `no ideas in discussion, approved, or to plan on ${view.base}`
-        : view.ideas.map(describe).join('\n'),
+    render,
   };
   return command;
 }
 
+function render(view: BuildView): string {
+  if (view.held) return `held: ${view.held}`;
+  if (view.implemented)
+    return view.implemented.length === 0
+      ? `no planned issue ready to implement on ${view.base}`
+      : view.implemented.map(describeImplementation).join('\n');
+  return view.ideas.length === 0
+    ? `no ideas in discussion, approved, or to plan on ${view.base}`
+    : view.ideas.map(describe).join('\n');
+}
+
 async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
-  const { view: forge, writer } = writeAccess(ctx, { tolva });
-  const base = await forge.defaultBranch();
+  const run = await buildRun(ctx, tolva, agentsFor);
+  const { forge, base } = run;
   const only = ideaArgument(ctx);
   const ideas = discussedIdeas(await forge.openIssues(discussingLabel), only);
   const approved = approvedIdeas(await forge.openIssues(specApprovedLabel), only);
   const goals = goalIdeas(await forge.openIssues(featuresGoalLabel), only);
-  const head = lazy(async () => {
-    await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-    return (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
-  });
-  const agent = once((): Agent => agentsFor(ctx).reviewer);
-  const model = lazy(async () => readModel(ctx.cwd, await head()));
-  const run: IdeaRun = { ctx, forge, writer, repo: slugOf(forge.repo), agent, head, model };
   const pulls = lazy(async () => {
     const [open, closed] = await Promise.all([
       forge.openPullRequests(),
@@ -69,7 +72,7 @@ async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) 
   });
   const done = [
     ...(await eachIdea(ideas, run)),
-    ...(await eachApproved(approved, { ...run, base, pulls })),
+    ...(await eachApproved(approved, { ...run, pulls })),
     ...(await eachInTurn(goals, (idea) => buildPlan(idea, run))),
   ];
   const effects = done.flatMap((each) => each.effects);
@@ -97,14 +100,6 @@ function eachInTurn(ideas: readonly Issue[], step: (idea: Issue) => Promise<Buil
     async (pending, idea) => [...(await pending), await step(idea)],
     Promise.resolve([]),
   );
-}
-
-function ideaArgument(ctx: CommandContext): number | undefined {
-  const [first] = ctx.positionals;
-  if (first === undefined) return undefined;
-  const number = Number(first.replace(/^#/, ''));
-  if (!Number.isInteger(number) || number <= 0) throw new CliError(`not an issue number: ${first}`);
-  return number;
 }
 
 function describe(idea: IdeaRound): string {

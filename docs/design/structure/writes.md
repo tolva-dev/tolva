@@ -207,8 +207,8 @@ open for the subject" is the fingerprint search's job, not a counter. `repo:deci
 creates `role: decision`. The other kinds are bounded elsewhere, not by a counter: `push` by the
 revise round limit (`revise.attempts`), `merge` by the train, `status` and `check-run` by being one
 per head and name (overwritten or updated), and `pull-open` by the open pull
-request search (one per branch, so one per rule or plan) and Improve's `improve.wip` cap on open
-tolva pull requests. A limit on any kind stops its batch, so a `push` then `pull-open` proposal
+request search (one per branch, so one per rule, plan, or planned issue) and the `improve.wip` and
+`build.wip` caps on open tolva pull requests. A limit on any kind stops its batch, so a `push` then `pull-open` proposal
 stops at whichever write is limited.
 
 ## Dry run

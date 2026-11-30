@@ -1,0 +1,39 @@
+import type { Agent } from '@tolva/agents';
+import { slugOf, type Forge } from '@tolva/forge';
+import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { CommandContext } from '../../../runtime/cli/command.ts';
+import { CliError } from '../../../runtime/cli/errors.ts';
+import { git } from '../../../runtime/git/git.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import { readModel } from './context.ts';
+import type { IdeaRun } from './idea.ts';
+import { lazy, once } from './lazy.ts';
+
+/**
+ * What every step of one `stage:build` run shares: the forge and writer, the default branch, and
+ * its head, model, and agent, each read or made once on first use.
+ */
+export async function buildRun(
+  ctx: CommandContext,
+  tolva: Forge,
+  agentsFor: AgentPicker,
+): Promise<IdeaRun & { base: string }> {
+  const { view: forge, writer } = writeAccess(ctx, { tolva });
+  const base = await forge.defaultBranch();
+  const head = lazy(async () => {
+    await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
+    return (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  });
+  const agent = once((): Agent => agentsFor(ctx).reviewer);
+  const model = lazy(async () => readModel(ctx.cwd, await head()));
+  return { ctx, forge, writer, repo: slugOf(forge.repo), agent, head, model, base };
+}
+
+/** The idea number the command names, or undefined when it names none. */
+export function ideaArgument(ctx: CommandContext): number | undefined {
+  const [first] = ctx.positionals;
+  if (first === undefined) return undefined;
+  const number = Number(first.replace(/^#/, ''));
+  if (!Number.isInteger(number) || number <= 0) throw new CliError(`not an issue number: ${first}`);
+  return number;
+}

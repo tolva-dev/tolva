@@ -1,6 +1,6 @@
 import type { WorkItem } from '@tolva/core';
 import type { PassDependencies } from './pass.ts';
-import { commands } from './propose.ts';
+import { commandOptions, commands } from './propose.ts';
 import { messageOf } from './sweep.ts';
 
 /** Runs an item's command in the repository's clone and logs it; never rejects. */
@@ -10,6 +10,7 @@ export async function runItem(item: WorkItem, path: string, deps: PassDependenci
   const args = [
     ...('pull' in pull ? [String(pull.pull)] : []),
     '--json',
+    ...(commandOptions[item.kind] ?? []),
     ...(deps.dryRun ? ['--dry-run'] : []),
   ];
   try {

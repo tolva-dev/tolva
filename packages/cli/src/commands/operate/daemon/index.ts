@@ -195,7 +195,11 @@ async function schedulerPolicy(path: string): Promise<SchedulerPolicy> {
 
 async function repoLimits(path: string): Promise<RepoLimits> {
   const config = await repoConfigIn(path);
-  return { budget: config?.agents?.budget, writes: config?.writes?.limits };
+  return {
+    budget: config?.agents?.budget,
+    writes: config?.writes?.limits,
+    buildWip: config?.build?.wip,
+  };
 }
 
 /** The clone's default-branch config, whatever its working tree holds. */

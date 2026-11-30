@@ -68,7 +68,8 @@ depends on a later item, or names a claim the spec does not have, and writes the
 running summary with its digest in the discussion marker (`plan=`), so later runs open the same plan
 and an edited one stops planning. Each item becomes one issue labeled `tolva:planned`, fingerprinted
 `plan/<idea>/<key>`, whose body holds the item, the claims it must make pass, its dependencies as
-issue links, and `Refs #<idea>`; it is closed by the pull request that implements it, and a closed
+issue links, and `Refs #<idea>`; it is closed by the pull request that implements it
+(`stage:build --implement`, once the issues it depends on are closed), and a closed
 one is never opened again. Issues open in plan order as the writer allows (one new issue per run by
 default), the summary's plan lists each with its link, and once all are open the idea is labeled
 `tolva:planned` and tolva comments with the list. Until then the [ledger](#ledger) shows the items

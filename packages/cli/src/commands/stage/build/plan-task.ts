@@ -37,7 +37,8 @@ function specText({ idea, spec }: PlanContext): string {
   ].join('\n\n');
 }
 
-function featuresText(features: PlanContext['features']): string {
+/** Pure: the goal features as attached text, each with its claims. */
+export function featuresText(features: PlanContext['features']): string {
   if (features.length === 0) return '(none of the spec’s features are on the default branch yet)';
   return features
     .map(({ id, status, title, claims }) =>
