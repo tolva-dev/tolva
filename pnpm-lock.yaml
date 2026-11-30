@@ -376,6 +376,12 @@ importers:
       '@tolva/plugin-reviewers-coderabbit':
         specifier: workspace:*
         version: link:../plugins/reviewers/coderabbit
+      '@tolva/plugin-reviewers-copilot':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/copilot
+      '@tolva/plugin-reviewers-greptile':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/greptile
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -778,6 +784,24 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/reviewers/coderabbit:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
+
+  packages/plugins/reviewers/copilot:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
+
+  packages/plugins/reviewers/greptile:
     dependencies:
       '@tolva/core':
         specifier: workspace:*

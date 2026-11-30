@@ -224,8 +224,10 @@ interface ExternalReviewer {
 
 Example: `coderabbit` waits until its `CodeRabbit` gate leaves `pending`, reports `error` when the
 gate is not `success`, and turns open, current comments by `coderabbitai[bot]` into findings by
-their severity label ([integrations](integrations.md#coderabbit)). Refutation is not part of the
-contract: tolva runs it on any reviewer's findings when `review.refuteExternal` is set. `tolva`
+their severity label ([integrations](integrations.md#coderabbit)). `copilot` waits for a
+submitted review of the head and `greptile` for its gate or its summary of the head
+([Copilot](integrations.md#copilot-code-review), [Greptile](integrations.md#greptile)).
+Refutation is not part of the contract: tolva runs it on any reviewer's findings when `review.refuteExternal` is set. `tolva`
 stays the own reviewer and is not an entry; `review.code` accepts `tolva` plus any registered id.
 
 ### UpdateBot
@@ -584,6 +586,8 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
 | `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
 | `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
+| `@tolva/plugin-reviewers-copilot`    | reviewer `copilot`                                                 |
+| `@tolva/plugin-reviewers-greptile`   | reviewer `greptile`                                                |
 | `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                            |
 | `@tolva/plugin-bots-renovate`        | update bot `renovate`                                              |
 | `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |

@@ -9,6 +9,8 @@ import githubPlugin from '@tolva/plugin-forge-github';
 import slack from '@tolva/plugin-notifiers-slack';
 import webhook from '@tolva/plugin-notifiers-webhook';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
+import copilot from '@tolva/plugin-reviewers-copilot';
+import greptile from '@tolva/plugin-reviewers-greptile';
 import { registryOf, type Registry } from '../registry.ts';
 import { checkPlugins } from './checks.ts';
 import { ecosystemPlugins } from './ecosystems.ts';
@@ -20,6 +22,8 @@ const plugins: Plugin[] = [
   claudePlugin,
   codexPlugin,
   coderabbit,
+  copilot,
+  greptile,
   dependabot,
   renovate,
   webhook,
