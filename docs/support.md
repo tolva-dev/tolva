@@ -135,3 +135,5 @@ Tools a repository already runs in CI feed tolva through four artifacts
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
 Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).
+To support another language, CI service, forge, agent, reviewer, update bot, or report format, write
+a plugin: the [plugin guide](guides/plugins.md) has an example for each.
