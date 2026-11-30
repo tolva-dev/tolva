@@ -12,7 +12,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                      |
 | Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                         |
 | Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
-| Ecosystems     | `Ecosystem` registry, 8 plugins | test file pattern in core; dependency review npm and Actions only                       |
+| Ecosystems     | `Ecosystem` registry, 8 plugins | none for tests and dependency updates; some check rules name a language (below)         |
 | Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                          |
 
 ## Registries
@@ -49,6 +49,19 @@ type Gate = {
   description?: string;
   url?: string;
 };
+
+interface ForgeSite {
+  name: string; // 'GitHub', for messages
+  web: RepoWeb; // URL templates, filled by the caller
+  limits: { commentChars: number };
+}
+
+interface RepoWeb {
+  blob: string; // 'https://github.com/o/r/blob/{ref}/{path}'
+  commit: string; // 'https://github.com/o/r/commit/{sha}'
+  line: string; // '#L{start}'
+  lines: string; // '#L{start}-L{end}'
+}
 ```
 
 `@tolva/forge` holds the `Forge` interface and its normalized types; it names no vendor.
@@ -56,6 +69,9 @@ type Gate = {
 splits into commit statuses and check runs; `setStatus` takes a `GateState`. A `Credential` carries
 the normalized `Identity`, a token function, a description, and any problem the owner should fix;
 `repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
+A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
+`web` templates and fit their comments into `limits.commentChars`, naming the forge when sections are
+left out. The templates are plain data, so the verify result carries them as `forge`.
 `originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first
 forge with `cloneUrl`, and Land's `nextStep` and revise's `decide` branch on `Mergeability` alone.
 
@@ -63,7 +79,8 @@ Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, a
 `clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
 state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
 `success`; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
-`GITHUB_TOKEN`, or `gh auth token`; reads CI artifacts from Actions runs; and is the only place
+`GITHUB_TOKEN`, or `gh auth token`; reads CI artifacts from Actions runs; links into
+`https://github.com/<owner>/<name>` and caps comments at 65,536 characters; and is the only place
 `mergeable_state` appears.
 
 ### CiProvider
@@ -75,6 +92,7 @@ interface CiProvider {
   event?(env: CiEnv): Promise<CiEvent | undefined>; // for --ci: which pull request
   summary?(env: CiEnv, markdown: string): Promise<void>; // the job summary, if the CI has one
   workflow?: CiWorkflow; // init: the tolva workflow in this CI's syntax
+  dependencyUpdates?: DependencyUpdateReader[]; // review: updates in this CI's configuration
 }
 
 interface CiWorkflow {
@@ -89,8 +107,9 @@ interface CiWorkflow {
 }
 ```
 
-`detectFacts` lists the providers that detect themselves; `verify --ci` takes the pull request from
-the first provider with an event and hands the report to every `summary`; `init` writes the workflow
+`detectFacts` lists the providers that detect themselves (`quality:check`, `quality:fix`, and
+`repo:modules` pass the loaded registry's); `verify --ci` takes the pull request from the first
+provider with an event and hands the report to every `summary`; `init` writes the workflow
 of the first detected provider that has one, around the steps of the ecosystem's recipe. Example:
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
@@ -173,17 +192,30 @@ interface Ecosystem {
   }[];
   updateEcosystems?: Record<string, string>; // package manager → Dependabot ecosystem
   ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit
+  testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
+  dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
+}
+
+interface DependencyUpdateReader {
+  ecosystem: string; // 'npm', the update's `ecosystem`
+  name: string; // 'npm', for messages
+  read(file: { path: string; added: string[]; removed: string[] }): DependencyUpdate[];
+  references(name: string): string[]; // how code names the package, for the usage search
+  ignore?: string[]; // files that only list versions; no usage search reads them
+  upstream(update: DependencyUpdate, tools: UpstreamTools): Promise<UpstreamFacts>;
 }
 ```
 
-| Part               | Read by                                          | Built-in data                                  |
-| ------------------ | ------------------------------------------------ | ---------------------------------------------- |
-| `markers`          | `detectFacts(fs, ecosystems)`                    | every ecosystem plugin                         |
-| `runtimes`         | the `runtime` module                             | all but `rust`                                 |
-| `lockfiles`        | `lockfiles` provider (parsers); `generatedPaths` | parsers in `javascript`, `rust`                |
-| `linters`          | `manifest/no-linter`                             | `javascript`, `python`, `go`, `ruby`           |
-| `updateEcosystems` | `repository/uncovered-ecosystem`                 | every ecosystem plugin                         |
-| `ciRecipes`        | `tolva init`, rendered by the CI's workflow      | `javascript`, `python`, `go`, `rust`, `dotnet` |
+| Part                | Read by                                              | Built-in data                                  |
+| ------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| `markers`           | `detectFacts(fs, ecosystems)`                        | every ecosystem plugin                         |
+| `runtimes`          | the `runtime` module                                 | all but `rust`                                 |
+| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`     | parsers in `javascript`, `rust`                |
+| `linters`           | `manifest/no-linter`                                 | `javascript`, `python`, `go`, `ruby`           |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`                     | every ecosystem plugin                         |
+| `ciRecipes`         | `tolva init`, rendered by the CI's workflow          | `javascript`, `python`, `go`, `rust`, `dotnet` |
+| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                 |
+| `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript` (`npm`)                           |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
@@ -193,11 +225,15 @@ values list in that order and the first applicable CI recipe wins. Example: `rub
 `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec, `.rubocop.yml` and `.standard.yml`
 linter configs, `Gemfile.lock` by name, and `bundler` → `bundler`.
 
-Still outside the ecosystems: the test file pattern in `core/model/evidence.ts` (its JVM
-`Test.kt`/`Test.java` suffix; `transitionFindings`, which `stage:revise` also calls, reads it),
-dependency-update readers (`core/judgment/dependency-updates.ts`, read only by `stage:review`), the
-`docker` marker and the `docker` and `github-actions` update ecosystems (not languages),
-`Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
+Core keeps only the language-neutral test pattern (`tests/`, `__tests__/`, `.test.`, `_spec.`);
+`testFiles(ecosystems)` adds the registered patterns and the callers pass the result to
+`readEvidence`, `outsideBudget`, `transitionFindings`, and the change summary. `stage:review` asks
+the readers of the registered ecosystems, then of the CI providers (`github-actions` reads workflow
+`uses:`), for the updates in a diff, and each reader looks upstream: `npm diff` and install hooks for
+`npm`, the forge's compare for Actions.
+
+Still outside the ecosystems: the `docker` marker and the `docker` and `github-actions` update
+ecosystems (not languages), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
 share a module id with neutral rules, so moving them would change module ids or outputs: the
 JavaScript-only `manifest` rules (`package.json` licenses and test scripts), the TypeScript and
 Python patterns and the `tsconfig` strict rule in `types`, the lockfile names `secrets` skips (the
@@ -288,7 +324,7 @@ behavior.
 | 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                                                                                                     |
 | 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)                                                                                           |
 | 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). Their configurations (`dependabot.yml` coverage and fix, Renovate files) are `config` parts read by the `repository` module (done) |
-| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes (done; test file pattern and `DependencyUpdate.ecosystem` remain)                                         |
+| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, test file patterns, dependency update readers (done)                                                     |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                                                                                                |
 | 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; artifacts come through the forge plugin)                                                                                              |
 | 8    | Forge       | `mergeableState` in land and revise, `CommitState`, `daemon/clone.ts` URLs, token sources (done; GitHub is `plugins/forge/github`)                                                                                                |
