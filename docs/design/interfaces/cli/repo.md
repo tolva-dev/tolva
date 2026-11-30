@@ -138,7 +138,8 @@ exact `/tolva <verb> [reason]` command with what it does, and the default with i
 | Closed after an answer on the same version        | Leaves it: `settled`; a new version asks again                              |
 
 Answers are read with the shared parser and resolution: only people with write access count, tolva's
-own text never does, and answers written before the version was asked are ignored. The first valid
+own text never does, and answers written before the version was asked are ignored. `tolva decide <issue> <verb>`
+([`stage:decide`](stage.md)) posts such an answer, since the fingerprint names the topic. The first valid
 answer chooses, except a stopping option such as `reject`, which wins.
 
 | Topic         | Option           | Effect today                                                                                                    |
