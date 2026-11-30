@@ -1,6 +1,7 @@
 import type { Ecosystem, FileSystem, Plugin } from '@tolva/plugin';
 import { pytestRecipe } from './recipe.ts';
 import { python as pythonRuntime } from './runtime.ts';
+import { pipUpdates } from './updates.ts';
 
 export const python: Ecosystem = {
   id: 'python',
@@ -25,6 +26,7 @@ export const python: Ecosystem = {
   ],
   updateEcosystems: { pip: 'pip', poetry: 'pip', uv: 'uv' },
   ciRecipes: [pytestRecipe],
+  dependencyUpdates: [pipUpdates],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-python', ecosystems: [python] };

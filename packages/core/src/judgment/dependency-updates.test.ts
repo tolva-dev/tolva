@@ -23,4 +23,13 @@ describe('dependencyUpdates', () => {
       ['toml', 'd.toml'],
     ]);
   });
+
+  it('keeps an update that several files show once, at its first file', () => {
+    const same: DependencyUpdateReader = {
+      ...reader('pip', ''),
+      read: ({ path }) => [{ ecosystem: 'pip', name: 'idna', from: '1', to: '2', path }],
+    };
+    const updates = dependencyUpdates([file('requirements.txt'), file('uv.lock')], [same]);
+    expect(updates.map((update) => update.path)).toEqual(['requirements.txt']);
+  });
 });

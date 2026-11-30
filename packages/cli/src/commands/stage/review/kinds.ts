@@ -11,6 +11,7 @@ import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudgets } from '../../../runtime/limits/budget.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
+import type { Fetcher } from './dependency/fetch.ts';
 import { dependencyPrompt, upstreamContext } from './dependency/prompt.ts';
 import type { PullContext } from './prompts.ts';
 import { runReview, type ReviewInput } from './review.ts';
@@ -20,6 +21,7 @@ export interface ReviewRequest {
   agentsFor: AgentPicker;
   forge: ForgeView;
   runner: Runner;
+  fetcher: Fetcher;
   head: string;
   pull: PullContext;
   files: DiffFile[];
@@ -46,13 +48,17 @@ export async function dependencyReview(request: ReviewRequest): Promise<ReviewOu
   return { ...outcome, upstream: facts.map(upstreamSummary) };
 }
 
-function factsOf(update: DependencyUpdate, { ctx, head, forge, runner, readers }: ReviewRequest) {
+function factsOf(
+  update: DependencyUpdate,
+  { ctx, head, forge, runner, fetcher, readers }: ReviewRequest,
+) {
   const reader = readers.find((each) => each.ecosystem === update.ecosystem);
   if (!reader) throw new Error(`no reader for ${update.ecosystem} updates`);
   const scope = { root: ctx.cwd, head, ignore: readers.flatMap((each) => each.ignore ?? []) };
   return gatherFacts(update, reader, scope, {
     run: runner,
     compare: (slug, from, to) => forge.compare(slug, from, to),
+    fetch: fetcher,
   });
 }
 
