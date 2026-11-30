@@ -256,6 +256,9 @@ importers:
       '@tolva/plugin-checks-metrics':
         specifier: workspace:*
         version: link:../plugins/checks/metrics
+      '@tolva/plugin-checks-notes':
+        specifier: workspace:*
+        version: link:../plugins/checks/notes
       '@tolva/plugin-checks-repository':
         specifier: workspace:*
         version: link:../plugins/checks/repository
@@ -436,6 +439,15 @@ importers:
         version: link:../../../core
 
   packages/plugins/checks/metrics:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/notes:
     dependencies:
       '@tolva/core':
         specifier: workspace:*

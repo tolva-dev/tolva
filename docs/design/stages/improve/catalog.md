@@ -11,13 +11,21 @@ when, for which languages, and through which tools is planned in
 
 ## Hygiene
 
-| Rule                                | Signal source                    | Fix                               | Status |
-| ----------------------------------- | -------------------------------- | --------------------------------- | ------ |
-| Unused exports, files, dependencies | knip, vulture, cargo-udeps       | D                                 | ⬜     |
-| Dead feature flags                  | Flags fully rolled out in config | A                                 | ⬜     |
-| Commented-out code                  | Pattern detection                | D                                 | ⬜     |
-| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete | ⬜     |
-| Duplicate code                      | jscpd                            | A                                 | ⬜     |
+| Rule                                | Signal source                    | Fix                               | Status           |
+| ----------------------------------- | -------------------------------- | --------------------------------- | ---------------- |
+| Unused exports, files, dependencies | knip, vulture, cargo-udeps       | D                                 | ⬜               |
+| Dead feature flags                  | Flags fully rolled out in config | A                                 | ⬜               |
+| Commented-out code                  | Pattern detection                | D                                 | ⬜               |
+| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete | ✅ `notes/aging` |
+| Duplicate code                      | jscpd                            | A                                 | ⬜               |
+
+`notes/aging` reads TODO, FIXME, XXX, and HACK comments in source and configuration files (not
+documentation, vendored, or generated files) and dates each by the blame of its line, through the
+read-only `blame` of the check's file system, for the working tree and for committed trees alike.
+Notes older than `modules.notes.maxAgeDays` (365) that do not already reference an issue are
+signals. A note with text is agent-fixable: resolve it, point it at an issue, or delete the comment
+when it is obsolete, never the code. A bare keyword is report only, and
+`modules.notes.reportOnly: true` makes every signal report only.
 
 ## Tests
 

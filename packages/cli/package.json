@@ -40,6 +40,7 @@
     "@tolva/plugin-checks-lockfile": "workspace:*",
     "@tolva/plugin-checks-manifest": "workspace:*",
     "@tolva/plugin-checks-metrics": "workspace:*",
+    "@tolva/plugin-checks-notes": "workspace:*",
     "@tolva/plugin-checks-repository": "workspace:*",
     "@tolva/plugin-checks-runtime": "workspace:*",
     "@tolva/plugin-checks-sarif": "workspace:*",

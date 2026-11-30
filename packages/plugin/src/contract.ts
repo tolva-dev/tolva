@@ -56,6 +56,14 @@ export interface RepoFacts {
 export interface FileSystem {
   read(path: string): Promise<string | undefined>;
   glob(pattern: string): Promise<string[]>;
+  /** When each line of a file was last changed; absent without version control, undefined for a file without history. */
+  blame?(path: string): Promise<BlameLine[] | undefined>;
+}
+
+/** One line of a file and when it was last changed, in seconds since the epoch; author-agnostic. */
+export interface BlameLine {
+  line: number;
+  time: number;
 }
 
 export type ArtifactFiles = ReadonlyMap<string, string>;
