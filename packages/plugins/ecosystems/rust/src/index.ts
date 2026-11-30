@@ -13,8 +13,8 @@ export const rust: Ecosystem = {
   lockfiles: [{ path: 'Cargo.lock', packageManager: 'cargo', parse: cargoPackages }],
   updateEcosystems: { cargo: 'cargo' },
   ciRecipes: [rustRecipe],
-  commands: [cargoCommands],
   dependencyUpdates: [cargoUpdates],
+  commands: [cargoCommands],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-rust', ecosystems: [rust] };
