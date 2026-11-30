@@ -26,17 +26,22 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Generate SBOM after install, so it carries licenses (CI contract)
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          format: cyclonedx-json
-          artifact-name: tolva-sbom
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - run: pnpm build
       - name: Smoke test the bundled CLI
         run: node packages/cli/dist/tolva.js repo:doctor
+      - name: SBOM with licenses from the installed packages (CI contract)
+        run: |
+          mkdir -p reports
+          pnpm licenses list --json --recursive > reports/licenses.json
+          node packages/cli/dist/tolva.js quality:sbom reports/licenses.json > reports/sbom.cdx.json
+      - name: Upload SBOM (CI contract)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tolva-sbom
+          path: reports/sbom.cdx.json
       - name: Collect CI contract artifacts for tolva
         run: mkdir -p reports/artifacts/tolva-coverage && cp coverage/lcov.info reports/artifacts/tolva-coverage/
       - name: Check tolva with tolva (CI contract findings)

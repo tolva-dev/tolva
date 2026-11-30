@@ -8,17 +8,12 @@ export interface FactSources {
   ci?: readonly Pick<CiProvider, 'id' | 'detect'>[];
 }
 
-/** Markers no ecosystem owns yet: container images. */
-const sharedMarkers: Marker[] = [
-  { glob: '**/{Dockerfile,*.Dockerfile}', fact: 'packageManagers', value: 'docker' },
-];
-
-/** Facts from the ecosystems' markers in load order, then shared markers and detected CI providers. */
+/** Facts from the ecosystems' markers in load order, then the detected CI providers. */
 export async function detectFacts(
   fs: FileSystem,
   { ecosystems = [], ci = [] }: FactSources = {},
 ): Promise<RepoFacts> {
-  const markers = [...ecosystems.flatMap((ecosystem) => ecosystem.markers ?? []), ...sharedMarkers];
+  const markers = ecosystems.flatMap((ecosystem) => ecosystem.markers ?? []);
   const [present, providers] = await Promise.all([
     Promise.all(markers.map((marker) => isPresent(fs, marker))),
     detectedCi(fs, ci),

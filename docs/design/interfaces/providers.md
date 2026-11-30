@@ -239,7 +239,8 @@ interface Ecosystem {
     inline?(fs): Promise<boolean>;
   }[];
   updateEcosystems?: Record<string, string>; // package manager → Dependabot ecosystem
-  ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit
+  ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit; `licenses(facts)` replaces
+  // the syft SBOM step with a license listing when the lockfile carries no licenses (pnpm)
   testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
@@ -280,22 +281,22 @@ interface UpstreamTools {
 }
 ```
 
-| Part                | Read by                                              | Built-in data                                  |
-| ------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| `markers`           | `detectFacts(fs, ecosystems)`                        | every ecosystem plugin                         |
-| `runtimes`          | the `runtime` module                                 | all but `rust`                                 |
-| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`     | parsers in `javascript`, `rust`                |
-| `linters`           | `manifest/no-linter`                                 | `javascript`, `python`, `go`, `ruby`           |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`                     | every ecosystem plugin                         |
-| `ciRecipes`         | `tolva init`, rendered by the CI's workflow          | `javascript`, `python`, `go`, `rust`, `dotnet` |
-| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript`, `python`, `rust`, `go`, `ruby`   |
-| `commands`          | `lockfile/duplicate-versions` fix; `repo:doctor`     | `javascript` (pnpm, npm), `rust` (cargo)       |
+| Part                | Read by                                              | Built-in data                                          |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------------ |
+| `markers`           | `detectFacts(fs, ecosystems)`                        | every ecosystem plugin                                 |
+| `runtimes`          | the `runtime` module                                 | all but `rust`                                         |
+| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`     | parsers in `javascript`, `rust`                        |
+| `linters`           | `manifest/no-linter`                                 | `javascript`, `python`, `go`, `ruby`                   |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`                     | every ecosystem plugin                                 |
+| `ciRecipes`         | `tolva init`, rendered by the CI's workflow          | `javascript`, `python`, `go`, `rust`, `dotnet`         |
+| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                         |
+| `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript`, `python`, `rust`, `go`, `ruby`, `docker` |
+| `commands`          | `lockfile/duplicate-versions` fix; `repo:doctor`     | `javascript` (pnpm, npm), `rust` (cargo)               |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
 `detectFacts` (with the CI providers), `runCheck`, `generatedPaths`, and the `init` workflow. Load order is the precedence:
-the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, so fact
+the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, `docker`, so fact
 values list in that order and the first applicable CI recipe wins. Example: `ruby` declares
 `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec, `.rubocop.yml` and `.standard.yml`
 linter configs, `Gemfile.lock` by name, and `bundler` → `bundler`.
@@ -308,11 +309,15 @@ the readers of the registered ecosystems, then of the CI providers (`github-acti
 `npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, and `bundler` the registry's
 release metadata and a diff of the two published archives, fetched through `tools.fetch` and
 unpacked in process (`untar`, `unzip`, `treeDiff` from `@tolva/plugin`) without running package
-code. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
+code. `docker` reads Dockerfile `FROM` lines (a tag or digest change of the same image and stage, with
+the `ARG` defaults the hunks show substituted) and compares the two versions' linux/amd64 image
+manifests and config blobs from the registry HTTP API (an anonymous pull token on Docker Hub and
+ghcr.io): created date, platforms, runtime settings, labels, and layer count and size, never
+pulling a layer. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
 it in the hunk (`tableUpdates`); an update that a manifest and its lockfile both show is reviewed once.
 
-Still outside the ecosystems: the `docker` marker and the `docker` and `github-actions` update
-ecosystems (not languages), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
+Still outside the ecosystems: the `github-actions` update ecosystem (a CI provider's, not a
+language's), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
 share a module id with neutral rules, so moving them would change module ids or outputs: the
 JavaScript-only `manifest` rules (`package.json` licenses and test scripts), the TypeScript and
 Python patterns and the `tsconfig` strict rule in `types`, the lockfile names `secrets` skips (the
@@ -327,6 +332,7 @@ interface ReportFormat<Record> {
   artifact: string; // 'tolva-coverage' | 'tolva-tests' | 'tolva-findings' | 'tolva-sbom'
   sniff(path: string, text: string): boolean; // by extension and root element
   parse(text: string): Record[]; // the artifact's normalized shape; a throw counts as none
+  write?(records: Record[]): string; // the format tolva converts the artifact's other formats into
 }
 
 interface ReportSource {
@@ -339,7 +345,9 @@ The artifact names (`reportArtifacts`) and their normalized shapes (`FileCoverag
 an artifact is parsed by the first format of that artifact whose `sniff` accepts it. Providers read
 `ProviderContext.reports`; the cli builds the source from the registry's formats. Example:
 `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
-normalized coverage, so neither knows a format.
+normalized coverage, so neither knows a format. `tolva-sbom` has `cyclonedx`, which also writes, and
+`pnpm-licenses` (`pnpm licenses list --json`, from the javascript plugin); `quality:sbom` converts a
+listing in any format of the artifact into the CycloneDX tolva keeps.
 
 ### EventKindSpec
 

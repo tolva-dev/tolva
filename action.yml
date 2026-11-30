@@ -15,6 +15,9 @@ inputs:
   sarif:
     description: Path to a SARIF findings report produced by this job
     required: false
+  licenses:
+    description: Path to a license listing of the installed packages (pnpm licenses list --json), kept as the tolva-sbom CycloneDX artifact
+    required: false
   artifacts:
     description: Directory already holding reports as tolva-coverage/, tolva-tests/, tolva-findings/
     required: false
@@ -81,3 +84,21 @@ runs:
       with:
         name: tolva-findings
         path: ${{ inputs.sarif }}
+    - name: Convert the license listing into an SBOM
+      id: sbom
+      if: ${{ github.event_name == 'push' && inputs.licenses != '' }}
+      shell: bash
+      env:
+        LICENSES: ${{ inputs.licenses }}
+      run: |
+        [ -e "$LICENSES" ] || { echo "tolva: $LICENSES not found, skipping tolva-sbom"; exit 0; }
+        sbom="$RUNNER_TEMP/tolva-sbom/sbom.cdx.json"
+        mkdir -p "$(dirname "$sbom")"
+        node "$GITHUB_ACTION_PATH/packages/cli/dist/tolva.js" quality:sbom "$LICENSES" > "$sbom"
+        echo "path=$sbom" >> "$GITHUB_OUTPUT"
+    - name: Keep the SBOM for tolva
+      if: ${{ steps.sbom.outputs.path != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: tolva-sbom
+        path: ${{ steps.sbom.outputs.path }}
