@@ -16,6 +16,7 @@ export * from './decisions/commands.ts';
 export * from './decisions/decisions.ts';
 export * from './decisions/ideas.ts';
 export * from './decisions/overrides.ts';
+export * from './decisions/pending.ts';
 export * from './decisions/topics.ts';
 export * from './events/agent-events.ts';
 export * from './events/decision-events.ts';
