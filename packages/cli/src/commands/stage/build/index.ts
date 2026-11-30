@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import { discussingLabel } from '@tolva/core';
+import { discussingLabel, specApprovedLabel } from '@tolva/core';
 import { slugOf, type Forge, type Issue } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
@@ -9,7 +9,10 @@ import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
+import { buildApproved, type ApprovedRun, type Built } from './approved.ts';
 import { readModel } from './context.ts';
+import { lazy, once } from './lazy.ts';
+import { approvedIdeas } from './feature-step.ts';
 import { buildIdea, type IdeaRound, type IdeaRun } from './idea.ts';
 import { discussedIdeas, roundsPerRun } from './ideas.ts';
 
@@ -27,7 +30,7 @@ export function buildCommand(
     aliases: ['build'],
     scope: 'forge',
     summary:
-      "Take the next Build discussion round on ideas in discussion, or apply owners' answers",
+      "Take the next Build discussion round, apply owners' answers, or propose approved features",
     options: {},
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
@@ -35,7 +38,7 @@ export function buildCommand(
     },
     render: (view) =>
       view.ideas.length === 0
-        ? `no ideas in discussion on ${view.base}`
+        ? `no ideas in discussion or approved on ${view.base}`
         : view.ideas.map(describe).join('\n'),
   };
   return command;
@@ -44,7 +47,9 @@ export function buildCommand(
 async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
-  const ideas = discussedIdeas(await forge.openIssues(discussingLabel), ideaArgument(ctx));
+  const only = ideaArgument(ctx);
+  const ideas = discussedIdeas(await forge.openIssues(discussingLabel), only);
+  const approved = approvedIdeas(await forge.openIssues(specApprovedLabel), only);
   const head = lazy(async () => {
     await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
     return (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
@@ -52,13 +57,21 @@ async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) 
   const agent = once((): Agent => agentsFor(ctx).reviewer);
   const model = lazy(async () => readModel(ctx.cwd, await head()));
   const run: IdeaRun = { ctx, forge, writer, repo: slugOf(forge.repo), agent, head, model };
-  const done = await eachIdea(ideas, run);
+  const pulls = lazy(async () => {
+    const [open, closed] = await Promise.all([
+      forge.openPullRequests(),
+      forge.closedPullRequests(),
+    ]);
+    return { open, closed };
+  });
+  const done = [
+    ...(await eachIdea(ideas, run)),
+    ...(await eachApproved(approved, { ...run, base, pulls })),
+  ];
   const effects = done.flatMap((each) => each.effects);
   const result = { base, ideas: done.map((each) => each.idea) };
   return { result, effects, exitCode: exitCodes.ok };
 }
-
-type Built = Awaited<ReturnType<typeof buildIdea>>;
 
 /** One idea at a time, so each round sees the budget the previous one left; a few rounds a run. */
 async function eachIdea(ideas: readonly Issue[], run: IdeaRun): Promise<Built[]> {
@@ -70,6 +83,14 @@ async function eachIdea(ideas: readonly Issue[], run: IdeaRun): Promise<Built[]>
   }, Promise.resolve([]));
 }
 
+/** Approved ideas one at a time, so each sees the writes of the one before. */
+async function eachApproved(ideas: readonly Issue[], run: ApprovedRun): Promise<Built[]> {
+  return ideas.reduce<Promise<Built[]>>(
+    async (pending, idea) => [...(await pending), await buildApproved(idea, run)],
+    Promise.resolve([]),
+  );
+}
+
 function ideaArgument(ctx: CommandContext): number | undefined {
   const [first] = ctx.positionals;
   if (first === undefined) return undefined;
@@ -78,20 +99,11 @@ function ideaArgument(ctx: CommandContext): number | undefined {
   return number;
 }
 
-function lazy<T>(read: () => Promise<T>): () => Promise<T> {
-  let value: Promise<T> | undefined;
-  return () => (value ??= read());
-}
-
-function once<T>(make: () => T): () => T {
-  let value: { made: T } | undefined;
-  return () => (value ??= { made: make() }).made;
-}
-
 function describe(idea: IdeaRound): string {
   const round = idea.round === undefined ? '' : ` ${idea.round}`;
   const by = idea.by ? ` by @${idea.by}` : '';
   const spec = idea.spec ? ` (spec ${idea.spec})` : '';
+  const pull = idea.pull ? ` pull #${idea.pull}` : '';
   const reason = idea.reason ? `: ${idea.reason}` : '';
-  return `${idea.outcome}${round} #${idea.number}${by}${spec}${reason}`;
+  return `${idea.outcome}${round} #${idea.number}${by}${spec}${pull}${reason}`;
 }
