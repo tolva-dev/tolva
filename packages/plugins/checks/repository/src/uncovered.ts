@@ -8,9 +8,8 @@ import {
 } from '@tolva/core';
 import { repositoryFiles, type UpdateConfigs } from './files.ts';
 
-/** Update ecosystems of facts no ecosystem owns yet: container images and CI workflows. */
+/** Update ecosystems of facts no ecosystem owns: CI workflows. */
 const sharedUpdateEcosystems: Record<string, string> = {
-  docker: 'docker',
   'github-actions': 'github-actions',
 };
 

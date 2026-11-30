@@ -1,5 +1,6 @@
 import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
+import type { LicenseListing } from './providers.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
 export interface Ecosystem {
@@ -18,6 +19,19 @@ export interface Ecosystem {
   dependencyUpdates?: DependencyUpdateReader[];
   /** Package manager commands deterministic fixes run in the fix worktree. */
   commands?: PackageManagerCommands[];
+  /** Commands that run the tests with line coverage, so Improve can re-measure an agent's tests. */
+  coverage?: CoverageCommand[];
+}
+
+/** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */
+export interface CoverageCommand {
+  id: string;
+  applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
+  /**
+   * Run in order at the root, no shell, without forge credentials; the last runs the tests and
+   * writes an lcov or Cobertura report into `directory`, an absolute path outside the repository.
+   */
+  commands(directory: string, facts: RepoFacts): FixCommand[];
 }
 
 /** One package manager's repair commands; fixes that need them are skipped when `tool` is missing. */
@@ -85,4 +99,6 @@ export interface CiRecipe {
   steps(fs: FileSystem, facts: RepoFacts, pin: (action: string) => string): Promise<string[]>;
   /** Report paths the steps write; a recipe may produce only some. */
   reports(fs: FileSystem): Promise<{ lcov?: string; junit?: string }>;
+  /** Steps for an SBOM with licenses when the language-neutral SBOM step lacks them. */
+  licenses?(facts: RepoFacts): LicenseListing | undefined;
 }
