@@ -125,6 +125,8 @@ const repoConfig = z.strictObject({
         .optional(),
     })
     .optional(),
+  /** `repo:triage`: how many untriaged ideas one run asks the model about. */
+  triage: z.strictObject({ perRun: z.number().int().positive().optional() }).optional(),
   revise: z
     .strictObject({
       push: z.array(z.enum(['human', 'build', 'improve'])).optional(),

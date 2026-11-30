@@ -192,16 +192,36 @@ chose it (none for a default). `effects`: `open-issue`, `edit-issue`, `comment`,
 
 ## `repo:triage`
 
-Scope `forge`. Triages open `tolva:idea` issues against the purpose ([intake](../../structure/issues.md#intake)).
+Scope `forge`. Applies the owners' answers on triaged ideas, then triages open `tolva:idea` issues
+against the purpose ([intake](../../structure/issues.md#intake)).
 
 ```
 tolva repo:triage [--dry-run]
 ```
 
+First the answers. Every open idea that asks the `idea` [decision](../decisions.md) (a triage label,
+not `tolva:discussing`) has its comments read and judged with the shared parser and resolution:
+only people with write access count, tolva's own text never does, and an answer counts once written
+after tolva's latest comment on the idea. The first valid answer chooses, except `drop`, which wins.
+The run records the answers and the resolution in the run log and writes, through the writer, the
+effect guarded by the labels read, then a comment naming who chose it and their reason:
+
+| Answer    | Effect                                                                       |
+| --------- | ---------------------------------------------------------------------------- |
+| `discuss` | Adds `tolva:discussing` (and removes `tolva:parked`); the triage label stays |
+| `park`    | Adds `tolva:parked`; the idea stays open and can still be answered           |
+| `drop`    | Closes the idea                                                              |
+
 An idea is untriaged while it carries none of the `tolva:triage:<class>` labels and is not
 `tolva:discussing`; the label is the marker, so removing it asks for a fresh triage. Untriaged ideas
 go oldest first (reordered by a recorded `rank` result when `scheduler.rank.triage` is on), at most
-five per run; the rest are `deferred`.
+`triage.perRun` (default five) per run; the rest are `deferred`.
+
+```yaml
+# .tolva/config.yml on the default branch
+triage:
+  perRun: 2 # untriaged ideas one run asks the model about
+```
 
 Code assembles each `triage-idea` call's context from the default branch: `.tolva/purpose.md`, one
 line per feature that is not retired, the titles of the other open ideas, and the idea's title and
@@ -218,7 +238,9 @@ A runner failure is `failed`; a blocked or declined report, or a `duplicate` who
 not another open idea, is `skipped`; both leave the idea untriaged. The report's intents are
 screened and, since `triage-idea` allows none, recorded as dropped.
 
-`result`: the default branch and, per idea, its number, `outcome` (`triaged`, `skipped`, `failed`,
-or `deferred`), the class and `duplicateOf` when triaged, and the reason otherwise. `effects`:
-`comment` and `label`; with `--dry-run` the model is still asked, and the writes are planned and not
-made.
+`result`: the default branch; `answers`, per idea whose answer applied, its number, the `verb`, who
+chose it (`by`), and `outcome` (`discussing`, `parked`, `dropped`, or `deferred` with the reason when
+a write did not go through); and `ideas`, per idea, its number, `outcome` (`triaged`, `skipped`,
+`failed`, or `deferred`), the class and `duplicateOf` when triaged, and the reason otherwise.
+`effects`: `comment`, `label`, and `close-issue`; with `--dry-run` the model is still asked, and the
+writes are planned and not made.

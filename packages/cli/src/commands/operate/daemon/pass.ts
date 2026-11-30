@@ -4,7 +4,7 @@ import type { Admit } from './admit.ts';
 import { withFacts } from './facts.ts';
 import { readHistory } from './history.ts';
 import { claimsOf, defaultLimits } from './limits.ts';
-import { propose, type Loop } from './propose.ts';
+import { propose, worthRunning, type Loop } from './propose.ts';
 import { runQueue } from './queue.ts';
 import { commandTimes, scopeOf, triggerOf } from './scope.ts';
 import { runItem } from './run-item.ts';
@@ -80,7 +80,9 @@ function itemsOf(
     ),
     deadline: swept.deadline,
   };
-  const proposed = propose(swept, deps.loops).map((item) => withFacts(item, inputs));
+  const proposed = propose(swept, deps.loops)
+    .map((item) => withFacts(item, inputs))
+    .filter((item) => worthRunning(item, swept));
   if (!triggers) return proposed;
   const scope = scopeOf(triggers, swept.pulls, history);
   return proposed.flatMap((item) => {

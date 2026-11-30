@@ -105,6 +105,55 @@ describe('repo:triage', () => {
     expect(forge.addLabels).not.toHaveBeenCalled();
   });
 
+  it('triages at most `triage.perRun` ideas and defers the rest', async () => {
+    const forge = forgeWith([idea(3, 'A desktop GUI'), idea(4, 'A web GUI')]);
+    const config = { '.tolva/config.yml': 'triage:\n  perRun: 1\n' };
+    const { envelope } = await triage(forge, agentReplying(nonGoal), [], undefined, config);
+    expect(envelope.result.ideas).toEqual([
+      { number: 3, outcome: 'triaged', classification: 'non-goal' },
+      { number: 4, outcome: 'deferred' },
+    ]);
+  });
+
+  it.each([
+    ['discuss', 'discussing', ['tolva:discussing']],
+    ['park', 'parked', ['tolva:parked']],
+  ])('applies an owner’s `/tolva %s` with a label and a comment', async (verb, outcome, add) => {
+    const forge = answeredForge(`/tolva ${verb} worth it`);
+    const { envelope, events } = await triage(forge, agentReplying(nonGoal));
+    expect(envelope.result.answers).toEqual([{ number: 2, verb, by: 'owner', outcome }]);
+    expect(forge.addLabels).toHaveBeenCalledWith(2, add);
+    const [number, body] = vi.mocked(forge.comment).mock.calls[0] ?? [];
+    expect(number).toBe(2);
+    expect(body).toContain(`\`@owner\` chose \`${verb}\``);
+    expect(body).toContain('Reason: worth it');
+    const resolved = events.find((event) => event.kind === 'decision/resolved');
+    expect(resolved?.payload).toMatchObject({ topic: 'idea', state: 'answered', chosen: [verb] });
+  });
+
+  it('closes a dropped idea, naming who dropped it', async () => {
+    const forge = answeredForge('/tolva drop');
+    const { envelope } = await triage(forge, agentReplying(nonGoal));
+    expect(envelope.result.answers).toEqual([
+      { number: 2, verb: 'drop', by: 'owner', outcome: 'dropped' },
+    ]);
+    expect(forge.updateIssue).toHaveBeenCalledWith(2, { state: 'closed' });
+    expect(vi.mocked(forge.comment).mock.calls[0]?.[1]).toContain('`@owner` chose `drop`');
+  });
+
+  it('ignores answers from people without write access and those before the triage', async () => {
+    const forge = answeredForge('/tolva drop', '2026-11-01T00:00:00Z');
+    vi.mocked(forge.issueComments).mockResolvedValue([
+      { author: 'owner', body: '/tolva drop', createdAt: '2026-11-01T00:00:00Z' },
+      triageComment,
+      { author: 'guest', body: '/tolva drop', createdAt: '2026-11-03T00:00:00Z' },
+    ]);
+    vi.mocked(forge.canWrite).mockImplementation(async (who) => who === 'owner');
+    const { envelope } = await triage(forge, agentReplying(nonGoal));
+    expect(envelope.result.answers).toEqual([]);
+    expect(forge.updateIssue).not.toHaveBeenCalled();
+  });
+
   it('asks no agent when every idea is triaged', async () => {
     const forge = forgeWith([idea(2, 'Export', ['tolva:idea', 'tolva:triage:bug'])]);
     const agentsFor = vi.fn();
@@ -114,13 +163,29 @@ describe('repo:triage', () => {
   });
 });
 
+const triageComment = {
+  author: 'tolva',
+  body: 'Triage\n\n<!-- tolva:triage -->\n\n<!-- tolva:own -->',
+  createdAt: '2026-11-02T00:00:00Z',
+};
+
+/** A triaged idea #2 whose owner answered after the triage comment. */
+function answeredForge(answer: string, at = '2026-11-03T00:00:00Z') {
+  const forge = forgeWith([idea(2, 'Export orders', ['tolva:idea', 'tolva:triage:in-scope'])]);
+  const comments = [triageComment, { author: 'owner', body: answer, createdAt: at }];
+  vi.mocked(forge.issueComments).mockResolvedValue(comments);
+  vi.mocked(forge.canWrite).mockResolvedValue(true);
+  return forge;
+}
+
 async function triage(
   forge: ReturnType<typeof fakeForge>,
   agent: Agent,
   argv: string | string[] = [],
   agentsFor: (...args: never[]) => unknown = () => ({ reviewer: agent, refuter: agent }),
+  config: Record<string, string> = {},
 ) {
-  const { root } = await repositoryWithRemote(files);
+  const { root } = await repositoryWithRemote({ ...files, ...config });
   const events: RunEvent[] = [];
   const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
   const command = triageCommand(async () => forge, agentsFor as never);

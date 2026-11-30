@@ -189,7 +189,8 @@ Land merges only when `tolva/verify` passed and `tolva/review`, if present, pass
 
 Answers an open [decision](../decisions.md#channels) from the terminal. On a pull request the
 decision is the verdict on its head; on an issue it is the decision named by the issue's
-`decision/<topic>/<id>` fingerprint, and an issue without one is refused. A verb that is not an
+`decision/<topic>/<id>` fingerprint, or, on a `tolva:idea` issue without one, the `idea` decision
+while the idea is triaged and not `tolva:discussing`. Any other issue is refused. A verb that is not an
 option of that topic is refused before anything is posted.
 
 The `/tolva <verb> …` line is posted as a comment with the person's own credential, which the forge
