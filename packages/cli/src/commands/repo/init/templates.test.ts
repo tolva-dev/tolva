@@ -121,7 +121,9 @@ describe('workflowTemplate', () => {
     const go = await workflow({ 'go.mod': 'module x\n' }, facts({ packageManagers: ['gomod'] }));
     expect(go).toContain('go-version-file: go.mod');
     expect(go).toContain('gcov2lcov');
+    expect(go).not.toContain('anchore/sbom-action');
     expect(await actionSignals(go)).toEqual([]);
+    await expect(go).toMatchFileSnapshot('__snapshots__/tolva-gomod.yml');
   });
 
   it.each([
@@ -253,5 +255,16 @@ describe('workflowTemplate for Java/Kotlin, PHP, and Ruby', () => {
     const text = await render(files, repoFacts);
     expected.forEach((line) => expect(text).toContain(line));
     expect(await actionSignals(text)).toEqual([]);
+  });
+
+  it('lists the licenses of the gems Bundler installed for the SBOM', async () => {
+    const text = await render(
+      { Gemfile: "gem 'rspec'\ngem 'rspec_junit_formatter'\ngem 'simplecov-cobertura'" },
+      facts({ languages: ['ruby'], packageManagers: ['bundler'] }),
+    );
+    expect(text).not.toContain('anchore/sbom-action');
+    expect(text).toContain('          licenses: reports/licenses.yml');
+    expect(await actionSignals(text)).toEqual([]);
+    await expect(text).toMatchFileSnapshot('__snapshots__/tolva-bundler.yml');
   });
 });

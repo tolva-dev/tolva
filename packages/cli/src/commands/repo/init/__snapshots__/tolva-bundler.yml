@@ -1,0 +1,44 @@
+name: tolva
+
+# The tolva gate: tests with JUnit and coverage (ruby-rspec), an SBOM, then tolva's checks.
+# If your CI already runs the tests, you can instead add the tolva step at the end of that job.
+on:
+  pull_request:
+  push:
+    branches: [main] # keeps reports of the default branch to compare against
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write # post the tolva/verify status
+      pull-requests: write # post the report comment
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@8888888888888888888888888888888888888888 # v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      # Coverage is written only when spec/spec_helper.rb starts SimpleCov with its formatter.
+      - name: Test with JUnit and coverage
+        run: bundle exec rspec --format progress --format RspecJunitFormatter --out reports/junit.xml
+      - name: License listing of the installed gems, for the SBOM
+        run: |
+          mkdir -p reports
+          for gem in vendor/bundle/ruby/*/cache/*.gem; do
+            [ -f "$gem" ] || continue
+            tar -xOf "$gem" metadata.gz | gzip -dc
+          done > reports/licenses.yml
+      - uses: tolva-dev/tolva@2222222222222222222222222222222222222222 # v0.1.0
+        if: ${{ !cancelled() }}
+        with:
+          lcov: coverage/coverage.xml
+          junit: reports/junit.xml
+          licenses: reports/licenses.yml

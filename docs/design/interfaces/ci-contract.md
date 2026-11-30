@@ -25,11 +25,13 @@ scripts to resolve a project.
 The same listing step, with its own report format, replaces syft where it cannot see licenses. Each
 runs after the tests and executes no project or dependency code:
 
-| Ecosystem | Listing step                                                             | Format           | Why it runs no project code                                                                                                   |
-| --------- | ------------------------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| pnpm      | `pnpm licenses list --json --recursive`                                  | `pnpm-licenses`  | reads each installed package's `package.json`; no lifecycle scripts                                                           |
-| Cargo     | `cargo metadata --format-version 1 --locked`                             | `cargo-metadata` | resolves `Cargo.lock` and reads the packages' `Cargo.toml` (`license`); builds nothing, so no build script or proc macro runs |
-| pip, uv   | `python -m pip inspect`; uv: `uvx pip --python .venv/bin/python inspect` | `pip-inspect`    | reads each installed `*.dist-info/METADATA` (`License-Expression`, `License`, license classifiers); imports no package        |
+| Ecosystem | Listing step                                                                         | Format               | Why it runs no project code                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| pnpm      | `pnpm licenses list --json --recursive`                                              | `pnpm-licenses`      | reads each installed package's `package.json`; no lifecycle scripts                                                           |
+| Cargo     | `cargo metadata --format-version 1 --locked`                                         | `cargo-metadata`     | resolves `Cargo.lock` and reads the packages' `Cargo.toml` (`license`); builds nothing, so no build script or proc macro runs |
+| pip, uv   | `python -m pip inspect`; uv: `uvx pip --python .venv/bin/python inspect`             | `pip-inspect`        | reads each installed `*.dist-info/METADATA` (`License-Expression`, `License`, license classifiers); imports no package        |
+| Go        | `go mod download -json`, then jq copies each module's root license files             | `go-module-licenses` | fetches and unpacks the required modules; loads no package, so neither the build, cgo, nor `go list` runs                     |
+| Bundler   | `tar -xOf <gem> metadata.gz \| gzip -dc` for each `vendor/bundle/ruby/*/cache/*.gem` | `gem-metadata`       | copies the YAML specification out of each `.gem` archive Bundler installed; runs neither Ruby, Bundler, nor the Gemfile       |
 
 syft reads Cargo projects from `Cargo.lock`, which has no licenses, and Python only from what lies in
 the scanned directory: a pip install into the runner's interpreter leaves just `requirements.txt`.
@@ -40,9 +42,30 @@ the repository's own code and left out, and the deprecated `MIT/Apache-2.0` is r
 rejected because it has to be installed into the environment it lists. Distributions installed from
 a local directory (PEP 610 `dir_info`, as `pip install -e .` and `uv sync` install the project) are
 left out. Starting the interpreter still processes the environment's `.pth` files, as every Python
-start does, after the test step has already run the project in that job. Go and Ruby keep syft: `go-licenses` loads packages through `go list` with cgo and
-classifies license files itself, and an installed gem's specification is loaded as Ruby, so neither
-has a listing that is both cheap and runs no code yet.
+start does, after the test step has already run the project in that job.
+
+syft reads Go projects from `go.mod` and Ruby from `Gemfile.lock`, neither of which has licenses. Go
+modules declare no license, so tolva recognizes the license files themselves: `go-licenses` was
+rejected because it loads packages through `go list`, which may run cgo on project files. `go mod
+download` with no arguments fetches the modules `go.mod` requires (all of them from `go 1.17` on) into
+the module cache and unpacks them; the step lists the `LICENSE*`, `COPYING*`, and `UNLICENSE*` files at
+each module's root with their text, and `quality:sbom` matches each text against the licenses it
+recognizes with certainty (MIT, Apache-2.0, BSD-2/3/4-Clause, ISC, 0BSD, MPL-2.0, the GPL, LGPL, and
+AGPL versions, Unlicense; `spdxOfLicenseText` in `@tolva/plugin`). Several files, or several
+licenses in one file, are joined with AND; a module with a file whose text matches none, or without a
+license file, has no license, so `licenses/unknown` reports it instead of a guess. A full GNU license
+text is read as `-only`, since the text cannot say whether the module chose a later version; only the
+"either version N … or any later version" notice reads as `-or-later`. Modules `go.mod` replaces with
+a local directory are the repository's own code, and `go mod download` skips them.
+
+An installed gem's `specifications/*.gemspec` is Ruby, and `bundle exec`, `bundle list`, and
+`bundle cache` evaluate the Gemfile, which is repository code. Bundler keeps every gem it installs as
+a `.gem` archive under `vendor/bundle/ruby/<version>/cache/` (where setup-ruby's `bundler-cache`
+installs and caches, running `bundle clean` when the lockfile changed), and each archive carries the
+same specification as YAML in `metadata.gz`. The step copies those out with tar and gzip, and tolva
+parses the YAML as data: `licenses` lists the licenses the gem may be used under, so each is an
+alternative. Gems from git or path sources and default gems Bundler did not install have no archive
+and are left out.
 
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.
@@ -82,7 +105,7 @@ One entry point, added as the last step of a repository's existing CI job:
     lcov: coverage/lcov.info # whichever reports the job produces
     junit: reports/junit.xml
     sarif: reports/lint.sarif
-    licenses: reports/licenses.json # pnpm, Cargo, pip: kept as tolva-sbom
+    licenses: reports/licenses.json # pnpm, Cargo, pip, Go, Bundler: kept as tolva-sbom
 ```
 
 On a pull request it runs `stage:verify --ci` against the reports and posts the `tolva/verify`
