@@ -3,6 +3,7 @@ import { parse } from 'yaml';
 import { aspects, tierNames } from '@tolva/core';
 import { z } from 'zod';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
+import { notificationsConfig } from './notifications.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
 
@@ -164,6 +165,8 @@ const ownerConfig = z.strictObject({
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
   scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
+  /** Where the daemon tells the owner about decisions, and when. */
+  notifications: notificationsConfig,
   /** Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. */
   ci: z.record(z.string(), z.unknown()).optional(),
   /**
