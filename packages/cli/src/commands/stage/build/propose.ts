@@ -1,11 +1,11 @@
-import { readFeatures, writeEffect, type FileSystem } from '@tolva/core';
+import { readFeatureFiles, writeEffect } from '@tolva/core';
 import { commitAuthor, type Issue } from '@tolva/forge';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import type { ApprovedRun, Built } from './approved.ts';
 import { writeStep } from './approved.ts';
-import { featureFiles, type FeatureFile } from './feature-files.ts';
+import { featureFiles } from './feature-files.ts';
 import { featuresBranch } from './feature-step.ts';
 import { featuresPull, proposedWrite } from './feature-writes.ts';
 import { recordedSpec } from './spec-draft.ts';
@@ -19,7 +19,7 @@ export async function proposeFeatures(idea: Issue, run: ApprovedRun): Promise<Bu
   if (!recorded) return skipped(idea, 'the spec draft in the body does not match its revision');
   const { changes, features } = featureFiles(
     recorded.draft,
-    await featuresAt((await run.model()).fs),
+    await readFeatureFiles((await run.model()).fs),
   );
   if (changes.length === 0) return skipped(idea, 'the spec adds nothing to the features');
   const branch = featuresBranch(idea.number);
@@ -42,13 +42,6 @@ export async function proposeFeatures(idea: Issue, run: ApprovedRun): Promise<Bu
   const done = { outcome: 'features-proposed' as const, pull: proposed.number, spec };
   const labeled = await writeStep(idea, [proposedWrite(idea)], run, done);
   return { ...labeled, effects: [...effects, ...labeled.effects] };
-}
-
-/** The feature files on the default branch, each with its text. */
-async function featuresAt(fs: FileSystem): Promise<FeatureFile[]> {
-  const features = await readFeatures(fs);
-  const texts = await Promise.all(features.map((feature) => fs.read(feature.path)));
-  return features.map((feature, index) => ({ ...feature, text: texts[index] ?? '' }));
 }
 
 async function commitOf(run: ApprovedRun, changes: FileChange[], message: string) {

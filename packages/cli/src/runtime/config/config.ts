@@ -134,6 +134,8 @@ const repoConfig = z.strictObject({
         .optional(),
     })
     .optional(),
+  /** `feature:promote`: passing default-branch records in a row each claim needs to promote. */
+  features: z.strictObject({ promoteAfter: z.number().int().positive().optional() }).optional(),
   /** `repo:triage`: how many untriaged ideas one run asks the model about. */
   triage: z.strictObject({ perRun: z.number().int().positive().optional() }).optional(),
   revise: z

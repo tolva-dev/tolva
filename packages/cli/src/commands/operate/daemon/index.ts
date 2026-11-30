@@ -35,6 +35,7 @@ const knownLoops: Loop[] = [
   'decisions',
   'triage',
   'build',
+  'promote',
 ];
 const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;

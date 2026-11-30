@@ -29,6 +29,7 @@ const uses: Readonly<Record<WorkKind, readonly Resource[]>> = {
   record: [],
   triage: ['agent'],
   'build-round': ['agent'],
+  promote: [],
 };
 
 /** The resource keys an item holds while it runs; reviews may use both the reviewer and refuter. */

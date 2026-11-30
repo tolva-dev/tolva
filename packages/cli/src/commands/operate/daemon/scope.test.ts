@@ -91,6 +91,12 @@ describe('scopeOf', () => {
       'base-merged',
     ],
     [
+      'feature promotion after a merge',
+      [{ kind: 'base-moved', sha: 'b2' }],
+      item('promote', repository),
+      'base-merged',
+    ],
+    [
       'the train’s next head after a merge',
       [{ kind: 'base-moved', sha: 'b2' }],
       item('merge', pull(5)),

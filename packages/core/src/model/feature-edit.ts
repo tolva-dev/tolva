@@ -1,4 +1,5 @@
-import { featureDirectory, type FeatureStatus } from './features.ts';
+import type { FileSystem } from '../contracts/filesystem.ts';
+import { featureDirectory, readFeatures, type Feature, type FeatureStatus } from './features.ts';
 
 /** A feature file as tolva writes it: what `parseFeature` reads back without issues. */
 export interface FeatureDraft {
@@ -7,6 +8,16 @@ export interface FeatureDraft {
   title: string;
   description: string;
   claims: readonly string[];
+}
+
+/** A feature as it is on a branch, with the text it was parsed from. */
+export type FeatureFile = Feature & { text: string };
+
+/** The feature files on `fs`, each with its text. */
+export async function readFeatureFiles(fs: FileSystem): Promise<FeatureFile[]> {
+  const features = await readFeatures(fs);
+  const texts = await Promise.all(features.map((feature) => fs.read(feature.path)));
+  return features.map((feature, index) => ({ ...feature, text: texts[index] ?? '' }));
 }
 
 /** Pure: where the feature with this id lives. */
@@ -30,7 +41,7 @@ export function withFeatureClaims(
   status: FeatureStatus,
   claims: readonly string[],
 ): string {
-  const lines = withStatus(text, status).split('\n');
+  const lines = withFeatureStatus(text, status).split('\n');
   const heading = lines.findIndex((line) => /^## Claims\s*$/.test(line));
   const added = claims.map((claim) => `- ${claim}`);
   if (heading < 0) return `${lines.join('\n').trimEnd()}\n\n## Claims\n\n${added.join('\n')}\n`;
@@ -46,7 +57,8 @@ export function featureTitle(id: string): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
-function withStatus(text: string, status: FeatureStatus): string {
+/** Pure: a feature file with its frontmatter status set, the rest as it was. */
+export function withFeatureStatus(text: string, status: FeatureStatus): string {
   const frontmatter = /^---\n([\s\S]*?)\n---/.exec(text);
   if (!frontmatter) return text;
   const fields = frontmatter[1] ?? '';

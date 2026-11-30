@@ -13,8 +13,8 @@ export interface Scope {
  * checks queue that pull request; a `/tolva` command queues its pull request, or the decisions
  * and triage (which applies idea answers) when it was written on an issue; any comment on an
  * issue queues a Build round, which runs only for a discussion due one; a merge to the default
- * branch queues `record` and the train's next heads, the pull requests whose latest Land run was
- * queued.
+ * branch queues `record`, `promote`, and the train's next heads, the pull requests whose latest
+ * Land run was queued.
  */
 export function scopeOf(
   triggers: readonly ChangeTrigger[],
@@ -33,7 +33,7 @@ export function scopeOf(
   const onIssues = commands.some((trigger) => !open.has(numberOf(trigger)));
   const discussed = triggers.some((t) => t.kind === 'comment' && !open.has(numberOf(t)));
   const repository = [
-    ...(moved ? [['record', 'base-merged'] as const] : []),
+    ...(moved ? [['record', 'base-merged'] as const, ['promote', 'base-merged'] as const] : []),
     ...(onIssues ? [['decision', 'command'] as const, ['triage', 'command'] as const] : []),
     ...(discussed ? [['build-round', 'comment'] as const] : []),
   ];

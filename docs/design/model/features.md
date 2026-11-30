@@ -45,10 +45,27 @@ proposed ──(owner approves)──► goal ──(all claims pass)──► i
 - **goal**: approved but not yet true. Its failing claims are the work Build hands to
   implementation; Verify reports progress and does not block other changes on them.
 - **invariant**: true and protected. Any change that breaks a claim fails Verify.
-- **retired**: removed by the owner through Build; its claims and evidence are deleted with it.
+- **retired**: removed by the owner; its claims and evidence are deleted with it.
 
-Only the owner moves a feature into `goal` or `retired`. tolva moves `goal` to `invariant` when
-every claim passes on the default branch.
+Every move is a pull request against `.tolva/features/`, and merging it is the owner's approval:
+
+- into `goal`: [`feature:propose`](../interfaces/cli/feature.md#featurepropose-id) for a small,
+  already clear feature, or [`stage:build`](../interfaces/cli/stage.md#stagebuild-idea-alias-build)
+  for the features of an approved spec. Both write new features as `goal` directly: the open pull
+  request is the proposal, so neither writes `proposed`, which stays for drafted or hand-written
+  features nobody approved yet.
+- `goal` to `invariant`: [`feature:promote`](../interfaces/cli/feature.md#featurepromote), run by
+  the daemon after each merge, proposes it once every claim passed on the default branch in the
+  last `features.promoteAfter` records (default 3), read from the `claim/result` events. tolva never
+  moves a feature back to `goal`; a person does that by hand.
+- into `retired`: [`feature:retire`](../interfaces/cli/feature.md#featureretire-id), which lists
+  the evidence that goes with it.
+
+Claims have no status of their own: a feature's status applies to all of its claims. A claim added
+to an `invariant` feature (by `feature:propose` or an approved spec) therefore does not move the
+feature back to `goal`, which would drop the protection of the claims that already hold; the
+feature stays `invariant`, the pull request says that the new claims are enforced once merged, and
+the owner who wants them tracked as work instead moves the feature to `goal` in that pull request.
 
 ## Evidence
 

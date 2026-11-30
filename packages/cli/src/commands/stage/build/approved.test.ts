@@ -54,7 +54,7 @@ describe('stage:build on an approved idea', () => {
       'status: goal',
     );
     const cancel = git('show', `origin/${branch}:.tolva/features/order-cancel.md`);
-    expect(cancel).toContain('status: goal');
+    expect(cancel).toContain('status: invariant');
     expect(cancel).toContain('- cancels\n- emails the owner');
     const input = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0];
     expect(input).toMatchObject({ head: branch, base: 'main' });

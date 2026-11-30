@@ -67,9 +67,14 @@ and drafts at once; the running summary lives in the issue body; and the owners 
 `spec` decision. Approval records the decision and stops the rounds. On the next run `stage:build`
 reads the approved draft back from the summary (only when it still digests to the approved
 revision) and opens a pull request that adds its acceptance claims to the feature files: new
-features as `goal`, existing ones gaining the claims they lack and moving to `goal`. The pull
-request renders the spec and links the idea; merging it is the owners' approval of those features,
-after which tolva says so on the idea. The plan and implement phases after it are not built yet.
+features as `goal`, existing ones gaining the claims they lack. An `invariant` feature stays
+`invariant` rather than moving back to `goal`, so the claims that already hold stay protected; the
+pull request says its new claims are enforced once merged (claims have no status of their own,
+[lifecycle](../model/features.md#lifecycle)). The pull request renders the spec and links the idea;
+merging it is the owners' approval of those features, after which tolva says so on the idea. Once
+every claim of a `goal` feature keeps passing on the default branch,
+[`feature:promote`](../interfaces/cli/feature.md#featurepromote) proposes it as `invariant`. The
+plan and implement phases in between are not built yet.
 
 ## Undecided
 

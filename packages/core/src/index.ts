@@ -48,6 +48,7 @@ export * from './flow/tiers.ts';
 export * from './flow/work-items.ts';
 export * from './judgment/dependency-updates.ts';
 export * from './judgment/differential-findings.ts';
+export * from './judgment/feature-promotion.ts';
 export * from './judgment/finding-fingerprints.ts';
 export * from './judgment/generated.ts';
 export * from './judgment/ignores.ts';

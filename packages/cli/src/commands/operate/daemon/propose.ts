@@ -2,7 +2,16 @@ import { workItem, type WorkItem, type WorkKind } from '@tolva/core';
 import type { OpenPullRequest } from '@tolva/forge';
 
 export type Loop =
-  'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve' | 'decisions' | 'triage' | 'build';
+  | 'record'
+  | 'review'
+  | 'revise'
+  | 'land'
+  | 'learn'
+  | 'improve'
+  | 'decisions'
+  | 'triage'
+  | 'build'
+  | 'promote';
 
 /** The repository's open ideas as the sweep counted them, when the triage loop runs. */
 export interface IdeaCounts {
@@ -32,6 +41,7 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   decisions: 'decision',
   triage: 'triage',
   build: 'build-round',
+  promote: 'promote',
 };
 
 /** The command that does an item's work, by kind. */
@@ -45,6 +55,7 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   decision: 'repo:decisions',
   triage: 'repo:triage',
   'build-round': 'stage:build',
+  promote: 'feature:promote',
 };
 
 const repositoryLoops: readonly Loop[] = [
@@ -54,6 +65,7 @@ const repositoryLoops: readonly Loop[] = [
   'decisions',
   'triage',
   'build',
+  'promote',
 ];
 const source = { trigger: 'sweep' };
 
