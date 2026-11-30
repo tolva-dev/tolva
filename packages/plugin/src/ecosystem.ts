@@ -1,5 +1,6 @@
 import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
+import type { LicenseListing } from './providers.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
 export interface Ecosystem {
@@ -85,4 +86,6 @@ export interface CiRecipe {
   steps(fs: FileSystem, facts: RepoFacts, pin: (action: string) => string): Promise<string[]>;
   /** Report paths the steps write; a recipe may produce only some. */
   reports(fs: FileSystem): Promise<{ lcov?: string; junit?: string }>;
+  /** Steps for an SBOM with licenses when the language-neutral SBOM step lacks them. */
+  licenses?(facts: RepoFacts): LicenseListing | undefined;
 }

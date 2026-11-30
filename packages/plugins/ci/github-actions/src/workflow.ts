@@ -1,6 +1,7 @@
 import {
   reportArtifacts,
   type CiWorkflow,
+  type LicenseListing,
   type WorkflowInput,
   type WorkflowRecipe,
 } from '@tolva/core';
@@ -37,10 +38,10 @@ export function workflowTemplate({ defaultBranch, pins, recipe, app }: WorkflowI
     ...trigger(defaultBranch),
     ...job(pin),
     ...(usable ? recipe.steps : []),
-    ...(reports ? sbom(pin) : []),
+    ...(reports ? sbom(pin, recipe?.licenses) : []),
     ...(app ? appTokenStep(pinOr(pins), Boolean(reports)) : []),
     `      - uses: ${pins.get('tolva-dev/tolva') ?? 'tolva-dev/tolva@v0'}`,
-    ...actionInputs(reports, app),
+    ...actionInputs(reports, app, recipe?.licenses),
     '',
   ].join('\n');
 }
@@ -75,7 +76,9 @@ function job(pin: (action: string) => string): string[] {
   ];
 }
 
-function sbom(pin: (action: string) => string): string[] {
+/** The ecosystem's license listing when it has one, which the action keeps as the SBOM; else syft. */
+function sbom(pin: (action: string) => string, licenses?: LicenseListing): string[] {
+  if (licenses) return licenses.steps;
   return [
     '      - name: SBOM from the installed packages',
     `        uses: ${pin('anchore/sbom-action')}`,
@@ -85,10 +88,15 @@ function sbom(pin: (action: string) => string): string[] {
   ];
 }
 
-function actionInputs(reports: WorkflowRecipe['reports'] | undefined, app?: boolean): string[] {
+function actionInputs(
+  reports: WorkflowRecipe['reports'] | undefined,
+  app?: boolean,
+  licenses?: LicenseListing,
+): string[] {
   const inputs = [
     reports?.lcov && `          lcov: ${reports.lcov}`,
     reports?.junit && `          junit: ${reports.junit}`,
+    reports && licenses && `          licenses: ${licenses.path}`,
     app && `          token: \${{ steps.${appToken.step}.outputs.token }}`,
   ].filter((line): line is string => Boolean(line));
   return [

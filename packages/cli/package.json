@@ -56,6 +56,7 @@
     "@tolva/plugin-ci-circleci": "workspace:*",
     "@tolva/plugin-ci-github-actions": "workspace:*",
     "@tolva/plugin-forge-github": "workspace:*",
+    "@tolva/plugin-ecosystems-docker": "workspace:*",
     "@tolva/plugin-ecosystems-dotnet": "workspace:*",
     "@tolva/plugin-ecosystems-go": "workspace:*",
     "@tolva/plugin-ecosystems-javascript": "workspace:*",

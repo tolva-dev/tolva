@@ -54,7 +54,9 @@ The contract already defines `tolva-coverage` (lcov), `tolva-tests` (JUnit), `to
 | PHP                   | PHPUnit `--coverage-cobertura`               | PHPUnit `--log-junit`         | PHPStan or Psalm SARIF             |
 | Ruby                  | simplecov-cobertura or simplecov-lcov        | rspec_junit_formatter         | RuboCop SARIF formatter, Brakeman  |
 
-The SBOM comes from one language-neutral step (syft through anchore/sbom-action, CycloneDX).
+The SBOM comes from one language-neutral step (syft through anchore/sbom-action, CycloneDX), except
+for pnpm, whose lockfile syft reads without licenses: there `pnpm licenses list --json` writes a
+listing the gate action converts to CycloneDX (`licenses` input).
 
 `tolva init` writes these steps into the gate workflow for the ecosystems it detects. A recipe
 writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit source
@@ -102,7 +104,8 @@ a pull request cannot change what tolva executes.
       tool's severity; covers CodeQL, ESLint, RuboCop, clippy, detekt, ruff, hadolint, Semgrep
 - [x] licenses: dependency licenses from `tolva-sbom` against an allow list (permissive by default,
       `modules.licenses.allow`); an SBOM that knows the license of fewer than half its
-      packages is reported once; pnpm projects need a license-aware SBOM step (open)
+      packages is reported once and points to `repo:init`; pnpm projects list licenses with
+      `pnpm licenses list --json`, which the gate action converts to CycloneDX
 - [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
       run) and from runner retry markers
 - [x] `init` writes the artifact steps per built-in ecosystem: JavaScript/TypeScript (vitest), Python

@@ -103,6 +103,18 @@ tolva quality:record [--local] [--dry-run]
 `result`: the commit, whether it was recorded, and the recorded values. `effects`:
 `record-history` and `push`.
 
+## `quality:sbom`
+
+Scope `read`. Converts a license listing of the installed packages into the CycloneDX JSON of the
+`tolva-sbom` artifact and prints it. The input is read by the first `tolva-sbom` report format that
+recognizes it, as `pnpm licenses list --json`; the gate action runs it for its `licenses` input.
+
+```
+tolva quality:sbom <listing> > sbom.cdx.json
+```
+
+`result` (with `--json`): the format read, the component count, and how many have a license.
+
 ## `quality:fix` (alias `fix`)
 
 Scope `worktree`. Fixes signals in a working tree: the rule's deterministic fix first, then an

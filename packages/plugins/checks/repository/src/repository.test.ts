@@ -66,9 +66,9 @@ describe('repository module', () => {
   });
 
   it("maps package managers to the ecosystems' update ecosystems, once each", async () => {
-    const facts = { packageManagers: ['toypm', 'toylock', 'other', 'docker', 'unknown'] };
+    const facts = { packageManagers: ['toypm', 'toylock', 'other', 'unknown'] };
     const found = await signals(essentials, facts);
-    expect(found.map((s) => s.value.ecosystem).toSorted()).toEqual(['docker', 'other', 'toy']);
+    expect(found.map((s) => s.value.ecosystem).toSorted()).toEqual(['other', 'toy']);
   });
 
   it('cannot fix coverage when no bot can add to its configuration', async () => {
