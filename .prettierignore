@@ -3,3 +3,5 @@ pnpm-lock.yaml
 /reports/
 dist/
 .claude/
+# recorded tool output, kept byte for byte
+*.fixture.yml

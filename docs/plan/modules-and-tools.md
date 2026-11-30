@@ -55,8 +55,9 @@ The contract already defines `tolva-coverage` (lcov), `tolva-tests` (JUnit), `to
 | Ruby                  | simplecov-cobertura or simplecov-lcov        | rspec_junit_formatter         | RuboCop SARIF formatter, Brakeman  |
 
 The SBOM comes from one language-neutral step (syft through anchore/sbom-action, CycloneDX), except
-where syft reads no licenses: pnpm (`pnpm licenses list --json`), Cargo (`cargo metadata`), and
-Python (`pip inspect`) write a listing the gate action converts to CycloneDX (`licenses` input).
+where syft reads no licenses: pnpm (`pnpm licenses list --json`), Cargo (`cargo metadata`), Python
+(`pip inspect`), Go (the license files of the modules `go mod download` fetched), and Bundler (the
+specifications in the cached `.gem` archives) write a listing the gate action converts to CycloneDX (`licenses` input).
 
 `tolva init` writes these steps into the gate workflow for the ecosystems it detects. A recipe
 writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit source
@@ -105,7 +106,8 @@ a pull request cannot change what tolva executes.
 - [x] licenses: dependency licenses from `tolva-sbom` against an allow list (permissive by default,
       `modules.licenses.allow`); an SBOM that knows the license of fewer than half its
       packages is reported once and points to `repo:init`; pnpm, Cargo, and Python projects list
-      licenses (`pnpm licenses list --json`, `cargo metadata`, `pip inspect`), which the gate
+      licenses (`pnpm licenses list --json`, `cargo metadata`, `pip inspect`, Go module license
+      files, cached gem metadata), which the gate
       action converts to CycloneDX
 - [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
       run) and from runner retry markers

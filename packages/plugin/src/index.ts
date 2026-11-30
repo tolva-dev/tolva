@@ -13,6 +13,7 @@ export * from './ecosystem-helpers.ts';
 export type * from './forge/index.ts';
 export * from './helpers.ts';
 export * from './ignore-files.ts';
+export * from './license-text.ts';
 export * from './notifiers.ts';
 export * from './providers.ts';
 export * from './report-source.ts';
