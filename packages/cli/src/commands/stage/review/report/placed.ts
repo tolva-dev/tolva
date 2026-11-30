@@ -1,4 +1,4 @@
-import { fingerprint, type FindingEffect, type ModelFinding } from '@tolva/core';
+import { reviewFindingFingerprint, type FindingEffect, type ModelFinding } from '@tolva/core';
 import { at, type Links } from '../../../../runtime/report/links.ts';
 import type { ReviewReportInput } from './input.ts';
 
@@ -37,7 +37,7 @@ export function reviewerName(reviewer: string): string {
 }
 
 export function fingerprintOf({ path, title }: ModelFinding): string {
-  return fingerprint('review/finding', path, title);
+  return reviewFindingFingerprint(path, title);
 }
 
 /** A link into the head, or plain code for places outside the repository such as `upstream:`. */

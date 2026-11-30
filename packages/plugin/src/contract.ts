@@ -157,6 +157,18 @@ export interface Plugin {
   bots?: UpdateBot[];
   ecosystems?: Ecosystem[];
   reports?: ReportFormat[];
+  /** Run log kinds the plugin records, each with the schema its payload must match. */
+  events?: EventKindSpec[];
+}
+
+/**
+ * A run log kind a plugin adds: `id` is `<plugin>:<kind>`, `payload` any schema with `parse` (a zod
+ * schema works), which throws on a payload that does not match; `version` is the payload's `v`.
+ */
+export interface EventKindSpec {
+  id: `${string}:${string}`;
+  version?: number;
+  payload: { parse(value: unknown): unknown };
 }
 
 export type PluginCategory = Exclude<keyof Plugin, 'name'>;
@@ -171,4 +183,5 @@ export const pluginCategories = [
   'bots',
   'ecosystems',
   'reports',
+  'events',
 ] as const satisfies readonly PluginCategory[];

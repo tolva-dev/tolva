@@ -5,7 +5,7 @@ import type { RunEvent } from './run-event.ts';
 /** Which run log events to read; every field given narrows the result. */
 export interface EventQuery {
   repo?: string | undefined;
-  kind?: EventKind | undefined;
+  kind?: EventKind | `${string}:${string}` | undefined;
   /** As text: `pull/154`, `issue/9`, or `repository`. */
   subject?: string | undefined;
   /** Events at or after this ISO time. */

@@ -1,7 +1,6 @@
 import {
   decideVerify,
   findingAnnotations,
-  judgmentEvents,
   writeEffect,
   type Effect,
   type Module,
@@ -9,12 +8,13 @@ import {
   type VerifyOutcome,
   type Write,
 } from '@tolva/core';
-import { siteOf, slugOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
+import { siteOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
+import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
@@ -90,23 +90,6 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const exitCode =
     ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];
   return { result, effects: await publishIn(ctx, writer, result), exitCode };
-}
-
-function recordJudgment(
-  ctx: CommandContext,
-  forge: ForgeView,
-  change: Change,
-  { verdict, findings }: VerifyOutcome,
-) {
-  const scope = {
-    repo: slugOf(forge.repo),
-    pull: change.pull.number,
-    head: change.head,
-    status: statusContext,
-  };
-  [...change.decisionEvents, ...judgmentEvents(scope, verdict, findings)].forEach(
-    ctx.events.record,
-  );
 }
 
 function resultOf(number: number, forge: ForgeView, change: Change, outcome: VerifyOutcome) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { subjectText } from '../decisions/decisions.ts';
 import { parseRunEvent } from './run-event.ts';
 import { parseSubject } from './subjects.ts';
@@ -45,6 +46,16 @@ describe('parseRunEvent', () => {
     ['a bad subject', { ...event, subject: { kind: 'branch' } }],
   ])('rejects %s', (_, value) => {
     expect(() => parseRunEvent(value)).toThrow();
+  });
+
+  it('accepts a plugin kind only with the schema its plugin registered', () => {
+    const payload = { parse: (value: unknown) => z.object({ env: z.string() }).parse(value) };
+    const deploy = { ...event, kind: 'p:deploy', payload: { env: 'prod' } };
+    const plugins = [{ id: 'p:deploy' as const, payload }];
+    expect(parseRunEvent(deploy, plugins)).toEqual(deploy);
+    expect(() => parseRunEvent(deploy)).toThrow('unknown run log event kind: p:deploy');
+    expect(() => parseRunEvent({ ...deploy, payload: { env: 1 } }, plugins)).toThrow();
+    expect(() => parseRunEvent({ ...deploy, kind: 'q:deploy' }, plugins)).toThrow();
   });
 });
 

@@ -145,6 +145,7 @@ const ownerConfig = z.strictObject({
     .optional(),
   writes: writesConfig,
   land: landRules,
+  runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
   github: z
     .strictObject({
       app: z.strictObject({

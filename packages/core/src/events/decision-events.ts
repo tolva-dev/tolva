@@ -1,10 +1,12 @@
 import {
   decisionId,
+  subjectText,
   type Answer,
   type Answers,
   type Decision,
   type IgnoredBecause,
   type Resolution,
+  type Topic,
 } from '../decisions/decisions.ts';
 import type { EventPayload } from './event-payloads.ts';
 import type { EventDraft } from './run-event.ts';
@@ -29,6 +31,32 @@ export function decisionEvents(
     ...answers.ignored.map(({ because, ...answer }) => answered(answer, because)),
     ...(resolved ? [{ ...base, kind: 'decision/resolved' as const, payload: resolved }] : []),
   ];
+}
+
+/** Where and how a decision was asked; `where` is the issue or pull request people answer on. */
+export interface Asking {
+  question: string;
+  where: string;
+}
+
+/** `decision/asked` for a decision tolva just asked; a subject events cannot name is the repository. */
+export function askedEvent(
+  repo: string,
+  decision: Decision,
+  topic: Topic,
+  asking: Asking,
+): EventDraft {
+  const { subject } = decision;
+  return {
+    repo,
+    subject: subject.kind === 'indicator' ? { kind: 'repository' } : subject,
+    version: decision.version ?? null,
+    kind: 'decision/asked',
+    payload: {
+      ...{ id: decisionId(decision), topic: topic.id, about: subjectText(subject) },
+      ...{ ...asking, options: topic.options.map((option) => option.verb), default: topic.default },
+    },
+  };
 }
 
 function answeredPayload(

@@ -4,6 +4,7 @@ import {
   type AgentRunner,
   type CiProvider,
   type Ecosystem,
+  type EventKindSpec,
   type ExternalReviewer,
   type ForgeProvider,
   type Module,
@@ -26,6 +27,7 @@ export interface Registry {
   bots: UpdateBot[];
   ecosystems: Ecosystem[];
   reports: ReportFormat[];
+  events: EventKindSpec[];
 }
 
 /** Merges plugins in the order given; one id twice in a category is an error naming both plugins. */

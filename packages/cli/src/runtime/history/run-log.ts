@@ -3,12 +3,15 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
   parseRunEvent,
+  type EventKindSpec,
+  type PluginRunEvent,
   parseSubject,
   repositorySubject,
   subjectText,
   type EventQuery,
   type RunEvent,
 } from '@tolva/core';
+import { prune, type Pruned } from './run-log-retention.ts';
 import { insertEvent, migrate } from './run-log-schema.ts';
 
 export interface EventFilter extends EventQuery {
@@ -17,14 +20,20 @@ export interface EventFilter extends EventQuery {
 }
 
 export interface RunLog {
-  /** Validates the event with the schema of its kind, then appends it. */
-  append(event: RunEvent): void;
+  /** Validates the event with the schema of its kind, built in or registered by a plugin. */
+  append(event: RunEvent | PluginRunEvent): void;
   /** Newest first. */
   query(filter: EventFilter): RunEvent[];
+  /** Shrinks command envelopes and snapshot sets recorded before this ISO time to counts. */
+  prune(before: string): Pruned;
   close(): void;
 }
 
-export type RunLogOpener = (env: Record<string, string | undefined>, home: string) => RunLog;
+export type RunLogOpener = (
+  env: Record<string, string | undefined>,
+  home: string,
+  plugins?: readonly EventKindSpec[],
+) => RunLog;
 
 export function runLogPath(env: Record<string, string | undefined>, home: string): string {
   return (
@@ -33,15 +42,17 @@ export function runLogPath(env: Record<string, string | undefined>, home: string
   );
 }
 
-export const openDefaultRunLog: RunLogOpener = (env, home) => openRunLog(runLogPath(env, home));
+export const openDefaultRunLog: RunLogOpener = (env, home, plugins) =>
+  openRunLog(runLogPath(env, home), plugins);
 
-export function openRunLog(path: string): RunLog {
+export function openRunLog(path: string, plugins: readonly EventKindSpec[] = []): RunLog {
   const db = openDatabase(path);
   migrate(db);
   const insert = db.prepare(insertEvent);
   return {
-    append: (event) => void insert.run(...columnsOf(parseRunEvent(event))),
+    append: (event) => void insert.run(...columnsOf(parseRunEvent(event, plugins))),
     query: (filter) => select(db, filter),
+    prune: (before) => prune(db, before),
     close: () => db.close(),
   };
 }
@@ -54,7 +65,7 @@ function openDatabase(path: string): DatabaseSync {
   return db;
 }
 
-function columnsOf(event: RunEvent): (string | number | null)[] {
+function columnsOf(event: RunEvent | PluginRunEvent): (string | number | null)[] {
   const { id, run, at, repo, subject, version, kind, v, payload } = event;
   return [id, run, at, repo, subjectText(subject), version, kind, v, JSON.stringify(payload)];
 }

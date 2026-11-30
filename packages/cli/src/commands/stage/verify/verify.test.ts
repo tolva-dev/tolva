@@ -392,7 +392,13 @@ describe('stage:verify overrides', () => {
     expect(result.outcome.findings[0].because).toBe('accepted by owner');
     const [, , body] = vi.mocked(forge.upsertComment).mock.calls[0] ?? [];
     expect(body).toContain('### Overrides\n\n- accepted all findings (by `@owner`)');
-    expect(events.map((event) => event.kind)).toEqual([
+    const measured = ['signal/snapshot', 'indicator/value'];
+    expect(events[0]).toMatchObject({ kind: 'signal/snapshot', version: head });
+    expect(events.find((event) => event.kind === 'indicator/value')?.payload).toMatchObject({
+      indicator: expect.any(String),
+      baseStatus: expect.any(String),
+    });
+    expect(events.map((event) => event.kind).filter((kind) => !measured.includes(kind))).toEqual([
       'decision/answered',
       'decision/resolved',
       'finding',
@@ -418,12 +424,23 @@ describe('stage:verify overrides', () => {
   });
 
   it('ignores overrides from people without write access and from before the push', async () => {
-    const { code, result } = await verifyWithComments([
+    const { code, result, events } = await verifyWithComments([
       comment('/tolva accept', 'drive-by'),
       comment('/tolva accept', 'owner', '2026-11-30T09:00:00Z'),
     ]);
     expect(code).toBe(3);
     expect(result.overrides).toEqual([]);
+    expect(events.filter((event) => event.kind === 'decision/asked')).toMatchObject([
+      {
+        subject: { kind: 'pull', number: 5 },
+        payload: {
+          topic: 'verdict',
+          about: 'pull/5',
+          where: 'pull/5',
+          options: ['accept', 'reject'],
+        },
+      },
+    ]);
   });
 
   it('fails a passing head a person rejected', async () => {

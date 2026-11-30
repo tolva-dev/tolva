@@ -57,6 +57,15 @@ describe('openRunLog', () => {
     expect(log.query({})).toEqual([]);
   });
 
+  it('appends a plugin kind only when a plugin registered its schema', () => {
+    const payload = { parse: (value: unknown) => value as object };
+    const log = openRunLog(':memory:', [{ id: 'p:deploy', payload }]);
+    const event = { ...commandRun({ at, repo: 'o/r', command: 'c', code: 0 }), payload: {} };
+    log.append({ ...event, kind: 'p:deploy' });
+    expect(() => log.append({ ...event, id: 'other', kind: 'q:deploy' })).toThrow();
+    expect(log.query({ kind: 'p:deploy' })).toHaveLength(1);
+  });
+
   it('migrates the runs table once: each row becomes a command/run event', async () => {
     const path = await databasePath();
     seedRunsTable(path);

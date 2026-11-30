@@ -11,6 +11,11 @@ export function renderEvent(event: RunEvent): string {
 
 const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   'command/run': ({ command, code }) => `${command} exited ${code}`,
+  'signal/snapshot': ({ digest, counts, signals }) =>
+    `${digest} ${Object.values(counts).reduce((sum, count) => sum + count, 0)} signals${signals ? ' with the set' : ''}`,
+  'indicator/value': ({ indicator, value, status, baseStatus }) =>
+    `${indicator} ${value} ${status}${baseStatus ? ` (base ${baseStatus})` : ''}`,
+  'decision/asked': ({ topic, about, where }) => `${topic} on ${about} asked in ${where}`,
   verdict: ({ status, verdict }) => `${status} ${verdict}`,
   finding: ({ finding }) => `${finding.effect} ${finding.kind} ${finding.fingerprint}`,
   'decision/answered': ({ verb, author, valid, because }) =>

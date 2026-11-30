@@ -3,6 +3,7 @@ import {
   matchesQuery,
   type EventDraft,
   type EventReader,
+  type PluginEventDraft,
   type RunEvent,
 } from '@tolva/core';
 import { ulid } from './ulid.ts';
@@ -10,10 +11,13 @@ import { ulid } from './ulid.ts';
 /** Where a command's events go; the daemon passes the run log, a plain run passes nothing. */
 export type EventSink = (event: RunEvent) => void;
 
+/** A plugin kind's event; `v` is the version of its payload schema, 1 when omitted. */
+export type PluginDraft = PluginEventDraft & { v?: number };
+
 /** What a command records events through; every event carries the command's run id. */
 export interface EventRecorder {
   run: string;
-  record(draft: EventDraft): void;
+  record(draft: EventDraft | PluginDraft): void;
   /**
    * Reads earlier events, for counters such as rate limits and budgets: the run log when one is
    * attached, else only what this command recorded itself.
@@ -28,13 +32,13 @@ export function eventRecorder(
   reader?: EventReader,
 ): EventRecorder {
   const recorded: RunEvent[] = [];
-  const stamp = (draft: EventDraft): RunEvent =>
+  const stamp = (draft: EventDraft | PluginDraft): RunEvent =>
     ({
       ...draft,
       id: ulid(),
       run,
       at: clock().toISOString(),
-      v: eventVersions[draft.kind],
+      v: versionOf(draft),
     }) as RunEvent;
   return {
     run,
@@ -45,6 +49,13 @@ export function eventRecorder(
     },
     query: reader ?? memoryReader(recorded),
   };
+}
+
+function versionOf(draft: EventDraft | PluginDraft): number {
+  if ('v' in draft && typeof draft.v === 'number') return draft.v;
+  return Object.hasOwn(eventVersions, draft.kind)
+    ? eventVersions[draft.kind as keyof typeof eventVersions]
+    : 1;
 }
 
 /** Reads from events held in memory, newest first, as the run log would. */
