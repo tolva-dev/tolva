@@ -16,13 +16,19 @@ export interface ModuleStatus {
   skippedProviders?: { id: string; reason: string }[];
 }
 
-/** Runs each distinct provider once; one that throws is recorded instead of failing the check. */
+/**
+ * Runs each distinct provider once, with the config section of the module it runs for; one that
+ * throws is recorded instead of failing the check.
+ */
 export async function runProviders(
-  all: readonly Provider[],
-  context: ProviderContext,
+  all: readonly { provider: Provider; config: unknown }[],
+  context: Omit<ProviderContext, 'config'>,
 ): Promise<ProviderRun> {
-  const providers = [...new Map(all.map((p) => [p.id, p])).values()];
-  const settled = await Promise.allSettled(providers.map((provider) => provider.run(context)));
+  const runs = [...new Map(all.map((run) => [run.provider.id, run])).values()];
+  const providers = runs.map((run) => run.provider);
+  const settled = await Promise.allSettled(
+    runs.map(({ provider, config }) => provider.run({ ...context, config })),
+  );
   const entries = providers.map((provider, index) => [provider.id, settled[index]] as const);
   return {
     outputs: new Map(entries.flatMap(([id, result]) => outputOf(id, result))),

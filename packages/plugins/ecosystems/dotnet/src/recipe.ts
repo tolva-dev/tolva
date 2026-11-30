@@ -38,7 +38,7 @@ const collectCoverage = ciRun(
   'find reports/coverage -name coverage.cobertura.xml | head -n 1 | xargs -I{} cp {} reports/coverage.cobertura.xml',
 );
 
-async function projectsReference(fs: FileSystem, packageName: string): Promise<boolean> {
+export async function projectsReference(fs: FileSystem, packageName: string): Promise<boolean> {
   const projects = await fs.glob('**/*.{csproj,fsproj}');
   const texts = await Promise.all(projects.map((path) => fs.read(path)));
   return texts.some((text) => text?.includes(`"${packageName}"`));

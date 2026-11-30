@@ -49,7 +49,9 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   const ready = await Promise.all(options.modules.map((m) => readinessOf(m, options, context)));
   const ran = ready.filter((readiness) => readiness.status.status === 'ran');
   const run = await runProviders(
-    ran.flatMap((readiness) => readiness.providers),
+    ran.flatMap(({ module, providers }) =>
+      providers.map((provider) => ({ provider, config: options.config?.[module.id] })),
+    ),
     context,
   );
   const statuses = ready.map((readiness) => withFailures(readiness, run.failures));
@@ -80,7 +82,7 @@ function finding(
 function providerContext(options: CheckOptions): ProviderContext {
   const { fs, facts, ecosystems = [], bots = [], records = [] } = options;
   const { artifacts = noArtifacts, reports = noReports, tools = noTools } = options;
-  return { fs, facts, ecosystems, bots, artifacts, reports, tools, records };
+  return { fs, facts, ecosystems, bots, artifacts, reports, tools, records, config: undefined };
 }
 
 function sortSignals(signals: Signal[]): Signal[] {
