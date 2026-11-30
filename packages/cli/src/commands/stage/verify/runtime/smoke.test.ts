@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pullRequest, verify } from './runtime.fixtures.ts';
+import { payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
 const smokeConfig = (checks: string) => ({
   '.tolva/config.yml': `verify:\n  runtime:\n    smoke:\n${checks}`,
@@ -32,8 +32,14 @@ describe('stage:verify smoke checks', () => {
     const { root, head } = await pullRequest(smokeConfig(check('start', 'test -f app')), {
       'other.txt': '',
     });
-    const { code, out } = await verify(root, head);
+    const { code, out, events } = await verify(root, head);
     expect(code).toBe(0);
+    expect(payloadsOf(events, 'smoke/result')).toEqual(
+      ['head', 'base'].map((side) => ({
+        ...{ name: 'start', side, result: 'fail' },
+        reason: 'exited with 1, expected 0',
+      })),
+    );
     expect(out).toContain('Smoke check `start` fails, as on the base');
     expect(out).toContain('| fail: exited with 1, expected 0 | fail: exited with 1, expected 0 |');
   });

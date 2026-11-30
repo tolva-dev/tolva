@@ -60,6 +60,12 @@ verify:
 A setup that fails skips the cases with that reason, as does an opted-out machine (below). The
 report has a **Claim cases** section with every case's result on head and base.
 
+Each claim's result on each side is recorded as a `claim/result` event on the pull request head, and
+each smoke check's as a `smoke/result` ([run log](../../structure/run-log.md#kinds)); a failed setup
+records `error` for what it kept from running, and an opted-out machine records nothing.
+`quality:record --runtime` runs the same cases on each recorded default-branch commit and records
+them on the repository, which is what `operate:features` and the web UI show per claim.
+
 ### Trust
 
 Running a case runs the pull request's code; that is the point of a runtime method. tolva bounds

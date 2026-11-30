@@ -1,10 +1,10 @@
-import type { Direction, HistoryEntry } from '@tolva/core';
+import type { HistoryEntry } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
 import { repositoryRoot } from '../repository-root.ts';
+import { directionsOf } from './directions.ts';
 import { renderIndicators } from './render.ts';
 import {
   indicatorSeries,
@@ -40,7 +40,11 @@ export function indicatorsCommand(
         ...logPoints(ctx, openLog, repo, since),
         ...(await historyPoints(ctx, historyOf, repo, since)),
       ];
-      const series = indicatorSeries(recorded, await directions(ctx));
+      const directions = await directionsOf(
+        ctx,
+        recorded.map((point) => point.repo),
+      );
+      const series = indicatorSeries(recorded, directions);
       return { result: { since, series }, effects: [], exitCode: exitCodes.ok };
     },
     render: renderIndicators,
@@ -76,13 +80,6 @@ async function historyPoints(
   return pointsFromHistory(located.repo, entries).filter(
     (point) => since === null || point.at >= since,
   );
-}
-
-/** Each indicator's direction from the rules the registry knows; `down` (a count) otherwise. */
-async function directions(ctx: CommandContext): Promise<(indicator: string) => Direction> {
-  const rules = (await loadRegistry(ctx)).modules.flatMap((module) => module.rules);
-  const byId = new Map(rules.map((rule) => [rule.id, rule.metric?.direction ?? 'down'] as const));
-  return (indicator) => byId.get(indicator) ?? 'down';
 }
 
 function sinceOf(value: unknown): string | null {

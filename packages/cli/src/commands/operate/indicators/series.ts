@@ -37,7 +37,7 @@ export interface SourcedPoint extends IndicatorPoint {
 /** One series per repository and indicator, with its high-water mark, drawdown, and trend. */
 export function indicatorSeries(
   points: readonly SourcedPoint[],
-  directionOf: (indicator: string) => Direction,
+  directionOf: (repo: string, indicator: string) => Direction,
 ): IndicatorSeries[] {
   const groups = Map.groupBy(points, (point) => `${point.repo}\0${point.indicator}`);
   return [...groups.keys()].toSorted().map((key) => seriesOf(groups.get(key) ?? [], directionOf));
@@ -71,12 +71,15 @@ function pointOf(event: RunEvent & { kind: 'indicator/value' }) {
   return { indicator, at: event.at, commit: event.version, value, status };
 }
 
-function seriesOf(group: SourcedPoint[], directionOf: (id: string) => Direction): IndicatorSeries {
+function seriesOf(
+  group: SourcedPoint[],
+  directionOf: (repo: string, indicator: string) => Direction,
+): IndicatorSeries {
   const { repo, indicator } = group[0] as SourcedPoint;
   const points = distinctCommits(group).toSorted((a, b) => a.at.localeCompare(b.at));
   const values = points.map((point) => point.value);
   const latest = values.at(-1) ?? 0;
-  const direction = directionOf(indicator);
+  const direction = directionOf(repo, indicator);
   const history = values.slice(0, -1);
   const evaluation = evaluateIndicator({ value: latest, direction, history, tolerance: null });
   const { best, drawdown, trend } = evaluation;

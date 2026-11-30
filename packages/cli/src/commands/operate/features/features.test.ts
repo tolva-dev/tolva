@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { FeatureView } from '../../feature/views.ts';
 import { fakeIo, memoryFs } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { openRunLog } from '../../../runtime/history/run-log.ts';
+import { claimResult } from '../../../runtime/history/run-log.fixtures.ts';
 import { daemonClone } from '../repository-root.fixtures.ts';
 import { featuresByStatus } from './groups.ts';
 import { featuresCommand } from './index.ts';
@@ -26,13 +28,28 @@ const view = (id: string, status: FeatureView['status']): FeatureView => ({
   evidence: [],
 });
 
+const result = (at: string, claim: string, outcome: 'pass' | 'fail' | 'error', more = {}) =>
+  claimResult({ at, repo: 'o/a', commit: at, feature: 'cancel', claim, result: outcome, ...more });
+
+function seeded() {
+  const log = openRunLog(':memory:');
+  [
+    result('2026-11-01T00:00:00.000Z', 'one', 'pass'),
+    result('2026-11-02T00:00:00.000Z', 'one', 'fail'),
+    result('2026-11-02T00:00:00.000Z', 'two', 'pass'),
+    result('2026-11-03T00:00:00.000Z', 'one', 'pass', { side: 'base' }),
+    result('2026-11-03T00:00:00.000Z', 'two', 'fail', { pull: 7 }),
+  ].forEach((event) => log.append(event));
+  return { ...log, close: () => undefined };
+}
+
 async function featuresOf(argv: string[], env: Record<string, string> = {}) {
   const io = fakeIo({}, { env });
   const reads: string[] = [];
   const command = featuresCommand(async (_root, ref) => {
     reads.push(ref);
     return memoryFs(files);
-  });
+  }, seeded);
   const code = await run(['operate:features', ...argv], [command] as never, io);
   return { code, out: io.out.join('\n'), reads };
 }
@@ -65,7 +82,7 @@ describe('featuresByStatus', () => {
 });
 
 describe('operate:features', () => {
-  it('reads the features of the checked-out repository at its default branch', async () => {
+  it('reads the features at the default branch with the newest default-branch claim results', async () => {
     const { env } = await daemonClone('o/a');
     const { code, out, reads } = await featuresOf(['--json', '--repo', 'o/a'], env);
     expect(code).toBe(0);
@@ -82,15 +99,15 @@ describe('operate:features', () => {
       title: 'cancel',
       path: '.tolva/features/cancel.md',
       claims: [
-        { text: 'one', result: null },
-        { text: 'two', result: null },
+        { text: 'one', result: 'fail' },
+        { text: 'two', result: 'pass' },
       ],
-      passing: null,
+      passing: 1,
       evidence: 1,
       issues: [],
     });
     expect((await featuresOf(['--repo', 'o/a'], env)).out).toContain(
-      'invariant cancel                      2 claim(s), 1 test(s)',
+      'invariant cancel                      1/2 claim(s) passing, 1 test(s)',
     );
   });
 

@@ -34,6 +34,10 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,
   notification: ({ reason, channel, outcome, digest, error }) =>
     `${reason} ${outcome} to ${channel}${digest ? ' in a digest' : ''}${error ? `: ${error}` : ''}`,
+  'claim/result': ({ feature, claim, side, result, reason }) =>
+    `${feature} "${claim}" ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
+  'smoke/result': ({ name, side, result, reason }) =>
+    `${name} ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

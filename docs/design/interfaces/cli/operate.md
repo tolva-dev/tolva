@@ -195,7 +195,9 @@ repository is checked out here (the daemon's clone of `--repo`, else the working
 that repository), from its [`tolva/history`](../../model/quality.md#history). One point is kept per
 commit: the `tolva/history` value when it has one, with the newest status the run log recorded for it.
 The high-water mark, drawdown, and trend are [evaluated](../../model/quality.md) over the series, with
-the direction from the indicator's rule (`down` for a count, or when no registered rule names it).
+the direction from the indicator's rule (`down` for a count, or when no registered rule names it). Each
+repository's rules come from its own registry: the config and plugins of its default branch when it is
+checked out here, else the built-in and owner plugins only, never the serving process's directory.
 
 `result`: `since` (null without `--since`) and `series`, sorted by repository and indicator, each with
 `repo`, `indicator`, `direction`, `points` (oldest first: `at`, `commit`, `value`, `status`, null for a
@@ -214,10 +216,14 @@ daemon's clone of `--repo`, else of the working directory when it is that reposi
 checkout it returns empty groups with `ref` null.
 
 `result`: `repo`, `ref`, and `statuses`: `proposed`, `goal`, `invariant`, and `retired`, each a list
-sorted by id of features with `id`, `title`, `path`, `claims` (`text` and `result`: `pass`, `fail`, or
-null), `passing` (claims passing, or null when none has a result), `evidence` (tests naming it), and
-`issues`. Nothing records claim results yet, so `result` and `passing` are null until behavior cases
-are ([runtime verification](../../stages/verify/runtime.md)).
+sorted by id of features with `id`, `title`, `path`, `claims` (`text` and `result`: `pass`, `fail`,
+`error`, or null), `passing` (claims passing, or null when none has a result), `evidence` (tests naming it), and
+`issues`. A claim's `result` is its newest head-side `claim/result` on the repository subject in the
+run log, which `quality:record --runtime` records for each default-branch commit it records
+([run log](../../structure/run-log.md#kinds)); `error` means a failed setup kept its cases from
+running. Pull request heads are left out: Verify's results judge a change, not the default branch,
+and a merged head's tree is not the merge commit's once the branch moved. The web UI marks each claim
+✓ pass, ✗ fail, ! error, or · not recorded.
 
 ## `operate:app`
 

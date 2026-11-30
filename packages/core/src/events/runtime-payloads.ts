@@ -1,0 +1,28 @@
+import { z } from 'zod';
+
+export const runtimeSides = ['head', 'base'] as const;
+export const runtimeResultValues = ['pass', 'fail', 'error'] as const;
+
+export type RuntimeSide = (typeof runtimeSides)[number];
+export type RuntimeResult = (typeof runtimeResultValues)[number];
+
+const side = z.enum(runtimeSides);
+const result = z.enum(runtimeResultValues);
+
+/** A feature claim's cases on one side: `fail` when any case failed, `error` when none could run. */
+export const claimResultPayload = z.object({
+  feature: z.string(),
+  claim: z.string(),
+  side,
+  result,
+  /** Why it failed or errored: the first failing case's reason, or the setup's. */
+  reason: z.string().optional(),
+});
+
+/** A smoke check on one side, as `claim/result` is for a claim. */
+export const smokeResultPayload = z.object({
+  name: z.string(),
+  side,
+  result,
+  reason: z.string().optional(),
+});

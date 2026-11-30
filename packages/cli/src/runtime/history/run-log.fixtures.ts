@@ -52,3 +52,28 @@ export function indicatorValue(value: {
     payload: { indicator, value: value.value, status, baseStatus: null },
   };
 }
+
+/** A `claim/result` event: of the repository at a commit, or of a pull request head. */
+export function claimResult(result: {
+  at: string;
+  repo: string;
+  commit: string;
+  feature: string;
+  claim: string;
+  result: 'pass' | 'fail' | 'error';
+  side?: 'head' | 'base';
+  pull?: number;
+}): RunEvent {
+  const id = ulid(Date.parse(result.at));
+  const subject =
+    result.pull === undefined
+      ? { kind: 'repository' as const }
+      : { kind: 'pull' as const, number: result.pull };
+  const { feature, claim, side = 'head' } = result;
+  return {
+    ...{ id, run: id, at: result.at, repo: result.repo, subject, version: result.commit },
+    kind: 'claim/result',
+    v: 1,
+    payload: { feature, claim, side, result: result.result },
+  };
+}

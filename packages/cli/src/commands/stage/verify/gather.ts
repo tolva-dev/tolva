@@ -106,6 +106,7 @@ export async function gatherChange(
     policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
     ignoredAnswers: answers.ignored,
     decisionEvents: answers.events,
+    runtimeResults: runtime.results,
     inputs: {
       quality,
       checks,
@@ -114,7 +115,7 @@ export async function gatherChange(
       skipChecks,
       verdicts,
       ...(patch && { patchCoverage: patch }),
-      ...runtime,
+      ...runtime.outcomes,
     },
   };
 }

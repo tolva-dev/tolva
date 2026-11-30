@@ -29,6 +29,7 @@ th { color: var(--muted); font-weight: 500; }
 .c0 { color: var(--ok); } .c1, .c2 { color: var(--bad); } .c3 { color: var(--wait); } .muted { color: var(--muted); }
 h3 { font-size: 14px; margin: 16px 0 4px; text-transform: capitalize; }
 .chart { display: block; } .chart .series { stroke: var(--fg); stroke-width: 1.5; } .chart .best { stroke: var(--muted); }
+.claims { white-space: normal; } .claim-pass { color: var(--ok); } .claim-fail, .claim-error { color: var(--bad); } .claim-none { color: var(--muted); }
 .marker { fill: var(--fg); stroke: var(--fg); } .marker.dip { fill: var(--wait); stroke: var(--wait); } .marker.near, .marker.breach { fill: var(--bad); stroke: var(--bad); }
 </style>
 </head>
@@ -51,6 +52,7 @@ ${actions && token === undefined ? '<label>Action token <input id="token" type="
 <p class="muted">Dashed line: high-water mark. Markers: circle ok, square dip, triangle near, cross breach; the last value is always marked.</p>
 <div class="table"><table><thead><tr><th>Repository</th><th>Indicator</th><th>Chart</th><th>Latest</th><th>Best</th><th>Drawdown</th><th>Trend</th></tr></thead><tbody id="indicators"></tbody></table></div>
 <h2>Features by status</h2>
+<p class="muted">Claims: \u2713 passes, \u2717 fails, ! could not run, \u00b7 not recorded; the newest result on the default branch.</p>
 <p class="muted" id="features-source"></p>
 <div class="table" id="features"></div>
 </main>

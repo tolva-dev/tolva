@@ -23,6 +23,7 @@ import {
 } from '../../../runtime/history/history-store.ts';
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { recordOutcomes } from './outcomes.ts';
+import { recordRuntime } from './runtime.ts';
 import { historyWrite } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
@@ -52,7 +53,11 @@ export function recordCommand(
     aliases: [],
     scope: 'forge',
     summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
-    options: { local: { type: 'boolean' }, artifacts: { type: 'string' } },
+    options: {
+      local: { type: 'boolean' },
+      artifacts: { type: 'string' },
+      runtime: { type: 'boolean' },
+    },
     run: async (context) => record(context, await resolveModules(context, modules), forgeFor),
     render: ({ commit, recorded, values }) =>
       recorded
@@ -102,6 +107,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   };
 }
 
+/** The measurement, and with `--runtime` the claim cases and smoke checks, of the commit. */
 async function recordValues(
   context: CommandContext,
   forge: Forge | undefined,
@@ -111,7 +117,9 @@ async function recordValues(
 ) {
   const repo = forge ? slugOf(forge.repo) : (await repositoryScope(context.cwd, forges))?.repo;
   if (!repo) return;
-  recordMeasurement(context.events, { repo, subject: repositorySubject, version: commit }, report);
+  const scope = { repo, subject: repositorySubject, version: commit };
+  recordMeasurement(context.events, scope, report);
+  if (context.values.runtime === true) await recordRuntime(context, scope);
 }
 
 async function write(

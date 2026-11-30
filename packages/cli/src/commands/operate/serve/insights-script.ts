@@ -14,7 +14,22 @@ async function loadIndicators(repo) {
   document.getElementById('indicators').replaceChildren(...(envelope.result?.series ?? []).map((s) => row(indicatorCells(s))));
 }
 const claimsText = (f) => f.passing === null ? f.claims.length + ' (results not recorded)' : f.passing + ' of ' + f.claims.length + ' passing';
-const featureCells = (f) => [cell(f.id), cell(f.title), cell(claimsText(f)), cell(String(f.evidence)), cell(f.issues.join('; ') || '-')];
+const claimMarks = { pass: '\u2713', fail: '\u2717', error: '!' };
+function claimLine(claim) {
+  const line = document.createElement('div');
+  const mark = document.createElement('span');
+  mark.className = 'claim-' + (claim.result ?? 'none');
+  mark.textContent = claimMarks[claim.result] ?? '\u00b7';
+  mark.title = claim.result ?? 'not recorded';
+  line.append(mark, ' ' + claim.text);
+  return line;
+}
+function claimsCell(f) {
+  const td = cell(claimsText(f), 'claims');
+  td.append(...f.claims.map(claimLine));
+  return td;
+}
+const featureCells = (f) => [cell(f.id), cell(f.title), claimsCell(f), cell(String(f.evidence)), cell(f.issues.join('; ') || '-')];
 function featureGroup(status, features) {
   const section = document.createElement('section');
   const heading = document.createElement('h3');
