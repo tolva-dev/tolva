@@ -72,6 +72,9 @@ const agentReport = z.object({
     .optional(),
 });
 
+/** A work item the scheduler did not admit, with the limit that stopped it; recorded on change. */
+const workLimited = z.object({ kind: z.string(), reason: z.string() });
+
 /** The payload schema of each event kind; `v` in the envelope is its version below. */
 export const eventPayloads = {
   'command/run': commandRun,
@@ -81,6 +84,7 @@ export const eventPayloads = {
   'decision/resolved': decisionResolved,
   'agent/report': agentReport,
   write: writePayload,
+  'work/limited': workLimited,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -96,4 +100,5 @@ export const eventVersions: Record<EventKind, number> = {
   'decision/resolved': 1,
   'agent/report': 1,
   write: 1,
+  'work/limited': 1,
 };

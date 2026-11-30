@@ -97,26 +97,27 @@ scheduler:
 One item per subject runs at a time: compare-and-set keeps parallel passes correct, but two passes on
 one pull request only waste work. Beyond that, each resource has a limit.
 
-| Resource                   | Default limit                   | Scope                         | Set in                            |
-| -------------------------- | ------------------------------- | ----------------------------- | --------------------------------- |
-| Merge train                | 1                               | Repository                    | Fixed ([Land](../stages/land.md)) |
-| Agent calls                | 2                               | Machine                       | Owner `scheduler.agents`          |
-| Agent calls per CLI        | 1                               | `claude`, `codex`, ...        | Owner `agents.limits`             |
-| Worktrees (verify, revise) | `--jobs`                        | Machine                       | Daemon flag                       |
-| Forge-only items           | unlimited                       | Shared GitHub API rate budget | Writer                            |
-| Open Improve pull requests | `improve.wip`                   | Repository                    | Repository policy                 |
-| Write rates                | [writes](writes.md#rate-limits) | Repository and kind           | Owner config; policy may lower    |
-| Model cost and time        | budget per call, day            | Call, repository, machine     | Owner config (#111)               |
+| Resource                   | Default limit                          | Scope                         | Set in                                  |
+| -------------------------- | -------------------------------------- | ----------------------------- | --------------------------------------- |
+| Merge train                | 1                                      | Repository                    | Fixed ([Land](../stages/land.md))       |
+| Agent calls                | 2                                      | Machine                       | Owner `scheduler.agents`                |
+| Agent calls per CLI        | 1                                      | `claude`, `codex`, ...        | Owner `agents.limits`                   |
+| Worktrees (verify, revise) | `--jobs`                               | Machine                       | Daemon flag                             |
+| Forge-only items           | unlimited                              | Shared GitHub API rate budget | Writer                                  |
+| Open Improve pull requests | `improve.wip`                          | Repository                    | Repository policy                       |
+| Write rates                | [writes](writes.md#rate-limits)        | Repository and kind           | Owner config; policy may lower          |
+| Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind     | Owner `agents.budget`; policy may lower |
 
 Admission checks, in order: the hold (write kinds of a held repository are not admitted), the subject
-lock, the resource limits, the write rate counters, and the budgets. Budgets compare the item's `cost`
-estimate with what remains today, summed from `agent/report` usage in the run log; the per-call
-budget (`review.budgetMinutes` today) still ends a running call as `failed`. Verify and review run in
+lock, the resource limits, the budgets, and the write rate counters. Budgets compare what remains
+today, summed from `agent/report` usage in the run log, with the item's `cost` estimate (today: with
+nothing, so an item is held back once the day's budget is spent); the per-call budget
+([`agents.budget`](llm.md#budgets)) still ends a running call as `failed`. Verify and review run in
 parallel up to the worktree and agent limits.
 
 An item that is not admitted is `limited` with the limit that stopped it, the same outcome the
 [writer](writes.md#recording) uses: deferred, not an error, retried on the next pass. It is recorded
-when its reason changes, not every pass. `revise.attempts` and the Improve cooldown are not limits:
+when its reason changes, not every pass, as a `work/limited` event and a `limited` log line. `revise.attempts` and the Improve cooldown are not limits:
 the loops stop proposing when they are reached.
 
 ## Triggers
@@ -190,12 +191,16 @@ only orders the optional methods, and those past `verify.budget.agentMinutes` ar
   deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and module budgets.
 - `selectReview` takes only the changed files: `failedBefore` was removed, because review runs only
   on heads whose `tolva/verify` passed, and the unread `origin` with it.
-- No admission yet: no hold or rate-limit check before an item starts, and no cost budgets beyond
-  `review.budgetMinutes` (#111).
+- Admission (`commands/operate/daemon/admission.ts`) checks, when the order reaches an item, the
+  daily budgets for items that call a model (by the item's kind, which is the `stage` its reports
+  name) and the write rate a `decision` item's issue would exceed, from the run log, with the
+  repository's `agents.budget` and `writes.limits` read from its clone. No hold check yet, and no
+  `cost` estimate.
 
 Migration order: work items and the pure order in core (done); the merge train (done); subject
 locks and resource limits, so one repository runs in parallel (done); admission with the writer's
-rate limits and #111 budgets; event triggers; `rank` behind its policy switches last.
+rate limits and #111 budgets (done, without the hold and `cost`); event triggers; `rank` behind its
+policy switches last.
 
 ## Open questions
 

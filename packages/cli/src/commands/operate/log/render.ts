@@ -21,6 +21,7 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${stage} ${agent} ${outcome}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
+  'work/limited': ({ kind, reason }) => `${kind} limited: ${reason}`,
 };
 
 function detailOf(event: RunEvent): string {

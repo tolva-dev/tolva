@@ -1,5 +1,13 @@
-import { unguarded, type Write, type WriteObserved } from '@tolva/core';
-import type { ForgeView } from '@tolva/forge';
+import {
+  defaultWriteLimits,
+  limitedBy,
+  unguarded,
+  type Write,
+  type WriteLimitName,
+  type WriteObserved,
+} from '@tolva/core';
+import { slugOf, type ForgeView } from '@tolva/forge';
+import type { EventRecorder } from '../history/events.ts';
 
 /** Why the write is not allowed at all, or undefined when it may go on. */
 export function refusal(write: Write, forge: ForgeView | undefined): string | undefined {
@@ -11,6 +19,19 @@ export function refusal(write: Write, forge: ForgeView | undefined): string | un
     return 'an app cannot answer for a person';
   if (unguarded(write)) return `a ${write.kind} write needs the facts it expects`;
   return undefined;
+}
+
+export interface RateLimits {
+  events: EventRecorder;
+  limits?: Readonly<Record<WriteLimitName, number>> | undefined;
+  clock?: (() => Date) | undefined;
+}
+
+/** Why the write is over a rate limit, counted from earlier `write` events of its repository. */
+export function rateLimit(options: RateLimits, write: Write, forge: ForgeView): string | undefined {
+  const { events, limits = defaultWriteLimits, clock = () => new Date() } = options;
+  const scope = { repo: slugOf(forge.repo), run: events.run, now: clock() };
+  return limitedBy(write, scope, limits, events.query);
 }
 
 /** Whether the forge, as just re-read, already holds what the write would make. */

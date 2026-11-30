@@ -2,7 +2,7 @@ import type { RunEvent, Write, WriteKind, WriteOf } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../forge/forge.fixtures.ts';
-import { eventRecorder } from '../history/events.ts';
+import { eventRecorder, memoryReader } from '../history/events.ts';
 import { createWriter, throwFailure, type WriterOptions } from './writer.ts';
 
 const head = 'h'.repeat(40);
@@ -138,5 +138,44 @@ describe('createWriter', () => {
     const { writer: w } = writer(forge, { push: rejecting });
     expect(await w.write([push])).toMatchObject([{ outcome: 'stale', reason: 'feature moved' }]);
     expect(rejecting).toHaveBeenCalledWith('feature', 'c'.repeat(40), head);
+  });
+
+  it('limits a second comment on the same head and source, and records it as limited', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head) });
+    const { writer: w, events } = writer(forge);
+    const once = write('comment', { body: 'rebase please', head });
+    expect(await w.write([once])).toMatchObject([{ outcome: 'applied' }]);
+    expect(await w.write([once, label])).toMatchObject([
+      { outcome: 'limited', reason: 'comment limit of 1 per subject, head, and source reached' },
+    ]);
+    expect(forge.comment).toHaveBeenCalledTimes(1);
+    expect(forge.addLabels).not.toHaveBeenCalled();
+    expect(events.map((event) => event.payload)).toMatchObject([
+      { kind: 'comment', outcome: 'applied' },
+      { kind: 'comment', outcome: 'limited' },
+    ]);
+  });
+
+  it('counts earlier runs through the run log it reads', async () => {
+    const forge = fakeForge({ pullRequest: pullAt(head) });
+    const earlier = writer(forge);
+    const once = write('comment', { body: 'rebase please', head });
+    await earlier.writer.write([once]);
+    const recorder = eventRecorder(undefined, 'NEXT', undefined, memoryReader(earlier.events));
+    const later = createWriter({
+      forges: { tolva: forge },
+      dryRun: false,
+      events: recorder,
+      push: vi.fn(),
+    });
+    expect(await later.write([once])).toMatchObject([{ outcome: 'limited' }]);
+    const raised = createWriter({
+      forges: { tolva: forge },
+      dryRun: false,
+      events: recorder,
+      push: vi.fn(),
+      limits: { 'issue-create': 1, 'decision-issue': 1, comment: 2 },
+    });
+    expect(await raised.write([once])).toMatchObject([{ outcome: 'applied' }]);
   });
 });

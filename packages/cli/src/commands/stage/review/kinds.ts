@@ -9,6 +9,7 @@ import type { ForgeView } from '@tolva/forge';
 import type { AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import { dependencyPrompt, upstreamContext } from './dependency/prompt.ts';
 import type { PullContext } from './prompts.ts';
@@ -25,8 +26,6 @@ export interface ReviewRequest {
   /** The registered readers of dependency updates, from ecosystems and CI providers. */
   readers: readonly DependencyUpdateReader[];
 }
-
-const defaultBudgetMinutes = 20;
 
 export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {
   return reviewWith(request, request.pull);
@@ -62,9 +61,9 @@ async function reviewWith(
   extra: Pick<ReviewInput, 'prompt' | 'confirmed'> = {},
 ) {
   const agents = agentsFor(ctx);
-  const minutes = ctx.config.repo?.review?.budgetMinutes ?? defaultBudgetMinutes;
-  const deadline = Date.now() + minutes * 60_000;
+  const { timeoutMs } = taskBudget(ctx, 'review');
+  const deadline = timeoutMs === undefined ? {} : { deadline: Date.now() + timeoutMs };
   return withWorktree(ctx.cwd, head, (cwd) =>
-    runReview({ ...agents, cwd, pull, deadline, ...extra }),
+    runReview({ ...agents, cwd, pull, ...deadline, ...extra }),
   );
 }

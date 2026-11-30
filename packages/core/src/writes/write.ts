@@ -28,7 +28,14 @@ export interface WritePayloads {
   status: { sha: string; context: string; state: CheckConclusion; description: string };
   /** `marker` lets a later head with the same patch reuse the verdict. */
   review: { commit: string; body: string; comments: ReviewLine[]; marker?: ReviewMarker };
-  'issue-create': { fingerprint: string; title: string; body: string; labels: string[] };
+  /** `role` names what the issue is for, such as `decision`; some limits count by it. */
+  'issue-create': {
+    fingerprint: string;
+    title: string;
+    body: string;
+    labels: string[];
+    role?: string;
+  };
   'issue-update': { fingerprint: string; title?: string; body?: string; labels: string[] };
   'issue-close': { fingerprint?: string; reason?: string };
   /** `head` binds the body to a head with the revise marker. */

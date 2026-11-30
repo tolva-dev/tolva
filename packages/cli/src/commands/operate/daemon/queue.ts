@@ -7,6 +7,8 @@ export interface QueueOptions {
   /** Runs one item and records its own errors; never rejects. */
   run(item: WorkItem): Promise<void>;
   stopping(): boolean;
+  /** Why an item may not start at all (`limited`); it is skipped for this pass. */
+  admit?(item: WorkItem): string | undefined;
 }
 
 /**
@@ -25,7 +27,8 @@ export async function runQueue(ordered: readonly WorkItem[], options: QueueOptio
   const subjects = new Set<string>();
   while (state.pending.length > 0 && !options.stopping()) {
     const next = state.pending.find((item) => startable(item, state, subjects, options));
-    if (next) start(next, state, subjects, options);
+    if (next && options.admit?.(next) !== undefined) skip(next, state);
+    else if (next) start(next, state, subjects, options);
     else if (state.running.size > 0) await Promise.race(state.running);
     else break;
   }
@@ -50,6 +53,10 @@ function startable(
     (other) => subjectOf(other) === subject && stepOf(other) < stepOf(item),
   );
   return !earlier && admits(options.claims(item), state.usage, options.limits);
+}
+
+function skip(item: WorkItem, state: QueueState) {
+  state.pending.splice(state.pending.indexOf(item), 1);
 }
 
 function start(item: WorkItem, state: QueueState, subjects: Set<string>, options: QueueOptions) {

@@ -6,20 +6,14 @@ import {
   parseSubject,
   repositorySubject,
   subjectText,
-  type EventKind,
+  type EventQuery,
   type RunEvent,
 } from '@tolva/core';
 import { insertEvent, migrate } from './run-log-schema.ts';
 
-export interface EventFilter {
-  repo?: string | undefined;
-  since?: string | undefined;
-  kind?: EventKind | undefined;
-  /** As text: `pull/154`, `issue/9`, or `repository`. */
-  subject?: string | undefined;
+export interface EventFilter extends EventQuery {
   /** Only `command/run` events of this command. */
   command?: string | undefined;
-  limit?: number | undefined;
 }
 
 export interface RunLog {
@@ -71,6 +65,7 @@ function select(db: DatabaseSync, filter: EventFilter): RunEvent[] {
     filter.since !== undefined && (['at >= ?', filter.since] as const),
     filter.kind !== undefined && (['kind = ?', filter.kind] as const),
     filter.subject !== undefined && (['subject = ?', filter.subject] as const),
+    filter.run !== undefined && (['run = ?', filter.run] as const),
     filter.command !== undefined &&
       ([
         `kind = 'command/run' and json_extract(payload, '$.command') = ?`,

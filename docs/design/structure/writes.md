@@ -101,21 +101,32 @@ reconcile loops yet, and it is read once per batch. A held write is recorded as 
 
 ## Rate limits
 
-Not implemented yet: the writer has no `limited` path, and the ledger's one-new-issue-per-run guard
-still lives in its planner. Limits are counted per repository and kind from the run log, so a restart
-does not reset them. They
-live next to the model budgets in the owner config and share their counters and reporting (#111);
-repository policy may lower a limit, never raise it.
+Limits are counted per repository and kind from the run log's `write` events, so a restart does not
+reset them; without a run log (a plain CLI run) the writer counts only the writes of its own run. An
+`applied` write counts, and a `dry-run` write counts within its own run. They live next to the model
+[budgets](llm.md#budgets) in the owner config and share their counters and reporting; repository
+policy may lower a limit, never raise it. The [scheduler](scheduler.md#concurrency-and-admission)
+reads the same counters before it starts an item.
 
-| Kind           | Default                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `issue-create` | One per run; decision role: one per repository per day, none while one is open for the subject |
-| `comment`      | One per subject, head, and source                                                              |
-| `push`         | The revise round limit per pull request head chain                                             |
-| `pull-open`    | One per rule or plan; open tolva pull requests capped per repository                           |
-| `merge`        | Serialized per repository                                                                      |
+| Limit            | Counts                                                                 | Default |
+| ---------------- | ---------------------------------------------------------------------- | ------- |
+| `issue-create`   | `issue-create` writes in this run                                      | 1       |
+| `decision-issue` | `issue-create` writes with role `decision`, per repository per UTC day | 1       |
+| `comment`        | `comment` writes on the same subject, head, and source, ever           | 1       |
 
-A limited write is recorded as `limited` and deferred to a later pass; it is not an error.
+```yaml
+# ~/.config/tolva/config.yml, or .tolva/config.yml to lower them
+writes:
+  limits: { issue-create: 1, decision-issue: 1, comment: 1 }
+```
+
+A limited write is recorded as `limited` with the limit in its reason and deferred to a later pass;
+it is not an error, and the batch stops there like any write that is not applied. The ledger keeps
+its planner guard (`maxNew`); a create the writer limits is reported `deferred`. "None while one is
+open for the subject" is the fingerprint search's job, not a counter. `repo:decisions` still calls
+the forge directly; its creates carry `role: decision` once they move to the writer. The other kinds are bounded
+elsewhere: `push` by the revise round limit (`revise.attempts`), `merge` by the train, and
+`pull-open` lands with its first command.
 
 ## Dry run
 

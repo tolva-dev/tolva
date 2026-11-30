@@ -45,6 +45,7 @@ export type {
   WorkflowSecret,
 } from '@tolva/plugin';
 export {
+  agentKindNames,
   definePlugin,
   failedTestIds,
   noReports,

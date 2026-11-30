@@ -90,7 +90,7 @@ whose `tolva/verify` passed and that were not reviewed yet (`--force` overrides 
 documentation-only changes, and asks agents for a code review with a refutation pass. It posts a
 `tolva/review` status (`success`, `failure` for confirmed medium or high findings, `error` when the
 agents fail) and a pull request review: findings on added lines as line comments, the rest, the
-summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
+summary, the risk, and usage in its body. Budget: `agents.budget` ([budgets](../../structure/llm.md#budgets)); a day's spent budget skips it.
 
 `review.code` lists the code reviewers (default `[tolva]`); `coderabbit` reads CodeRabbit instead of
 running an agent. tolva waits (exit 3) until CodeRabbit's check run finishes on the head, reports a

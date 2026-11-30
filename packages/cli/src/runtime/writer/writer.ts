@@ -5,12 +5,13 @@ import {
   writeEvent,
   type Write,
   type WriteAs,
+  type WriteLimitName,
   type WriteRecord,
 } from '@tolva/core';
 import { slugOf, type Forge, type Identity } from '@tolva/forge';
 import type { EventRecorder } from '../history/events.ts';
 import { heldBy } from '../stage/hold.ts';
-import { refusal, unchanged } from './checks.ts';
+import { rateLimit, refusal, unchanged } from './checks.ts';
 import { observer, type Observe } from './observe.ts';
 import { perform, type Pusher } from './perform.ts';
 
@@ -31,6 +32,9 @@ export interface WriterOptions {
   dryRun: boolean;
   events: EventRecorder;
   push: Pusher;
+  /** Rate limits per limit name, counted from `events`; the defaults without it. */
+  limits?: Readonly<Record<WriteLimitName, number>>;
+  clock?: () => Date;
 }
 
 export function createWriter(options: WriterOptions): Writer {
@@ -69,6 +73,8 @@ async function writeOne(options: WriterOptions, raw: Write, facts: BatchFacts): 
     return { ...base, outcome: 'refused', reason: refused ?? '' };
   if (facts.held && stoppedWhileHeld.includes(write.kind))
     return { ...base, outcome: 'held', reason: facts.held };
+  const limited = rateLimit(options, write, forge);
+  if (limited) return { ...base, outcome: 'limited', reason: limited };
   try {
     return { ...base, ...(await checkedAndPerformed(options, forge, write, facts.observe)) };
   } catch (error) {
