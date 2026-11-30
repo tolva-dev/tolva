@@ -17,6 +17,7 @@ import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
 import { applyPlan } from './apply-plan.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 
 export interface FixView {
   results: (FixResult & { resolved: boolean })[];
@@ -125,7 +126,7 @@ export async function signalsIn(
   );
 }
 
-/** Measures the working tree at `root` without history, with the given CI artifacts if any. */
+/** Measures the working tree at `root` with its local tools, without history, and with CI artifacts if given. */
 export async function reportIn(
   root: string,
   ctx: CommandContext,
@@ -134,7 +135,8 @@ export async function reportIn(
 ): Promise<CheckReport> {
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const options = { modules, context: ctx, history: new Map(), weights };
+  const tools = toolSource(ctx, root);
+  const options = { modules, context: ctx, history: new Map(), weights, tools };
   return measure(fs, { ...options, ...(artifacts && { artifacts }) });
 }
 
