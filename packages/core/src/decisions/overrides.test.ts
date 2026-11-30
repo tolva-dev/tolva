@@ -21,16 +21,17 @@ describe('overridesOf', () => {
 });
 
 describe('topicOf', () => {
-  it('finds plugin topics before the built-in ones', () => {
-    const custom = {
-      id: 'verdict',
+  it('finds registered topics after the built-in ones, which they never replace', () => {
+    const topic = (id: string) => ({
+      id,
       options: [],
       answeredBy: 'owners' as const,
       default: { verb: 'wait' },
-    };
-    expect(topicOf('verdict')?.answeredBy).toBe('writers');
-    expect(topicOf('verdict', [custom])).toBe(custom);
-    expect(topicOf('missing')).toBeUndefined();
+    });
+    const [shadow, release] = [topic('verdict'), topic('acme:release')];
+    expect(topicOf('verdict', [shadow])?.answeredBy).toBe('writers');
+    expect(topicOf('acme:release', [shadow, release])).toBe(release);
+    expect(topicOf('acme:release')).toBeUndefined();
   });
 
   it.each([

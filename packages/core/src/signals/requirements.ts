@@ -32,17 +32,40 @@ export function optedIn(owner: Requiring, config: unknown): boolean {
   return key === undefined || (config as Record<string, unknown> | undefined)?.[key] === true;
 }
 
+/** Where a module would run: the facts, the ecosystems, and the module's config section. */
+export interface ModuleSite {
+  facts: RepoFacts;
+  ecosystems: readonly Ecosystem[];
+  config: unknown;
+}
+
 /** The tools a module would run here: its own and those of its applicable providers, as opted in. */
-export function moduleTools(
-  module: Module,
-  here: { facts: RepoFacts; ecosystems: readonly Ecosystem[]; config: unknown },
-): ToolRequirement[] {
+export function moduleTools(module: Module, here: ModuleSite): ToolRequirement[] {
   if (!optedIn(module, here.config)) return [];
-  const providers = module.providers.filter(
-    (provider) =>
-      (provider.appliesTo?.(here.facts, here.ecosystems) ?? true) && optedIn(provider, here.config),
+  return [module, ...runnableProviders(module, here)].flatMap(toolsOf);
+}
+
+/**
+ * The tools of `moduleTools` the module runs without: one only some of its providers need, so
+ * the module still runs its other providers when the tool is missing.
+ */
+export function optionalTools(module: Module, here: ModuleSite): ToolRequirement[] {
+  const providers = runnableProviders(module, here);
+  const needs = (owner: Requiring, tool: ToolRequirement) =>
+    toolsOf(owner).some((each) => each.name === tool.name);
+  return moduleTools(module, here).filter(
+    (tool) => !needs(module, tool) && providers.some((provider) => !needs(provider, tool)),
   );
-  return [module, ...providers].flatMap((owner) => owner.requires?.tools ?? []);
+}
+
+function runnableProviders(module: Module, { facts, ecosystems, config }: ModuleSite) {
+  return module.providers.filter(
+    (provider) => (provider.appliesTo?.(facts, ecosystems) ?? true) && optedIn(provider, config),
+  );
+}
+
+function toolsOf(owner: Requiring): ToolRequirement[] {
+  return owner.requires?.tools ?? [];
 }
 
 function optInReason(module: Module, owner: Requiring): string {

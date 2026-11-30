@@ -1,6 +1,7 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
 import { dockerfiles, type Dockerfile } from './dockerfiles.ts';
 import { hadolint } from './hadolint.ts';
+import { hadolintIgnores } from './hadolint-ignores.ts';
 import { hadolintFinding } from './hadolint-rule.ts';
 
 export { hadolint, hadolintTool, parseHadolintJson } from './hadolint.ts';
@@ -65,6 +66,7 @@ export const container: Module = {
   appliesTo: () => true,
   providers: [dockerfiles, hadolint],
   rules: [unpinnedBaseImage, rootUser, hadolintFinding],
+  ignoreFiles: [hadolintIgnores],
 };
 
 function unpinned(image: string, file: Dockerfile): boolean {

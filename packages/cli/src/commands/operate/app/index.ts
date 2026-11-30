@@ -2,7 +2,7 @@ import type { AppSetup, Effect } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { ownerConfigPath } from '../../../runtime/config/config.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import { ownerRegistry } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 import { registered, type Registered } from './register.ts';
 import { keyPath, saveApp } from './save.ts';
@@ -22,7 +22,8 @@ interface AppForge {
   setup: AppSetup;
 }
 
-export function appCommand(forges: Registry['forges'] = builtins.forges) {
+/** `forges` replaces the built-in and owner forges, for tests. */
+export function appCommand(forges?: Registry['forges']) {
   const command: Command<AppResult> = {
     name: 'operate:app',
     aliases: [],
@@ -36,7 +37,11 @@ export function appCommand(forges: Registry['forges'] = builtins.forges) {
       forge: { type: 'string' },
     },
     acceptsConfigIssues: true,
-    run: (context) => setUp(context, appForge(forges, context.values.forge)),
+    run: async (context) =>
+      setUp(
+        context,
+        appForge(forges ?? (await ownerRegistry(context)).forges, context.values.forge),
+      ),
     render: renderApp,
   };
   return command;
