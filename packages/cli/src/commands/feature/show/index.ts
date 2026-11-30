@@ -13,7 +13,9 @@ export function featureShowCommand(fileSystem: (root: string) => FileSystem = no
     options: {},
     async run(context) {
       const id = context.positionals[0];
-      const feature = (await featureViews(fileSystem(context.cwd))).find((f) => f.id === id);
+      const feature = (await featureViews(context, fileSystem(context.cwd))).find(
+        (f) => f.id === id,
+      );
       if (!feature) throw new CliError(`no feature "${id ?? ''}"; run tolva feature:list`);
       return { result: feature, effects: [], exitCode: exitCodes.ok };
     },

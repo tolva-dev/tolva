@@ -4,6 +4,7 @@ import {
   readEvidence,
   readFeatures,
   seriesOf,
+  type IsTestFile,
   type ArtifactSource,
   type FileSystem,
   type Module,
@@ -27,6 +28,7 @@ export async function measureChange(
   revisions: Revisions,
   modules: Module[],
   ctx: CommandContext,
+  isTest: IsTestFile,
 ) {
   const { head, base, origin, artifacts } = revisions;
   await fetchHistory(root);
@@ -42,8 +44,8 @@ export async function measureChange(
     measure(baseFs, options),
   ]);
   const [headFeatures, baseFeatures] = await Promise.all([
-    featureState(headFs),
-    featureState(baseFs),
+    featureState(headFs, isTest),
+    featureState(baseFs, isTest),
   ]);
   return {
     headFs,
@@ -52,6 +54,6 @@ export async function measureChange(
   };
 }
 
-async function featureState(fs: FileSystem) {
-  return { features: await readFeatures(fs), evidence: await readEvidence(fs) };
+async function featureState(fs: FileSystem, isTest: IsTestFile) {
+  return { features: await readFeatures(fs), evidence: await readEvidence(fs, isTest) };
 }

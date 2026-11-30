@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evidenceByFeature, findEvidence, readEvidence } from './evidence.ts';
 import { compareFeatures } from './feature-diff.ts';
+import { testFiles } from './test-files.ts';
 import { parseFeature, readFeatures, type Feature } from './features.ts';
 import { memoryFs } from '../contracts/fs.fixtures.ts';
 
@@ -56,14 +57,14 @@ describe('evidence', () => {
       'spec/order_spec.rb': "it 'cancels' do # @feature order-cancel\n",
       'src/order.ts': '// @feature order-cancel',
     });
-    const evidence = await readEvidence(fs);
+    const evidence = await readEvidence(fs, testFiles([]));
     expect(evidence).toEqual([
       { feature: 'order-cancel', path: 'spec/order_spec.rb', line: 1 },
       { feature: 'order-cancel', path: 'src/order.test.ts', line: 1 },
       { feature: 'order-list', path: 'src/order.test.ts', line: 2 },
     ]);
     expect([...evidenceByFeature(evidence).keys()]).toEqual(['order-cancel', 'order-list']);
-    expect(findEvidence(new Map([['README.md', '@feature x']]))).toEqual([]);
+    expect(findEvidence(new Map([['README.md', '@feature x']]), testFiles([]))).toEqual([]);
   });
 });
 

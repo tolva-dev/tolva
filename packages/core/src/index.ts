@@ -28,6 +28,7 @@ export * from './judgment/verify-findings.ts';
 export * from './judgment/verify.ts';
 export * from './model/aspect.ts';
 export * from './model/evidence.ts';
+export * from './model/test-files.ts';
 export * from './model/feature-diff.ts';
 export * from './model/features.ts';
 export * from './model/history.ts';

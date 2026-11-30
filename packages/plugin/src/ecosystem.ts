@@ -11,6 +11,8 @@ export interface Ecosystem {
   /** Package manager fact → the ecosystem name dependency update tools use. */
   updateEcosystems?: Record<string, string>;
   ciRecipes?: CiRecipe[];
+  /** Test file paths this language names beyond the language-neutral ones (`tests/`, `.test.`). */
+  testFiles?: RegExp[];
 }
 
 /** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */

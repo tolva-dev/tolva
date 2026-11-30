@@ -1,4 +1,4 @@
-import { parseUnifiedDiff } from '@tolva/core';
+import { parseUnifiedDiff, testFiles } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { summarizeChange } from './change-summary.ts';
 
@@ -23,7 +23,9 @@ describe('summarizeChange', () => {
     const files = parseUnifiedDiff(diff);
     const generated = (path: string) => path === 'pnpm-lock.yaml';
     const outside = (path: string) => path !== 'src/a.ts';
-    const summary = summarizeChange(files, { generated, outside }, 300, { docs: ['docs/**'] });
+    const summary = summarizeChange(files, { generated, outside, test: testFiles([]) }, 300, {
+      docs: ['docs/**'],
+    });
     expect(summary.budget).toBe(300);
     expect(summary.files.map((file) => [file.path, file.added, file.removed, file.area])).toEqual([
       ['docs/a.md', 1, 0, 'docs'],
@@ -38,7 +40,7 @@ describe('summarizeChange', () => {
   it('leaves areas out when none are configured', () => {
     const [file] = summarizeChange(
       parseUnifiedDiff(diff),
-      { generated: () => false, outside: () => false },
+      { generated: () => false, outside: () => false, test: () => false },
       null,
     ).files;
     expect(file).not.toHaveProperty('area');

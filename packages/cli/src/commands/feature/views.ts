@@ -2,17 +2,25 @@ import {
   evidenceByFeature,
   readEvidence,
   readFeatures,
+  testFiles,
   type Feature,
   type FeatureEvidence,
   type FileSystem,
 } from '@tolva/core';
+import type { CommandContext } from '../../runtime/cli/command.ts';
+import { loadRegistry } from '../../runtime/plugins.ts';
 
 export interface FeatureView extends Feature {
   evidence: FeatureEvidence[];
 }
 
-export async function featureViews(fs: FileSystem): Promise<FeatureView[]> {
-  const [features, evidence] = await Promise.all([readFeatures(fs), readEvidence(fs)]);
+/** Each feature with the tests that name it; the registered ecosystems say which files are tests. */
+export async function featureViews(
+  context: CommandContext,
+  fs: FileSystem,
+): Promise<FeatureView[]> {
+  const isTest = testFiles((await loadRegistry(context)).ecosystems);
+  const [features, evidence] = await Promise.all([readFeatures(fs), readEvidence(fs, isTest)]);
   const byFeature = evidenceByFeature(evidence);
   return features.map((feature) => ({ ...feature, evidence: byFeature.get(feature.id) ?? [] }));
 }

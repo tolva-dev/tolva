@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import type { AgentRunner } from '@tolva/core';
+import { testFiles, type AgentRunner } from '@tolva/core';
 import { commitAuthor, type Forge, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import type { CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
@@ -42,12 +42,14 @@ export async function applyPush(
   repairAgent: RepairAgent,
 ): Promise<Repaired> {
   const settings = ctx.config.repo?.revise ?? {};
+  const { agents, ecosystems } = await loadRegistry(ctx);
   const outcome = await pushRepair(ctx.cwd, pull, mode, {
     fix: settings.fix ?? [],
     lockfile: settings.lockfile,
     test: settings.test,
-    agent: repairAgent(ctx, (await loadRegistry(ctx)).agents),
+    agent: repairAgent(ctx, agents),
     author: commitAuthor(forge.identity),
+    isTest: testFiles(ecosystems),
   });
   await forge.comment(
     pull.number,

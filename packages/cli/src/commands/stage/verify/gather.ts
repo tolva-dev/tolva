@@ -4,6 +4,7 @@ import {
   lockfileNames,
   outsideBudget,
   parseUnifiedDiff,
+  testFiles,
   transitionFindings,
   type EffectRule,
   type Module,
@@ -35,10 +36,17 @@ export async function gatherChange(
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const registry = await loadRegistry(ctx);
   const origin = originOf(pull, registry.bots);
+  const isTest = testFiles(registry.ecosystems);
   const local = ctx.values.artifacts;
   const artifacts =
     typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : forgeArtifacts(forge, head);
-  const measured = await measureChange(root, { head, base, origin, artifacts }, modules, ctx);
+  const measured = await measureChange(
+    root,
+    { head, base, origin, artifacts },
+    modules,
+    ctx,
+    isTest,
+  );
   const { quality, features } = measured;
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
@@ -54,12 +62,12 @@ export async function gatherChange(
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
   const lockfiles = lockfileNames(registry.ecosystems);
-  const outside = outsideBudget(attributes, lockfiles);
-  const transition = transitionFindings(files, budget, outside);
+  const outside = outsideBudget(attributes, lockfiles, isTest);
+  const transition = transitionFindings(files, budget, isTest, outside);
   const configured = ctx.config.repo?.areas;
   const summary = summarizeChange(
     files,
-    { generated: generatedPaths(attributes, lockfiles), outside },
+    { generated: generatedPaths(attributes, lockfiles), outside, test: isTest },
     budget,
     configured,
   );

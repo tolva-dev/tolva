@@ -1,5 +1,5 @@
 import { matchesGlob } from 'node:path';
-import { testFilePattern, type DiffFile } from '@tolva/core';
+import type { DiffFile, IsTestFile } from '@tolva/core';
 
 export interface ChangedFile {
   path: string;
@@ -26,6 +26,7 @@ type Areas = Readonly<Record<string, readonly string[]>>;
 export interface PathKinds {
   generated: (path: string) => boolean;
   outside: (path: string) => boolean;
+  test: IsTestFile;
 }
 
 export function summarizeChange(
@@ -45,7 +46,7 @@ function changedFile(file: DiffFile, kinds: PathKinds, areas?: Areas): ChangedFi
     removed: file.removed.length,
     generated: kinds.generated(file.path),
     counted: !kinds.outside(file.path),
-    test: testFilePattern.test(file.path),
+    test: kinds.test(file.path),
     deleted: file.deleted === true,
     ...(area && { area }),
   };
