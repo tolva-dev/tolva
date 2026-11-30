@@ -11,6 +11,7 @@ describe('built-in report formats', () => {
       ['junit', 'tolva-tests'],
       ['sarif', 'tolva-findings'],
       ['cyclonedx', 'tolva-sbom'],
+      ['pnpm-licenses', 'tolva-sbom'],
     ]);
   });
 

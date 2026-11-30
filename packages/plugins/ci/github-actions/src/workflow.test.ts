@@ -21,6 +21,16 @@ describe('workflowTemplate', () => {
     expect(text).not.toContain('lcov:');
   });
 
+  it('writes the recipe’s license listing instead of syft and passes it to tolva', () => {
+    const licenses = { steps: ['      - run: list-licenses'], path: 'reports/licenses.json' };
+    const text = workflowTemplate({ defaultBranch: 'main', pins, recipe: { ...recipe, licenses } });
+    expect(text).toContain('      - run: make test\n      - run: list-licenses\n');
+    expect(text).not.toContain('anchore/sbom-action');
+    expect(text).toContain(
+      '          junit: reports/junit.xml\n          licenses: reports/licenses.json',
+    );
+  });
+
   it('posts as the GitHub App with a token minted from repository secrets', () => {
     const appPins = new Map([...pins, ['actions/create-github-app-token', 'app-token@ccc # v3']]);
     const text = workflowTemplate({ defaultBranch: 'main', pins: appPins, recipe, app: true });

@@ -11,6 +11,8 @@ import {
 } from '@tolva/core';
 
 const sbomArtifact = reportArtifacts.sbom;
+const sbomFix =
+  'regenerate the gate workflow with `tolva repo:init`, which writes a license-aware SBOM step for package managers whose lockfile has none, or generate the SBOM from the installed packages';
 
 /** Permissive licenses that put no conditions on the project beyond attribution. */
 export const defaultAllowed = [
@@ -65,7 +67,7 @@ export const unknownLicense: Rule = {
     const known = withLicenses(components).length;
     if (components.length > 0 && known * 2 < components.length) {
       const target = { kind: 'artifact', id: sbomArtifact };
-      const message = `The SBOM has license data for ${known} of ${components.length} dependencies; generate it from installed packages`;
+      const message = `The SBOM has license data for only ${known} of ${components.length} dependencies, so license checks cannot judge the rest; ${sbomFix}`;
       return [
         signalOf(unknownLicense, 'licenses', {
           target,
@@ -87,7 +89,7 @@ export const unknownLicense: Rule = {
       );
   },
   brief:
-    'Make the CI job that uploads the tolva-sbom artifact generate it from installed packages, so the scanner can read each package’s license: run it after the install step, and for package managers whose lockfile carries no licenses (pnpm, Cargo), point the scanner at the installed packages or use a scanner that resolves licenses from the registry.',
+    'Make the CI job that uploads the tolva-sbom artifact generate it from installed packages, so each package’s license is known: run it after the install step. For pnpm, replace the syft SBOM step with `pnpm licenses list --json --recursive > reports/licenses.json` and pass that file to the tolva action as `licenses:` (what `tolva repo:init` writes); for other package managers whose lockfile carries no licenses (Cargo), point the scanner at the installed packages or use a scanner that resolves licenses from the registry.',
 };
 
 export const licenses: Module = {

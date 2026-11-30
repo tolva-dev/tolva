@@ -1,0 +1,113 @@
+{
+  "MIT": [
+    {
+      "name": "@babel/helper-string-parser",
+      "versions": ["7.29.15"],
+      "paths": [
+        "/repo/node_modules/.pnpm/@babel+helper-string-parser@7.29.15/node_modules/@babel/helper-string-parser"
+      ],
+      "license": "MIT",
+      "author": "The Babel Team",
+      "homepage": "https://babel.dev/docs/en/next/babel-helper-string-parser",
+      "description": "A utility package to parse strings"
+    },
+    {
+      "name": "@babel/helper-validator-identifier",
+      "versions": ["7.29.7"],
+      "paths": [
+        "/repo/node_modules/.pnpm/@babel+helper-validator-identifier@7.29.7/node_modules/@babel/helper-validator-identifier"
+      ],
+      "license": "MIT",
+      "author": "The Babel Team",
+      "homepage": "https://github.com/babel/babel#readme",
+      "description": "Validate identifier/keywords name"
+    },
+    {
+      "name": "@babel/parser",
+      "versions": ["7.29.15"],
+      "paths": ["/repo/node_modules/.pnpm/@babel+parser@7.29.15/node_modules/@babel/parser"],
+      "license": "MIT",
+      "author": "The Babel Team",
+      "homepage": "https://babel.dev/docs/en/next/babel-parser",
+      "description": "A JavaScript parser"
+    },
+    {
+      "name": "hookified",
+      "versions": ["1.15.1", "2.2.0"],
+      "paths": [
+        "/repo/node_modules/.pnpm/hookified@1.15.1/node_modules/hookified",
+        "/repo/node_modules/.pnpm/hookified@2.2.0/node_modules/hookified"
+      ],
+      "license": "MIT",
+      "author": "Jared Wray",
+      "homepage": "https://github.com/jaredwray/hookified#readme",
+      "description": "Event Emitting and Middleware Hooks"
+    }
+  ],
+  "Apache-2.0": [
+    {
+      "name": "@eslint/config-array",
+      "versions": ["0.23.7"],
+      "paths": [
+        "/repo/node_modules/.pnpm/@eslint+config-array@0.23.7/node_modules/@eslint/config-array"
+      ],
+      "license": "Apache-2.0",
+      "author": "Nicholas C. Zakas",
+      "homepage": "https://github.com/eslint/rewrite/tree/main/packages/config-array#readme",
+      "description": "General purpose glob-based configuration matching."
+    }
+  ],
+  "BlueOak-1.0.0": [
+    {
+      "name": "@isaacs/nonrecursive-glob-match",
+      "versions": ["1.1.0"],
+      "paths": [
+        "/repo/node_modules/.pnpm/@isaacs+nonrecursive-glob-match@1.1.0/node_modules/@isaacs/nonrecursive-glob-match"
+      ],
+      "license": "BlueOak-1.0.0",
+      "description": "a single-path-portion glob matcher not subject to recursive backtracking ReDoS"
+    }
+  ],
+  "BSD-2-Clause": [
+    {
+      "name": "eslint-scope",
+      "versions": ["9.1.2"],
+      "paths": ["/repo/node_modules/.pnpm/eslint-scope@9.1.2/node_modules/eslint-scope"],
+      "license": "BSD-2-Clause",
+      "homepage": "https://github.com/eslint/js/blob/main/packages/eslint-scope/README.md",
+      "description": "ECMAScript scope analyzer for ESLint"
+    }
+  ],
+  "BSD-3-Clause": [
+    {
+      "name": "esquery",
+      "versions": ["1.7.0"],
+      "paths": ["/repo/node_modules/.pnpm/esquery@1.7.0/node_modules/esquery"],
+      "license": "BSD-3-Clause",
+      "author": "Joel Feenstra",
+      "homepage": "https://github.com/estools/esquery/",
+      "description": "A query library for ECMAScript AST using a CSS selector like query language."
+    }
+  ],
+  "ISC": [
+    {
+      "name": "flatted",
+      "versions": ["3.4.4"],
+      "paths": ["/repo/node_modules/.pnpm/flatted@3.4.4/node_modules/flatted"],
+      "license": "ISC",
+      "author": "Andrea Giammarchi",
+      "homepage": "https://github.com/WebReflection/flatted#readme",
+      "description": "A super light and fast circular JSON parser."
+    }
+  ],
+  "MPL-2.0": [
+    {
+      "name": "lightningcss",
+      "versions": ["1.33.0"],
+      "paths": ["/repo/node_modules/.pnpm/lightningcss@1.33.0/node_modules/lightningcss"],
+      "license": "MPL-2.0",
+      "homepage": "https://github.com/parcel-bundler/lightningcss#readme",
+      "description": "A CSS parser, transformer, and minifier written in Rust"
+    }
+  ]
+}

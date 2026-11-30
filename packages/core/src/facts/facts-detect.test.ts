@@ -21,7 +21,7 @@ const ciMarker = (id: string, file: string) => ({
 });
 
 describe('detectFacts', () => {
-  it("detects the ecosystems' markers, Docker, and the CI providers that detect themselves", async () => {
+  it("detects the ecosystems' markers and the CI providers that detect themselves", async () => {
     const fs = memoryFs({
       'toy.json': '{}',
       'toy.lock': '',
@@ -33,7 +33,7 @@ describe('detectFacts', () => {
     const ci = [ciMarker('b', 'b.ci'), ciMarker('c', 'c.ci'), ciMarker('a', 'a.ci')];
     expect(await detectFacts(fs, { ecosystems: [toy], ci })).toEqual({
       languages: ['toy'],
-      packageManagers: ['toypm', 'docker'],
+      packageManagers: ['toypm'],
       testRunners: ['toytest'],
       ci: ['b', 'a'],
     });
