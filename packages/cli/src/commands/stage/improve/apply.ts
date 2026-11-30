@@ -1,17 +1,18 @@
 import type { Agent } from '@tolva/agents';
 import type { IsTestFile, Module } from '@tolva/core';
-import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
+import { commitAuthor, slugOf, type Forge, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { improveBody, improveTitle } from './body.ts';
+import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
 
 const testFile = /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$|_(test|spec)\.\w+$/;
 
 export interface Applied {
-  outcome: 'opened' | 'unfixed' | 'refused';
+  outcome: 'opened' | Exclude<FixOutcome, { ok: true }>['outcome'];
   detail: string;
   url?: string;
   files?: string[];
@@ -34,14 +35,16 @@ export async function applyCandidate(
   const fixed = await fixCandidate(path, candidate, context);
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
+  const notes = fixed.edit ? await agentNotes(path, fixed.edit) : '';
   await commitAndPush(path, branch, improveTitle(candidate), commitAuthor(context.forge.identity));
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
   const pull = await context.forge.createPullRequest({
     head: branch,
     base: context.base,
     title: improveTitle(candidate),
-    body: improveBody({ ...candidate, signals }, candidate.value - fixed.resolved.length),
+    body: improveBody({ ...candidate, signals }, candidate.value - fixed.resolved.length, notes),
   });
+  if (fixed.edit) await postCommentIntents(context, pull.number, fixed.edit);
   return { outcome: 'opened', detail: `opened #${pull.number}`, url: pull.url, files: fixed.files };
 }
 
@@ -57,6 +60,7 @@ async function fixCandidate(
       ctx,
       modules,
       agent,
+      repository: slugOf(forge.repo),
       test: ctx.config.repo?.revise?.test,
       isTest,
     });

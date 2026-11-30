@@ -20,6 +20,8 @@ export function decideRevise(snapshot: ReviseSnapshot): Step {
       },
     };
   }
+  if (snapshot.blockedThisHead)
+    return { action: undefined, reason: 'the agent is blocked on this head' };
   if (snapshot.revisedThisHead) return { action: undefined, reason: 'already revised this head' };
   if (snapshot.attempts >= snapshot.attemptLimit)
     return { action: { kind: 'escalate', subject, expected, reason: 'attempt limit reached' } };

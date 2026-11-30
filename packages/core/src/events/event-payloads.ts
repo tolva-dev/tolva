@@ -1,4 +1,12 @@
+import {
+  agentKindNames,
+  agentStatuses,
+  blockerKinds,
+  intentKinds,
+  type AgentKind,
+} from '@tolva/plugin';
 import { z } from 'zod';
+import { intent } from '../agents/agent-report.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -70,6 +78,16 @@ const agentReport = z.object({
       costUsd: z.number().nonnegative().optional(),
     })
     .optional(),
+  /** The agent-contract report of an edit call, and the outcome of the checks that followed. */
+  task: z
+    .object({ id: z.string(), kind: z.enum(agentKindNames as [AgentKind, ...AgentKind[]]) })
+    .optional(),
+  status: z.enum(agentStatuses).optional(),
+  summary: z.string().optional(),
+  blockers: z.array(z.object({ kind: z.enum(blockerKinds), detail: z.string() })).optional(),
+  intents: z.array(intent).optional(),
+  dropped: z.array(z.object({ kind: z.enum(intentKinds), reason: z.string() })).optional(),
+  checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
 });
 
 /** The payload schema of each event kind; `v` in the envelope is its version below. */

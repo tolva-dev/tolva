@@ -83,7 +83,7 @@ request titles and bodies, status descriptions, check-run summaries, and merge t
 [text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine): `outboundText`
 removes HTML comments, turns mentions into code spans, and truncates to the field limit (status
 description 140, titles 200, bodies 60,000). Then it appends the markers the kind needs from
-`markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to, the
+`markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to (or blocked on), the
 review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
 never write `<!-- tolva:` themselves, so no path can forge or forget one.
 
@@ -161,6 +161,7 @@ the forge does not.
 | `ledger`           | `issue-create`, `issue-update`, `issue-close` by fingerprint                           |
 | `verify`, `review` | `status` and `summary-comment`; `status` and `review`                                  |
 | Intent `comment`   | `comment` on the task's pull request, expected head = the task's head                  |
+| Revise, blocked    | `label` (`tolva:needs-human`) then `comment` with the blocked marker, no `push`        |
 | Intent `decision`  | `issue-create` with the decision role, when no pull request fits                       |
 | Intent `suppress`  | `push` and `pull-open` from `stage:learn`                                              |
 | Intent `followup`  | No write; recorded only                                                                |

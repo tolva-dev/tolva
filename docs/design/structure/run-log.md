@@ -38,7 +38,7 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 | `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text |
 | `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                           |
 | `agent/task`        | pull, head SHA          | The [task](../interfaces/agent-contract.md#task) minus prompt and attachment text: `id`, `kind`, `mode`, files, ... |
-| `agent/report`      | pull, head SHA          | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage` for cost                       |
+| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`; edits add the report (below)  |
 | `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                |
 | `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                               |
 | `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                  |
@@ -64,12 +64,16 @@ invokes, then appends that command's `command/run` under the same run id.
 | `command/run`                            | `operate:daemon`, for every command it runs                                                                                                     |
 | `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                             |
 | `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                 |
-| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage                                                                                         |
+| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage; `stage:improve` and `stage:revise`, one per edit reply and one per runner failure      |
 | `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger` |
 
 The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `indicator/value`) and
-plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
-an [agent contract](../interfaces/agent-contract.md#report) run will carry that report.
+plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` of an
+edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) carries its
+[report](../interfaces/agent-contract.md#report): `task` (id and kind), `status`, `summary`,
+`blockers`, the `intents` kept for the kind, the `dropped` ones with why, and `checks` (`passed`,
+`failed`, `refused`, or `not-run` for `blocked` and `declined`). `stage:improve` records it on the
+repository at the base commit, before a pull request exists; `stage:revise` on the pull request head.
 
 ## Readers
 

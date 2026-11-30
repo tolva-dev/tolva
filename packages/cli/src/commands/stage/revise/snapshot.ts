@@ -1,4 +1,10 @@
-import { reviseAttemptPrefix, reviseMarker, type Observed, type RebaseRequest } from '@tolva/core';
+import {
+  reviseAttemptPrefix,
+  reviseBlockedMarker,
+  reviseMarker,
+  type Observed,
+  type RebaseRequest,
+} from '@tolva/core';
 import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
@@ -20,6 +26,8 @@ export interface ReviseSnapshot extends Observed {
   /** How the update bot that owns the pull request is asked to rebase it, if one can be. */
   rebase?: RebaseRequest;
   revisedThisHead: boolean;
+  /** The agent was blocked on this head; a person has to act before Revise tries it again. */
+  blockedThisHead: boolean;
   attempts: number;
   attemptLimit: number;
   failing: boolean;
@@ -51,6 +59,9 @@ export async function readRevise(
     labels: pull.labels,
     pushable: (settings.push ?? defaultPush).includes(originOf(pull, bots)) && sameRepository,
     revisedThisHead: marked(pull.body) || comments.some(marked),
+    blockedThisHead: comments.some((comment) =>
+      comment.includes(reviseBlockedMarker(pull.headSha)),
+    ),
     attempts: comments.filter((comment) => comment.includes(reviseAttemptPrefix)).length,
     attemptLimit: settings.attempts ?? defaultAttempts,
     failing: checks.some(
