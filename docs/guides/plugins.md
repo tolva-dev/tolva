@@ -188,18 +188,21 @@ An ecosystem bundles what tolva knows about one language. Every part is optional
 each part from every registered ecosystem in load order. Contract and readers:
 [providers](../design/interfaces/providers.md#ecosystem).
 
-| Part                | What it gives tolva                                                              |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`          |
-| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`    |
-| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules        |
-| `linters`           | linter configuration files, for `manifest/no-linter`                             |
-| `updateEcosystems`  | package manager → update bot ecosystem, for `repository/uncovered-ecosystem`     |
-| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`             |
-| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering    |
-| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review |
-| `commands`          | lockfile-only repair commands that deterministic fixes run                       |
-| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests              |
+| Part                | What it gives tolva                                                                |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`            |
+| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`      |
+| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules          |
+| `linters`           | linter configuration files, for `manifest/no-linter`                               |
+| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem` |
+| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`               |
+| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering      |
+| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review   |
+| `commands`          | lockfile-only repair commands that deterministic fixes run                         |
+| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                |
+| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)             |
+| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                             |
+| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules      |
 
 [examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Dart with pub
 (the dependency reader is in [updates.ts](../../examples/plugins/ecosystem/updates.ts)):
@@ -221,6 +224,16 @@ export const dart: Ecosystem = {
   dependencyUpdates: [pubUpdates],
   commands: [pubCommands],
   coverage: [dartCoverage],
+  sourceExtensions: ['dart'],
+  typeEscapes: [
+    {
+      language: 'dart',
+      extensions: ['dart'],
+      code: /\bdynamic\b/, // matched outside comments and strings
+      directive: /\/\/\s*ignore:/, // matched anywhere on the line
+      comment: '//',
+    },
+  ],
 };
 
 const pubCommands: PackageManagerCommands = {

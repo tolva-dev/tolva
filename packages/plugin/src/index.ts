@@ -6,6 +6,7 @@ export * from './app-setup.ts';
 export * from './contract.ts';
 export * from './dependency-updates.ts';
 export * from './ecosystem.ts';
+export * from './ecosystem-checks.ts';
 export * from './ecosystem-helpers.ts';
 export type * from './forge/index.ts';
 export * from './helpers.ts';

@@ -11,5 +11,8 @@
   },
   "dependencies": {
     "@tolva/plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@tolva/core": "workspace:*"
   }
 }
