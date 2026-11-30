@@ -1,4 +1,4 @@
-import type { Agent, AgentTask } from '@tolva/agents';
+import type { Agent, AgentPrompt } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
@@ -6,6 +6,7 @@ import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../../runtime/cli/run.ts';
 import { reviewCommand } from '../index.ts';
 import type { Runner } from './facts.ts';
+import { refuteReply } from '../refute.fixtures.ts';
 
 const manifest = (version: string) =>
   `{\n  "dependencies": {\n    "left-pad": "^${version}"\n  }\n}\n`;
@@ -49,12 +50,12 @@ function npm(scripts: Record<string, Record<string, string>>): Runner {
 function reviewer(prompts: string[], findings: unknown[] = []): Agent {
   return {
     name: 'claude',
-    run: vi.fn(async (task: AgentTask) => {
+    run: vi.fn(async (task: AgentPrompt) => {
       prompts.push(task.prompt);
-      const reply = task.prompt.includes('Another reviewer')
-        ? { verdict: 'confirmed', reason: 'y' }
-        : { summary: 'Patch update.', findings };
-      return { agent: 'claude' as const, ok: true, message: JSON.stringify(reply) };
+      const message = task.prompt.includes('Another reviewer')
+        ? refuteReply('confirmed', 'y')
+        : JSON.stringify({ summary: 'Patch update.', findings });
+      return { agent: 'claude' as const, ok: true, message };
     }),
   };
 }

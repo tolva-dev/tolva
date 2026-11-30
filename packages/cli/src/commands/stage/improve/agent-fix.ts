@@ -1,4 +1,4 @@
-import { defaultRounds, type Agent, type AgentTask } from '@tolva/agents';
+import { defaultRounds, type Agent, type AgentPrompt } from '@tolva/agents';
 import type { IsTestFile, Module } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -37,7 +37,7 @@ async function attemptFix(
   path: string,
   candidate: Candidate,
   context: FixContext,
-  task: AgentTask,
+  task: AgentPrompt,
   round: number,
 ): Promise<FixOutcome> {
   const result = await context.agent.run(task);

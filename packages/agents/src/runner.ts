@@ -1,4 +1,4 @@
-import type { AgentTask } from './agent.ts';
+import type { AgentPrompt } from './agent.ts';
 import type { ProcessInput, ProcessOutput } from './process.ts';
 
 const defaultTimeout = 10 * 60 * 1000;
@@ -7,7 +7,7 @@ const defaultTimeout = 10 * 60 * 1000;
 export function agentProcess(
   command: string,
   args: string[],
-  task: AgentTask,
+  task: AgentPrompt,
   env: Record<string, string>,
 ): ProcessInput {
   return {

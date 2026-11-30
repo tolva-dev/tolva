@@ -2,6 +2,7 @@ import type { Agent } from '@tolva/agents';
 import type { ReviewOutcome } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { refuteExternal } from './refute.ts';
+import { refuteReply } from '../refute.fixtures.ts';
 
 const finding = { path: 'a.ts', line: 1, severity: 'high' as const, title: 't', reasoning: 'r' };
 const outcome: ReviewOutcome = {
@@ -37,7 +38,7 @@ describe('refuteExternal', () => {
       run: async () => ({
         agent: 'codex',
         ok: true,
-        message: JSON.stringify({ verdict: 'refuted', reason: 'guarded above' }),
+        message: refuteReply('refuted', 'guarded above'),
       }),
     };
     const checked = await refuteExternal(outcome, { refuter: refuting, cwd: '.', pull });

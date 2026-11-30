@@ -1,7 +1,14 @@
-import { askTyped, type Agent, type AgentResult, type Validate } from '@tolva/agents';
+import {
+  askTyped,
+  type Agent,
+  type AgentResult,
+  type AgentRun,
+  type Validate,
+} from '@tolva/agents';
 import type { ModelFinding, ReviewOutcome, ReviewUsage } from '@tolva/core';
 import { z } from 'zod';
-import { refutePrompt, reviewPrompt, type PullContext } from './prompts.ts';
+import { reviewPrompt, type PullContext } from './prompts.ts';
+import { refute } from './refute.ts';
 
 const findings = z.object({
   summary: z.string().optional(),
@@ -23,7 +30,6 @@ const findings = z.object({
     }),
   ),
 });
-const refutation = z.object({ verdict: z.enum(['confirmed', 'refuted']), reason: z.string() });
 const maxFindings = 10;
 
 export interface ReviewInput {
@@ -64,20 +70,11 @@ export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
     ],
     refuted: count('refuted'),
     unverified: count('unverified'),
-    usage: usageOf([...parsed.results, ...checked.flatMap((check) => check.results)]),
+    usage: usageOf(
+      parsed.results,
+      checked.flatMap((check) => check.runs),
+    ),
   };
-}
-
-export async function refute(
-  finding: ModelFinding,
-  { refuter, cwd, pull, deadline }: Pick<ReviewInput, 'refuter' | 'cwd' | 'pull' | 'deadline'>,
-) {
-  const task = { cwd, prompt: refutePrompt(finding, pull), ...timeout(deadline) };
-  const answer = await askTyped(refuter, task, validator(refutation));
-  if (!answer.ok) return { verdict: 'unverified' as const, results: answer.results };
-  const verdict =
-    answer.value.verdict === 'confirmed' ? ('confirmed' as const) : ('refuted' as const);
-  return { verdict, reason: answer.value.reason, results: answer.results };
 }
 
 /** A zod schema as a validator for typed agent replies. */
@@ -92,10 +89,15 @@ function timeout(deadline: number | undefined) {
   return deadline === undefined ? {} : { timeoutMs: Math.max(1, deadline - Date.now()) };
 }
 
-export function usageOf(results: AgentResult[]): ReviewUsage {
-  return results.reduce(
-    (total, { usage }) => ({
-      calls: total.calls + 1,
+/** Usage of the calls a review made: plain agent results, one call each, and task runs by round. */
+export function usageOf(results: AgentResult[], runs: AgentRun[] = []): ReviewUsage {
+  const calls = [
+    ...results.map(({ usage }) => ({ calls: 1, usage })),
+    ...runs.map(({ rounds, usage }) => ({ calls: rounds, usage })),
+  ];
+  return calls.reduce(
+    (total, { calls, usage }) => ({
+      calls: total.calls + calls,
       inputTokens: total.inputTokens + (usage?.inputTokens ?? 0),
       outputTokens: total.outputTokens + (usage?.outputTokens ?? 0),
       costUsd: total.costUsd + (usage?.costUsd ?? 0),

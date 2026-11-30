@@ -76,6 +76,38 @@ describe('claude', () => {
   });
 });
 
+describe('claude structured output', () => {
+  const schema = { type: 'object', properties: { ok: { type: 'boolean' } } };
+
+  it('declares native structured output and passes the schema as --json-schema', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    const claude = claudeAgent(run);
+    await claude.run({ cwd: '/w', prompt: 'p', schema, session: 'c-0' });
+    const args = run.mock.calls[0]?.[0].args ?? [];
+    expect(claude.capabilities).toEqual({ structuredOutput: true });
+    expect(args.slice(-4)).toEqual(['--json-schema', JSON.stringify(schema), '--resume', 'c-0']);
+  });
+
+  it('leaves --json-schema out without a schema', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    await claudeAgent(run).run({ cwd: '/w', prompt: 'p' });
+    expect(run.mock.calls[0]?.[0].args).not.toContain('--json-schema');
+  });
+
+  it('reads the structured reply and the model that wrote most of it', () => {
+    const stdout = JSON.stringify({
+      subtype: 'success',
+      result: 'prose',
+      structured_output: { ok: true },
+      modelUsage: { 'small-model': { outputTokens: 3 }, 'main-model': { outputTokens: 900 } },
+    });
+    expect(parseClaude(output(stdout))).toMatchObject({
+      message: '{"ok":true}',
+      model: 'main-model',
+    });
+  });
+});
+
 describe('claude environment', () => {
   it('hands the agent exactly the environment it was given', async () => {
     const run = vi.fn<RunProcess>(async () => success);
