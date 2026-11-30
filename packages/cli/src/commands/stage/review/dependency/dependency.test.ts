@@ -79,6 +79,7 @@ async function review(root: string, head: string, runner: Runner, agent: Agent) 
         async () => forge,
         () => ({ reviewer: agent, refuter: agent }),
         runner,
+        async (url) => Promise.reject(new Error(`no network in tests: ${url}`)),
       ),
     ] as never,
     io,
@@ -127,10 +128,32 @@ describe('dependency review', () => {
     );
   });
 
-  it('skips dependency pull requests without an npm or GitHub Actions update', async () => {
-    const repo = await repositoryWithRemote({ 'Gemfile.lock': 'rack (2.0)\n' });
-    repo.git('switch', '-q', '-c', 'dependabot/bundler/rack');
-    await writeFiles(repo.root, { 'Gemfile.lock': 'rack (2.1)\n' });
+  it('reads a lockfile-only update by its hunk and reports a failed upstream lookup', async () => {
+    const lock = (version: string) =>
+      `[[package]]\nname = "app"\nversion = "0.1.0"\n\n[[package]]\nname = "itoa"\nversion = "${version}"\nsource = "registry"\n`;
+    const repo = await repositoryWithRemote({
+      'Cargo.lock': lock('1.0.14'),
+      'src/main.rs': 'fn main() { itoa::Buffer::new(); }\n',
+    });
+    repo.git('switch', '-q', '-c', 'dependabot/cargo/itoa');
+    await writeFiles(repo.root, { 'Cargo.lock': lock('1.0.15') });
+    repo.git('commit', '-qam', 'bump');
+    repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+    const prompts: string[] = [];
+    await review(repo.root, repo.git('rev-parse', 'HEAD'), npm({}), reviewer(prompts));
+    const [prompt = ''] = prompts;
+    expect(prompt).toContain('## itoa (cargo) 1.0.14 -> 1.0.15');
+    expect(prompt).toContain('- crates.io version lookup failed');
+    expect(prompt).toContain('src/main.rs:1:fn main() { itoa::Buffer::new(); }');
+    expect(prompt).toContain('crate download failed: no network in tests');
+  });
+
+  it('skips dependency pull requests without an update a reader knows', async () => {
+    const lock = (version: string) =>
+      `{ "packages": [{ "name": "a/b", "version": "${version}" }] }\n`;
+    const repo = await repositoryWithRemote({ 'composer.lock': lock('2.0') });
+    repo.git('switch', '-q', '-c', 'dependabot/composer/a/b');
+    await writeFiles(repo.root, { 'composer.lock': lock('2.1') });
     repo.git('commit', '-qam', 'bump');
     repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
     const head = repo.git('rev-parse', 'HEAD');
@@ -139,7 +162,7 @@ describe('dependency review', () => {
       head,
       'tolva/review',
       'success',
-      'tolva review: skipped (no npm or GitHub Actions update found)',
+      'tolva review: skipped (no npm, PyPI, RubyGems, Go modules, crates.io, or GitHub Actions update found)',
     );
   });
 });

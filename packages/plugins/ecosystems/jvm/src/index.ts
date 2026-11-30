@@ -1,4 +1,6 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { gradleRecipe } from './gradle.ts';
+import { mavenRecipe } from './maven.ts';
 import { java } from './runtime.ts';
 
 /** Java and Kotlin on the JVM, built with Maven or Gradle. */
@@ -14,6 +16,7 @@ export const jvm: Ecosystem = {
   runtimes: [java],
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
   testFiles: [/Test\.(kt|java)$/],
+  ciRecipes: [gradleRecipe, mavenRecipe],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-jvm', ecosystems: [jvm] };

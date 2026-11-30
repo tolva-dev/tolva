@@ -43,20 +43,22 @@ and a repository can add its own pattern rules without one.
 The contract already defines `tolva-coverage` (lcov), `tolva-tests` (JUnit), `tolva-findings`
 (SARIF), and `tolva-sbom`. Each built-in ecosystem needs a known way to produce them:
 
-| Ecosystem             | lcov                                | JUnit                      | SARIF                              |
-| --------------------- | ----------------------------------- | -------------------------- | ---------------------------------- |
-| JavaScript/TypeScript | vitest/jest coverage with lcov      | vitest/jest junit reporter | ESLint SARIF formatter, CodeQL     |
-| Python                | coverage.py `lcov`                  | pytest `--junitxml`        | ruff, Bandit, CodeQL               |
-| Java/Kotlin           | JaCoCo or Kover, converted to lcov  | Gradle/Maven test reports  | SpotBugs, detekt, CodeQL           |
-| Go                    | `go test -coverprofile` → gcov2lcov | gotestsum `--junitfile`    | golangci-lint SARIF, gosec, CodeQL |
-| Rust                  | cargo-llvm-cov `--lcov`             | cargo-nextest junit        | clippy-sarif                       |
-| C#/.NET               | coverlet `lcov`                     | JunitXml.TestLogger        | Roslyn analyzers SARIF, CodeQL     |
-| PHP                   | PHPUnit `--coverage-clover` → lcov  | PHPUnit `--log-junit`      | PHPStan or Psalm SARIF             |
-| Ruby                  | simplecov + simplecov-lcov          | rspec_junit_formatter      | RuboCop SARIF formatter, Brakeman  |
+| Ecosystem             | lcov or Cobertura                            | JUnit                         | SARIF                              |
+| --------------------- | -------------------------------------------- | ----------------------------- | ---------------------------------- |
+| JavaScript/TypeScript | vitest/jest coverage with lcov               | vitest/jest junit reporter    | ESLint SARIF formatter, CodeQL     |
+| Python                | coverage.py `lcov`                           | pytest `--junitxml`           | ruff, Bandit, CodeQL               |
+| Java/Kotlin           | JaCoCo or Kover XML → lcov (ReportGenerator) | Gradle test results, Surefire | SpotBugs, detekt, CodeQL           |
+| Go                    | `go test -coverprofile` → gcov2lcov          | gotestsum `--junitfile`       | golangci-lint SARIF, gosec, CodeQL |
+| Rust                  | cargo-llvm-cov `--lcov`                      | cargo-nextest junit           | clippy-sarif                       |
+| C#/.NET               | coverlet Cobertura                           | JunitXml.TestLogger           | Roslyn analyzers SARIF, CodeQL     |
+| PHP                   | PHPUnit `--coverage-cobertura`               | PHPUnit `--log-junit`         | PHPStan or Psalm SARIF             |
+| Ruby                  | simplecov-cobertura or simplecov-lcov        | rspec_junit_formatter         | RuboCop SARIF formatter, Brakeman  |
 
 The SBOM comes from one language-neutral step (syft through anchore/sbom-action, CycloneDX).
 
-`tolva init` writes these steps into the gate workflow for the ecosystems it detects.
+`tolva init` writes these steps into the gate workflow for the ecosystems it detects. A recipe
+writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit source
+filter, a gem); for a missing one the workflow carries a comment saying what to add.
 
 ### Local tools
 
@@ -102,9 +104,9 @@ a pull request cannot change what tolva executes.
       packages is reported once; pnpm projects need a license-aware SBOM step (open)
 - [x] tests: flaky tests from JUnit history on `tolva/history` (failed tests recorded per default-branch
       run) and from runner retry markers
-- [ ] `init` writes the artifact steps per built-in ecosystem: JavaScript/TypeScript (vitest), Python
-      (pytest), Go, Rust (nextest, cargo-llvm-cov), and .NET (coverlet, JUnit logger) done; Java/Kotlin,
-      PHP, and Ruby need project plugins or gems first (#69)
+- [x] `init` writes the artifact steps per built-in ecosystem: JavaScript/TypeScript (vitest), Python
+      (pytest), Go, Rust (nextest, cargo-llvm-cov), .NET (coverlet, JUnit logger), Java/Kotlin
+      (Gradle or Maven, JaCoCo or Kover), PHP (PHPUnit), and Ruby (RSpec, simplecov) (#69)
 
 ### Phase C: local tools
 
