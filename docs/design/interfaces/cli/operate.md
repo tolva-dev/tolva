@@ -62,3 +62,26 @@ commands append their own typed events under the same run id, to a SQLite file a
 `result`: `events`, newest first, each the [event envelope](../../structure/run-log.md#event) with
 its typed payload: commands and their envelopes, verdicts and findings, answers to decisions and who
 resolved them (rule, agent, or person), and agent usage.
+
+## `operate:app`
+
+Scope `forge`. Registers tolva's app on the forge, for forges that act as an app when one is
+configured, and points the owner config at it. The [app guide](../../../guides/github-app.md) walks
+through it for GitHub.
+
+```
+tolva operate:app [--org <org>] [--name <name>] [--code <code>] [--port <n>] [--forge <id>] [--dry-run]
+```
+
+It serves a page on 127.0.0.1 (`--port`, default any free port) and prints its address; the page
+posts the forge's app manifest, built by the forge's `appSetup` ([providers](../providers.md#forgeprovider)):
+the permissions tolva's writes need and no events, since tolva polls. The app belongs to `--org`, or
+to the person signed in, and is named `--name`, else `tolva-<org or $USER>`. When the forge sends the
+browser back with a code, tolva exchanges it for the app's id and private key, writes the key next to
+the owner config as `<slug>.private-key.pem` with mode 0600, and sets the forge's section of the owner
+config (`github.app.id` and `github.app.privateKeyPath`), keeping the rest of the file and its
+comments. `--code` skips the page and exchanges a code obtained elsewhere. The key is never printed.
+
+`--dry-run` prints the manifest and writes nothing. `result`: the forge, the app's id and slug, the
+private key path, the owner config path, and the installation URL. `effects`: `register-app` and two
+`write-file`.

@@ -1,3 +1,4 @@
+import type { AppSetup } from './app-setup.ts';
 import type { FileEdit, FileSystem } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
 
@@ -16,6 +17,8 @@ export interface ForgeProvider<Repo = unknown, Credential = unknown, Forge = unk
   open(repo: Repo, credential: Credential): Forge;
   /** Where the daemon clones an `owner/name` repository from. */
   cloneUrl?(slug: string): string;
+  /** Registering tolva's app, for forges that act as an app when one is configured. */
+  appSetup?: AppSetup;
 }
 
 /** What a forge reads its credential from; the host runs commands and reads files for it. */
@@ -57,7 +60,15 @@ export interface CiWorkflow {
   uses: string[];
   /** Pins known without a lookup, by reference. */
   pins: Record<string, string>;
+  /** How the workflow posts as the forge app: what else it uses, and the secrets it reads. */
+  app?: { uses: string[]; secrets: WorkflowSecret[] };
   render(input: WorkflowInput): string;
+}
+
+export interface WorkflowSecret {
+  name: string;
+  /** What the owner stores in it. */
+  value: string;
 }
 
 export interface WorkflowInput {
@@ -66,6 +77,8 @@ export interface WorkflowInput {
   pins: ReadonlyMap<string, string>;
   /** The steps that test the repository's ecosystem, rendered with the same pins. */
   recipe?: WorkflowRecipe;
+  /** Post as the forge app through `CiWorkflow.app` instead of the CI's own token. */
+  app?: boolean;
 }
 
 export interface WorkflowRecipe {

@@ -4,6 +4,7 @@ import {
   type WorkflowInput,
   type WorkflowRecipe,
 } from '@tolva/core';
+import { appToken, appTokenStep, notCancelled } from './app-token.ts';
 
 /** Pins tolva's own CI already uses, so most workflows need no lookups. */
 const known: Record<string, string> = {
@@ -17,11 +18,12 @@ export const workflow: CiWorkflow = {
   path: '.github/workflows/tolva.yml',
   uses: ['tolva-dev/tolva', 'actions/checkout', 'anchore/sbom-action'],
   pins: known,
+  app: { uses: [appToken.action], secrets: appToken.secrets },
   render: workflowTemplate,
 };
 
 /** The tolva gate as an Actions workflow; the recipe is used only when all its actions are pinned. */
-export function workflowTemplate({ defaultBranch, pins, recipe }: WorkflowInput): string {
+export function workflowTemplate({ defaultBranch, pins, recipe, app }: WorkflowInput): string {
   const pin = (action: string) => pins.get(action) ?? '';
   const usable = recipe && recipe.steps.every((line) => !line.trimEnd().endsWith('uses:'));
   const reports = usable ? recipe.reports : undefined;
@@ -36,8 +38,9 @@ export function workflowTemplate({ defaultBranch, pins, recipe }: WorkflowInput)
     ...job(pin),
     ...(usable ? recipe.steps : []),
     ...(reports ? sbom(pin) : []),
+    ...(app ? appTokenStep(pinOr(pins), Boolean(reports)) : []),
     `      - uses: ${pins.get('tolva-dev/tolva') ?? 'tolva-dev/tolva@v0'}`,
-    ...(reports ? actionInputs(reports) : []),
+    ...actionInputs(reports, app),
     '',
   ].join('\n');
 }
@@ -82,13 +85,19 @@ function sbom(pin: (action: string) => string): string[] {
   ];
 }
 
-function actionInputs(reports: WorkflowRecipe['reports']): string[] {
+function actionInputs(reports: WorkflowRecipe['reports'] | undefined, app?: boolean): string[] {
   const inputs = [
-    reports.lcov && `          lcov: ${reports.lcov}`,
-    reports.junit && `          junit: ${reports.junit}`,
+    reports?.lcov && `          lcov: ${reports.lcov}`,
+    reports?.junit && `          junit: ${reports.junit}`,
+    app && `          token: \${{ steps.${appToken.step}.outputs.token }}`,
   ].filter((line): line is string => Boolean(line));
   return [
-    '        if: ${{ !cancelled() }}',
+    ...(reports ? [notCancelled] : []),
     ...(inputs.length > 0 ? ['        with:', ...inputs] : []),
   ];
+}
+
+/** The pinned reference, or the action's major tag when it could not be pinned. */
+function pinOr(pins: ReadonlyMap<string, string>) {
+  return (action: string) => pins.get(action) ?? `${action}@v2`;
 }
