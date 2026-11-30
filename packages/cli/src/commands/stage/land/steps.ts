@@ -1,6 +1,6 @@
-import type { LandDecision } from '@tolva/core';
-import type { Step } from '@tolva/core';
+import { progressChange, type Action, type LandDecision, type Step } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
+import { progressFor } from './progress.ts';
 import type { LandSnapshot } from './snapshot.ts';
 
 export type LandState =
@@ -14,7 +14,9 @@ export type LandState =
   | 'blocked'
   | 'merging'
   | 'deciding'
-  | 'held';
+  | 'held'
+  | 'merged'
+  | 'closed';
 
 export interface LandStep {
   state: LandState;
@@ -28,6 +30,8 @@ export function nextStep(
   decision: LandDecision,
   repairable = false,
 ): LandStep {
+  if (pull.state === 'merged') return { state: 'merged', reason: 'the pull request is merged' };
+  if (pull.state === 'closed') return { state: 'closed', reason: 'the pull request is closed' };
   if (pull.draft) return { state: 'draft', reason: 'the pull request is a draft' };
   if (decision.action !== 'merge')
     return { state: 'manual', reason: 'no land rule allows tolva to merge this change' };
@@ -74,22 +78,29 @@ export function nextStep(
 
 const kinds = { update: 'update-base', merge: 'merge', escalate: 'escalate' } as const;
 
-/** Pure: the step for a snapshot as at most one reconcile action, expecting the head and base it saw. */
+/**
+ * Pure: the step for a snapshot as at most one reconcile action, expecting the head, base, and
+ * labels it saw. `payload.progress` is the progress label the pull request should carry ('' for
+ * none); a step with nothing to do becomes a `label` action when the labels do not show it yet.
+ */
 export function decideLandStep(snapshot: LandSnapshot): Step {
   const step = stepOf(snapshot);
-  if (!step.action) return { action: undefined, reason: step.reason };
-  const expected =
-    step.action === 'escalate'
-      ? { head: snapshot.head }
-      : { head: snapshot.head, base: snapshot.base };
-  return {
+  const progress = progressFor(step, snapshot) ?? '';
+  const of = (kind: Action['kind'], expected: Action['expected']): Step => ({
     action: {
-      kind: kinds[step.action],
+      kind,
       subject: `#${snapshot.pull.number}`,
       expected,
       reason: step.reason,
+      payload: { progress },
     },
-  };
+  });
+  const { head, base, labels } = snapshot;
+  if (step.action === 'escalate') return of('escalate', { head, labels });
+  if (step.action) return of(kinds[step.action], { head, base, labels });
+  if (!progressChange(labels, progress || undefined))
+    return { action: undefined, reason: step.reason };
+  return of('label', { labels });
 }
 
 export function stepOf(snapshot: LandSnapshot): LandStep {

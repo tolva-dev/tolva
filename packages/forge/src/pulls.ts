@@ -25,6 +25,8 @@ export interface PullRequestDetails extends PullRequest {
   draft: boolean;
   labels: string[];
   mergeability: Mergeability;
+  /** Open unless the forge says otherwise. */
+  state?: 'open' | 'closed' | 'merged';
   /** When the pull request was opened, as an ISO date, where the forge reports it. */
   createdAt?: string;
 }

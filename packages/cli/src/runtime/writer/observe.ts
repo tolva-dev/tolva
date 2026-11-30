@@ -2,6 +2,7 @@ import {
   needsObservation,
   revisionOf,
   subjectText,
+  withLabelChange,
   writeStaleness,
   type Subject,
   type Write,
@@ -17,11 +18,15 @@ export interface Observation {
 }
 
 /** Re-reads a write's subject just before it is performed, at most once per subject. */
-export type Observe = (write: Write) => Promise<Observation | undefined>;
+export interface Observe {
+  (write: Write): Promise<Observation | undefined>;
+  /** Carries an applied label write into what later writes of the batch observe. */
+  follow(write: Write): void;
+}
 
 export function observer(forges: Partial<Record<WriteAs, ForgeView>>): Observe {
   const seen = new Map<string, Promise<WriteObserved>>();
-  return async (write) => {
+  const observe = async (write: Write) => {
     const forge = forges[write.as] ?? forges.tolva;
     if (!forge || !needsObservation(write)) return undefined;
     const key = subjectText(write.subject);
@@ -30,6 +35,19 @@ export function observer(forges: Partial<Record<WriteAs, ForgeView>>): Observe {
     const stale = writeStaleness(write, await facts);
     return { facts: await facts, ...(stale && { stale }) };
   };
+  return Object.assign(observe, { follow: (write: Write) => follow(seen, write) });
+}
+
+function follow(seen: Map<string, Promise<WriteObserved>>, write: Write): void {
+  const key = subjectText(write.subject);
+  const facts = seen.get(key);
+  if (write.kind !== 'label' || !facts) return;
+  const change = write.payload;
+  const labelled = (labels: readonly string[] = []) => withLabelChange(labels, change);
+  seen.set(
+    key,
+    facts.then((observed) => ({ ...observed, labels: labelled(observed.labels) })),
+  );
 }
 
 async function readFacts(forge: ForgeView, subject: Subject): Promise<WriteObserved> {

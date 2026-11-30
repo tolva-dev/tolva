@@ -1,9 +1,8 @@
-import type { IntentRules, Write } from '@tolva/core';
+import { needsHumanLabel, type IntentRules, type Write } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 import { commentWrites } from '../../../runtime/edits/intents.ts';
 import { editNotes } from '../../../runtime/edits/notes.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
-import { needsHumanLabel } from '../land/index.ts';
 import type { PushMode, PushOutcome } from './push.ts';
 
 export const reviseSource = { command: 'stage:revise' };

@@ -3,13 +3,22 @@ import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
-import { isVerified, landDecision, waitingOn, type LandRules, type Waiting } from './gates.ts';
+import {
+  isVerified,
+  isVerifying,
+  landDecision,
+  waitingOn,
+  type LandRules,
+  type Waiting,
+} from './gates.ts';
 import { aheadInTrain } from './train.ts';
 
 /** Facts about one pull request that Land decides on; policy comes from the base branch. */
 export interface LandSnapshot extends Observed {
   pull: PullRequestDetails;
   verified: boolean;
+  /** Whether verification of the head is still running, as after an update. */
+  verifying: boolean;
   /** Why Land must wait despite verification: a decision or an unfinished or failed review. */
   waiting?: Waiting;
   allowed: boolean;
@@ -45,6 +54,7 @@ export async function readLand(
   return {
     pull,
     verified,
+    verifying: isVerifying(checks),
     allowed,
     rule: decision.rule,
     repairable: decision.origin === 'dependency',

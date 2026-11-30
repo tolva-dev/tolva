@@ -44,6 +44,15 @@ describe('stage:land', () => {
     expect(out).toContain('Merged as mmmmmmm');
   });
 
+  it('shows the merge as tolva:merging and clears the label once merged', async () => {
+    const { forge } = await land();
+    expect(forge.ensureLabels).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'tolva:merging' }),
+    ]);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:merging']);
+    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:merging');
+  });
+
   it('never merges without a land rule, or for updates the rule does not cover', async () => {
     expect((await land({}, { config: '' })).out).toContain(
       'manual (no land rule allows tolva to merge this change)',
@@ -164,6 +173,7 @@ describe('decideLandStep', () => {
   const snapshot = (overrides: Partial<LandSnapshot> = {}): LandSnapshot => ({
     pull: pullDetails(),
     verified: true,
+    verifying: false,
     allowed: true,
     rule: 0,
     repairable: true,
@@ -174,21 +184,22 @@ describe('decideLandStep', () => {
   });
 
   it.each([
-    ['merge', snapshot(), 'merge', { head: 'h1', base: 'b1' }],
+    ['merge', snapshot(), 'merge', { head: 'h1', base: 'b1', labels: [] }],
     [
       'update',
       snapshot({ pull: pullDetails({ mergeability: 'behind' }) }),
       'update-base',
-      { head: 'h1', base: 'b1' },
+      { head: 'h1', base: 'b1', labels: [] },
     ],
     [
       'escalate',
       snapshot({ repairable: false, pull: pullDetails({ mergeability: 'conflict' }) }),
       'escalate',
-      { head: 'h1' },
+      { head: 'h1', labels: [] },
     ],
   ])('%s expects the facts it decided on', (_name, input, kind, expected) => {
-    expect(decideLandStep(input)).toMatchObject({ action: { kind, expected } });
+    expect(decideLandStep(input).action).toMatchObject({ kind });
+    expect(decideLandStep(input).action?.expected).toEqual(expected);
   });
 
   it.each([

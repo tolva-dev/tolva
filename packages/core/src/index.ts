@@ -30,6 +30,7 @@ export * from './facts/facts-detect.ts';
 export * from './facts/facts.ts';
 export * from './flow/change.ts';
 export * from './flow/envelope.ts';
+export * from './flow/labels.ts';
 export * from './flow/order.ts';
 export * from './flow/policy.ts';
 export * from './flow/rank.ts';
