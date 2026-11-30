@@ -41,7 +41,7 @@ interface Rule {
   severity: 'low' | 'medium' | 'high';
   uses: string[]; // provider ids
   detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
-  fix?(ctx: Context, signal: Signal): Promise<FixResult>; // deterministic fix
+  fix?(signal: Signal, ctx: FixContext): Promise<FixStep[]>; // deterministic fix
   brief?: string; // narrow instructions for an agent, for signals marked fixable: agent
   verify?(ctx: Context, signal: Signal): Promise<Verdict>; // defaults to re-running detect
   group?: (signal: Signal) => string; // signals with one key share a PR
@@ -50,6 +50,36 @@ interface Rule {
 
 `fixable` on each signal follows from the rule: `deterministic` when `fix` covers it, `agent` when
 only `brief` does, `none` when it is report-only.
+
+### Fixes
+
+```ts
+type FixStep = FileEdit | FixCommand;
+interface FileEdit {
+  path: string;
+  content: string;
+}
+interface FixCommand {
+  command: string;
+  args: string[];
+} // run at the root, no shell
+
+interface FixContext {
+  fs: FileSystem; // the repository, with earlier fixes of the same run applied
+  facts: RepoFacts;
+  bots?: readonly UpdateBot[];
+  ecosystems?: readonly Ecosystem[]; // for commands the ecosystems declare
+  resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
+}
+```
+
+A fix returns the files to write, the commands to run, or nothing when it cannot fix the signal.
+Edits compose on an overlay; once they are written, each distinct command runs once, in order, in
+the fix worktree, with a timeout and the agent environment (no forge credentials). Commands come
+from the ecosystem plugins (`Ecosystem.commands`), never from the repository's own scripts, and
+skip lifecycle scripts and hooks; a command whose tool is not installed is skipped with the reason.
+Whether it worked is decided as for any fix: re-running the rule. `lockfile/duplicate-versions`
+runs the package manager's dedupe this way.
 
 ## One rule, two uses
 

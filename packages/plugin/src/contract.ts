@@ -112,13 +112,24 @@ export interface Rule {
   metric?: Metric;
   /** Narrow instructions an agent follows to repair signals marked `fixable: agent`. */
   brief?: string;
-  /** Deterministic repair of one signal: the files to write, or none when it cannot be fixed. */
-  fix?(signal: Signal, context: FixContext): Promise<FileEdit[]>;
+  /** Deterministic repair of one signal: files to write and commands to run, or none when it cannot be fixed. */
+  fix?(signal: Signal, context: FixContext): Promise<FixStep[]>;
 }
+
+export type FixStep = FileEdit | FixCommand;
 
 export interface FileEdit {
   path: string;
   content: string;
+}
+
+/**
+ * An ecosystem command a fix runs at the repository root after the file edits: an executable on
+ * the path and its arguments, no shell, with a timeout and without forge credentials.
+ */
+export interface FixCommand {
+  command: string;
+  args: string[];
 }
 
 export interface FixContext {
@@ -126,6 +137,8 @@ export interface FixContext {
   facts: RepoFacts;
   /** Every registered update bot, in load order; none when omitted. */
   bots?: readonly UpdateBot[];
+  /** Every registered ecosystem, in load order; none when omitted. */
+  ecosystems?: readonly Ecosystem[];
   /** Resolves a GitHub Action reference such as a tag to its commit SHA, when tolva can reach GitHub. */
   resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
 }

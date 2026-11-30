@@ -23,6 +23,7 @@ export type {
   Locked,
   LockfileSpec,
   Marker,
+  PackageManagerCommands,
   Plugin,
   PluginCategory,
   RebaseRequest,

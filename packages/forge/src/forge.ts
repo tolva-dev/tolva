@@ -25,6 +25,13 @@ import type { ForgeSite } from './web.ts';
 
 export const holdLabel = 'tolva:hold';
 
+/** A label as the forge creates it: `color` is six hex digits without `#`. */
+export interface LabelSpec {
+  name: string;
+  color: string;
+  description: string;
+}
+
 /** One repository on a forge, in normalized values; a forge plugin implements it. */
 export interface Forge extends ForgeSite {
   repo: RepoRef;
@@ -49,6 +56,11 @@ export interface Forge extends ForgeSite {
   merge(number: number, sha: string, title: string): Promise<MergeResult>;
   addLabels(number: number, labels: string[]): Promise<void>;
   removeLabel(number: number, label: string): Promise<void>;
+  /**
+   * Creates the labels the repository does not have yet, with their color and description; one it
+   * has is left as it is. Without it, adding a missing label creates it as the forge's default.
+   */
+  ensureLabels?(labels: readonly LabelSpec[]): Promise<void>;
   createIssue(input: IssueInput): Promise<Issue>;
   updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
   /** The issue or pull request with this number. */
@@ -100,6 +112,7 @@ export const forgeWriteMethods = [
   'merge',
   'addLabels',
   'removeLabel',
+  'ensureLabels',
   'createIssue',
   'updateIssue',
   'createReview',

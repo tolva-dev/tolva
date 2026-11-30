@@ -3,6 +3,7 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
 import { originProbe, type IdentityProbe } from './identity.ts';
+import { checkFixTools } from './tools.ts';
 
 export interface Check {
   id: string;
@@ -31,11 +32,18 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
     options: {},
     acceptsConfigIssues: true,
     async run(context) {
-      const [purpose, { check: access, identity }] = await Promise.all([
+      const [purpose, tools, { check: access, identity }] = await Promise.all([
         checkPurpose(context),
+        checkFixTools(context),
         probe(context),
       ]);
-      const checks = [checkNode(context), checkGit(context), ...checkConfig(context), ...purpose];
+      const checks = [
+        checkNode(context),
+        checkGit(context),
+        ...checkConfig(context),
+        ...purpose,
+        ...tools,
+      ];
       const all = [...checks, access];
       const failed = all.some((check) => check.status === 'problem');
       return {

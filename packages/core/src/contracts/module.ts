@@ -1,6 +1,8 @@
 export type {
   FileEdit,
+  FixCommand,
   FixContext,
+  FixStep,
   Metric,
   Module,
   Provider,

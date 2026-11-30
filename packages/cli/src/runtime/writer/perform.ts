@@ -1,4 +1,10 @@
-import { summaryMarker, type Write, type WriteKind, type WriteOf } from '@tolva/core';
+import {
+  definitionsOf,
+  summaryMarker,
+  type Write,
+  type WriteKind,
+  type WriteOf,
+} from '@tolva/core';
 import type { Forge, PushTarget } from '@tolva/forge';
 
 /** Pushes a local commit to a remote branch, leasing on the SHA the branch is expected at. */
@@ -42,8 +48,8 @@ const performers: Performers = {
   answer: async ({ forge, write, number }) =>
     applied(await forge.comment(number, write.payload.body)),
   label: async ({ forge, write: { payload }, number }) => {
-    if (payload.add.length > 0) await forge.addLabels(number, payload.add);
     await Promise.all(payload.remove.map((label) => forge.removeLabel(number, label)));
+    if (payload.add.length > 0) await addLabels(forge, number, payload.add);
     return applied();
   },
   status: async ({ forge, write: { payload } }) => {
@@ -109,6 +115,13 @@ const performers: Performers = {
     return applied(merged.sha ?? '');
   },
 };
+
+/** Removed before added, so a swap never shows both; labels tolva defines are created first. */
+async function addLabels(forge: Forge, number: number, labels: string[]): Promise<void> {
+  const known = definitionsOf(labels);
+  if (known.length > 0) await forge.ensureLabels?.(known);
+  await forge.addLabels(number, labels);
+}
 
 function applied(ref?: string): Performed {
   return { outcome: 'applied', ...(ref !== undefined && { ref }) };

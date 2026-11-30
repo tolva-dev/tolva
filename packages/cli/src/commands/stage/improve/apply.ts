@@ -8,6 +8,7 @@ import { proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts'
 import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
+import { changedFiles } from './fix-checks.ts';
 import { improveBody, improveTitle } from './body.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
@@ -92,14 +93,15 @@ async function fixCandidate(
     .map((result) => result.fingerprint);
   if (resolved.length === 0)
     return { ok: false, outcome: 'unfixed', detail: 'no signal was resolved by its fix' };
-  const touched = fixed.files.filter((file) => testFile.test(file));
+  const files = await changedFiles(path);
+  const touched = files.filter((file) => testFile.test(file));
   if (touched.length > 0)
     return {
       ok: false,
       outcome: 'refused',
       detail: `the fixes touch tests (${touched.join(', ')})`,
     };
-  return { ok: true, resolved, files: fixed.files };
+  return { ok: true, resolved, files };
 }
 
 async function commitOn(path: string, branch: string, message: string, author?: GitAuthor) {
