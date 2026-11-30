@@ -60,7 +60,11 @@ export async function gatherChange(
     measured.headFs,
     threshold,
   );
-  const runtime = await verifyRuntime(ctx, { policy: `origin/${pull.baseRef}`, head, base });
+  const runtime = await verifyRuntime(
+    ctx,
+    { policy: `origin/${pull.baseRef}`, head, base },
+    origin,
+  );
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);

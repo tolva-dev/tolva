@@ -38,6 +38,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${feature} "${claim}" ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
   'smoke/result': ({ name, side, result, reason }) =>
     `${name} ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
+  'differential/result': ({ name, input, result, reason }) =>
+    `${name}${input ? ` on ${input}` : ''} ${result}${reason ? `: ${reason}` : ''}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {
