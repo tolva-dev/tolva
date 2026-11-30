@@ -25,7 +25,16 @@ export interface DaemonResult {
   passes: number;
 }
 
-const knownLoops: Loop[] = ['record', 'review', 'revise', 'land', 'learn', 'improve', 'decisions'];
+const knownLoops: Loop[] = [
+  'record',
+  'review',
+  'revise',
+  'land',
+  'learn',
+  'improve',
+  'decisions',
+  'triage',
+];
 const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
 const defaultPoll = 60;
@@ -105,6 +114,7 @@ async function daemon(
     readPolicy: schedulerPolicy,
     readLimits: repoLimits,
     decisions: loops.includes('decisions'),
+    triage: loops.includes('triage'),
     topics: registry.topics,
     read: runLog.query,
     runCommand: (argv: string[], cwd: string) =>

@@ -185,7 +185,8 @@ only orders the optional methods, and those past `verify.budget.agentMinutes` ar
 
 `improve` and `triage` are wired today: `stage:improve` sends the eligible candidates tied on
 pressure (status and weight) at the top, up to `max`, and `repo:triage` the untriaged ideas, oldest
-first, up to `max`, by title, labels, and the start of the body. TODO: `methods` waits for optional
+first, up to `max`, by title, labels, and the start of the body; it then triages the first
+`triage.perRun` (default five) of that order. TODO: `methods` waits for optional
 model methods in selection; its switch parses but does nothing yet.
 
 ## Today
@@ -193,8 +194,8 @@ model methods in selection; its switch parses but does nothing yet.
 - Work items, the tier table, and the pure `order` live in core (`flow/work-items.ts`,
   `flow/tiers.ts`, `flow/order.ts`); `scheduler.tiers`, `scheduler.defaultingWindowHours`, and
   `scheduler.rank` are read from the repository config, `scheduler.budget` from the owner config.
-- The daemon's loops propose `record`, `learn`, `improve`, and `decision` (`repo:decisions`, the
-  `decisions` loop) once per repository, and `review`, `revise`, and `merge` (Land's item;
+- The daemon's loops propose `record`, `learn`, `improve`, `decision` (`repo:decisions`, the
+  `decisions` loop), and `triage` (`repo:triage`, the `triage` loop) once per repository, and `review`, `revise`, and `merge` (Land's item;
   `stage:land` then decides between update, merge, and escalate) per open pull request, with `since`
   from when the pull request was opened. The other facts come from the run log and the sweep
   (`commands/operate/daemon/facts.ts`): `risk` from the newest review report of the pull request;
@@ -203,7 +204,12 @@ model methods in selection; its switch parses but does nothing yet.
   item's command's last run there; a decision's `deadline`, the earliest default deadline (topic
   `afterDays` after the mark's `since`) of the open decision issues, whose mark now records its
   `topic`; revise's score, 1 for others' pull requests and 0 for tolva's own (`tolva/` branches);
-  Improve's, the `score` its latest run reported for the candidate it chose. `cost` is the median of
+  Improve's, the `score` its latest run reported for the candidate it chose. With the `triage` loop,
+  the sweep counts the open ideas: `triage` is proposed while one is untriaged, and also, to apply
+  the owners' answers on triaged ideas, while a `/tolva` command on an issue is newer than the last
+  `repo:triage` run there (`waiting: person`, tier 3); otherwise it waits in tier 7. A `/tolva`
+  comment on an issue triggers both `decision` and `triage`. Applying answers calls no model, but the
+  item is admitted as agent work, so a spent `triage` budget delays the answers too. `cost` is the median of
   the same kind's recent runs in the repository (`limits/cost.ts`): minutes from `command/run`,
   calls and cost from `agent/report` summed per run. Diff size is not a fact yet.
 - The daemon runs the ordered items with one item per subject at a time and the resource limits

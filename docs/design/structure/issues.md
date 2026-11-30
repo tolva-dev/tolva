@@ -25,8 +25,13 @@ assembled (the purpose, the features, the other open ideas' titles) and writes t
 `<!-- tolva:triage -->`, and one of `tolva:triage:in-scope`, `tolva:triage:non-goal`,
 `tolva:triage:duplicate`, or `tolva:triage:bug`, which marks the idea triaged. The owner answers with
 the `idea` [decision](../interfaces/decisions.md) topic: `/tolva discuss`, `/tolva park`, or
-`/tolva drop`. TODO: the topic is registered and named in the comment, but nothing applies its
-answers yet; until Build reads them, the owner moves an idea by hand.
+`/tolva drop`, in a comment or with `tolva decide <issue> <verb>`. The next `repo:triage` run applies
+the answer through the writer: `discuss` adds `tolva:discussing` (the triage label stays, as the
+record of the class), `park` adds `tolva:parked` and leaves the idea open, and `drop` closes it; each
+then comments who chose what. A triaged idea asks the decision until it is `tolva:discussing`, so a
+parked one can still be discussed or dropped; answers count once written after tolva's latest
+comment on the idea, so an answer already applied is never applied again. Build does not read
+`tolva:discussing` yet, so a discussed idea waits there for it.
 
 Issues are never a source of Improve work. Improve starts only from signals; a bug report that a rule
 could catch is a reason to write that rule.

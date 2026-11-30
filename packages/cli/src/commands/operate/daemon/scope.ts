@@ -11,8 +11,9 @@ export interface Scope {
 /**
  * Pure: the subjects a repository's triggers mark to re-read. An updated pull request or finished
  * checks queue that pull request; a `/tolva` command queues its pull request, or the decisions
- * when it was written on an issue; a merge to the default branch queues `record` and the train's
- * next heads, the pull requests whose latest Land run was queued.
+ * and triage (which applies idea answers) when it was written on an issue; a merge to the default
+ * branch queues `record` and the train's next heads, the pull requests whose latest Land run was
+ * queued.
  */
 export function scopeOf(
   triggers: readonly ChangeTrigger[],
@@ -31,7 +32,7 @@ export function scopeOf(
   const onIssues = commands.some((trigger) => !open.has(numberOf(trigger)));
   const repository = [
     ...(moved ? [['record', 'base-merged'] as const] : []),
-    ...(onIssues ? [['decision', 'command'] as const] : []),
+    ...(onIssues ? [['decision', 'command'] as const, ['triage', 'command'] as const] : []),
   ];
   return { pulls: new Map(named.toReversed()), repository: new Map(repository) };
 }

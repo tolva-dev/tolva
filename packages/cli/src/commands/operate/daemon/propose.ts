@@ -1,13 +1,22 @@
 import { workItem, type WorkItem, type WorkKind } from '@tolva/core';
 import type { OpenPullRequest } from '@tolva/forge';
 
-export type Loop = 'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve' | 'decisions';
+export type Loop =
+  'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve' | 'decisions' | 'triage';
+
+/** The repository's open ideas as the sweep counted them, when the triage loop runs. */
+export interface IdeaCounts {
+  untriaged: number;
+  /** Triaged ideas that wait for an owner's `/tolva discuss`, `park`, or `drop`. */
+  asking: number;
+}
 
 /** One repository as the sweep read it: its clone and its open, non-draft pull requests. */
 export interface Swept {
   slug: string;
   path: string;
   pulls: OpenPullRequest[];
+  ideas?: IdeaCounts | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
@@ -19,6 +28,7 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   learn: 'learn',
   improve: 'improve',
   decisions: 'decision',
+  triage: 'triage',
 };
 
 /** The command that does an item's work, by kind. */
@@ -30,16 +40,17 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   learn: 'stage:learn',
   improve: 'stage:improve',
   decision: 'repo:decisions',
+  triage: 'repo:triage',
 };
 
-const repositoryLoops: readonly Loop[] = ['record', 'learn', 'improve', 'decisions'];
+const repositoryLoops: readonly Loop[] = ['record', 'learn', 'improve', 'decisions', 'triage'];
 const source = { trigger: 'sweep' };
 
 /** The items the enabled loops propose for one swept repository, as the sweep sees it today. */
 export function propose(swept: Swept, loops: readonly Loop[]): WorkItem[] {
   const pullLoops = loops.filter((loop) => !repositoryLoops.includes(loop));
   const repository = loops
-    .filter((loop) => repositoryLoops.includes(loop))
+    .filter((loop) => repositoryLoops.includes(loop) && (loop !== 'triage' || hasIdeas(swept)))
     .map((loop) => repositoryItem(swept.slug, loop));
   const pulls = swept.pulls.flatMap((pull) =>
     pullLoops.map((loop) => pullItem(swept.slug, pull, loop)),
@@ -61,4 +72,18 @@ function pullItem(repo: string, pull: OpenPullRequest, loop: Loop): WorkItem {
 function repositoryItem(repo: string, loop: Loop): WorkItem {
   const kind = loopKinds[loop];
   return workItem({ repo, subject: { kind: 'repository' }, kind, version: '', facts: {}, source });
+}
+
+/** Triage has work while an idea is untriaged or waits for an owner's answer. */
+function hasIdeas({ ideas }: Swept): boolean {
+  return (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
+}
+
+/**
+ * Whether a proposed item is worth running once its facts are known: a `triage` item with no
+ * untriaged idea runs only to apply answers, so only while a person's `/tolva` command waits.
+ */
+export function worthRunning(item: WorkItem, swept: Swept): boolean {
+  if (item.kind !== 'triage') return true;
+  return (swept.ideas?.untriaged ?? 0) > 0 || item.facts.waiting === 'person';
 }
