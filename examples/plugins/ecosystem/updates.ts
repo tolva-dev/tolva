@@ -1,4 +1,5 @@
-// The dependency review's reader for pub: which packages a diff bumps, and what changed upstream.
+// The dependency review's reader for Gleam's Hex packages: which packages a diff bumps, and what
+// changed upstream.
 import {
   failure,
   fetchJson,
@@ -9,26 +10,26 @@ import {
   type UpstreamTools,
 } from '@tolva/plugin';
 
-interface PubPackage {
-  versions: { version: string; published: string }[];
+interface HexPackage {
+  releases: { version: string; inserted_at: string }[];
 }
 
-const dependencyLine = /^([\w-]+): \^?(\d[^\s]*)$/;
-const notPackages = new Set(['sdk', 'flutter', 'version']);
+const dependencyLine = /^(\w+) = ">?=? ?(\d[^\s"]*)/;
+const notPackages = new Set(['gleam', 'version']);
 
-export const pubUpdates: DependencyUpdateReader = {
-  ecosystem: 'pub',
-  name: 'pub',
+export const hexUpdates: DependencyUpdateReader = {
+  ecosystem: 'hex',
+  name: 'Hex',
   read: (file) =>
-    file.path.endsWith('pubspec.yaml')
-      ? pairedUpdates(file, dependencyLine, 'pub', (name) => notPackages.has(name))
+    file.path.endsWith('gleam.toml')
+      ? pairedUpdates(file, dependencyLine, 'hex', (name) => notPackages.has(name))
       : [],
-  references: (name) => [`package:${name}/`],
-  ignore: ['pubspec.yaml', 'pubspec.lock'],
+  references: (name) => [`import ${name}`],
+  ignore: ['gleam.toml', 'manifest.toml'],
   upstream: (update, tools) =>
     publishedDates(update, tools).catch((error: unknown) => ({
       diff: '',
-      notes: [failure('pub.dev lookup', error)],
+      notes: [failure('hex.pm lookup', error)],
       findings: [],
     })),
 };
@@ -37,10 +38,10 @@ async function publishedDates(
   update: DependencyUpdate,
   tools: UpstreamTools,
 ): Promise<UpstreamFacts> {
-  const url = `https://pub.dev/api/packages/${encodeURIComponent(update.name)}`;
-  const { versions } = await fetchJson<PubPackage>(tools, url);
+  const url = `https://hex.pm/api/packages/${encodeURIComponent(update.name)}`;
+  const { releases } = await fetchJson<HexPackage>(tools, url);
   const dates = [update.from, update.to].map(
-    (version) => versions.find((entry) => entry.version === version)?.published ?? 'unknown',
+    (version) => releases.find((entry) => entry.version === version)?.inserted_at ?? 'unknown',
   );
   return {
     diff: '',

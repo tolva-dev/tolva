@@ -23,7 +23,7 @@ A plugin is a module whose default export (or `plugin` export) is a `Plugin`:
 
 ```ts
 interface Plugin {
-  name: string; // 'tolva-plugin-dart'
+  name: string; // 'tolva-plugin-gleam'
   modules?: Module[]; // checks: providers and rules
   forges?: ForgeProvider[];
   ci?: CiProvider[];
@@ -69,7 +69,7 @@ Every command builds one registry per run, in this order:
 ```yaml
 # .tolva/config.yml
 plugins:
-  - tolva-plugin-dart # a package, resolved from the repository's node_modules
+  - tolva-plugin-gleam # a package, resolved from the repository's node_modules
   - ./tools/tolva/rules.ts # a file, resolved from the repository root
 modules:
   final-newline: false # settings and switching off work as for built-in modules
@@ -206,61 +206,40 @@ each part from every registered ecosystem in load order. Contract and readers:
 | `typeEscapes`       | how code escapes the type checker, for `types/escapes`                             |
 | `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules      |
 
-[examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Dart with pub
-(the dependency reader is in [updates.ts](../../examples/plugins/ecosystem/updates.ts)):
+[examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Gleam, a
+language tolva does not build in (the dependency reader is in
+[updates.ts](../../examples/plugins/ecosystem/updates.ts)):
 
 ```ts
-export const dart: Ecosystem = {
-  id: 'dart',
+export const gleam: Ecosystem = {
+  id: 'gleam',
   markers: [
-    { file: 'pubspec.yaml', fact: 'languages', value: 'dart' },
-    { file: 'pubspec.yaml', fact: 'packageManagers', value: 'pub' },
-    { glob: '**/*_test.dart', fact: 'testRunners', value: 'dart-test' },
+    { file: 'gleam.toml', fact: 'languages', value: 'gleam' },
+    { file: 'gleam.toml', fact: 'packageManagers', value: 'gleam' },
   ],
-  runtimes: [dartRuntime], // pubspec.yaml's sdk constraint, setup key, images, end-of-life lines
-  lockfiles: [{ path: 'pubspec.lock', packageManager: 'pub', parse: parsePubspecLock }],
-  linters: [{ language: 'dart', configs: ['analysis_options.yaml'] }],
-  updateEcosystems: { pub: 'pub' },
-  ciRecipes: [dartRecipe],
-  testFiles: [/_test\.dart$/],
-  dependencyUpdates: [pubUpdates],
-  commands: [pubCommands],
-  coverage: [dartCoverage],
-  sourceExtensions: ['dart'],
-  typeEscapes: [
-    {
-      language: 'dart',
-      extensions: ['dart'],
-      code: /\bdynamic\b/, // matched outside comments and strings
-      directive: /\/\/\s*ignore:/, // matched anywhere on the line
-      comment: '//',
-    },
-  ],
+  runtimes: [gleamRuntime], // gleam.toml's version constraint, setup key, images, end-of-life lines
+  lockfiles: [{ path: 'manifest.toml', packageManager: 'gleam', parse: parseManifest }],
+  ciRecipes: [gleamRecipe],
+  testFiles: [/_test\.gleam$/],
+  dependencyUpdates: [hexUpdates],
+  commands: [gleamCommands],
+  sourceExtensions: ['gleam'],
 };
 
-const pubCommands: PackageManagerCommands = {
-  packageManager: 'pub',
-  tool: 'dart', // fixes that need it are skipped, and repo:doctor warns, when it is missing
-  syncLockfile: () => [{ command: 'dart', args: ['pub', 'get'] }],
-  update: ({ name, directory }) => [
-    { command: 'dart', args: ['pub', 'upgrade', name, ...(directory ? ['-C', directory] : [])] },
-  ],
-};
-
-const dartCoverage: CoverageCommand = {
-  id: 'dart-test-with-coverage',
-  applies: async (facts, fs) =>
-    facts.packageManagers.includes('pub') && filesMention(fs, ['pubspec.yaml'], 'test:'),
-  // the last command writes lcov into `directory`, outside the repository
-  commands: (directory) => [
-    { command: 'dart', args: ['pub', 'get'] },
-    {
-      command: 'dart',
-      args: ['pub', 'global', 'run', 'coverage:test_with_coverage', '--out', directory],
-    },
-  ],
+const gleamCommands: PackageManagerCommands = {
+  packageManager: 'gleam',
+  tool: 'gleam', // fixes that need it are skipped, and repo:doctor warns, when it is missing
+  syncLockfile: () => [{ command: 'gleam', args: ['deps', 'download'] }],
+  update: ({ name }) => [{ command: 'gleam', args: ['update', name] }],
 };
 ```
+
+Gleam has no linter configuration, Dependabot ecosystem, or coverage tool, and no escape from its
+type checker but FFI, so the example leaves out `linters`, `updateEcosystems`, `coverage`, and
+`typeEscapes`. The built-in ecosystems in
+[packages/plugins/ecosystems](../../packages/plugins/ecosystems) show those parts: a `coverage`
+command's last step writes lcov or Cobertura into the `directory` it is given, outside the
+repository.
 
 - Repair `commands` never run the repository's own scripts: pass the package manager's flags that
   skip lifecycle scripts and hooks, and touch only the lockfile.

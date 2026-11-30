@@ -1,101 +1,77 @@
-// An ecosystem: everything tolva knows about one language, here Dart with pub. Every part is
-// optional; tolva reads each part from every registered ecosystem.
+// An ecosystem: everything tolva knows about one language, here Gleam. Every part is optional;
+// tolva reads each part from every registered ecosystem. Gleam has no linter configuration (the
+// compiler warns), no Dependabot ecosystem, and no coverage tool, so `linters`,
+// `updateEcosystems`, and `coverage` stay out, as do `typeEscapes` (Gleam has no escape from its
+// type checker but FFI); the built-in ecosystems show those parts.
 import {
   ciRun,
   ciStep,
   definePlugin,
-  filesMention,
   minorLine,
   type CiRecipe,
-  type CoverageCommand,
   type Ecosystem,
   type Locked,
   type PackageManagerCommands,
   type RuntimeSpec,
 } from '@tolva/plugin';
-import { pubUpdates } from './updates.ts';
+import { hexUpdates } from './updates.ts';
 
-const dartRuntime: RuntimeSpec = {
-  id: 'dart',
-  files: [{ path: 'pubspec.yaml', read: (text) => /sdk:\s*['"]?\^?([\d.]+)/.exec(text)?.[1] }],
-  setupKey: 'sdk:',
-  images: ['dart'],
-  tools: ['dart'],
+const gleamRuntime: RuntimeSpec = {
+  id: 'gleam',
+  files: [{ path: 'gleam.toml', read: (text) => /^gleam\s*=\s*"[>=~ ]*([\d.]+)/m.exec(text)?.[1] }],
+  setupKey: 'gleam-version:',
+  images: ['ghcr.io/gleam-lang/gleam'],
+  tools: ['gleam'],
   lineOf: minorLine,
   // Release lines by end-of-life date, from the language's support policy; missing lines are not judged.
   endOfLife: {},
 };
 
-const lockedPackage = /^ {2}([\w-]+):\n(?: {4}.*\n)*? {4}version: "([^"]+)"/gm;
+const lockedPackage = /\{ name = "([\w]+)", version = "([^"]+)"/g;
 
-function parsePubspecLock(text: string): Locked[] {
+function parseManifest(text: string): Locked[] {
   return [...text.matchAll(lockedPackage)].map(([, name = '', version = '']) => ({
     name,
     version,
   }));
 }
 
-const pubCommands: PackageManagerCommands = {
-  packageManager: 'pub',
-  tool: 'dart',
-  syncLockfile: () => [{ command: 'dart', args: ['pub', 'get'] }],
-  update: ({ name, directory }) => [
-    { command: 'dart', args: ['pub', 'upgrade', name, ...(directory ? ['-C', directory] : [])] },
-  ],
+const gleamCommands: PackageManagerCommands = {
+  packageManager: 'gleam',
+  tool: 'gleam',
+  syncLockfile: () => [{ command: 'gleam', args: ['deps', 'download'] }],
+  update: ({ name }) => [{ command: 'gleam', args: ['update', name] }],
 };
 
-const dartRecipe: CiRecipe = {
-  id: 'dart',
-  applies: async (facts) => facts.packageManagers.includes('pub'),
-  actions: ['dart-lang/setup-dart'],
-  reports: async () => ({ lcov: 'coverage/lcov.info' }),
+const gleamRecipe: CiRecipe = {
+  id: 'gleam',
+  applies: async (facts) => facts.packageManagers.includes('gleam'),
+  actions: ['erlef/setup-beam'],
+  reports: async () => ({}),
   steps: async (_fs, _facts, pin) => [
-    ...ciStep([`uses: ${pin('dart-lang/setup-dart')}`]),
-    ...ciRun('Install dependencies', 'dart pub get'),
-    ...ciRun('Activate coverage', 'dart pub global activate coverage'),
-    ...ciRun('Test with coverage', 'dart pub global run coverage:test_with_coverage'),
+    ...ciStep([
+      `uses: ${pin('erlef/setup-beam')}`,
+      'with:',
+      "  otp-version: '27'",
+      "  gleam-version: '1'",
+    ]),
+    ...ciRun('Test', 'gleam test'),
   ],
 };
 
-const dartCoverage: CoverageCommand = {
-  id: 'dart-test-with-coverage',
-  applies: async (facts, fs) =>
-    facts.packageManagers.includes('pub') && filesMention(fs, ['pubspec.yaml'], 'test:'),
-  commands: (directory) => [
-    { command: 'dart', args: ['pub', 'get'] },
-    {
-      command: 'dart',
-      args: ['pub', 'global', 'run', 'coverage:test_with_coverage', '--out', directory],
-    },
-  ],
-};
-
-export const dart: Ecosystem = {
-  id: 'dart',
+export const gleam: Ecosystem = {
+  id: 'gleam',
   markers: [
-    { file: 'pubspec.yaml', fact: 'languages', value: 'dart' },
-    { file: 'pubspec.yaml', fact: 'packageManagers', value: 'pub' },
-    { glob: '**/*_test.dart', fact: 'testRunners', value: 'dart-test' },
+    { file: 'gleam.toml', fact: 'languages', value: 'gleam' },
+    { file: 'gleam.toml', fact: 'packageManagers', value: 'gleam' },
   ],
-  runtimes: [dartRuntime],
-  lockfiles: [{ path: 'pubspec.lock', packageManager: 'pub', parse: parsePubspecLock }],
-  linters: [{ language: 'dart', configs: ['analysis_options.yaml'] }],
-  updateEcosystems: { pub: 'pub' },
-  ciRecipes: [dartRecipe],
-  testFiles: [/_test\.dart$/],
-  dependencyUpdates: [pubUpdates],
-  commands: [pubCommands],
-  coverage: [dartCoverage],
-  sourceExtensions: ['dart'],
-  typeEscapes: [
-    {
-      language: 'dart',
-      extensions: ['dart'],
-      code: /\bdynamic\b/,
-      directive: /\/\/\s*ignore:/,
-      comment: '//',
-    },
-  ],
+  runtimes: [gleamRuntime],
+  lockfiles: [{ path: 'manifest.toml', packageManager: 'gleam', parse: parseManifest }],
+  ciRecipes: [gleamRecipe],
+  testFiles: [/_test\.gleam$/],
+  dependencyUpdates: [hexUpdates],
+  commands: [gleamCommands],
+  sourceExtensions: ['gleam'],
 };
 
-export default definePlugin({ name: 'tolva-plugin-dart', ecosystems: [dart] });
+export default definePlugin({ name: 'tolva-plugin-gleam', ecosystems: [gleam] });
