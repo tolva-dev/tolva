@@ -3,6 +3,12 @@ import { builtins } from './builtins/index.ts';
 import { entryOf, registryOf } from './registry.ts';
 
 const bot = (id: string) => ({ id, owns: () => false });
+const topic = (id: string) => ({
+  id,
+  options: [{ verb: 'ship' }],
+  answeredBy: 'writers' as const,
+  default: { verb: 'wait' },
+});
 
 describe('registryOf', () => {
   it('keeps load order within each category', () => {
@@ -24,6 +30,20 @@ describe('registryOf', () => {
         { name: 'second', bots: [bot('a')] },
       ]),
     ).toThrow('two bots share the id a (first and second); rename one in its plugin');
+  });
+
+  it('merges decision topics in load order and rejects one topic id twice', () => {
+    const registry = registryOf([
+      { name: 'owner', topics: [topic('owner:release')] },
+      { name: 'repo', topics: [topic('repo:license')] },
+    ]);
+    expect(registry.topics.map((entry) => entry.id)).toEqual(['owner:release', 'repo:license']);
+    expect(() =>
+      registryOf([
+        { name: 'first', topics: [topic('p:release')] },
+        { name: 'second', topics: [topic('p:release')] },
+      ]),
+    ).toThrow('two topics share the id p:release (first and second); rename one in its plugin');
   });
 
   it('allows one id in different categories', () => {

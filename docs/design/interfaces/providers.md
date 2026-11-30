@@ -80,7 +80,10 @@ interface RepoWeb {
 }
 ```
 
-`@tolva/forge` holds the `Forge` interface and its normalized types; it names no vendor.
+`@tolva/plugin` defines the `Forge` interface and its normalized types, types only, so a forge
+plugin outside the repository implements the whole interface; `@tolva/forge` re-exports them with
+the runtime around them (`readOnly`, `slugOf`, `gateNote`, the credential errors). Neither names a
+vendor.
 `PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
 splits into commit statuses and check runs; `setStatus` takes a `GateState`. The optional
 `setCheckRun(run)` creates or updates the check run with a name on a head (conclusion, title,
@@ -201,8 +204,9 @@ interface AgentRunner {
 }
 ```
 
-Built in: `claude` and `codex`, in `packages/plugins/agents/`. `@tolva/agents` keeps the runtime
-(the `Agent` contract, the process runner, the environment allowlist, `runTask` from task to report);
+Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
+`AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime
+(the process runner, the environment allowlist, `runTask` from task to report);
 an `Agent` declares `capabilities.structuredOutput` when it takes the reply schema natively, and each runner
 gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the registry instead of a fixed map. A runner implements
@@ -213,7 +217,7 @@ the [agent contract](agent-contract.md); tolva still owns every write.
 ```ts
 interface ExternalReviewer {
   id: string; // 'coderabbit'
-  read(forge: Forge, pull: number, head: string): Promise<ReviewOutcome | 'waiting'>;
+  read(forge: ForgeView, pull: number, head: string): Promise<ReviewOutcome | 'waiting'>;
 }
 ```
 
@@ -410,14 +414,36 @@ A plugin adds a [run log](../structure/run-log.md) kind by registering its paylo
 log appends an event of that kind only after `payload.parse` accepts it, and rejects any kind that
 is neither tolva's nor registered. `pluginIssues` rejects an id without the `<plugin>:` prefix.
 
+### Topic
+
+```ts
+interface Topic {
+  id: string; // '<plugin>:<topic>', in letters, digits, `.`, `_`, `@`, and `-` on each side
+  options: DecisionOption[]; // { verb, argument?, stops?, summary? }
+  answeredBy: 'writers' | 'owners';
+  default: { verb: string; afterDays?: number }; // `wait` keeps the decision open
+}
+```
+
+A plugin adds a [decision](decisions.md#topics) topic the way tolva registers its own. The id goes
+into decision markers and fingerprints, so `pluginIssues` rejects one without the `<plugin>:` prefix
+or with other characters, and a plugin topic never shadows a built-in one: `topicOf` looks at the
+built-in topics first. `stage:decide`, `repo:decisions`, and the daemon's decision deadlines resolve
+registered topics like built-in ones. Asking one is still code's job: no plugin contract creates a
+decision yet.
+
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events?, topics? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. How to write one per category, with examples that typecheck,
 is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
-dependencies: where an entry hands back a host type (the `Forge`, an `Agent`, a `ReviewOutcome`),
-the contract takes it as a type parameter and the cli's registry fixes it.
+dependencies. The host types an entry implements or hands back (the `Forge` and its values,
+`Credential`, `RepoRef`, an `Agent`, a `ReviewOutcome` and its findings, a `Topic`) are defined there
+as types-only exports, which `@tolva/forge`, `@tolva/agents`, and `@tolva/core` import, and the
+contracts default their type parameters to them. `@tolva/plugin/testing` publishes the test doubles
+a plugin's tests need: `memoryFs`, `toolsOf`, `reportsOf`, `signalsOf`, `recordedTools`, and the
+archive builders.
 
 Built-ins are plugins. The cli builds one registry per command from the default set first, then
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
@@ -447,6 +473,10 @@ reached through the registry.
   modules today; there is no silent override.
 - **Precedence.** Where several entries could answer (two forges match a remote, two CI providers
   detect), the first in load order wins: built-ins, then owner plugins, then repository plugins.
+- **Owner registry.** What runs before a repository's base config is read, or spans repositories,
+  loads the built-ins and owner plugins only: the forge that matches `origin`, `operate:app`, and
+  the daemon. `stage:verify --ci` finds its pull request through the built-in CI providers alone,
+  since the head's own plugins must not run.
 - **Runtimes.** A plugin adds a runtime as `ecosystems: [{ id, runtimes: [spec] }]`. The single
   `runtime` module reads every registered spec; `runtimeModule(extra)` and its duplicate module id
   are gone.

@@ -8,6 +8,7 @@ import {
 } from '@tolva/core';
 import { slugOf } from '@tolva/forge';
 import { originOf } from '../forge/forge.ts';
+import type { Registry } from '../registry.ts';
 import { gitOrUndefined } from '../git/git.ts';
 import type { EventRecorder } from './events.ts';
 
@@ -26,8 +27,11 @@ export function recordMeasurement(
 }
 
 /** The repository at HEAD, named by origin; none outside a repository with a known forge. */
-export async function repositoryScope(root: string): Promise<MeasurementScope | undefined> {
-  const origin = await originOf(root).catch(() => undefined);
+export async function repositoryScope(
+  root: string,
+  forges?: Registry['forges'],
+): Promise<MeasurementScope | undefined> {
+  const origin = await originOf(root, forges).catch(() => undefined);
   if (!origin) return undefined;
   const head = await gitOrUndefined(root, ['rev-parse', 'HEAD']);
   return { repo: slugOf(origin.repo), subject: repositorySubject, version: head?.trim() ?? null };

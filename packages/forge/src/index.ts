@@ -1,9 +1,47 @@
-export * from './changes.ts';
 export * from './forge.ts';
 export * from './identity.ts';
-export * from './issues.ts';
-export * from './pulls.ts';
-export * from './push.ts';
 export * from './repo.ts';
 export * from './state.ts';
 export * from './web.ts';
+export type {
+  AnnotationSeverity,
+  ChangeCursor,
+  ChangeFeed,
+  ChangeTrigger,
+  CheckAnnotation,
+  CheckRunInput,
+  ClosedPullRequest,
+  CompareFile,
+  Credential,
+  Forge,
+  ForgeLimits,
+  ForgeSite,
+  ForgeView,
+  ForgeWriteMethod,
+  Gate,
+  GateState,
+  GitAuthor,
+  Identity,
+  Issue,
+  IssueChanges,
+  IssueComment,
+  IssueDetails,
+  IssueInput,
+  IssueState,
+  LabelSpec,
+  Mergeability,
+  MergeResult,
+  OpenPullRequest,
+  PullRequest,
+  PullRequestDetails,
+  PullRequestInput,
+  PushTarget,
+  RepoChanges,
+  RepoRef,
+  RepoWeb,
+  ReviewComment,
+  ReviewInput,
+  ReviewThreadComment,
+  SubmittedReview,
+  SubmittedReviewState,
+} from '@tolva/plugin';

@@ -20,6 +20,11 @@ export async function loadRegistry(
   return registryOf([...builtins, ...plugins, ...repositoryRules(ctx)]);
 }
 
+/** Built-ins and owner plugins only: for what spans repositories, or runs before a base is known. */
+export function ownerRegistry(ctx: PluginContext): Promise<Registry> {
+  return loadRegistry({ cwd: ctx.cwd, config: { ...ctx.config, repo: undefined } });
+}
+
 /** The modules a command runs: the given ones in place of the built-in modules, then configured ones. */
 export async function resolveModules(ctx: PluginContext, modules: Module[]): Promise<Module[]> {
   return (await loadRegistry(ctx, builtinPlugins(modules))).modules;
