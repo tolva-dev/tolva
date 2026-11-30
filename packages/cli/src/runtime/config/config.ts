@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { aspects } from '@tolva/core';
+import { aspects, tierNames } from '@tolva/core';
 import { z } from 'zod';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
@@ -106,6 +106,12 @@ const repoConfig = z.strictObject({
       lockfile: z.string().optional(),
       test: z.string().optional(),
       attempts: z.number().int().positive().optional(),
+    })
+    .optional(),
+  scheduler: z
+    .strictObject({
+      tiers: z.array(z.enum(tierNames)).optional(),
+      defaultingWindowHours: z.number().positive().optional(),
     })
     .optional(),
 });

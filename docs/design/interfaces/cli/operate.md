@@ -13,11 +13,16 @@ tolva operate:daemon [--loops record,review,revise,land,learn,improve] [--jobs <
 ```
 
 Loops are `record`, `review`, `revise`, `land`, `learn`, and `improve`; `learn` and `improve` open
-pull requests, so they run only when listed. Each pass records the default branch, runs the pull
-request loops on every open pull request, then runs `stage:learn` and `stage:improve` once each;
-`stage:improve` opens nothing while the repository is at its WIP limit. `--jobs` (default 1) works
-on that many repositories at once; commands for one repository always run one at a time. On each
-pass the clone drops worktrees a killed run left behind, so work restarts from GitHub state.
+pull requests, so they run only when listed. Each pass sweeps every repository (refreshes its
+clone and lists its open pull requests), lets the loops propose work items (`quality:record`,
+`stage:learn`, and `stage:improve` once per repository; review, revise, and land per open pull
+request), orders them with the [scheduler](../../structure/scheduler.md)'s order, and runs them;
+`stage:improve` opens nothing while the repository is at its WIP limit. One item runs per subject at
+a time, and items of one subject keep the loop order (review, revise, land; record, learn, improve).
+Land runs serially per repository; agent calls are limited to two per machine and one per agent
+runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn) in use at once and
+of repositories swept at once; forge-only items are not limited. On each pass the clone drops
+worktrees a killed run left behind, so work restarts from GitHub state.
 
 Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
 work before exiting.

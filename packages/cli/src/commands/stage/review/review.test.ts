@@ -1,7 +1,7 @@
 import type { Agent, AgentTask } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { pickAgents } from '../../../runtime/agents.ts';
+import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
 import { refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
@@ -112,6 +112,14 @@ describe('pickAgents', () => {
       'codex',
       'codex',
     ]);
+  });
+
+  it('names the runners it would pick, for the daemon to limit calls per runner', () => {
+    expect(pickedRunnerIds(context(['claude', 'codex'], ['codex', 'claude']))).toEqual([
+      'codex',
+      'claude',
+    ]);
+    expect(pickedRunnerIds(context([]))).toEqual([]);
   });
 
   it('explains when no agent is available', () => {

@@ -17,6 +17,19 @@ describe('loadConfig', () => {
     expect(config.owner?.repositories).toEqual(['o/r']);
   });
 
+  it('reads the scheduler policy and rejects unknown tiers', async () => {
+    const scheduler =
+      'scheduler:\n  tiers: [people-waiting, merge-ready]\n  defaultingWindowHours: 12\n';
+    const config = await loadConfig(fakeIo({ '/work/.tolva/config.yml': scheduler }));
+    expect(config.repo?.scheduler).toEqual({
+      tiers: ['people-waiting', 'merge-ready'],
+      defaultingWindowHours: 12,
+    });
+    const unknown = 'scheduler:\n  tiers: [soon]\n';
+    const invalid = await loadConfig(fakeIo({ '/work/.tolva/config.yml': unknown }));
+    expect(invalid.issues).toHaveLength(1);
+  });
+
   it('reads the GitHub App from the owner layer alone', async () => {
     const owner = 'github:\n  app:\n    id: 123\n    privateKeyPath: ~/tolva.pem\n';
     const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });

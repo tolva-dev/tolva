@@ -115,8 +115,15 @@ request, a comment.
 
 Brings the base into a verified pull request and merges it, one merge per repository at a time.
 
-`result`: the state transition (`verified` → `updating` → `merging` → `merged`, or `needs-human`)
-and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
+`result`: the state transition (`verified` → `queued` → `updating` → `merging` → `merged`, or
+`needs-human`) and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
+
+A behind pull request is updated only at the head of its repository's merge train; the others report
+`queued` with "waiting in the merge train behind #N" ([land serialization](../../structure/scheduler.md#land-serialization)).
+The train holds the other open pull requests a land rule allows that are verified or being verified
+again (`tolva/verify` pending, or CI still running before it reports), and none that conflict, are
+blocked, or wait on a decision or a failed review; it is ordered by the scheduler's order (merges,
+then updates, oldest first).
 
 Each run is one [reconcile](../../structure/reconcile.md) pass: it reads the pull request, decides at most one
 action (update the base, merge, or escalate) with a pure function, re-reads the head and base, and

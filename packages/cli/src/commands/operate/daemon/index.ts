@@ -1,6 +1,11 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { SchedulerPolicy } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
+import { pickedRunnerIds } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
+import { parseRepoConfig } from '../../../runtime/config/config.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import {
   openDefaultRunLog,
@@ -77,8 +82,10 @@ async function daemon(
     loops,
     jobs,
     dryRun: ctx.dryRun,
+    agentRunners: pickedRunnerIds(ctx),
     clone: (slug: string) => dependencies.clone(root, slug),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
+    readPolicy: schedulerPolicy,
     runCommand: (argv: string[], cwd: string) => ctx.invoke(argv, cwd),
     log: (event: Record<string, unknown>) => {
       if (event.event === 'error') health.errors += 1;
@@ -115,6 +122,12 @@ function logEvent(ctx: CommandContext, runLog: RunLog, event: Record<string, unk
     code: Number(code),
     envelope,
   });
+}
+
+async function schedulerPolicy(path: string): Promise<SchedulerPolicy> {
+  const file = join(path, '.tolva', 'config.yml');
+  const source = await readFile(file, 'utf8').catch(() => undefined);
+  return parseRepoConfig(source, file).value?.scheduler ?? {};
 }
 
 function parsePositive(name: string, value: unknown, fallback: number): number {

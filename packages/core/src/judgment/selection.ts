@@ -1,4 +1,3 @@
-import type { Origin } from '../flow/change.ts';
 import type { DiffFile } from './transition.ts';
 
 export interface ReviewDecision {
@@ -7,16 +6,13 @@ export interface ReviewDecision {
 }
 
 export interface SelectionInput {
-  origin: Origin;
   files: DiffFile[];
-  failedBefore: string[];
 }
 
 const documentation = /(^|\/)docs?\/|\.(md|mdx|txt|rst)$|(^|\/)(LICENSE|CHANGELOG|README)[^/]*$/i;
 
-export function selectReview({ files, failedBefore }: SelectionInput): ReviewDecision {
-  if (failedBefore.length > 0)
-    return { run: false, reason: `${failedBefore.join(' and ')} already failed` };
+/** Whether a head the gate passed needs a review; failed checks never get here, the gate stops them. */
+export function selectReview({ files }: SelectionInput): ReviewDecision {
   if (files.length === 0) return { run: false, reason: 'no changes' };
   if (files.every((file) => documentation.test(file.path)))
     return { run: false, reason: 'documentation only' };
