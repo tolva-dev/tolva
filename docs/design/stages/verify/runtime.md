@@ -60,9 +60,10 @@ verify:
 A setup that fails skips the cases with that reason, as does an opted-out machine (below). The
 report has a **Claim cases** section with every case's result on head and base.
 
-Each claim's result on each side is recorded as a `claim/result` event on the pull request head, and
-each smoke check's as a `smoke/result` ([run log](../../structure/run-log.md#kinds)); a failed setup
-records `error` for what it kept from running, and an opted-out machine records nothing.
+Each claim's result on each side is recorded as a `claim/result` event on the pull request head, each
+smoke check's as a `smoke/result`, and each differential check's per input as a
+`differential/result` ([run log](../../structure/run-log.md#kinds)); a failed setup records `error`
+for what it kept from running, and an opted-out machine or an unselected method records nothing.
 `quality:record --runtime` runs the same cases on each recorded default-branch commit and records
 them on the repository, which is what `operate:features` and the web UI show per claim.
 
@@ -87,6 +88,35 @@ what it runs and with what:
 
 [Smoke checks](#smoke-run) and [differential checks](#differential-testing) run by the same runner
 under the same rules.
+
+### Selection by origin
+
+Claim cases run on every change. Smoke and differential checks run for the origins
+[selection](selection.md) picks them for, by default `improve` and `dependency`, the changes that
+must not alter behavior; people and Build change behavior on purpose and leave them out unless the
+method lists them. A method's config is its list of checks, or an object giving the origins too:
+
+```yaml
+verify:
+  runtime:
+    smoke: # the list alone: improve and dependency changes
+      - { name: cli help, run: node bin/cli.js --help }
+    differential:
+      origins: [improve, dependency, human] # replaces the default list
+      checks:
+        - { name: format, run: node bin/fmt.js {input}, inputs: 'fixtures/*.md', compare: stdout }
+```
+
+An unselected method is listed in the report as skipped, with the origins it runs for and the key to
+add the change's origin to. `quality:record --runtime` has no origin and runs every smoke check.
+
+### Setup failing on the head only
+
+When the head's setup fails and smoke or differential checks were to run, the base's setup runs in
+its own worktree. If it passes there, the change broke the setup: every smoke check fails on the head
+with the setup's reason (`runtime/smoke-failed`, `block`), and every differential run is changed by it
+(`runtime/behavior-changed`), instead of the checks being skipped. Claim cases are still skipped, and
+recorded as `error`. A setup failing on both sides skips everything with that reason.
 
 ## Smoke run
 
@@ -118,9 +148,9 @@ The report has a **Smoke checks** section with each check's result on the head, 
 for those the head failed. A failing setup or an opted-out machine skips the checks with that
 reason, as it does the claim cases.
 
-Not yet: selecting smoke checks by origin ([selection](selection.md) runs them for dependency
-updates and unused-code removals; today they run on every change when declared), and drafting them
-in `repo:init` from bin entries, CLI help, and start scripts.
+Smoke checks run for [selected origins](#selection-by-origin) only. Not yet: telling unused-code
+removals from other Improve changes ([selection](selection.md) runs smoke checks for the former),
+and drafting them in `repo:init` from bin entries, CLI help, and start scripts.
 
 ## Behavior verification
 
@@ -180,13 +210,15 @@ usually goes.
 
 The report has a **Differential checks** section: a table with each check and input, same or
 changed and how, the inputs that matched no file, and a diff excerpt (base `-`, head `+`) for each
-change. A failing setup or an opted-out machine skips the checks with that reason.
+change. A failing setup or an opted-out machine skips the checks with that reason, unless the setup
+fails on the [head only](#setup-failing-on-the-head-only). Each run is recorded as a
+`differential/result`: `same`, `changed` with the summary as its reason, or `error`.
 
-Not yet: selecting the checks by origin ([selection](selection.md) runs them for Improve
-refactorings and dependency majors; today they run on every change when declared and the origin
-only sets the effect), filing an unexplained difference as a Build idea, running them as Improve's
-behavior guard before it opens a pull request, binary inputs and outputs (compared as UTF-8 text),
-and recorded requests or generated inputs.
+Differential checks run for [selected origins](#selection-by-origin) only. Not yet: narrowing the
+selection to Improve refactorings and dependency majors ([selection](selection.md); today every
+Improve and dependency change runs them), filing an unexplained difference as a Build idea, running
+them as Improve's behavior guard before it opens a pull request, binary inputs and outputs
+(compared as UTF-8 text), and recorded requests or generated inputs.
 
 ## Environment
 

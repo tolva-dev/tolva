@@ -32,6 +32,14 @@ The model risk assessment adds a qualitative risk level and the parts it conside
 | Human, external                 | All                         | Behavior verification                | Review, intent                            |
 | Touches contracts or migrations | Contract methods            | Preview deploy when available        | Review                                    |
 
+### Status
+
+Runtime methods are selected by origin alone today: smoke and differential checks run for `improve`
+and `dependency` changes, and for `human` and `build` only when `verify.runtime.<method>.origins`
+lists them; claim cases run on every change ([runtime](runtime.md#selection-by-origin)). Telling
+unused-code removals from refactorings and patch updates from majors, and the static and model
+columns, are not selected per change yet.
+
 ## Policy
 
 Repositories and owners extend or tighten the defaults:

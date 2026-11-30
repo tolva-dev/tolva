@@ -27,7 +27,11 @@ export function differentialSection(input: ReportInput): Section {
     status: changed.length > 0 ? 'fail' : notes.length > 0 ? 'info' : 'pass',
     title,
     result: summary(differential, changed.length),
-    body: [...resultTable(differential.results), ...notes, ...changed.flatMap(diffBlock)],
+    body: [
+      ...resultTable(differential.results),
+      ...notes,
+      ...changed.filter(hasDiff).flatMap(diffBlock),
+    ],
   };
 }
 
@@ -45,6 +49,11 @@ function resultTable(results: readonly DifferentialResult[]): string[] {
     result.status === 'same' ? 'same' : `changed: ${result.summary ?? ''}`,
   ]);
   return table(['Check', 'Input', 'Result'], rows);
+}
+
+/** A change with no output to show, such as a setup failing on the head only, gets no block. */
+function hasDiff(result: DifferentialResult): boolean {
+  return result.diff.length > 0;
 }
 
 function diffBlock(result: DifferentialResult): string[] {

@@ -4,7 +4,6 @@ import {
   type CaseResult,
   type ClaimCheck,
   type DifferentialResult,
-  type RuntimeSide,
   type SmokeCheck,
   type SmokeResult,
 } from '@tolva/core';
@@ -12,10 +11,11 @@ import type { PlannedCase } from './cases.ts';
 import { captureAll, differentialResults } from './differential-capture.ts';
 import type { PlannedDifferential } from './differential-plan.ts';
 import { inWorktree, runCases, type Ran, type RunOptions } from './run.ts';
+import { failed, headFailed, type SetupFailure } from './setup-failure.ts';
 
 export interface Declared {
   cases: PlannedCase[];
-  smoke: SmokeCheck[];
+  smoke: readonly SmokeCheck[];
   differential: PlannedDifferential[];
 }
 
@@ -33,7 +33,7 @@ export type BothRuns =
       smoke: SmokeResult[];
       differential: DifferentialResult[];
     }
-  | { status: 'setup-failed'; side: RuntimeSide; reason: string; declared: Declared };
+  | SetupFailure;
 
 interface Results {
   cases: (CaseResult | undefined)[];
@@ -53,7 +53,8 @@ export async function runOnHeadAndBase(
   options: RunOptions & { scratch?: string },
 ): Promise<BothRuns> {
   const head = await runDeclared(root, revisions.head, declared, options);
-  if (head.status === 'setup-failed') return failed('head', head.reason, declared);
+  if (head.status === 'setup-failed')
+    return headFailed(root, revisions.base, head.reason, declared, options);
   const again = againOnBase(declared, head.result);
   const base = await runDeclared(root, revisions.base, again, options);
   if (base.status === 'setup-failed') return failed('base', base.reason, again);
@@ -119,10 +120,6 @@ function againOnBase(declared: Declared, head: Results): Declared {
     smoke: declared.smoke.filter((_, index) => head.smoke[index]?.status === 'fail'),
     differential: declared.differential,
   };
-}
-
-function failed(side: RuntimeSide, reason: string, declared: Declared): BothRuns {
-  return { status: 'setup-failed', side, reason: `on the ${side}, ${reason}`, declared };
 }
 
 const didNotRun: CaseResult = { status: 'fail', reason: 'did not run' };
