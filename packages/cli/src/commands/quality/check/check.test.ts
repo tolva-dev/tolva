@@ -1,4 +1,4 @@
-import type { Module } from '@tolva/core';
+import type { EventQuery, Module, RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { fakeIo, memoryFs } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
@@ -32,6 +32,26 @@ async function check(argv: string[], io = fakeIo()) {
 }
 
 describe('quality:check', () => {
+  it('records the snapshot, then only counts while the signals stay the same', async () => {
+    const events: RunEvent[] = [];
+    const scope = { repo: 'o/r', subject: { kind: 'repository' as const }, version: 'c1' };
+    const recording = [checkCommand([actions], { ...sources, scope: async () => scope })];
+    const history = (query: EventQuery) =>
+      events.filter((event) => event.kind === query.kind).reverse();
+    const io = () => fakeIo({}, { events: (event) => events.push(event), history });
+    await run(['check', '--json'], recording as never, io());
+    await run(['check', '--json'], recording as never, io());
+    const snapshots = events.filter((event) => event.kind === 'signal/snapshot');
+    expect(snapshots.map((event) => 'signals' in event.payload)).toEqual([true, false]);
+    expect(snapshots[0]).toMatchObject({ repo: 'o/r', version: 'c1' });
+    expect(events.map((event) => event.payload)).toContainEqual({
+      indicator: 'actions/unpinned-action',
+      value: 6,
+      status: 'ok',
+      baseStatus: null,
+    });
+  });
+
   it('renders aspects, indicators, and the first signals as a table', async () => {
     const { code, out } = await check([]);
     expect(code).toBe(0);

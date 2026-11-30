@@ -1,5 +1,6 @@
 import { newSignals } from '../signals/diff.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
+import { reviewFindingFingerprint, transitionFingerprint } from './finding-fingerprints.ts';
 import type { Finding } from './verdicts.ts';
 import type { ReviewOutcome, VerifyInput } from './verify.ts';
 
@@ -77,15 +78,19 @@ function coverageFindings({ patchCoverage }: VerifyInput): Finding[] {
 }
 
 function transitionFindings({ transition }: VerifyInput): Finding[] {
-  return transition.map((finding) => ({
-    check: 'transition',
-    kind: finding.check === 'diff-budget' ? 'transition/over-budget' : 'transition/tests-reduced',
-    severity: 'medium',
-    subject: finding.path ?? 'the change',
-    message: `${finding.path ? `${at(finding.path)} ` : ''}${finding.message}`,
-    evidence: finding.path ? { path: finding.path.split(', ')[0] ?? finding.path } : {},
-    fingerprint: fingerprint(finding.check, finding.path ?? ''),
-  }));
+  return transition.map((finding) => {
+    const kind =
+      finding.check === 'diff-budget' ? 'transition/over-budget' : 'transition/tests-reduced';
+    return {
+      check: 'transition',
+      kind,
+      severity: 'medium',
+      subject: finding.path ?? 'the change',
+      message: `${finding.path ? `${at(finding.path)} ` : ''}${finding.message}`,
+      evidence: finding.path ? { path: finding.path.split(', ')[0] ?? finding.path } : {},
+      fingerprint: transitionFingerprint(kind, finding.path),
+    };
+  });
 }
 
 function featureFindings({ features }: VerifyInput): Finding[] {
@@ -138,7 +143,7 @@ export function reviewOutcomeFindings(review: ReviewOutcome): Finding[] {
     subject: finding.path,
     message: `${at(finding.path, finding.line)} ${finding.title}`,
     evidence: { path: finding.path, ...(finding.line !== undefined && { line: finding.line }) },
-    fingerprint: fingerprint('review/finding', finding.path, finding.title),
+    fingerprint: reviewFindingFingerprint(finding.path, finding.title),
     source: 'model',
   }));
 }

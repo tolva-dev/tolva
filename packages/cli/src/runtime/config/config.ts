@@ -156,6 +156,7 @@ const ownerConfig = z.strictObject({
   land: landRules,
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
   scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
+  runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
   github: z
     .strictObject({
       app: z.strictObject({

@@ -2,6 +2,7 @@ import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
+import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -105,13 +106,16 @@ function anyContractReport() {
 /** The payload schema of each event kind; `v` in the envelope is its version below. */
 export const eventPayloads = {
   'command/run': commandRun,
+  'signal/snapshot': signalSnapshot,
   finding,
   verdict,
+  'decision/asked': decisionAsked,
   'decision/answered': decisionAnswered,
   'decision/resolved': decisionResolved,
   'agent/task': agentTask,
   'agent/report': agentReport,
   write: writePayload,
+  'indicator/value': indicatorValue,
   'work/limited': workLimited,
   'rank/result': rankResult,
 } as const;
@@ -123,13 +127,16 @@ export const eventKinds = Object.keys(eventPayloads) as [EventKind, ...EventKind
 
 export const eventVersions: Record<EventKind, number> = {
   'command/run': 1,
+  'signal/snapshot': 1,
   finding: 1,
   verdict: 1,
+  'decision/asked': 1,
   'decision/answered': 1,
   'decision/resolved': 1,
   'agent/task': 1,
   'agent/report': 1,
   write: 1,
+  'indicator/value': 1,
   'work/limited': 1,
   'rank/result': 1,
 };

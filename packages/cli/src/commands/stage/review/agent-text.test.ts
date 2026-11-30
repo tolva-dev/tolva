@@ -42,9 +42,9 @@ const reviewer = agent((prompt) =>
       }),
 );
 
-async function postedReview() {
+async function postedReview(reviewing = reviewer) {
   const pull = { title: 't', body: 'b', diff: '' };
-  const outcome = await runReview({ reviewer, refuter: reviewer, cwd: '/w', pull });
+  const outcome = await runReview({ reviewer: reviewing, refuter: reviewing, cwd: '/w', pull });
   const context = { origin: 'human', areas: [] };
   const judged = judge(reviewOutcomeFindings(outcome), { context, head }).findings;
   const files = [{ path: 'src/mul.ts', added: [], removed: [], addedLines: [1] }];
@@ -60,7 +60,26 @@ describe('model text in the review', () => {
     expect(comments).toHaveLength(1);
     [body, ...comments].forEach(expectRendered);
     expect(body).toContain('`@octocat`');
-    expect(comments[0]).toContain('```suggestion');
+    expect(comments[0]).toContain('```suggestion\na * b; // Look  at @octocat \n```');
     expect(body.match(/<!-- tolva:own -->/g)).toHaveLength(1);
+  });
+
+  it('keeps decorators in a suggestion and in inline code as written', async () => {
+    const decorated = {
+      ...finding(1),
+      title: 'Missing `@Override`',
+      reasoning: 'Add `@Override` so @octocat sees the compiler check it.',
+      reproduction: null,
+      suggestion: '@Override\npublic String toString() {',
+    };
+    const replying = agent((prompt) =>
+      prompt.includes('Another reviewer')
+        ? refuteReply('confirmed', 'right')
+        : reviewReply([decorated], { summary: 'ok' }),
+    );
+    const [, comment = ''] = await postedReview(replying);
+    expect(comment).toContain('```suggestion\n@Override\npublic String toString() {\n```');
+    expect(comment).toContain('Missing `@Override`');
+    expect(comment).toContain('Add `@Override` so `@octocat` sees');
   });
 });

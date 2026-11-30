@@ -63,9 +63,11 @@ function sinceOf(since: string | undefined): string | undefined {
   return since && new Date(since).toISOString();
 }
 
+/** One of tolva's kinds, or a plugin's `<plugin>:<kind>`. */
 function kindOf(kind: string | undefined): EventKind | undefined {
-  if (kind === undefined || eventKinds.includes(kind as EventKind)) return kind as EventKind;
-  throw new CliError(`unknown --kind ${kind}; use ${eventKinds.join(', ')}`);
+  if (kind === undefined || eventKinds.includes(kind as EventKind) || kind.includes(':'))
+    return kind as EventKind;
+  throw new CliError(`unknown --kind ${kind}; use ${eventKinds.join(', ')}, or <plugin>:<kind>`);
 }
 
 function subjectOf(subject: string | undefined): string | undefined {

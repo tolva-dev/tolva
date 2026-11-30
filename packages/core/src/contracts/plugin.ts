@@ -15,6 +15,7 @@ export type {
   DependencyUpdate,
   DependencyUpdateReader,
   Ecosystem,
+  EventKindSpec,
   ExternalReviewer,
   FileCoverage,
   ForgeProvider,

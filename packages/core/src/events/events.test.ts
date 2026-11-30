@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { decisionId, type Answers, type Resolution } from '../decisions/decisions.ts';
-import { verdictDecision } from '../decisions/overrides.ts';
+import { verdictDecision, verdictTopic } from '../decisions/overrides.ts';
+import { breachTopic } from '../decisions/topics.ts';
 import type { Judged } from '../judgment/verdicts.ts';
-import { decisionEvents } from './decision-events.ts';
+import { askedEvent, decisionEvents } from './decision-events.ts';
 import { judgmentEvents } from './judgment-events.ts';
 
 const judged = (fingerprint: string, effect: Judged['effect']): Judged => ({
@@ -81,5 +82,29 @@ describe('decisionEvents', () => {
     ]);
     expect(events[2]?.payload).toEqual(resolved);
     expect(events[0]).toMatchObject({ subject: { kind: 'pull', number: 5 }, version: 'h1' });
+  });
+});
+
+describe('askedEvent', () => {
+  const asking = { question: 'Accept?', where: 'issue/12' };
+
+  it('records the topic options and default on the decision subject', () => {
+    const event = askedEvent('o/r', verdictDecision(5, 'h1', undefined), verdictTopic, asking);
+    expect(event).toMatchObject({ subject: { kind: 'pull', number: 5 }, version: 'h1' });
+    expect(event.payload).toMatchObject({
+      topic: 'verdict',
+      about: 'pull/5',
+      options: ['accept', 'reject'],
+      default: { verb: 'wait' },
+      ...asking,
+    });
+  });
+
+  it('records an indicator decision on the repository', () => {
+    const subject = { kind: 'indicator' as const, id: 'x/y' };
+    const decision = { topic: 'breach', subject, version: '3' };
+    const event = askedEvent('o/r', decision, breachTopic, asking);
+    expect(event.subject).toEqual({ kind: 'repository' });
+    expect(event.payload).toMatchObject({ id: decisionId(decision), about: 'indicator/x/y' });
   });
 });

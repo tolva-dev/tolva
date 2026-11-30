@@ -29,7 +29,8 @@ Every event has the same envelope; only `payload` depends on `kind`.
 
 The log as a whole carries a schema version (`tolva.run-log/v1`); a payload change that old readers
 cannot ignore bumps `v` for that kind only, as [agent contract](../interfaces/agent-contract.md#versioning)
-results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
+results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`) by registering the
+payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknown kind is rejected.
 
 ## Kinds
 
@@ -41,11 +42,11 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 | `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`        |
 | `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                     |
 | `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `verdict`, finding fingerprints per effect                                    |
-| `decision/asked`    | the decision's subject  | `id`, `topic`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                       |
+| `decision/asked`    | the decision's subject  | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))              |
 | `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                 |
 | `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                         |
 | `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, rendered payload, source                   |
-| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                                             |
+| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `base`, `baseStatus`                                                                     |
 | `work/limited`      | the item's subject      | `kind` of the work item and the `reason`: the hold, budget, or rate limit that held it back                              |
 | `rank/result`       | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result |
 
@@ -66,6 +67,8 @@ log when the daemon passed one (`history`), else only what the command itself re
 | Kind                                     | Emitted by                                                                                                                                                                                |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `command/run`                            | `operate:daemon`, for every command it runs                                                                                                                                               |
+| `signal/snapshot`, `indicator/value`     | `quality:check` (repository at HEAD), `quality:record` (the recorded commit), `stage:verify` (the pull request head, with the base's value and status)                                    |
+| `decision/asked`                         | `repo:decisions` for each decision issue it opens (`where: issue/<n>`); `stage:verify` when the verdict needs a decision, once per head (`where: pull/<n>`)                               |
 | `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                                                                       |
 | `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                                                           |
 | `agent/task`                             | Every agent call of `stage:review`, `repo:init --draft`, `stage:improve`, and `stage:revise`, before the `agent/report` that links it                                                     |
@@ -74,8 +77,11 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                      |
 | `rank/result`                            | `stage:improve`, when `scheduler.rank.improve` is on and a valid `rank` result came back for a new input (with its `agent/task` and `agent/report`, stage `rank`)                         |
 
-The other kinds (`signal/snapshot`, `decision/asked`, `indicator/value`) and
-plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
+A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
+the digest differs from the last snapshot of the same repository and subject the command can read,
+and counts by rule always. A `decision/asked` on an indicator (`breach`) is recorded on the
+repository, with the decision's own subject in `about` (`indicator/<id>`). Plugin kinds are
+recorded through `ctx.events` like any other; their `v` defaults to 1. An `agent/report` from
 [agent contract](../interfaces/agent-contract.md#report) runs carries those reports in full in
 `reports`, each validated against its kind's report schema.
 An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, goal, files,
@@ -128,9 +134,11 @@ so the evidence that justified it outlives the log.
 The stored model text is exactly the text that may leave the machine through
 [rendering](../interfaces/agent-contract.md#text-that-leaves-the-machine), so the log holds nothing more sensitive
 than GitHub could. The file is created `0600` and never pushed. Typed events are kept; the
-`command/run` `result` and full `signal/snapshot` sets are pruned after 90 days to their counts,
-configurable as `runLog.retentionDays` in the owner config. Pruning and argument redaction are not
-implemented yet; the daemon's arguments are a pull request number and flags.
+`command/run` envelope and full `signal/snapshot` sets are pruned after 90 days to their counts
+(`{ pruned: true, commit, effects, errors }` and `digest` with `counts`), configurable as
+`runLog.retentionDays` in the owner config. `operate:daemon` prunes when it starts and then once a
+day, and logs a `pruned` line when something shrank. Recorded arguments mask the values of options
+whose name contains `token`, `secret`, `key`, or `password` (`--token ***`, `--api-key=***`).
 
 ## Storage
 
@@ -139,8 +147,9 @@ table holds the envelope as columns (`subject` as text) and `payload` as JSON, i
 `(repo, subject, at)` and `(kind, at)`. `pragma user_version` tracks the schema. Migration from
 today's `runs` table runs once on open: each row becomes a `command/run` event with a new run id,
 subject `pull/<n>` or `repository`, version from the envelope's `commit`, and the envelope as its
-payload's `envelope` (with empty `args`); the old table is renamed `runs_v0` and dropped one release
-later. `append` validates every event against its kind's schema before writing it.
+payload's `envelope` (with empty `args`); the old table is renamed `runs_v0` and dropped by the first
+pruning pass after its newest row has left the retention window, since it holds the full envelopes
+retention removes. `append` validates every event against its kind's schema before writing it.
 
 ## Ids and fingerprints
 
@@ -180,8 +189,9 @@ Stability rules:
 4. **Model text only for review findings**, lowercased with whitespace collapsed; such a
    fingerprint is weak, which is fine because overrides are bound to one head anyway.
 
-Today's code follows this except `transition/*`, which uses the check name (`diff-budget`) as the
-namespace, and `review/finding`, which hashes the raw title; a follow-up fixes both.
+Today's code follows this. `transition/*` used the check name (`diff-budget`) as the namespace and
+`review/finding` hashed the raw title through 0.0.2; both fingerprints changed once after it, so an
+`improve.ignore` entry or `/tolva accept <fingerprint>` naming an old value no longer matches.
 
 ### Markers
 

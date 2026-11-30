@@ -30,7 +30,8 @@ of repositories swept at once; forge-only items are not limited. On each pass th
 worktrees a killed run left behind, so work restarts from GitHub state.
 
 Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
-work before exiting.
+work before exiting. On start and then once a day it prunes the run log to counts past
+`runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).
 
 `--health <port>` serves `GET /health` on 127.0.0.1: the passes, the last pass time, and the error
 count, with status 503 once no pass has finished for three intervals. A user unit that runs the
@@ -65,8 +66,9 @@ commands append their own typed events under the same run id, to a SQLite file a
 `--subject pull/<n>`; `--command` keeps only `command/run` events of that command.
 
 `result`: `events`, newest first, each the [event envelope](../../structure/run-log.md#event) with
-its typed payload: commands and their envelopes, verdicts and findings, answers to decisions and who
-resolved them (rule, agent, or person), and agent usage.
+its typed payload: commands and their envelopes, signal snapshots and indicator values, verdicts and
+findings, decisions asked, answers to them and who resolved them (rule, agent, or person), and agent
+usage.
 
 ## `operate:app`
 

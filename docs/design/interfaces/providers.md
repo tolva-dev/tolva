@@ -307,9 +307,23 @@ an artifact is parsed by the first format of that artifact whose `sniff` accepts
 `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
 normalized coverage, so neither knows a format.
 
+### EventKindSpec
+
+```ts
+interface EventKindSpec {
+  id: `${string}:${string}`; // '<plugin>:<kind>', never one of tolva's own run log kinds
+  version?: number; // the payload's `v`, 1 when omitted
+  payload: { parse(value: unknown): unknown }; // throws on a payload that does not match; zod fits
+}
+```
+
+A plugin adds a [run log](../structure/run-log.md) kind by registering its payload schema; the run
+log appends an event of that kind only after `payload.parse` accepts it, and rejects any kind that
+is neither tolva's nor registered. `pluginIssues` rejects an id without the `<plugin>:` prefix.
+
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. The contracts live in `@tolva/plugin`, which has no
 dependencies: where an entry hands back a host type (the `Forge`, an `Agent`, a `ReviewOutcome`),

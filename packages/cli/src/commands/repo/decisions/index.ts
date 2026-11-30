@@ -1,5 +1,5 @@
 import { seriesOf, type DecisionComment, type HistoryEntry, type Module } from '@tolva/core';
-import type { ForgeView, Issue } from '@tolva/forge';
+import { slugOf, type ForgeView, type Issue } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -14,6 +14,7 @@ import { measure } from '../../quality/check/measure.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { applyDecisionSteps } from './apply.ts';
+import { askedEvents } from './asked.ts';
 import { breachAsks } from './asks.ts';
 import { decisionLabel } from './body.ts';
 import { planDecisions } from './plan.ts';
@@ -62,6 +63,7 @@ async function decisions(
   const now = new Date().toISOString();
   const steps = planDecisions({ asks, issues, comments, writers, now });
   const { decisions: results, effects } = await applyDecisionSteps(writer, steps);
+  askedEvents(slugOf(forge.repo), asks, results).forEach(ctx.events.record);
   return { result: { base, decisions: results }, effects, exitCode: exitCodes.ok };
 }
 

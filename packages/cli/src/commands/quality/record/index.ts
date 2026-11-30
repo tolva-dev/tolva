@@ -2,11 +2,13 @@ import {
   entryFromReport,
   failedTestIds,
   reportArtifacts,
+  repositorySubject,
   seriesOf,
+  type CheckReport,
   type Module,
 } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { commitAuthor, type Forge } from '@tolva/forge';
+import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -18,6 +20,7 @@ import {
   historyBranch,
   readHistory,
 } from '../../../runtime/history/history-store.ts';
+import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { historyWrite } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
@@ -79,6 +82,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     artifacts,
   };
   const report = await measure(fs, options);
+  await recordValues(context, forge, commit, report);
   const failed = await failedTestsIn(artifacts, (await loadRegistry(context)).reports);
   const entry = {
     ...entryFromReport(report, commit, new Date().toISOString()),
@@ -90,6 +94,17 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     effects,
     exitCode: exitCodes.ok,
   };
+}
+
+async function recordValues(
+  context: CommandContext,
+  forge: Forge | undefined,
+  commit: string,
+  report: CheckReport,
+) {
+  const repo = forge ? slugOf(forge.repo) : (await repositoryScope(context.cwd))?.repo;
+  if (!repo) return;
+  recordMeasurement(context.events, { repo, subject: repositorySubject, version: commit }, report);
 }
 
 async function write(
