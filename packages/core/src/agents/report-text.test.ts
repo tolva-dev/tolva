@@ -65,4 +65,12 @@ describe('renderReport', () => {
     const shown = renderReport(report('review', { risk: null, findings: [long] }));
     expect(shown.result.findings[0]).toMatchObject({ title: 'x y', line: 3, suggestion: null });
   });
+
+  it('keeps a suggestion as code: decorators and comments stay, only markers go', () => {
+    const suggestion = '@Override\n<!-- note -->\nvoid run() {<!-- tolva:own -->';
+    const shown = renderReport(
+      report('review', { risk: null, findings: [{ ...finding, suggestion }] }),
+    );
+    expect(shown.result.findings[0]?.suggestion).toBe('@Override\n<!-- note -->\nvoid run() {');
+  });
 });

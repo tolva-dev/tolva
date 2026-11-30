@@ -111,7 +111,9 @@ request titles and bodies, status descriptions, check-run summaries, and merge t
 [text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine): `outboundText`
 removes HTML comments, turns mentions into code spans, and truncates to the field limit (status
 description 140, titles and check-run titles 200, bodies and check-run summaries 60,000, annotation
-messages 4,000). Then it appends the markers the kind needs from
+messages 4,000). It does this only in prose: code is left as written, so a `suggestion` block keeps
+its `@Override` and inline code keeps its `@dataclass` (see [code in outbound text](#code-in-outbound-text)).
+Then it appends the markers the kind needs from
 `markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to (or blocked on), the
 review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
 never write `<!-- tolva:` themselves, so no path can forge or forget one.
@@ -121,6 +123,32 @@ Model text reaches a payload already shaped per field: stages compose from the r
 table or a list needs it ([text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine)).
 The writer's pass is the one that defangs mentions, so nothing is wrapped twice; Improve's agent
 notes reach GitHub only through the `pull-open` body render.
+
+### Code in outbound text
+
+`outboundText` reads the text in one linear pass (no backtracking patterns, so untrusted input
+cannot make it slow) and splits it into prose and code:
+
+- **Fenced blocks**: backtick or tilde fences of three or more, indented at most three spaces, with
+  any info string (`suggestion` included; a backtick fence's info string holds no backtick), closed
+  by a fence of the same character at least as long. An unclosed fence runs to the end, as on
+  GitHub. A line that may start an HTML block (it starts with `<`, or ends a comment) opens no fence
+  until the next blank line, because GitHub would not read one there.
+- **Inline code spans**: a backtick run of any length closed by the next run of the same length on
+  the same line. Once a run is left unpaired, or HTML or a link destination holding a backtick
+  could make GitHub pair runs differently, spans are no longer trusted until the next blank line;
+  a mention there is wrapped in a run longer than any in the block, or in `<code>` after HTML,
+  where backticks may be plain text.
+
+Code is left untouched, HTML comments included (GitHub shows them as text there), except tolva's
+markers: `<!-- tolva:` is removed from code too, because readers look for it in the raw text. An
+inline span that holds one is dropped. Prose loses every HTML comment, an unterminated one up to
+its block's last newline, so a fence after it still starts a line. When the text is cut to its
+limit, a code span or a wrapped mention is dropped whole rather than cut, so nothing after the cut
+turns back into prose; a fenced block may be cut, since an unclosed fence stays code.
+
+The rules lean safe: where tolva cannot tell code from prose the way GitHub would, it treats the
+text as prose, so the worst case is a wrapped mention inside code, never a live one.
 
 One exception skips `outboundText` but not the markers: a registered update bot's rebase request is
 `verbatim`, because the mention (`@dependabot rebase`) or the checkbox comment in the bot's own pull
