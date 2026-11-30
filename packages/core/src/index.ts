@@ -34,6 +34,7 @@ export * from './model/history.ts';
 export * from './model/indicator.ts';
 export * from './model/purpose.ts';
 export * from './model/status.ts';
+export * from './outbound/decision-marker.ts';
 export * from './outbound/ledger.ts';
 export * from './outbound/markers.ts';
 export * from './outbound/outbound.ts';

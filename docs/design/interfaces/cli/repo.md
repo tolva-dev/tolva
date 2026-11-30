@@ -105,3 +105,52 @@ The ledger only reports, so `tolva:hold` does not stop it ([reconcile](../../str
 `result`: the default branch and, per issue, the fingerprint, the issue number, and `outcome`
 `created`, `updated`, `unchanged`, `deferred`, or `closed`. `effects`: `open-issue`, `edit-issue`,
 and `close-issue`; with `--dry-run` they are planned and nothing is written.
+
+## `repo:decisions`
+
+Scope `forge`. Asks the [decisions](../decisions.md) that have no pull request to hang on in
+`tolva:decision` issues ([issues](../../structure/issues.md#decision)) and applies the answers people
+give there.
+
+```
+tolva repo:decisions [--dry-run]
+```
+
+It runs `quality:check` on a worktree of the default branch, with the recorded history and the
+purpose's weights, and asks one `breach` decision per indicator in breach that no rule can fix: every
+signal is `fixable: none`, or marked `deterministic` by a rule without a fix, or `agent` by a rule
+without a brief. The `suppression` topic is registered and planned the same way, but nothing asks it
+yet: `stage:learn` proposes its ignore entries as a pull request, which is its own yes or no.
+
+One issue per decision: its fingerprint is `decision/<topic>/<decision id>`, and a hidden
+`<!-- tolva:decision version=… since=… asked=… resolved=… -->` marker records the version asked
+(the indicator value for `breach`), when it was asked on that version, when the issue was opened,
+and the option tolva applied. The body states the question, the facts behind it, each option as the
+exact `/tolva <verb> [reason]` command with what it does, and the default with its deadline.
+
+| Situation                                         | What the pass does                                                          |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| A new decision                                    | Opens an issue: at most one per day, none while one is open for the subject |
+| Open, no valid answer                             | Keeps the body current                                                      |
+| Open, the version moved                           | Rewrites the body for the new version; earlier answers stop counting        |
+| Open, answered by a writer, or the default is due | Records `resolved`, comments what was decided, applies the effect           |
+| Open, but no longer asked                         | Records `resolved=withdrawn`, comments, and closes it                       |
+| Closed after an answer on the same version        | Leaves it: `settled`; a new version asks again                              |
+
+Answers are read with the shared parser and resolution: only people with write access count, tolva's
+own text never does, and answers written before the version was asked are ignored. The first valid
+answer chooses, except a stopping option such as `reject`, which wins.
+
+| Topic         | Option           | Effect today                                                                                                    |
+| ------------- | ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| `breach`      | `hold`           | Real: labels the issue `tolva:hold` and leaves it open, which stops tolva's writes                              |
+| `breach`      | `accept`, `wait` | Recorded: comment and close; not asked again until the value changes. `accept` does not raise the tolerance yet |
+| `suppression` | `accept`         | Recorded only: no suppression is applied from a decision issue yet                                              |
+| `suppression` | `reject`         | Recorded: comment and close; also the default after 14 days                                                     |
+
+Like the ledger, it only asks and records, so `tolva:hold` does not stop it.
+
+`result`: the default branch and, per decision, its id, topic, issue number, `outcome` (`created`,
+`updated`, `unchanged`, `deferred`, `settled`, `closed`, or `held`), and the option applied with who
+chose it (none for a default). `effects`: `open-issue`, `edit-issue`, `comment`, `label`, and
+`close-issue`; with `--dry-run` they are planned and nothing is written.

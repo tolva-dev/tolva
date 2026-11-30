@@ -8,6 +8,8 @@ export interface IssueDraft {
   body: string;
   /** Labels the issue must carry; labels people added stay. */
   labels: string[];
+  /** tolva's own hidden markers, written after the sanitized body. */
+  markers?: string[];
 }
 
 export type IssueOutcome = 'created' | 'updated' | 'unchanged' | 'deferred' | 'closed';
@@ -53,7 +55,8 @@ export function planIssues(
 /** The issue body tolva writes: sanitized content, the fingerprint, and tolva's own marker. */
 export function issueBody(draft: IssueDraft): string {
   const content = outboundText(draft.body, bodyLimit);
-  return markOwn(`${content}\n\n${fingerprintMarker(draft.fingerprint)}`);
+  const markers = [...(draft.markers ?? []), fingerprintMarker(draft.fingerprint)];
+  return markOwn([content, ...markers].join('\n\n'));
 }
 
 const bodyLimit = 60_000;

@@ -49,7 +49,8 @@ export function describeOverride(override: Override): string {
   return `${what} (by @${override.by})`;
 }
 
-async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {
+/** The authors of `/tolva` commands who have write access to the repository. */
+export async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {
   const authors = [
     ...new Set(
       comments

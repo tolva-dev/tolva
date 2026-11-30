@@ -43,6 +43,7 @@ export function githubForge(options: GitHubOptions): Forge {
     createIssue: (input) => createIssue(request, input),
     updateIssue: (number, changes) => updateIssue(request, number, changes),
     openIssues: (label) => issuesLabeled(request, label, 'open'),
+    labeledIssues: (label) => issuesLabeled(request, label, 'all'),
     findIssue: (marker, label) => findIssue(request, marker, label),
     createReview: (number, input) => createReview(request, number, input),
     comment: async (number, body) =>

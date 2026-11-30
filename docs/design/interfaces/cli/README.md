@@ -8,14 +8,14 @@ consume the same output a person reads.
 Commands are named `category:command`. Categories follow the [model](../../model/README.md) and the
 [stages](../../stages/README.md), so a command's name says what it works on.
 
-| Category  | Commands                                                 | Works on                                          | Document                 |
-| --------- | -------------------------------------------------------- | ------------------------------------------------- | ------------------------ |
-| `repo`    | `init`, `status`, `doctor`, `modules`, `ledger`          | The repository as a whole                         | [repo.md](repo.md)       |
-| `purpose` | `show`, `edit`                                           | The purpose                                       | [purpose.md](purpose.md) |
-| `feature` | `list`, `show`, `propose`, `retire`                      | Features and their claims                         | [feature.md](feature.md) |
-| `quality` | `check`, `record`, `fix`                                 | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
-| `stage`   | `build`, `improve`, `verify`, `review`, `revise`, `land` | Ideas and pull requests moving through the stages | [stage.md](stage.md)     |
-| `operate` | `daemon`, `serve`, `log`                                 | Running the other commands and recording them     | [operate.md](operate.md) |
+| Category  | Commands                                                     | Works on                                          | Document                 |
+| --------- | ------------------------------------------------------------ | ------------------------------------------------- | ------------------------ |
+| `repo`    | `init`, `status`, `doctor`, `modules`, `ledger`, `decisions` | The repository as a whole                         | [repo.md](repo.md)       |
+| `purpose` | `show`, `edit`                                               | The purpose                                       | [purpose.md](purpose.md) |
+| `feature` | `list`, `show`, `propose`, `retire`                          | Features and their claims                         | [feature.md](feature.md) |
+| `quality` | `check`, `record`, `fix`                                     | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
+| `stage`   | `build`, `improve`, `verify`, `review`, `revise`, `land`     | Ideas and pull requests moving through the stages | [stage.md](stage.md)     |
+| `operate` | `daemon`, `serve`, `log`                                     | Running the other commands and recording them     | [operate.md](operate.md) |
 
 `tolva <category>` lists the commands in a category; `tolva help` lists all of them by category.
 
@@ -46,7 +46,7 @@ Every command declares the furthest it reaches. `tolva help` shows the scope nex
 | ---------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `read`     | Nothing                                                       | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `operate:log` |
 | `worktree` | Files in a local working tree                                 | `purpose:edit`, `quality:fix`                                                                                                |
-| `forge`    | Branches, pull requests, check runs, comments, labels, merges | `repo:init`, `repo:ledger`, `quality:record`, `feature:propose`, `feature:retire`, all `stage:*`                             |
+| `forge`    | Branches, pull requests, check runs, comments, labels, merges | `repo:init`, `repo:ledger`, `repo:decisions`, `quality:record`, `feature:propose`, `feature:retire`, all `stage:*`           |
 | `process`  | Runs other commands over time                                 | `operate:daemon`, `operate:serve`                                                                                            |
 
 `read` and `worktree` commands are safe to run anywhere, including CI without write tokens.

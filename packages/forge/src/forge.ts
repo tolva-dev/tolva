@@ -44,6 +44,8 @@ export interface Forge {
   updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
   /** Open issues carrying the label. */
   openIssues(label: string): Promise<Issue[]>;
+  /** Issues carrying the label in any state, most recently created first, up to a hundred. */
+  labeledIssues(label: string): Promise<Issue[]>;
   /** The issue carrying the label whose body contains the marker, preferring an open one. */
   findIssue(marker: string, label: string): Promise<Issue | undefined>;
   createReview(number: number, input: ReviewInput): Promise<string>;

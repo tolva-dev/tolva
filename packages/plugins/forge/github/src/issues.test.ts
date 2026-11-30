@@ -24,6 +24,13 @@ describe('githubForge issues', () => {
     expect(call(fetch)[1]).toBe('/issues?state=open&labels=tolva%3Areport&per_page=100');
   });
 
+  it('lists issues by label in any state', async () => {
+    const fetch = stub([[issue(1), issue(2, { state: 'closed' })]]);
+    const all = await forgeWith(fetch).labeledIssues('tolva:decision');
+    expect(all.map((found) => found.state)).toEqual(['open', 'closed']);
+    expect(call(fetch)[1]).toBe('/issues?state=all&labels=tolva%3Adecision&per_page=100');
+  });
+
   it('finds the issue whose body holds the marker, preferring an open one', async () => {
     const marker = '<!-- tolva:fingerprint abc -->';
     const fetch = stub([

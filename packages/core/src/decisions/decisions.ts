@@ -8,6 +8,8 @@ export interface DecisionOption {
   argument?: 'optional';
   /** Wins over every other answer on the version, because stopping is always safe. */
   stops?: boolean;
+  /** What tolva does when this option is chosen, for the question people read. */
+  summary?: string;
 }
 
 /** A kind of decision: its options, who may answer, and what happens without an answer. */
@@ -20,8 +22,10 @@ export interface Topic {
 }
 
 export interface DecisionSubject {
-  kind: 'pull' | 'issue' | 'spec' | 'repository';
+  kind: 'pull' | 'issue' | 'spec' | 'repository' | 'indicator';
   number?: number;
+  /** The indicator id, for subjects named rather than numbered. */
+  id?: string;
 }
 
 /** A question tolva asks people, bound to one version of its subject. */
@@ -67,9 +71,10 @@ export function decisionId({ topic, subject }: Decision): string {
   return fingerprint(`decision/${topic}`, subjectText(subject));
 }
 
-/** `pull/154`, `issue/9`, or `repository`. */
-export function subjectText({ kind, number }: DecisionSubject): string {
-  return number === undefined ? kind : `${kind}/${number}`;
+/** `pull/154`, `issue/9`, `indicator/coverage/line`, or `repository`. */
+export function subjectText({ kind, number, id }: DecisionSubject): string {
+  const name = number ?? id;
+  return name === undefined ? kind : `${kind}/${name}`;
 }
 
 /** The answers in the comments, split into those that count and those that do not, with why. */
