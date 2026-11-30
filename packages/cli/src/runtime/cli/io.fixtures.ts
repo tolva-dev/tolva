@@ -1,5 +1,5 @@
 import { matchesGlob } from 'node:path';
-import type { FileSystem } from '@tolva/core';
+import { noTools, type FileSystem } from '@tolva/core';
 import { exitCodes, type Command } from './command.ts';
 import type { Io } from './run.ts';
 
@@ -24,7 +24,7 @@ export function fakeIo(files: Record<string, string> = {}, overrides: Partial<Io
     cwd: '/work',
     home: '/home/user',
     env: {},
-    system: { nodeVersion: '26.8.2', commandExists: () => true },
+    system: { nodeVersion: '26.8.2', commandExists: () => true, tools: () => noTools },
     ...overrides,
   };
 }

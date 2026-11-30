@@ -4,6 +4,8 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
 import { originProbe, type IdentityProbe } from './identity.ts';
 import { checkFixTools } from './tools.ts';
+import { checkModuleTools } from './module-tools.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 
 export interface Check {
   id: string;
@@ -23,6 +25,7 @@ const minimumNodeMajor = 24;
 
 export const doctor = doctorCommand();
 
+/** Diagnoses the machine, including the tools modules require (`System.tools`). */
 export function doctorCommand(probe: IdentityProbe = originProbe()): Command<DoctorResult> {
   return {
     name: 'repo:doctor',
@@ -32,9 +35,10 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
     options: {},
     acceptsConfigIssues: true,
     async run(context) {
-      const [purpose, tools, { check: access, identity }] = await Promise.all([
+      const [purpose, fixTools, moduleTools, { check: access, identity }] = await Promise.all([
         checkPurpose(context),
         checkFixTools(context),
+        checkModuleTools(context, toolSource(context, context.cwd)),
         probe(context),
       ]);
       const checks = [
@@ -42,7 +46,8 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
         checkGit(context),
         ...checkConfig(context),
         ...purpose,
-        ...tools,
+        ...fixTools,
+        ...moduleTools,
       ];
       const all = [...checks, access];
       const failed = all.some((check) => check.status === 'problem');

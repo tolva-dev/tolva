@@ -1,5 +1,5 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
-import type { Effect, EventReader } from '@tolva/core';
+import type { Effect, EventReader, ToolSource } from '@tolva/core';
 import type { Config } from '../config/config.ts';
 import type { EventRecorder, EventSink } from '../history/events.ts';
 
@@ -66,6 +66,8 @@ export interface Invoked {
 export interface System {
   nodeVersion: string;
   commandExists(name: string): boolean;
+  /** The local tools modules require, at `root`'s working tree or at `revision` (`toolSource`). */
+  tools(context: CommandContext, root: string, revision?: string): ToolSource;
 }
 
 export const exitCodes = { ok: 0, negative: 1, error: 2, waiting: 3 } as const;

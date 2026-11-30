@@ -22,6 +22,7 @@ import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
@@ -71,9 +72,10 @@ export function checkCommand(
         weights,
         select: context.positionals,
       };
-      const head = await measure(workingTree, { ...options, artifacts });
-      const baseReport =
-        base && (await measure(await sources.revision(context.cwd, base), options));
+      const tools = (revision?: string) => toolSource(context, context.cwd, revision);
+      const head = await measure(workingTree, { ...options, artifacts, tools: tools() });
+      const baseFs = base && (await sources.revision(context.cwd, base));
+      const baseReport = baseFs && (await measure(baseFs, { ...options, tools: tools(base) }));
       const report = base && baseReport ? diffReports(baseReport, head, base) : head;
       const scope = await sources.scope?.(context.cwd);
       if (scope) recordMeasurement(context.events, scope, report);

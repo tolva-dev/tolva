@@ -1,0 +1,19 @@
+# tolva configuration for tolva itself: https://github.com/tolva-dev/tolva
+modules:
+  licenses:
+    # The permissive defaults plus MPL-2.0: file-level copyleft that does not reach tolva's own
+    # files. lightningcss (through vite, a development dependency) is MPL-2.0.
+    allow:
+      - MIT
+      - ISC
+      - BSD-2-Clause
+      - BSD-3-Clause
+      - 0BSD
+      - Apache-2.0
+      - Unlicense
+      - CC0-1.0
+      - Zlib
+      - BlueOak-1.0.0
+      - Python-2.0
+      - CC-BY-4.0
+      - MPL-2.0

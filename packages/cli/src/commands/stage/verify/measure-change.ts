@@ -15,6 +15,7 @@ import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { fetchHistory, readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../../quality/check/measure.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 
 export interface Revisions {
   head: string;
@@ -40,8 +41,8 @@ export async function measureChange(
   const weights = (await loadPurpose(headFs))?.weights ?? {};
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([
-    measure(headFs, { ...options, artifacts }),
-    measure(baseFs, options),
+    measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head) }),
+    measure(baseFs, { ...options, tools: toolSource(ctx, root, base) }),
   ]);
   const [headFeatures, baseFeatures] = await Promise.all([
     featureState(headFs, isTest),
