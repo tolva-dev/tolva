@@ -1,5 +1,6 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { composerCommands } from './commands.ts';
+import { phpunitCoverageCommand } from './coverage.ts';
 import { phpunitRecipe } from './recipe.ts';
 import { php as phpRuntime } from './runtime.ts';
 
@@ -14,6 +15,7 @@ export const php: Ecosystem = {
   updateEcosystems: { composer: 'composer' },
   ciRecipes: [phpunitRecipe],
   commands: [composerCommands],
+  coverage: [phpunitCoverageCommand],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-php', ecosystems: [php] };

@@ -36,9 +36,14 @@ export interface CoverageCommand {
   applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
   /**
    * Run in order at the root, no shell, without forge credentials; the last runs the tests and
-   * writes an lcov or Cobertura report into `directory`, an absolute path outside the repository.
+   * writes a coverage report a registered format reads (lcov, Cobertura, ...) into `directory`, an
+   * absolute path outside the repository that exists before the commands run.
    */
   commands(directory: string, facts: RepoFacts): FixCommand[];
+  /** Files written into `directory` before the commands run, by name (a Gradle init script). */
+  files?(directory: string): Record<string, string>;
+  /** Globs of reports the tool can only write inside the repository; read after the commands. */
+  reports?: string[];
 }
 
 /** One package manager's repair commands; fixes that need them are skipped when `tool` is missing. */

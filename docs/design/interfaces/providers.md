@@ -313,9 +313,11 @@ interface PackageUpdate {
 interface CoverageCommand {
   id: string; // 'javascript-vitest'
   applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
-  // run in order at the root, no shell, agent environment; the last runs the tests and writes
-  // lcov or Cobertura into `directory`, outside the repository
+  // run in order at the root, no shell, agent environment; the last runs the tests and writes a
+  // report a registered format reads into `directory`, outside the repository (created first)
   commands(directory: string, facts: RepoFacts): FixCommand[];
+  files?(directory: string): Record<string, string>; // written into `directory` first: an init script
+  reports?: string[]; // globs of reports the tool only writes inside the repository (target/, coverage/)
 }
 
 interface DependencyUpdateReader {
@@ -339,21 +341,21 @@ interface UpstreamTools {
 }
 ```
 
-| Part                | Read by                                                                    | Built-in data                                          |
-| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `markers`           | `detectFacts(fs, ecosystems)`                                              | every ecosystem plugin                                 |
-| `runtimes`          | the `runtime` module                                                       | all but `rust`                                         |
-| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`; `secrets` skips them     | parsers in `javascript`, `rust`                        |
-| `linters`           | `manifest/no-linter`                                                       | `javascript`, `python`, `go`, `ruby`                   |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts          | every ecosystem plugin; `github-actions` (CI plugin)   |
-| `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                | `javascript`, `python`, `go`, `rust`, `dotnet`         |
-| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                       | `jvm` (`Test.kt`, `Test.java`)                         |
-| `dependencyUpdates` | `stage:review`'s dependency review                                         | `javascript`, `python`, `rust`, `go`, `ruby`, `docker` |
-| `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor` | `javascript` (pnpm, npm), `rust` (cargo)               |
-| `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                        | `javascript` (vitest with pnpm or npm)                 |
-| `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                         | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`    |
-| `typeEscapes`       | `types/escapes`; the `types` module applies to their languages             | `javascript` (TypeScript), `python`                    |
-| `moduleRules`       | the plugin registry, which joins them to the module with that id           | `javascript` (`manifest`, `types`)                     |
+| Part                | Read by                                                                    | Built-in data                                                                  |
+| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `markers`           | `detectFacts(fs, ecosystems)`                                              | every ecosystem plugin                                                         |
+| `runtimes`          | the `runtime` module                                                       | all but `rust`                                                                 |
+| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`; `secrets` skips them     | parsers in `javascript`, `rust`                                                |
+| `linters`           | `manifest/no-linter`                                                       | `javascript`, `python`, `go`, `ruby`                                           |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts          | every ecosystem plugin; `github-actions` (CI plugin)                           |
+| `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                | `javascript`, `python`, `go`, `rust`, `dotnet`                                 |
+| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                       | `jvm` (`Test.kt`, `Test.java`)                                                 |
+| `dependencyUpdates` | `stage:review`'s dependency review                                         | `javascript`, `python`, `rust`, `go`, `ruby`, `docker`                         |
+| `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor` | `javascript` (pnpm, npm), `rust` (cargo)                                       |
+| `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                        | every language ecosystem ([support](../../support.md#coverage-re-measurement)) |
+| `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                         | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                            |
+| `typeEscapes`       | `types/escapes`; the `types` module applies to their languages             | `javascript` (TypeScript), `python`                                            |
+| `moduleRules`       | the plugin registry, which joins them to the module with that id           | `javascript` (`manifest`, `types`)                                             |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
@@ -408,7 +410,8 @@ The artifact names (`reportArtifacts`) and their normalized shapes (`FileCoverag
 an artifact is parsed by the first format of that artifact whose `sniff` accepts it. Providers read
 `ProviderContext.reports`; the cli builds the source from the registry's formats. Example:
 `tolva-coverage` has `lcov` and `cobertura`; the coverage provider and Verify's patch coverage read
-normalized coverage, so neither knows a format. `tolva-sbom` has `cyclonedx`, which also writes, and
+normalized coverage, so neither knows a format; the `go` and `jvm` plugins add `go-coverprofile`
+and `jacoco`, so their tools' own reports need no conversion. `tolva-sbom` has `cyclonedx`, which also writes, and
 `pnpm-licenses` (`pnpm licenses list --json`, from the javascript plugin); `quality:sbom` converts a
 listing in any format of the artifact into the CycloneDX tolva keeps.
 

@@ -1,5 +1,6 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { cargoCommands } from './commands.ts';
+import { llvmCovCoverageCommand } from './coverage.ts';
 import { cargoPackages } from './lockfile.ts';
 import { rustRecipe } from './recipe.ts';
 import { cargoUpdates } from './updates.ts';
@@ -16,6 +17,7 @@ export const rust: Ecosystem = {
   ciRecipes: [rustRecipe],
   dependencyUpdates: [cargoUpdates],
   commands: [cargoCommands],
+  coverage: [llvmCovCoverageCommand],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-rust', ecosystems: [rust] };

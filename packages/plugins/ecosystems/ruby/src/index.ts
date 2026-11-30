@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { simplecovCoverageCommand } from './coverage.ts';
 import { rspecRecipe } from './recipe.ts';
 import { ruby as rubyRuntime } from './runtime.ts';
 import { bundlerUpdates } from './updates.ts';
@@ -21,6 +22,7 @@ export const ruby: Ecosystem = {
   updateEcosystems: { bundler: 'bundler' },
   dependencyUpdates: [bundlerUpdates],
   ciRecipes: [rspecRecipe],
+  coverage: [simplecovCoverageCommand],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-ruby', ecosystems: [ruby] };

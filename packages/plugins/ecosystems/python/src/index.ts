@@ -1,4 +1,5 @@
 import type { Ecosystem, FileSystem, Plugin } from '@tolva/plugin';
+import { pytestCoverageCommand } from './coverage.ts';
 import { uvCommands } from './commands.ts';
 import { pytestRecipe } from './recipe.ts';
 import { python as pythonRuntime } from './runtime.ts';
@@ -39,6 +40,7 @@ export const python: Ecosystem = {
       comment: '#',
     },
   ],
+  coverage: [pytestCoverageCommand],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-python', ecosystems: [python] };
