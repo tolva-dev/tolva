@@ -23,7 +23,8 @@ drifted.
 The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
 repository matches a CI recipe (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
 installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action
-(pnpm projects get a `pnpm licenses list --json` step and the action's `licenses` input instead of syft);
+(pnpm, Cargo, and Python projects get a license listing step, `pnpm licenses list --json`, `cargo metadata`,
+or `pip inspect`, and the action's `licenses` input instead of syft);
 otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own
 `actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
@@ -147,8 +148,11 @@ tolva repo:decisions [--dry-run]
 It runs `quality:check` on a worktree of the default branch, with the recorded history and the
 purpose's weights, and asks one `breach` decision per indicator in breach that no rule can fix: every
 signal is `fixable: none`, or marked `deterministic` by a rule without a fix, or `agent` by a rule
-without a brief. The `suppression` topic is registered and planned the same way, but nothing asks it
-yet: `stage:learn` proposes its ignore entries as a pull request, which is its own yes or no.
+without a brief. Then every registered [asker](../providers.md#asker) asks its decisions of the same
+default branch (its files, the check's indicators, and the history), after the breach decisions and
+in load order; they go through the same plan, limits, and resolution. The `suppression` topic is
+registered and planned the same way, but nothing asks it yet: `stage:learn` proposes its ignore
+entries as a pull request, which is its own yes or no.
 
 One issue per decision: its fingerprint is `decision/<topic>/<decision id>`, and a hidden
 `<!-- tolva:decision version=… since=… asked=… topic=… resolved=… -->` marker records the version
@@ -176,6 +180,7 @@ answer chooses, except a stopping option such as `reject`, which wins.
 | `breach`      | `hold`           | Real: labels the issue `tolva:hold` and leaves it open, which stops tolva's writes                              |
 | `breach`      | `accept`, `wait` | Recorded: comment and close; not asked again until the value changes. `accept` does not raise the tolerance yet |
 | `suppression` | `accept`         | Recorded only: no suppression is applied from a decision issue yet                                              |
+| Plugin topics | any              | The asker's `apply` writes (comments, labels, issues) before the close, or recorded only without `apply`        |
 | `suppression` | `reject`         | Recorded: comment and close; also the default after 14 days                                                     |
 
 Like the ledger, it only asks and records, so `tolva:hold` does not stop it.

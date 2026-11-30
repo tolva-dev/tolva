@@ -82,12 +82,12 @@ export function refreshWrites(tracked: Tracked, ask: Ask, topic: Topic, mark: De
   return [issueWrite('issue-update', issue, payload, { revision: revisionOf(issue.body) })];
 }
 
-/** Records `resolved` in the body's mark, comments, and closes or holds the issue. */
+/** Records `resolved` in the body's mark, comments, performs the effect, and closes or holds. */
 export function resolutionWrites(
   tracked: Tracked,
   resolved: string,
   comment: string,
-  hold?: string,
+  { hold, effects = [] }: { hold?: string | undefined; effects?: readonly Write[] } = {},
 ) {
   const { issue, mark, id: fingerprint } = tracked;
   const revision = { revision: revisionOf(issue.body) };
@@ -95,6 +95,7 @@ export function resolutionWrites(
   return [
     issueWrite('issue-update', issue, { fingerprint, labels: [], decision }, revision),
     issueWrite('comment', issue, { body: comment }, {}),
+    ...effects,
     hold
       ? issueWrite('label', issue, { add: [hold], remove: [] }, { labels: issue.labels })
       : issueWrite('issue-close', issue, { fingerprint }, revision),

@@ -42,8 +42,10 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 A topic is registered in code with its options, the effect of each, and its default. A plugin adds
 topics through `topics:` ([providers](providers.md#topic)), named `<plugin>:<topic>` so they never
 shadow a built-in one; `stage:decide`, `repo:decisions`, and the daemon's deadlines resolve them like
-the built-in topics. The verdict on a pull request is always the built-in `verdict` topic. Repository
-policy may change a default and its deadline, never who may answer.
+the built-in topics. A plugin asks decisions through `asks:` ([asker](providers.md#asker)), of its own
+topics or built-in ones, and may give the effect of an option as writes. The verdict on a pull
+request is always the built-in `verdict` topic. Repository policy may change a default and its
+deadline, never who may answer.
 
 The built-in topics today are `verdict`, `breach`, `suppression`, and `idea`. `idea` is asked in the triage
 comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue; nothing applies its
@@ -92,6 +94,47 @@ Comments written with tolva's App identity never count as answers, so a channel 
 person, not as tolva: `tolva decide` ([`stage:decide`](cli/stage.md)) uses the forge's person
 credential and refuses when only the App is configured.
 
+### Notifications
+
+Answers come back through the forge, but the question can also go out to the owner where they look.
+After every pass, `operate:daemon` reads the run log and tells the owner's channels about each new
+thing that waits for a person:
+
+| Reason       | Read from                                                               | Key (one notification per)          |
+| ------------ | ----------------------------------------------------------------------- | ----------------------------------- |
+| `decision`   | `decision/asked`: a verdict that needs a decision, a decision issue     | decision id and version             |
+| `escalation` | an applied `label` write adding `tolva:needs-human` (Land, Revise)      | subject and head                    |
+| `learn`      | an applied `pull-open` write of `stage:learn` (a suppression to review) | pull request                        |
+| `budget`     | `work/limited` because a daily budget is spent                          | UTC day and scope (machine or repo) |
+
+A decision resolved after it was asked is not sent. Each send is recorded as a `notification` event
+per item and channel ([run log](../structure/run-log.md#kinds)), which is what dedupes: an item goes
+to a channel once, a failed send is retried on later passes up to three times, and items older than
+seven days are never sent. A notification is a message to the owner, never a forge write and never an
+answer: it carries the question and where to answer, and the owner still answers by comment or
+`tolva decide`. It does not go through the [writer](../structure/writes.md#notifications), so the
+hold and the write limits do not apply, and `--dry-run` logs it without sending or recording.
+
+Channels and when they fire are set only in the owner config; a repository's `.tolva/config.yml`
+rejects `notifications`, so a pull request cannot redirect the owner's messages or read the secrets.
+
+```yaml
+# ~/.config/tolva/config.yml
+notifications:
+  channels:
+    - { notifier: webhook, url: https://hooks.example/tolva, secret: … } # HMAC-SHA256 signed JSON
+    - { notifier: slack, name: team, url: https://hooks.slack.com/services/… }
+  digest: daily # one message a day with every pending item; one per item when omitted
+  at: '09:00' # when the digest goes out, local time
+  quiet: { from: '22:00', to: '07:00' } # nothing is sent between these; it waits until after
+  timeZone: Asia/Tokyo # for `at` and `quiet`; the machine's when omitted
+```
+
+Each channel names a registered [notifier](providers.md#notifier) and gives it its own settings;
+`name` tells two channels of one notifier apart and defaults to the notifier id. The daemon refuses
+to start on an unknown notifier. URLs and secrets are never logged: notifiers fail with a status
+only, and the daemon masks every configured string in an error before it is logged or recorded.
+
 ## Resolution
 
 A pure function turns a decision, the comments on its subject, the writers, and `now` into one of:
@@ -116,6 +159,12 @@ and the decided option is an input to `decide`, like a verdict.
   open for the same subject.
 - **The default is always stated.** Every question says what tolva will do without an answer, and
   when.
+- **Plugins ask through code too.** An [asker](providers.md#asker) returns plain decisions (subject,
+  version, title, question, facts) from the measured default branch; `repo:decisions` asks them after
+  the breach decisions under the same rules, renders the options and the default from the topic,
+  and, once an option applies, hands it to the asker's `apply`, whose writes go through the writer
+  before the issue closes. An asker without `apply`, or one returning nothing, records the answer
+  only.
 
 ## Recording
 

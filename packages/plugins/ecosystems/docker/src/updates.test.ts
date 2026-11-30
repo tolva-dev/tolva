@@ -75,6 +75,35 @@ describe('dockerUpdates.read', () => {
   });
 });
 
+describe('dockerUpdates.read on compose files', () => {
+  it.each([
+    ['compose.yaml', 'image: postgres:16.1', 'image: postgres:16.2', ['postgres', '16.1', '16.2']],
+    [
+      'deploy/docker-compose.prod.yml',
+      'image: "ghcr.io/team/app:1.0.0" # pinned',
+      "image: 'ghcr.io/team/app:1.1.0'",
+      ['ghcr.io/team/app', '1.0.0', '1.1.0'],
+    ],
+    [
+      'docker-compose.yml',
+      'image: redis@sha256:aaa',
+      'image: redis@sha256:bbb',
+      ['redis', 'sha256:aaa', 'sha256:bbb'],
+    ],
+  ])('reads an image bump in %s', (path, removed, added, expected) => {
+    expect(read(path, { removed: [`    ${removed}`], added: [`    ${added}`] })).toEqual([
+      expected,
+    ]);
+  });
+
+  it('skips interpolated images, renamed images, and other YAML files', () => {
+    const interpolated = { removed: ['image: app:${TAG}'], added: ['image: app:${NEXT}'] };
+    expect(read('compose.yml', interpolated)).toEqual([]);
+    expect(read('compose.yml', { removed: ['image: a:1'], added: ['image: b:2'] })).toEqual([]);
+    expect(read('k8s/deploy.yml', { removed: ['image: a:1'], added: ['image: a:2'] })).toEqual([]);
+  });
+});
+
 describe('imageReferences', () => {
   it('finds FROM lines, compose and workflow images, and workflow containers', () => {
     expect(imageReferences('node')).toEqual([

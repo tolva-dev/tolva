@@ -237,6 +237,10 @@ model methods in selection; its switch parses but does nothing yet.
   rate a `decision` item's issue would exceed, with the repository's `agents.budget` and
   `writes.limits` read from its clone.
 
+- After every pass the daemon runs its notify step over the run log
+  ([notifications](../interfaces/decisions.md#notifications)); it is not a work item and takes no
+  admission.
+
 Migration order: work items and the pure order in core (done); the merge train (done); subject
 locks and resource limits, so one repository runs in parallel (done); admission with the hold, the
 writer's rate limits, #111 budgets, and `cost` (done); event triggers (done); `rank` behind its

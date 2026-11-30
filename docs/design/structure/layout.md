@@ -36,6 +36,7 @@ packages/
 │  ├─ outbound/       markers, outbound text, steering, ledger
 │  ├─ writes/         the Write type, rendering, staleness, outcomes, and the write event
 │  ├─ limits/         model budgets, write rate limits, and the counters both read from the run log
+│  ├─ notifications/  what to tell the owner from the run log, the digest, and quiet hours
 │  ├─ trust/          pull request outcomes and reverts, and the rates trust levels read
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
@@ -53,16 +54,19 @@ packages/
 │     ├─ issues/      report issues and their plan
 │     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
 │     ├─ limits/      the budget helper commands build agent tasks with, from the config and run log
+│     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/
    ├─ ci/github-actions/   ci/circleci/
    ├─ agents/claude/       agents/codex/
-   ├─ reviewers/coderabbit/
+   ├─ reviewers/coderabbit/  reviewers/copilot/  reviewers/greptile/
    ├─ bots/dependabot/     bots/renovate/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
+   │             shell/  swift/  dart/  elixir/  cpp/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
+   ├─ notifiers/webhook/   notifiers/slack/
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
 ```
@@ -96,7 +100,7 @@ extracted one category at a time, smallest first: agents, reviewers, update bots
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
 The agent runners are extracted to `packages/plugins/agents/`, and GitHub to
 `packages/plugins/forge/github/`.
-The nine ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
+The fourteen ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
 them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
 plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their
 test doubles in `@tolva/plugin/testing` and `@tolva/core/testing`, so no check plugin imports another.

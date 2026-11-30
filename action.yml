@@ -16,7 +16,7 @@ inputs:
     description: Path to a SARIF findings report produced by this job
     required: false
   licenses:
-    description: Path to a license listing of the installed packages (pnpm licenses list --json), kept as the tolva-sbom CycloneDX artifact
+    description: Path to a license listing of the installed packages (pnpm licenses list --json, cargo metadata, pip inspect), kept as the tolva-sbom CycloneDX artifact
     required: false
   artifacts:
     description: Directory already holding reports as tolva-coverage/, tolva-tests/, tolva-findings/

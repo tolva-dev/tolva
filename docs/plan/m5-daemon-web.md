@@ -13,7 +13,8 @@ verification methods that need a long-running process.
       (stale worktrees removed; stage state comes from GitHub)
 - [x] systemd unit and health endpoint
 - [ ] Container image (needs the agents' logins inside it)
-- [ ] Notifications for decisions the owner must make
+- [x] Notifications for decisions the owner must make (webhook and Slack notifiers, daily digest,
+      quiet hours; [decisions](../design/interfaces/decisions.md#notifications))
 
 ### Run log
 
@@ -45,6 +46,8 @@ verification methods that need a long-running process.
       ([integrations.md](../design/interfaces/integrations.md)), starting with external reviewers such as
       CodeRabbit for `tolva/review`, confirmed against their real output first
 - [x] Optional refutation of external review findings (`review.refuteExternal`)
+- [ ] Copilot code review and Greptile adapters (written from public formats; confirm on real pull
+      requests)
 
 ## Exit criteria
 

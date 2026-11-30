@@ -7,9 +7,12 @@ import { pnpmLicenses } from './licenses.ts';
 import { node } from './runtime.ts';
 import { eslintInPackageJson } from './linters.ts';
 import { npmUpdates } from './updates.ts';
+import { manifestRules } from './manifest-rules.ts';
+import { typesRules, typescriptEscapes } from './types.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
+  sourceExtensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'],
   markers: [
     { file: 'package.json', fact: 'languages', value: 'javascript' },
     { file: 'tsconfig.json', fact: 'languages', value: 'typescript' },
@@ -45,6 +48,8 @@ export const javascript: Ecosystem = {
   dependencyUpdates: [npmUpdates],
   commands: javascriptCommands,
   coverage: [vitestCoverageCommand, jestCoverageCommand],
+  typeEscapes: [typescriptEscapes],
+  moduleRules: [manifestRules, typesRules],
 };
 
 export const plugin: Plugin = {

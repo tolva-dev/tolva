@@ -16,7 +16,7 @@ import { addLabels, mergePull, updateBranch } from './landing.ts';
 import { ensureLabels } from './labels.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
 import { closedOf, toDetails, type PullResponse } from './pulls.ts';
-import { createReview } from './reviews.ts';
+import { createReview, submittedReviews } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import { githubSite } from './site.ts';
 import { cloneUrl } from './remote.ts';
@@ -70,6 +70,7 @@ export function githubForge(options: GitHubOptions): Forge {
       (
         await request<{ body: string | null }[]>('GET', `/pulls/${number}/reviews?per_page=100`)
       ).map((r) => r.body ?? ''),
+    submittedReviews: (number) => submittedReviews(request, number),
     reviewComments: async (number) => {
       const [comments, resolved] = await Promise.all([
         request<

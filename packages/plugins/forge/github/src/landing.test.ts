@@ -238,6 +238,20 @@ describe('reviews', () => {
     const fetch = recording(() => Response.json([{ body: 'a' }, { body: null }]));
     expect(await githubForge({ repo, token: 't', fetch }).reviews(5)).toEqual(['a', '']);
   });
+
+  it('lists submitted reviews with author, state, and commit, leaving out pending ones', async () => {
+    const fetch = recording(() =>
+      Response.json([
+        { user: { login: 'bot[bot]' }, state: 'COMMENTED', commit_id: 'abc', body: 'Fine' },
+        { user: null, state: 'CHANGES_REQUESTED', commit_id: null, body: null },
+        { user: { login: 'me' }, state: 'PENDING', commit_id: 'abc', body: '' },
+      ]),
+    );
+    expect(await githubForge({ repo, token: 't', fetch }).submittedReviews(5)).toEqual([
+      { author: 'bot[bot]', state: 'commented', commitId: 'abc', body: 'Fine' },
+      { author: '', state: 'changes_requested', commitId: '', body: '' },
+    ]);
+  });
 });
 
 describe('resolveRef', () => {

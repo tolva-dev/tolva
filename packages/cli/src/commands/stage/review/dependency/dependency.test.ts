@@ -148,12 +148,24 @@ describe('dependency review', () => {
     expect(prompt).toContain('crate download failed: no network in tests');
   });
 
-  it('skips dependency pull requests without an update a reader knows', async () => {
+  it('reads an update the hunk cannot name from the whole base and head files', async () => {
     const lock = (version: string) =>
       `{ "packages": [{ "name": "a/b", "version": "${version}" }] }\n`;
     const repo = await repositoryWithRemote({ 'composer.lock': lock('2.0') });
     repo.git('switch', '-q', '-c', 'dependabot/composer/a/b');
     await writeFiles(repo.root, { 'composer.lock': lock('2.1') });
+    repo.git('commit', '-qam', 'bump');
+    repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+    const prompts: string[] = [];
+    await review(repo.root, repo.git('rev-parse', 'HEAD'), npm({}), reviewer(prompts));
+    expect(prompts[0]).toContain('## a/b (composer) 2.0 -> 2.1');
+  });
+
+  it('skips dependency pull requests without an update a reader knows', async () => {
+    const lock = (version: string) => `%{"plug": {:hex, :plug, "${version}"}}\n`;
+    const repo = await repositoryWithRemote({ 'mix.lock': lock('1.16.0') });
+    repo.git('switch', '-q', '-c', 'dependabot/hex/plug');
+    await writeFiles(repo.root, { 'mix.lock': lock('1.16.1') });
     repo.git('commit', '-qam', 'bump');
     repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
     const head = repo.git('rev-parse', 'HEAD');
@@ -162,7 +174,7 @@ describe('dependency review', () => {
       head,
       'tolva/review',
       'success',
-      'tolva review: skipped (no npm, PyPI, RubyGems, Go modules, crates.io, Docker images, or GitHub Actions update found)',
+      'tolva review: skipped (no supported dependency update found)',
     );
   });
 });

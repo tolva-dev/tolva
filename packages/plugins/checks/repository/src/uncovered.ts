@@ -8,11 +8,6 @@ import {
 } from '@tolva/core';
 import { repositoryFiles, type UpdateConfigs } from './files.ts';
 
-/** Update ecosystems of facts no ecosystem owns: CI workflows. */
-const sharedUpdateEcosystems: Record<string, string> = {
-  'github-actions': 'github-actions',
-};
-
 export const uncoveredEcosystem: Rule = {
   id: 'repository/uncovered-ecosystem',
   summary: 'Package ecosystems that no dependency update tool watches',
@@ -61,7 +56,6 @@ function expectedEcosystems(facts: RepoFacts, ecosystems: readonly Ecosystem[]):
   const byFact = Object.assign(
     {},
     ...ecosystems.map((ecosystem) => ecosystem.updateEcosystems ?? {}),
-    sharedUpdateEcosystems,
   ) as Record<string, string>;
   const markers = [...facts.packageManagers, ...facts.ci];
   return [...new Set(markers.flatMap((marker) => byFact[marker] ?? []))];

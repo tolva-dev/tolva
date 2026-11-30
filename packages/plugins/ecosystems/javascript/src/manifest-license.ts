@@ -1,14 +1,14 @@
-import { outputOf, signalOf, type Rule } from '@tolva/core';
-import { manifestFiles } from './files.ts';
+import { outputOf, signalOf, type Rule } from '@tolva/plugin';
+import { packageManifests } from './manifests.ts';
 
 export const missingManifestLicense: Rule = {
   id: 'manifest/missing-license',
   summary: 'Published package.json files without a license field',
   aspect: 'compatibility',
   severity: 'low',
-  uses: [manifestFiles.id],
+  uses: [packageManifests.id],
   detect: (input) => {
-    const { packages, rootLicense } = outputOf(input, manifestFiles);
+    const { packages, rootLicense } = outputOf(input, packageManifests);
     return packages
       .filter((pkg) => pkg.manifest.private !== true && pkg.manifest.license === undefined)
       .map((pkg) =>

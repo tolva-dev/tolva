@@ -35,8 +35,8 @@ Checks only produce findings; none of them decides pass or fail.
 | Check        | Kind                          | When                                                        | Default effect                                |
 | ------------ | ----------------------------- | ----------------------------------------------------------- | --------------------------------------------- |
 | `ci`         | `ci/failed`                   | A CI check failed on the head                               | `block`                                       |
-| `features`   | `features/claim-broken`       | A claim of an `invariant` feature fails                     | `block`                                       |
-| `features`   | `features/claim-progress`     | A claim of a `goal` feature changed state                   | `inform`                                      |
+| `features`   | `features/claim-broken`       | A claim case of an `invariant` feature fails on the head    | `block`                                       |
+| `features`   | `features/claim-progress`     | A claim case of a `goal` feature changed between base, head | `inform`                                      |
 | `features`   | `features/evidence-lost`      | Tests backing an `invariant` feature were removed           | `block`                                       |
 | `features`   | `features/change-needs-owner` | A change not by a person adds, removes, or edits a feature  | `decide`                                      |
 | `features`   | `features/change`             | A person changes a feature                                  | `inform`                                      |
@@ -46,6 +46,7 @@ Checks only produce findings; none of them decides pass or fail.
 | `coverage`   | `coverage/patch-below`        | Patch coverage under `verify.patchCoverage`                 | `block`                                       |
 | `transition` | `transition/over-budget`      | Product code changed exceeds the budget for its origin      | `decide`                                      |
 | `transition` | `transition/tests-reduced`    | Assertions removed or tests skipped                         | `inform`                                      |
+| `transition` | `transition/ignores-added`    | A tool's ignore file gains or widens an ignore              | `decide`                                      |
 | `review`     | `review/finding`              | A confirmed model or external review finding                | by severity: `high` → `decide`, else `inform` |
 | `review`     | `review/unavailable`          | The reviewer failed, was rate limited, blocked, or declined | `decide`                                      |
 

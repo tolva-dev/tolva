@@ -17,6 +17,7 @@ import { dockerfilePattern } from './dockerfiles.ts';
 export const hadolintTool: ToolRequirement = {
   name: 'hadolint',
   version: '2.15.1',
+  releases: { registry: 'github', name: 'hadolint/hadolint' },
   launcher: 'binary',
   run: ['-f', 'json', '--no-fail', '--no-color'],
 };
