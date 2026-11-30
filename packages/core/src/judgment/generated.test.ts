@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generatedPaths, outsideBudget } from './generated.ts';
 import { parseUnifiedDiff, transitionFindings } from './transition.ts';
+import { testFiles } from '../model/test-files.ts';
 
 const lockfiles = ['pnpm-lock.yaml', 'Cargo.lock'];
 
@@ -38,7 +39,7 @@ describe('outsideBudget', () => {
     ['src/a.ts', false],
   ])('%s → %s', (path, expected) => {
     const attributes = 'vendor/** linguist-generated\nmanual/** linguist-documentation=true';
-    expect(outsideBudget(attributes, lockfiles)(path)).toBe(expected);
+    expect(outsideBudget(attributes, lockfiles, testFiles([]))(path)).toBe(expected);
   });
 });
 
@@ -55,14 +56,18 @@ describe('diff budget', () => {
 
   it('counts only files people write and says how much it left out', () => {
     const files = parseUnifiedDiff(file('src/a.ts', 5) + file('pnpm-lock.yaml', 50));
-    expect(transitionFindings(files, 10, generatedPaths(undefined, lockfiles))).toEqual([]);
-    expect(transitionFindings(files, 4, generatedPaths(undefined, lockfiles))).toEqual([
+    expect(
+      transitionFindings(files, 10, testFiles([]), generatedPaths(undefined, lockfiles)),
+    ).toEqual([]);
+    expect(
+      transitionFindings(files, 4, testFiles([]), generatedPaths(undefined, lockfiles)),
+    ).toEqual([
       {
         check: 'diff-budget',
         message:
           '5 changed lines exceed the budget of 4 (50 more in tests, documentation, generated files, and lockfiles)',
       },
     ]);
-    expect(transitionFindings(files, 10)).toHaveLength(1);
+    expect(transitionFindings(files, 10, testFiles([]))).toHaveLength(1);
   });
 });

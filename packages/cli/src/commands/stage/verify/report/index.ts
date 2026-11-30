@@ -26,7 +26,7 @@ const checks = [
 
 /**
  * The verify comment: what needs a person first, then each check collapsed, the changed files, and
- * which tolva and policy judged the head. Fits GitHub's comment limit by leaving out sections.
+ * which tolva and policy judged the head. Fits the forge's comment limit by leaving out sections.
  */
 export function verifyReport(input: ReportInput): string {
   const required = [...headline(input), ...attention(input), ...answers(input), '### Checks', ''];
@@ -35,5 +35,5 @@ export function verifyReport(input: ReportInput): string {
     information(input),
     filesSection(input),
   ].filter((section): section is Section => section !== undefined);
-  return fitted(required, sections.map(details), footer(input));
+  return fitted(required, sections.map(details), footer(input), input.forge);
 }

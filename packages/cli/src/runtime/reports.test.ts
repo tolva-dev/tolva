@@ -23,7 +23,7 @@ describe('built-in report formats', () => {
         'notes.txt': 'x',
       },
     });
-    const records = await reportsIn(artifacts).read('tolva-coverage');
+    const records = await reportsIn(artifacts, builtins.reports).read('tolva-coverage');
     expect(records.map((record) => [record.path, record.found, record.hit])).toEqual([
       ['src/a.ts', 1, 1],
       ['b.py', 1, 0],

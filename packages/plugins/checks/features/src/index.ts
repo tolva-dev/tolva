@@ -4,6 +4,7 @@ import {
   readEvidence,
   readFeatures,
   signalOf,
+  testFiles,
   type Feature,
   type FeatureEvidence,
   type Module,
@@ -19,7 +20,10 @@ export interface FeatureFiles {
 
 export const featureFiles: Provider<FeatureFiles> = {
   id: 'feature-files',
-  run: async ({ fs }) => ({ features: await readFeatures(fs), evidence: await readEvidence(fs) }),
+  run: async ({ fs, ecosystems }) => ({
+    features: await readFeatures(fs),
+    evidence: await readEvidence(fs, testFiles(ecosystems)),
+  }),
 };
 
 export const invalidFeature: Rule = {

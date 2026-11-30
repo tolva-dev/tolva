@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
-import { parseUnifiedDiff, transitionFindings } from '@tolva/core';
+import { parseUnifiedDiff, transitionFindings, type IsTestFile } from '@tolva/core';
 import { git } from '../../../runtime/git/git.ts';
 
 const sh = promisify(execFile);
@@ -32,9 +32,9 @@ export async function askAgent(
 }
 
 /** Refuses agent changes that remove assertions or skip tests, so a repair never weakens the tests. */
-export async function tampering(path: string): Promise<string | undefined> {
+export async function tampering(path: string, isTest: IsTestFile): Promise<string | undefined> {
   const diff = await git(path, ['diff', '--no-color', 'HEAD']);
-  const found = transitionFindings(parseUnifiedDiff(diff), null).filter(
+  const found = transitionFindings(parseUnifiedDiff(diff), null, isTest).filter(
     (f) => f.check === 'test-tampering',
   );
   return found.length > 0 ? found.map((f) => `${f.path}: ${f.message}`).join('; ') : undefined;

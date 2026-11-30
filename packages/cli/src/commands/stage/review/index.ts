@@ -21,6 +21,7 @@ import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
+import { noUpdateReason, updateReaders } from './dependency/readers.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
@@ -143,12 +144,13 @@ async function reviewHead(
     runner,
     head,
     pull: { title: pull.title, body: pull.body, diff },
+    readers: updateReaders(registry),
     files,
   };
   const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
-  if (!reviews) return skip('no npm or GitHub Actions update found');
+  if (!reviews) return skip(noUpdateReason(request.readers));
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
   const { overrides, events } = await readVerdictAnswers(forge, number, head);
@@ -273,7 +275,7 @@ function reportOf(
   rest: { files: DiffFile[]; judged: Judged[] },
 ) {
   const { number, head, verdict, external = [], overrides } = result;
-  const base = { repo: forge.repo, head, number, verdict, outcome, external };
+  const base = { forge, head, number, verdict, outcome, external };
   return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 

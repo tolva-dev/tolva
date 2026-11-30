@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { version } from '../../../../runtime/cli/version.ts';
 import { verifyReport } from './index.ts';
-import { commentLimit, fitted } from '../../../../runtime/report/limit.ts';
+import { fitted } from '../../../../runtime/report/limit.ts';
+import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
 import { ranges } from '../../../../runtime/report/links.ts';
 import { head, indicator, quality, sampleInput, signal } from './report.fixtures.ts';
 
@@ -82,7 +83,7 @@ describe('verifyReport', () => {
     const base = sampleInput();
     const measured = quality([indicator('noise', 0, 5000, signals)]);
     const report = verifyReport({ ...base, quality: measured, change: { budget: 1000, files } });
-    expect(report.length).toBeLessThanOrEqual(commentLimit);
+    expect(report.length).toBeLessThanOrEqual(fakeSite.limits.commentChars);
     expect(report).toContain('- … 280 more rules');
     expect(report).toContain('- … 2950 more files');
   });
@@ -91,7 +92,10 @@ describe('verifyReport', () => {
 describe('fitted', () => {
   it('leaves out sections that do not fit and says so, keeping the footer', () => {
     const big = ['x'.repeat(2000)];
-    const body = fitted(['head'], [['small'], big, ['also small']], ['footer'], 3000);
+    const body = fitted(['head'], [['small'], big, ['also small']], ['footer'], {
+      name: 'GitHub',
+      limits: { commentChars: 3000 },
+    });
     expect(body).toBe(
       "head\nsmall\nalso small\n_1 section(s) left out to stay within GitHub's comment limit._\n\nfooter",
     );

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { pluginIssues, type Ecosystem, type Module, type Plugin } from '@tolva/core';
+import { pluginIssues, type Module, type Plugin } from '@tolva/core';
 import type { CommandContext } from './cli/command.ts';
 import { CliError } from './cli/errors.ts';
 import { builtinPlugins } from './builtins/index.ts';
@@ -23,11 +23,6 @@ export async function loadRegistry(
 /** The modules a command runs: the given ones in place of the built-in modules, then configured ones. */
 export async function resolveModules(ctx: PluginContext, modules: Module[]): Promise<Module[]> {
   return (await loadRegistry(ctx, builtinPlugins(modules))).modules;
-}
-
-/** The ecosystems a command reads: the built-in ones, then those of configured plugins. */
-export async function resolveEcosystems(ctx: PluginContext): Promise<Ecosystem[]> {
-  return (await loadRegistry(ctx)).ecosystems;
 }
 
 export async function loadPlugin(specifier: string, root: string): Promise<Plugin> {

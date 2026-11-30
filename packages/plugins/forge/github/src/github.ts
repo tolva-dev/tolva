@@ -15,6 +15,7 @@ import { canWrite, commitDate, issueComments } from './people.ts';
 import { toDetails, type PullResponse } from './pulls.ts';
 import { createReview } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
+import { githubSite } from './site.ts';
 
 export type { Fetch, GitHubOptions, Token } from './client.ts';
 
@@ -28,6 +29,7 @@ export function githubForge(options: GitHubOptions): Forge {
   });
   return {
     repo,
+    ...githubSite(repo),
     ...(options.identity && { identity: options.identity }),
     defaultBranch: async () =>
       (await request<{ default_branch: string }>('GET', '')).default_branch,

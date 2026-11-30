@@ -21,7 +21,8 @@ import {
 } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
-import { resolveModules } from '../../../runtime/plugins.ts';
+import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
+import type { Registry } from '../../../runtime/registry.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { reportsIn } from '../../../runtime/reports.ts';
 
@@ -78,7 +79,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     artifacts,
   };
   const report = await measure(fs, options);
-  const failed = await failedTestsIn(artifacts);
+  const failed = await failedTestsIn(artifacts, (await loadRegistry(context)).reports);
   const entry = {
     ...entryFromReport(report, commit, new Date().toISOString()),
     ...(failed && { failedTests: failed }),
@@ -121,7 +122,10 @@ async function artifactsFor(context: CommandContext, forge: Forge | undefined, c
   return forge ? forgeArtifacts(forge, commit) : artifactsFrom(context.cwd, undefined);
 }
 
-async function failedTestsIn(artifacts: Awaited<ReturnType<typeof artifactsFor>>) {
+async function failedTestsIn(
+  artifacts: Awaited<ReturnType<typeof artifactsFor>>,
+  formats: Registry['reports'],
+) {
   if (!(await artifacts.get(reportArtifacts.tests))) return undefined;
-  return failedTestIds(await reportsIn(artifacts).read(reportArtifacts.tests));
+  return failedTestIds(await reportsIn(artifacts, formats).read(reportArtifacts.tests));
 }

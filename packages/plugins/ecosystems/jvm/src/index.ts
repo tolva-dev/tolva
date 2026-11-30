@@ -13,6 +13,7 @@ export const jvm: Ecosystem = {
   ],
   runtimes: [java],
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
+  testFiles: [/Test\.(kt|java)$/],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-jvm', ecosystems: [jvm] };

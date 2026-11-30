@@ -1,20 +1,21 @@
-import type { RepoRef } from '@tolva/forge';
+import type { ForgeSite, RepoWeb } from '@tolva/forge';
 
-/** What every link needs: the repository and the head commit it points into. */
+/** What every link needs: the forge that shows the repository and the head commit it points into. */
 export interface Links {
-  repo: RepoRef;
+  forge: ForgeSite;
   head: string;
 }
 
 export type LineRange = readonly [number, number];
 
-export function blobUrl({ repo, head }: Links, path: string, range?: LineRange): string {
+export function blobUrl({ forge, head }: Links, path: string, range?: LineRange): string {
   const encoded = path.split('/').map(encodeURIComponent).join('/');
-  return `${repoUrl(repo)}/blob/${head}/${encoded}${range ? anchor(range) : ''}`;
+  const url = filled(forge.web.blob, { ref: head, path: encoded });
+  return range ? url + anchor(forge.web, range) : url;
 }
 
-export function commitUrl(repo: RepoRef, sha: string): string {
-  return `${repoUrl(repo)}/commit/${sha}`;
+export function commitUrl(forge: ForgeSite, sha: string): string {
+  return filled(forge.web.commit, { sha });
 }
 
 /** `` [`path:line`](blob) ``, pointing at the head. */
@@ -39,10 +40,10 @@ export function rangeLabel([start, end]: LineRange): string {
   return start === end ? `${start}` : `${start}-${end}`;
 }
 
-function anchor([start, end]: LineRange): string {
-  return start === end ? `#L${start}` : `#L${start}-L${end}`;
+function anchor(web: RepoWeb, [start, end]: LineRange): string {
+  return filled(start === end ? web.line : web.lines, { start, end });
 }
 
-function repoUrl(repo: RepoRef): string {
-  return `https://github.com/${repo.owner}/${repo.name}`;
+function filled(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) => `${values[key] ?? whole}`);
 }

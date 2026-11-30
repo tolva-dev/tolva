@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import type { AgentRunner, Module } from '@tolva/core';
+import { testFiles, type AgentRunner, type Module } from '@tolva/core';
 import { pickAgents } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -51,7 +51,7 @@ export function improveCommand(
 
 async function improve(
   ctx: CommandContext,
-  { modules, agents }: Registry,
+  { modules, agents, ecosystems }: Registry,
   forgeFor: ForgeFactory,
   agentFor: AgentFactory,
 ) {
@@ -87,6 +87,7 @@ async function improve(
         forge,
         base: inputs.base,
         agent,
+        isTest: testFiles(ecosystems),
       });
       return { ...describe(candidate), ...applied };
     },

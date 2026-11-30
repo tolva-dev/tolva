@@ -1,4 +1,10 @@
-import { dependencyUpdates, type DiffFile, type ReviewOutcome } from '@tolva/core';
+import {
+  dependencyUpdates,
+  type DependencyUpdate,
+  type DependencyUpdateReader,
+  type DiffFile,
+  type ReviewOutcome,
+} from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
@@ -16,6 +22,8 @@ export interface ReviewRequest {
   head: string;
   pull: PullContext;
   files: DiffFile[];
+  /** The registered readers of dependency updates, from ecosystems and CI providers. */
+  readers: readonly DependencyUpdateReader[];
 }
 
 const defaultBudgetMinutes = 20;
@@ -25,12 +33,10 @@ export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {
 }
 
 export async function dependencyReview(request: ReviewRequest): Promise<ReviewOutcome | undefined> {
-  const updates = dependencyUpdates(request.files).slice(0, 5);
+  const updates = dependencyUpdates(request.files, request.readers).slice(0, 5);
   if (updates.length === 0) return undefined;
-  const { ctx, head, forge, runner, pull } = request;
-  const facts = await Promise.all(
-    updates.map((update) => gatherFacts(update, ctx.cwd, head, forge, runner)),
-  );
+  const facts = await Promise.all(updates.map((update) => factsOf(update, request)));
+  const { pull } = request;
   const context = { ...pull, diff: `${upstreamContext(facts)}\n\n${pull.diff}` };
   const extra = {
     prompt: dependencyPrompt(facts, pull.body),
@@ -38,6 +44,16 @@ export async function dependencyReview(request: ReviewRequest): Promise<ReviewOu
   };
   const outcome = await reviewWith(request, context, extra);
   return { ...outcome, upstream: facts.map(upstreamSummary) };
+}
+
+function factsOf(update: DependencyUpdate, { ctx, head, forge, runner, readers }: ReviewRequest) {
+  const reader = readers.find((each) => each.ecosystem === update.ecosystem);
+  if (!reader) throw new Error(`no reader for ${update.ecosystem} updates`);
+  const scope = { root: ctx.cwd, head, ignore: readers.flatMap((each) => each.ignore ?? []) };
+  return gatherFacts(update, reader, scope, {
+    run: runner,
+    compare: (slug, from, to) => forge.compare(slug, from, to),
+  });
 }
 
 async function reviewWith(

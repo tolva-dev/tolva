@@ -5,7 +5,7 @@ import {
   type Override,
   type VerifyOutcome,
 } from '@tolva/core';
-import { slugOf, type Forge } from '@tolva/forge';
+import { siteOf, slugOf, type Forge, type RepoRef } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -17,6 +17,7 @@ import { basePolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 
 export interface VerifyResult extends ReportInput {
+  repo: RepoRef;
   number: number;
   /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
   overrides: Override[];
@@ -105,7 +106,8 @@ function resultOf(number: number, forge: Forge, change: Change, outcome: VerifyO
   const { head, base, origin, summary, policy, ignoredAnswers } = change;
   const { quality, checks, verdicts } = change.inputs;
   return {
-    ...{ number, repo: forge.repo, head, base, origin, outcome, quality, checks, policy },
+    ...{ number, repo: forge.repo, forge: siteOf(forge), head, base, origin, outcome, quality },
+    ...{ checks, policy },
     ...{ change: summary, overrides: verdicts.overrides },
     ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
   };

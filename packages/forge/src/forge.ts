@@ -19,11 +19,12 @@ import type {
 } from './pulls.ts';
 import type { RepoRef } from './repo.ts';
 import type { Gate, GateState } from './state.ts';
+import type { ForgeSite } from './web.ts';
 
 export const holdLabel = 'tolva:hold';
 
 /** One repository on a forge, in normalized values; a forge plugin implements it. */
-export interface Forge {
+export interface Forge extends ForgeSite {
   repo: RepoRef;
   /** Who the forge acts as, when it was resolved from the owner's configuration. */
   identity?: Identity;

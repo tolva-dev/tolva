@@ -27,7 +27,7 @@ export function reviewReport(input: ReviewReportInput): ReviewPost {
     (section): section is Section => section !== undefined,
   );
   return {
-    body: fitted(required, sections.map(details), footer(input)),
+    body: fitted(required, sections.map(details), footer(input), input.forge),
     comments: comments(input),
   };
 }
@@ -38,6 +38,6 @@ function comments(input: ReviewReportInput): ReviewComment[] {
     .map((each) => ({
       path: each.finding.path,
       line: each.finding.line ?? 1,
-      body: commentBody(each),
+      body: commentBody(each, input.forge),
     }));
 }

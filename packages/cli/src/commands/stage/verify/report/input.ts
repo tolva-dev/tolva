@@ -1,12 +1,12 @@
 import type { Answers, DiffReport, ExternalCheck, Override, VerifyOutcome } from '@tolva/core';
-import type { RepoRef } from '@tolva/forge';
+import type { ForgeSite } from '@tolva/forge';
 import type { ChangeSummary } from '../change-summary.ts';
 
 export interface ReportInput {
   outcome: VerifyOutcome;
   quality: DiffReport;
-  /** Where links point: blobs and commits of this repository at the head. */
-  repo: RepoRef;
+  /** The forge links point into (blobs and commits at the head) and whose comment limit applies. */
+  forge: ForgeSite;
   head: string;
   base: string;
   origin: string;
