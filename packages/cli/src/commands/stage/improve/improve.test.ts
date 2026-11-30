@@ -2,10 +2,14 @@ import { join } from 'node:path';
 import { outputOf, parseImproveMarker, type Module, type ProviderContext } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import {
+  commitOnMain,
+  repositoryWithRemote,
+  writeFiles,
+} from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
-import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
+import { recordingTools, toy, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { improveCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 
@@ -178,22 +182,26 @@ describe('stage:improve', () => {
     expect(cooled.envelope.result.outcome).toBe('idle');
   });
 
-  it('leaves out ignored rules and fingerprints', async () => {
-    const { root } = await repositoryWithRemote(files);
+  it('leaves out rules the default branch ignores, not those a branch ignores', async () => {
+    const { root, git } = await repositoryWithRemote(files);
     const config = 'improve:\n  ignore:\n    - rule: actions/unpinned-action\n';
-    const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root });
-    await run(
-      ['improve', '--json', '--dry-run'],
-      [
-        improveCommand(
-          builtinModules,
-          async () => forgeWith(),
-          () => undefined,
-        ),
-      ] as never,
-      io,
-    );
-    expect(JSON.parse(io.out.join('\n')).result.outcome).toBe('idle');
+    git('switch', '-q', '-c', 'feature');
+    await writeFiles(root, { '.tolva/config.yml': config });
+    const outcome = async () => {
+      const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root });
+      const command = improveCommand(
+        builtinModules,
+        async () => forgeWith(),
+        () => undefined,
+      );
+      await run(['improve', '--json', '--dry-run'], [command] as never, io);
+      return JSON.parse(io.out.join('\n')).result.outcome;
+    };
+    expect(await outcome()).toBe('planned');
+    git('switch', '-q', 'main');
+    await commitOnMain(root, { '.tolva/config.yml': config });
+    git('switch', '-q', 'feature');
+    expect(await outcome()).toBe('idle');
   });
 
   it('refuses fixes that touch tests', async () => {
@@ -221,5 +229,25 @@ describe('stage:improve tools', () => {
     );
     await run(['improve', '--dry-run'], [command] as never, io);
     expect(calls[0]).toMatchObject({ revision: undefined, runs: ['toy 1.2.3'] });
+  });
+
+  it('runs an opt-in module only when the default branch opts in, not the working tree', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const optIn = { ...toyModule, requires: { tools: [toy], optIn: 'runRepositoryConfigs' } };
+    const config = 'modules:\n  toy:\n    runRepositoryConfigs: true\n';
+    const runs = async () => {
+      const { system, calls } = recordingTools();
+      const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root, system });
+      const command = improveCommand(
+        [optIn],
+        async () => forgeWith(),
+        () => undefined,
+      );
+      await run(['improve', '--dry-run'], [command] as never, io);
+      return calls.flatMap((call) => call.runs);
+    };
+    expect(await runs()).toEqual([]);
+    await commitOnMain(root, { '.tolva/config.yml': config });
+    expect(await runs()).toEqual(['toy 1.2.3']);
   });
 });

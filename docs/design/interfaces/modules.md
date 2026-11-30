@@ -171,7 +171,11 @@ interface ToolSource {
 ```
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
-to judge, since scanners exit non-zero when they find something. The cli runs the tool so:
+to judge, since scanners exit non-zero when they find something. A tool that takes files rather than a
+directory (hadolint, shellcheck) runs as `withFiles(tool, paths)`, the declared requirement with
+`{root}/<path>` arguments appended, so the files are part of the cached invocation. Line-based
+findings are keyed by `anchored(findings, fs)`: the trimmed text of the line and its occurrence
+among equal lines, so a finding keeps its fingerprint when lines above it move. The cli runs the tool so:
 
 - **Resolve.** An executable `name` on the PATH whose `--version` output names the pinned version
   runs as is. Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
@@ -240,7 +244,8 @@ file's uncovered line count fell in the re-measured report.
 
 A plugin is a named package of modules and other parts (see [providers.md](providers.md)); tolva's
 own modules are built-in plugins, one per module under `packages/plugins/checks/`, loaded the same
-way as any other. Built-ins are loaded first, then owner plugins, then repository plugins.
+way as any other. Built-ins are loaded first, then owner plugins, then repository plugins. The
+[plugin guide](../../guides/plugins.md) walks through writing one, with an example per category.
 
 ```ts
 import { definePlugin, signalOf } from '@tolva/plugin';
@@ -267,8 +272,9 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider with
-`isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider with
+`isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
+the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
 
@@ -298,8 +304,25 @@ rules:
 ### Trust
 
 Plugin code runs with the permissions of whoever runs tolva. In CI the gate already runs the pull
-request's code (its tests), so a plugin changed in the pull request is no new exposure there. On the
-owner's machine, `improve` and the daemon measure the default branch, so only merged plugin code
-runs; running `check` in a checkout of an untrusted pull request runs that pull request's plugins.
+request's code (its tests), so a plugin changed in the pull request is no new exposure there.
+
+What a repository opts into is policy, and policy comes from merged code. Every command that acts
+on a change reads `plugins:`, `rules:`, and module options such as
+`modules.unused.runRepositoryConfigs` from the base branch, never from the working tree, so a pull
+request that adds a plugin or opts itself in gets neither until it is merged:
+
+| Command                                                                                        | Repository config from              |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `stage:verify`, `stage:review`, `stage:land`, `stage:revise`                                   | The pull request's base branch      |
+| `stage:improve`, `stage:learn`, `stage:decide`, `repo:decisions`, `repo:ledger`, `repo:init`   | The default branch                  |
+| `quality:check --diff <base>`                                                                  | `<base>`                            |
+| `quality:check`, `quality:fix`, `quality:record`, `repo:status`, `repo:modules`, `repo:doctor` | The working tree (local inspection) |
+
+Improve's fix worktrees get the default branch's policy from the `stage:improve` that made them.
+Relative plugin paths still load from the directory tolva runs in, so the stage commands are run
+from a checkout of the default branch. The daemon does that: each pass resets its clone to the
+default branch before running commands there, reads scheduler policy and limits from `origin/HEAD`,
+and loads no repository plugins for itself. Running `check` without `--diff` in a checkout of an
+untrusted pull request runs that pull request's plugins.
 
 The available modules are listed in [catalog.md](../stages/improve/catalog.md).

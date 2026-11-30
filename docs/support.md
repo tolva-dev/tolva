@@ -48,6 +48,15 @@ ecosystem.
   compose files, and workflow `container:` and `services:`.
 - `notes/aging` reads comments in C-family, hash, SQL and Lua, Lisp, Erlang and TeX, and HTML and
   XML syntaxes, chosen by file extension, and dates them by blame, so it needs the git history.
+- Local analysis tools run at the pinned version from the PATH, or through `uvx` (zizmor) when the
+  owner sets `tools.fetch`; gitleaks, hadolint, actionlint, and shellcheck are release binaries.
+  Findings a built-in rule already reports are left out: `secrets/gitleaks` drops a line
+  `secrets/committed` reported, `container/hadolint` drops DL3002, DL3006, and DL3007, and
+  `workflows/zizmor` (`unpinned-uses`, `template-injection`) and `workflows/actionlint` (untrusted
+  input in scripts) drop what the `actions/*` rules report. Signals are keyed by the text of their
+  line (zizmor: their place in the YAML), not its number. `shell/shellcheck` applies shellcheck's
+  own fix when it edits only the finding's line and the line has no tabs; other findings go to an
+  agent.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.
@@ -88,6 +97,11 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
 | Local analysis tool | knip                          | 🟡     | `unused`, only when the repository opts in (it runs config files)                          |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
+| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached        |
+| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`         |
+| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows  |
+| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes             |
+| Local analysis tool | Semgrep                       | ⬜     | Through SARIF in `tolva-findings` today                                                    |
 
 ### Coverage re-measurement
 
@@ -137,6 +151,10 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | runtime         | `runtime/end-of-life`                        | security               | A    |                                   |
 | container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                        |
 | container       | `container/root-user`                        | security               | A    | Dockerfile                        |
+| container       | `container/hadolint`                         | reliability            | A    | hadolint 2.15.1, Dockerfile       |
+| workflows       | `workflows/actionlint`                       | reliability            | A    | actionlint 1.7.12, GitHub Actions |
+| workflows       | `workflows/zizmor`                           | security               | A    | zizmor 1.33.1, GitHub Actions     |
+| shell           | `shell/shellcheck`                           | reliability            | D, A | shellcheck 0.11.0, shell scripts  |
 | manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                      |
 | manifest        | `manifest/no-linter`                         | maintainability        | A    |                                   |
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
@@ -150,6 +168,7 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | sarif           | `sarif/security`                             | security               | A    | `tolva-findings`                  |
 | sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`                  |
 | secrets         | `secrets/committed`                          | security               | R    |                                   |
+| secrets         | `secrets/gitleaks`                           | security               | R    | gitleaks 8.30.1                   |
 | vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile     |
 
 `vulnerabilities/vulnerable-dependency` updates a fixed version within the caret range of the locked
@@ -169,3 +188,5 @@ The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lo
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
 Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).
+To support another language, CI service, forge, agent, reviewer, update bot, or report format, write
+a plugin: the [plugin guide](guides/plugins.md) has an example for each.

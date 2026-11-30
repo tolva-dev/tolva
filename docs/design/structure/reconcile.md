@@ -28,7 +28,12 @@ policy read from the default branch. Model output enters only as verdicts and fi
 recorded against an exact SHA; `decide` never asks a model anything.
 
 Policy is read from the default branch, never from the change being decided, so a pull request
-cannot lower the bar it is judged by.
+cannot lower the bar it is judged by. Policy is all of `.tolva/config.yml`: thresholds and rules,
+and also the repository plugins it loads and the module opt-ins that run repository code, such as
+`modules.unused.runRepositoryConfigs`. A change cannot opt itself into running its own code; the
+pull request commands read the config of the base branch, the repository commands (`improve`,
+`learn`, `decide`, `decisions`, `ledger`, `init`) that of the default branch, and the daemon runs
+every item in a clone reset to the default branch ([Trust](../interfaces/modules.md#trust)).
 
 ## Actions
 

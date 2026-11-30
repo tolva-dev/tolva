@@ -412,7 +412,8 @@ is neither tolva's nor registered. `pluginIssues` rejects an id without the `<pl
 
 `Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
-existing module plugins keep working. The contracts live in `@tolva/plugin`, which has no
+existing module plugins keep working. How to write one per category, with examples that typecheck,
+is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
 dependencies: where an entry hands back a host type (the `Forge`, an `Agent`, a `ReviewOutcome`),
 the contract takes it as a type parameter and the cli's registry fixes it.
 

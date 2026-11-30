@@ -1,0 +1,13 @@
+{
+  "name": "@tolva/examples",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Example tolva plugins, one per category, typechecked against @tolva/plugin",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@tolva/plugin": "workspace:*"
+  }
+}

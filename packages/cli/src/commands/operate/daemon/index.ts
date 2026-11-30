@@ -1,11 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { SchedulerPolicy } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { pickedRunnerIds } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { parseRepoConfig } from '../../../runtime/config/config.ts';
+import { gitOrUndefined } from '../../../runtime/git/git.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
@@ -81,7 +80,7 @@ async function daemon(
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
-  const runLog = dependencies.openLog(ctx.env, ctx.home, (await loadRegistry(ctx)).events);
+  const runLog = dependencies.openLog(ctx.env, ctx.home, (await ownerRegistry(ctx)).events);
   const print = (event: Record<string, unknown>) =>
     ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
   const record = guardedSink(
@@ -174,10 +173,15 @@ async function repoLimits(path: string): Promise<RepoLimits> {
   return { budget: config?.agents?.budget, writes: config?.writes?.limits };
 }
 
+/** Built-ins and owner plugins only: the daemon spans repositories, so none of their plugins run here. */
+function ownerRegistry(ctx: CommandContext) {
+  return loadRegistry({ cwd: ctx.cwd, config: { ...ctx.config, repo: undefined } });
+}
+
+/** The clone's default-branch config, whatever its working tree holds. */
 async function repoConfigIn(path: string) {
-  const file = join(path, '.tolva', 'config.yml');
-  const source = await readFile(file, 'utf8').catch(() => undefined);
-  return parseRepoConfig(source, file).value;
+  const revision = 'origin/HEAD:.tolva/config.yml';
+  return parseRepoConfig(await gitOrUndefined(path, ['show', revision]), revision).value;
 }
 
 function parsePositive(name: string, value: unknown, fallback: number): number {
