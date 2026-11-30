@@ -16,7 +16,7 @@ import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
-import { resolveModules } from '../../../runtime/plugins.ts';
+import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
@@ -85,7 +85,8 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const outcome = decideVerify(change.inputs);
   recordJudgment(ctx, forge, change, outcome);
   const result = resultOf(number, forge, change, outcome);
-  if (ctx.values.ci) await writeSummary(ctx.env, verifyReport(result));
+  if (ctx.values.ci)
+    await writeSummary(ctx.env, verifyReport(result), (await loadRegistry(judged)).ci);
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
   const exitCode =
     ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];

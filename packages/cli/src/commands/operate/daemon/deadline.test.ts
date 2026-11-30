@@ -26,6 +26,18 @@ describe('deadlineOf', () => {
     expect(deadlineOf(text)).toBe(deadline);
   });
 
+  it('reads the default of a topic a plugin registered', () => {
+    const release = {
+      id: 'acme:release',
+      options: [{ verb: 'ship' }, { verb: 'hold' }],
+      answeredBy: 'writers' as const,
+      default: { verb: 'ship', afterDays: 2 },
+    };
+    const text = body({ since, asked: since, topic: release.id });
+    expect(deadlineOf(text)).toBeUndefined();
+    expect(deadlineOf(text, [release])).toBe('2026-11-03T00:00:00.000Z');
+  });
+
   it('takes the earliest of the open decision issues', async () => {
     const later = body({ since: '2026-11-10T00:00:00.000Z', asked: since, topic: 'suppression' });
     const issue = (number: number, text: string) => ({

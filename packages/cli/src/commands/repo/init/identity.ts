@@ -1,6 +1,7 @@
 import type { WorkflowSecret } from '@tolva/core';
 import type { Identity } from '@tolva/forge';
 import { originOf } from '../../../runtime/forge/forge.ts';
+import type { Registry } from '../../../runtime/registry.ts';
 
 /** Who tolva will act as on the repository, and what the owner has left to do for it. */
 export type InitIdentity =
@@ -9,7 +10,7 @@ export type InitIdentity =
   | { kind: 'user'; actor: string };
 
 export type InstallUrlOf = (app: string) => string | undefined;
-export type InstallUrlFor = (root: string) => Promise<InstallUrlOf>;
+export type InstallUrlFor = (root: string, forges?: Registry['forges']) => Promise<InstallUrlOf>;
 
 export function initIdentity(
   identity: Identity | undefined,
@@ -26,8 +27,11 @@ export function initIdentity(
 }
 
 /** Where the origin's forge installs an app, when it has apps. */
-export async function originInstallUrl(root: string): Promise<InstallUrlOf> {
-  const setup = (await originOf(root).catch(() => undefined))?.provider.appSetup;
+export async function originInstallUrl(
+  root: string,
+  forges?: Registry['forges'],
+): Promise<InstallUrlOf> {
+  const setup = (await originOf(root, forges).catch(() => undefined))?.provider.appSetup;
   return (app) => setup?.installUrl(app);
 }
 

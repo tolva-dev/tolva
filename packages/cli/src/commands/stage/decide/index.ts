@@ -16,6 +16,7 @@ import {
 } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { personForge } from '../../../runtime/forge/forge.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { ForgeFactory } from '../land/index.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
@@ -54,7 +55,7 @@ async function decide(ctx: CommandContext, forgeFor: ForgeFactory) {
   const number = Number(raw);
   if (!Number.isInteger(number) || number <= 0 || !verb) throw new CliError(usageLine);
   const access = writeAccess(ctx, { person: await forgeFor(ctx.cwd, ctx.env) });
-  const open = await openDecision(access.view, number);
+  const open = await openDecision(access.view, number, (await loadRegistry(ctx)).topics);
   const planned = { number, topic: open.topic.id, command: commandFor(open, number, verb, words) };
   return post(ctx, access, open, planned);
 }
