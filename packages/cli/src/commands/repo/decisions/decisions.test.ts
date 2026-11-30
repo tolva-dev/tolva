@@ -78,7 +78,11 @@ describe('repo:decisions', () => {
     const { root } = await repositoryWithRemote({ 'a.txt': 'a' });
     const { system, calls } = recordingTools();
     const io = fakeIo({}, { cwd: root, system });
-    const command = decisionsCommand([toyModule], async () => fakeForge(), async () => []);
+    const command = decisionsCommand(
+      [toyModule],
+      async () => fakeForge(),
+      async () => [],
+    );
     expect(await run(['repo:decisions', '--dry-run'], [command] as never, io)).toBe(0);
     expect(calls).toEqual([{ root, revision: 'origin/main', runs: ['toy 1.2.3'] }]);
   });

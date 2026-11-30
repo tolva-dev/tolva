@@ -57,7 +57,11 @@ describe('repo:doctor', () => {
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
     await writeFiles(root, { 'package.json': '{}', 'pnpm-lock.yaml': '', 'Cargo.lock': '' });
-    const system = { ...fakeIo().system, nodeVersion: '26.8.2', commandExists: (name: string) => name !== 'cargo' };
+    const system = {
+      ...fakeIo().system,
+      nodeVersion: '26.8.2',
+      commandExists: (name: string) => name !== 'cargo',
+    };
     const { code, checks } = await doctor(fakeIo({}, { cwd: root, system }));
     expect(code).toBe(0);
     expect(checks.filter((c: { id: string }) => c.id === 'fix-tool')).toEqual([

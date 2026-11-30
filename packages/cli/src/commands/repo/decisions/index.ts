@@ -79,7 +79,14 @@ async function measureBase(
     const fs = nodeFileSystem(path);
     const weights = (await loadPurpose(fs))?.weights ?? {};
     const tools = toolSource(ctx, ctx.cwd, `origin/${base}`);
-    return measure(fs, { modules, context: ctx, history: seriesOf(records), records, weights, tools });
+    return measure(fs, {
+      modules,
+      context: ctx,
+      history: seriesOf(records),
+      records,
+      weights,
+      tools,
+    });
   });
 }
 

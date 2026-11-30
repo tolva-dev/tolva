@@ -214,7 +214,11 @@ describe('stage:improve tools', () => {
     const { root } = await repositoryWithRemote(files);
     const { system, calls } = recordingTools();
     const io = fakeIo({}, { cwd: root, system });
-    const command = improveCommand([toyModule], async () => forgeWith(), () => undefined);
+    const command = improveCommand(
+      [toyModule],
+      async () => forgeWith(),
+      () => undefined,
+    );
     await run(['improve', '--dry-run'], [command] as never, io);
     expect(calls[0]).toMatchObject({ revision: undefined, runs: ['toy 1.2.3'] });
   });

@@ -26,7 +26,16 @@ export interface MeasureOptions {
 }
 
 export async function measure(fs: FileSystem, options: MeasureOptions) {
-  const { modules, context, history, records = [], weights, artifacts, select = [], tools } = options;
+  const {
+    modules,
+    context,
+    history,
+    records = [],
+    weights,
+    artifacts,
+    select = [],
+    tools,
+  } = options;
   const { ecosystems, bots, ci, reports: formats } = await loadRegistry(context);
   const facts = await detectFacts(fs, { ecosystems, ci });
   const config = context.config.repo?.modules;
