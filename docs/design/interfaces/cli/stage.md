@@ -32,12 +32,33 @@ posts one round comment with the questions, `/tolva choose <n><letter>` per opti
 commands. Every write goes through the writer; on `--dry-run` they are planned with
 `applied: false`.
 
+Each open `tolva:spec-approved` idea without `tolva:features-goal` then takes its next feature
+step, read from the pull requests of its branch `tolva/build/features-<idea>`:
+
+- none yet: the spec draft is read back from the running summary, and only when it digests to the
+  approved revision, a commit on the default branch (as the forge's identity) adds its acceptance
+  claims to `.tolva/features/*`: a new feature id becomes `<id>.md` with status `goal`, an existing
+  feature gains the claims it lacks and moves to `goal` (one that already has them all and is
+  `goal` or `invariant` is left alone). The writer pushes the branch and opens a pull request whose
+  body renders the spec and the features it touches and ends with `Refs #<idea>`; the idea is then
+  labeled `tolva:features-proposed`. Merging the pull request is the owners' approval of those
+  features ([`feature:propose`](feature.md#featurepropose-id) describes the same approval).
+- open: it is labeled when the label is missing, and otherwise waits.
+- merged: the label becomes `tolva:features-goal`, and a comment on the idea says the goal features
+  are in and planning comes next.
+- closed unmerged: it waits while the idea is labeled; removing `tolva:features-proposed` proposes
+  again.
+
+The daemon's `build` loop counts these steps along with the rounds due.
+
 `result`: `{ base, ideas[] }`, each idea with `outcome` `round` (with `round`, `questions`, and the
-`spec` revision drafted), `approved`, `parked`, or `dropped` (with `by` and `spec`), `waiting` (no
-round due), `deferred`, `skipped` (a blocked or declined round), or `failed`, and a `reason`.
-`effects`: the `discussion-summary` and `comment` writes, or the answer's `label` or `issue-close`
-and `comment`. Proposing the approved spec's features as `goal` (a `feature:propose` pull request)
-and planning it into issues are not built yet.
+`spec` revision drafted), `approved`, `parked`, or `dropped` (with `by` and `spec`),
+`features-proposed` or `features-merged` (with `pull`), `planned` (on `--dry-run`), `waiting` (no
+round due, or a feature pull request open or declined), `deferred`, `skipped` (a blocked or
+declined round, or an approved draft that no longer matches its revision or adds nothing), or
+`failed`, and a `reason`. `effects`: the `discussion-summary` and `comment` writes, the answer's
+`label` or `issue-close` and `comment`, or the feature step's `push`, `pull-request`, `label`, and
+`comment`. Planning the approved spec into issues is not built yet.
 
 ## `stage:improve` (alias `improve`)
 

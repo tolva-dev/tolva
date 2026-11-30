@@ -28,6 +28,10 @@ export const discussingLabel = 'tolva:discussing';
 export const parkedLabel = 'tolva:parked';
 /** An idea whose spec an owner approved: its discussion is over and planning comes next. */
 export const specApprovedLabel = 'tolva:spec-approved';
+/** An approved idea whose feature pull request tolva opened: merging it approves the goals. */
+export const featuresProposedLabel = 'tolva:features-proposed';
+/** An approved idea whose feature pull request merged: its features are `goal`, planning next. */
+export const featuresGoalLabel = 'tolva:features-goal';
 
 /** The label triage leaves on an idea, one per class; any of them marks the idea triaged. */
 export const triageLabels = {
@@ -49,6 +53,12 @@ export const labelDefinitions: readonly LabelDefinition[] = [
   { name: discussingLabel, color: '1d76db', description: 'tolva: an idea in Build discussion' },
   { name: parkedLabel, color: 'bfd4f2', description: 'tolva: an idea parked by its owners' },
   { name: specApprovedLabel, color: '0e8a16', description: 'tolva: an idea with an approved spec' },
+  {
+    name: featuresProposedLabel,
+    color: 'c2e0c6',
+    description: 'tolva: feature pull request open for the spec',
+  },
+  { name: featuresGoalLabel, color: '0e8a16', description: 'tolva: spec features merged as goal' },
 ];
 
 /** The definitions of the labels tolva knows, for the ones named. */

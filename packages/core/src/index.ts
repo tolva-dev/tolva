@@ -75,6 +75,7 @@ export * from './model/safe-pattern.ts';
 export * from './model/evidence.ts';
 export * from './model/test-files.ts';
 export * from './model/feature-diff.ts';
+export * from './model/feature-edit.ts';
 export * from './model/features.ts';
 export * from './model/history.ts';
 export * from './model/indicator.ts';

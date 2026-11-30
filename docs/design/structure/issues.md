@@ -56,6 +56,10 @@ rounds; the person's text stays as written, and a body edited since it was read 
 and then posts one round comment with the questions and the `spec` decision's commands. Owners
 answer in free form or with the [`spec`](../interfaces/decisions.md#topics) decision.
 
+An approved idea (`tolva:spec-approved`) gets one pull request that adds its spec's acceptance
+claims to the feature files as `goal`; the idea is labeled `tolva:features-proposed` while it is
+open, and `tolva:features-goal` once it merged, with a comment saying planning comes next.
+
 ## Decision
 
 Escalations about a pull request stay on that pull request. An issue is opened only for decisions

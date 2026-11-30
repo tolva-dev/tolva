@@ -30,8 +30,10 @@ stay open in the design, so M6 starts by settling them.
       scope, non-goals, and acceptance claims per feature; approach and risks are not drafted yet)
 - [x] Approval through the `spec` decision (`/tolva approve`, bound to the spec revision), recorded
       as `tolva:spec-approved`
-- [ ] Approval moves the spec's features to `goal` (a pull request proposing their feature files);
-      `goal` becomes `invariant` when claims pass
+- [x] Approval moves the spec's features to `goal`: `stage:build` opens a pull request adding the
+      spec's claims to `.tolva/features/*` as `goal`, and its merge is the owners' approval
+      (`tolva:features-proposed`, then `tolva:features-goal`)
+- [ ] `goal` becomes `invariant` when claims pass
 - [ ] Ideas checked against the purpose before discussion starts
 - [ ] Splitting an approved spec into issues linked to it
 
