@@ -91,6 +91,22 @@ describe('decideVerify', () => {
     expect(
       decideVerify({ quality: quality('unchanged'), checks: [], transition: [budget] }).verdict,
     ).toBe('needs-decision');
+    const ignores = {
+      check: 'ignores-added' as const,
+      message: 'adds osv-scanner ignores: `IgnoredVulns: id = "GHSA-1"`',
+      path: 'osv-scanner.toml',
+    };
+    const ignored = decideVerify({
+      quality: quality('unchanged'),
+      checks: [],
+      transition: [ignores],
+    });
+    expect(ignored.verdict).toBe('needs-decision');
+    expect(ignored.findings[0]).toMatchObject({
+      kind: 'transition/ignores-added',
+      effect: 'decide',
+      evidence: { path: 'osv-scanner.toml' },
+    });
   });
 
   it('applies repository effect rules and overrides for the head', () => {

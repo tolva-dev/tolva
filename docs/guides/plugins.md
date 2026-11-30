@@ -534,6 +534,7 @@ export const typosTool: ToolRequirement = {
   name: 'typos',
   version: '1.29.4',
   launcher: 'binary',
+  releases: { registry: 'github', name: 'crate-ci/typos' }, // where newer versions are listed
   run: ['--format', 'json', '{root}'], // {root} is the checkout, {output} a directory for files
 };
 
@@ -556,7 +557,25 @@ The exit code is the provider's to judge, since scanners exit non-zero when they
 Checkout paths in the output are already relative to the repository root. A tool whose output
 depends on external data, such as an advisory database, sets `cacheTtlMs`; a tool that runs the
 repository's code (configuration files it loads) names a config key in `requires.optIn`, which the
-repository sets to `true`.
+repository sets to `true`. A `binary` tool names where its releases are published in `releases`,
+so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
+
+A tool that reads suppressions from the repository declares that file on the module as an
+`IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included, and `optIn` when the tool reads it only in a mode the repository opts into.
+`stage:verify` then reports a change that adds or widens one as `transition/ignores-added`
+([ignore files](../design/interfaces/modules.md#ignore-files)); the same example lists the words
+`_typos.toml` accepts:
+
+```ts
+const typosIgnores: IgnoreFile = {
+  tool: 'typos',
+  paths: ['_typos.toml', 'typos.toml'],
+  entries: (content) =>
+    tomlTables(content)
+      .filter((table) => table.header.startsWith('default.extend-'))
+      .flatMap((table) => [...table.values.keys()].map((word) => `${table.header}: ${word}`)),
+};
+```
 
 ## Testing
 

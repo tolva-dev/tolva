@@ -42,6 +42,7 @@ export * from './flow/work-items.ts';
 export * from './judgment/dependency-updates.ts';
 export * from './judgment/finding-fingerprints.ts';
 export * from './judgment/generated.ts';
+export * from './judgment/ignores.ts';
 export * from './judgment/land-policy.ts';
 export * from './judgment/selection.ts';
 export * from './judgment/transition.ts';
