@@ -28,20 +28,6 @@ function inRangeFix(vulnerability: Vulnerability): string | undefined {
   return fix !== undefined && withinRange(vulnerability.version, fix) ? fix : undefined;
 }
 
-/** The commands of the package manager that writes the lockfile at `path`, matched by file name. */
-export function commandsFor(
-  ecosystems: readonly Ecosystem[],
-  path: string,
-): PackageManagerCommands | undefined {
-  const name = path.split('/').at(-1);
-  const spec = ecosystems
-    .flatMap((each) => each.lockfiles ?? [])
-    .find((each) => each.path.split('/').at(-1) === name);
-  return ecosystems
-    .flatMap((each) => each.commands ?? [])
-    .find((each) => each.packageManager === spec?.packageManager);
-}
-
 /** The update commands that move `name@from` to `to` in the lockfile at `path`. */
 export function updateCommands(
   ecosystems: readonly Ecosystem[],
@@ -51,6 +37,31 @@ export function updateCommands(
   const commands = commandsFor(ecosystems, path);
   const directory = path.split('/').slice(0, -1).join('/');
   return commands?.update?.({ ...update, directory }) ?? [];
+}
+
+/**
+ * The commands of the package manager behind the file at `path`, matched by file name: a lockfile,
+ * or a manifest whose marker names the package manager (`go.mod`, which OSV-Scanner reads for Go).
+ */
+function commandsFor(
+  ecosystems: readonly Ecosystem[],
+  path: string,
+): PackageManagerCommands | undefined {
+  const manager = managerOf(ecosystems, path.split('/').at(-1) ?? '');
+  return ecosystems
+    .flatMap((each) => each.commands ?? [])
+    .find((each) => each.packageManager === manager);
+}
+
+function managerOf(ecosystems: readonly Ecosystem[], name: string): string | undefined {
+  const named = (file: string) => file.split('/').at(-1) === name;
+  const lockfile = ecosystems
+    .flatMap((each) => each.lockfiles ?? [])
+    .find((each) => named(each.path));
+  const marker = ecosystems
+    .flatMap((each) => each.markers ?? [])
+    .find((each) => each.fact === 'packageManagers' && 'file' in each && named(each.file));
+  return lockfile?.packageManager ?? marker?.value;
 }
 
 function samePackage(a: Vulnerability, b: Vulnerability): boolean {
