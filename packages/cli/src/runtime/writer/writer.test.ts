@@ -189,6 +189,27 @@ describe('createWriter', () => {
     });
   });
 
+  it('replaces only the running summary of a re-read idea body', async () => {
+    const body = 'Export <!-- a note --> orders.';
+    const issue = vi.fn(async (number: number) => ({ ...(await fakeForge().issue(number)), body }));
+    const forge = fakeForge({ issue });
+    const summary = write(
+      'discussion-summary',
+      { body: 'Asked <!-- tolva:own -->', round: 1 },
+      { subject: { kind: 'issue', number: 4 }, expected: { revision: revisionOf(body) } },
+    );
+    expect(await writer(forge).writer.write([summary])).toMatchObject([{ outcome: 'applied' }]);
+    expect(forge.updateIssue).toHaveBeenCalledWith(4, {
+      body: `<!-- tolva:discussion round=1 -->\nAsked\n<!-- tolva:discussion-end -->\n\n${body}`,
+    });
+    const edited = write(
+      'discussion-summary',
+      { body: 'Asked', round: 1 },
+      { subject: { kind: 'issue', number: 4 }, expected: { revision: revisionOf('older') } },
+    );
+    expect(await writer(forge).writer.write([edited])).toMatchObject([{ outcome: 'stale' }]);
+  });
+
   it('limits a second comment on the same head and source, and records it as limited', async () => {
     const forge = fakeForge({ pullRequest: pullAt(head) });
     const { writer: w, events } = writer(forge);

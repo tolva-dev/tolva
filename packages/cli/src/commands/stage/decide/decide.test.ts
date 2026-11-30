@@ -120,6 +120,24 @@ describe('stage:decide', () => {
     });
   });
 
+  it('answers the spec decision on an idea in discussion, bound to its spec revision', async () => {
+    const labels = ['tolva:idea', 'tolva:triage:in-scope', 'tolva:discussing'];
+    const body =
+      '<!-- tolva:discussion round=1 spec=ab12 -->\nSummary\n<!-- tolva:discussion-end -->\n\nIdea';
+    const comments = [
+      { author: 'tolva', body: 'Round 1\n\n<!-- tolva:own -->', createdAt: pushed },
+      { author: 'owner', body: '/tolva approve', createdAt: later },
+    ];
+    const forge = issueForge({ labels, body }, comments);
+    const { code, envelope } = await decide(forge, '9', 'approve');
+    expect(code).toBe(0);
+    expect(forge.comment).toHaveBeenCalledWith(9, '/tolva approve');
+    expect(envelope.result).toMatchObject({
+      topic: 'spec',
+      resolution: { state: 'answered', answers: [{ verb: 'approve', by: 'owner' }] },
+    });
+  });
+
   it.each([
     [{ labels: ['tolva:idea'] }, 'idea #9 asks nothing now: it is not triaged'],
     [

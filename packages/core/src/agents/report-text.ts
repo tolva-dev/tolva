@@ -43,7 +43,32 @@ const results: ResultRenderers = {
     reproduction: result.reproduction === null ? null : agentText(result.reproduction, 'paragraph'),
     rationale: agentText(result.rationale, 'paragraph'),
   }),
+  'build-round': (result) => renderBuildRound(result),
 };
+
+function renderBuildRound(result: AgentResults['build-round']): AgentResults['build-round'] {
+  const line = (text: string) => agentText(text, 'line');
+  const paragraph = (text: string) => agentText(text, 'paragraph');
+  const draft = result.specDraft;
+  return {
+    summary: paragraph(result.summary),
+    questions: result.questions.map(({ id, text, options }) => ({
+      id: line(id),
+      text: line(text),
+      options: options.map(line),
+    })),
+    specDraft: draft && {
+      goal: paragraph(draft.goal),
+      scope: paragraph(draft.scope),
+      nonGoals: paragraph(draft.nonGoals),
+      acceptanceClaims: draft.acceptanceClaims.map(({ feature, claim }) => ({
+        feature,
+        claim: line(claim),
+      })),
+    },
+    decisionsRecorded: result.decisionsRecorded.map(line),
+  };
+}
 
 function renderReview<T extends Review>(result: T): T {
   const risk = result.risk && { ...result.risk, riskiest: result.risk.riskiest.map(pathWhy) };

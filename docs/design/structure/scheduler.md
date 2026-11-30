@@ -28,17 +28,17 @@ an item says what is worth doing, never how, and carries no write.
 | `cost`    | `{ agentCalls: 1, minutes: 6, usd: 0.4 }`   | Estimate: the run log median for this kind and repository         |
 | `source`  | `{ trigger: check-completed }` or the sweep | Why the subject was looked at                                     |
 
-| Kind                            | Proposed by          | Uses                     |
-| ------------------------------- | -------------------- | ------------------------ |
-| `verify`                        | Verify loop          | Worktree, CI             |
-| `review`                        | Review loop          | Agent call               |
-| `revise`                        | Revise loop          | Worktree, agent call     |
-| `update-base`, `regenerate`     | Land loop            | Merge train              |
-| `merge`, `escalate`             | Land loop            | Merge train, forge write |
-| `decision`                      | Decision resolution  | Forge write              |
-| `improve`, `learn`              | Improve, Learn       | Worktree, agent call     |
-| `ledger`, `record`              | Issue ledger, record | Forge write              |
-| `triage`, `build-round` (later) | [Issues](issues.md)  | Agent call               |
+| Kind                        | Proposed by          | Uses                     |
+| --------------------------- | -------------------- | ------------------------ |
+| `verify`                    | Verify loop          | Worktree, CI             |
+| `review`                    | Review loop          | Agent call               |
+| `revise`                    | Revise loop          | Worktree, agent call     |
+| `update-base`, `regenerate` | Land loop            | Merge train              |
+| `merge`, `escalate`         | Land loop            | Merge train, forge write |
+| `decision`                  | Decision resolution  | Forge write              |
+| `improve`, `learn`          | Improve, Learn       | Worktree, agent call     |
+| `ledger`, `record`          | Issue ledger, record | Forge write              |
+| `triage`, `build-round`     | [Issues](issues.md)  | Agent call               |
 
 `facts` are fixed fields: `since` (when the subject started waiting on tolva), `blocks` (items that
 cannot move until this one does), `waiting` (`person` when a person asked, answered, or authored the
@@ -208,7 +208,11 @@ model methods in selection; its switch parses but does nothing yet.
   the sweep counts the open ideas: `triage` is proposed while one is untriaged, and also, to apply
   the owners' answers on triaged ideas, while a `/tolva` command on an issue is newer than the last
   `repo:triage` run there (`waiting: person`, tier 3); otherwise it waits in tier 7. A `/tolva`
-  comment on an issue triggers both `decision` and `triage`. Applying answers calls no model, but the
+  comment on an issue triggers both `decision` and `triage`. With the `build` loop, the sweep counts
+  the ideas in discussion due a round (never discussed, or someone with write access commented after
+  tolva's latest comment) and proposes one `build-round` item (`stage:build`) per repository while
+  any is, with `waiting: person` (tier 3), since a round always answers an owner; any comment on an
+  issue triggers it. Applying answers calls no model, but the
   item is admitted as agent work, so a spent `triage` budget delays the answers too. `cost` is the median of
   the same kind's recent runs in the repository (`limits/cost.ts`): minutes from `command/run`,
   calls and cost from `agent/report` summed per run. Diff size is not a fact yet.

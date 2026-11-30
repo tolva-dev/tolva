@@ -30,8 +30,8 @@ the answer through the writer: `discuss` adds `tolva:discussing` (the triage lab
 record of the class), `park` adds `tolva:parked` and leaves the idea open, and `drop` closes it; each
 then comments who chose what. A triaged idea asks the decision until it is `tolva:discussing`, so a
 parked one can still be discussed or dropped; answers count once written after tolva's latest
-comment on the idea, so an answer already applied is never applied again. Build does not read
-`tolva:discussing` yet, so a discussed idea waits there for it.
+comment on the idea, so an answer already applied is never applied again. A discussed idea then
+moves on to its [Build discussion](#discussion).
 
 Issues are never a source of Improve work. Improve starts only from signals; a bug report that a rule
 could catch is a reason to write that rule.
@@ -42,6 +42,19 @@ could catch is a reason to write that rule.
 running summary (decisions made, questions open, current spec draft), rewritten by tolva each round.
 Planning creates one issue per planned pull request, linked from the spec issue and closed by its
 pull request.
+
+[`stage:build`](../interfaces/cli/stage.md#stagebuild-idea-alias-build) reads every open
+`tolva:discussing` issue that is neither `tolva:parked` nor `tolva:spec-approved`. An idea is due a
+round when it never had one, or when someone with write access commented after tolva's latest
+comment; others' comments are context only. Code assembles the round's context: the purpose, the
+live features, the idea's title and the person's text (the body without the summary), the running
+summary so far, the comments since tolva's last one (each marked whether its author may decide),
+and the files the idea names that exist on the default branch. A `build-round` call returns the
+round's summary, questions with options, decisions recorded, and the spec draft; code writes the
+running summary into the body between `tolva:discussion` markers (decisions accumulate across
+rounds; the person's text stays as written, and a body edited since it was read stops the round)
+and then posts one round comment with the questions and the `spec` decision's commands. Owners
+answer in free form or with the [`spec`](../interfaces/decisions.md#topics) decision.
 
 ## Decision
 

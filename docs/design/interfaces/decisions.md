@@ -47,11 +47,21 @@ topics or built-in ones, and may give the effect of an option as writes. The ver
 request is always the built-in `verdict` topic. Repository policy may change a default and its
 deadline, never who may answer.
 
-The built-in topics today are `verdict`, `breach`, `suppression`, and `idea`. `idea` is asked in the triage
+The built-in topics today are `verdict`, `breach`, `suppression`, `idea`, and `spec`. `idea` is asked in the triage
 comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue, which carries no
 fingerprint: a `tolva:idea` issue with a triage label and without `tolva:discussing` asks it.
 `repo:triage` applies its answers (`discuss` labels the issue `tolva:discussing`, `park` labels it
 `tolva:parked` and leaves it open, `drop` closes it), and `tolva decide <issue> <verb>` answers it.
+`spec` is asked in every Build round comment [`stage:build`](cli/stage.md#stagebuild-idea-alias-build)
+leaves on an idea in discussion, once it has taken a round (the body's running summary records the
+round and, with a draft, the spec revision the decision is bound to); its answers count once written
+after tolva's latest comment there. `stage:build` applies them before taking a round: `drop` closes
+the idea, `park` swaps `tolva:discussing` for `tolva:parked` (so the `idea` decision is asked again
+and `/tolva discuss` resumes it), and `approve`, only while a draft exists, labels the idea
+`tolva:spec-approved` and records the approval; turning the approved spec into `goal` features and
+planned issues is the next Build slice. `choose <option>` (`1a`, `2b`: an option of a question in the
+last round) ends nothing: it is input to the next round, like a reply in free form. When several
+answers count, `drop` wins over `park`, and `park` over `approve`.
 
 ## Answer
 
@@ -75,8 +85,8 @@ An answer counts only when all of these hold:
 | Current   | Written after the version it answers existed (for a head: after its committer date)     |
 | Open      | The decision is still asked: its version is current and it has not been answered        |
 
-No policy names owners yet, so a topic answered by `owners` (`idea`) takes everyone with write access
-today. An `idea` has no version; its answers count once written after tolva's latest comment on the
+No policy names owners yet, so a topic answered by `owners` (`idea`, `spec`) takes everyone with write
+access today. An `idea` has no version; its answers count once written after tolva's latest comment on the
 issue (the triage comment, or the one saying which answer it applied).
 
 Valid answers on one version add up: `accept` answers for different fingerprints each count. Any

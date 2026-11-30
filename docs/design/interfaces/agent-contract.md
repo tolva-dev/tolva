@@ -94,17 +94,18 @@ check.
 
 Each kind owns a versioned result schema. Today's calls map to these kinds:
 
-| Kind                | Mode     | Called by                         | `result`                                                                                                                                                                |
-| ------------------- | -------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion                                    |
-| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                                                        |
-| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                                                             |
-| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`; `qualities` has a weight for every aspect                                                           |
-| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                                                                |
-| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                                                       |
-| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                                                                 |
-| `rank`              | judgment | `stage:improve` (`rank.improve`)  | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                  |
-| `triage-idea`       | judgment | `repo:triage`                     | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug |
+| Kind                | Mode     | Called by                         | `result`                                                                                                                                                                               |
+| ------------------- | -------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion                                                   |
+| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                                                                       |
+| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                                                                            |
+| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`; `qualities` has a weight for every aspect                                                                          |
+| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                                                                               |
+| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                                                                      |
+| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                                                                                |
+| `rank`              | judgment | `stage:improve` (`rank.improve`)  | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                                 |
+| `triage-idea`       | judgment | `repo:triage`                     | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                |
+| `build-round`       | judgment | `stage:build`                     | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -116,8 +117,9 @@ would a `done` one. `blocked` and `declined` mean the result is not an answer: `
 reports the review as unavailable (`review/unavailable`) with the summary and blockers, a blocked
 `refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
-Planned kinds (`build-round`, `implement-plan`, `describe-change`) follow the same pattern when
-their stages are built. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
+Planned kinds (`implement-plan`, `describe-change`) follow the same pattern when their stages are
+built. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
+through the writer, and a blocked or declined round leaves the idea for the next run. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
 reorders a bounded list of candidate ids code produced; `order` must be exactly the input ids, or
 the call fails (like a `blocked` one) and the deterministic order stands.
 `describe-change` is read-only and feeds only the verify report's

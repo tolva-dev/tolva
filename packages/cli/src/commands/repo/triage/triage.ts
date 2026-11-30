@@ -4,9 +4,9 @@ import type { Issue } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { dailyBudgetLimit, taskBudget } from '../../../runtime/limits/budget.ts';
+import { judgmentEvents } from '../../../runtime/stage/judgment-events.ts';
 import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
 import type { TriageContext } from './context.ts';
-import { triageEvents } from './events.ts';
 import { triageTask } from './task.ts';
 import { triageVerdict, type TriageResult } from './verdict.ts';
 import { triageWrites } from './writes.ts';
@@ -44,7 +44,8 @@ export async function triageOne(
   const outcome = await runTask(run.agent, task, { cwd: ctx.cwd });
   const verdict = triageVerdict(outcome, number, ideaNumbers(run.context));
   const rules = intentRules(ctx.config);
-  triageEvents({ repo, number, version: head }, outcome, verdict, rules).forEach(ctx.events.record);
+  const where = { repo, number, version: head, stage: 'triage' };
+  judgmentEvents(where, outcome, verdict, rules).forEach(ctx.events.record);
   if (!verdict.ok)
     return { triage: { number, outcome: verdict.outcome, reason: verdict.reason }, effects: [] };
   const records = await run.writer.write(triageWrites(idea, verdict.result));

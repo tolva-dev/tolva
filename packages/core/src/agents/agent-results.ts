@@ -7,6 +7,7 @@ export const triageClasses = ['in-scope', 'non-goal', 'duplicate', 'bug'] as con
 const level = z.enum(['low', 'medium', 'high']);
 const weight = z.enum(['critical', 'high', 'normal', 'low']);
 const pathWhy = z.object({ path: z.string(), why: z.string() });
+const featureId = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
 
 // Strict structured output (Codex) needs every property required and no open-ended maps, so a
 // value a model may leave out is nullable rather than optional and the qualities are fixed keys.
@@ -40,7 +41,7 @@ const draftModel = z.object({
   features: z
     .array(
       z.object({
-        id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+        id: featureId,
         title: z.string(),
         description: z.string(),
         claims: z.array(z.string()).min(1),
@@ -48,6 +49,22 @@ const draftModel = z.object({
     )
     .max(40),
 });
+const buildRound = z.object({
+  summary: z.string(),
+  questions: z
+    .array(z.object({ id: z.string(), text: z.string(), options: z.array(z.string()).max(5) }))
+    .max(5),
+  specDraft: z
+    .object({
+      goal: z.string(),
+      scope: z.string(),
+      nonGoals: z.string(),
+      acceptanceClaims: z.array(z.object({ feature: featureId, claim: z.string() })).max(20),
+    })
+    .nullable(),
+  decisionsRecorded: z.array(z.string()).max(20),
+});
+
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),
@@ -93,6 +110,7 @@ export const agentResults = {
       rationale: z.string(),
     }),
   ),
+  'build-round': versioned('build-round', buildRound),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

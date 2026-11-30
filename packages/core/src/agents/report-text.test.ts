@@ -59,6 +59,20 @@ describe('renderReport', () => {
       'triage-idea',
       { classification: 'bug', duplicateOf: null, reproduction: forged, rationale: forged },
     ],
+    [
+      'build-round',
+      {
+        summary: forged,
+        questions: [{ id: forged, text: forged, options: [forged] }],
+        specDraft: {
+          goal: forged,
+          scope: forged,
+          nonGoals: forged,
+          acceptanceClaims: [{ feature: 'order-export', claim: forged }],
+        },
+        decisionsRecorded: [forged],
+      },
+    ],
   ])('renders the text in a %s result', (kind, result) => {
     const shown = renderReport(report(kind, result as AgentResults[typeof kind]));
     expect(JSON.stringify(shown.result)).not.toContain('<!--');

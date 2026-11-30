@@ -75,6 +75,7 @@ const renderers: Renderers = {
     }),
   }),
   'issue-close': (payload) => payload,
+  'discussion-summary': ({ body, ...rest }) => ({ ...rest, body: bodyText(body) }),
   'pull-open': ({ improve, ...payload }) => ({
     ...payload,
     title: renderTitle(payload.title),
