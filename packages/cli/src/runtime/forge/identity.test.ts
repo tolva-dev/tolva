@@ -1,6 +1,12 @@
+import { CredentialError } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { botIdentity } from '../git/git.ts';
-import { repoCredential, type ForgeEntry, type IdentitySources } from './identity.ts';
+import {
+  personCredential,
+  repoCredential,
+  type ForgeEntry,
+  type IdentitySources,
+} from './identity.ts';
 
 function sources(overrides: Partial<IdentitySources> = {}): IdentitySources {
   return {
@@ -40,6 +46,42 @@ describe('repoCredential', () => {
   it('fails for a forge that cannot resolve a credential', async () => {
     await expect(repoCredential(provider(), repo, sources())).rejects.toThrow(
       'forge github cannot resolve a credential',
+    );
+  });
+});
+
+describe('personCredential', () => {
+  const person = (credential: NonNullable<ForgeEntry['personCredential']>): ForgeEntry => ({
+    ...provider(),
+    personCredential: credential,
+  });
+
+  it('asks the forge for the person credential', async () => {
+    const credential = vi.fn(async () => ({ identity, token: async () => 't', description: 'd' }));
+    expect((await personCredential(person(credential), repo, sources())).identity).toBe(identity);
+    expect(credential).toHaveBeenCalledWith(repo, expect.objectContaining({ settings: undefined }));
+  });
+
+  it('refuses an app identity and a forge without person credentials', async () => {
+    const bot = { name: 'b', email: 'e' };
+    const app = { kind: 'app', slug: 's', installationId: 1, bot } as const;
+    const credential = vi.fn(async () => ({
+      identity: app,
+      token: async () => 't',
+      description: 'd',
+    }));
+    await expect(personCredential(person(credential), repo, sources())).rejects.toThrow(
+      'forge github offered an app identity, which cannot answer',
+    );
+    await expect(personCredential(provider(), repo, sources())).rejects.toThrow(
+      'forge github cannot post as a person',
+    );
+  });
+
+  it('says how to fix a missing person credential', async () => {
+    const credential = vi.fn(async () => Promise.reject(new CredentialError('no token', 'log in')));
+    await expect(personCredential(person(credential), repo, sources())).rejects.toThrow(
+      'no token: log in',
     );
   });
 });
