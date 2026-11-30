@@ -45,7 +45,7 @@ shadow a built-in one; `stage:decide`, `repo:decisions`, and the daemon's deadli
 the built-in topics. The verdict on a pull request is always the built-in `verdict` topic. Repository
 policy may change a default and its deadline, never who may answer.
 
-`verdict`, `breach`, `suppression`, and `idea` are registered today. `idea` is asked in the triage
+The built-in topics today are `verdict`, `breach`, `suppression`, and `idea`. `idea` is asked in the triage
 comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue; nothing applies its
 answers yet (Build will: `discuss` makes the issue `tolva:discussing`, `park` leaves it open,
 `drop` closes it).
