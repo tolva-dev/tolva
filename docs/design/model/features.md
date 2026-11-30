@@ -56,8 +56,11 @@ Every move is a pull request against `.tolva/features/`, and merging it is the o
   features nobody approved yet.
 - `goal` to `invariant`: [`feature:promote`](../interfaces/cli/feature.md#featurepromote), run by
   the daemon after each merge, proposes it once every claim passed on the default branch in the
-  last `features.promoteAfter` records (default 3), read from the `claim/result` events. tolva never
-  moves a feature back to `goal`; a person does that by hand.
+  last `features.promoteAfter` records (default 3), read from the repository's `claim/result`
+  events. Those come from `quality:record --runtime` on each recorded default-branch commit, which
+  the daemon's record loop runs when the repository sets `record.runtime: true`
+  ([`operate:daemon`](../interfaces/cli/operate.md#operatedaemon)); without them nothing is
+  promoted. tolva never moves a feature back to `goal`; a person does that by hand.
 - into `retired`: [`feature:retire`](../interfaces/cli/feature.md#featureretire-id), which lists
   the evidence that goes with it.
 

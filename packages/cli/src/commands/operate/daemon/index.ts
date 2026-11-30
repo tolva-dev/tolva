@@ -1,16 +1,12 @@
-import type { SchedulerPolicy } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { pickedRunnerIds } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
-import { parseRepoConfig } from '../../../runtime/config/config.ts';
-import { gitOrUndefined } from '../../../runtime/git/git.ts';
 import { cloneUrlOf, originForge } from '../../../runtime/forge/forge.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
 import { ownerRegistry } from '../../../runtime/plugins.ts';
 import { createAdmit } from './admit.ts';
-import type { RepoLimits } from './admission.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
@@ -19,6 +15,7 @@ import { runLoop } from './loop.ts';
 import { runPass, type Loop } from './pass.ts';
 import { retention } from './retention.ts';
 import { createWatch } from './watch.ts';
+import { recordRuntime, repoLimits, schedulerPolicy } from './repo-config.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 
 export interface DaemonResult {
@@ -115,6 +112,9 @@ async function daemon(
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     readPolicy: schedulerPolicy,
     readLimits: repoLimits,
+    ...(loops.includes('record') && {
+      readRecordRuntime: (path: string) => recordRuntime(path, ctx.config.owner),
+    }),
     decisions: loops.includes('decisions'),
     triage: loops.includes('triage'),
     build: loops.includes('build'),
@@ -187,21 +187,6 @@ async function timed<T extends object>(
 ): Promise<T & { durationMs: number }> {
   const started = Date.now();
   return { ...(await running()), durationMs: Date.now() - started };
-}
-
-async function schedulerPolicy(path: string): Promise<SchedulerPolicy> {
-  return (await repoConfigIn(path))?.scheduler ?? {};
-}
-
-async function repoLimits(path: string): Promise<RepoLimits> {
-  const config = await repoConfigIn(path);
-  return { budget: config?.agents?.budget, writes: config?.writes?.limits };
-}
-
-/** The clone's default-branch config, whatever its working tree holds. */
-async function repoConfigIn(path: string) {
-  const revision = 'origin/HEAD:.tolva/config.yml';
-  return parseRepoConfig(await gitOrUndefined(path, ['show', revision]), revision).value;
 }
 
 function parsePositive(name: string, value: unknown, fallback: number): number {

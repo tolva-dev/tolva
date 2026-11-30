@@ -28,6 +28,8 @@ export interface Swept {
   ideas?: IdeaCounts | undefined;
   /** Ideas in Build discussion due a round: never discussed, or a person wrote since the last. */
   discussions?: number | undefined;
+  /** Whether the record item passes `--runtime`: the default branch opts in, the owner allows. */
+  recordRuntime?: boolean | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */

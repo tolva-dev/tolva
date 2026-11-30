@@ -106,15 +106,20 @@ recorded, and needs a forge.
 With `--runtime` it also runs the [claim cases](../../stages/verify/runtime.md) of the recorded
 commit and the configured smoke checks in a fresh worktree of it, after the repository's runtime
 setup, and records one `claim/result` per claim and one `smoke/result` per check on the repository
-subject ([run log](../../structure/run-log.md#kinds)), which `operate:features` shows. Only merged
-code runs, so the flag itself is the opt-in and `runtime.local` is not needed; nothing runs when the
-commit is already recorded.
+subject ([run log](../../structure/run-log.md#kinds)) at the recorded commit, which
+`operate:features` shows and `feature:promote` reads. Only merged code runs, so the flag itself is
+the opt-in and `runtime.local` is not needed. When the commit's values were recorded before, it runs
+only the runtime checks, and nothing when the run log already holds the commit's runtime results.
+The daemon's record loop passes `--runtime` when the repository's default-branch config sets
+`record.runtime: true` and the owner config does not set `runtime.record: false`
+([`operate:daemon`](operate.md#operatedaemon)).
 
 ```
 tolva quality:record [--local] [--runtime] [--dry-run]
 ```
 
-`result`: the commit, whether it was recorded, and the recorded values. `effects`:
+`result`: the commit, whether it was recorded, the recorded values, and with `--runtime`
+`runtime`: `recorded` or `already-recorded`. `effects`:
 `record-history` and `push`.
 
 ## `quality:sbom`

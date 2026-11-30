@@ -136,6 +136,11 @@ const repoConfig = z.strictObject({
     .optional(),
   /** `feature:promote`: passing default-branch records in a row each claim needs to promote. */
   features: z.strictObject({ promoteAfter: z.number().int().positive().optional() }).optional(),
+  /**
+   * `quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke
+   * checks of the recorded default-branch commit. Read from the default branch only.
+   */
+  record: z.strictObject({ runtime: z.boolean().optional() }).optional(),
   /** `repo:triage`: how many untriaged ideas one run asks the model about. */
   triage: z.strictObject({ perRun: z.number().int().positive().optional() }).optional(),
   revise: z
@@ -200,9 +205,12 @@ const ownerConfig = z.strictObject({
     .optional(),
   /**
    * Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this
-   * machine only when `runtime.local` is set.
+   * machine only when `runtime.local` is set. `record: false` vetoes a repository's
+   * `record.runtime`, so the daemon never runs merged code here.
    */
-  runtime: z.strictObject({ local: z.boolean().optional() }).optional(),
+  runtime: z
+    .strictObject({ local: z.boolean().optional(), record: z.boolean().optional() })
+    .optional(),
   github: z
     .strictObject({
       app: z.strictObject({
