@@ -150,6 +150,17 @@ its applicable providers can run. Rules that read several such providers use `ou
 knip (JavaScript, opt-in, since it runs config files) and cargo-machete (Rust, no opt-in, since it
 only reads sources) both feed `unused/dependency`.
 
+### Provider failures
+
+A provider that throws (a tool that crashes, times out, or writes no report) does not fail the
+check. The check runs each provider once and records the error: the failed provider is listed
+under every module that ran it (`skippedProviders`, reason `failed: <error>`), the module's other
+providers and the rules that read only them still run, and the rules that read the failed provider
+are skipped. When gitleaks crashes, `secrets/committed` still reports and `secrets/gitleaks` is
+skipped. The module itself is skipped only when every provider it ran threw, with each error in
+its reason (`gitleaks failed: …`). Since a failed provider is a skipped provider, `repo:ledger`
+leaves the issues of the rules that read it open.
+
 ### Local tools
 
 ```ts
@@ -188,7 +199,8 @@ among equal lines, so a finding keeps its fingerprint when lines above it move. 
   Fetching is an owner setting only; the repository configuration cannot turn it on.
 - **Run.** The commit's tree (the working tree, untracked files included, when checking it) is
   written to a fresh directory, and the tool runs with the agent environment (no forge
-  credentials) and a timeout; a timeout or a failure to start throws, which skips the module.
+  credentials) and a timeout; a timeout or a failure to start throws (see
+  [provider failures](#provider-failures)).
   Checkout paths in stdout and written files are rewritten relative to the repository root.
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
   and tree hash, so a commit already measured is not measured again. A tool whose output depends on

@@ -27,7 +27,7 @@ export const shellcheckFinding: Rule = {
 export const shell: Module = {
   id: 'shell',
   summary: 'Shell scripts checked by shellcheck',
-  appliesTo: () => true,
+  appliesTo: (facts) => facts.languages.includes('shell'),
   providers: [shellcheck],
   rules: [shellcheckFinding],
 };
