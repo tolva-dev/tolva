@@ -431,7 +431,8 @@ decision yet.
 
 `Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events?, topics? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
-existing module plugins keep working. The contracts live in `@tolva/plugin`, which has no
+existing module plugins keep working. How to write one per category, with examples that typecheck,
+is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
 dependencies. The host types an entry implements or hands back (the `Forge` and its values,
 `Credential`, `RepoRef`, an `Agent`, a `ReviewOutcome` and its findings, a `Topic`) are defined there
 as types-only exports, which `@tolva/forge`, `@tolva/agents`, and `@tolva/core` import, and the

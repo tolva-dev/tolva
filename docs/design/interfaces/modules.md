@@ -238,7 +238,8 @@ file's uncovered line count fell in the re-measured report.
 
 A plugin is a named package of modules and other parts (see [providers.md](providers.md)); tolva's
 own modules are built-in plugins, one per module under `packages/plugins/checks/`, loaded the same
-way as any other. Built-ins are loaded first, then owner plugins, then repository plugins.
+way as any other. Built-ins are loaded first, then owner plugins, then repository plugins. The
+[plugin guide](../../guides/plugins.md) walks through writing one, with an example per category.
 
 ```ts
 import { definePlugin, signalOf } from '@tolva/plugin';
