@@ -1,19 +1,23 @@
-import type { AgentKind } from '@tolva/plugin';
+import { aspects, type AgentKind, type Aspect } from '@tolva/plugin';
 import { z } from 'zod';
 
 const level = z.enum(['low', 'medium', 'high']);
+const weight = z.enum(['critical', 'high', 'normal', 'low']);
 const pathWhy = z.object({ path: z.string(), why: z.string() });
 
+// Strict structured output (Codex) needs every property required and no open-ended maps, so a
+// value a model may leave out is nullable rather than optional and the qualities are fixed keys.
 const review = z.object({
-  risk: z.object({ level, riskiest: z.array(pathWhy) }).optional(),
+  risk: z.object({ level, riskiest: z.array(pathWhy) }).nullable(),
   findings: z.array(
     z.object({
       path: z.string(),
-      line: z.int().positive().optional(),
+      line: z.int().positive().nullable(),
       severity: level,
       title: z.string(),
       reasoning: z.string(),
-      reproduction: z.string().optional(),
+      reproduction: z.string().nullable(),
+      suggestion: z.string().nullable(),
     }),
   ),
 });
@@ -22,7 +26,12 @@ const draftModel = z.object({
   purpose: z.object({
     summary: z.string(),
     users: z.string(),
-    qualities: z.record(z.string(), z.enum(['critical', 'high', 'normal', 'low'])),
+    qualities: z.object(
+      Object.fromEntries(aspects.map((aspect) => [aspect, weight])) as Record<
+        Aspect,
+        typeof weight
+      >,
+    ),
     nonGoals: z.string(),
   }),
   features: z
@@ -36,7 +45,6 @@ const draftModel = z.object({
     )
     .max(40),
 });
-
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),

@@ -155,21 +155,26 @@
           "type": "object",
           "properties": {
             "risk": {
-              "type": "object",
-              "properties": {
-                "level": { "type": "string", "enum": ["low", "medium", "high"] },
-                "riskiest": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
-                    "required": ["path", "why"],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": ["level", "riskiest"],
-              "additionalProperties": false
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": { "type": "string", "enum": ["low", "medium", "high"] },
+                    "riskiest": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+                        "required": ["path", "why"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["level", "riskiest"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
             },
             "findings": {
               "type": "array",
@@ -177,18 +182,32 @@
                 "type": "object",
                 "properties": {
                   "path": { "type": "string" },
-                  "line": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                  "line": {
+                    "anyOf": [
+                      { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                      { "type": "null" }
+                    ]
+                  },
                   "severity": { "type": "string", "enum": ["low", "medium", "high"] },
                   "title": { "type": "string" },
                   "reasoning": { "type": "string" },
-                  "reproduction": { "type": "string" }
+                  "reproduction": { "type": ["string", "null"] },
+                  "suggestion": { "type": ["string", "null"] }
                 },
-                "required": ["path", "severity", "title", "reasoning"],
+                "required": [
+                  "path",
+                  "line",
+                  "severity",
+                  "title",
+                  "reasoning",
+                  "reproduction",
+                  "suggestion"
+                ],
                 "additionalProperties": false
               }
             }
           },
-          "required": ["findings"],
+          "required": ["risk", "findings"],
           "additionalProperties": false,
           "title": "tolva.agent-result.review/v1"
         }
@@ -276,21 +295,26 @@
           "type": "object",
           "properties": {
             "risk": {
-              "type": "object",
-              "properties": {
-                "level": { "type": "string", "enum": ["low", "medium", "high"] },
-                "riskiest": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
-                    "required": ["path", "why"],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": ["level", "riskiest"],
-              "additionalProperties": false
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": { "type": "string", "enum": ["low", "medium", "high"] },
+                    "riskiest": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+                        "required": ["path", "why"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["level", "riskiest"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
             },
             "findings": {
               "type": "array",
@@ -298,13 +322,27 @@
                 "type": "object",
                 "properties": {
                   "path": { "type": "string" },
-                  "line": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                  "line": {
+                    "anyOf": [
+                      { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                      { "type": "null" }
+                    ]
+                  },
                   "severity": { "type": "string", "enum": ["low", "medium", "high"] },
                   "title": { "type": "string" },
                   "reasoning": { "type": "string" },
-                  "reproduction": { "type": "string" }
+                  "reproduction": { "type": ["string", "null"] },
+                  "suggestion": { "type": ["string", "null"] }
                 },
-                "required": ["path", "severity", "title", "reasoning"],
+                "required": [
+                  "path",
+                  "line",
+                  "severity",
+                  "title",
+                  "reasoning",
+                  "reproduction",
+                  "suggestion"
+                ],
                 "additionalProperties": false
               }
             },
@@ -318,7 +356,7 @@
               "additionalProperties": false
             }
           },
-          "required": ["findings", "upstream"],
+          "required": ["risk", "findings", "upstream"],
           "additionalProperties": false,
           "title": "tolva.agent-result.dependency-review/v1"
         }
@@ -502,11 +540,48 @@
                 "users": { "type": "string" },
                 "qualities": {
                   "type": "object",
-                  "propertyNames": { "type": "string" },
-                  "additionalProperties": {
-                    "type": "string",
-                    "enum": ["critical", "high", "normal", "low"]
-                  }
+                  "properties": {
+                    "functional-suitability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "reliability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "security": { "type": "string", "enum": ["critical", "high", "normal", "low"] },
+                    "maintainability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "performance-efficiency": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "compatibility": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "usability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "portability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    }
+                  },
+                  "required": [
+                    "functional-suitability",
+                    "reliability",
+                    "security",
+                    "maintainability",
+                    "performance-efficiency",
+                    "compatibility",
+                    "usability",
+                    "portability"
+                  ],
+                  "additionalProperties": false
                 },
                 "nonGoals": { "type": "string" }
               },
@@ -897,21 +972,26 @@
           "type": "object",
           "properties": {
             "risk": {
-              "type": "object",
-              "properties": {
-                "level": { "type": "string", "enum": ["low", "medium", "high"] },
-                "riskiest": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
-                    "required": ["path", "why"],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": ["level", "riskiest"],
-              "additionalProperties": false
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": { "type": "string", "enum": ["low", "medium", "high"] },
+                    "riskiest": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+                        "required": ["path", "why"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["level", "riskiest"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
             },
             "findings": {
               "type": "array",
@@ -919,18 +999,32 @@
                 "type": "object",
                 "properties": {
                   "path": { "type": "string" },
-                  "line": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                  "line": {
+                    "anyOf": [
+                      { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                      { "type": "null" }
+                    ]
+                  },
                   "severity": { "type": "string", "enum": ["low", "medium", "high"] },
                   "title": { "type": "string" },
                   "reasoning": { "type": "string" },
-                  "reproduction": { "type": "string" }
+                  "reproduction": { "type": ["string", "null"] },
+                  "suggestion": { "type": ["string", "null"] }
                 },
-                "required": ["path", "severity", "title", "reasoning"],
+                "required": [
+                  "path",
+                  "line",
+                  "severity",
+                  "title",
+                  "reasoning",
+                  "reproduction",
+                  "suggestion"
+                ],
                 "additionalProperties": false
               }
             }
           },
-          "required": ["findings"],
+          "required": ["risk", "findings"],
           "additionalProperties": false,
           "title": "tolva.agent-result.review/v1"
         },
@@ -1060,21 +1154,26 @@
           "type": "object",
           "properties": {
             "risk": {
-              "type": "object",
-              "properties": {
-                "level": { "type": "string", "enum": ["low", "medium", "high"] },
-                "riskiest": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
-                    "required": ["path", "why"],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": ["level", "riskiest"],
-              "additionalProperties": false
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "level": { "type": "string", "enum": ["low", "medium", "high"] },
+                    "riskiest": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+                        "required": ["path", "why"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["level", "riskiest"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
             },
             "findings": {
               "type": "array",
@@ -1082,13 +1181,27 @@
                 "type": "object",
                 "properties": {
                   "path": { "type": "string" },
-                  "line": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                  "line": {
+                    "anyOf": [
+                      { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                      { "type": "null" }
+                    ]
+                  },
                   "severity": { "type": "string", "enum": ["low", "medium", "high"] },
                   "title": { "type": "string" },
                   "reasoning": { "type": "string" },
-                  "reproduction": { "type": "string" }
+                  "reproduction": { "type": ["string", "null"] },
+                  "suggestion": { "type": ["string", "null"] }
                 },
-                "required": ["path", "severity", "title", "reasoning"],
+                "required": [
+                  "path",
+                  "line",
+                  "severity",
+                  "title",
+                  "reasoning",
+                  "reproduction",
+                  "suggestion"
+                ],
                 "additionalProperties": false
               }
             },
@@ -1102,7 +1215,7 @@
               "additionalProperties": false
             }
           },
-          "required": ["findings", "upstream"],
+          "required": ["risk", "findings", "upstream"],
           "additionalProperties": false,
           "title": "tolva.agent-result.dependency-review/v1"
         },
@@ -1370,11 +1483,48 @@
                 "users": { "type": "string" },
                 "qualities": {
                   "type": "object",
-                  "propertyNames": { "type": "string" },
-                  "additionalProperties": {
-                    "type": "string",
-                    "enum": ["critical", "high", "normal", "low"]
-                  }
+                  "properties": {
+                    "functional-suitability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "reliability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "security": { "type": "string", "enum": ["critical", "high", "normal", "low"] },
+                    "maintainability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "performance-efficiency": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "compatibility": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "usability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    },
+                    "portability": {
+                      "type": "string",
+                      "enum": ["critical", "high", "normal", "low"]
+                    }
+                  },
+                  "required": [
+                    "functional-suitability",
+                    "reliability",
+                    "security",
+                    "maintainability",
+                    "performance-efficiency",
+                    "compatibility",
+                    "usability",
+                    "portability"
+                  ],
+                  "additionalProperties": false
                 },
                 "nonGoals": { "type": "string" }
               },

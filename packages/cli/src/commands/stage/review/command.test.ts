@@ -11,6 +11,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { reviewCommand } from './index.ts';
 import { refuteReply } from './refute.fixtures.ts';
+import { reviewReply } from './review.fixtures.ts';
 
 async function pullRequest(change: Record<string, string>) {
   const repo = await repositoryWithRemote({
@@ -75,7 +76,7 @@ const confirmed = (findings: unknown[]) => ({
     ok: true,
     message: task.prompt.includes('Another reviewer')
       ? refuteReply('confirmed', 'yes')
-      : JSON.stringify({ summary: 'Adds mul.', findings }),
+      : reviewReply(findings as object[], { summary: 'Adds mul.' }),
   })),
 });
 
@@ -98,6 +99,8 @@ describe('stage:review', () => {
       'verdict',
     ]);
     expect(events[0]?.payload).toMatchObject({ stage: 'review', agent: 'claude', outcome: 'ran' });
+    const reports = (events[0]?.payload as { reports: { task: { kind: string } }[] }).reports;
+    expect(reports.map((report) => report.task.kind)).toEqual(['review', 'refute', 'refute']);
     expect(events.at(-1)).toMatchObject({
       version: head,
       payload: { status: 'tolva/review', verdict: 'needs-decision' },

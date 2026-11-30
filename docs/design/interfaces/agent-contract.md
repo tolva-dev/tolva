@@ -94,15 +94,25 @@ check.
 
 Each kind owns a versioned result schema. Today's calls map to these kinds:
 
-| Kind                | Mode     | Called by                         | `result`                                                                                                                              |
-| ------------------- | -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] }, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, optional suggestion |
-| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                      |
-| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                           |
-| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`                                                                    |
-| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                              |
-| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                     |
-| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                               |
+| Kind                | Mode     | Called by                         | `result`                                                                                                                             |
+| ------------------- | -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion |
+| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                     |
+| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                          |
+| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`; `qualities` has a weight for every aspect                        |
+| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                             |
+| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                    |
+| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                              |
+
+Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
+`strict: true`): every property is required and every object closed, so a value the model may leave
+out is `null` rather than absent (a finding's `line`, `reproduction`, and `suggestion`; a review's
+`risk`), and no result is an open-ended map. A test walks every reply schema to keep it so.
+
+For judgment kinds, `partial` means the result holds what the model got to: the stage uses it as it
+would a `done` one. `blocked` and `declined` mean the result is not an answer: `stage:review`
+reports the review as unavailable (`review/unavailable`) with the summary and blockers, a blocked
+`refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
 Planned kinds (`triage-idea`, `build-round`, `implement-plan`, `describe-change`) follow the same
 pattern when their stages are built. `rank` (judgment, called by the [scheduler](../structure/scheduler.md#bounded-judgment))
@@ -156,7 +166,8 @@ or a person's answer ([issues](../structure/issues.md#rules)).
 
 Every task and report is stored in the [run log](../structure/run-log.md) as `agent/task` and `agent/report`
 events with the stage, the subject, and the
-outcome of the checks that followed. That record is the audit trail, the cost report, and the input
+outcome of the checks that followed. Today `agent/report` carries the full reports behind a stage
+outcome in `reports` (a review, then its refutations); `agent/task` is not recorded yet. That record is the audit trail, the cost report, and the input
 for learning: `declined` reports feed suppression proposals and `blocked` ones feed decisions.
 
 ## Versioning

@@ -6,7 +6,7 @@ import {
   type Module,
   type RepoFacts,
 } from '@tolva/core';
-import type { Forge, PullRequest } from '@tolva/forge';
+import { slugOf, type Forge, type PullRequest } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
@@ -15,6 +15,7 @@ import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { initBody, type PlannedFile } from './body.ts';
 import { draftModel, type Draft } from './draft.ts';
+import { draftEvent } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { workflowFile } from './workflow.ts';
@@ -28,7 +29,7 @@ export interface InitResult {
   files: PlannedFile[];
   pullRequest?: PullRequest;
   alreadyOpen: boolean;
-  draft?: { agent: string; features: number; error?: string };
+  draft?: { agent: string; features: number; error?: string; stopped?: string };
 }
 
 export type ForgeFactory = (
@@ -75,7 +76,11 @@ async function init(
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems }, ci);
   const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);
   const drafted = context.values.draft
-    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), root, base)
+    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), {
+        root,
+        base,
+        repo: slugOf(forge.repo),
+      })
     : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
@@ -85,6 +90,7 @@ async function init(
     agent: drafted.agent,
     features: drafted.draft.features.length,
     ...(drafted.draft.error && { error: drafted.draft.error }),
+    ...(drafted.draft.stopped && { stopped: drafted.draft.stopped }),
   };
   const result = {
     branch,
@@ -109,11 +115,12 @@ async function init(
 async function draftWith(
   context: CommandContext,
   agentsFor: AgentPicker,
-  root: string,
-  base: string,
+  { root, base, repo }: { root: string; base: string; repo: string },
 ) {
   const { reviewer } = agentsFor(context);
-  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd));
+  const subject = { repository: repo, head: base };
+  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject));
+  context.events.record(draftEvent({ repo, base }, draft));
   return { agent: reviewer.name, draft };
 }
 
@@ -159,11 +166,7 @@ function done(result: InitResult, effects: ReturnType<typeof plannedEffects>) {
 }
 
 function renderInit(result: InitResult): string {
-  const drafted = result.draft
-    ? result.draft.error
-      ? `Draft by ${result.draft.agent} failed (${result.draft.error}); templates used instead.`
-      : `Drafted by ${result.draft.agent}: purpose and ${result.draft.features} feature(s), all proposed.`
-    : '';
+  const drafted = result.draft ? draftLine(result.draft) : '';
   if (result.alreadyOpen) return `A setup pull request is already open: ${result.pullRequest?.url}`;
   const files = result.files.map(
     (file) => `  ${file.action === 'create' ? 'create' : 'keep  '}  ${file.path}`,
@@ -176,4 +179,10 @@ function renderInit(result: InitResult): string {
   return [`Files against ${result.base}:`, ...files, '', ...(drafted ? [drafted] : []), next].join(
     '\n',
   );
+}
+
+function draftLine({ agent, features, error, stopped }: NonNullable<InitResult['draft']>): string {
+  if (error) return `Draft by ${agent} failed (${error}); templates used instead.`;
+  if (stopped) return `Draft by ${agent} ${stopped}; templates used instead.`;
+  return `Drafted by ${agent}: purpose and ${features} feature(s), all proposed.`;
 }

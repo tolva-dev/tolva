@@ -1,4 +1,6 @@
+import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
+import { agentReport as contractReport } from '../agents/agent-report.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
 
@@ -69,7 +71,14 @@ const agentReport = z.object({
       costUsd: z.number().nonnegative().optional(),
     })
     .optional(),
+  /** The agent contract reports behind this outcome, in full: the call itself, then any follow-ups. */
+  reports: z.array(anyContractReport()).optional(),
 });
+
+function anyContractReport() {
+  const [first, ...rest] = agentKindNames.map((kind) => contractReport(kind));
+  return first ? z.union([first, ...rest]) : z.never();
+}
 
 /** The payload schema of each event kind; `v` in the envelope is its version below. */
 export const eventPayloads = {
