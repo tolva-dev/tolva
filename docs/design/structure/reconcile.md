@@ -53,11 +53,23 @@ the compare-and-set, the hold check, and the run log record.
 ## Triggers and pacing
 
 Passes run on new heads, check and verdict events seen by polling, and a periodic sweep. A pass takes
-one step, so a change moves `verified → updating → merging` over several passes, each visible as a
-label. Which passes run first and how many run at once is the [scheduler](scheduler.md)'s job: one
+one step, so a change moves `verified → queued → updating → merging` over several passes, each
+visible as a label (below). Which passes run first and how many run at once is the [scheduler](scheduler.md)'s job: one
 merge train per repository, limits per resource, budgets and rate limits as admission control. A
 stale action is not retried in place; its subject goes back to the scheduler's queue and the next
 pass reads it fresh.
+
+## Progress labels
+
+Where a subject is in a flow is shown as one progress label, which `decide` treats as part of the
+action. Land's are `tolva:queued`, `tolva:updating`, and `tolva:merging`
+([Land labels](../stages/land.md#labels)). Every action Land decides names the progress label the
+pull request should carry (`payload.progress`, empty for none) and expects the labels it saw; apply
+turns it into a `label` write that removes every other progress label and adds that one, ahead of the
+step's own writes, so the label changes in the same pass as the step. A merge then clears the label
+once it merged. A step with nothing to do (`queued`, `merged`, `closed`, waiting on a person)
+becomes a `label` action when the labels do not show it yet, and no action when they do. Labels are
+still written while held, but a held step's label is not, since the step itself is not taken.
 
 ## Hold
 

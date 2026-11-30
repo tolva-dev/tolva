@@ -12,6 +12,7 @@ export interface PullResponse {
   labels: { name: string }[];
   mergeable: boolean | null;
   mergeable_state: string;
+  state?: 'open' | 'closed';
   merged_at?: string | null;
   closed_at?: string | null;
   created_at?: string;
@@ -49,6 +50,12 @@ export function toDetails(pull: PullResponse): PullRequestDetails {
     draft: pull.draft,
     labels: pull.labels.map((label) => label.name),
     mergeability: mergeabilityOf(pull),
+    state: stateOf(pull),
     ...(pull.created_at && { createdAt: pull.created_at }),
   };
+}
+
+function stateOf(pull: Pick<PullResponse, 'state' | 'merged_at'>): 'open' | 'closed' | 'merged' {
+  if (pull.merged_at) return 'merged';
+  return pull.state === 'closed' ? 'closed' : 'open';
 }
