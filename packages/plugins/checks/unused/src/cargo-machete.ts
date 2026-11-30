@@ -10,6 +10,7 @@ import type { UnusedItem } from './knip.ts';
 export const cargoMacheteTool: ToolRequirement = {
   name: 'cargo-machete',
   version: '0.10.1',
+  releases: { registry: 'crates', name: 'cargo-machete' },
   launcher: 'binary',
   run: ['--json', '{root}'],
 };

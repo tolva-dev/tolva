@@ -70,7 +70,7 @@ describe('operate:daemon passes', () => {
     expect(
       await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command], io),
     ).toBe(0);
-    expect(clone).toHaveBeenCalledWith('/cache/tolva/clones', 'o/r');
+    expect(clone).toHaveBeenCalledWith('/cache/tolva/clones', 'o/r', 'https://github.com/o/r.git');
     const lines = io.out.slice(0, -1).map((line) => JSON.parse(line));
     expect(lines.map((line) => line.event)).toEqual(['pass', 'command']);
     expect(lines[1]).toMatchObject({ pull: 7, command: 'stage:land', code: 2 });

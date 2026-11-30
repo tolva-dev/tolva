@@ -1,30 +1,21 @@
 // A forge: which origin URLs it owns, whose credential tolva acts with, and the client stages use.
-// `Repo`, `Credential`, and `Forge` are the host's types (`@tolva/forge`, not published yet); the
-// shapes below mirror the parts this example fills in, and tolva checks them structurally.
-import { definePlugin, type CredentialSources, type ForgeProvider } from '@tolva/plugin';
-
-interface Repo {
-  owner: string;
-  name: string;
-}
-
-interface Credential {
-  identity: { kind: 'user'; source: string };
-  token: () => Promise<string>;
-  description: string;
-}
-
-/** A small part of the host's `Forge`; a real forge implements all of it. */
-interface ForgeClient {
-  repo: Repo;
-  defaultBranch(): Promise<string>;
-}
+// `RepoRef`, `Credential`, and `Forge` are the host's types, published in `@tolva/plugin`; the
+// client below reads the default branch and leaves every other call to `client.ts`.
+import {
+  definePlugin,
+  type Credential,
+  type CredentialSources,
+  type Forge,
+  type ForgeProvider,
+  type RepoRef,
+} from '@tolva/plugin';
+import { unsupported } from './client.ts';
 
 const host = 'git.example.com';
 const prefixes = [`https://${host}/`, `git@${host}:`];
 
 /** `owner/name` from an https or ssh remote on this forge; plain string checks, no regex. */
-function matches(url: string): Repo | undefined {
+function matches(url: string): RepoRef | undefined {
   const prefix = prefixes.find((each) => url.startsWith(each));
   if (!prefix) return undefined;
   const path = url.slice(prefix.length);
@@ -32,7 +23,7 @@ function matches(url: string): Repo | undefined {
   return owner && name && rest.length === 0 ? { owner, name } : undefined;
 }
 
-async function credential(_repo: Repo, sources: CredentialSources): Promise<Credential> {
+async function credential(_repo: RepoRef, sources: CredentialSources): Promise<Credential> {
   const settings = (sources.settings ?? {}) as { token?: string };
   const token = settings.token ?? sources.env.EXAMPLE_FORGE_TOKEN;
   if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or example-forge.token for ${host}`);
@@ -40,19 +31,28 @@ async function credential(_repo: Repo, sources: CredentialSources): Promise<Cred
   return { identity: { kind: 'user', source }, token: async () => token, description: source };
 }
 
-function open(repo: Repo, auth: Credential): ForgeClient {
+function open(repo: RepoRef, auth: Credential): Forge {
   const api = `https://${host}/api/v1/repos/${repo.owner}/${repo.name}`;
+  const get = async <T>(path: string): Promise<T> => {
+    const headers = { authorization: `token ${await auth.token()}` };
+    return (await (await fetch(`${api}${path}`, { headers })).json()) as T;
+  };
   return {
+    ...unsupported,
     repo,
-    defaultBranch: async () => {
-      const headers = { authorization: `token ${await auth.token()}` };
-      const body = (await (await fetch(api, { headers })).json()) as { default_branch: string };
-      return body.default_branch;
+    name: 'Example Forge',
+    web: {
+      blob: `https://${host}/${repo.owner}/${repo.name}/src/{ref}/{path}`,
+      commit: `https://${host}/${repo.owner}/${repo.name}/commit/{sha}`,
+      line: '#L{start}',
+      lines: '#L{start}-L{end}',
     },
+    limits: { commentChars: 65_536 },
+    defaultBranch: async () => (await get<{ default_branch: string }>('')).default_branch,
   };
 }
 
-export const exampleForge: ForgeProvider<Repo, Credential, ForgeClient> = {
+export const exampleForge: ForgeProvider = {
   id: 'example-forge',
   matches,
   credential,
