@@ -21,9 +21,23 @@ export async function detectFacts(
   return collect([...markers.filter((_, index) => present[index]), ...providers]);
 }
 
+/** How many files a glob marker with `firstLine` reads before it gives up. */
+const firstLineScanLimit = 200;
+
 async function isPresent(fs: FileSystem, marker: Marker): Promise<boolean> {
-  if ('glob' in marker) return (await fs.glob(marker.glob)).length > 0;
-  return (await fs.read(marker.file)) !== undefined;
+  const paths = 'glob' in marker ? await fs.glob(marker.glob) : [marker.file];
+  const { firstLine } = marker;
+  if (!firstLine) return 'glob' in marker ? paths.length > 0 : await exists(fs, marker.file);
+  const heads = await Promise.all(
+    paths
+      .slice(0, firstLineScanLimit)
+      .map(async (path) => (await fs.read(path))?.split('\n', 1)[0]),
+  );
+  return heads.some((head) => head !== undefined && firstLine.test(head));
+}
+
+async function exists(fs: FileSystem, path: string): Promise<boolean> {
+  return (await fs.read(path)) !== undefined;
 }
 
 async function detectedCi(

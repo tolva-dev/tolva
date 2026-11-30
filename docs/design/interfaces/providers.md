@@ -255,7 +255,7 @@ contracts are in `packages/plugin/src/ecosystem.ts`.
 ```ts
 interface Ecosystem {
   id: string; // 'javascript'
-  markers?: Marker[]; // facts: file or glob → language, package manager, test runner
+  markers?: Marker[]; // facts: file or glob (optionally its first line) → language, package manager, test runner
   runtimes?: RuntimeSpec[]; // version files, setup key, images, end-of-life lines
   lockfiles?: { path: string; packageManager: string; parse?(text: string): Locked[] }[];
   linters?: {
@@ -341,7 +341,7 @@ interface UpstreamTools {
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
 `detectFacts` (with the CI providers), `runCheck`, `generatedPaths`, and the `init` workflow. Load order is the precedence:
-the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, `docker`, so fact
+the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, `docker`, `shell`, so fact
 values list in that order and the first applicable CI recipe wins. Example: `ruby` declares
 `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec, `.rubocop.yml` and `.standard.yml`
 linter configs, `Gemfile.lock` by name, and `bundler` → `bundler`.
