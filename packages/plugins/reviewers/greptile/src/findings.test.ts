@@ -40,6 +40,13 @@ describe('findingOf', () => {
     });
   });
 
+  it('drops HTML tags but keeps comparison operators', () => {
+    const body = '<b>P2</b> Values <script>x</script>below `a <= b` and `c < d` are skipped.';
+    expect(findingOf(greptileComment(body))[0]?.reasoning).toBe(
+      'P2 Values xbelow `a <= b` and `c < d` are skipped.',
+    );
+  });
+
   it('skips a comment with no text', () => {
     expect(findingOf(greptileComment('```suggestion\nconst x = 1;\n```'))).toEqual([]);
   });

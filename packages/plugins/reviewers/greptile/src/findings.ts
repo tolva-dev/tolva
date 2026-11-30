@@ -40,8 +40,21 @@ export function findingOf(comment: ReviewThreadComment): ModelFinding[] {
 function textLines(body: string) {
   return body
     .replace(/```[\s\S]*?```/g, '')
-    .replace(/<a[^>]*>\s*<img[^>]*>\s*<\/a>|<[^>]+>/g, '')
     .split('\n')
+    .map(withoutTags)
     .map((line) => line.replace(prefix, '').trim())
     .filter(Boolean);
+}
+
+/** The text without HTML tags: `<` starts a tag only before a letter or `/`, so `a <= b` stays. */
+function withoutTags(text: string): string {
+  return [...text].reduce<{ out: string; inTag: boolean }>(
+    (state, char, index) => {
+      if (state.inTag) return { out: state.out, inTag: char !== '>' };
+      const next = text[index + 1] ?? '';
+      if (char === '<' && /[A-Za-z/]/.test(next)) return { out: state.out, inTag: true };
+      return { out: state.out + char, inTag: false };
+    },
+    { out: '', inTag: false },
+  ).out;
 }
