@@ -81,7 +81,15 @@ it adds next to it.
 Commands that judge a pull request (`stage:verify`, `stage:review`, `stage:revise`, `stage:land`)
 read `.tolva/config.yml` from the pull request's **base branch**, so a pull request cannot change the
 plugin list, or any other policy, it is judged by. `stage:improve` and the daemon measure the
-default branch. A plugin path still resolves from the checkout the command runs in.
+default branch. A plugin path such as `./tools/tolva/rules.ts` then loads from that branch too:
+tolva copies the file, the files it imports by relative path, and the nearest `package.json` files
+out of the base commit into a scratch directory and imports the copy, so a checkout that edits the
+plugin still runs the merged version. Only literal relative imports are followed (`import`,
+`export ... from`, `import('./x.ts')`, `require('./x.cjs')`; `new URL('./data', import.meta.url)`
+is copied when present); a relative import missing from the base commit, or a path outside the
+repository, stops the command. A package name resolves from the `node_modules` installed on the
+machine, as do bare imports inside a copied plugin: that code is whatever was installed, not what
+the pull request or the base branch pins, so install from the base branch's lockfile.
 
 `tolva repo:modules` lists the modules of the loaded registry and whether each applies; a plugin
 that fails to load or has the wrong shape stops the command with the reason
@@ -92,7 +100,8 @@ that fails to load or has the wrong shape stops the command with the reason
 A plugin is code that runs with the permissions of whoever runs tolva.
 
 - **Only merged plugin code runs unattended.** `improve`, `land`, and the daemon take the plugin
-  list from the owner config and the default or base branch. Running `tolva quality:check` in a
+  list from the owner config and the default or base branch, and load relative plugin files from
+  that branch's commit, not the checkout. Running `tolva quality:check` without `--diff` in a
   checkout of an untrusted pull request runs that pull request's plugins, as running its tests would.
 - **CI is no new exposure.** The gate already runs the pull request's code, so a plugin changed in
   the pull request runs with the same rights as its tests.
