@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AgentKind, AgentReport, AgentRun, AgentTask } from '@tolva/plugin';
 import type { Agent } from './agent.ts';
+import { budgetLeft } from './budget-left.ts';
 import { runTask, type TaskCall } from './task.ts';
 
 /** What the checks after a round found; they decide, the report only steers. */
@@ -80,7 +81,10 @@ function roundOf<K extends AgentKind>(report: AgentReport<K>, checked: EditCheck
       };
 }
 
-/** The same task, asked again in the session of the last reply with what the checks left. */
+/**
+ * The same task, asked again in the session of the last reply with what the checks left, under
+ * what its budget has left; none once the rounds or the budget are spent.
+ */
 function continuation<K extends AgentKind>(
   task: AgentTask & { kind: K },
   rounds: EditRound<K>[],
@@ -88,9 +92,13 @@ function continuation<K extends AgentKind>(
 ): (AgentTask & { kind: K }) | undefined {
   const used = rounds.reduce((total, round) => total + round.report.run.rounds, 0);
   const session = rounds.at(-1)?.report.run.session;
-  if (used >= task.rounds || !session) return undefined;
+  const budget = budgetLeft(
+    task.budget,
+    rounds.map((round) => round.report.run),
+  );
+  if (used >= task.rounds || !session || !budget) return undefined;
   const instructions = againPrompt(left);
-  return { ...task, id: randomUUID(), instructions, session, rounds: task.rounds - used };
+  return { ...task, id: randomUUID(), instructions, session, rounds: task.rounds - used, budget };
 }
 
 export function againPrompt(left: string | undefined): string {

@@ -1,4 +1,5 @@
 import { order, type WorkItem } from '@tolva/core';
+import type { Admit } from './admit.ts';
 import { claimsOf, defaultLimits } from './limits.ts';
 import { commands, propose, type Loop } from './propose.ts';
 import { runQueue } from './queue.ts';
@@ -14,6 +15,8 @@ export interface PassDependencies extends SweepDependencies {
   /** The agent runners `pickAgents` uses, reviewer first, to limit calls per runner. */
   agentRunners: string[];
   runCommand(argv: string[], cwd: string): Promise<Ran>;
+  /** Budgets and write rates; every item is admitted without it. */
+  admit?: Admit;
 }
 
 export interface Ran {
@@ -30,6 +33,8 @@ export async function runPass(deps: PassDependencies): Promise<void> {
   const policies = Object.fromEntries(swept.map(({ slug, policy }) => [slug, policy]));
   const items = swept.flatMap((each) => propose(each, deps.loops));
   const paths = new Map(swept.map(({ slug, path }) => [slug, path]));
+  const limits = new Map(swept.map(({ slug, limits }) => [slug, limits]));
+  const { admit } = deps;
   await runQueue(
     order(items, policies, new Date()).map(({ item }) => item),
     {
@@ -37,6 +42,7 @@ export async function runPass(deps: PassDependencies): Promise<void> {
       claims: (item) => claimsOf(item, deps.agentRunners),
       run: (item) => runItem(item, paths.get(item.repo) ?? '', deps),
       stopping: deps.stopping,
+      ...(admit && { admit: (item: WorkItem) => admit(item, limits.get(item.repo) ?? {}) }),
     },
   );
 }

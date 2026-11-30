@@ -48,7 +48,7 @@ export function summaryOf(id: string, { decision }: Ask) {
 export function createStep(id: string, ask: Ask, inputs: DecisionInputs): DecisionStep {
   const mark = { ...versionOf(ask), since: inputs.now, asked: inputs.now };
   const { title, body, labels } = decisionDraft(id, ask, topicFor(ask, inputs), mark);
-  const payload = { fingerprint: id, title, body, labels, decision: mark };
+  const payload = { fingerprint: id, title, body, labels, decision: mark, role: 'decision' };
   const create = {
     kind: 'issue-create' as const,
     subject: repositorySubject,

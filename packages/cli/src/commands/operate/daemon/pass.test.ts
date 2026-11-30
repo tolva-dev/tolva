@@ -162,6 +162,16 @@ describe('runPass', () => {
     expect(peaks.get('/clones/o/r#1')).toBe(1);
   });
 
+  it('skips the items admission holds back and runs the rest', async () => {
+    const admit = vi.fn((item: { kind: string }) =>
+      item.kind === 'review' ? 'over budget' : undefined,
+    );
+    const { deps: d } = deps({ admit });
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(['/clones/o/r:stage:land 1']);
+    expect(admit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'review' }), {});
+  });
+
   it('passes --dry-run on to every command', async () => {
     const { deps: d } = deps({ loops: ['land'], dryRun: true });
     await runPass(d);

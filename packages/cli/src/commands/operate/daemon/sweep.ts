@@ -1,9 +1,11 @@
 import type { SchedulerPolicy } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
+import type { RepoLimits } from './admission.ts';
 import type { Swept } from './propose.ts';
 
 export interface SweptRepository extends Swept {
   policy: SchedulerPolicy;
+  limits: RepoLimits;
 }
 
 export interface SweepDependencies {
@@ -13,6 +15,8 @@ export interface SweepDependencies {
   forgeFor(path: string): Promise<Forge>;
   /** The repository's `scheduler` policy, read from the default branch in its clone. */
   readPolicy(path: string): Promise<SchedulerPolicy>;
+  /** The repository's own budgets and write limits, read the same way; none without it. */
+  readLimits?(path: string): Promise<RepoLimits>;
   log(event: Record<string, unknown>): void;
   stopping(): boolean;
 }
@@ -44,8 +48,9 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const open = await (await deps.forgeFor(path)).openPullRequests();
   const pulls = open.filter((pull) => !pull.draft);
   const policy = await deps.readPolicy(path);
+  const limits = (await deps.readLimits?.(path)) ?? {};
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  return { slug, path, pulls, policy };
+  return { slug, path, pulls, policy, limits };
 }
 
 export function messageOf(error: unknown): string {

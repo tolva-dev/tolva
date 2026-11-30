@@ -116,6 +116,7 @@ describe('planDecisions', () => {
     expect(write?.kind === 'issue-create' && write.payload).toMatchObject({
       title: 'Decision: a is in breach',
       labels: [decisionLabel],
+      role: 'decision',
     });
     const body = write ? (renderWrite(write).payload as { body: string }).body : '';
     expect(body).toContain('`/tolva accept [reason]`');

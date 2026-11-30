@@ -1,5 +1,5 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
-import type { Effect } from '@tolva/core';
+import type { Effect, EventReader } from '@tolva/core';
 import type { Config } from '../config/config.ts';
 import type { EventRecorder, EventSink } from '../history/events.ts';
 
@@ -52,6 +52,8 @@ export interface CommandContext {
 export interface InvokeOptions {
   /** Record the invoked command's events here. */
   events?: EventSink;
+  /** Where the invoked command reads earlier events from, for its counters. */
+  history?: EventReader;
 }
 
 export interface Invoked {

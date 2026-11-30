@@ -1,11 +1,16 @@
-import { buildTask } from '@tolva/agents';
+import { buildTask, type AgentTask } from '@tolva/agents';
 import type { Candidate } from './select.ts';
 
 type Signal = Candidate['signals'][number];
 
 /** The `fix-signals` task for a candidate: its findings, the rule's brief, and the limits. */
-export function fixTask(candidate: Candidate, revision: { repository: string; head: string }) {
+export function fixTask(
+  candidate: Candidate,
+  revision: { repository: string; head: string },
+  budget: AgentTask['budget'] = {},
+) {
   return buildTask('fix-signals', {
+    budget,
     goal: `Fix the findings of the rule ${candidate.rule} without changing behavior.`,
     instructions: agentBrief(candidate),
     context: { ...revision, files: candidate.signals.flatMap(fileOf) },

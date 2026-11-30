@@ -27,6 +27,7 @@ import { draftEvent } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { appSecrets, workflowFile } from './workflow.ts';
+import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
@@ -135,7 +136,8 @@ async function draftWith(
 ) {
   const { reviewer } = agentsFor(context);
   const subject = { repository: repo, head: base };
-  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject));
+  const budget = taskBudget(context, 'draft-model', { repo, work: 'init' });
+  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject, budget));
   context.events.record(draftEvent({ repo, base }, draft));
   return { agent: reviewer.name, draft };
 }

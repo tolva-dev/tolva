@@ -33,13 +33,17 @@ export interface WritePayloads {
   status: { sha: string; context: string; state: CheckConclusion; description: string };
   /** `marker` lets a later head with the same patch reuse the verdict. */
   review: { commit: string; body: string; comments: ReviewLine[]; marker?: ReviewMarker };
-  /** `decision` adds the decision marker after the body. */
+  /**
+   * `decision` adds the decision marker after the body; `role` names what the issue is for, such
+   * as `decision`, and some rate limits count by it.
+   */
   'issue-create': {
     fingerprint: string;
     title: string;
     body: string;
     labels: string[];
     decision?: DecisionMark;
+    role?: string;
   };
   /**
    * With `body`, the body is rendered as for a create. With `decision` and no `body`, only the

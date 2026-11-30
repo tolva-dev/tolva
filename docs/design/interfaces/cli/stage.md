@@ -99,7 +99,7 @@ whose `tolva/verify` passed and that were not reviewed yet (`--force` overrides 
 documentation-only changes, and asks agents for a code review with a refutation pass. It posts a
 `tolva/review` status (`success`, `failure` for confirmed medium or high findings, `error` when the
 agents fail) and a pull request review: findings on added lines as line comments, the rest, the
-summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
+summary, the risk, and usage in its body. Budget: `agents.budget` ([budgets](../../structure/llm.md#budgets)); a day's spent budget skips it.
 The review and each refutation are [agent tasks](../agent-contract.md) (`review`, `refute`); a
 reviewer that reports itself `blocked` or `declined` gives no findings, and the review is
 unavailable (`review/unavailable`) with its summary and blockers as the reason, like a runner

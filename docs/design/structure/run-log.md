@@ -46,6 +46,7 @@ results do. Plugins may add kinds under their own prefix (`<plugin>:<kind>`).
 | `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                    |
 | `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, rendered payload, source              |
 | `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `baseStatus`                                                                        |
+| `work/limited`      | the item's subject      | `kind` of the work item and the `reason`: the budget or rate limit that held it back                                |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -57,7 +58,9 @@ Every write a stage performs or drops, including model [intents](../interfaces/a
 
 Commands record events through `ctx.events`, which stamps the id, the run, the time, and `v`. A
 plain CLI run has no sink and records nothing; the daemon passes the run log to every command it
-invokes, then appends that command's `command/run` under the same run id.
+invokes, then appends that command's `command/run` under the same run id. `ctx.events.query` reads
+earlier events for the [rate limits](writes.md#rate-limits) and [budgets](llm.md#budgets): the run
+log when the daemon passed one (`history`), else only what the command itself recorded.
 
 | Kind                                     | Emitted by                                                                                                                                                                                |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,6 +69,7 @@ invokes, then appends that command's `command/run` under the same run id.
 | `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                                                           |
 | `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft; `stage:improve` and `stage:revise`, one per edit reply and one per runner failure |
 | `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger`                                           |
+| `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                      |
 
 The other kinds (`signal/snapshot`, `agent/task`, `decision/asked`, `indicator/value`) and
 plugin kinds have no schema yet; each lands with the code that produces it. An `agent/report` from
@@ -84,6 +88,7 @@ request head.
 | [Trust levels](../overview/concepts.md#trust-level) | `write` merges and later reverts, `decision/answered` per origin              |
 | [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides  |
 | Cost report                                         | `agent/report` usage per kind, stage, and repository                          |
+| Budgets and rate limits                             | Today's `agent/report` usage; `write` outcomes per repository and kind        |
 | Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
 | `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since |
 

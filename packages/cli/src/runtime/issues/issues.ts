@@ -52,7 +52,9 @@ export async function applyIssueSteps(
   const records = applied.flatMap(({ record }) => (record ? [record] : []));
   throwFailure(records);
   return {
-    issues: applied.map(({ step, record }) => resultOf(step, record?.number)),
+    issues: applied.map(({ step, record }) =>
+      resultOf(deferredWhenLimited(step, record), record?.number),
+    ),
     effects: records.map(writeEffect),
   };
 }
@@ -61,6 +63,13 @@ export async function applyIssueSteps(
 export function resultOf({ fingerprint, outcome, number }: IssueStep, created?: number) {
   const known = number ?? created;
   return known === undefined ? { fingerprint, outcome } : { fingerprint, outcome, number: known };
+}
+
+/** A create the writer limited did not happen: it waits for a later run, as the guard's would. */
+function deferredWhenLimited(step: IssueStep, record: Written | undefined): IssueStep {
+  return record?.outcome === 'limited'
+    ? { fingerprint: step.fingerprint, outcome: 'deferred' }
+    : step;
 }
 
 async function written(writer: Writer, step: IssueStep): Promise<{ record?: Written }> {

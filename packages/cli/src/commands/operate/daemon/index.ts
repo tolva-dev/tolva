@@ -7,8 +7,10 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { parseRepoConfig } from '../../../runtime/config/config.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
-import { guardedSink, type EventSink } from '../../../runtime/history/events.ts';
+import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
+import { createAdmit } from './admit.ts';
+import type { RepoLimits } from './admission.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
@@ -90,17 +92,27 @@ async function daemon(
     clone: (slug: string) => dependencies.clone(root, slug),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     readPolicy: schedulerPolicy,
+    readLimits: repoLimits,
     runCommand: (argv: string[], cwd: string) =>
-      timed(() => ctx.invoke(argv, cwd, { events: record })),
+      timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query })),
     log: (event: Record<string, unknown>) => {
       if (event.event === 'error') health.errors += 1;
       logEvent(print, record, event);
     },
     stopping: stop.stopping,
   };
+  const admit = createAdmit(
+    {
+      read: runLog.query,
+      budget: ctx.config.owner?.agents?.budget,
+      writes: ctx.config.owner?.writes?.limits,
+      now: () => new Date(),
+    },
+    { record: eventRecorder(record).record, log: deps.log },
+  );
   let passes = 0;
   do {
-    await runPass(deps);
+    await runPass({ ...deps, admit });
     passes += 1;
     Object.assign(health, {
       passes,
@@ -131,9 +143,18 @@ async function timed<T extends object>(
 }
 
 async function schedulerPolicy(path: string): Promise<SchedulerPolicy> {
+  return (await repoConfigIn(path))?.scheduler ?? {};
+}
+
+async function repoLimits(path: string): Promise<RepoLimits> {
+  const config = await repoConfigIn(path);
+  return { budget: config?.agents?.budget, writes: config?.writes?.limits };
+}
+
+async function repoConfigIn(path: string) {
   const file = join(path, '.tolva', 'config.yml');
   const source = await readFile(file, 'utf8').catch(() => undefined);
-  return parseRepoConfig(source, file).value?.scheduler ?? {};
+  return parseRepoConfig(source, file).value;
 }
 
 function parsePositive(name: string, value: unknown, fallback: number): number {
