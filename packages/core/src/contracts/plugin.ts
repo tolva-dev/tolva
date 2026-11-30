@@ -11,6 +11,7 @@ export type {
   CiRecipe,
   CiWorkflow,
   ChangedLines,
+  CoverageCommand,
   CredentialSources,
   DependencyUpdate,
   DependencyUpdateReader,

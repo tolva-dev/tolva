@@ -72,7 +72,8 @@ the tool is missing; `repo:doctor` lists what is missing
 
 Decided by the owner: a tool is used when it is already installed at the pinned version (a binary
 on the PATH whose `--version` matches). Fetching on demand (`npx -y pkg@x.y.z`, `uvx tool==x.y.z`)
-is opt-in through the owner config, `tools.fetch: true`, and off by default. Nothing ever runs from
+is opt-in through the owner config, `tools.fetch: true`, and off by default; in CI
+(`stage:verify --ci`) it needs `tools.fetchInCi: true` instead. Nothing ever runs from
 the repository under review: PATH entries inside it are ignored and launchers start outside it, so
 a pull request cannot change what tolva executes.
 
@@ -114,8 +115,10 @@ a pull request cannot change what tolva executes.
 ### Phase C: local tools
 
 - [x] Tool runner: `requires.tools`, pinned versions, cache by tree hash, timeouts, `doctor`;
-      used by `quality:check`, `quality:fix`, and `stage:improve`, other measuring commands skip such
-      modules
+      used by every measuring command; in `stage:verify --ci` only from the PATH unless the owner
+      sets `tools.fetchInCi`
+- [ ] A missing tool as a conformance signal (open: a missing local tool depends on the machine,
+      not the repository, so today it is a skipped module and a `repo:doctor` warning)
 - [x] vulnerabilities: OSV-Scanner 2.7.1 (binary only; OSV ships no npm or PyPI package) over
       every lockfile (npm, pnpm, yarn, Bundler, Cargo, Go, Gradle/Maven, PyPI, Composer, NuGet):
       `vulnerabilities/vulnerable-dependency`, one signal per package and advisory with the CVSS or
@@ -123,8 +126,21 @@ a pull request cannot change what tolva executes.
       caret range of the locked one runs the ecosystem's lockfile-only `update` (pnpm, npm, Cargo);
       a fix outside it, or a lockfile without an update command, goes to an agent; no fixed
       version is report only
-- [ ] unused code: knip (TypeScript/JavaScript); cargo-udeps (Rust) for unused dependencies
-- [ ] duplicates: jscpd (language-neutral)
+- [x] unused code: knip (TypeScript/JavaScript): `unused/file`, `unused/export` (agent),
+      `unused/dependency`, `unused/dev-dependency` (a manifest edit, then the lockfile synced by
+      `pnpm install --lockfile-only` or `npm install --package-lock-only`). knip loads the knip
+      config and the config files of the tools it knows (a `vitest.config.mjs` runs), which the tool
+      runner otherwise forbids, so the module requires `modules.unused.runRepositoryConfigs: true`
+      (`requires.optIn`), the same trust the repository grants by listing a plugin file of its own
+- [ ] unused code without running repository code: knip with a tolva config that turns every
+      plugin off reports config files and their dependencies as unused, so it needs an ignore list
+      first
+- [ ] unused Rust dependencies: cargo-machete (reads sources, runs nothing); cargo-udeps needs a
+      nightly toolchain and builds the crate, running its build scripts, so it is not planned
+- [x] duplicates: jscpd (language-neutral): `duplicates/block` per duplicated block pair above
+      `modules.duplicates.minTokens` (default 50) and `minLines` (default 5); jscpd scans at 25
+      tokens and 3 lines, the lowest the options go; clones in data formats (JSON, YAML), documentation,
+      generated files, or only between tests are left out
 - [x] complexity: lizard (language-neutral cyclomatic complexity and function length):
       `complexity/complex-function` and `complexity/long-function`
 

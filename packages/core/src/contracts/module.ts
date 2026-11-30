@@ -1,10 +1,12 @@
 export type {
+  AgentFixPolicy,
   FileEdit,
   FixCommand,
   FixContext,
   FixStep,
   Metric,
   Module,
+  ModuleRequirements,
   Provider,
   ProviderContext,
   Rule,

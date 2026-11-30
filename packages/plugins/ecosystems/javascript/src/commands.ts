@@ -1,8 +1,8 @@
 import type { PackageManagerCommands } from '@tolva/plugin';
 
 /**
- * Lockfile-only dedupes and updates that skip lifecycle scripts and hooks, so no repository code
- * runs. yarn has none: v1 lacks `dedupe`, and Berry runs the release the repository commits
+ * Lockfile-only dedupes, syncs, and updates that skip lifecycle scripts and hooks, so no repository
+ * code runs. yarn has none: v1 lacks `dedupe`, and Berry runs the release the repository commits
  * (`yarnPath`). Updates move a package to the newest version its declared ranges allow, at every
  * depth, without rewriting the ranges.
  */
@@ -14,6 +14,12 @@ export const javascriptCommands: PackageManagerCommands[] = [
       {
         command: 'pnpm',
         args: ['dedupe', '--lockfile-only', '--ignore-scripts', '--ignore-pnpmfile'],
+      },
+    ],
+    syncLockfile: () => [
+      {
+        command: 'pnpm',
+        args: ['install', '--lockfile-only', '--ignore-scripts', '--ignore-pnpmfile'],
       },
     ],
     update: ({ name, directory }) => [
@@ -39,6 +45,12 @@ export const javascriptCommands: PackageManagerCommands[] = [
       {
         command: 'npm',
         args: ['dedupe', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'],
+      },
+    ],
+    syncLockfile: () => [
+      {
+        command: 'npm',
+        args: ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'],
       },
     ],
     update: ({ name, directory }) => [

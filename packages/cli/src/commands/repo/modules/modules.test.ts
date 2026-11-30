@@ -32,6 +32,8 @@ describe('repo:modules', () => {
       ['types', false],
       ['metrics', true],
       ['complexity', false],
+      ['duplicates', false],
+      ['unused', false],
       ['docs', true],
       ['runtime', true],
       ['container', true],

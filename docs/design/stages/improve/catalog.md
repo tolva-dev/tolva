@@ -11,23 +11,23 @@ when, for which languages, and through which tools is planned in
 
 ## Hygiene
 
-| Rule                                | Signal source                    | Fix                               | Status |
-| ----------------------------------- | -------------------------------- | --------------------------------- | ------ |
-| Unused exports, files, dependencies | knip, vulture, cargo-udeps       | D                                 | ⬜     |
-| Dead feature flags                  | Flags fully rolled out in config | A                                 | ⬜     |
-| Commented-out code                  | Pattern detection                | D                                 | ⬜     |
-| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete | ⬜     |
-| Duplicate code                      | jscpd                            | A                                 | ⬜     |
+| Rule                                | Signal source                         | Fix                                  | Status                                 |
+| ----------------------------------- | ------------------------------------- | ------------------------------------ | -------------------------------------- |
+| Unused exports, files, dependencies | knip (opt-in), vulture, cargo-machete | D (dependencies), A (files, exports) | 🟡 `unused/*` (JavaScript, TypeScript) |
+| Dead feature flags                  | Flags fully rolled out in config      | A                                    | ⬜                                     |
+| Commented-out code                  | Pattern detection                     | D                                    | ⬜                                     |
+| Aging TODO and FIXME                | Comment age from blame                | R, or A when the note is concrete    | ⬜                                     |
+| Duplicate code                      | jscpd (local tool)                    | A                                    | ✅ `duplicates/block`                  |
 
 ## Tests
 
-| Rule                                   | Signal source                     | Fix | Status                       |
-| -------------------------------------- | --------------------------------- | --- | ---------------------------- |
-| Coverage gaps                          | lcov weighted by change frequency | A   | ✅ `coverage/lines`          |
-| Surviving mutants                      | Mutation testing on hot files     | A   | ⬜                           |
-| Flaky tests                            | JUnit history across runs         | A   | ✅ `tests/flaky`             |
-| Slow tests                             | JUnit durations                   | A   | ✅ `tests/slow`              |
-| Missing test harness or coverage in CI | Repository facts                  | A   | ✅ `manifest/no-test-script` |
+| Rule                                   | Signal source                  | Fix | Status                       |
+| -------------------------------------- | ------------------------------ | --- | ---------------------------- |
+| Coverage gaps                          | lcov, least-covered file first | A   | ✅ `coverage/lines`          |
+| Surviving mutants                      | Mutation testing on hot files  | A   | ⬜                           |
+| Flaky tests                            | JUnit history across runs      | A   | ✅ `tests/flaky`             |
+| Slow tests                             | JUnit durations                | A   | ✅ `tests/slow`              |
+| Missing test harness or coverage in CI | Repository facts               | A   | ✅ `manifest/no-test-script` |
 
 ## Code metrics
 

@@ -71,4 +71,12 @@ describe('javascript commands', () => {
       ]);
     },
   );
+
+  it.each([
+    ['pnpm', ['install', '--lockfile-only', '--ignore-scripts', '--ignore-pnpmfile']],
+    ['npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund']],
+  ])('syncs the %s lockfile with edited manifests without running scripts', (manager, args) => {
+    const sync = javascriptCommands.find((c) => c.packageManager === manager)?.syncLockfile?.();
+    expect(sync).toEqual([{ command: manager, args }]);
+  });
 });

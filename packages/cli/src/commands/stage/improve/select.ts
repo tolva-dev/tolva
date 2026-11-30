@@ -1,4 +1,4 @@
-import type { CheckReport, IndicatorStatus, Signal, Weight } from '@tolva/core';
+import type { AgentFixPolicy, CheckReport, IndicatorStatus, Signal, Weight } from '@tolva/core';
 
 export interface Candidate {
   rule: string;
@@ -10,6 +10,8 @@ export interface Candidate {
   signals: Signal[];
   fixer: 'deterministic' | 'agent';
   brief?: string;
+  /** The rule's agent-fix policy, for agent candidates. */
+  policy?: AgentFixPolicy;
 }
 
 export interface PullState {
@@ -35,15 +37,19 @@ export function branchFor(rule: string): string {
   return `${branchPrefix}${rule.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 }
 
-/** Groups one rule's signals: deterministic ones first, or up to a few for an agent with the rule's brief. */
+/**
+ * Groups one rule's signals: deterministic ones first, or the most valuable few (the rule's batch)
+ * for an agent with the rule's brief.
+ */
 export function candidatesOf(
   report: CheckReport,
   briefs: ReadonlyMap<string, string>,
+  policies: ReadonlyMap<string, AgentFixPolicy> = new Map(),
 ): Candidate[] {
   return report.aspects.flatMap((aspect) =>
     aspect.indicators.flatMap((indicator) => {
       const { id: rule, summary, status, value } = indicator;
-      const fixed = byFixer(indicator.signals, briefs.get(rule));
+      const fixed = byFixer(indicator.signals, briefs.get(rule), policies.get(rule));
       const [first] = fixed?.signals ?? [];
       if (!fixed || !first) return [];
       const base = { rule, summary, module: first.module, weight: aspect.weight, status, value };
@@ -52,11 +58,13 @@ export function candidatesOf(
   );
 }
 
-function byFixer(signals: Signal[], brief: string | undefined) {
+function byFixer(signals: Signal[], brief: string | undefined, policy?: AgentFixPolicy) {
   const deterministic = signals.filter((signal) => signal.fixable === 'deterministic');
   if (deterministic.length > 0) return { fixer: 'deterministic' as const, signals: deterministic };
-  const agent = signals.filter((signal) => signal.fixable === 'agent').slice(0, agentBatch);
-  return brief && agent.length > 0 ? { fixer: 'agent' as const, signals: agent, brief } : undefined;
+  const batch = policy?.batch ?? agentBatch;
+  const agent = signals.filter((signal) => signal.fixable === 'agent').slice(0, batch);
+  if (!brief || agent.length === 0) return undefined;
+  return { fixer: 'agent' as const, signals: agent, brief, ...(policy && { policy }) };
 }
 
 export function choose(

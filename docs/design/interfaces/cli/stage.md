@@ -29,10 +29,15 @@ signals, fix them, re-check that they are gone, then push `tolva/improve/<rule>`
 request.
 
 Deterministic signals are fixed with `quality:fix`, and changes to test files are refused. A rule
-with only `fixable: agent` signals is handed to an agent in write mode, up to five signals at a time,
-with the rule's `brief`, as a `fix-signals` [task](../agent-contract.md#task); its change is refused
-when it weakens tests, and kept only when at least one signal is gone and `revise.test`, if set,
-passes. A `partial` reply, or a `done` one the checks fail, is asked again in the same session with
+with only `fixable: agent` signals is handed to an agent in write mode, up to five signals at a time
+(or the rule's `agentFix.batch`), with the rule's `brief`, as a `fix-signals`
+[task](../agent-contract.md#task); its change is refused when it weakens tests or, for a rule with
+`agentFix.changes: tests`, touches anything but test files, and kept only when at least one signal
+is gone (or improved, per the rule) and `revise.test`, if set, passes. A rule that reads a CI
+artifact is agent-fixed only when it can re-measure it ([agent briefs](../modules.md#agent-briefs)):
+the base head's artifact gives the signals, and the re-check runs the ecosystem's coverage command in
+the worktree in place of `revise.test`, or, without one, accepts a test-only change on `revise.test`
+and says in the body that coverage was not re-measured. A `partial` reply, or a `done` one the checks fail, is asked again in the same session with
 the findings that are left while rounds remain. A `blocked` or `declined` agent stops the pass. The
 pull request body carries the agent's summary, its changes and where they differ from the diff,
 and its proposed follow-ups; its `comment` intents go on the pull request. Without an agent on the
@@ -69,7 +74,9 @@ the pull request URL. `effects`: the `push` and `pull-request` writes.
 
 Judges the pull request head and posts the report. With `--ci` it runs as the gate inside a
 repository's CI: the pull request comes from the event, reports from `--artifacts <dir>`, CI
-results are left to the checks themselves, and the report also goes to the job summary.
+results are left to the checks themselves, and the report also goes to the job summary. Head and
+base are measured with [local tools](../modules.md#local-tools) at each revision; under `--ci` they
+come from the PATH only, unless the owner config sets `tools.fetchInCi`.
 
 ```jsonc
 {

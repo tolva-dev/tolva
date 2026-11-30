@@ -23,7 +23,7 @@ are cached per commit, and rules are tested with fixture data alone.
 interface Module {
   id: string; // "license"
   configSchema: Schema; // validated section in .tolva/config.yml
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[] }; // skipped when one is missing
+  requires?: { artifacts?: string[]; tools?: ToolRequirement[]; optIn?: string }; // skipped when one is missing
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
@@ -52,6 +52,7 @@ interface Rule {
   detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
   fix?(signal: Signal, ctx: FixContext): Promise<FixStep[]>; // deterministic fix
   brief?: string; // narrow instructions for an agent, for signals marked fixable: agent
+  agentFix?: AgentFixPolicy; // how Improve groups and checks an agent's fix (below)
   verify?(ctx: Context, signal: Signal): Promise<Verdict>; // defaults to re-running detect
   group?: (signal: Signal) => string; // signals with one key share a PR
 }
@@ -127,7 +128,11 @@ version.
 
 A module declares what it needs: CI artifacts (`requires.artifacts`) and local tools
 (`requires.tools`). When one is missing the module is skipped with the reason, which `check` lists
-under its skipped modules and `repo:doctor` reports with the fix. Reporting a conformance signal
+under its skipped modules and `repo:doctor` reports with the fix. A module whose tool runs code from
+the repository, as knip loads the config files of the tools it knows, names a key of its config
+section in `requires.optIn`; it is skipped (`opt-in: set modules.<id>.<key>: true`) and `repo:doctor`
+leaves its tools out until the repository sets that key to `true`, the same trust it grants by
+listing a plugin file of its own. Reporting a conformance signal
 that Improve can fix by adding the tool or the CI job is still open.
 
 ### Local tools
@@ -168,15 +173,48 @@ to judge, since scanners exit non-zero when they find something. The cli runs th
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
   and tree hash, so a commit already measured is not measured again.
 
-`quality:check` (head and base), `quality:fix`, and `stage:improve` (its plan, fixes, and their
-re-checks) give modules a tool source; other commands that
-measure skip modules needing one. Test doubles: `toolsOf` in `@tolva/core/testing`.
+Every command that measures gives modules a tool source, built the same way from the owner config
+and the tree it measures (`toolSource` in the cli, backed by `System.tools`): `quality:check` (the
+working tree, and the `--diff` base by revision), `quality:record` (the recorded commit),
+`quality:fix` (the working tree before and after fixing), `stage:verify` (the head and the merge
+base by revision, so a base measured before hits the cache), `stage:improve` (its worktree, when planning, re-checking a fix, and re-measuring a CI artifact), and
+`repo:decisions` and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
+source whether each tool can run.
+
+In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does not apply there, and
+fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants
+at their pinned versions instead.
+
+Test doubles: `toolsOf` in `@tolva/core/testing`.
 
 ## Agent briefs
 
 When a rule needs an agent, the brief is narrow: the signal, the files involved, the constraints
 (behavior guard, size limit), and the verify command the result must pass. The agent is never asked
 to find work. A brief runs as a bounded edit ([LLM boundaries](../structure/llm.md)).
+
+`agentFix` narrows what Improve accepts from that edit:
+
+```ts
+interface AgentFixPolicy {
+  changes?: 'tests'; // only test files may change; any other change rejects the fix at once
+  batch?: number; // signals per pull request, most valuable first (default 5)
+  remeasure?: string; // the CI artifact the signals come from, produced again in the worktree
+  improved?(before: Signal, after: Signal): boolean; // a signal still there counts as resolved
+}
+```
+
+A rule whose module reads a CI artifact is agent-fixed only with `remeasure`: its signals cannot be
+re-detected from the worktree alone, so the re-check runs an ecosystem command that writes the
+artifact again (today `tolva-coverage`, through `Ecosystem.coverage`) and re-runs the rule on it.
+That command runs the tests, so a failing run fails the fix with its output. Without such a command
+a `changes: 'tests'` fix stands on `revise.test`, if set, and the pull request says the indicator
+was not re-measured; any other fix is not accepted.
+
+`coverage/lines` is the example: one file per pull request, least covered first, with its uncovered
+line ranges in the signal; the brief asks for tests of the behaviour the file has today without
+touching source files; and the fix passes when only test files changed, the tests pass, and the
+file's uncovered line count fell in the re-measured report.
 
 ## Plugins
 

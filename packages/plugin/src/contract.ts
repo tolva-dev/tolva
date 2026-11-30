@@ -79,9 +79,19 @@ export interface Module {
   /** Whether it runs here; `ecosystems` are the registered ones, for modules that read their parts. */
   appliesTo(facts: RepoFacts, ecosystems?: readonly Ecosystem[]): boolean;
   /** CI artifacts that must be present and tools that must run here, or the module is skipped. */
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[] };
+  requires?: ModuleRequirements;
   providers: Provider[];
   rules: Rule[];
+}
+
+export interface ModuleRequirements {
+  artifacts?: string[];
+  tools?: ToolRequirement[];
+  /**
+   * A key of the module's config section that must be `true`: for a module whose tool runs code
+   * from the repository, such as configuration files it loads, which the repository opts into.
+   */
+  optIn?: string;
 }
 
 export interface Provider<Output = unknown> {
@@ -118,6 +128,26 @@ export interface Rule {
   brief?: string;
   /** Deterministic repair of one signal: files to write and commands to run, or none when it cannot be fixed. */
   fix?(signal: Signal, context: FixContext): Promise<FixStep[]>;
+  /** How Improve groups and checks an agent's fix of this rule beyond re-running it. */
+  agentFix?: AgentFixPolicy;
+}
+
+/**
+ * Agent-fix settings for one rule. A rule whose module reads a CI artifact is agent-fixed only with
+ * `remeasure`, since its signals cannot be re-detected from the worktree alone.
+ */
+export interface AgentFixPolicy {
+  /** `tests`: the fix may change test files only, and any other change rejects it. */
+  changes?: 'tests';
+  /** Signals one pull request takes, most valuable first; five when omitted. */
+  batch?: number;
+  /**
+   * The CI artifact the signals come from, re-measured in the fix worktree by an ecosystem command;
+   * without one, a `changes: 'tests'` fix stands on passing tests and is marked as not re-measured.
+   */
+  remeasure?: string;
+  /** Whether a signal still present after the fix counts as resolved because its value improved. */
+  improved?(before: Signal, after: Signal): boolean;
 }
 
 export type FixStep = FileEdit | FixCommand;

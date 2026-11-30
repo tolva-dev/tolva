@@ -6,13 +6,14 @@ import { editEvents } from '../../../runtime/edits/events.ts';
 import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { checkFix, type CheckContext, type Fixed } from './fix-checks.ts';
+import type { Measurement } from './fix-outcome.ts';
 import { fixTask } from './fix-task.ts';
 import type { Candidate } from './select.ts';
 
 type FixEdit = EditOutcome<'fix-signals', Fixed>;
 
 export type FixOutcome =
-  | { ok: true; resolved: string[]; files: string[]; edit?: FixEdit }
+  | { ok: true; resolved: string[]; files: string[]; measurement?: Measurement; edit?: FixEdit }
   | { ok: false; outcome: 'unfixed' | 'refused' | 'blocked' | 'declined'; detail: string };
 
 export interface FixContext extends CheckContext {

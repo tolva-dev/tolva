@@ -74,4 +74,21 @@ describe('runCheck with tools', () => {
       { id: 'toy', status: 'skipped', reason: 'toy failed: toy 1.2.3 timed out after 5s' },
     ]);
   });
+
+  it.each([
+    [undefined, 'opt-in: set modules.toy.runConfigs: true to run it'],
+    [{ runConfigs: 'yes' }, 'opt-in: set modules.toy.runConfigs: true to run it'],
+  ])('skips a module that requires an opt-in its config %o does not give', async (toy, reason) => {
+    const gated = { ...module, requires: { ...module.requires, optIn: 'runConfigs' } };
+    const config = toy === undefined ? {} : { toy };
+    const report = await runCheck({ modules: [gated], fs, facts, tools: toolsOf('a'), config });
+    expect(report.modules).toEqual([{ id: 'toy', status: 'skipped', reason }]);
+  });
+
+  it('runs a module once its config gives the opt-in', async () => {
+    const gated = { ...module, requires: { ...module.requires, optIn: 'runConfigs' } };
+    const config = { toy: { runConfigs: true } };
+    const report = await runCheck({ modules: [gated], fs, facts, tools: toolsOf('a'), config });
+    expect(report.modules).toEqual([{ id: 'toy', status: 'ran' }]);
+  });
 });
