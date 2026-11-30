@@ -4,6 +4,10 @@ import { dotnet as dotnetRuntime } from './runtime.ts';
 
 const projects = '**/*.{csproj,fsproj,sln}';
 
+/**
+ * No package manager commands: `dotnet add package --no-restore` edits a project but leaves
+ * packages.lock.json stale, and the restore that rewrites it runs the repository's MSBuild targets.
+ */
 export const dotnet: Ecosystem = {
   id: 'dotnet',
   markers: [

@@ -46,10 +46,9 @@ async function land(context: CommandContext, forgeFor: ForgeFactory) {
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:land <pull request number>');
-  const { view: forge, writer } = writeAccess(context, {
-    tolva: await forgeFor(context.cwd, context.env),
-  });
-  const ctx = await basePolicy(context, (await forge.pullRequest(number)).baseRef);
+  const tolva = await forgeFor(context.cwd, context.env);
+  const ctx = await basePolicy(context, (await tolva.pullRequest(number)).baseRef);
+  const { view: forge, writer } = writeAccess(ctx, { tolva });
   let seen: LandSnapshot | undefined;
   const pass = await reconcileOnce<LandSnapshot, Applied>({
     read: async () => (seen = await readLand(ctx, forge, number)),

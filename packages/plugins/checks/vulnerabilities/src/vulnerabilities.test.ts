@@ -24,6 +24,39 @@ const ecosystems: Ecosystem[] = [
   },
 ];
 
+const goEcosystems: Ecosystem[] = [
+  {
+    id: 'go',
+    markers: [{ file: 'go.mod', fact: 'packageManagers', value: 'gomod' }],
+    commands: [
+      {
+        packageManager: 'gomod',
+        tool: 'go',
+        update: ({ name, to, directory }) =>
+          name.includes('.') ? [{ command: 'go', args: ['get', `${name}@${to}`, directory] }] : [],
+      },
+    ],
+  },
+];
+const goPackage = (name: string, version: string, fixed: string) => ({
+  package: { name, version, ecosystem: 'Go' },
+  groups: [{ ids: [`GO-${name}`], max_severity: '7.5' }],
+  vulnerabilities: [
+    { id: `GO-${name}`, affected: [{ package: { name }, ranges: [{ events: [{ fixed }] }] }] },
+  ],
+});
+const goScan = JSON.stringify({
+  results: [
+    {
+      source: { path: 'svc/go.mod' },
+      packages: [
+        goPackage('golang.org/x/net', '0.7.0', '0.7.1'),
+        goPackage('stdlib', '1.22.1', '1.22.5'),
+      ],
+    },
+  ],
+});
+
 async function check(tools: ToolSource, registered: Ecosystem[] = ecosystems) {
   return runCheck({
     modules: [vulnerabilities],
@@ -101,6 +134,22 @@ describe('vulnerabilities module', () => {
   it('leaves signals to an agent without an update command for the lockfile', async () => {
     const signals = signalsIn(await check(toolsOf({ 'osv-scanner': recorded }), []));
     expect(new Set(signals.map((s) => s.fixable))).toEqual(new Set(['agent']));
+  });
+
+  it('finds the commands for go.mod through the marker that names its package manager', async () => {
+    const signals = signalsIn(await check(toolsOf({ 'osv-scanner': goScan }), goEcosystems));
+    const plan = await planFixes([vulnerabilities], signals, {
+      fs: memoryFs({}),
+      facts,
+      ecosystems: goEcosystems,
+    });
+    expect(signals.map((s) => [s.target?.id, s.fixable]).toSorted()).toEqual([
+      ['golang.org/x/net@0.7.0', 'deterministic'],
+      ['stdlib@1.22.1', 'agent'],
+    ]);
+    expect(plan.commands.map(({ command, args }) => [command, ...args])).toEqual([
+      ['go', 'get', 'golang.org/x/net@0.7.1', 'svc'],
+    ]);
   });
 
   it('reports nothing when no lockfile is found', async () => {

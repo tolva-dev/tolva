@@ -9,9 +9,10 @@ plugins:
   - ./examples/tolva-plugin-license-header/index.ts
 modules:
   license-header:
-    files: src/
+    files: 'src/**'
 ```
 
-The plugin is one default export, `{ name, modules }`; see
-[Plugins](../../docs/design/interfaces/modules.md#plugins) for the contract. It imports only types from
-`@tolva/plugin`, so it runs without depending on tolva at run time.
+The plugin is one default export, `definePlugin({ name, modules })`. It uses the helpers of
+`@tolva/plugin` (`signalOf`, `outputOf`), which has no dependencies. How to write plugins of every
+category is in the [plugin guide](../../docs/guides/plugins.md), with one example per category
+under [examples/plugins](../plugins).

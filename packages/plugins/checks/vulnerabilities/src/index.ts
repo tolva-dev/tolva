@@ -8,7 +8,7 @@ import {
   type Signal,
 } from '@tolva/core';
 import { osvScanner, osvScannerTool, type Vulnerability } from './osv.ts';
-import { commandsFor, remediesOf, updateCommands, type Remedy } from './updates.ts';
+import { remediesOf, updateCommands, type Remedy } from './updates.ts';
 
 export { osvScanner, osvScannerTool, parseOsvJson, type Vulnerability } from './osv.ts';
 
@@ -57,9 +57,15 @@ function vulnerabilitySignal(
     message: messageOf(found, remedy),
     value: { ecosystem, name, version, id, aliases, fixed, ...remedy, ...(cvss && { cvss }) },
     key: [lockfile, ecosystem, name, id],
-    fixable: fixableOf(remedy, commandsFor(ecosystems, lockfile)?.update !== undefined),
+    fixable: fixableOf(remedy, updatable(ecosystems, found, remedy)),
   });
   return { ...signal, severity: found.severity };
+}
+
+function updatable(ecosystems: readonly Ecosystem[], found: Vulnerability, remedy: Remedy) {
+  if (!remedy.updateTo) return false;
+  const update = { name: found.name, from: found.version, to: remedy.updateTo };
+  return updateCommands(ecosystems, found.lockfile, update).length > 0;
 }
 
 function fixableOf(remedy: Remedy, updatable: boolean): Signal['fixable'] {
