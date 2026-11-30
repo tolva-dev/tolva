@@ -252,6 +252,9 @@ const dartCoverage: CoverageCommand = {
 - A dependency reader's `upstream` gets `tools.fetch` (https, timed out and size-capped),
   `tools.compare` (the forge's compare), and `tools.run`; `publishedDiff`, `untar`, `unzip`, and
   `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them.
+  Its `read` sees the diff only: `pairedUpdates` pairs removed and added lines by name, and
+  `tableUpdates` and `keyedUpdates` name a changed version line by the entry key before it in the
+  hunk, as lockfiles that list a package's name before its version need.
 - A plugin that only adds a runtime is an ecosystem with one part:
   `ecosystems: [{ id: 'deno', runtimes: [denoRuntime] }]`.
 

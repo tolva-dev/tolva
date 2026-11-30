@@ -17,11 +17,11 @@ ecosystem.
 | --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- | ---------------- |
 | JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            | ✅ vitest        |
 | Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ✅ PyPI           | ✅ pytest        |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ⬜                | ✅ Gradle, Maven |
+| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ✅ Maven Central  | ✅ Gradle, Maven |
 | Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ module proxy   | ✅               |
 | Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ✅ crates.io      | ✅               |
-| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅               |
-| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅ PHPUnit       |
+| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ✅ NuGet          | ✅               |
+| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ✅ Packagist      | ✅ PHPUnit       |
 | Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       | ✅ RSpec         |
 | Docker                | ✅       | —                   | —                  | ✅                  | —             | —          | ✅ registry API   | —                |
 | Shell                 | ✅       | —                   | —                  | —                   | —             | —          | —                 | —                |
@@ -42,11 +42,19 @@ ecosystem.
 - **Dependency review**: `stage:review` on Dependabot and Renovate pull requests reads the upstream
   diff, install-time code, and where the repository uses the package. npm uses `npm diff` and
   install scripts; Actions the forge's compare of the two tags. PyPI (requirements files, uv,
-  Poetry, and PDM lockfiles), crates.io (`Cargo.lock`), the Go module proxy (`go.mod`), and RubyGems
-  (`Gemfile.lock`) diff the two published archives, which tolva downloads over https and unpacks
-  without running anything; new `.pth` files, build scripts, and native extensions are findings.
-  Docker base images (Dockerfile `FROM` tags and digests, including stages and `ARG` defaults the
-  diff shows) are compared through the registry HTTP API, anonymously on Docker Hub and ghcr.io:
+  Poetry, PDM, and Pipenv lockfiles), crates.io (`Cargo.lock`), the Go module proxy (`go.mod`),
+  RubyGems (`Gemfile.lock`), Packagist (`composer.lock`), NuGet (`packages.lock.json` and
+  `PackageReference`/`PackageVersion` versions in project and `.props` files), and Maven Central
+  with Google's Maven repository as a fallback (`pom.xml` dependency, plugin, and parent versions;
+  `gradle.lockfile`, version catalog, and build script coordinates) diff the two published
+  archives, which tolva downloads over https and unpacks without running anything; jars are
+  compared by their pom, resources, and a listing of classes, never decompiled. New `.pth` files,
+  build scripts, native extensions, Composer plugins, MSBuild targets, install scripts, analyzers,
+  and annotation processors are findings. Readers see the diff only, so a version a lockfile entry
+  names outside the hunk's context, or a manifest sets through a property or a catalog
+  `version.ref`, is not reviewed.
+  Docker images (Dockerfile `FROM` tags and digests, including stages and `ARG` defaults the
+  diff shows, and compose `image:` lines) are compared through the registry HTTP API, anonymously on Docker Hub and ghcr.io:
   the linux/amd64 image's created date, platforms, user, entrypoint, environment, labels, and layer
   count and size. Images are never pulled or run. Usage is where the image appears in Dockerfiles,
   compose files, and workflow `container:` and `services:`.

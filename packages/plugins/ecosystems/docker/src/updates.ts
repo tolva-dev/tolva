@@ -6,17 +6,21 @@ import {
   type UpstreamTools,
 } from '@tolva/plugin';
 import { imageDiff, imageNotes } from './compare.ts';
+import { composeFile, composeImageUpdates } from './compose-lines.ts';
 import { baseImageUpdates } from './from-lines.ts';
 import { manifestRef, repositoryOf } from './image.ts';
 import { imageFacts, registryHeaders } from './registry.ts';
 
 const dockerfile = /(^|\/)(Dockerfile(\.[^/]+)?|[^/]+\.[Dd]ockerfile)$/;
 
-/** Base images bumped in Dockerfile `FROM` lines, compared through the registry HTTP API. */
+/** Base images bumped in Dockerfile `FROM` lines and compose `image:` lines, compared through the registry HTTP API. */
 export const dockerUpdates: DependencyUpdateReader = {
   ecosystem: 'docker',
   name: 'Docker images',
-  read: (file) => (dockerfile.test(file.path) ? baseImageUpdates(file) : []),
+  read: (file) => {
+    if (dockerfile.test(file.path)) return baseImageUpdates(file);
+    return composeFile.test(file.path) ? composeImageUpdates(file) : [];
+  },
   references: imageReferences,
   upstream: registryUpstream,
 };

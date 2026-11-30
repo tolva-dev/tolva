@@ -8,6 +8,7 @@ import { gradleRecipe } from './gradle.ts';
 import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
 import { java } from './runtime.ts';
+import { mavenUpdates } from './updates.ts';
 
 /** Java and Kotlin on the JVM, built with Maven or Gradle. */
 export const jvm: Ecosystem = {
@@ -23,6 +24,7 @@ export const jvm: Ecosystem = {
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
   testFiles: [/Test\.(kt|java)$/],
   ciRecipes: [gradleRecipe, mavenRecipe],
+  dependencyUpdates: [mavenUpdates],
   coverage: [gradleCoverageCommand, mavenWrapperCoverageCommand, mavenCoverageCommand],
 };
 
