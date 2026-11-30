@@ -42,6 +42,8 @@ export interface PackageManagerCommands {
   tool: string;
   /** Merges one package's versions locked within one compatible range. */
   dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
+  /** Brings the lockfile in line with edited manifests, without installing or running scripts. */
+  syncLockfile?(): FixCommand[];
 }
 
 /** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */
