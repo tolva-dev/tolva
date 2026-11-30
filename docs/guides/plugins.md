@@ -23,7 +23,7 @@ A plugin is a module whose default export (or `plugin` export) is a `Plugin`:
 
 ```ts
 interface Plugin {
-  name: string; // 'tolva-plugin-dart'
+  name: string; // 'tolva-plugin-gleam'
   modules?: Module[]; // checks: providers and rules
   forges?: ForgeProvider[];
   ci?: CiProvider[];
@@ -32,7 +32,10 @@ interface Plugin {
   bots?: UpdateBot[];
   ecosystems?: Ecosystem[];
   reports?: ReportFormat[];
+  notifiers?: Notifier[];
   events?: EventKindSpec[];
+  topics?: Topic[]; // decision topics
+  asks?: Asker[]; // ask decisions of the plugin's topics
 }
 ```
 
@@ -67,7 +70,7 @@ Every command builds one registry per run, in this order:
 ```yaml
 # .tolva/config.yml
 plugins:
-  - tolva-plugin-dart # a package, resolved from the repository's node_modules
+  - tolva-plugin-gleam # a package, resolved from the repository's node_modules
   - ./tools/tolva/rules.ts # a file, resolved from the repository root
 modules:
   final-newline: false # settings and switching off work as for built-in modules
@@ -81,7 +84,15 @@ it adds next to it.
 Commands that judge a pull request (`stage:verify`, `stage:review`, `stage:revise`, `stage:land`)
 read `.tolva/config.yml` from the pull request's **base branch**, so a pull request cannot change the
 plugin list, or any other policy, it is judged by. `stage:improve` and the daemon measure the
-default branch. A plugin path still resolves from the checkout the command runs in.
+default branch. A plugin path such as `./tools/tolva/rules.ts` then loads from that branch too:
+tolva copies the file, the files it imports by relative path, and the nearest `package.json` files
+out of the base commit into a scratch directory and imports the copy, so a checkout that edits the
+plugin still runs the merged version. Only literal relative imports are followed (`import`,
+`export ... from`, `import('./x.ts')`, `require('./x.cjs')`; `new URL('./data', import.meta.url)`
+is copied when present); a relative import missing from the base commit, or a path outside the
+repository, stops the command. A package name resolves from the `node_modules` installed on the
+machine, as do bare imports inside a copied plugin: that code is whatever was installed, not what
+the pull request or the base branch pins, so install from the base branch's lockfile.
 
 `tolva repo:modules` lists the modules of the loaded registry and whether each applies; a plugin
 that fails to load or has the wrong shape stops the command with the reason
@@ -92,7 +103,8 @@ that fails to load or has the wrong shape stops the command with the reason
 A plugin is code that runs with the permissions of whoever runs tolva.
 
 - **Only merged plugin code runs unattended.** `improve`, `land`, and the daemon take the plugin
-  list from the owner config and the default or base branch. Running `tolva quality:check` in a
+  list from the owner config and the default or base branch, and load relative plugin files from
+  that branch's commit, not the checkout. Running `tolva quality:check` without `--diff` in a
   checkout of an untrusted pull request runs that pull request's plugins, as running its tests would.
 - **CI is no new exposure.** The gate already runs the pull request's code, so a plugin changed in
   the pull request runs with the same rights as its tests.
@@ -179,70 +191,68 @@ An ecosystem bundles what tolva knows about one language. Every part is optional
 each part from every registered ecosystem in load order. Contract and readers:
 [providers](../design/interfaces/providers.md#ecosystem).
 
-| Part                | What it gives tolva                                                              |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`          |
-| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`    |
-| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules        |
-| `linters`           | linter configuration files, for `manifest/no-linter`                             |
-| `updateEcosystems`  | package manager → update bot ecosystem, for `repository/uncovered-ecosystem`     |
-| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`             |
-| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering    |
-| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review |
-| `commands`          | lockfile-only repair commands that deterministic fixes run                       |
-| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests              |
+| Part                | What it gives tolva                                                                |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`            |
+| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`      |
+| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules          |
+| `linters`           | linter configuration files, for `manifest/no-linter`                               |
+| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem` |
+| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`               |
+| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering      |
+| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review   |
+| `commands`          | lockfile-only repair commands that deterministic fixes run                         |
+| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                |
+| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)             |
+| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                             |
+| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules      |
 
-[examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Dart with pub
-(the dependency reader is in [updates.ts](../../examples/plugins/ecosystem/updates.ts)):
+[examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Gleam, a
+language tolva does not build in (the dependency reader is in
+[updates.ts](../../examples/plugins/ecosystem/updates.ts)):
 
 ```ts
-export const dart: Ecosystem = {
-  id: 'dart',
+export const gleam: Ecosystem = {
+  id: 'gleam',
   markers: [
-    { file: 'pubspec.yaml', fact: 'languages', value: 'dart' },
-    { file: 'pubspec.yaml', fact: 'packageManagers', value: 'pub' },
-    { glob: '**/*_test.dart', fact: 'testRunners', value: 'dart-test' },
+    { file: 'gleam.toml', fact: 'languages', value: 'gleam' },
+    { file: 'gleam.toml', fact: 'packageManagers', value: 'gleam' },
   ],
-  runtimes: [dartRuntime], // pubspec.yaml's sdk constraint, setup key, images, end-of-life lines
-  lockfiles: [{ path: 'pubspec.lock', packageManager: 'pub', parse: parsePubspecLock }],
-  linters: [{ language: 'dart', configs: ['analysis_options.yaml'] }],
-  updateEcosystems: { pub: 'pub' },
-  ciRecipes: [dartRecipe],
-  testFiles: [/_test\.dart$/],
-  dependencyUpdates: [pubUpdates],
-  commands: [pubCommands],
-  coverage: [dartCoverage],
+  runtimes: [gleamRuntime], // gleam.toml's version constraint, setup key, images, end-of-life lines
+  lockfiles: [{ path: 'manifest.toml', packageManager: 'gleam', parse: parseManifest }],
+  ciRecipes: [gleamRecipe],
+  testFiles: [/_test\.gleam$/],
+  dependencyUpdates: [hexUpdates],
+  commands: [gleamCommands],
+  sourceExtensions: ['gleam'],
 };
 
-const pubCommands: PackageManagerCommands = {
-  packageManager: 'pub',
-  tool: 'dart', // fixes that need it are skipped, and repo:doctor warns, when it is missing
-  syncLockfile: () => [{ command: 'dart', args: ['pub', 'get'] }],
-  update: ({ name, directory }) => [
-    { command: 'dart', args: ['pub', 'upgrade', name, ...(directory ? ['-C', directory] : [])] },
-  ],
-};
-
-const dartCoverage: CoverageCommand = {
-  id: 'dart-test-with-coverage',
-  applies: async (facts, fs) =>
-    facts.packageManagers.includes('pub') && filesMention(fs, ['pubspec.yaml'], 'test:'),
-  // the last command writes lcov into `directory`, outside the repository
-  commands: (directory) => [
-    { command: 'dart', args: ['pub', 'get'] },
-    {
-      command: 'dart',
-      args: ['pub', 'global', 'run', 'coverage:test_with_coverage', '--out', directory],
-    },
-  ],
+const gleamCommands: PackageManagerCommands = {
+  packageManager: 'gleam',
+  tool: 'gleam', // fixes that need it are skipped, and repo:doctor warns, when it is missing
+  syncLockfile: () => [{ command: 'gleam', args: ['deps', 'download'] }],
+  update: ({ name }) => [{ command: 'gleam', args: ['update', name] }],
 };
 ```
+
+Gleam has no linter configuration, Dependabot ecosystem, or coverage tool, and no escape from its
+type checker but FFI, so the example leaves out `linters`, `updateEcosystems`, `coverage`, and
+`typeEscapes`. The built-in ecosystems in
+[packages/plugins/ecosystems](../../packages/plugins/ecosystems) show those parts: a `coverage`
+command's last step writes lcov or Cobertura into the `directory` it is given, outside the
+repository.
 
 - Repair `commands` never run the repository's own scripts: pass the package manager's flags that
   skip lifecycle scripts and hooks, and touch only the lockfile.
 - A dependency reader's `upstream` gets `tools.fetch` (https, timed out and size-capped),
   `tools.compare` (the forge's compare), and `tools.run`; `publishedDiff`, `untar`, `unzip`, and
   `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them.
+  Its `read` gets the changed lines and hunks and, when the host could read them, the whole file at
+  the merge base (`base`) and the head (`head`). `blobUpdates` compares the entries a parser reads
+  from both files (`keyedEntries`, `jsonEntries`, and `lineEntries` build parsers) and returns
+  undefined without both, so a reader falls back to the hunks: `pairedUpdates` pairs removed and
+  added lines by name, and `tableUpdates` and `keyedUpdates` name a changed version line by the
+  entry key before it in the hunk, as lockfiles that list a package's name before its version need.
 - A plugin that only adds a runtime is an ecosystem with one part:
   `ecosystems: [{ id: 'deno', runtimes: [denoRuntime] }]`.
 
@@ -450,6 +460,53 @@ export const tap: ReportFormat<TestCase> = {
 
 `parse` may throw on a file it cannot read; the file then counts as no records.
 
+## Notifier
+
+A notifier is a channel that tells the owner when tolva stops for a person: a decision to make, an
+escalation, a learned suppression to review, a spent budget. tolva decides what is new, when to send
+(one message per item or a daily digest, outside quiet hours), and records each send; the notifier
+formats one `Notification` and posts it, and throws when that failed. Contract:
+[providers](../design/interfaces/providers.md#notifier).
+
+[examples/plugins/notifier/index.ts](../../examples/plugins/notifier/index.ts):
+
+```ts
+function textOf({ title, items }: Notification): string {
+  const lines = items.map((item) => `${item.repo} ${item.subject}: ${item.text}`);
+  return [title, ...lines].join('\n');
+}
+
+async function send(notification: Notification, { config, fetch }: NotifierContext) {
+  const url = channelSetting('acme-push', config, 'url');
+  const response = await fetch(url, { method: 'POST', body: textOf(notification) });
+  if (!response.ok) throw new Error(`acme-push answered ${response.status}`);
+}
+
+export const acmePush: Notifier = { id: 'acme-push', send };
+```
+
+The owner turns it on in the owner config only, from a plugin listed there; a repository cannot add
+or configure channels. Everything but `notifier` and `name` is the channel's settings, handed to
+`send` as `config`:
+
+```yaml
+# ~/.config/tolva/config.yml
+plugins: [tolva-plugin-acme-push]
+notifications:
+  channels:
+    - { notifier: acme-push, url: https://push.example/topic }
+    - { notifier: webhook, url: https://hooks.example/tolva, secret: … }
+    - { notifier: slack, url: https://hooks.slack.com/services/… }
+  digest: daily
+  quiet: { from: '22:00', to: '07:00' }
+```
+
+Keep settings out of errors: a webhook URL is often its secret. `postJson` from `@tolva/plugin`
+posts JSON with a timeout and fails with the status only, and `channelSetting` names a missing
+setting without its value; the daemon also masks every configured string in what it logs. The
+built-in `webhook` signs its JSON body with HMAC-SHA256 in `X-Tolva-Signature: sha256=<hex>` when
+the channel has a `secret`; a receiver recomputes it over the raw body.
+
 ## Event kind
 
 An event kind adds a type to the [run log](../design/structure/run-log.md). Its id is
@@ -492,7 +549,7 @@ answer (`wait` keeps it open). Its id is `<plugin>:<topic>`, in letters, digits,
 export const releaseTopic: Topic = {
   id: 'release-train:release',
   options: [
-    { verb: 'ship', summary: 'tag the release from the default branch' },
+    { verb: 'ship', summary: 'open the issue to tag the release from the default branch' },
     { verb: 'skip', summary: 'skip this train and ask again for the next one' },
     { verb: 'hold', stops: true, summary: 'stop every release until the hold is lifted' },
   ],
@@ -504,9 +561,50 @@ export const releaseTopic: Topic = {
 An option with `stops` wins over every other answer, and `argument: 'optional'` takes the first word
 after the verb as its argument. A registered topic is known everywhere tolva reads decisions:
 `stage:decide` answers it, `repo:decisions` resolves its open decision issues and applies the
-default when it is due, and the daemon wakes for its deadline. The plugin contract does not hand
-plugins a way to ask a decision yet, so today a topic serves decision issues asked by tolva's own
-commands.
+default when it is due, and the daemon wakes for its deadline.
+
+A plugin asks decisions of its topic with an asker in `asks:`. `repo:decisions` measures the default
+branch, asks tolva's own breach decisions, then calls each asker with the branch's files, the
+check's indicators, and the recorded history. An asker returns plain decisions: the subject (with
+the topic, the decision's identity), a `version` that answers are bound to, a title, the question,
+and the facts behind it. tolva renders the issue (the options with their summaries, the default and
+its deadline) and applies its usual rules: one open decision per subject, at most one new decision
+issue per day, nothing asked again once answered on the same version, and an open decision the asker
+stops returning is withdrawn. An asker may ask only its own plugin's topics or tolva's built-in
+ones; the registry rejects any other. Contract: [providers](../design/interfaces/providers.md#asker).
+
+When an option applies, by a writer's answer or by the default when it is due, `apply` receives it
+(verb, argument, reason, who chose it, the version, and the decision issue) and returns what tolva
+should write: a comment or labels on the decision issue, or a new issue opened once per `key`. tolva
+performs them through its writer before it closes the issue. Return nothing, or leave `apply` out,
+and the answer is only recorded, which the closing comment says.
+
+```ts
+export const releaseAsker: Asker = {
+  id: 'release-train:unreleased',
+  topic: releaseTopic.id,
+  async ask({ fs }) {
+    const entries = unreleased((await fs.read('CHANGELOG.md')) ?? '');
+    if (entries.length === 0) return [];
+    return [
+      {
+        subject: { kind: 'repository' },
+        version: fingerprint(...entries),
+        title: 'Release: ship the unreleased changes?',
+        question: `CHANGELOG.md lists ${entries.length} unreleased changes. Ship them now?`,
+        facts: entries,
+      },
+    ];
+  },
+  apply: ({ verb, version = '', by }) =>
+    verb === 'ship'
+      ? [{ kind: 'issue', key: version, title: 'Tag the release', body: shipBody(by) }]
+      : undefined,
+};
+```
+
+The subject counts across topics: while this decision is open on `repository`, no other decision is
+asked on the repository, so prefer a narrower subject when one fits.
 
 ## Tool requirement
 
@@ -525,6 +623,7 @@ export const typosTool: ToolRequirement = {
   name: 'typos',
   version: '1.29.4',
   launcher: 'binary',
+  releases: { registry: 'github', name: 'crate-ci/typos' }, // where newer versions are listed
   run: ['--format', 'json', '{root}'], // {root} is the checkout, {output} a directory for files
 };
 
@@ -547,7 +646,25 @@ The exit code is the provider's to judge, since scanners exit non-zero when they
 Checkout paths in the output are already relative to the repository root. A tool whose output
 depends on external data, such as an advisory database, sets `cacheTtlMs`; a tool that runs the
 repository's code (configuration files it loads) names a config key in `requires.optIn`, which the
-repository sets to `true`.
+repository sets to `true`. A `binary` tool names where its releases are published in `releases`,
+so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
+
+A tool that reads suppressions from the repository declares that file on the module as an
+`IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included, and `optIn` when the tool reads it only in a mode the repository opts into.
+`stage:verify` then reports a change that adds or widens one as `transition/ignores-added`
+([ignore files](../design/interfaces/modules.md#ignore-files)); the same example lists the words
+`_typos.toml` accepts:
+
+```ts
+const typosIgnores: IgnoreFile = {
+  tool: 'typos',
+  paths: ['_typos.toml', 'typos.toml'],
+  entries: (content) =>
+    tomlTables(content)
+      .filter((table) => table.header.startsWith('default.extend-'))
+      .flatMap((table) => [...table.values.keys()].map((word) => `${table.header}: ${word}`)),
+};
+```
 
 ## Testing
 

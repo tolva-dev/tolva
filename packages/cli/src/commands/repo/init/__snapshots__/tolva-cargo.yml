@@ -1,0 +1,41 @@
+name: tolva
+
+# The tolva gate: tests with JUnit and coverage (rust), an SBOM, then tolva's checks.
+# If your CI already runs the tests, you can instead add the tolva step at the end of that job.
+on:
+  pull_request:
+  push:
+    branches: [main] # keeps reports of the default branch to compare against
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write # post the tolva/verify status
+      pull-requests: write # post the report comment
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: taiki-e/install-action@3333333333333333333333333333333333333333 # v2
+        with:
+          tool: cargo-nextest,cargo-llvm-cov
+      - name: Add a nextest profile that writes JUnit
+        run: mkdir -p .config reports && printf '\n[profile.tolva.junit]\npath = "junit.xml"\n' >> .config/nextest.toml
+      - name: Test with JUnit and coverage
+        run: cargo llvm-cov nextest --profile tolva --lcov --output-path reports/lcov.info
+      - name: Collect JUnit
+        run: find target -path '*nextest/tolva/junit.xml' -exec cp {} reports/junit.xml \;
+      - name: License listing of the locked packages, for the SBOM
+        run: mkdir -p reports && cargo metadata --format-version 1 --locked > reports/licenses.json
+      - uses: tolva-dev/tolva@2222222222222222222222222222222222222222 # v0.1.0
+        if: ${{ !cancelled() }}
+        with:
+          lcov: reports/lcov.info
+          junit: reports/junit.xml
+          licenses: reports/licenses.json

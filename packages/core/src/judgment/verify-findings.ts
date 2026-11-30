@@ -3,6 +3,7 @@ import { fingerprint } from '../signals/fingerprint.ts';
 import { reviewFindingFingerprint, transitionFingerprint } from './finding-fingerprints.ts';
 import { runtimeFindings } from './runtime-findings.ts';
 import { smokeFindings } from './smoke-findings.ts';
+import type { TransitionFinding } from './transition.ts';
 import type { Finding } from './verdicts.ts';
 import type { ReviewOutcome, VerifyInput } from './verify.ts';
 
@@ -81,10 +82,15 @@ function coverageFindings({ patchCoverage }: VerifyInput): Finding[] {
   }));
 }
 
+const transitionKinds: Record<TransitionFinding['check'], string> = {
+  'diff-budget': 'transition/over-budget',
+  'test-tampering': 'transition/tests-reduced',
+  'ignores-added': 'transition/ignores-added',
+};
+
 function transitionFindings({ transition }: VerifyInput): Finding[] {
   return transition.map((finding) => {
-    const kind =
-      finding.check === 'diff-budget' ? 'transition/over-budget' : 'transition/tests-reduced';
+    const kind = transitionKinds[finding.check];
     return {
       check: 'transition',
       kind,

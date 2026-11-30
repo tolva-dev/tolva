@@ -1,5 +1,6 @@
 import {
   ciRun,
+  jsonOf,
   reportArtifacts,
   type LicenseListing,
   type RepoFacts,
@@ -13,8 +14,8 @@ const listingPath = 'reports/licenses.json';
 export const pnpmLicenses: ReportFormat<SbomComponent> = {
   id: 'pnpm-licenses',
   artifact: reportArtifacts.sbom,
-  sniff: (_path, text) => isListing(parsed(text)),
-  parse: (text) => componentsOf(parsed(text) as Listing),
+  sniff: (_path, text) => isListing(jsonOf(text)),
+  parse: (text) => componentsOf(jsonOf(text) as Listing),
 };
 
 /** syft reads pnpm projects from the lockfile, which has no licenses, so pnpm lists them instead. */
@@ -58,12 +59,4 @@ function isListing(value: unknown): boolean {
     (entries) =>
       Array.isArray(entries) && entries.every((entry) => typeof entry?.name === 'string'),
   );
-}
-
-function parsed(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }

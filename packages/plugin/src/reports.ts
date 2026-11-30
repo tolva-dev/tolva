@@ -70,3 +70,12 @@ export function testId(test: Pick<TestCase, 'classname' | 'name'>): string {
 export function failedTestIds(tests: readonly TestCase[]): string[] {
   return tests.filter((test) => test.failed).map(testId);
 }
+
+/** The JSON value of a report, or undefined when it is not JSON; for `sniff`. */
+export function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}

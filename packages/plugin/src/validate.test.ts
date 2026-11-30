@@ -32,6 +32,7 @@ describe('pluginIssues', () => {
       reports: [{ id: 'cobertura', artifact: 'tolva-coverage', sniff: fn, parse: fn }],
       events: [{ id: 'p:deploy', payload: { parse: fn } }],
       topics: [topic('p:release')],
+      asks: [{ id: 'p:ask', topic: 'p:release', ask: fn }],
     };
     expect(pluginIssues(plugin)).toEqual([]);
   });
@@ -66,6 +67,7 @@ describe('pluginIssues', () => {
       { id: 'x', artifact: 'a' },
       'p report format x needs id, artifact, sniff, and parse',
     ],
+    ['asks', { id: 'q', topic: 'p:release' }, 'p asker q needs id, topic, and ask'],
   ])('checks the shape of %s', (category, entry, issue) => {
     expect(pluginIssues({ name: 'p', [category]: [entry] })).toEqual([issue]);
   });

@@ -16,12 +16,15 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 | Runtime    | [Smoke checks](runtime.md#smoke-run) on the base branch   | Entry points the change broke                                               |
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
-| Transition | The change and its origin                                 | A diff over its budget, and assertions removed or tests skipped             |
+| Transition | The change and its origin                                 | A diff over its budget, assertions removed or tests skipped, ignores added  |
 
 Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
 for information is decided by policy, the same way for every check and for reviews
 ([verdicts](../../interfaces/verdicts.md)). Removing tests is normal, so by default it is information;
-an indicator breach or a broken invariant claim blocks.
+an indicator breach or a broken invariant claim blocks. Silencing a tool instead of fixing what it
+found needs a person: a change that adds or widens an entry in an ignore file a module declares
+(`ignoreFiles`, such as an advisory in `osv-scanner.toml`) is a `transition/ignores-added`
+finding listing each new entry, `decide` by default.
 
 ## Where it runs
 

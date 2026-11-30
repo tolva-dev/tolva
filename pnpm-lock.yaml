@@ -307,12 +307,21 @@ importers:
       '@tolva/plugin-ci-github-actions':
         specifier: workspace:*
         version: link:../plugins/ci/github-actions
+      '@tolva/plugin-ecosystems-cpp':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/cpp
+      '@tolva/plugin-ecosystems-dart':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/dart
       '@tolva/plugin-ecosystems-docker':
         specifier: workspace:*
         version: link:../plugins/ecosystems/docker
       '@tolva/plugin-ecosystems-dotnet':
         specifier: workspace:*
         version: link:../plugins/ecosystems/dotnet
+      '@tolva/plugin-ecosystems-elixir':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/elixir
       '@tolva/plugin-ecosystems-go':
         specifier: workspace:*
         version: link:../plugins/ecosystems/go
@@ -337,9 +346,18 @@ importers:
       '@tolva/plugin-ecosystems-shell':
         specifier: workspace:*
         version: link:../plugins/ecosystems/shell
+      '@tolva/plugin-ecosystems-swift':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/swift
       '@tolva/plugin-forge-github':
         specifier: workspace:*
         version: link:../plugins/forge/github
+      '@tolva/plugin-notifiers-slack':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/slack
+      '@tolva/plugin-notifiers-webhook':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/webhook
       '@tolva/plugin-reports-cobertura':
         specifier: workspace:*
         version: link:../plugins/reports/cobertura
@@ -441,6 +459,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/checks/coverage:
     dependencies:
@@ -588,6 +609,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/ci/circleci:
     dependencies:
@@ -610,6 +634,18 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
+  packages/plugins/ecosystems/cpp:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/dart:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/ecosystems/docker:
     dependencies:
       '@tolva/plugin':
@@ -617,6 +653,12 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/ecosystems/dotnet:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/ecosystems/elixir:
     dependencies:
       '@tolva/plugin':
         specifier: workspace:*
@@ -633,6 +675,10 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+    devDependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
 
   packages/plugins/ecosystems/jvm:
     dependencies:
@@ -651,6 +697,10 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+    devDependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
 
   packages/plugins/ecosystems/ruby:
     dependencies:
@@ -670,11 +720,29 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
+  packages/plugins/ecosystems/swift:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/forge/github:
     dependencies:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../../../forge
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/slack:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/webhook:
+    dependencies:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
