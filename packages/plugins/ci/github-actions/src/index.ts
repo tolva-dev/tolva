@@ -1,4 +1,4 @@
-import type { CiProvider, Plugin } from '@tolva/core';
+import type { CiProvider, Ecosystem, Plugin } from '@tolva/core';
 import { actions } from './actions/index.ts';
 import { artifacts } from './artifacts.ts';
 import { ci } from './ci/index.ts';
@@ -12,8 +12,15 @@ export const githubActions: CiProvider = {
   dependencyUpdates: [actionUpdates],
 };
 
+/** Workflow actions as an update ecosystem, named as update bots name it, under the CI fact. */
+export const githubActionsUpdates: Ecosystem = {
+  id: 'github-actions',
+  updateEcosystems: { 'github-actions': 'github-actions' },
+};
+
 export const githubActionsPlugin: Plugin = {
   name: '@tolva/plugin-ci-github-actions',
   ci: [githubActions],
+  ecosystems: [githubActionsUpdates],
   modules: [actions, ci],
 };

@@ -1,45 +1,42 @@
 import { describe, expect, it } from 'vitest';
+import type { Ecosystem } from '@tolva/core';
 import { signalsOf } from '@tolva/core/testing';
 import { types } from './index.ts';
 
-const ts = { languages: ['typescript'] };
+const toy: Ecosystem = {
+  id: 'toy',
+  sourceExtensions: ['toy', 'untyped'],
+  typeEscapes: [
+    {
+      language: 'toy',
+      extensions: ['toy'],
+      code: /:\s*dyn\b/,
+      directive: /@nocheck/,
+      comment: '%',
+    },
+  ],
+};
+const facts = { languages: ['toy'] };
 
 describe('types module', () => {
-  it('counts type escapes per file outside tests and generated code', async () => {
+  it('counts escapes per file outside comments, strings, tests, and generated code', async () => {
     const files = {
-      'tsconfig.json': '{ "compilerOptions": { "strict": true } }',
-      'src/a.ts': 'const a: any = 1;\n// @ts-ignore\nb();\nconst c = d as any;\n',
-      'src/b.py': 'x = f()  # type: ignore\n',
-      'src/c.ts':
-        'const ok: number = 1;\nconst s = ": any";\ntype AnyReport = A;\nconst r: AnyReport = x;\nconst company = 1;\n/** The hold rule: any other action. */\n// note: any value\nconst y = 1; // ok: any\n',
-      'src/a.test.ts': 'const t: any = 1;\n',
-      'dist/a.ts': 'const g: any = 1;\n',
-      'src/types.d.ts': 'declare const h: any;\n',
+      'src/a.toy': 'x: dyn = 1\n% @nocheck\ny = 2\nz: dyn = 3 % ok: dyn\n',
+      'src/b.toy': 's = ": dyn"\n% note: dyn here\n * also: dyn\n',
+      'src/c.untyped': 'x: dyn = 1\n',
+      'src/a.test.toy': 'x: dyn = 1\n',
+      'dist/a.toy': 'x: dyn = 1\n',
     };
-    const signals = await signalsOf(types, files, ts);
+    const signals = await signalsOf(types, files, facts, [toy]);
     expect(signals.map((s) => [s.location?.path, s.value.count, s.location?.startLine])).toEqual([
-      ['src/a.ts', 3, 1],
-      ['src/b.py', 1, 1],
+      ['src/a.toy', 3, 1],
     ]);
     expect(signals[0]?.fixable).toBe('agent');
   });
 
-  it('reports strict mode off unless a base config may enable it', async () => {
-    const strict = async (text: string) =>
-      (await signalsOf(types, { 'tsconfig.json': text }, ts)).map((s) => s.rule);
-    expect(await strict('{\n  // no strict\n  "compilerOptions": {}\n}')).toEqual([
-      'types/strict-off',
-    ]);
-    expect(await strict('{ "compilerOptions": { "strict" : false } }')).toEqual([
-      'types/strict-off',
-    ]);
-    expect(await strict('{ "compilerOptions": { "strict": true, } }')).toEqual([]);
-    expect(await strict('{ "extends": "@tsconfig/strictest" }')).toEqual([]);
-    const base = await signalsOf(types, { 'tsconfig.base.json': '{}' }, ts);
-    expect(base.map((s) => s.location?.path)).toEqual(['tsconfig.base.json']);
-  });
-
-  it('applies to TypeScript and Python only', async () => {
-    expect(await signalsOf(types, { 'a.ts': 'let a: any;' }, { languages: ['ruby'] })).toEqual([]);
+  it('applies to the languages the ecosystems declare escapes for', async () => {
+    const files = { 'a.toy': 'x: dyn' };
+    expect(await signalsOf(types, files, { languages: ['other'] }, [toy])).toEqual([]);
+    expect(await signalsOf(types, files, facts)).toEqual([]);
   });
 });

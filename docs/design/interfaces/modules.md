@@ -266,8 +266,8 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider with
-`isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider, which
+reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
 

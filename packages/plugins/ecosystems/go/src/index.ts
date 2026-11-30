@@ -6,6 +6,7 @@ import { goModUpdates } from './updates.ts';
 
 export const go: Ecosystem = {
   id: 'go',
+  sourceExtensions: ['go'],
   markers: [
     { file: 'go.mod', fact: 'languages', value: 'go' },
     { file: 'go.mod', fact: 'packageManagers', value: 'gomod' },

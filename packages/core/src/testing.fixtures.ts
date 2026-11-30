@@ -11,6 +11,7 @@ import type {
 import { memoryFs } from './contracts/fs.fixtures.ts';
 import type { RepoFacts } from './facts/facts.ts';
 import { runCheck } from './signals/check.ts';
+import { withModuleRules } from './signals/module-rules.ts';
 import type { Signal } from './signals/signal.ts';
 
 /** Test doubles for plugin packages, exported as `@tolva/core/testing`. */
@@ -19,7 +20,10 @@ export { zipOf } from '@tolva/plugin/testing';
 
 export const noFacts: RepoFacts = { languages: [], packageManagers: [], testRunners: [], ci: [] };
 
-/** Signals of one module over in-memory files, with these ecosystems and update bots registered. */
+/**
+ * Signals of one module over in-memory files, with these ecosystems and update bots registered and
+ * the ecosystems' rules for the module joined to it.
+ */
 export async function signalsOf(
   module: Module,
   files: Record<string, string>,
@@ -28,7 +32,7 @@ export async function signalsOf(
   bots: readonly UpdateBot[] = [],
 ): Promise<Signal[]> {
   const report = await runCheck({
-    modules: [module],
+    modules: withModuleRules([module], ecosystems),
     fs: memoryFs(files),
     facts: { ...noFacts, ...facts },
     ecosystems,

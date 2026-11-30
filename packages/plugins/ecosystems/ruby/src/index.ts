@@ -9,6 +9,7 @@ import { bundlerUpdates } from './updates.ts';
  */
 export const ruby: Ecosystem = {
   id: 'ruby',
+  sourceExtensions: ['rb'],
   markers: [
     { file: 'Gemfile', fact: 'languages', value: 'ruby' },
     { file: 'Gemfile.lock', fact: 'packageManagers', value: 'bundler' },

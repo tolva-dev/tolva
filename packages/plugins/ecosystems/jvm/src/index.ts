@@ -6,6 +6,7 @@ import { java } from './runtime.ts';
 /** Java and Kotlin on the JVM, built with Maven or Gradle. */
 export const jvm: Ecosystem = {
   id: 'jvm',
+  sourceExtensions: ['kt', 'java'],
   markers: [
     { file: 'build.gradle.kts', fact: 'languages', value: 'kotlin' },
     { file: 'build.gradle', fact: 'languages', value: 'jvm' },
