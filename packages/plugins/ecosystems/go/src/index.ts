@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { goCommands } from './commands.ts';
 import { goRecipe } from './recipe.ts';
 import { go as goRuntime } from './runtime.ts';
 import { goModUpdates } from './updates.ts';
@@ -15,6 +16,7 @@ export const go: Ecosystem = {
   updateEcosystems: { gomod: 'gomod' },
   ciRecipes: [goRecipe],
   dependencyUpdates: [goModUpdates],
+  commands: [goCommands],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-go', ecosystems: [go] };

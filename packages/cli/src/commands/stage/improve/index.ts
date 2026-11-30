@@ -1,6 +1,6 @@
 import type { Agent, RunProcess } from '@tolva/agents';
 import { testFiles, type AgentRunner, type Effect, type Module } from '@tolva/core';
-import { slugOf } from '@tolva/forge';
+import { slugOf, type Forge } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import {
   exitCodes,
@@ -18,6 +18,7 @@ import { loadRegistry } from '../../../runtime/plugins.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
+import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { plannedProposal } from '../../../runtime/writer/proposal.ts';
 
@@ -50,8 +51,7 @@ export function improveCommand(
     scope: 'forge',
     summary: 'Open one pull request that fixes the most pressing signals of one rule',
     options: {},
-    run: async (ctx) =>
-      improve(ctx, await loadRegistry(ctx, builtinPlugins(modules)), { forgeFor, agentFor, run }),
+    run: async (ctx) => improve(await onDefaultBranch(ctx, forgeFor, modules), { agentFor, run }),
     render: (view) =>
       [view.rule && `${view.rule} → ${view.branch}`, `${view.outcome}: ${view.detail}`, view.url]
         .filter(Boolean)
@@ -60,16 +60,28 @@ export function improveCommand(
   return command;
 }
 
+interface Prepared {
+  ctx: CommandContext;
+  tolva: Forge;
+  registry: Registry;
+}
+
+/** The default branch's policy, the registry it configures, and the forge both were read through. */
+async function onDefaultBranch(
+  context: CommandContext,
+  forgeFor: ForgeFactory,
+  modules: Module[],
+): Promise<Prepared> {
+  const tolva = await forgeFor(context.cwd, context.env);
+  const ctx = await defaultPolicy(context, tolva);
+  return { ctx, tolva, registry: await loadRegistry(ctx, builtinPlugins(modules)) };
+}
+
 async function improve(
-  ctx: CommandContext,
-  { modules, agents, ecosystems }: Registry,
-  {
-    forgeFor,
-    agentFor,
-    run,
-  }: { forgeFor: ForgeFactory; agentFor: AgentFactory; run?: RunProcess | undefined },
+  { ctx, tolva, registry: { modules, agents, ecosystems } }: Prepared,
+  { agentFor, run }: { agentFor: AgentFactory; run?: RunProcess | undefined },
 ) {
-  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
+  const { view: forge, writer } = writeAccess(ctx, { tolva });
   const held = await heldBy(forge);
   if (held)
     return {

@@ -76,6 +76,8 @@ tolva check [module|rule..] [--diff <base>] [--artifacts <dir>]
   `breach` beyond it or with the trend turned the wrong way.
 - With `--diff`, signals are `new` or `unchanged` against the base, `resolved` lists those gone, and
   each indicator carries `baseStatus`. Fingerprints exclude line numbers, so moved code is not new.
+  Both sides are measured under the base's `.tolva/config.yml`, so a change cannot add plugins,
+  rules, or opt-ins to its own check ([Trust](../modules.md#trust)).
 - Without history, the current value is the high-water mark and the drawdown is zero.
 - Indicator history is read from the `tolva/history` branch; `quality:record` writes it.
 

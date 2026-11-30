@@ -307,8 +307,25 @@ rules:
 ### Trust
 
 Plugin code runs with the permissions of whoever runs tolva. In CI the gate already runs the pull
-request's code (its tests), so a plugin changed in the pull request is no new exposure there. On the
-owner's machine, `improve` and the daemon measure the default branch, so only merged plugin code
-runs; running `check` in a checkout of an untrusted pull request runs that pull request's plugins.
+request's code (its tests), so a plugin changed in the pull request is no new exposure there.
+
+What a repository opts into is policy, and policy comes from merged code. Every command that acts
+on a change reads `plugins:`, `rules:`, and module options such as
+`modules.unused.runRepositoryConfigs` from the base branch, never from the working tree, so a pull
+request that adds a plugin or opts itself in gets neither until it is merged:
+
+| Command                                                                                        | Repository config from              |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `stage:verify`, `stage:review`, `stage:land`, `stage:revise`                                   | The pull request's base branch      |
+| `stage:improve`, `stage:learn`, `stage:decide`, `repo:decisions`, `repo:ledger`, `repo:init`   | The default branch                  |
+| `quality:check --diff <base>`                                                                  | `<base>`                            |
+| `quality:check`, `quality:fix`, `quality:record`, `repo:status`, `repo:modules`, `repo:doctor` | The working tree (local inspection) |
+
+Improve's fix worktrees get the default branch's policy from the `stage:improve` that made them.
+Relative plugin paths still load from the directory tolva runs in, so the stage commands are run
+from a checkout of the default branch. The daemon does that: each pass resets its clone to the
+default branch before running commands there, reads scheduler policy and limits from `origin/HEAD`,
+and loads no repository plugins for itself. Running `check` without `--diff` in a checkout of an
+untrusted pull request runs that pull request's plugins.
 
 The available modules are listed in [catalog.md](../stages/improve/catalog.md).

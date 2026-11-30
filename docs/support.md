@@ -82,6 +82,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                 |
 | Local command       | vitest (through pnpm or npm)  | ✅     | Re-measures coverage after an agent adds tests                                             |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
+| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing             |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
 | Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in       |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
@@ -129,9 +130,21 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`              |
 | secrets         | `secrets/committed`                          | security               | R    |                               |
 | vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile |
-| community       | `community/*` (5 files)                      | usability              | A    | a license file                |
-| licenses        | `licenses/not-allowed`                       | compatibility          | R    | `tolva-sbom`                  |
-| licenses        | `licenses/unknown`                           | compatibility          | R, A | `tolva-sbom`                  |
+
+`vulnerabilities/vulnerable-dependency` updates a fixed version within the caret range of the locked
+one with the package manager's own command, which runs no repository code: pnpm and npm
+(`--lockfile-only`/`--package-lock-only`, `--ignore-scripts`), Cargo (`cargo update --precise`),
+Go (`go get <module>@<version>`, `go mod tidy`; module commands never build), uv
+(`uv lock --upgrade-package <name>==<version> --no-build`), and Composer
+(`composer update <name>:<version> --no-install --no-scripts --no-plugins`). The rest go to an
+agent: yarn runs the release the repository commits (`yarn-path`, `yarnPath`), Bundler evaluates
+the Gemfile, Poetry cannot pin a version and builds path dependencies, and NuGet's
+`packages.lock.json` is rewritten only by a restore, which runs the repository's MSBuild targets.
+The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lock --no-build`,
+`composer update --lock`).
+| community | `community/*` (5 files) | usability | A | a license file |
+| licenses | `licenses/not-allowed` | compatibility | R | `tolva-sbom` |
+| licenses | `licenses/unknown` | compatibility | R, A | `tolva-sbom` |
 
 `tolva repo:modules` prints the same list for a repository, with whether each module applies.
 Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).

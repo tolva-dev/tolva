@@ -123,7 +123,8 @@ a pull request cannot change what tolva executes.
       every lockfile (npm, pnpm, yarn, Bundler, Cargo, Go, Gradle/Maven, PyPI, Composer, NuGet):
       `vulnerabilities/vulnerable-dependency`, one signal per package and advisory with the CVSS or
       database severity, keyed by lockfile, package, and advisory id. A fixed version within the
-      caret range of the locked one runs the ecosystem's lockfile-only `update` (pnpm, npm, Cargo);
+      caret range of the locked one runs the ecosystem's lockfile-only `update` (pnpm, npm, Cargo,
+      Go, uv, Composer);
       a fix outside it, or a lockfile without an update command, goes to an agent; no fixed
       version is report only
 - [x] unused code: knip (TypeScript/JavaScript): `unused/file`, `unused/export` (agent),
