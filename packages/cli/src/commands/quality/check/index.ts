@@ -21,6 +21,7 @@ import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
+import { revisionPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 
@@ -56,8 +57,9 @@ export function checkCommand(
       diff: { type: 'string' },
       artifacts: { type: 'string' },
     },
-    async run(context) {
-      const { format, threshold, base } = parseOptions(context);
+    async run(invoked) {
+      const { format, threshold, base } = parseOptions(invoked);
+      const context = base ? await revisionPolicy(invoked, base) : invoked;
       const workingTree = sources.workingTree(context.cwd);
       const records = await sources.history(context.cwd);
       const history = seriesOf(records);

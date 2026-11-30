@@ -1,5 +1,5 @@
 import { seriesOf, type DecisionComment, type HistoryEntry, type Module } from '@tolva/core';
-import { slugOf, type ForgeView, type Issue } from '@tolva/forge';
+import { slugOf, type Forge, type ForgeView, type Issue } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -9,6 +9,7 @@ import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
+import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { writersAmong } from '../../../runtime/stage/answers.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import { measure } from '../../quality/check/measure.ts';
@@ -40,8 +41,11 @@ export function decisionsCommand(
     scope: 'forge',
     summary: 'Ask tolva:decision issues and apply the answers people give',
     options: {},
-    run: async (ctx) =>
-      decisions(ctx, await loadRegistry(ctx, builtinPlugins(modules)), forgeFor, history),
+    run: async (context) => {
+      const tolva = await forgeFor(context.cwd, context.env);
+      const ctx = await defaultPolicy(context, tolva);
+      return decisions(ctx, await loadRegistry(ctx, builtinPlugins(modules)), tolva, history);
+    },
     render: (view) =>
       view.decisions.length === 0
         ? `no decisions to ask on ${view.base}`
@@ -53,10 +57,10 @@ export function decisionsCommand(
 async function decisions(
   ctx: CommandContext,
   { modules, topics }: Pick<Registry, 'modules' | 'topics'>,
-  forgeFor: ForgeFactory,
+  tolva: Forge,
   history: HistoryReader,
 ) {
-  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
+  const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
   const report = await measureBase(ctx, modules, base, await history(ctx.cwd));
   const issues = await forge.labeledIssues(decisionLabel);

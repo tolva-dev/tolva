@@ -29,6 +29,7 @@ import { configTemplate, purposeTemplate } from './templates.ts';
 import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
+import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 
@@ -60,12 +61,15 @@ export function initCommand(
     scope: 'forge',
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
     options: { draft: { type: 'boolean' } },
-    run: async (context) =>
-      init(context, await loadRegistry(context, builtinPlugins(modules)), {
-        forgeFor,
+    run: async (context) => {
+      const tolva = await forgeFor(context.cwd, context.env);
+      const ctx = await defaultPolicy(context, tolva);
+      return init(ctx, await loadRegistry(ctx, builtinPlugins(modules)), {
+        forgeFor: async () => tolva,
         agentsFor,
         installUrlFor,
-      }),
+      });
+    },
     render: renderInit,
   };
   return command;

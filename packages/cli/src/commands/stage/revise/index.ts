@@ -45,8 +45,9 @@ async function revise(context: CommandContext, forgeFor: ForgeFactory, repairAge
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:revise <pull request number>');
-  const access = writeAccess(context, { tolva: await forgeFor(context.cwd, context.env) });
-  const ctx = await basePolicy(context, (await access.view.pullRequest(number)).baseRef);
+  const tolva = await forgeFor(context.cwd, context.env);
+  const ctx = await basePolicy(context, (await tolva.pullRequest(number)).baseRef);
+  const access = writeAccess(ctx, { tolva });
   let seen: ReviseSnapshot | undefined;
   const pass = await reconcileOnce<ReviseSnapshot, Repaired>({
     read: async () => (seen = await readRevise(ctx, access.view, number)),

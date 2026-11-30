@@ -79,8 +79,9 @@ async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const number = pullNumber(
     ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
   );
-  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
-  const judged = await basePolicy(ctx, (await forge.pullRequest(number)).baseRef);
+  const tolva = await forgeFor(ctx.cwd, ctx.env);
+  const judged = await basePolicy(ctx, (await tolva.pullRequest(number)).baseRef);
+  const { view: forge, writer } = writeAccess(judged, { tolva });
   const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
   const outcome = decideVerify(change.inputs);
   recordJudgment(ctx, forge, change, outcome);

@@ -20,7 +20,7 @@ export async function loadRegistry(
   return registryOf([...builtins, ...plugins, ...repositoryRules(ctx)]);
 }
 
-/** Built-ins and owner plugins only, for what spans repositories or runs before a base is known. */
+/** Built-ins and owner plugins only: for what spans repositories, or runs before a base is known. */
 export function ownerRegistry(ctx: PluginContext): Promise<Registry> {
   return loadRegistry({ cwd: ctx.cwd, config: { ...ctx.config, repo: undefined } });
 }

@@ -1,4 +1,5 @@
 import type { Module } from '@tolva/core';
+import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -6,6 +7,7 @@ import { git } from '../../../runtime/git/git.ts';
 import { applyIssueSteps, type IssueResult } from '../../../runtime/issues/issues.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
+import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
@@ -29,7 +31,11 @@ export function ledgerCommand(
     scope: 'forge',
     summary: 'Keep tolva:report issues in step with report-only signals',
     options: {},
-    run: async (ctx) => ledger(ctx, await resolveModules(ctx, modules), forgeFor),
+    run: async (context) => {
+      const tolva = await forgeFor(context.cwd, context.env);
+      const ctx = await defaultPolicy(context, tolva);
+      return ledger(ctx, await resolveModules(ctx, modules), tolva);
+    },
     render: (view) =>
       view.issues.length === 0
         ? `no report-only signals on ${view.base}`
@@ -38,8 +44,8 @@ export function ledgerCommand(
   return command;
 }
 
-async function ledger(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
-  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
+async function ledger(ctx: CommandContext, modules: Module[], tolva: Forge) {
+  const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const tools = toolSource(ctx, ctx.cwd, `origin/${base}`);

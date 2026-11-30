@@ -3,6 +3,10 @@ import { rspecRecipe } from './recipe.ts';
 import { ruby as rubyRuntime } from './runtime.ts';
 import { bundlerUpdates } from './updates.ts';
 
+/**
+ * No package manager commands: every Bundler command evaluates the Gemfile (and gemspecs), which
+ * is Ruby the repository commits, so lockfile fixes stay report-only.
+ */
 export const ruby: Ecosystem = {
   id: 'ruby',
   markers: [
