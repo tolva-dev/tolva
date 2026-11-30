@@ -14,8 +14,13 @@ export interface ToolRequirement {
   launcher: ToolLauncher;
   /** The npm or PyPI package, when it differs from `name`. */
   package?: string;
-  /** Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes. */
+  /**
+   * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
+   * `{input}` a directory holding `files`.
+   */
   run: string[];
+  /** Files tolva writes to `{input}` before the run, by path relative to it: a generated config. */
+  files?: Readonly<Record<string, string>>;
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;

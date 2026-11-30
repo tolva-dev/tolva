@@ -1,5 +1,4 @@
-import type { AgentReport } from '@tolva/plugin';
-import type { AgentCall } from '../agents/task-record.ts';
+import type { ReviewOutcome } from '@tolva/plugin';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
 import type { TransitionFinding } from './transition.ts';
@@ -13,6 +12,15 @@ import {
 } from './verdicts.ts';
 import { verifyFindings } from './verify-findings.ts';
 
+export type {
+  CheckedFinding,
+  ModelFinding,
+  ReviewOutcome,
+  ReviewUsage,
+  RiskAssessment,
+  UpstreamSummary,
+} from '@tolva/plugin';
+
 export type CheckConclusion = 'success' | 'failure' | 'pending' | 'neutral' | 'skipped';
 export type VerifyVerdict = Verdict;
 
@@ -20,71 +28,6 @@ export interface ExternalCheck {
   name: string;
   conclusion: CheckConclusion;
   url?: string;
-}
-
-export interface ModelFinding {
-  path: string;
-  line?: number;
-  severity: 'low' | 'medium' | 'high';
-  title: string;
-  reasoning: string;
-  reproduction?: string;
-  /** The exact replacement for `line`, posted as a GitHub suggestion. */
-  suggestion?: string;
-}
-
-/** What a refuter said about one finding of another reviewer. */
-export interface CheckedFinding {
-  finding: ModelFinding;
-  verdict: 'confirmed' | 'refuted' | 'unverified';
-  reason?: string;
-}
-
-/** A dependency update as the dependency review saw it upstream. */
-export interface UpstreamSummary {
-  name: string;
-  ecosystem: string;
-  from: string;
-  to: string;
-  notes: string[];
-  /** Places in this repository that reference the dependency. */
-  references: number;
-  diffLines: number;
-}
-
-export interface RiskAssessment {
-  level: 'low' | 'medium' | 'high';
-  riskiest: { path: string; why: string }[];
-}
-
-export interface ReviewOutcome {
-  status: 'ran' | 'error' | 'skipped';
-  summary?: string;
-  risk?: RiskAssessment;
-  reviewer: string;
-  refuter: string;
-  findings: ModelFinding[];
-  refuted: number;
-  unverified?: number;
-  usage?: ReviewUsage;
-  /** Each finding the refuter checked, when it checked another reviewer's findings. */
-  checked?: CheckedFinding[];
-  upstream?: UpstreamSummary[];
-  /** The dependency reviewer's own reading of the upstream changes. */
-  upstreamReview?: { changes: string; touchesUsage: boolean };
-  /** Every agent report behind this outcome: the review itself, then each refutation. */
-  reports?: AgentReport[];
-  /** Every agent call behind this outcome, for the run log's `agent/task` events. */
-  calls?: AgentCall[];
-  error?: string;
-  reason?: string;
-}
-
-export interface ReviewUsage {
-  calls: number;
-  inputTokens: number;
-  outputTokens: number;
-  costUsd: number;
 }
 
 export interface PatchCoverageOutcome {

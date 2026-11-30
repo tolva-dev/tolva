@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { pluginIssues } from './validate.ts';
 
 const fn = () => undefined;
+const topic = (id: string) => ({
+  id,
+  options: [{ verb: 'ship' }],
+  answeredBy: 'writers',
+  default: { verb: 'wait' },
+});
 
 describe('pluginIssues', () => {
   it('needs a named plugin that contributes something', () => {
@@ -25,6 +31,7 @@ describe('pluginIssues', () => {
       ecosystems: [{ id: 'elixir' }],
       reports: [{ id: 'cobertura', artifact: 'tolva-coverage', sniff: fn, parse: fn }],
       events: [{ id: 'p:deploy', payload: { parse: fn } }],
+      topics: [topic('p:release')],
     };
     expect(pluginIssues(plugin)).toEqual([]);
   });
@@ -34,6 +41,15 @@ describe('pluginIssues', () => {
     expect(pluginIssues({ name: 'p', events })).toEqual([
       'p event kind p:a needs id and payload',
       'p event kind finding is not named <plugin>:<kind>',
+    ]);
+  });
+
+  it('names decision topics <plugin>:<topic> in marker-safe characters', () => {
+    const topics = [topic('verdict'), topic('p:a/b'), { id: 'p:c', options: [] }];
+    expect(pluginIssues({ name: 'p', topics })).toEqual([
+      'p decision topic p:c needs id, options, answeredBy, and default',
+      'p decision topic verdict is not named <plugin>:<topic>',
+      'p decision topic p:a/b is not named <plugin>:<topic>',
     ]);
   });
 

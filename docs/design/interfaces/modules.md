@@ -43,6 +43,7 @@ interface ProviderContext {
   reports: ReportSource; // the artifacts parsed by the report formats
   tools: ToolSource; // local tools from requires.tools, run at this commit
   records: readonly HistoryEntry[];
+  config: unknown; // the config section of the module the provider runs for
 }
 
 interface Rule {
@@ -134,7 +135,7 @@ version.
 A module declares what it needs: CI artifacts (`requires.artifacts`) and local tools
 (`requires.tools`). When one is missing the module is skipped with the reason, which `check` lists
 under its skipped modules and `repo:doctor` reports with the fix. A module whose tool runs code from
-the repository, as knip loads the config files of the tools it knows, names a key of its config
+the repository, such as a linter that loads the repository's JavaScript config, names a key of its config
 section in `requires.optIn`; it is skipped (`opt-in: set modules.<id>.<key>: true`) and `repo:doctor`
 leaves its tools out until the repository sets that key to `true`, the same trust it grants by
 listing a plugin file of its own. Reporting a conformance signal
@@ -147,8 +148,28 @@ unmet does not run, the module runs its other providers and the rules that read 
 the check lists it under the module (`skippedProviders`). The module is skipped only when none of
 its applicable providers can run. Rules that read several such providers use `outputIfRan`, and
 `repo:ledger` leaves the issues of rules reading a skipped provider alone. `unused` is the example:
-knip (JavaScript, opt-in, since it runs config files) and cargo-machete (Rust, no opt-in, since it
-only reads sources) both feed `unused/dependency`.
+knip (JavaScript) and cargo-machete (Rust) both feed `unused/dependency`.
+
+A provider whose tool can run in a mode that runs nothing from the repository uses that mode by
+default and reads its opt-in from `ProviderContext.config` instead of `requires.optIn`. knip is the
+example: by default it runs with a config tolva writes outside the checkout (`files`, `{input}`) that
+turns every knip plugin off, so no config file of the repository is loaded; tool configs, tests,
+stories, and `scripts/` are entries by convention, which knip parses without running, and
+package.json `main`, `module`, `bin`, `exports`, and the files its scripts name are entries as knip
+reads them. knip still loads the files under `include` of pnpm-workspace.yaml as code, so the
+provider refuses such a workspace. `modules.unused.runRepositoryConfigs: true` runs knip with the
+repository's own configuration and plugins instead.
+
+### Provider failures
+
+A provider that throws (a tool that crashes, times out, or writes no report) does not fail the
+check. The check runs each provider once and records the error: the failed provider is listed
+under every module that ran it (`skippedProviders`, reason `failed: <error>`), the module's other
+providers and the rules that read only them still run, and the rules that read the failed provider
+are skipped. When gitleaks crashes, `secrets/committed` still reports and `secrets/gitleaks` is
+skipped. The module itself is skipped only when every provider it ran threw, with each error in
+its reason (`gitleaks failed: …`). Since a failed provider is a skipped provider, `repo:ledger`
+leaves the issues of the rules that read it open.
 
 ### Local tools
 
@@ -158,7 +179,8 @@ interface ToolRequirement {
   version: string; // an exact pin: "1.26.1"
   launcher: 'binary' | 'npx' | 'uvx'; // how a missing tool is fetched, when allowed
   package?: string; // the npm or PyPI package, when it differs from name
-  run: string[]; // arguments; {root} is the checkout, {output} a directory for written files
+  run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
+  files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
   cacheTtlMs?: number; // how long a cached run stays valid; default forever
@@ -187,11 +209,12 @@ among equal lines, so a finding keeps its fingerprint when lines above it move. 
   committed `node_modules/.bin` nor the repository's `.npmrc` or `uv.toml` decides what runs.
   Fetching is an owner setting only; the repository configuration cannot turn it on.
 - **Run.** The commit's tree (the working tree, untracked files included, when checking it) is
-  written to a fresh directory, and the tool runs with the agent environment (no forge
-  credentials) and a timeout; a timeout or a failure to start throws, which skips the module.
+  written to a fresh directory, the tool's `files` to a sibling directory (`{input}`), and the tool runs with the agent environment (no forge
+  credentials) and a timeout; a timeout or a failure to start throws (see
+  [provider failures](#provider-failures)).
   Checkout paths in stdout and written files are rewritten relative to the repository root.
-- **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation,
-  and tree hash, so a commit already measured is not measured again. A tool whose output depends on
+- **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation
+  (launcher, arguments, `files`), and tree hash, so a commit already measured is not measured again. A tool whose output depends on
   external data as well as the tree (an advisory database) declares `cacheTtlMs`; an entry older
   than that, by the time it was written, is a miss.
 
@@ -207,7 +230,7 @@ In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does no
 fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants
 at their pinned versions instead.
 
-Test doubles: `toolsOf` in `@tolva/core/testing`.
+Test doubles: `toolsOf` in `@tolva/plugin/testing`.
 
 ## Agent briefs
 
@@ -229,7 +252,9 @@ interface AgentFixPolicy {
 A rule whose module reads a CI artifact is agent-fixed only with `remeasure`: its signals cannot be
 re-detected from the worktree alone, so the re-check runs an ecosystem command that writes the
 artifact again (today `tolva-coverage`, through `Ecosystem.coverage`) and re-runs the rule on it.
-That command runs the tests, so a failing run fails the fix with its output. Without such a command
+That command runs the tests, so a failing run fails the fix with its output; files the run leaves
+in the worktree that git would commit are removed, and tracked files it changed restored, before
+the fix is committed. Without such a command
 a `changes: 'tests'` fix stands on `revise.test`, if set, and the pull request says the indicator
 was not re-measured; any other fix is not accepted.
 
@@ -274,7 +299,9 @@ helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles
 `isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
 the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
-test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
+test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,
+`recordedTools`); the built-in plugins may use `@tolva/core/testing`, whose `signalsOf` runs a module
+through the real check with its requirements.
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
 formats, each under its own field of `Plugin`. The default set is the plugins under

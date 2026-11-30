@@ -54,11 +54,17 @@ describe('unused module on Rust', () => {
     expect(signals(report)).toEqual([]);
   });
 
-  it('runs cargo-machete while knip waits for its opt-in in a mixed repository', async () => {
+  it('runs cargo-machete and knip without an opt-in in a mixed repository', async () => {
     const tools = toolsOf({ 'cargo-machete': macheteOutput, knip: knipOutput });
     const report = await check(tools, ['rust', 'typescript']);
+    expect(report.modules).toEqual([{ id: 'unused', status: 'ran' }]);
+    expect(signals(report)).toHaveLength(10);
+  });
+
+  it('runs cargo-machete while knip is missing in a mixed repository', async () => {
+    const report = await check(toolsOf({ 'cargo-machete': macheteOutput }), ['rust', 'typescript']);
     expect(report.modules[0]?.skippedProviders).toEqual([
-      { id: 'knip', reason: 'opt-in: set modules.unused.runRepositoryConfigs: true to run it' },
+      { id: 'knip', reason: 'knip 6.49.0 is not installed' },
     ]);
     expect(signals(report)).toHaveLength(5);
   });

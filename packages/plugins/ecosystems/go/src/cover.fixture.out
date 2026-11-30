@@ -1,0 +1,6 @@
+mode: set
+example.com/shop/cart/cart.go:10.34,12.2 1 1
+example.com/shop/cart/cart.go:14.40,15.14 1 1
+example.com/shop/cart/cart.go:15.14,17.3 1 0
+example.com/shop/cart/cart.go:18.2,18.15 1 1
+example.com/shop/main.go:5.13,7.2 2 0

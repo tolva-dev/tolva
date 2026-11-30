@@ -1,19 +1,21 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEnv, runProcess, type RunProcess } from '@tolva/agents';
+import type { RunProcess } from '@tolva/agents';
 import {
   commandLine,
   detectFacts,
   reportArtifacts,
   type ArtifactSource,
-  type FixCommand,
+  type CoverageCommand,
+  type RepoFacts,
 } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { directoryArtifacts } from '../../../runtime/forge/artifacts.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
-import { fixCommandTimeoutMs } from '../../../runtime/tools/commands.ts';
+import { prepareDirectory, reportFiles } from './remeasure-files.ts';
+import { executableAvailable, runInOrder } from './remeasure-run.ts';
+import { snapshotWorktree } from './worktree-snapshot.ts';
 
 /** How a fix's CI artifact was produced again in the worktree, or why it was not. */
 export type Remeasured =
@@ -27,6 +29,12 @@ export interface RemeasureContext {
   run?: RunProcess | undefined;
 }
 
+/** A coverage command that applies to the worktree, with the facts it was chosen on. */
+export interface FoundCommand {
+  command: CoverageCommand;
+  facts: RepoFacts;
+}
+
 /** Runs an ecosystem's coverage command in the worktree and reads the report it wrote. */
 export async function remeasure(
   path: string,
@@ -38,11 +46,21 @@ export async function remeasure(
   const found = await coverageCommand(path, context.ctx);
   if (!found)
     return { status: 'unavailable', reason: 'no ecosystem command runs the tests with coverage' };
+  return measureWith(path, found, context);
+}
+
+/** Runs one coverage command; files it leaves in the worktree are removed afterwards. */
+export async function measureWith(
+  path: string,
+  found: FoundCommand,
+  context: RemeasureContext,
+): Promise<Remeasured> {
   const scratch = await mkdtemp(join(tmpdir(), 'tolva-remeasure-'));
+  const restore = await snapshotWorktree(path);
   try {
-    const commands = found.command.commands(join(scratch, artifact), found.facts);
-    return await measureInto(path, { scratch, artifact, commands }, context);
+    return await measureInto(path, join(scratch, reportArtifacts.coverage), found, context);
   } finally {
+    await restore();
     await rm(scratch, { recursive: true, force: true });
   }
 }
@@ -59,39 +77,23 @@ async function coverageCommand(path: string, ctx: CommandContext) {
 
 async function measureInto(
   path: string,
-  { scratch, artifact, commands }: { scratch: string; artifact: string; commands: FixCommand[] },
+  directory: string,
+  { command, facts }: FoundCommand,
   context: RemeasureContext,
 ): Promise<Remeasured> {
+  const commands = command.commands(directory, facts);
   const executable = commands[0]?.command ?? '';
-  if (!context.ctx.system.commandExists(executable))
+  if (!(await executableAvailable(path, executable, context.ctx)))
     return { status: 'unavailable', reason: `${executable} is not installed` };
-  const command = commands
-    .map(commandLine)
-    .join(' && ')
-    .replaceAll(join(scratch, artifact), '<report-dir>');
+  const line = commands.map(commandLine).join(' && ').replaceAll(directory, '<report-dir>');
+  const support = await prepareDirectory(directory, command);
   const failure = await runInOrder(path, commands, context);
-  if (failure !== undefined) return { status: 'failed', command, output: failure };
-  const files = await directoryArtifacts(scratch).get(artifact);
-  if (!files || files.size === 0)
-    return { status: 'unavailable', reason: `${command} wrote no coverage report` };
-  const artifacts = { get: async (name: string) => (name === artifact ? files : undefined) };
-  return { status: 'measured', artifacts, command };
-}
-
-/** Runs the commands one after another; the output of the first that fails, if one does. */
-async function runInOrder(
-  path: string,
-  commands: FixCommand[],
-  { ctx, run = runProcess }: RemeasureContext,
-): Promise<string | undefined> {
-  const env = agentEnv(ctx.env);
-  return commands.reduce<Promise<string | undefined>>(async (failed, { command, args }) => {
-    const earlier = await failed;
-    if (earlier !== undefined) return earlier;
-    const input = { command, args, cwd: path, stdin: '', timeoutMs: fixCommandTimeoutMs, env };
-    const output = await run(input);
-    if (output.exitCode === 0 && !output.timedOut) return undefined;
-    const timedOut = output.timedOut ? `${command} timed out\n` : '';
-    return `${timedOut}${output.stdout}${output.stderr}`;
-  }, Promise.resolve(undefined));
+  if (failure !== undefined) return { status: 'failed', command: line, output: failure };
+  const files = await reportFiles(path, directory, { command, support });
+  if (files.size === 0)
+    return { status: 'unavailable', reason: `${line} wrote no coverage report` };
+  const artifacts = {
+    get: async (name: string) => (name === reportArtifacts.coverage ? files : undefined),
+  };
+  return { status: 'measured', artifacts, command: line };
 }
