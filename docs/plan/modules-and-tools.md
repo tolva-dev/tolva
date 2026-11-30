@@ -130,7 +130,8 @@ a pull request cannot change what tolva executes.
       nightly toolchain and builds the crate, running its build scripts, so it is not planned
 - [x] duplicates: jscpd (language-neutral): `duplicates/block` per duplicated block pair above
       `modules.duplicates.minTokens` (default 50) and `minLines` (default 5); jscpd scans at 25
-      tokens and 3 lines, the lowest the options go
+      tokens and 3 lines, the lowest the options go; clones in data formats (JSON, YAML), documentation,
+      generated files, or only between tests are left out
 - [x] complexity: lizard (language-neutral cyclomatic complexity and function length):
       `complexity/complex-function` and `complexity/long-function`
 

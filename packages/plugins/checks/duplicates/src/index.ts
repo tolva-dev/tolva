@@ -55,10 +55,15 @@ function cloneSignal(clone: Clone) {
   });
 }
 
-/** Clones in generated code are left out, and so are those only between tests. */
-function isReviewed({ first, second }: Clone): boolean {
-  const generated = isGenerated(first.path) || isGenerated(second.path);
-  return !generated && !(isTestFile(first.path) && isTestFile(second.path));
+/** Data and documentation formats, whose repetition no extraction removes. */
+const dataFormats = new Set(['json', 'yaml', 'toml', 'xml', 'markdown', 'csv', 'ini']);
+const documentation = /\.(md|mdx|markdown|txt|rst|adoc)$/;
+
+/** Code clones outside generated files and documentation, and not only between tests. */
+function isReviewed({ format, first, second }: Clone): boolean {
+  const sides = [first.path, second.path];
+  if (dataFormats.has(format) || sides.some((path) => documentation.test(path))) return false;
+  return !sides.some(isGenerated) && !sides.every(isTestFile);
 }
 
 function place(side: BlockSide): string {

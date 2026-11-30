@@ -46,10 +46,12 @@ describe('duplicates module', () => {
     expect(messages(await check(jscpdWrote(jscpdReport), { minTokens: 1 }))).toHaveLength(2);
   });
 
-  it('leaves out clones in generated code and those only between tests', async () => {
+  it('leaves out clones in generated code, data, documentation, and only between tests', async () => {
     const text = JSON.stringify({
       duplicates: [
         clone('dist/a.js', 'src/a.ts'),
+        { ...clone('a/package.json', 'b/package.json'), format: 'json' },
+        clone('docs/api.md', 'src/api.ts'),
         clone('src/a.test.ts', 'src/b.test.ts'),
         clone('src/a.test.ts', 'src/b.ts'),
       ],
