@@ -30,7 +30,11 @@ describe('npmUpdates', () => {
       return JSON.stringify(next ? { 'tiny-dep': '1' } : {});
     });
     const update = { ecosystem: 'npm', name: 'pad', from: '1.0.0', to: '2.0.0', path: '' };
-    const facts = await npmUpdates.upstream(update, { run, compare: async () => [] });
+    const facts = await npmUpdates.upstream(update, {
+      run,
+      compare: async () => [],
+      fetch: () => Promise.reject(new Error('offline')),
+    });
     expect(facts.diff).toBe('+changed');
     expect(facts.notes).toEqual(['adds dependencies: tiny-dep']);
     expect(facts.findings.map((finding) => finding.title)).toEqual([

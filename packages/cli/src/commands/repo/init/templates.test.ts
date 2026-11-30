@@ -188,3 +188,58 @@ describe('workflowTemplate for Rust and .NET', () => {
     expect(both).toContain('          junit: reports/junit');
   });
 });
+
+describe('workflowTemplate for Java/Kotlin, PHP, and Ruby', () => {
+  const morePins = new Map([
+    ...pins,
+    ['actions/setup-java', `actions/setup-java@${sha('5')} # v5`],
+    [
+      'danielpalme/ReportGenerator-GitHub-Action',
+      `danielpalme/ReportGenerator-GitHub-Action@${sha('6')} # v5`,
+    ],
+    ['shivammathur/setup-php', `shivammathur/setup-php@${sha('7')} # v2`],
+    ['ruby/setup-ruby', `ruby/setup-ruby@${sha('8')} # v1`],
+  ]);
+  const render = (files: Record<string, string>, repoFacts: RepoFacts) =>
+    workflowTemplate({
+      defaultBranch: 'main',
+      fs: memoryFs(files),
+      facts: repoFacts,
+      ecosystems,
+      pins: morePins,
+    });
+
+  it.each([
+    [
+      'Gradle with JaCoCo',
+      { 'build.gradle.kts': 'plugins { jacoco }', gradlew: '' },
+      facts({ languages: ['kotlin'], packageManagers: ['gradle'] }),
+      ['          lcov: reports/lcov.info', '          junit: reports/junit'],
+    ],
+    [
+      'Maven without JaCoCo',
+      { 'pom.xml': '<project/>' },
+      facts({ languages: ['jvm'], packageManagers: ['maven'] }),
+      ['          junit: reports/junit', '# Coverage: add jacoco-maven-plugin'],
+    ],
+    [
+      'PHPUnit with a source filter',
+      {
+        'composer.json': '{"require-dev":{"phpunit/phpunit":"^11"}}',
+        'phpunit.xml': '<source/>',
+      },
+      facts({ languages: ['php'], packageManagers: ['composer'] }),
+      ['          lcov: reports/cobertura.xml', '          junit: reports/junit.xml'],
+    ],
+    [
+      'RSpec with both gems',
+      { Gemfile: "gem 'rspec'\ngem 'rspec_junit_formatter'\ngem 'simplecov-lcov'" },
+      facts({ languages: ['ruby'], packageManagers: ['bundler'] }),
+      ['          lcov: reports/lcov.info', '          junit: reports/junit.xml'],
+    ],
+  ])('tests %s and passes the reports to tolva', async (_, files, repoFacts, expected) => {
+    const text = await render(files, repoFacts);
+    expected.forEach((line) => expect(text).toContain(line));
+    expect(await actionSignals(text)).toEqual([]);
+  });
+});

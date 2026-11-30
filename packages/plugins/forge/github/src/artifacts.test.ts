@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { githubForge, type Fetch } from './github.ts';
-import { unzip } from './zip.ts';
-import { zipOf } from './zip.fixtures.ts';
+import { unzip } from '@tolva/plugin';
+import { zipOf } from '@tolva/plugin/testing';
 
 const decode = (files: Map<string, Uint8Array>) =>
   Object.fromEntries(
