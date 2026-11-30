@@ -30,7 +30,8 @@ verification methods that need a long-running process.
 - [ ] Owner actions: approve, choose an approach, park; implemented as CLI operations
 - [x] Per-module and per-origin merge, revert, and override rates for trust decisions
       (`operate:rates`, the web UI's rates table)
-- [ ] Indicator charts with high-water marks, drawdown, and trend; features by status
+- [x] Indicator charts with high-water marks, drawdown, and trend; features by status
+      (`operate:indicators` and `operate:features`, charted and tabled in the web UI)
 - [ ] Learning from verdict overrides and review dismissals; deterministic, agent, and person shares
 
 ### Runtime verification
@@ -46,6 +47,8 @@ verification methods that need a long-running process.
       ([integrations.md](../design/interfaces/integrations.md)), starting with external reviewers such as
       CodeRabbit for `tolva/review`, confirmed against their real output first
 - [x] Optional refutation of external review findings (`review.refuteExternal`)
+- [ ] Copilot code review and Greptile adapters (written from public formats; confirm on real pull
+      requests)
 
 ## Exit criteria
 

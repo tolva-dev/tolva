@@ -1,3 +1,5 @@
+import type { TriageClass } from '@tolva/plugin';
+
 /** A label tolva writes, with how it looks when the forge has to create it. */
 export interface LabelDefinition {
   name: string;
@@ -19,11 +21,27 @@ export type LandProgress = keyof typeof landLabels;
 
 export const progressLabels: readonly string[] = Object.values(landLabels);
 
+/** The intake and discussion labels on issues. */
+export const ideaLabel = 'tolva:idea';
+export const discussingLabel = 'tolva:discussing';
+
+/** The label triage leaves on an idea, one per class; any of them marks the idea triaged. */
+export const triageLabels = {
+  'in-scope': 'tolva:triage:in-scope',
+  'non-goal': 'tolva:triage:non-goal',
+  duplicate: 'tolva:triage:duplicate',
+  bug: 'tolva:triage:bug',
+} as const satisfies Record<TriageClass, string>;
+
 export const labelDefinitions: readonly LabelDefinition[] = [
   { name: landLabels.queued, color: 'c5def5', description: 'tolva: waiting in the merge train' },
   { name: landLabels.updating, color: 'fbca04', description: 'tolva: bringing the base in' },
   { name: landLabels.merging, color: '0e8a16', description: 'tolva: merging the verified head' },
   { name: needsHumanLabel, color: 'd93f0b', description: 'tolva: needs a decision from a person' },
+  { name: triageLabels['in-scope'], color: '0e8a16', description: 'tolva: idea fits the purpose' },
+  { name: triageLabels['non-goal'], color: 'e4e669', description: 'tolva: idea is a non-goal' },
+  { name: triageLabels.duplicate, color: 'cfd3d7', description: 'tolva: idea is a duplicate' },
+  { name: triageLabels.bug, color: 'd73a4a', description: 'tolva: a bug report, not an idea' },
 ];
 
 /** The definitions of the labels tolva knows, for the ones named. */

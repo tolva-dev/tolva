@@ -40,6 +40,16 @@ export interface ReviewInput {
   comments: ReviewComment[];
 }
 
+export type SubmittedReviewState = 'commented' | 'approved' | 'changes_requested' | 'dismissed';
+
+/** A review someone submitted on a pull request, on the commit it reviewed. */
+export interface SubmittedReview {
+  author: string;
+  state: SubmittedReviewState;
+  commitId: string;
+  body: string;
+}
+
 export interface ReviewThreadComment {
   author: string;
   path: string;

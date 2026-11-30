@@ -122,6 +122,7 @@ pull request. Applied Improve `pull-open` writes carry the `number` they opened,
 | Cost report                                         | `agent/report` usage per kind, stage, and repository                          |
 | Budgets and rate limits                             | Today's `agent/report` usage; `write` outcomes per repository and kind        |
 | Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
+| `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out     |
 | Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`    |
 | `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since |
 

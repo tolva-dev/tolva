@@ -30,7 +30,24 @@ export const suppressionTopic: Topic = {
   default: { verb: 'reject', afterDays: 14 },
 };
 
-export const builtInTopics: readonly Topic[] = [verdictTopic, breachTopic, suppressionTopic];
+/** A triaged idea: only the owners move it into discussion, park it, or drop it. */
+export const ideaTopic: Topic = {
+  id: 'idea',
+  options: [
+    { verb: 'discuss', summary: 'start Build rounds on it: the issue becomes `tolva:discussing`' },
+    { verb: 'park', summary: 'keep it open without discussing it for now' },
+    { verb: 'drop', stops: true, summary: 'close it without building it' },
+  ],
+  answeredBy: 'owners',
+  default: { verb: 'wait' },
+};
+
+export const builtInTopics: readonly Topic[] = [
+  verdictTopic,
+  breachTopic,
+  suppressionTopic,
+  ideaTopic,
+];
 
 /** The topic with this id: a built-in one, else one a plugin registered. */
 export function topicOf(id: string, registered: readonly Topic[] = []): Topic | undefined {

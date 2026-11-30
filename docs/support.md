@@ -119,7 +119,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | CI                  | CircleCI                      | 🟡     | Config rules, artifacts (`store_artifacts`); no gate or workflow                                       |
 | Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
 | External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
-| External review     | Copilot code review, Greptile | ⬜     |                                                                                                        |
+| External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
 | Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
 | Notifications       | Email, desktop                | ⬜     |                                                                                                        |

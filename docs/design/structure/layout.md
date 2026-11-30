@@ -61,7 +61,7 @@ packages/
    ├─ forge/github/
    ├─ ci/github-actions/   ci/circleci/
    ├─ agents/claude/       agents/codex/
-   ├─ reviewers/coderabbit/
+   ├─ reviewers/coderabbit/  reviewers/copilot/  reviewers/greptile/
    ├─ bots/dependabot/     bots/renovate/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
    │             shell/  swift/  dart/  elixir/  cpp/
