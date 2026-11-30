@@ -438,6 +438,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/checks/coverage:
     dependencies:
@@ -582,6 +585,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/ci/circleci:
     dependencies:

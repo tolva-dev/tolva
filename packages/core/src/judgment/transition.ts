@@ -12,7 +12,7 @@ export interface DiffFile {
 }
 
 export interface TransitionFinding {
-  check: 'diff-budget' | 'test-tampering';
+  check: 'diff-budget' | 'test-tampering' | 'ignores-added';
   message: string;
   path?: string;
 }

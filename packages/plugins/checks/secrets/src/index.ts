@@ -1,6 +1,7 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
 import { committedSecrets } from './committed.ts';
 import { gitleaks } from './gitleaks.ts';
+import { gitleaksAllowlists, gitleaksIgnoreFile } from './gitleaks-ignores.ts';
 import { gitleaksSecret } from './leaks.ts';
 
 export { committedSecrets, type SecretHit } from './committed.ts';
@@ -33,6 +34,7 @@ export const secrets: Module = {
   appliesTo: () => true,
   providers: [committedSecrets, gitleaks],
   rules: [committedSecret, gitleaksSecret],
+  ignoreFiles: [gitleaksIgnoreFile, gitleaksAllowlists],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-secrets', modules: [secrets] };

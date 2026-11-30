@@ -27,6 +27,7 @@ interface Module {
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
+  ignoreFiles?: IgnoreFile[]; // files its tools read ignores from, for Verify (below)
 }
 
 interface Provider<T> {
@@ -158,6 +159,7 @@ interface ToolRequirement {
   version: string; // an exact pin: "1.26.1"
   launcher: 'binary' | 'npx' | 'uvx'; // how a missing tool is fetched, when allowed
   package?: string; // the npm or PyPI package, when it differs from name
+  releases?: { registry: 'github' | 'npm' | 'pypi' | 'crates'; name: string }; // required for binary
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
@@ -200,7 +202,7 @@ and the tree it measures (`toolSource` in the cli, backed by `System.tools`): `q
 working tree, and the `--diff` base by revision), `quality:record` (the recorded commit),
 `quality:fix` (the working tree before and after fixing), `stage:verify` (the head and the merge
 base by revision, so a base measured before hits the cache), `stage:improve` (its worktree, when planning, re-checking a fix, and re-measuring a CI artifact), and
-`repo:decisions` and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
+`repo:init`, `repo:decisions`, and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
 source whether each tool can run.
 
 In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does not apply there, and
@@ -208,6 +210,47 @@ fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs th
 at their pinned versions instead.
 
 Test doubles: `toolsOf` in `@tolva/core/testing`.
+
+**Keeping pins current.** A pin is a constant in its plugin. `releases` names where new versions are
+published: a GitHub repository, or an npm, PyPI, or crates.io package; an `npx` or `uvx` tool
+defaults to the package its launcher fetches, and a `binary` tool must declare it. For tolva's own
+plugins, `node scripts/tool-pins.ts` lists every tool requirement with its pin, launcher, and the
+latest release each registry lists, and exits 1 when one is newer (2 when a lookup failed). The
+`Tool pins` workflow runs it weekly and opens or updates an issue, and a test requires every
+built-in requirement to be an exact pin with a release source.
+
+### Ignore files
+
+A tool that reads suppressions from the repository (advisories in `osv-scanner.toml`, fingerprints
+in `.gitleaksignore`, rules in `.hadolint.yaml`) lets a change silence a finding instead of fixing
+it. The module declares those files, and Verify reports what a change adds:
+
+```ts
+interface IgnoreFile {
+  tool: string; // "osv-scanner"
+  paths: string[]; // globs: ["**/osv-scanner.toml"]
+  entries(content: string, path: string): string[]; // one stable line per ignore, scope included
+}
+```
+
+`stage:verify` reads every changed file an `ignoreFiles` glob matches at the merge base and the
+head, and an entry the head lists that the base does not is a `transition/ignores-added` finding
+([verdicts](verdicts.md)); since an entry carries its scope (an expiry, a path, a severity), a
+widened ignore reads as a new one, while an edited reason alone does not. A file the part cannot
+parse lists nothing. The built-in parts:
+
+| Module            | Tool        | Files and entries                                                                    |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `vulnerabilities` | OSV-Scanner | `osv-scanner.toml`: `[[IgnoredVulns]]`, `[[PackageOverrides]]` that ignore           |
+| `secrets`         | gitleaks    | `.gitleaksignore` fingerprints; `.gitleaks.toml` allow list items, `disabledRules`   |
+| `container`       | hadolint    | `.hadolint.yaml`: `ignored`, `trustedRegistries`, rules overridden to `info`/`style` |
+| `workflows`       | actionlint  | `.github/actionlint.yaml`: `paths.<glob>.ignore`                                     |
+| `workflows`       | zizmor      | `zizmor.yml`: `rules.<audit>.ignore`, `rules.<audit>.disable`                        |
+| `shell`           | shellcheck  | `.shellcheckrc`: each `disable=` check                                               |
+| `unused`          | knip        | knip's JSON config or `package.json#knip`: `ignore*` lists, `exclude`, rules `off`   |
+
+Inline suppressions (`# shellcheck disable=`, `# zizmor: ignore[...]`, `gitleaks:allow`) are not
+read yet.
 
 ## Agent briefs
 

@@ -8,6 +8,7 @@ import {
   type Signal,
 } from '@tolva/core';
 import { osvScanner, osvScannerTool, type Vulnerability } from './osv.ts';
+import { osvScannerIgnores } from './osv-ignores.ts';
 import { remediesOf, updateCommands, type Remedy } from './updates.ts';
 
 export { osvScanner, osvScannerTool, parseOsvJson, type Vulnerability } from './osv.ts';
@@ -43,6 +44,7 @@ export const vulnerabilities: Module = {
   requires: { tools: [osvScannerTool] },
   providers: [osvScanner],
   rules: [vulnerableDependency],
+  ignoreFiles: [osvScannerIgnores],
 };
 
 function vulnerabilitySignal(

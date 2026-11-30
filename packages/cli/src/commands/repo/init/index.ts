@@ -29,6 +29,7 @@ import { configTemplate, purposeTemplate } from './templates.ts';
 import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
@@ -104,7 +105,8 @@ async function init(
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
   const changes = candidates.filter((_, index) => files[index]?.action === 'create');
-  const report = await runCheck({ modules, fs, facts, ecosystems, bots });
+  const tools = toolSource(context, root, base);
+  const report = await runCheck({ modules, fs, facts, ecosystems, bots, tools });
   const draft = drafted && {
     agent: drafted.agent,
     features: drafted.draft.features.length,
