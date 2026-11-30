@@ -21,13 +21,13 @@ when, for which languages, and through which tools is planned in
 
 ## Tests
 
-| Rule                                   | Signal source                     | Fix | Status                       |
-| -------------------------------------- | --------------------------------- | --- | ---------------------------- |
-| Coverage gaps                          | lcov weighted by change frequency | A   | ✅ `coverage/lines`          |
-| Surviving mutants                      | Mutation testing on hot files     | A   | ⬜                           |
-| Flaky tests                            | JUnit history across runs         | A   | ✅ `tests/flaky`             |
-| Slow tests                             | JUnit durations                   | A   | ✅ `tests/slow`              |
-| Missing test harness or coverage in CI | Repository facts                  | A   | ✅ `manifest/no-test-script` |
+| Rule                                   | Signal source                  | Fix | Status                       |
+| -------------------------------------- | ------------------------------ | --- | ---------------------------- |
+| Coverage gaps                          | lcov, least-covered file first | A   | ✅ `coverage/lines`          |
+| Surviving mutants                      | Mutation testing on hot files  | A   | ⬜                           |
+| Flaky tests                            | JUnit history across runs      | A   | ✅ `tests/flaky`             |
+| Slow tests                             | JUnit durations                | A   | ✅ `tests/slow`              |
+| Missing test harness or coverage in CI | Repository facts               | A   | ✅ `manifest/no-test-script` |
 
 ## Code metrics
 

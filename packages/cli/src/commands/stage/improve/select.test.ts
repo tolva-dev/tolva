@@ -1,6 +1,6 @@
-import type { Signal } from '@tolva/core';
+import type { CheckReport, Signal } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { branchFor, choose, type Candidate } from './select.ts';
+import { branchFor, candidatesOf, choose, type Candidate } from './select.ts';
 
 const settings = { wip: 2, cooldownDays: 30, budgets: {} };
 const now = new Date('2026-11-29T00:00:00Z');
@@ -62,5 +62,36 @@ describe('choose', () => {
 
   it('names branches after the rule', () => {
     expect(branchFor('ci/Retired_Runner')).toBe('tolva/improve/ci-retired-runner');
+  });
+});
+
+describe('candidatesOf', () => {
+  const signals = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map(
+    (fingerprint) => ({ fingerprint, module: 'm', fixable: 'agent' }) as Signal,
+  );
+  const report = {
+    aspects: [
+      {
+        aspect: 'maintainability',
+        weight: 'normal',
+        indicators: [{ id: 'm/rule', summary: 's', status: 'ok', value: 50, signals }],
+      },
+    ],
+    modules: [],
+  } as unknown as CheckReport;
+  const briefs = new Map([['m/rule', 'brief']]);
+  const fingerprintsOf = (candidates: Candidate[]) =>
+    candidates.map((each) => each.signals.map((signal) => signal.fingerprint));
+
+  it('takes the first five agent signals, or as many as the rule policy batches', () => {
+    expect(fingerprintsOf(candidatesOf(report, briefs))).toEqual([['f1', 'f2', 'f3', 'f4', 'f5']]);
+    const policy = { batch: 1, changes: 'tests' as const };
+    const batched = candidatesOf(report, briefs, new Map([['m/rule', policy]]));
+    expect(batched).toMatchObject([{ fixer: 'agent', brief: 'brief', policy }]);
+    expect(fingerprintsOf(batched)).toEqual([['f1']]);
+  });
+
+  it('leaves agent signals without a brief out', () => {
+    expect(candidatesOf(report, new Map())).toEqual([]);
   });
 });

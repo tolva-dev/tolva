@@ -43,6 +43,7 @@ interface Rule {
   detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
   fix?(signal: Signal, ctx: FixContext): Promise<FixStep[]>; // deterministic fix
   brief?: string; // narrow instructions for an agent, for signals marked fixable: agent
+  agentFix?: AgentFixPolicy; // how Improve groups and checks an agent's fix (below)
   verify?(ctx: Context, signal: Signal): Promise<Verdict>; // defaults to re-running detect
   group?: (signal: Signal) => string; // signals with one key share a PR
 }
@@ -123,6 +124,29 @@ by adding the tool or the CI job.
 When a rule needs an agent, the brief is narrow: the signal, the files involved, the constraints
 (behavior guard, size limit), and the verify command the result must pass. The agent is never asked
 to find work. A brief runs as a bounded edit ([LLM boundaries](../structure/llm.md)).
+
+`agentFix` narrows what Improve accepts from that edit:
+
+```ts
+interface AgentFixPolicy {
+  changes?: 'tests'; // only test files may change; any other change rejects the fix at once
+  batch?: number; // signals per pull request, most valuable first (default 5)
+  remeasure?: string; // the CI artifact the signals come from, produced again in the worktree
+  improved?(before: Signal, after: Signal): boolean; // a signal still there counts as resolved
+}
+```
+
+A rule whose module reads a CI artifact is agent-fixed only with `remeasure`: its signals cannot be
+re-detected from the worktree alone, so the re-check runs an ecosystem command that writes the
+artifact again (today `tolva-coverage`, through `Ecosystem.coverage`) and re-runs the rule on it.
+That command runs the tests, so a failing run fails the fix with its output. Without such a command
+a `changes: 'tests'` fix stands on `revise.test`, if set, and the pull request says the indicator
+was not re-measured; any other fix is not accepted.
+
+`coverage/lines` is the example: one file per pull request, least covered first, with its uncovered
+line ranges in the signal; the brief asks for tests of the behaviour the file has today without
+touching source files; and the fix passes when only test files changed, the tests pass, and the
+file's uncovered line count fell in the re-measured report.
 
 ## Plugins
 

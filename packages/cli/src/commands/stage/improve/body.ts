@@ -1,3 +1,5 @@
+import { reportArtifacts } from '@tolva/core';
+import type { Measurement } from './fix-outcome.ts';
 import type { Candidate } from './select.ts';
 
 const made = {
@@ -16,7 +18,7 @@ export function improveTitle(candidate: Candidate): string {
   return `fix(${candidate.module}): ${candidate.summary.charAt(0).toLowerCase()}${candidate.summary.slice(1)}`;
 }
 
-export function improveBody(candidate: Candidate, after: number, notes = ''): string {
+export function improveBody(candidate: Candidate, after: number | string, notes = ''): string {
   const signals = candidate.signals.map((signal) => {
     const where = signal.location
       ? `${signal.location.path}:${signal.location.startLine ?? 1}`
@@ -39,4 +41,32 @@ export function improveBody(candidate: Candidate, after: number, notes = ''): st
     'during the cool-down.',
     ...(notes ? ['', notes] : []),
   ].join('\n');
+}
+
+/** The indicator after the fix: re-measured, not re-measured, or less the resolved signals. */
+export function afterValue(
+  candidate: Candidate,
+  fixed: { resolved: string[]; measurement?: Measurement | undefined },
+): number | string {
+  const measurement = fixed.measurement;
+  if (measurement?.status === 'unmeasured') return 'not re-measured';
+  if (measurement?.value !== undefined) return measurement.value;
+  return candidate.value - fixed.resolved.length;
+}
+
+/** The notes with how the fix was measured first, when it reads a CI artifact. */
+export function withMeasurement(
+  fixed: { measurement?: Measurement | undefined },
+  notes: string,
+): string {
+  const line = fixed.measurement && measurementLine(fixed.measurement);
+  return [line, notes].filter(Boolean).join('\n\n');
+}
+
+function measurementLine(measurement: Measurement): string {
+  if (measurement.status === 'measured')
+    return `**Measurement**: re-measured in the fix worktree with \`${measurement.command}\`, which ran the tests.`;
+  const what =
+    measurement.artifact === reportArtifacts.coverage ? 'Coverage' : `\`${measurement.artifact}\``;
+  return `**Measurement**: ${what} not re-measured: ${measurement.reason}. Accepted because only test files changed.`;
 }
