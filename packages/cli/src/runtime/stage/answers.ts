@@ -35,7 +35,8 @@ export async function resolveAnswers(
   return { answers, resolution, events };
 }
 
-async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {
+/** The authors of `/tolva` commands who have write access to the repository. */
+export async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {
   const authors = [
     ...new Set(
       comments

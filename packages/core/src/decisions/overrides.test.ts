@@ -32,4 +32,14 @@ describe('topicOf', () => {
     expect(topicOf('verdict', [custom])).toBe(custom);
     expect(topicOf('missing')).toBeUndefined();
   });
+
+  it.each([
+    ['breach', ['accept', 'hold', 'wait'], { verb: 'wait' }],
+    ['suppression', ['accept', 'reject'], { verb: 'reject', afterDays: 14 }],
+  ])('registers %s with its options and default', (id, verbs, fallback) => {
+    const topic = topicOf(id);
+    expect(topic?.options.map((option) => option.verb)).toEqual(verbs);
+    expect(topic?.default).toEqual(fallback);
+    expect(topic?.answeredBy).toBe('writers');
+  });
 });

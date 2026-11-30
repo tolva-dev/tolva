@@ -1,0 +1,97 @@
+import { seriesOf, type DecisionComment, type HistoryEntry, type Module } from '@tolva/core';
+import type { Forge, Issue } from '@tolva/forge';
+import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
+import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import { originForge } from '../../../runtime/forge/forge.ts';
+import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
+import { git } from '../../../runtime/git/git.ts';
+import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { readHistory } from '../../../runtime/history/history-store.ts';
+import { resolveModules } from '../../../runtime/plugins.ts';
+import { writersAmong } from '../../../runtime/stage/answers.ts';
+import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { measure } from '../../quality/check/measure.ts';
+import type { ForgeFactory } from '../../quality/fix/index.ts';
+import { applyDecisionSteps, effectsOf, resultOf } from './apply.ts';
+import { breachAsks } from './asks.ts';
+import { decisionLabel } from './body.ts';
+import { planDecisions } from './plan.ts';
+import type { DecisionResult } from './steps.ts';
+
+export interface DecisionsView {
+  base: string;
+  decisions: DecisionResult[];
+}
+
+export type HistoryReader = (root: string) => Promise<HistoryEntry[]>;
+
+export function decisionsCommand(
+  modules: Module[] = builtinModules,
+  forgeFor: ForgeFactory = originForge,
+  history: HistoryReader = readHistory,
+) {
+  const command: Command<DecisionsView> = {
+    name: 'repo:decisions',
+    aliases: [],
+    scope: 'forge',
+    summary: 'Ask tolva:decision issues and apply the answers people give',
+    options: {},
+    run: async (ctx) => decisions(ctx, await resolveModules(ctx, modules), forgeFor, history),
+    render: (view) =>
+      view.decisions.length === 0
+        ? `no decisions to ask on ${view.base}`
+        : view.decisions.map(describe).join('\n'),
+  };
+  return command;
+}
+
+async function decisions(
+  ctx: CommandContext,
+  modules: Module[],
+  forgeFor: ForgeFactory,
+  history: HistoryReader,
+) {
+  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const base = await forge.defaultBranch();
+  const report = await measureBase(ctx, modules, base, await history(ctx.cwd));
+  const issues = await forge.labeledIssues(decisionLabel);
+  const comments = await commentsOn(forge, issues);
+  const writers = await writersAmong(forge, [...comments.values()].flat());
+  const asks = breachAsks(report, modules);
+  const now = new Date().toISOString();
+  const steps = planDecisions({ asks, issues, comments, writers, now });
+  const results = ctx.dryRun ? steps.map(resultOf) : await applyDecisionSteps(forge, steps);
+  return {
+    result: { base, decisions: results },
+    effects: effectsOf(steps, !ctx.dryRun),
+    exitCode: exitCodes.ok,
+  };
+}
+
+async function measureBase(
+  ctx: CommandContext,
+  modules: Module[],
+  base: string,
+  records: HistoryEntry[],
+) {
+  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
+  return withWorktree(ctx.cwd, `origin/${base}`, async (path) => {
+    const fs = nodeFileSystem(path);
+    const weights = (await loadPurpose(fs))?.weights ?? {};
+    return measure(fs, { modules, context: ctx, history: seriesOf(records), records, weights });
+  });
+}
+
+async function commentsOn(forge: Forge, issues: readonly Issue[]) {
+  const open = issues.filter((issue) => issue.state === 'open');
+  const lists = await Promise.all(open.map((issue) => forge.issueComments(issue.number)));
+  return new Map<number, readonly DecisionComment[]>(
+    open.map((issue, index) => [issue.number, lists[index] ?? []]),
+  );
+}
+
+function describe(result: DecisionResult): string {
+  const number = result.number === undefined ? '' : ` #${result.number}`;
+  const applied = result.applied ? ` (${result.applied.verb})` : '';
+  return `${result.outcome}${number}: ${result.topic ?? 'decision'} ${result.id}${applied}`;
+}

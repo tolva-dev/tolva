@@ -56,6 +56,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
       pull: false,
     })),
     openIssues: vi.fn(async () => []),
+    labeledIssues: vi.fn(async () => []),
     findIssue: vi.fn(async () => undefined),
     createReview: vi.fn(async () => 'https://github.com/o/r/pull/5#pullrequestreview-1'),
     compare: vi.fn(async () => []),

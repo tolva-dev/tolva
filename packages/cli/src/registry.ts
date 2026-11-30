@@ -4,6 +4,7 @@ import { statusCommand } from './commands/repo/status/index.ts';
 import { doctor } from './commands/repo/doctor/index.ts';
 import { modulesCommand } from './commands/repo/modules/index.ts';
 import { ledgerCommand } from './commands/repo/ledger/index.ts';
+import { decisionsCommand } from './commands/repo/decisions/index.ts';
 import { purposeShow } from './commands/purpose/show/index.ts';
 import { featureListCommand } from './commands/feature/list/index.ts';
 import { featureShowCommand } from './commands/feature/show/index.ts';
@@ -27,6 +28,7 @@ export const commands: Command[] = [
   doctor as Command,
   modulesCommand() as Command,
   ledgerCommand() as Command,
+  decisionsCommand() as Command,
   purposeShow as Command,
   featureListCommand() as Command,
   featureShowCommand() as Command,

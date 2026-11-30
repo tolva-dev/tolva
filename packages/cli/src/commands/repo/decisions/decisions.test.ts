@@ -1,0 +1,108 @@
+import { outputOf, type Module, type ProviderContext } from '@tolva/core';
+import type { Issue } from '@tolva/forge';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
+import { run } from '../../../runtime/cli/run.ts';
+import { decisionsCommand } from './index.ts';
+
+const leaks = 'a\nb\nc\nd\ne\n';
+
+describe('repo:decisions', () => {
+  it('opens a decision issue for an indicator in breach that no rule can fix', async () => {
+    const { root } = await repositoryWithRemote({ 'secrets.txt': leaks });
+    const forge = fakeForge();
+    const { code, envelope } = await decisions(root, forge);
+    expect(code).toBe(0);
+    expect(envelope.result.decisions).toEqual([
+      {
+        id: expect.stringMatching(/^decision\/breach\//),
+        topic: 'breach',
+        outcome: 'created',
+        number: 9,
+      },
+    ]);
+    const input = vi.mocked(forge.createIssue).mock.calls[0]?.[0];
+    expect(input?.title).toBe('Decision: secrets/leak is in breach');
+    expect(input?.labels).toEqual(['tolva:decision']);
+    expect(input?.body).toContain('`/tolva hold [reason]`');
+  });
+
+  it('plans the issue without writing it on --dry-run', async () => {
+    const { root } = await repositoryWithRemote({ 'secrets.txt': leaks });
+    const forge = fakeForge();
+    const { envelope } = await decisions(root, forge, '--dry-run');
+    expect(envelope.effects).toMatchObject([{ kind: 'open-issue', applied: false }]);
+    expect(forge.createIssue).not.toHaveBeenCalled();
+  });
+
+  it('applies a writer’s answer and closes the issue', async () => {
+    const { root } = await repositoryWithRemote({ 'secrets.txt': leaks });
+    const body = await askedBody(root);
+    const open: Issue = { number: 4, url: 'u', title: 't', body, labels: [], state: 'open' };
+    const forge = fakeForge({
+      labeledIssues: vi.fn(async () => [open]),
+      issueComments: vi.fn(async () => [
+        { author: 'owner', body: '/tolva wait', createdAt: '2999-01-01T00:00:00Z' },
+      ]),
+      canWrite: vi.fn(async (login: string) => login === 'owner'),
+    });
+    const { envelope } = await decisions(root, forge);
+    expect(envelope.result.decisions).toMatchObject([
+      { outcome: 'closed', number: 4, applied: { verb: 'wait', by: 'owner' } },
+    ]);
+    expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'));
+    expect(forge.updateIssue).toHaveBeenLastCalledWith(4, { state: 'closed' });
+  });
+});
+
+async function askedBody(root: string): Promise<string> {
+  const forge = fakeForge();
+  await decisions(root, forge);
+  return vi.mocked(forge.createIssue).mock.calls[0]?.[0]?.body ?? '';
+}
+
+async function decisions(root: string, forge: ReturnType<typeof fakeForge>, ...argv: string[]) {
+  const io = fakeIo({}, { cwd: root });
+  const history = async () => [{ commit: 'c', recordedAt: 'r', values: { 'secrets/leak': 0 } }];
+  const command = decisionsCommand([secrets], async () => forge, history);
+  const code = await run(['repo:decisions', '--json', ...argv], [command] as never, io);
+  return { code, envelope: JSON.parse(io.out.join('\n')) };
+}
+
+const secretsFile = {
+  id: 'secrets-file',
+  run: async ({ fs }: ProviderContext) => fs.read('secrets.txt'),
+};
+
+const secrets: Module = {
+  id: 'secrets',
+  summary: 'Finds secrets',
+  appliesTo: () => true,
+  providers: [secretsFile],
+  rules: [
+    {
+      id: 'secrets/leak',
+      summary: 'Leaked secrets',
+      aspect: 'security',
+      severity: 'high',
+      uses: [secretsFile.id],
+      detect: (input) =>
+        (outputOf(input, secretsFile) ?? '')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => ({
+            rule: 'secrets/leak',
+            module: 'secrets',
+            severity: 'high' as const,
+            target: { kind: 'file', id: 'secrets.txt' },
+            location: { path: 'secrets.txt' },
+            message: line,
+            value: {},
+            fingerprint: line,
+            fixable: 'none' as const,
+          })),
+    },
+  ],
+};

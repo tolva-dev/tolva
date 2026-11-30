@@ -10,7 +10,7 @@ Commands are named `category:command`. Categories follow the [model](../../model
 
 | Category  | Commands                                                           | Works on                                          | Document                 |
 | --------- | ------------------------------------------------------------------ | ------------------------------------------------- | ------------------------ |
-| `repo`    | `init`, `status`, `doctor`, `modules`, `ledger`                    | The repository as a whole                         | [repo.md](repo.md)       |
+| `repo`    | `init`, `status`, `doctor`, `modules`, `ledger`, `decisions`       | The repository as a whole                         | [repo.md](repo.md)       |
 | `purpose` | `show`, `edit`                                                     | The purpose                                       | [purpose.md](purpose.md) |
 | `feature` | `list`, `show`, `propose`, `retire`                                | Features and their claims                         | [feature.md](feature.md) |
 | `quality` | `check`, `record`, `fix`                                           | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
@@ -47,7 +47,7 @@ Every command declares the furthest it reaches. `tolva help` shows the scope nex
 | ---------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `read`     | Nothing                                                       | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `operate:log` |
 | `worktree` | Files in a local working tree                                 | `purpose:edit`, `quality:fix`                                                                                                |
-| `forge`    | Branches, pull requests, check runs, comments, labels, merges | `repo:init`, `repo:ledger`, `quality:record`, `feature:propose`, `feature:retire`, all `stage:*`                             |
+| `forge`    | Branches, pull requests, check runs, comments, labels, merges | `repo:init`, `repo:ledger`, `repo:decisions`, `quality:record`, `feature:propose`, `feature:retire`, all `stage:*`           |
 | `process`  | Runs other commands over time                                 | `operate:daemon`, `operate:serve`                                                                                            |
 
 `read` and `worktree` commands are safe to run anywhere, including CI without write tokens.

@@ -90,6 +90,13 @@ describe('planIssues', () => {
   });
 });
 
+describe('issueBody', () => {
+  it('writes the markers after the sanitized body, before the fingerprint', () => {
+    const body = issueBody({ ...draft('a'), body: 'Hi <!-- tolva:x -->', markers: ['<!-- m -->'] });
+    expect(body).toBe('Hi \n\n<!-- m -->\n\n<!-- tolva:fingerprint a -->\n\n<!-- tolva:own -->');
+  });
+});
+
 const label = 'tolva:report';
 
 function draft(fingerprint: string): IssueDraft {

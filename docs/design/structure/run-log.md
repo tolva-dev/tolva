@@ -147,6 +147,8 @@ Two kinds of id, never mixed:
 | Decision                 | `decision/<topic>`  | subject text (`pull/154`); one per topic and subject |
 | Ledger issue             | none; written as is | `ledger/rule/<rule id>` or `ledger/plan/<id>`        |
 
+A decision's subject text is `pull/154`, `issue/9`, `indicator/<id>`, or `repository`.
+
 Stability rules:
 
 1. **Same thing, same value on any head.** Parts never include SHAs, timestamps, severity, counts,
@@ -167,6 +169,10 @@ never local ids or raw parts. `own` marks tolva's text; `fingerprint <fp>` ties 
 decision id or ledger fingerprint; `improve rule=<rule> fingerprints=<fp,…>` lists the signals an
 Improve pull request fixes; `revise <head>` binds an attempt to a head; `verify`, `review`, and
 `land` are one per pull request, and their bodies list finding fingerprints for `/tolva accept`.
+`decision version=<v> since=<time> asked=<time> [resolved=<verb>]` records, in a decision issue, the
+version asked, when it was asked on it, when the issue was opened, and the option tolva applied
+([`repo:decisions`](../interfaces/cli/repo.md#repodecisions)); it adds versions, times, and verbs to
+what a marker may carry, still never local ids or raw parts.
 
 ## Open questions
 

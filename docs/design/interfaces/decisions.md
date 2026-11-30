@@ -22,7 +22,7 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 | ---------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
 | `id`       | `9f2c…`                                  | Fingerprint of the topic and the subject; stable, so asking twice is a no-op  |
 | `topic`    | `verdict`                                | The kind of decision (below); fixes the options and who may answer            |
-| `subject`  | `{ kind: pull, number: 154 }`            | A pull request, an issue, a spec, or the repository                           |
+| `subject`  | `{ kind: pull, number: 154 }`            | A pull request, an issue, a spec, an indicator (`id`), or the repository      |
 | `version`  | `c3f8bb0…`                               | What the answer is bound to: a head SHA, a spec revision, or none             |
 | `question` | `Accept 2,428 changed lines over 1,000?` | One line for people, rendered by code                                         |
 | `options`  | `accept`, `reject`                       | Verbs a person can answer with, each with what tolva then does                |

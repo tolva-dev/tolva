@@ -125,6 +125,7 @@ describe('subjectText', () => {
   it('names the subject the way the run log does', () => {
     expect(subjectText({ kind: 'pull', number: 154 })).toBe('pull/154');
     expect(subjectText({ kind: 'repository' })).toBe('repository');
+    expect(subjectText({ kind: 'indicator', id: 'docs/stale' })).toBe('indicator/docs/stale');
   });
 });
 

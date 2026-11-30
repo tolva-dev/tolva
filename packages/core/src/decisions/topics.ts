@@ -1,7 +1,36 @@
 import type { Topic } from './decisions.ts';
 import { verdictTopic } from './overrides.ts';
 
-export const builtInTopics: readonly Topic[] = [verdictTopic];
+/** An indicator in breach that no rule can fix: the owner accepts it, holds tolva, or waits. */
+export const breachTopic: Topic = {
+  id: 'breach',
+  options: [
+    {
+      verb: 'accept',
+      summary: 'accept the current value as tolerated and stop asking until it changes',
+    },
+    {
+      verb: 'hold',
+      summary: 'label this issue `tolva:hold`, which stops tolva until the label is removed',
+    },
+    { verb: 'wait', summary: 'leave the value as it is and ask again only if it changes' },
+  ],
+  answeredBy: 'writers',
+  default: { verb: 'wait' },
+};
+
+/** A learned suppression that needs a yes before it applies. */
+export const suppressionTopic: Topic = {
+  id: 'suppression',
+  options: [
+    { verb: 'accept', summary: 'apply the suppression' },
+    { verb: 'reject', stops: true, summary: 'drop the suppression' },
+  ],
+  answeredBy: 'writers',
+  default: { verb: 'reject', afterDays: 14 },
+};
+
+export const builtInTopics: readonly Topic[] = [verdictTopic, breachTopic, suppressionTopic];
 
 /** The topic with this id, from plugins first, then the built-in ones. */
 export function topicOf(id: string, extra: readonly Topic[] = []): Topic | undefined {
