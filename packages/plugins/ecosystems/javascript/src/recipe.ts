@@ -43,14 +43,14 @@ async function nodeVersionFile(fs: FileSystem): Promise<string | undefined> {
   return (await fs.read('.node-version')) !== undefined ? '.node-version' : undefined;
 }
 
-async function vitestCoverage(fs: FileSystem): Promise<boolean> {
+export async function vitestCoverage(fs: FileSystem): Promise<boolean> {
   return (
     (await hasDependency(fs, '@vitest/coverage-v8')) ||
     (await hasDependency(fs, '@vitest/coverage-istanbul'))
   );
 }
 
-async function hasDependency(fs: FileSystem, name: string): Promise<boolean> {
+export async function hasDependency(fs: FileSystem, name: string): Promise<boolean> {
   try {
     const manifest = JSON.parse((await fs.read('package.json')) ?? '{}') as Record<
       string,

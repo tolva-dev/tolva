@@ -1,4 +1,4 @@
-import type { Agent } from '@tolva/agents';
+import type { Agent, RunProcess } from '@tolva/agents';
 import { testFiles, type AgentRunner, type Effect, type Module } from '@tolva/core';
 import { slugOf } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
@@ -42,6 +42,7 @@ export function improveCommand(
   modules: Module[] = builtinModules,
   forgeFor: ForgeFactory = originForge,
   agentFor: AgentFactory = defaultAgent,
+  run?: RunProcess,
 ) {
   const command: Command<ImproveView> = {
     name: 'stage:improve',
@@ -50,7 +51,7 @@ export function improveCommand(
     summary: 'Open one pull request that fixes the most pressing signals of one rule',
     options: {},
     run: async (ctx) =>
-      improve(ctx, await loadRegistry(ctx, builtinPlugins(modules)), forgeFor, agentFor),
+      improve(ctx, await loadRegistry(ctx, builtinPlugins(modules)), { forgeFor, agentFor, run }),
     render: (view) =>
       [view.rule && `${view.rule} → ${view.branch}`, `${view.outcome}: ${view.detail}`, view.url]
         .filter(Boolean)
@@ -62,8 +63,11 @@ export function improveCommand(
 async function improve(
   ctx: CommandContext,
   { modules, agents, ecosystems }: Registry,
-  forgeFor: ForgeFactory,
-  agentFor: AgentFactory,
+  {
+    forgeFor,
+    agentFor,
+    run,
+  }: { forgeFor: ForgeFactory; agentFor: AgentFactory; run?: RunProcess | undefined },
 ) {
   const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const held = await heldBy(forge);
@@ -102,6 +106,7 @@ async function improve(
         base: inputs.base,
         agent,
         isTest: testFiles(ecosystems),
+        run,
       });
       return { ...chosen, ...applied };
     },

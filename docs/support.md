@@ -66,6 +66,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | git                                           | ✅     | Required                                                         |
 | Local command       | npm                                           | ✅     | Dependency review (`npm view`, `npm diff`)                       |
 | Local command       | pnpm, npm, cargo                              | ✅     | Lockfile dedupe fixes; skipped when the tool is missing          |
+| Local command       | vitest (through pnpm or npm)                  | ✅     | Re-measures coverage after an agent adds tests                   |
 | Local analysis tool | OSV-Scanner, knip, jscpd, lizard, cargo-udeps | ⬜     | Run in a worktree once the tool runner lands (Phase C)           |
 
 ## Built-in rules
@@ -87,7 +88,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | circleci   | `ci/circleci-legacy-config`            | reliability            | A    | CircleCI                   |
 | ci         | `ci/deprecated-workflow-command`       | reliability            | D    | GitHub Actions             |
 | ci         | `ci/retired-runner`                    | reliability            | D    | GitHub Actions             |
-| coverage   | `coverage/lines`                       | maintainability        | R    | `tolva-coverage`           |
+| coverage   | `coverage/lines`                       | maintainability        | A    | `tolva-coverage`           |
 | types      | `types/escapes`                        | maintainability        | A    | TypeScript or Python       |
 | types      | `types/strict-off`                     | maintainability        | A    | TypeScript                 |
 | metrics    | `metrics/long-files`                   | maintainability        | A    |                            |

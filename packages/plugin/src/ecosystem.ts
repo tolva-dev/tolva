@@ -18,6 +18,19 @@ export interface Ecosystem {
   dependencyUpdates?: DependencyUpdateReader[];
   /** Package manager commands deterministic fixes run in the fix worktree. */
   commands?: PackageManagerCommands[];
+  /** Commands that run the tests with line coverage, so Improve can re-measure an agent's tests. */
+  coverage?: CoverageCommand[];
+}
+
+/** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */
+export interface CoverageCommand {
+  id: string;
+  applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
+  /**
+   * Run in order at the root, no shell, without forge credentials; the last runs the tests and
+   * writes an lcov or Cobertura report into `directory`, an absolute path outside the repository.
+   */
+  commands(directory: string, facts: RepoFacts): FixCommand[];
 }
 
 /** One package manager's repair commands; fixes that need them are skipped when `tool` is missing. */
