@@ -11,6 +11,8 @@ export interface ForgeProvider<Repo = unknown, Credential = unknown, Forge = unk
   matches(remote: string): Repo | undefined;
   /** Who tolva acts as on the repository, from the environment and the owner config. */
   credential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
+  /** The person's own credential, for answers to decisions; never an app identity. */
+  personCredential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
   open(repo: Repo, credential: Credential): Forge;
   /** Where the daemon clones an `owner/name` repository from. */
   cloneUrl?(slug: string): string;

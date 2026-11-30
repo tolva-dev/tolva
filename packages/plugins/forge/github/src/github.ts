@@ -2,7 +2,14 @@ import { holdLabel, type CompareFile, type Forge } from '@tolva/forge';
 import { checksFor, statusState } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { client, downloader, type GitHubOptions } from './client.ts';
-import { createIssue, findIssue, issuesLabeled, removeLabel, updateIssue } from './issues.ts';
+import {
+  createIssue,
+  findIssue,
+  issueDetails,
+  issuesLabeled,
+  removeLabel,
+  updateIssue,
+} from './issues.ts';
 import { addLabels, mergePull, updateBranch } from './landing.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
 import { toDetails, type PullResponse } from './pulls.ts';
@@ -44,6 +51,7 @@ export function githubForge(options: GitHubOptions): Forge {
     removeLabel: (number, label) => removeLabel(request, number, label),
     createIssue: (input) => createIssue(request, input),
     updateIssue: (number, changes) => updateIssue(request, number, changes),
+    issue: (number) => issueDetails(request, number),
     openIssues: (label) => issuesLabeled(request, label, 'open'),
     findIssue: (marker, label) => findIssue(request, marker, label),
     createReview: (number, input) => createReview(request, number, input),
@@ -104,6 +112,7 @@ export function githubForge(options: GitHubOptions): Forge {
         headSha: pull.head.sha,
         headRef: pull.head.ref,
         draft: pull.draft,
+        ...(pull.created_at && { createdAt: pull.created_at }),
       })),
     closedPullRequests: async () =>
       (

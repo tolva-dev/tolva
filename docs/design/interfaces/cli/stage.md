@@ -115,8 +115,15 @@ request, a comment.
 
 Brings the base into a verified pull request and merges it, one merge per repository at a time.
 
-`result`: the state transition (`verified` → `updating` → `merging` → `merged`, or `needs-human`)
-and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
+`result`: the state transition (`verified` → `queued` → `updating` → `merging` → `merged`, or
+`needs-human`) and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
+
+A behind pull request is updated only at the head of its repository's merge train; the others report
+`queued` with "waiting in the merge train behind #N" ([land serialization](../../structure/scheduler.md#land-serialization)).
+The train holds the other open pull requests a land rule allows that are verified or being verified
+again (`tolva/verify` pending, or CI still running before it reports), and none that conflict, are
+blocked, or wait on a decision or a failed review; it is ordered by the scheduler's order (merges,
+then updates, oldest first).
 
 Each run is one [reconcile](../../structure/reconcile.md) pass: it reads the pull request, decides at most one
 action (update the base, merge, or escalate) with a pure function, re-reads the head and base, and
@@ -126,3 +133,20 @@ drops the action if either moved. `result.pass` carries the snapshot digest and 
 Land merges only when `tolva/verify` passed and `tolva/review`, if present, passed too. It waits
 (`deciding`) while either says it needs a decision, and while a review is running or failed
 ([verdicts](../verdicts.md)).
+
+## `stage:decide <pr|issue> <verb> [argument] [reason…]` (alias `decide`)
+
+Answers an open [decision](../decisions.md#channels) from the terminal. On a pull request the
+decision is the verdict on its head; on an issue it is the decision named by the issue's
+`decision/<topic>/<id>` fingerprint, and an issue without one is refused. A verb that is not an
+option of that topic is refused before anything is posted.
+
+The `/tolva <verb> …` line is posted as a comment with the person's own credential, which the forge
+plugin resolves through `personCredential` (for `github`: `GH_TOKEN`, `GITHUB_TOKEN`, or
+`gh auth token`). The App is never used, so the command refuses when only an App is configured. The
+comments are then read back and judged as reconcile judges them.
+
+`result`: the topic, the posted command and its URL, `outcome` (the answer counted, or was ignored
+and why), and `resolution` (`answered` with the chosen answers, `open`, `defaulted`, or
+`superseded`). `effects`: one `answer`. Exit 0 when the answer counted, 1 when it was ignored, 3
+when it was not read back yet. `--dry-run` prints the command without posting it.

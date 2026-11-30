@@ -95,6 +95,7 @@ export async function gatherChange(
     summary,
     policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
     ignoredAnswers: answers.ignored,
+    decisionEvents: answers.events,
     inputs: {
       quality,
       checks,

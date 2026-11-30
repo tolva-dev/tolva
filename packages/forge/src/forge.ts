@@ -3,6 +3,7 @@ import type {
   Issue,
   IssueChanges,
   IssueComment,
+  IssueDetails,
   IssueInput,
   ReviewInput,
   ReviewThreadComment,
@@ -43,6 +44,8 @@ export interface Forge extends ForgeSite {
   removeLabel(number: number, label: string): Promise<void>;
   createIssue(input: IssueInput): Promise<Issue>;
   updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
+  /** The issue or pull request with this number. */
+  issue(number: number): Promise<IssueDetails>;
   /** Open issues carrying the label. */
   openIssues(label: string): Promise<Issue[]>;
   /** The issue carrying the label whose body contains the marker, preferring an open one. */
