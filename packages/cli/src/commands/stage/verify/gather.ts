@@ -43,7 +43,12 @@ export async function gatherChange(
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const threshold = ctx.config.repo?.verify?.patchCoverage;
-  const patch = await patchOutcome(files, artifacts, measured.headFs, threshold);
+  const patch = await patchOutcome(
+    files,
+    { artifacts, formats: registry.reports },
+    measured.headFs,
+    threshold,
+  );
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
