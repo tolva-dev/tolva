@@ -37,6 +37,24 @@ export function taskBudget(
   return { ...call, ...(maxCostUsd !== undefined && { maxCostUsd }) };
 }
 
+/** The budget of each kind of call one piece of work makes, as `taskBudget` gives it. */
+export type TaskBudgets = (kind: AgentKind) => AgentTask['budget'];
+
+export function taskBudgets(ctx: BudgetContext, scope?: BudgetScope): TaskBudgets {
+  const now = new Date();
+  return (kind) => taskBudget(ctx, kind, scope, now);
+}
+
+/** The budget with its time cut to what is left before a deadline shared by several calls. */
+export function withinDeadline(
+  budget: AgentTask['budget'],
+  deadline: number | undefined,
+  now: number = Date.now(),
+): AgentTask['budget'] {
+  if (deadline === undefined) return budget;
+  return { ...budget, timeoutMs: lowered(budget.timeoutMs, Math.max(1, deadline - now)) };
+}
+
 /** Why today's budgets stop another call for this work, or undefined while some remains. */
 export function dailyBudgetLimit(
   ctx: BudgetContext,

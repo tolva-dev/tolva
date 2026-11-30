@@ -1,4 +1,11 @@
-import { runTask, stopReason, type Agent, type AgentReport, type TaskOutcome } from '@tolva/agents';
+import {
+  runTask,
+  stopReason,
+  type Agent,
+  type AgentReport,
+  type AgentTask,
+  type TaskOutcome,
+} from '@tolva/agents';
 import { parseFeature, parsePurpose } from '@tolva/core';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { draftTask } from './draft-task.ts';
@@ -20,8 +27,9 @@ export async function draftModel(
   agent: Agent,
   cwd: string,
   repository = { repository: '', head: '' },
+  budget: AgentTask['budget'] = {},
 ): Promise<Draft> {
-  const outcome = await runTask(agent, draftTask(repository), { cwd });
+  const outcome = await runTask(agent, draftTask(repository, budget), { cwd });
   if (!outcome.ok) return { features: [], error: outcome.reason, outcome };
   const { report } = outcome;
   if (report.status === 'blocked' || report.status === 'declined')

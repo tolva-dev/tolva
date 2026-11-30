@@ -95,5 +95,6 @@ also caps `maxCostUsd` at what the day's budgets have left. `runTask` enforces i
 
 Daily budgets are counted from today's (UTC) `agent/report` events of the repository: in total and
 for the kind of work the event's `stage` names. Without a run log (a plain CLI run) a command only
-sees the events it recorded itself. Today `refute` runs through `runTask`; the review call itself
-still uses `askTyped` with the review timeout as its deadline until it moves to tasks (#137).
+sees the events it recorded itself. An edit call (`runEdit`) asks a partial reply again only under
+what its budget has left after the earlier replies; a review's refutations share the review's
+timeout as one deadline.
