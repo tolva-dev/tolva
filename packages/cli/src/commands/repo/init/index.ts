@@ -6,7 +6,7 @@ import {
   type Module,
   type RepoFacts,
 } from '@tolva/core';
-import type { Forge, PullRequest } from '@tolva/forge';
+import { slugOf, type Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
@@ -14,27 +14,28 @@ import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { initBody, type PlannedFile } from './body.ts';
+import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
+import { renderInit, type InitResult } from './render.ts';
 import { draftModel, type Draft } from './draft.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
-import { workflowFile } from './workflow.ts';
+import { appSecrets, workflowFile } from './workflow.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 
-export interface InitResult {
-  branch: string;
-  base: string;
-  files: PlannedFile[];
-  pullRequest?: PullRequest;
-  alreadyOpen: boolean;
-  draft?: { agent: string; features: number; error?: string };
-}
+export type { InitResult } from './render.ts';
 
 export type ForgeFactory = (
   root: string,
   env: Record<string, string | undefined>,
 ) => Promise<Forge>;
+
+interface InitDeps {
+  forgeFor: ForgeFactory;
+  agentsFor: AgentPicker;
+  installUrlFor: InstallUrlFor;
+}
 
 const branch = 'tolva/init';
 const title = 'chore: set up tolva';
@@ -43,6 +44,7 @@ export function initCommand(
   modules: Module[] = builtinModules,
   forgeFor: ForgeFactory = originForge,
   agentsFor: AgentPicker = pickAgents,
+  installUrlFor: InstallUrlFor = originInstallUrl,
 ) {
   const command: Command<InitResult> = {
     name: 'repo:init',
@@ -51,7 +53,11 @@ export function initCommand(
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
     options: { draft: { type: 'boolean' } },
     run: async (context) =>
-      init(context, await loadRegistry(context, builtinPlugins(modules)), forgeFor, agentsFor),
+      init(context, await loadRegistry(context, builtinPlugins(modules)), {
+        forgeFor,
+        agentsFor,
+        installUrlFor,
+      }),
     render: renderInit,
   };
   return command;
@@ -60,8 +66,7 @@ export function initCommand(
 async function init(
   context: CommandContext,
   { modules, agents, ci, ecosystems, bots }: Registry,
-  forgeFor: ForgeFactory,
-  agentsFor: AgentPicker,
+  { forgeFor, agentsFor, installUrlFor }: InitDeps,
 ) {
   const root = context.cwd;
   const forge = await forgeFor(root, context.env);
@@ -72,7 +77,9 @@ async function init(
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
   const fs = await gitFileSystem(root, base);
   const facts = await detectFacts(fs, { ecosystems, ci });
-  const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems }, ci);
+  const identity = initIdentity(forge.identity, await installUrlFor(root), appSecrets(facts, ci));
+  const app = identity.kind === 'app';
+  const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
   const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);
   const drafted = context.values.draft
     ? await draftWith(context, (ctx) => agentsFor(ctx, agents), root, base)
@@ -91,6 +98,8 @@ async function init(
     base: defaultBranch,
     files,
     alreadyOpen: false,
+    identity,
+    repo: slugOf(forge.repo),
     ...(draft && { draft }),
   };
   if (changes.length === 0) return done(result, []);
@@ -101,7 +110,7 @@ async function init(
     head: branch,
     base: defaultBranch,
     title,
-    body: initBody(files, report),
+    body: initBody(files, report, identity),
   });
   return done({ ...result, pullRequest }, plannedEffects(true, commit, pullRequest.url));
 }
@@ -156,24 +165,4 @@ function plannedEffects(applied: boolean, commit?: string, url?: string) {
 
 function done(result: InitResult, effects: ReturnType<typeof plannedEffects>) {
   return { result, effects, exitCode: exitCodes.ok };
-}
-
-function renderInit(result: InitResult): string {
-  const drafted = result.draft
-    ? result.draft.error
-      ? `Draft by ${result.draft.agent} failed (${result.draft.error}); templates used instead.`
-      : `Drafted by ${result.draft.agent}: purpose and ${result.draft.features} feature(s), all proposed.`
-    : '';
-  if (result.alreadyOpen) return `A setup pull request is already open: ${result.pullRequest?.url}`;
-  const files = result.files.map(
-    (file) => `  ${file.action === 'create' ? 'create' : 'keep  '}  ${file.path}`,
-  );
-  if (!result.files.some((file) => file.action === 'create'))
-    return ['Already set up:', ...files].join('\n');
-  const next = result.pullRequest
-    ? `Opened ${result.pullRequest.url}`
-    : `Would open a pull request from ${result.branch}`;
-  return [`Files against ${result.base}:`, ...files, '', ...(drafted ? [drafted] : []), next].join(
-    '\n',
-  );
 }

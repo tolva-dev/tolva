@@ -1,11 +1,17 @@
 import type { CheckReport } from '@tolva/core';
+import { identitySection } from './identity-body.ts';
+import type { InitIdentity } from './identity.ts';
 
 export interface PlannedFile {
   path: string;
   action: 'create' | 'exists';
 }
 
-export function initBody(files: PlannedFile[], report: CheckReport): string {
+export function initBody(
+  files: PlannedFile[],
+  report: CheckReport,
+  identity: InitIdentity,
+): string {
   const created = files
     .filter((file) => file.action === 'create')
     .map((file) => `- \`${file.path}\``);
@@ -25,6 +31,7 @@ export function initBody(files: PlannedFile[], report: CheckReport): string {
     ...created,
     ...kept,
     '',
+    ...identitySection(identity),
     '## Before merging',
     '',
     'Edit `.tolva/purpose.md`: the summary, users, non-goals, and above all the quality weights.',
