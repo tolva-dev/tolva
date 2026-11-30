@@ -42,11 +42,29 @@ export const ideaTopic: Topic = {
   default: { verb: 'wait' },
 };
 
+/** An idea in Build discussion: only the owners approve its spec, answer, park, or drop it. */
+export const specTopic: Topic = {
+  id: 'spec',
+  options: [
+    { verb: 'approve', summary: 'approve the current spec draft; planning starts from it' },
+    {
+      verb: 'choose',
+      argument: 'optional',
+      summary: 'pick an option of an open question; the next round builds on it',
+    },
+    { verb: 'park', summary: 'stop the discussion for now and keep the idea open' },
+    { verb: 'drop', stops: true, summary: 'close the idea without building it' },
+  ],
+  answeredBy: 'owners',
+  default: { verb: 'wait' },
+};
+
 export const builtInTopics: readonly Topic[] = [
   verdictTopic,
   breachTopic,
   suppressionTopic,
   ideaTopic,
+  specTopic,
 ];
 
 /** The topic with this id: a built-in one, else one a plugin registered. */

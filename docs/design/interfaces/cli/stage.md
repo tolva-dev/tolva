@@ -16,13 +16,28 @@ An open issue or pull request labeled `tolva:hold` stops the commands that chang
 (`land`, `revise`, `improve`, `learn`): they exit with 3 and say which issue holds the repository.
 `verify` and `review` keep reporting, so the owner still sees the state of every pull request.
 
-## `stage:build <idea>` (alias `build`)
+## `stage:build [idea]` (alias `build`)
 
-Takes the next round of a planning discussion: research, options, questions, or a spec draft.
+Takes the next round of the planning discussion on each open `tolva:discussing` idea (or only the
+one named) that is neither parked nor approved, at most three rounds per run, one idea at a time
+([issues](../../structure/issues.md#discussion)). For each idea it first applies the owners'
+[`spec`](../decisions.md#topics) answers written since tolva's latest comment: `drop` closes the
+idea, `park` swaps `tolva:discussing` for `tolva:parked`, and `approve` (only while the body records
+a spec draft) labels it `tolva:spec-approved`; each then comments who chose what. Otherwise, when a
+round is due (none yet, or someone with write access commented since tolva's latest comment), it
+assembles the context from the default branch and the issue, makes one `build-round` call under the
+`agents.budget` budgets (work `build`; a spent daily budget defers the idea), writes the running
+summary into the issue body (decisions made, open questions, the spec draft and its revision), and
+posts one round comment with the questions, `/tolva choose <n><letter>` per option, and the `spec`
+commands. Every write goes through the writer; on `--dry-run` they are planned with
+`applied: false`.
 
-`result`: discussion state, what this round produced, decisions and open questions so far, and the
-feature changes in the current spec draft. `effects`: a comment; a `feature:propose` pull request
-once the spec is approved.
+`result`: `{ base, ideas[] }`, each idea with `outcome` `round` (with `round`, `questions`, and the
+`spec` revision drafted), `approved`, `parked`, or `dropped` (with `by` and `spec`), `waiting` (no
+round due), `deferred`, `skipped` (a blocked or declined round), or `failed`, and a `reason`.
+`effects`: the `discussion-summary` and `comment` writes, or the answer's `label` or `issue-close`
+and `comment`. Proposing the approved spec's features as `goal` (a `feature:propose` pull request)
+and planning it into issues are not built yet.
 
 ## `stage:improve` (alias `improve`)
 

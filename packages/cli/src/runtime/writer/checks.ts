@@ -1,6 +1,7 @@
 import {
   defaultWriteLimits,
   limitedBy,
+  readDiscussion,
   unguarded,
   type Write,
   type WriteLimitName,
@@ -40,7 +41,17 @@ export function unchanged(write: Write, observed: WriteObserved): boolean {
   if (write.kind === 'pull-body') return observed.body === write.payload.body;
   if (write.kind === 'issue-close') return observed.open === false;
   if (write.kind === 'issue-update') return issueHeld(write.payload, observed);
+  if (write.kind === 'discussion-summary') return summaryHeld(write.payload, observed.body);
   return false;
+}
+
+function summaryHeld(
+  { body, round, spec }: { body: string; round: number; spec?: string },
+  current: string | undefined,
+): boolean {
+  if (current === undefined) return false;
+  const { mark, summary } = readDiscussion(current);
+  return summary === body.trim() && mark?.round === round && mark.spec === spec;
 }
 
 function labelsHeld(

@@ -114,6 +114,17 @@ const valid: AgentResults = {
     reproduction: null,
     rationale: 'Same as the export idea.',
   },
+  'build-round': {
+    summary: 'Export needs a format.',
+    questions: [{ id: 'format', text: 'Which format?', options: ['CSV', 'JSON'] }],
+    specDraft: {
+      goal: 'Export orders.',
+      scope: 'The orders list.',
+      nonGoals: 'Imports.',
+      acceptanceClaims: [{ feature: 'order-export', claim: 'exports CSV' }],
+    },
+    decisionsRecorded: ['Orders only'],
+  },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -130,6 +141,10 @@ const invalid: Record<AgentKind, unknown> = {
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'mine', why: 'w' }] },
   rank: { order: 'b,a' },
   'triage-idea': { classification: 'wish', duplicateOf: null, reproduction: null, rationale: 'r' },
+  'build-round': {
+    ...valid['build-round'],
+    specDraft: { goal: 'g', scope: 's', nonGoals: 'n', acceptanceClaims: [{ feature: 'Bad Id' }] },
+  },
 };
 
 function reply(kind: AgentKind) {

@@ -73,6 +73,18 @@ describe('scopeOf', () => {
       'command',
     ],
     [
+      'a Build round, for a reply on an issue',
+      [comment(9, 'CSV, please')],
+      item('build-round', repository),
+      'comment',
+    ],
+    [
+      'no Build round for a comment on a pull request',
+      [comment(1, 'thanks')],
+      item('build-round', repository),
+      undefined,
+    ],
+    [
       'record after a merge',
       [{ kind: 'base-moved', sha: 'b2' }],
       item('record', repository),

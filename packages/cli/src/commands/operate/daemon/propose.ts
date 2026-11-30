@@ -2,7 +2,7 @@ import { workItem, type WorkItem, type WorkKind } from '@tolva/core';
 import type { OpenPullRequest } from '@tolva/forge';
 
 export type Loop =
-  'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve' | 'decisions' | 'triage';
+  'record' | 'review' | 'revise' | 'land' | 'learn' | 'improve' | 'decisions' | 'triage' | 'build';
 
 /** The repository's open ideas as the sweep counted them, when the triage loop runs. */
 export interface IdeaCounts {
@@ -17,6 +17,8 @@ export interface Swept {
   path: string;
   pulls: OpenPullRequest[];
   ideas?: IdeaCounts | undefined;
+  /** Ideas in Build discussion due a round: never discussed, or a person wrote since the last. */
+  discussions?: number | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
@@ -29,6 +31,7 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   improve: 'improve',
   decisions: 'decision',
   triage: 'triage',
+  build: 'build-round',
 };
 
 /** The command that does an item's work, by kind. */
@@ -41,16 +44,24 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   improve: 'stage:improve',
   decision: 'repo:decisions',
   triage: 'repo:triage',
+  'build-round': 'stage:build',
 };
 
-const repositoryLoops: readonly Loop[] = ['record', 'learn', 'improve', 'decisions', 'triage'];
+const repositoryLoops: readonly Loop[] = [
+  'record',
+  'learn',
+  'improve',
+  'decisions',
+  'triage',
+  'build',
+];
 const source = { trigger: 'sweep' };
 
 /** The items the enabled loops propose for one swept repository, as the sweep sees it today. */
 export function propose(swept: Swept, loops: readonly Loop[]): WorkItem[] {
   const pullLoops = loops.filter((loop) => !repositoryLoops.includes(loop));
   const repository = loops
-    .filter((loop) => repositoryLoops.includes(loop) && (loop !== 'triage' || hasIdeas(swept)))
+    .filter((loop) => repositoryLoops.includes(loop) && hasWork(swept, loop))
     .map((loop) => repositoryItem(swept.slug, loop));
   const pulls = swept.pulls.flatMap((pull) =>
     pullLoops.map((loop) => pullItem(swept.slug, pull, loop)),
@@ -69,14 +80,21 @@ function pullItem(repo: string, pull: OpenPullRequest, loop: Loop): WorkItem {
   });
 }
 
+/** A Build round always answers a person: an owner who started the discussion or replied in it. */
 function repositoryItem(repo: string, loop: Loop): WorkItem {
   const kind = loopKinds[loop];
-  return workItem({ repo, subject: { kind: 'repository' }, kind, version: '', facts: {}, source });
+  const facts = loop === 'build' ? { waiting: 'person' as const } : {};
+  return workItem({ repo, subject: { kind: 'repository' }, kind, version: '', facts, source });
 }
 
-/** Triage has work while an idea is untriaged or waits for an owner's answer. */
-function hasIdeas({ ideas }: Swept): boolean {
-  return (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
+/**
+ * Triage has work while an idea is untriaged or waits for an owner's answer, Build while a
+ * discussion is due a round; the other repository loops always propose.
+ */
+function hasWork({ ideas, discussions }: Swept, loop: Loop): boolean {
+  if (loop === 'triage') return (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
+  if (loop === 'build') return (discussions ?? 0) > 0;
+  return true;
 }
 
 /**

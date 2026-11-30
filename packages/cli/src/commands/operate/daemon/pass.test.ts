@@ -258,9 +258,29 @@ describe('runPass', () => {
     await runPass(d);
     expect(commandsOf(d)).toEqual(runs ? ['/clones/o/r:repo:triage --json'] : []);
   });
+
+  const discussed = '<!-- tolva:discussion round=1 -->\ns\n<!-- tolva:discussion-end -->\n\nIdea';
+  const round = { author: 'tolva', body: 'Round 1\n\n<!-- tolva:own -->', createdAt: '2026-11-02' };
+  const reply = (author: string) => ({ author, body: 'CSV', createdAt: '2026-11-03' });
+
+  it.each([
+    ['a discussion without a round yet', '', [], true],
+    ['a discussion waiting for the owners', discussed, [round], false],
+    ['an owner’s reply since the last round', discussed, [round, reply('owner')], true],
+    ['a reply from someone without write access', discussed, [round, reply('guest')], false],
+  ])('runs a Build round for %s', async (_name, body, comments, runs) => {
+    const forge = fakeForge({
+      openIssues: vi.fn(async () => [idea(5, ['tolva:discussing'], body)]),
+      issueComments: vi.fn(async () => comments),
+      canWrite: vi.fn(async (who: string) => who === 'owner'),
+    });
+    const { deps: d } = deps({ loops: ['build'], build: true, forgeFor: async () => forge });
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(runs ? ['/clones/o/r:stage:build --json'] : []);
+  });
 });
 
-function idea(number: number, labels: string[]) {
+function idea(number: number, labels: string[], body = '') {
   const all = ['tolva:idea', ...labels];
-  return { number, url: 'u', title: 't', body: '', labels: all, state: 'open' as const };
+  return { number, url: 'u', title: 't', body, labels: all, state: 'open' as const };
 }

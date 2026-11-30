@@ -72,6 +72,7 @@ const effectKinds: Partial<Record<WriteKind, string>> = {
   'issue-create': 'open-issue',
   'issue-update': 'edit-issue',
   'issue-close': 'close-issue',
+  'discussion-summary': 'edit-issue',
   'pull-body': 'body',
   'pull-open': 'pull-request',
 };

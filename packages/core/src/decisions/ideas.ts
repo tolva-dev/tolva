@@ -20,10 +20,15 @@ export function asksIdeaDecision(labels: readonly string[]): boolean {
  * there: the triage comment, or what tolva said when it applied the last answer.
  */
 export function ideaDecision(number: number, comments: readonly DecisionComment[]): Decision {
-  const since = comments
+  const since = lastOwnAt(comments);
+  return { topic: ideaTopic.id, subject: { kind: 'issue', number }, ...(since && { since }) };
+}
+
+/** When tolva last commented among these comments; undefined when it never did. */
+export function lastOwnAt(comments: readonly DecisionComment[]): string | undefined {
+  return comments
     .filter((comment) => isOwn(comment.body))
     .map((comment) => comment.createdAt)
     .toSorted()
     .at(-1);
-  return { topic: ideaTopic.id, subject: { kind: 'issue', number }, ...(since && { since }) };
 }

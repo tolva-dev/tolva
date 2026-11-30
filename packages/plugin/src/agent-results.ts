@@ -11,6 +11,7 @@ export interface AgentResults {
   'resolve-conflicts': ResolveConflictsResult;
   rank: RankResult;
   'triage-idea': TriageIdeaResult;
+  'build-round': BuildRoundResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -81,4 +82,23 @@ export interface TriageIdeaResult {
   duplicateOf: number | null;
   reproduction: string | null;
   rationale: string;
+}
+
+/** One Build discussion round: what it found, what it asks, and the spec as it stands. */
+export interface BuildRoundResult {
+  summary: string;
+  /** The smallest set of questions that blocks progress, each with the options it offers. */
+  questions: { id: string; text: string; options: string[] }[];
+  /** The current spec draft, or null while there is not enough agreed to draft one. */
+  specDraft: SpecDraft | null;
+  /** Decisions the owner made in this round's input, one line each, for the running summary. */
+  decisionsRecorded: string[];
+}
+
+export interface SpecDraft {
+  goal: string;
+  scope: string;
+  nonGoals: string;
+  /** Claims the spec adds, each on the feature (an id) it belongs to. */
+  acceptanceClaims: { feature: string; claim: string }[];
 }

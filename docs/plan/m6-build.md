@@ -7,23 +7,31 @@ stay open in the design, so M6 starts by settling them.
 
 ### Decide
 
-- [ ] Where discussions happen (issue comments, web UI, chat) and how they are mirrored
+- [x] Where discussions happen (issue comments, web UI, chat) and how they are mirrored: in the
+      idea's issue comments, the running summary in its body; the web UI answers through
+      `stage:decide` like any decision
 - [ ] How an approved spec is implemented: one agent per planned issue or one per spec
 - [ ] Whether acceptance criteria become required verdicts automatically
 
 ### Discussion
 
 - [ ] Idea intake from labeled issues and the web UI; tolva proposals filed as ideas
-- [ ] Discussion rounds: research, options, questions, spec drafts
-      ([build.md](../design/stages/build.md))
-- [ ] Running summary of decisions and open questions kept at the top of the thread
-- [ ] Explicit discussion states: discussing, waiting for the owner, approved, parked, dropped
-- [ ] `tolva build <idea>`
+- [x] Discussion rounds: research, options, questions, spec drafts
+      ([build.md](../design/stages/build.md)): one `build-round` call per round
+- [x] Running summary of decisions and open questions kept at the top of the thread
+- [x] Explicit discussion states: discussing, waiting for the owner, approved, parked, dropped
+      (`tolva:discussing`, `tolva:spec-approved`, `tolva:parked`, closed; waiting is a round with
+      no reply from someone with write access)
+- [x] `tolva build <idea>` (`stage:build [idea]`; the daemon's `build` loop proposes it)
 
 ### Spec and plan
 
-- [ ] Spec format with scope, non-goals, approach, acceptance criteria, risks
-- [ ] Approval moves the spec's features to `goal`; `goal` becomes `invariant` when claims pass
+- [ ] Spec format with scope, non-goals, approach, acceptance criteria, risks (the draft has goal,
+      scope, non-goals, and acceptance claims per feature; approach and risks are not drafted yet)
+- [x] Approval through the `spec` decision (`/tolva approve`, bound to the spec revision), recorded
+      as `tolva:spec-approved`
+- [ ] Approval moves the spec's features to `goal` (a pull request proposing their feature files);
+      `goal` becomes `invariant` when claims pass
 - [ ] Ideas checked against the purpose before discussion starts
 - [ ] Splitting an approved spec into issues linked to it
 

@@ -16,7 +16,8 @@
           "repair-tests",
           "resolve-conflicts",
           "rank",
-          "triage-idea"
+          "triage-idea",
+          "build-round"
         ]
       },
       "mode": { "type": "string", "enum": ["judgment", "edit"] },
@@ -1085,6 +1086,138 @@
           "required": ["classification", "duplicateOf", "reproduction", "rationale"],
           "additionalProperties": false,
           "title": "tolva.agent-result.triage-idea/v1"
+        }
+      },
+      "required": ["status", "summary", "changes", "blockers", "intents", "result"],
+      "additionalProperties": false
+    },
+    "build-round": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["done", "partial", "blocked", "declined"] },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+            "required": ["path", "why"],
+            "additionalProperties": false
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["decision", "information", "access", "environment", "scope", "capability"]
+              },
+              "detail": { "type": "string" }
+            },
+            "required": ["kind", "detail"],
+            "additionalProperties": false
+          }
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "comment" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "body"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "suppress" },
+                  "fingerprint": { "type": "string" },
+                  "reason": { "type": "string" }
+                },
+                "required": ["kind", "fingerprint", "reason"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "decision" },
+                  "question": { "type": "string" },
+                  "options": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["kind", "question", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "followup" },
+                  "title": { "type": "string" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "title", "body"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "summary": { "type": "string" },
+            "questions": {
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "text": { "type": "string" },
+                  "options": { "maxItems": 5, "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["id", "text", "options"],
+                "additionalProperties": false
+              }
+            },
+            "specDraft": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "goal": { "type": "string" },
+                    "scope": { "type": "string" },
+                    "nonGoals": { "type": "string" },
+                    "acceptanceClaims": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                          "claim": { "type": "string" }
+                        },
+                        "required": ["feature", "claim"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["goal", "scope", "nonGoals", "acceptanceClaims"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
+            "decisionsRecorded": { "maxItems": 20, "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["summary", "questions", "specDraft", "decisionsRecorded"],
+          "additionalProperties": false,
+          "title": "tolva.agent-result.build-round/v1"
         }
       },
       "required": ["status", "summary", "changes", "blockers", "intents", "result"],
@@ -2443,6 +2576,180 @@
           "properties": {
             "id": { "type": "string" },
             "kind": { "type": "string", "const": "triage-idea" }
+          },
+          "required": ["id", "kind"],
+          "additionalProperties": false
+        },
+        "run": {
+          "type": "object",
+          "properties": {
+            "agent": { "type": "string" },
+            "model": { "type": "string" },
+            "session": { "type": "string" },
+            "rounds": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "durationMs": { "type": "number", "minimum": 0 },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "costUsd": { "type": "number", "minimum": 0 }
+              },
+              "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["agent", "rounds", "durationMs", "usage"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "summary",
+        "changes",
+        "blockers",
+        "intents",
+        "result",
+        "schema",
+        "task",
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "build-round": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["done", "partial", "blocked", "declined"] },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+            "required": ["path", "why"],
+            "additionalProperties": false
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["decision", "information", "access", "environment", "scope", "capability"]
+              },
+              "detail": { "type": "string" }
+            },
+            "required": ["kind", "detail"],
+            "additionalProperties": false
+          }
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "comment" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "body"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "suppress" },
+                  "fingerprint": { "type": "string" },
+                  "reason": { "type": "string" }
+                },
+                "required": ["kind", "fingerprint", "reason"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "decision" },
+                  "question": { "type": "string" },
+                  "options": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["kind", "question", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "followup" },
+                  "title": { "type": "string" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "title", "body"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "summary": { "type": "string" },
+            "questions": {
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "text": { "type": "string" },
+                  "options": { "maxItems": 5, "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["id", "text", "options"],
+                "additionalProperties": false
+              }
+            },
+            "specDraft": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "goal": { "type": "string" },
+                    "scope": { "type": "string" },
+                    "nonGoals": { "type": "string" },
+                    "acceptanceClaims": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                          "claim": { "type": "string" }
+                        },
+                        "required": ["feature", "claim"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["goal", "scope", "nonGoals", "acceptanceClaims"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
+            "decisionsRecorded": { "maxItems": 20, "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["summary", "questions", "specDraft", "decisionsRecorded"],
+          "additionalProperties": false,
+          "title": "tolva.agent-result.build-round/v1"
+        },
+        "schema": { "type": "string", "const": "tolva.agent-report/v1" },
+        "task": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "kind": { "type": "string", "const": "build-round" }
           },
           "required": ["id", "kind"],
           "additionalProperties": false

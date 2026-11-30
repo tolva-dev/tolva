@@ -8,17 +8,20 @@ Scope `process`. Runs the loops from [architecture.md](../../structure/architect
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
 
 ```
-tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage] [--jobs <n>]
+tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build]
+                     [--jobs <n>]
                      [--interval <s>] [--poll <s>] [--health <port>] [--once]
 ```
 
-Loops are `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, and `triage`;
-`learn` and `improve` open pull requests, `decisions` opens decision issues, and `triage` asks a model
-about ideas and applies the owners' answers on them, so they run only when listed.
+Loops are `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, and
+`build`; `learn` and `improve` open pull requests, `decisions` opens decision issues, `triage` asks a
+model about ideas and applies the owners' answers on them, and `build` takes Build discussion rounds,
+so they run only when listed.
 Each pass sweeps every repository (refreshes its clone, lists its open pull requests, and reads its
 hold), lets the loops propose work items (`quality:record`, `stage:learn`, `stage:improve`, and
 `repo:decisions` once per repository, `repo:triage` once per repository while an idea is untriaged or
-a person's `/tolva` command on an issue waits; review, revise, and land per open pull request), fills in
+a person's `/tolva` command on an issue waits, `stage:build` once per repository while an idea in
+discussion is due a round; review, revise, and land per open pull request), fills in
 their facts and cost estimates from the run log, orders them with the
 [scheduler](../../structure/scheduler.md)'s order, admits them, and runs them; `stage:improve` opens
 nothing while the repository is at its WIP limit. The sweep runs every `--interval` seconds (default

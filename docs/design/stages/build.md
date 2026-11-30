@@ -61,6 +61,12 @@ The discussion runs in the idea's GitHub issue, and planning creates one issue p
 request ([issues](../structure/issues.md)). Each round's research, options, and drafts are judgment
 calls; implementing a planned issue is a bounded edit ([LLM boundaries](../structure/llm.md)).
 
+Today [`stage:build`](../interfaces/cli/stage.md#stagebuild-idea-alias-build) takes the rounds
+([issues](../structure/issues.md#discussion)): each is one `build-round` call that researches, asks,
+and drafts at once; the running summary lives in the issue body; and the owners answer with the
+`spec` decision. Approval records the decision and stops the rounds; the spec, plan, and implement
+phases after it are not built yet.
+
 ## Undecided
 
 - How implementation runs: one agent per planned issue, or one agent carrying the whole spec.

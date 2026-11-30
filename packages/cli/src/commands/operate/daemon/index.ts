@@ -34,6 +34,7 @@ const knownLoops: Loop[] = [
   'improve',
   'decisions',
   'triage',
+  'build',
 ];
 const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
@@ -115,6 +116,7 @@ async function daemon(
     readLimits: repoLimits,
     decisions: loops.includes('decisions'),
     triage: loops.includes('triage'),
+    build: loops.includes('build'),
     topics: registry.topics,
     read: runLog.query,
     runCommand: (argv: string[], cwd: string) =>

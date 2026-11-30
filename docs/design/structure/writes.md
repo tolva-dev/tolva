@@ -23,23 +23,24 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `as`       | `tolva`                                  | `tolva` or `person`; see identity                                     |
 | `source`   | `{ command: stage:land, action: merge }` | The command, reconcile action, or intent id that asked for it         |
 
-| Kind              | Payload                                | Expected state                                      | Same write twice     | While held |
-| ----------------- | -------------------------------------- | --------------------------------------------------- | -------------------- | ---------- |
-| `comment`         | body                                   | Head, when the comment is about one                 | A second comment     | Allowed    |
-| `summary-comment` | marker name, body                      | Comment revision                                    | Updates in place     | Allowed    |
-| `answer`          | body (`/tolva <verb> …`)               | Decision version                                    | A second comment     | Allowed    |
-| `label`           | add, remove                            | Current labels                                      | No-op                | Allowed    |
-| `status`          | sha, context, state, description       | sha is still the head                               | Overwrites           | Allowed    |
-| `check-run`       | sha, name, conclusion, title, summary  | sha is still the head                               | Updates by sha, name | Allowed    |
-| `review`          | commit, body, inline comments          | Head equals commit; no tolva review on it           | Skipped              | Allowed    |
-| `issue-create`    | role, fingerprint, title, body, labels | No open issue with the fingerprint and role label   | Becomes an update    | Allowed    |
-| `issue-update`    | number, title, body, labels to add     | Body revision                                       | No-op when equal     | Allowed    |
-| `issue-close`     | number, reason                         | Open; fingerprint no longer reported                | No-op                | Allowed    |
-| `pull-open`       | branch, base, title, body              | No open pull request from the branch                | Becomes `pull-body`  | Stopped    |
-| `pull-body`       | number, body                           | Head                                                | No-op when equal     | Stopped    |
-| `push`            | branch, commit                         | Remote branch at the expected SHA, or absent if new | No-op when equal     | Stopped    |
-| `update-branch`   | number                                 | Head and base                                       | No-op                | Stopped    |
-| `merge`           | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
+| Kind                 | Payload                                | Expected state                                      | Same write twice     | While held |
+| -------------------- | -------------------------------------- | --------------------------------------------------- | -------------------- | ---------- |
+| `comment`            | body                                   | Head, when the comment is about one                 | A second comment     | Allowed    |
+| `summary-comment`    | marker name, body                      | Comment revision                                    | Updates in place     | Allowed    |
+| `answer`             | body (`/tolva <verb> …`)               | Decision version                                    | A second comment     | Allowed    |
+| `label`              | add, remove                            | Current labels                                      | No-op                | Allowed    |
+| `status`             | sha, context, state, description       | sha is still the head                               | Overwrites           | Allowed    |
+| `check-run`          | sha, name, conclusion, title, summary  | sha is still the head                               | Updates by sha, name | Allowed    |
+| `review`             | commit, body, inline comments          | Head equals commit; no tolva review on it           | Skipped              | Allowed    |
+| `issue-create`       | role, fingerprint, title, body, labels | No open issue with the fingerprint and role label   | Becomes an update    | Allowed    |
+| `issue-update`       | number, title, body, labels to add     | Body revision                                       | No-op when equal     | Allowed    |
+| `issue-close`        | number, reason                         | Open; fingerprint no longer reported                | No-op                | Allowed    |
+| `discussion-summary` | number, summary, round, spec revision  | Body revision and labels                            | No-op when equal     | Allowed    |
+| `pull-open`          | branch, base, title, body              | No open pull request from the branch                | Becomes `pull-body`  | Stopped    |
+| `pull-body`          | number, body                           | Head                                                | No-op when equal     | Stopped    |
+| `push`               | branch, commit                         | Remote branch at the expected SHA, or absent if new | No-op when equal     | Stopped    |
+| `update-branch`      | number                                 | Head and base                                       | No-op                | Stopped    |
+| `merge`              | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
 
 Commits stay local work in a temporary worktree; the write is the push. `check-run` succeeds
 `status` where the GitHub App is installed: it also carries annotations, one per finding that names
@@ -53,6 +54,10 @@ a `decision` mark, and `pull-open` an `improve` marker (the rule and fingerprint
 back). An `issue-update` with a `decision` and no body is marker-only: once the writer has re-read
 the issue, it rewrites the decision marker in that body in place and leaves everything else as people
 left it, so recording a decision's resolution never re-renders the question.
+`discussion-summary` works the same way for a Build discussion: the writer re-reads the idea's body
+and replaces only the running summary between `<!-- tolva:discussion round=<n> spec=<revision> -->`
+and `<!-- tolva:discussion-end -->` (or puts it first), so the person's text around it is never
+re-rendered; only the summary goes through the outbound rendering.
 
 `pull-open` searches for an open pull request from the branch just before performing; when one is
 open, it updates that pull request's body instead of opening another.
@@ -234,7 +239,7 @@ resolved identity, expected and observed facts, the outcome, the forge reference
 rendered payload, and its source. The command envelope's `effects` are built from these events, so
 the output and the log cannot disagree; they keep the kinds commands reported before the writer
 (`summary-comment` shows as `comment`, `pull-body` as `body`, `pull-open` as `pull-request`, the
-issue kinds as `open-issue`, `edit-issue`, and `close-issue`; `repo:init` reported `open-pr` before). Tokens and thrown errors never reach an event; a command that fails
+issue kinds as `open-issue`, `edit-issue` (also `discussion-summary`), and `close-issue`; `repo:init` reported `open-pr` before). Tokens and thrown errors never reach an event; a command that fails
 when a write fails rethrows the error from the record.
 
 | Outcome     | Means                                                                  |
@@ -253,21 +258,23 @@ the forge does not.
 
 ## Sources
 
-| Source             | Becomes                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| Reconcile `merge`  | `merge`, with the action's expected head                                               |
-| `update-base`      | `update-branch`                                                                        |
-| `escalate`         | `label` (`tolva:needs-human`, progress label removed) then `summary-comment`           |
-| Land `label`       | `label`: the [progress label](reconcile.md#progress-labels) swap, labels expected      |
-| Land step          | Its progress `label` first when the labels do not show it, then the step's writes      |
-| `revise`           | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs |
-| `ledger`           | `issue-create`, `issue-update`, `issue-close` by fingerprint                           |
-| `verify`, `review` | `check-run` and `summary-comment`; `check-run` and `review`                            |
-| Intent `comment`   | `comment` on the task's pull request, expected head = the task's head                  |
-| Revise, blocked    | `label` (`tolva:needs-human`) then `comment` with the blocked marker, no `push`        |
-| Intent `decision`  | `issue-create` with the decision role, when no pull request fits                       |
-| Intent `suppress`  | `push` and `pull-open` from `stage:learn`                                              |
-| Intent `followup`  | No write; recorded only                                                                |
+| Source              | Becomes                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Reconcile `merge`   | `merge`, with the action's expected head                                                                   |
+| `update-base`       | `update-branch`                                                                                            |
+| `escalate`          | `label` (`tolva:needs-human`, progress label removed) then `summary-comment`                               |
+| Land `label`        | `label`: the [progress label](reconcile.md#progress-labels) swap, labels expected                          |
+| Land step           | Its progress `label` first when the labels do not show it, then the step's writes                          |
+| `revise`            | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs                     |
+| `ledger`            | `issue-create`, `issue-update`, `issue-close` by fingerprint                                               |
+| Build round         | `discussion-summary` (body revision expected) then `comment`                                               |
+| Build `spec` answer | `label` (`tolva:spec-approved`; or `tolva:parked` for `tolva:discussing`) or `issue-close`, then `comment` |
+| `verify`, `review`  | `check-run` and `summary-comment`; `check-run` and `review`                                                |
+| Intent `comment`    | `comment` on the task's pull request, expected head = the task's head                                      |
+| Revise, blocked     | `label` (`tolva:needs-human`) then `comment` with the blocked marker, no `push`                            |
+| Intent `decision`   | `issue-create` with the decision role, when no pull request fits                                           |
+| Intent `suppress`   | `push` and `pull-open` from `stage:learn`                                                                  |
+| Intent `followup`   | No write; recorded only                                                                                    |
 
 Apply maps an action to writes and copies its `expected` onto each. An intent carries text only; the
 stage validates it ([LLM boundaries](llm.md#intents-not-actions)) and fills in subject, expected
