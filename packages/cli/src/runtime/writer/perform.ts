@@ -50,6 +50,10 @@ const performers: Performers = {
     await forge.setStatus(payload.sha, payload.context, payload.state, payload.description);
     return applied(payload.state);
   },
+  'check-run': async ({ forge, write: { payload } }) => {
+    if (!forge.setCheckRun) return { outcome: 'failed', reason: 'the forge posts no check runs' };
+    return applied(await forge.setCheckRun(payload));
+  },
   review: async ({ forge, write: { payload }, number }) => {
     const { commit: commitId, body, comments } = payload;
     return applied(await forge.createReview(number, { commitId, body, comments }));

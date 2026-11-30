@@ -8,6 +8,8 @@ export interface GitHubOptions {
   /** A fixed token, or a function returning a fresh one for each request. */
   token: Token;
   identity?: Identity;
+  /** Whether the identity may post check runs; only an app granted them can. */
+  checkRuns?: boolean;
   fetch?: Fetch;
   baseUrl?: string;
 }

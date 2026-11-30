@@ -30,7 +30,7 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `answer`          | body (`/tolva <verb> …`)               | Decision version                                    | A second comment     | Allowed    |
 | `label`           | add, remove                            | Current labels                                      | No-op                | Allowed    |
 | `status`          | sha, context, state, description       | sha is still the head                               | Overwrites           | Allowed    |
-| `check-run`       | sha, name, conclusion, summary         | sha is still the head                               | Updates by sha, name | Allowed    |
+| `check-run`       | sha, name, conclusion, title, summary  | sha is still the head                               | Updates by sha, name | Allowed    |
 | `review`          | commit, body, inline comments          | Head equals commit; no tolva review on it           | Skipped              | Allowed    |
 | `issue-create`    | role, fingerprint, title, body, labels | No open issue with the fingerprint and role label   | Becomes an update    | Allowed    |
 | `issue-update`    | number, title, body, labels to add     | Body revision                                       | No-op when equal     | Allowed    |
@@ -41,9 +41,12 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `update-branch`   | number                                 | Head and base                                       | No-op                | Stopped    |
 | `merge`           | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
 
-Commits stay local work in a temporary worktree; the write is the push. `check-run` is the planned
-successor of `status` where the GitHub App is installed; it is not in the `Write` type yet and lands
-with the first command that needs it.
+Commits stay local work in a temporary worktree; the write is the push. `check-run` succeeds
+`status` where the GitHub App is installed: it also carries annotations, one per finding that names
+a line (path, line, severity, and the check as its title, blocking findings first), kept to the
+forge's `limits.annotations` (GitHub: 50). The forge updates its own run with the name on the head
+in place; since annotations can only be appended to a run, a run that already has some is
+superseded by a new one, and gates read the latest run per name.
 
 Markers a kind needs are named in its payload, never written by the caller: an issue write may carry
 a `decision` mark, and `pull-open` an `improve` marker (the rule and fingerprints `stage:learn` reads
@@ -94,7 +97,9 @@ argument, a URL, a config file, the run log, or `process.env`, so agents and oth
 never receive it. A forge without `pushTarget` (the test fakes) pushes to `origin` with git's own
 credential. Commits tolva makes before a push are authored by the App's bot user when acting as the
 App, and by `tolva` otherwise.
-`check-run` needs the App; with a user token the writer falls back to `status`. An `answer` is a
+`check-run` needs the App with `checks: write`: the forge offers `setCheckRun` only then, and
+otherwise the writer posts the write as a `status` (context = name, state = conclusion, description
+= title) and records it as one. A pending check run stays in progress. An `answer` is a
 person's [decision](../interfaces/decisions.md#channels) posted by `tolva decide` or the web UI: it carries no tolva marker, and the writer
 refuses it when the only credential is the App, because App comments never count as answers. No
 intent can produce a `person` write.
@@ -105,7 +110,8 @@ The writer renders every text field: comment and review bodies, inline comments,
 request titles and bodies, status descriptions, check-run summaries, and merge titles. Rendering is
 [text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine): `outboundText`
 removes HTML comments, turns mentions into code spans, and truncates to the field limit (status
-description 140, titles 200, bodies 60,000). Then it appends the markers the kind needs from
+description 140, titles and check-run titles 200, bodies and check-run summaries 60,000, annotation
+messages 4,000). Then it appends the markers the kind needs from
 `markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to (or blocked on), the
 review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
 never write `<!-- tolva:` themselves, so no path can forge or forget one.
@@ -148,7 +154,8 @@ it is not an error, and the batch stops there like any write that is not applied
 its planner guard (`maxNew`); a create the writer limits is reported `deferred`. "None while one is
 open for the subject" is the fingerprint search's job, not a counter. `repo:decisions` gives its
 creates `role: decision`. The other kinds are bounded elsewhere, not by a counter: `push` by the
-revise round limit (`revise.attempts`), `merge` by the train, and `pull-open` by the open pull
+revise round limit (`revise.attempts`), `merge` by the train, `status` and `check-run` by being one
+per head and name (overwritten or updated), and `pull-open` by the open pull
 request search (one per branch, so one per rule or plan) and Improve's `improve.wip` cap on open
 tolva pull requests. A limit on any kind stops its batch, so a `push` then `pull-open` proposal
 stops at whichever write is limited.
@@ -197,7 +204,7 @@ the forge does not.
 | `escalate`         | `label` (`tolva:needs-human`) then `summary-comment`                                   |
 | `revise`           | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs |
 | `ledger`           | `issue-create`, `issue-update`, `issue-close` by fingerprint                           |
-| `verify`, `review` | `status` and `summary-comment`; `status` and `review`                                  |
+| `verify`, `review` | `check-run` and `summary-comment`; `check-run` and `review`                            |
 | Intent `comment`   | `comment` on the task's pull request, expected head = the task's head                  |
 | Revise, blocked    | `label` (`tolva:needs-human`) then `comment` with the blocked marker, no `push`        |
 | Intent `decision`  | `issue-create` with the decision role, when no pull request fits                       |
@@ -224,8 +231,8 @@ through them): outside `runtime/writer/`, a call to any method in `forgeWriteMet
 
 | Call site                        | Today                                                     | Becomes                                       | Status                              |
 | -------------------------------- | --------------------------------------------------------- | --------------------------------------------- | ----------------------------------- |
-| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch         | `status`, `summary-comment` (expected head)   | Done                                |
-| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup  | `status`, `review` (head, no review on it)    | Done; the dedup stays in its reader |
+| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch         | `check-run`, `summary-comment` (head)         | Done                                |
+| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup  | `check-run`, `review` (head, no review on it) | Done; the dedup stays in its reader |
 | `decide/index.ts` `post`         | `comment` through the person's forge, own `dryRun` branch | `answer` as `person`                          | Done                                |
 | `land/index.ts` `act`            | `updateBranch`, `addLabels` + `upsertComment`, `merge`    | `update-branch`, escalate batch, `merge`      | Done                                |
 | `revise/index.ts` `apply`        | `comment`, `updateBody` with a head marker                | `comment`, `pull-body` (expected head)        | Done                                |

@@ -64,6 +64,7 @@ export * from './signals/fingerprint.ts';
 export * from './signals/fix.ts';
 export * from './signals/report.ts';
 export * from './signals/signal.ts';
+export * from './writes/check-run.ts';
 export * from './writes/record.ts';
 export * from './writes/render.ts';
 export * from './writes/settle.ts';

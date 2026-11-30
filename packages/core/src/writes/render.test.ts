@@ -63,6 +63,29 @@ describe('renderWrite', () => {
     expect(renderWrite(write).payload).toEqual(payload);
   });
 
+  it('renders a check run’s title, summary, and annotation text', () => {
+    const write = writeOf('check-run', {
+      sha: 'h1',
+      name: 'tolva/verify',
+      conclusion: 'failure',
+      title: 'tolva: fail @x',
+      summary: 'report <!-- hidden -->',
+      annotations: [
+        { path: 'a.ts', line: 2, severity: 'low', title: 't', message: 'm'.repeat(5000) },
+      ],
+    });
+    expect(renderWrite(write).payload).toEqual({
+      sha: 'h1',
+      name: 'tolva/verify',
+      conclusion: 'failure',
+      title: 'tolva: fail `@x`',
+      summary: `report \n\n${own}`,
+      annotations: [
+        { path: 'a.ts', line: 2, severity: 'low', title: 't', message: `${'m'.repeat(3999)}…` },
+      ],
+    });
+  });
+
   it('marks a review for reuse and every inline comment as tolva’s', () => {
     const write = writeOf('review', {
       commit: 'h1',

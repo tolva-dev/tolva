@@ -11,7 +11,12 @@ import { outboundText } from '../outbound/outbound.ts';
 import type { Write, WriteKind, WriteOf, WritePayloads } from './write.ts';
 
 /** The field limits text is truncated to on its way out. */
-export const textLimits = { body: 60_000, title: 200, description: 140 } as const;
+export const textLimits = {
+  body: 60_000,
+  title: 200,
+  description: 140,
+  annotation: 4_000,
+} as const;
 
 /**
  * The write as it leaves the machine: every text field through `outboundText`, then the markers
@@ -55,6 +60,7 @@ const renderers: Renderers = {
     ...payload,
     description: outboundText(payload.description, textLimits.description),
   }),
+  'check-run': (payload) => renderCheckRun(payload),
   review: (payload) => renderReview(payload),
   'issue-create': (payload) => ({
     ...payload,
@@ -84,6 +90,19 @@ const renderers: Renderers = {
   'update-branch': (payload) => payload,
   merge: ({ sha, title }) => ({ sha, title: renderTitle(title) }),
 };
+
+function renderCheckRun({ title, summary, annotations, ...rest }: WriteOf<'check-run'>['payload']) {
+  return {
+    ...rest,
+    title: renderTitle(title),
+    summary: marked(bodyText(summary)),
+    annotations: annotations.map(({ title: heading, message, ...place }) => ({
+      ...place,
+      ...(heading !== undefined && { title: renderTitle(heading) }),
+      message: outboundText(message, textLimits.annotation),
+    })),
+  };
+}
 
 function renderReview({ marker, comments, ...rest }: WriteOf<'review'>['payload']) {
   return {

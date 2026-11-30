@@ -91,6 +91,25 @@ describe('stage:verify', () => {
     expect(body).toContain('<b>CI</b> · pass (1 check)');
   });
 
+  it('posts tolva/verify as a check run with the report and annotations as an app', async () => {
+    const { root, head } = await pullRequest({
+      '.github/workflows/ci.yml': workflow('actions/checkout@v7'),
+    });
+    const bot = { name: 'tolva-bot[bot]', email: 'b@example.com' };
+    const forge = forgeFor(head);
+    forge.identity = { kind: 'app', slug: 'tolva-bot', installationId: 7, bot };
+    forge.setCheckRun = vi.fn(async () => 'https://github.com/o/r/runs/1');
+    expect((await verify(root, forge, '5')).code).toBe(0);
+    expect(forge.setStatus).not.toHaveBeenCalled();
+    const [run] = vi.mocked(forge.setCheckRun).mock.calls[0] ?? [];
+    expect(run).toMatchObject({
+      ...{ sha: head, name: 'tolva/verify', conclusion: 'success', title: 'tolva: pass' },
+      annotations: [expect.objectContaining({ path: '.github/workflows/ci.yml', line: 6 })],
+    });
+    expect(run?.summary).toContain('## tolva verify: ✅ pass');
+    expect(forge.upsertComment).toHaveBeenCalled();
+  });
+
   it('passes a clean change and ignores its own previous status', async () => {
     const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
     const forge = forgeFor(head);

@@ -12,6 +12,7 @@ import {
 import { slugOf, type Forge, type Identity } from '@tolva/forge';
 import type { EventRecorder } from '../history/events.ts';
 import { heldBy } from '../stage/hold.ts';
+import { adaptWrite } from './adapt.ts';
 import { rateLimit, refusal, unchanged } from './checks.ts';
 import { observer, type Observe } from './observe.ts';
 import { perform, type Pusher } from './perform.ts';
@@ -66,8 +67,8 @@ interface BatchFacts {
 }
 
 async function writeOne(options: WriterOptions, raw: Write, facts: BatchFacts): Promise<Written> {
-  const write = renderWrite(raw);
-  const forge = options.forges[write.as];
+  const forge = options.forges[raw.as];
+  const write = renderWrite(adaptWrite(raw, forge));
   const base = { write, ...identityOf(forge?.identity) };
   const refused = refusal(write, forge);
   if (refused !== undefined || !forge)

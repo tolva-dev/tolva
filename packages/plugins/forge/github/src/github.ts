@@ -1,7 +1,8 @@
 import { holdLabel, slugOf, type CompareFile, type Forge } from '@tolva/forge';
 import { checksFor, statusState } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
-import { client, downloader, tokenOf, type GitHubOptions } from './client.ts';
+import { setCheckRun } from './check-runs.ts';
+import { client, downloader, tokenOf, type GitHubOptions, type Request } from './client.ts';
 import {
   createIssue,
   findIssue,
@@ -32,6 +33,7 @@ export function githubForge(options: GitHubOptions): Forge {
     repo,
     ...githubSite(repo),
     ...(options.identity && { identity: options.identity }),
+    ...checkRunsOf(request, options),
     defaultBranch: async () =>
       (await request<{ default_branch: string }>('GET', '')).default_branch,
     findOpenPullRequest: async (head) => {
@@ -183,4 +185,10 @@ export function githubForge(options: GitHubOptions): Forge {
       return saved.html_url;
     },
   };
+}
+
+/** Check runs, only for an app identity granted them. */
+function checkRunsOf(request: Request, { identity, checkRuns }: GitHubOptions): Partial<Forge> {
+  if (!checkRuns || identity?.kind !== 'app') return {};
+  return { setCheckRun: (run) => setCheckRun(request, identity.slug, run) };
 }

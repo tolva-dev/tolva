@@ -11,7 +11,7 @@ describe('githubSite', () => {
         line: '#L{start}',
         lines: '#L{start}-L{end}',
       },
-      limits: { commentChars: 65_536 },
+      limits: { commentChars: 65_536, annotations: 50 },
     });
   });
 });

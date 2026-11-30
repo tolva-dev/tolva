@@ -8,7 +8,7 @@ export const appPermissions: Readonly<Record<string, Access>> = {
   pull_requests: 'write',
   issues: 'write',
   statuses: 'write',
-  checks: 'read',
+  checks: 'write',
   workflows: 'write',
   actions: 'read',
   metadata: 'read',
@@ -49,7 +49,8 @@ export function lackingPermissions(granted: Record<string, string>): string[] {
     .map(([name, access]) => `${name}: ${access}`);
 }
 
-function covers(granted: string | undefined, needed: Access): boolean {
+/** Whether an installation's grant gives the access; write covers read. */
+export function covers(granted: string | undefined, needed: Access): boolean {
   if (needed === 'read') return granted === 'read' || granted === 'write' || granted === 'admin';
   return granted === 'write' || granted === 'admin';
 }

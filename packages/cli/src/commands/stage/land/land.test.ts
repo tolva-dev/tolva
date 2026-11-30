@@ -222,6 +222,21 @@ describe('stage:land reads the shared verdicts', () => {
       'tolva/review needs a decision from a person',
     ],
     [
+      'a verify decision posted as a check run',
+      [{ name: 'tolva/verify', conclusion: 'pending', title: 'tolva: needs a decision' }],
+      'deciding',
+      'tolva/verify needs a decision from a person',
+    ],
+    [
+      'a review decision posted as a check run',
+      [
+        ...verified,
+        { name: 'tolva/review', conclusion: 'pending', title: 'tolva review: needs a decision' },
+      ],
+      'deciding',
+      'tolva/review needs a decision from a person',
+    ],
+    [
       'a running review',
       [...verified, { name: 'tolva/review', conclusion: 'pending' }],
       'pending',

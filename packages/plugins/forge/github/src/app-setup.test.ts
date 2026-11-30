@@ -25,7 +25,7 @@ describe('githubAppSetup', () => {
       pull_requests: 'write',
       issues: 'write',
       statuses: 'write',
-      checks: 'read',
+      checks: 'write',
       metadata: 'read',
     });
   });

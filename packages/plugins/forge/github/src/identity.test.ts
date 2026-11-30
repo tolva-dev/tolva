@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { appPermissions } from './app-manifest.ts';
 import { app, authorizationOf, fakeGitHub, repo, start } from './app.fixtures.ts';
 import { githubForge } from './github.ts';
 import { appAuth, type AppAuth } from './github-app.ts';
@@ -19,6 +20,16 @@ describe('resolveCredential', () => {
     expect(await credential.token()).toBe('ghs_2');
   });
 
+  it.each([
+    ['write', true],
+    ['read', false],
+  ])('posts check runs only when the installation grants checks: %s', async (checks, allowed) => {
+    const permissions = { ...appPermissions, checks };
+    const auth = appAuth({ fetch: fakeGitHub({ permissions }), now: () => start });
+    const credential = await resolveCredential({ repo, env: {}, run, app, auth });
+    expect(credential.checkRuns).toBe(allowed);
+  });
+
   it('names the permissions the installation lacks as a problem', async () => {
     const permissions = { contents: 'read', metadata: 'read', issues: 'admin' };
     const auth = appAuth({ fetch: fakeGitHub({ permissions }), now: () => start });
@@ -26,7 +37,7 @@ describe('resolveCredential', () => {
     expect(credential.identity.kind).toBe('app');
     expect(credential.problem?.detail).toBe(
       'GitHub App tolva-bot lacks permissions tolva needs: contents: write, pull_requests: write, ' +
-        'statuses: write, checks: read, workflows: write, actions: read',
+        'statuses: write, checks: write, workflows: write, actions: read',
     );
     expect(credential.problem?.fix).toContain('accept the new permissions');
   });
