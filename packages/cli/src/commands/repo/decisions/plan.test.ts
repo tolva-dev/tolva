@@ -1,6 +1,6 @@
 import {
   breachTopic,
-  decisionId,
+  decisionFingerprint,
   suppressionTopic,
   type DecisionComment,
   type DecisionMark,
@@ -121,7 +121,9 @@ describe('planDecisions', () => {
     expect(body).toContain('`/tolva hold [reason]`');
     expect(body).toContain('Without an answer, tolva waits');
     expect(body).toContain(`<!-- tolva:decision version=7 since=${now} asked=${now} -->`);
-    expect(body).toContain(`<!-- tolva:fingerprint ${decisionId(breach('a').decision)} -->`);
+    expect(body).toContain(
+      `<!-- tolva:fingerprint ${decisionFingerprint(breach('a').decision)} -->`,
+    );
   });
 
   it('states the deadline of a default that applies', () => {
@@ -187,7 +189,7 @@ function resolved(verb: string): DecisionMark {
 function issue(number: number, ask: Ask, at: DecisionMark, state: Issue['state'] = 'open'): Issue {
   const topic = ask.decision.topic === 'breach' ? breachTopic : suppressionTopic;
   const withVersion = ask.decision.version && !at.version ? { ...at, version: '7' } : at;
-  const draft = decisionDraft(decisionId(ask.decision), ask, topic, withVersion);
+  const draft = decisionDraft(decisionFingerprint(ask.decision), ask, topic, withVersion);
   return {
     number,
     url: `https://github.com/o/r/issues/${number}`,

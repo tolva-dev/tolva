@@ -28,6 +28,7 @@ interface ForgeProvider {
   id: string; // 'github'
   matches(remote: string): RepoRef | undefined; // parses the origin URL
   credential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
+  personCredential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>; // never an app
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
   cloneUrl?(slug: string): string; // where the daemon clones `owner/name` from
 }
@@ -56,6 +57,8 @@ type Gate = {
 splits into commit statuses and check runs; `setStatus` takes a `GateState`. A `Credential` carries
 the normalized `Identity`, a token function, a description, and any problem the owner should fix;
 `repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
+`personCredential` is the person's own credential for posting [answers](decisions.md#channels): it
+never resolves an app identity, and `stage:decide` refuses when the forge has none to offer.
 `originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first
 forge with `cloneUrl`, and Land's `nextStep` and revise's `decide` branch on `Mergeability` alone.
 
@@ -63,7 +66,7 @@ Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, a
 `clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
 state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
 `success`; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
-`GITHUB_TOKEN`, or `gh auth token`; reads CI artifacts from Actions runs; and is the only place
+`GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these); reads CI artifacts from Actions runs; and is the only place
 `mergeable_state` appears.
 
 ### CiProvider

@@ -4,7 +4,7 @@ import type { Forge, RepoRef } from '@tolva/forge';
 import { loadOwnerConfig } from '../config/config.ts';
 import { CliError } from '../cli/errors.ts';
 import { git } from '../git/git.ts';
-import { repoCredential, type ForgeEntry } from './identity.ts';
+import { personCredential, repoCredential, type ForgeEntry } from './identity.ts';
 import { builtins } from '../builtins/index.ts';
 import type { Registry } from '../registry.ts';
 
@@ -17,14 +17,27 @@ export async function originForge(
   root: string,
   env: Record<string, string | undefined>,
 ): Promise<Forge> {
-  const { provider, repo } = await originOf(root);
-  const sources = { cwd: root, home: homedir(), env, readFile: readUtf8 };
-  const owner = await loadOwnerConfig(sources);
-  return provider.open(repo, await repoCredential(provider, repo, { ...sources, owner }));
+  const { provider, repo, sources } = await originSources(root, env);
+  return provider.open(repo, await repoCredential(provider, repo, sources));
+}
+
+/** The origin forge acting as the person running tolva, never as an app. */
+export async function personForge(
+  root: string,
+  env: Record<string, string | undefined>,
+): Promise<Forge> {
+  const { provider, repo, sources } = await originSources(root, env);
+  return provider.open(repo, await personCredential(provider, repo, sources));
 }
 
 export function readUtf8(path: string): Promise<string> {
   return readFile(path, 'utf8');
+}
+
+async function originSources(root: string, env: Record<string, string | undefined>) {
+  const origin = await originOf(root);
+  const sources = { cwd: root, home: homedir(), env, readFile: readUtf8 };
+  return { ...origin, sources: { ...sources, owner: await loadOwnerConfig(sources) } };
 }
 
 /** The first registered forge that recognizes origin, with the repository it names. */

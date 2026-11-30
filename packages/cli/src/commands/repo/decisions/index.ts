@@ -8,7 +8,7 @@ import { git } from '../../../runtime/git/git.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
-import { writersAmong } from '../../../runtime/stage/overrides.ts';
+import { writersAmong } from '../../../runtime/stage/answers.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { measure } from '../../quality/check/measure.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';

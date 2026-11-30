@@ -3,6 +3,7 @@ import type {
   Issue,
   IssueChanges,
   IssueComment,
+  IssueDetails,
   IssueInput,
   ReviewInput,
   ReviewThreadComment,
@@ -42,6 +43,8 @@ export interface Forge {
   removeLabel(number: number, label: string): Promise<void>;
   createIssue(input: IssueInput): Promise<Issue>;
   updateIssue(number: number, changes: IssueChanges): Promise<Issue>;
+  /** The issue or pull request with this number. */
+  issue(number: number): Promise<IssueDetails>;
   /** Open issues carrying the label. */
   openIssues(label: string): Promise<Issue[]>;
   /** Issues carrying the label in any state, most recently created first, up to a hundred. */

@@ -17,6 +17,7 @@ import { verifyCommand } from './commands/stage/verify/index.ts';
 import { reviewCommand } from './commands/stage/review/index.ts';
 import { reviseCommand } from './commands/stage/revise/index.ts';
 import { landCommand } from './commands/stage/land/index.ts';
+import { decideCommand } from './commands/stage/decide/index.ts';
 import { daemonCommand } from './commands/operate/daemon/index.ts';
 import { logCommand } from './commands/operate/log/index.ts';
 import { serveCommand } from './commands/operate/serve/index.ts';
@@ -40,6 +41,7 @@ export const commands: Command[] = [
   reviewCommand() as Command,
   reviseCommand() as Command,
   landCommand() as Command,
+  decideCommand() as Command,
   daemonCommand as Command,
   logCommand() as Command,
   serveCommand as Command,

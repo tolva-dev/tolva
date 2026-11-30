@@ -82,7 +82,8 @@ one. Answers from other places become comments:
 | Web UI (M5)    | Same as `tolva decide`                                          |
 
 Comments written with tolva's App identity never count as answers, so a channel must post as the
-person, not as tolva.
+person, not as tolva: `tolva decide` ([`stage:decide`](cli/stage.md)) uses the forge's person
+credential and refuses when only the App is configured.
 
 ## Resolution
 

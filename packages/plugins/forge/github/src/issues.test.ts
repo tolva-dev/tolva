@@ -16,6 +16,14 @@ describe('githubForge issues', () => {
     expect(call(fetch)).toEqual(['PATCH', '/issues/7', { state: 'closed' }]);
   });
 
+  it('reads an issue or a pull request by number and says which it is', async () => {
+    const fetch = stub([issue(7), issue(8, { pull_request: {} })]);
+    const forge = forgeWith(fetch);
+    expect(await forge.issue(7)).toEqual({ ...expected(7), pull: false });
+    expect((await forge.issue(8)).pull).toBe(true);
+    expect(call(fetch)).toEqual(['GET', '/issues/7', undefined]);
+  });
+
   it('lists open issues by label without pull requests', async () => {
     const fetch = stub([[issue(1), issue(2, { pull_request: {} }), issue(3, { body: null })]]);
     const open = await forgeWith(fetch).openIssues('tolva:report');

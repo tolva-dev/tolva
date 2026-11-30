@@ -1,6 +1,6 @@
 import {
   builtInTopics,
-  decisionId,
+  decisionFingerprint,
   readDecisionMark,
   readFingerprint,
   type DecisionComment,
@@ -38,7 +38,7 @@ export interface Tracked {
 export function planDecisions(inputs: DecisionInputs): DecisionStep[] {
   const tracked = inputs.issues.flatMap(trackedOf);
   const open = tracked.filter(({ issue }) => issue.state === 'open');
-  const asks = new Map(inputs.asks.map((ask) => [decisionId(ask.decision), ask]));
+  const asks = new Map(inputs.asks.map((ask) => [decisionFingerprint(ask.decision), ask]));
   const openSteps = open.map((each) => openStep(each, asks.get(each.id), inputs));
   const fresh = [...asks].filter(([id]) => !open.some((each) => each.id === id));
   return [...openSteps, ...newSteps(fresh, tracked, inputs)];
@@ -79,7 +79,7 @@ function settled(id: string, ask: Ask, tracked: readonly Tracked[]): boolean {
 function subjectOpen(ask: Ask, tracked: readonly Tracked[], topics: readonly Topic[] = []) {
   const ids = new Set(
     [...topics, ...builtInTopics].map((topic) =>
-      decisionId({ topic: topic.id, subject: ask.decision.subject }),
+      decisionFingerprint({ topic: topic.id, subject: ask.decision.subject }),
     ),
   );
   return tracked.some(({ issue, id }) => issue.state === 'open' && ids.has(id));

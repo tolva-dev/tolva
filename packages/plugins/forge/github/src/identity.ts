@@ -35,7 +35,11 @@ export function describeIdentity(identity: Identity, repo: string): string {
   return `user token from ${identity.source}`;
 }
 
-function described(repo: RepoRef, identity: Identity, token: () => Promise<string>): Credential {
+export function described(
+  repo: RepoRef,
+  identity: Identity,
+  token: () => Promise<string>,
+): Credential {
   const slug = slugOf(repo);
   const description = describeIdentity(identity, slug);
   const problem = uninstalled(identity, slug, description);
