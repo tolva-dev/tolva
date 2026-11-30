@@ -4,7 +4,7 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 import { page } from './page.ts';
 
-const logFilters = ['repo', 'since', 'command', 'pr', 'limit'];
+const logFilters = ['repo', 'since', 'kind', 'subject', 'command', 'pr', 'limit'];
 
 export interface ServeResult {
   url: string;

@@ -12,9 +12,17 @@ export interface PassDependencies {
   dryRun: boolean;
   clone(slug: string): Promise<string>;
   forgeFor(path: string): Promise<Forge>;
-  runCommand(argv: string[], cwd: string): Promise<{ code: number; output: string }>;
+  runCommand(argv: string[], cwd: string): Promise<Ran>;
   log(event: Record<string, unknown>): void;
   stopping(): boolean;
+}
+
+export interface Ran {
+  code: number;
+  output: string;
+  /** The run id the command's events carry. */
+  run?: string;
+  durationMs?: number;
 }
 
 export async function runPass(deps: PassDependencies): Promise<void> {
@@ -45,17 +53,7 @@ async function passRepository(slug: string, deps: PassDependencies): Promise<voi
   for (const pull of pulls) {
     for (const loop of deps.loops.filter((each) => !repositoryLoops.includes(each))) {
       if (deps.stopping()) return;
-      const command = `stage:${loop}`;
-      const argv = [command, String(pull.number), '--json', ...(deps.dryRun ? ['--dry-run'] : [])];
-      const { code, output } = await deps.runCommand(argv, path);
-      deps.log({
-        event: 'command',
-        repo: slug,
-        pull: pull.number,
-        command,
-        code,
-        envelope: parse(output),
-      });
+      await step(deps, slug, path, [`stage:${loop}`, String(pull.number)], pull.number);
     }
   }
   for (const loop of (['learn', 'improve'] as const).filter((each) => deps.loops.includes(each))) {
@@ -72,8 +70,22 @@ function parse(output: string): unknown {
   }
 }
 
-async function step(deps: PassDependencies, slug: string, path: string, command: string[]) {
-  const argv = [...command, '--json', ...(deps.dryRun ? ['--dry-run'] : [])];
-  const { code, output } = await deps.runCommand(argv, path);
-  deps.log({ event: 'command', repo: slug, command: command[0], code, envelope: parse(output) });
+async function step(
+  deps: PassDependencies,
+  slug: string,
+  path: string,
+  [command, ...args]: string[],
+  pull?: number,
+) {
+  const flags = ['--json', ...(deps.dryRun ? ['--dry-run'] : [])];
+  const { output, ...ran } = await deps.runCommand([command ?? '', ...args, ...flags], path);
+  deps.log({
+    event: 'command',
+    repo: slug,
+    ...(pull !== undefined && { pull }),
+    command,
+    args: [...args, ...flags],
+    ...ran,
+    envelope: parse(output),
+  });
 }

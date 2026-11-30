@@ -201,8 +201,56 @@ describe('operate:daemon passes', () => {
     expect(lines.map((line) => line.event)).toEqual(['pass', 'command']);
     expect(lines[1]).toMatchObject({ pull: 7, command: 'stage:land', code: 2 });
     expect(io.out.at(-1)).toBe('Stopped after 1 pass(es)');
-    expect(log.query({})).toMatchObject([{ repo: 'o/r', pull: 7, command: 'stage:land', code: 2 }]);
+    expect(log.query({})).toMatchObject([
+      {
+        repo: 'o/r',
+        subject: { kind: 'pull', number: 7 },
+        kind: 'command/run',
+        payload: { command: 'stage:land', args: ['7', '--json'], code: 2 },
+      },
+    ]);
     expect(close).toHaveBeenCalled();
+  });
+
+  it('records the events of the commands it runs under their command/run id', async () => {
+    const { daemonCommandWith } = await import('./index.ts');
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => [
+        { number: 7, headSha: 'a', headRef: 'x', draft: false },
+      ]),
+    });
+    const land: Command = {
+      name: 'stage:land',
+      aliases: [],
+      scope: 'forge',
+      summary: 'Land',
+      options: {},
+      run: async (ctx) => {
+        ctx.events.record({
+          repo: 'o/r',
+          subject: { kind: 'pull', number: 7 },
+          version: 'a',
+          kind: 'verdict',
+          payload: { status: 'tolva/verify', verdict: 'pass', findings: {} },
+        });
+        return { result: {}, effects: [], exitCode: exitCodes.ok };
+      },
+      render: () => '',
+    };
+    const log = openRunLog(':memory:');
+    vi.spyOn(log, 'close').mockImplementation(() => undefined);
+    const command = daemonCommandWith({
+      clone: async () => '/clone',
+      forgeFor: async () => forge,
+      openLog: () => log,
+    });
+    const io = fakeIo(config);
+    await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command, land], io);
+    const [commandRun, verdict] = log.query({});
+    expect(commandRun).toMatchObject({ kind: 'command/run', payload: { code: 0 } });
+    expect(commandRun?.payload).toHaveProperty('durationMs');
+    expect(verdict).toMatchObject({ kind: 'verdict', version: 'a' });
+    expect(verdict?.run).toBe(commandRun?.run);
   });
 
   it('waits between passes and stops on SIGTERM', async () => {

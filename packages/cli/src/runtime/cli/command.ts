@@ -1,6 +1,7 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
 import type { Effect } from '@tolva/core';
 import type { Config } from '../config/config.ts';
+import type { EventRecorder, EventSink } from '../history/events.ts';
 
 export const categories = {
   repo: 'The repository as a whole',
@@ -37,13 +38,27 @@ export interface CommandContext {
   home: string;
   env: Record<string, string | undefined>;
   print(output: string): void;
-  invoke(argv: string[], cwd: string): Promise<{ code: number; output: string }>;
+  invoke(argv: string[], cwd: string, options?: InvokeOptions): Promise<Invoked>;
   positionals: string[];
   values: Record<string, unknown>;
   dryRun: boolean;
   input: unknown;
   config: Config;
   system: System;
+  /** Records run log events under this command's run id. */
+  events: EventRecorder;
+}
+
+export interface InvokeOptions {
+  /** Record the invoked command's events here. */
+  events?: EventSink;
+}
+
+export interface Invoked {
+  code: number;
+  output: string;
+  /** The invoked command's run id, which its events carry. */
+  run: string;
 }
 
 export interface System {

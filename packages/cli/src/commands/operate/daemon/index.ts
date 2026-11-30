@@ -2,11 +2,9 @@ import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
-import {
-  openDefaultRunLog,
-  type RunLog,
-  type RunLogOpener,
-} from '../../../runtime/history/run-log.ts';
+import { guardedSink, type EventSink } from '../../../runtime/history/events.ts';
+import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
+import { recordCommand } from './command-run.ts';
 import { cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
 import { runPass, type Loop } from './pass.ts';
@@ -70,6 +68,12 @@ async function daemon(
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
   const runLog = dependencies.openLog(ctx.env, ctx.home);
+  const print = (event: Record<string, unknown>) =>
+    ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
+  const record = guardedSink(
+    (event) => runLog.append(event),
+    (message) => print({ event: 'error', message }),
+  );
   const health = healthState();
   const server = port > 0 ? await startHealth(port, health, interval) : undefined;
   const deps = {
@@ -79,10 +83,11 @@ async function daemon(
     dryRun: ctx.dryRun,
     clone: (slug: string) => dependencies.clone(root, slug),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
-    runCommand: (argv: string[], cwd: string) => ctx.invoke(argv, cwd),
+    runCommand: (argv: string[], cwd: string) =>
+      timed(() => ctx.invoke(argv, cwd, { events: record })),
     log: (event: Record<string, unknown>) => {
       if (event.event === 'error') health.errors += 1;
-      logEvent(ctx, runLog, event);
+      logEvent(print, record, event);
     },
     stopping: stop.stopping,
   };
@@ -102,19 +107,20 @@ async function daemon(
   return { passes };
 }
 
-function logEvent(ctx: CommandContext, runLog: RunLog, event: Record<string, unknown>) {
-  const at = new Date().toISOString();
-  ctx.print(JSON.stringify({ at, ...event }));
-  if (event.event !== 'command') return;
-  const { repo, pull, command, code, envelope } = event;
-  runLog.append({
-    at,
-    repo: String(repo),
-    pull: typeof pull === 'number' ? pull : undefined,
-    command: String(command),
-    code: Number(code),
-    envelope,
-  });
+function logEvent(
+  print: (event: Record<string, unknown>) => void,
+  record: EventSink,
+  event: Record<string, unknown>,
+) {
+  print(event);
+  if (event.event === 'command') recordCommand(record, event);
+}
+
+async function timed<T extends object>(
+  running: () => Promise<T>,
+): Promise<T & { durationMs: number }> {
+  const started = Date.now();
+  return { ...(await running()), durationMs: Date.now() - started };
 }
 
 function parsePositive(name: string, value: unknown, fallback: number): number {
