@@ -1,4 +1,4 @@
-import { readFingerprint } from '@tolva/core';
+import { readFingerprint, withoutComments } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 
 /** A planned issue as its body reads: the idea and key it is from, its claims and dependencies. */
@@ -32,7 +32,7 @@ export function readPlanned(issue: Issue): PlannedIssue | undefined {
 
 /** Pure: the item's own text, without tolva's markers. */
 export function plannedText(issue: Issue): string {
-  return issue.body.replace(/<!--[\s\S]*?-->/g, '').trim();
+  return withoutComments(issue.body).trim();
 }
 
 /** The list under a heading: its `- ` lines up to the first line that is not one. */
