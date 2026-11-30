@@ -56,6 +56,7 @@ async function writeBatch(options: WriterOptions, batch: readonly Write[]): Prom
     const done = await pending;
     if (done.some((record) => !continues(record.outcome))) return done;
     const record = await writeOne(options, write, { held, observe });
+    if (record.outcome === 'applied') observe.follow(record.write);
     recordEvent(options, record);
     return [...done, record];
   }, Promise.resolve([]));

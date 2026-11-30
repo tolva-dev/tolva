@@ -1,11 +1,4 @@
-import {
-  writeEffect,
-  type Action,
-  type Effect,
-  type Write,
-  type WriteKind,
-  type WriteOf,
-} from '@tolva/core';
+import { writeEffect, type Action, type Effect } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -15,7 +8,7 @@ import { reconcileOnce, type PassRecord } from '../../../runtime/stage/reconcile
 import { readLand, type LandSnapshot } from './snapshot.ts';
 import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
-import { pullWrite } from '../../../runtime/writer/build.ts';
+import { landWrites } from './writes.ts';
 import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
 
 export interface LandResult {
@@ -35,8 +28,6 @@ export type ForgeFactory = (
   root: string,
   env: Record<string, string | undefined>,
 ) => Promise<Forge>;
-
-export const needsHumanLabel = 'tolva:needs-human';
 
 export function landCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LandResult> = {
@@ -108,25 +99,6 @@ async function act(writer: Writer, pull: PullRequestDetails, action: Action): Pr
   if (merge?.outcome === 'failed') return { effects, error: merge.reason ?? '' };
   if (merge?.outcome === 'applied') return { effects, merged: merge.ref ?? '' };
   return { effects };
-}
-
-/** The writes an action becomes, each expecting the head and base the action saw. */
-function landWrites(pull: PullRequestDetails, action: Action): Write[] {
-  const source = { command: 'stage:land', action: action.kind };
-  const at = { number: pull.number, head: pull.headSha };
-  const write = <K extends WriteKind>(kind: K, payload: WriteOf<K>['payload']) =>
-    pullWrite(kind, at, payload, source, action.expected);
-  if (action.kind === 'update-base') return [write('update-branch', {})];
-  if (action.kind === 'escalate')
-    return [
-      write('label', { add: [needsHumanLabel], remove: [] }),
-      write('summary-comment', {
-        marker: 'land',
-        body: `tolva cannot land this pull request: ${action.reason}.`,
-      }),
-    ];
-  const title = `Merge pull request #${pull.number} from ${pull.headRef}`;
-  return [write('merge', { sha: pull.headSha, title })];
 }
 
 function renderLand(result: LandResult): string {

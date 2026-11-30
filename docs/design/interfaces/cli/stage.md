@@ -144,6 +144,9 @@ Brings the base into a verified pull request and merges it, one merge per reposi
 
 `result`: the state transition (`verified` → `queued` → `updating` → `merging` → `merged`, or
 `needs-human`) and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
+Each state between passes shows as one progress label (`tolva:queued`, `tolva:updating`,
+`tolva:merging`), removed once the pull request is merged or closed
+([Land labels](../../stages/land.md#labels)).
 
 A behind pull request is updated only at the head of its repository's merge train; the others report
 `queued` with "waiting in the merge train behind #N" and `ahead: N` in the result
@@ -156,7 +159,7 @@ base is in flight and ranks as a merge, so an older pull request that becomes el
 waits behind it rather than being updated too.
 
 Each run is one [reconcile](../../structure/reconcile.md) pass: it reads the pull request, decides at most one
-action (update the base, merge, or escalate) with a pure function, re-reads the head and base, and
+action (update the base, merge, escalate, or set the progress label) with a pure function, re-reads the head and base, and
 drops the action if either moved. `result.pass` carries the snapshot digest and the outcome
 (`none`, `planned`, `stale`, `applied`).
 

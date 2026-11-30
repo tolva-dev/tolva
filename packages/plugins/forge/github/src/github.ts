@@ -14,6 +14,7 @@ import {
   updateIssue,
 } from './issues.ts';
 import { addLabels, mergePull, updateBranch } from './landing.ts';
+import { ensureLabels } from './labels.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
 import { toDetails, type PullResponse } from './pulls.ts';
 import { createReview } from './reviews.ts';
@@ -55,6 +56,7 @@ export function githubForge(options: GitHubOptions): Forge {
     merge: (number, sha, title) => mergePull(request, number, sha, title),
     addLabels: (number, labels) => addLabels(request, number, labels),
     removeLabel: (number, label) => removeLabel(request, number, label),
+    ensureLabels: (labels) => ensureLabels(request, labels),
     createIssue: (input) => createIssue(request, input),
     updateIssue: (number, changes) => updateIssue(request, number, changes),
     issue: (number) => issueDetails(request, number),

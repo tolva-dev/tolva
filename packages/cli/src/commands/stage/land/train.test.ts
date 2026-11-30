@@ -137,10 +137,11 @@ describe('stage:land merge train', () => {
     expect(JSON.parse(io.out.join('\n')).result.ahead).toBe(3);
   });
 
-  it('decides nothing for a queued snapshot', () => {
+  it('decides only the queued label for a queued snapshot', () => {
     const snapshot = {
       pull: self,
       verified: true,
+      verifying: false,
       allowed: true,
       rule: 0,
       repairable: true,
@@ -153,6 +154,10 @@ describe('stage:land merge train', () => {
       state: 'queued',
       reason: 'waiting in the merge train behind #3',
     });
-    expect(decideLandStep(snapshot).action).toBeUndefined();
+    expect(decideLandStep(snapshot).action).toMatchObject({
+      kind: 'label',
+      payload: { progress: 'tolva:queued' },
+    });
+    expect(decideLandStep({ ...snapshot, labels: ['tolva:queued'] }).action).toBeUndefined();
   });
 });
