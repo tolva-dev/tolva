@@ -1,5 +1,6 @@
 import type { Agent, AgentPrompt } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
+import { noTools } from '@tolva/core';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
 import { refutePrompt, reviewPrompt } from './prompts.ts';
@@ -98,7 +99,11 @@ describe('pickAgents', () => {
   const context = (available: string[], order?: string[]) => ({
     config: { repo: undefined, owner: { agents: { order } }, issues: [] },
     env: {},
-    system: { nodeVersion: '26', commandExists: (name: string) => available.includes(name) },
+    system: {
+      nodeVersion: '26',
+      commandExists: (name: string) => available.includes(name),
+      tools: () => noTools,
+    },
   });
 
   it('uses the first two available agents in order, or one for both roles', () => {

@@ -69,7 +69,9 @@ the pull request URL. `effects`: the `push` and `pull-request` writes.
 
 Judges the pull request head and posts the report. With `--ci` it runs as the gate inside a
 repository's CI: the pull request comes from the event, reports from `--artifacts <dir>`, CI
-results are left to the checks themselves, and the report also goes to the job summary.
+results are left to the checks themselves, and the report also goes to the job summary. Head and
+base are measured with [local tools](../modules.md#local-tools) at each revision; under `--ci` they
+come from the PATH only, unless the owner config sets `tools.fetchInCi`.
 
 ```jsonc
 {

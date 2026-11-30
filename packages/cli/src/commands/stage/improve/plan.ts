@@ -5,7 +5,7 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { toolsAt } from '../../../runtime/tools/local.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 import { measure } from '../../quality/check/measure.ts';
 import type { Agent } from '@tolva/agents';
 import { rankedCandidates } from './rank.ts';
@@ -49,7 +49,7 @@ export async function planIn(
     history: seriesOf(inputs.history),
     records: inputs.history,
     weights,
-    tools: toolsAt(ctx, path),
+    tools: toolSource(ctx, path),
   });
   const settings = {
     wip: ctx.config.repo?.improve?.wip ?? 2,

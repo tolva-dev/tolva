@@ -21,18 +21,17 @@ export interface MeasureOptions {
   weights: Partial<Record<Aspect, Weight>>;
   artifacts?: ArtifactSource;
   select?: string[];
-  /** Runs the tools modules require at the measured tree; such modules are skipped without it. */
-  tools?: ToolSource;
+  /** Runs the tools modules require at the measured tree (`toolSource`). */
+  tools: ToolSource;
 }
 
 export async function measure(fs: FileSystem, options: MeasureOptions) {
-  const { modules, context, history, records = [], weights, artifacts, select = [] } = options;
-  const { tools } = options;
+  const { modules, context, history, records = [], weights, artifacts, select = [], tools } = options;
   const { ecosystems, bots, ci, reports: formats } = await loadRegistry(context);
   const facts = await detectFacts(fs, { ecosystems, ci });
   const config = context.config.repo?.modules;
   const reports = artifacts && { artifacts, reports: reportsIn(artifacts, formats) };
-  const optional = { ...(config && { config }), ...reports, ...(tools && { tools }) };
+  const optional = { ...(config && { config }), ...reports, tools };
   return runCheck({
     modules,
     fs,

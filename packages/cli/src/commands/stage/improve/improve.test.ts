@@ -5,6 +5,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { improveCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 
@@ -205,5 +206,16 @@ describe('stage:improve', () => {
       detail: expect.stringContaining('a.test.ts'),
     });
     expect(forge.createPullRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe('stage:improve tools', () => {
+  it('runs tools at the worktree it plans in', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const { system, calls } = recordingTools();
+    const io = fakeIo({}, { cwd: root, system });
+    const command = improveCommand([toyModule], async () => forgeWith(), () => undefined);
+    await run(['improve', '--dry-run'], [command] as never, io);
+    expect(calls[0]).toMatchObject({ revision: undefined, runs: ['toy 1.2.3'] });
   });
 });
