@@ -54,6 +54,8 @@
     "@tolva/plugin-checks-vulnerabilities": "workspace:*",
     "@tolva/plugin-checks-workflows": "workspace:*",
     "@tolva/plugin-reviewers-coderabbit": "workspace:*",
+    "@tolva/plugin-reviewers-copilot": "workspace:*",
+    "@tolva/plugin-reviewers-greptile": "workspace:*",
     "@tolva/plugin-reports-cobertura": "workspace:*",
     "@tolva/plugin-reports-cyclonedx": "workspace:*",
     "@tolva/plugin-reports-junit": "workspace:*",

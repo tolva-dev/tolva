@@ -44,8 +44,36 @@ Confirmed on real pull requests (unhappychoice/tapline, 2026-11):
   once the code moves. tolva counts the comments that are neither outdated nor in a resolved thread
   (read through the GraphQL API; when it does not answer, resolved threads still count).
 
+## Copilot code review
+
+Written from GitHub's public description of the format; the test payloads are fabricated from it,
+not recorded, and the adapter should be checked against a real pull request:
+
+- Copilot submits a review as `copilot-pull-request-reviewer[bot]` with the state `COMMENTED` on the
+  commit it reviewed. A submitted review for the head means it finished; a review whose body says it
+  "wasn't able to review" any files reports `error`. Copilot has no check run to wait on, so a
+  pull request it never reviews keeps `tolva/review` waiting.
+- Its findings are inline review comments by `Copilot`, in plain prose with optional suggestion
+  blocks and no severity label. `[nitpick]` marks a low finding; otherwise the wording decides
+  (security, crashes, races, inverted logic: high; typos, naming, readability: low; else medium).
+  The first sentence is the title. Outdated and resolved comments are skipped as for CodeRabbit.
+
+## Greptile
+
+Written from Greptile's public output format; the test payloads are fabricated from it, not
+recorded, and the adapter should be checked against a real pull request:
+
+- With its status check enabled, a gate named `Greptile Review` runs on the head: `pending` waits,
+  `success` or `failure` means it reviewed, anything else reports `error`.
+- Without the check, its summary by `greptile-apps[bot]` (marked `<!-- greptile_comment -->` or
+  headed "Greptile Summary") finishes the review: a review submitted on the head, or a comment that
+  names the head's short SHA as the last reviewed commit.
+- Its findings are inline review comments by `greptile-apps[bot]`. Current comments carry a P0 to
+  P3 badge (P0 and P1: high, P2: medium, P3: low) and a bold title; older ones start with a bold
+  `logic:` (medium), `syntax:` (high), or `style:` (low).
+
 ## Open points
 
-- The output of the other reviewers (Copilot code review, Greptile) must be confirmed on real pull
-  requests before writing their adapters.
+- The Copilot code review and Greptile adapters were written from public formats and fabricated
+  payloads; confirm the bot logins, completion markers, and severities on real pull requests.
 - Whether external findings should be refuted by default; today it is opt-in.

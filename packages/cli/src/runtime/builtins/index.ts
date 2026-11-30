@@ -7,6 +7,8 @@ import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import githubPlugin from '@tolva/plugin-forge-github';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
+import copilot from '@tolva/plugin-reviewers-copilot';
+import greptile from '@tolva/plugin-reviewers-greptile';
 import { registryOf, type Registry } from '../registry.ts';
 import { checkPlugins } from './checks.ts';
 import { ecosystemPlugins } from './ecosystems.ts';
@@ -18,6 +20,8 @@ const plugins: Plugin[] = [
   claudePlugin,
   codexPlugin,
   coderabbit,
+  copilot,
+  greptile,
   dependabot,
   renovate,
   ...reportPlugins,

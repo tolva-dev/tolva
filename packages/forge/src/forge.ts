@@ -9,6 +9,7 @@ import type {
   IssueInput,
   ReviewInput,
   ReviewThreadComment,
+  SubmittedReview,
 } from './issues.ts';
 import type {
   ClosedPullRequest,
@@ -89,6 +90,8 @@ export interface Forge extends ForgeSite {
   commitDate(sha: string): Promise<string | undefined>;
   changedFiles(number: number): Promise<string[]>;
   reviews(number: number): Promise<string[]>;
+  /** Submitted reviews with who wrote them, their state, and the commit they reviewed. */
+  submittedReviews(number: number): Promise<SubmittedReview[]>;
   reviewComments(number: number): Promise<ReviewThreadComment[]>;
   updateBody(number: number, body: string): Promise<void>;
   /**

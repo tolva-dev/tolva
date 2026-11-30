@@ -1,10 +1,10 @@
 # Writing tolva plugins
 
 Everything concrete in tolva is a plugin: the checks, GitHub, Claude and Codex, CodeRabbit,
-Dependabot and Renovate, the languages, the CI services, and the report formats. A plugin of your
-own adds to the same registries the built-ins fill, and no stage changes. This guide explains how
-tolva loads plugins and what it trusts them with, then walks through each category with a minimal
-example. Every example is a file under [examples/plugins](../../examples/plugins), typechecked
+Copilot code review and Greptile, Dependabot and Renovate, the languages, the CI services, and the
+report formats. A plugin of your own adds to the same registries the built-ins fill, and no stage
+changes. This guide explains how tolva loads plugins and what it trusts them with, then walks
+through each category with a minimal example. Every example is a file under [examples/plugins](../../examples/plugins), typechecked
 against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
 
 - [What a plugin is](#what-a-plugin-is)
@@ -57,8 +57,8 @@ types inside `node_modules`, so a published package ships JavaScript.
 Every command builds one registry per run, in this order:
 
 1. **Built-ins**, the plugins under `packages/plugins/` (the check modules, forge `github`, agents
-   `claude` and `codex`, reviewer `coderabbit`, bots `dependabot` and `renovate`, the report formats,
-   CI providers `circleci` and `github-actions`, and the ecosystems).
+   `claude` and `codex`, reviewers `coderabbit`, `copilot`, and `greptile`, bots `dependabot` and
+   `renovate`, the report formats, CI providers `circleci` and `github-actions`, and the ecosystems).
 2. **Owner plugins**: `plugins:` in the owner config (`$TOLVA_CONFIG`, else
    `$XDG_CONFIG_HOME/tolva/config.yml`, else `~/.config/tolva/config.yml`), for every repository.
 3. **Repository plugins**: `plugins:` in the repository's `.tolva/config.yml`.

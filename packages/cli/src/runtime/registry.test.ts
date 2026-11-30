@@ -37,7 +37,7 @@ describe('builtins', () => {
     const ids = (entries: { id: string }[]) => entries.map((entry) => entry.id);
     expect(ids(builtins.forges)).toEqual(['github']);
     expect(ids(builtins.agents)).toEqual(['claude', 'codex']);
-    expect(ids(builtins.reviewers)).toEqual(['coderabbit']);
+    expect(ids(builtins.reviewers)).toEqual(['coderabbit', 'copilot', 'greptile']);
     expect(ids(builtins.bots)).toEqual(['dependabot', 'renovate']);
     expect(ids(builtins.modules)).toContain('repository');
     expect(builtins.agents.map((runner) => runner.command)).toEqual(['claude', 'codex']);

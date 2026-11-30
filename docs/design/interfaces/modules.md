@@ -303,8 +303,8 @@ test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `to
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
 formats, each under its own field of `Plugin`. The default set is the plugins under
-`packages/plugins/` (the check modules, forge `github`, agents `claude` and `codex`, reviewer
-`coderabbit`, update bots `dependabot` and `renovate`, ecosystems, CI providers, and report
+`packages/plugins/` (the check modules, forge `github`, agents `claude` and `codex`, reviewers
+`coderabbit`, `copilot`, and `greptile`, update bots `dependabot` and `renovate`, ecosystems, CI providers, and report
 formats); see
 [providers.md](providers.md#plugins-and-built-ins).
 
