@@ -1,5 +1,10 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
 import { dockerfiles, type Dockerfile } from './dockerfiles.ts';
+import { hadolint } from './hadolint.ts';
+import { hadolintFinding } from './hadolint-rule.ts';
+
+export { hadolint, hadolintTool, parseHadolintJson } from './hadolint.ts';
+export { hadolintFinding } from './hadolint-rule.ts';
 
 export const unpinnedBaseImage: Rule = {
   id: 'container/unpinned-base-image',
@@ -56,10 +61,10 @@ export const rootUser: Rule = {
 
 export const container: Module = {
   id: 'container',
-  summary: 'Dockerfiles: pinned base images and non-root users',
+  summary: 'Dockerfiles: pinned base images, non-root users, and hadolint findings',
   appliesTo: () => true,
-  providers: [dockerfiles],
-  rules: [unpinnedBaseImage, rootUser],
+  providers: [dockerfiles, hadolint],
+  rules: [unpinnedBaseImage, rootUser, hadolintFinding],
 };
 
 function unpinned(image: string, file: Dockerfile): boolean {

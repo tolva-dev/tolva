@@ -15,10 +15,12 @@ import repository from '@tolva/plugin-checks-repository';
 import runtime from '@tolva/plugin-checks-runtime';
 import sarif from '@tolva/plugin-checks-sarif';
 import secrets from '@tolva/plugin-checks-secrets';
+import shell from '@tolva/plugin-checks-shell';
 import tests from '@tolva/plugin-checks-tests';
 import types from '@tolva/plugin-checks-types';
 import unused from '@tolva/plugin-checks-unused';
 import vulnerabilities from '@tolva/plugin-checks-vulnerabilities';
+import workflows from '@tolva/plugin-checks-workflows';
 
 /** The language-neutral check modules, one plugin each, in the order `repo:modules` lists them. */
 export const checkPlugins: Plugin[] = [
@@ -34,6 +36,8 @@ export const checkPlugins: Plugin[] = [
   docs,
   runtime,
   container,
+  workflows,
+  shell,
   manifest,
   lockfile,
   tests,

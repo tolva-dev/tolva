@@ -13,6 +13,7 @@ export * from './reports.ts';
 export * from './source-files.ts';
 export * from './table-updates.ts';
 export * from './tar.ts';
+export * from './tool-files.ts';
 export * from './tools.ts';
 export * from './tree-diff.ts';
 export * from './upstream.ts';

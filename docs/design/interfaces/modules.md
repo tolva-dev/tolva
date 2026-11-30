@@ -171,7 +171,11 @@ interface ToolSource {
 ```
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
-to judge, since scanners exit non-zero when they find something. The cli runs the tool so:
+to judge, since scanners exit non-zero when they find something. A tool that takes files rather than a
+directory (hadolint, shellcheck) runs as `withFiles(tool, paths)`, the declared requirement with
+`{root}/<path>` arguments appended, so the files are part of the cached invocation. Line-based
+findings are keyed by `anchored(findings, fs)`: the trimmed text of the line and its occurrence
+among equal lines, so a finding keeps its fingerprint when lines above it move. The cli runs the tool so:
 
 - **Resolve.** An executable `name` on the PATH whose `--version` output names the pinned version
   runs as is. Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
@@ -265,8 +269,9 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, and the `sourceFiles` provider with
-`isTestFile` and `isGenerated`) are the `@tolva/plugin` package, which has no dependencies;
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider with
+`isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
+the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
 
