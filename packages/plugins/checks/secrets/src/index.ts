@@ -1,40 +1,11 @@
-import {
-  outputOf,
-  signalOf,
-  type Module,
-  type Plugin,
-  type Provider,
-  type Rule,
-} from '@tolva/core';
-import { isGenerated } from '@tolva/plugin';
-import { isPlaceholder, secretPatterns } from './patterns.ts';
+import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
+import { committedSecrets } from './committed.ts';
+import { gitleaks } from './gitleaks.ts';
+import { gitleaksSecret } from './leaks.ts';
 
-export interface SecretHit {
-  path: string;
-  line: number;
-  kind: string;
-  preview: string;
-}
-
-const binary =
-  /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|jar|woff2?|ttf|otf|mp[34]|wasm|so|dylib|exe)$/i;
-const lockfiles =
-  /(?:^|\/)(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.lock|Gemfile\.lock|poetry\.lock|go\.sum)$/;
-const maxBytes = 1_000_000;
-
-export const committedSecrets: Provider<SecretHit[]> = {
-  id: 'committed-secrets',
-  async run({ fs }) {
-    const found = await Promise.all(
-      ['**/*', '**/.*', '.*/**/*'].map((pattern) => fs.glob(pattern)),
-    );
-    const paths = [...new Set(found.flat())].filter(
-      (path) => !binary.test(path) && !lockfiles.test(path) && !isGenerated(path),
-    );
-    const texts = await Promise.all(paths.map((path) => fs.read(path)));
-    return paths.flatMap((path, index) => hitsIn(path, texts[index]));
-  },
-};
+export { committedSecrets, type SecretHit } from './committed.ts';
+export { gitleaks, gitleaksTool, parseGitleaksJson, type Leak } from './gitleaks.ts';
+export { gitleaksSecret } from './leaks.ts';
 
 export const committedSecret: Rule = {
   id: 'secrets/committed',
@@ -57,23 +28,12 @@ export const committedSecret: Rule = {
 
 export const secrets: Module = {
   id: 'secrets',
-  summary: 'Committed credentials: cloud, forge, chat, payment, and AI API keys, and private keys',
+  summary:
+    'Committed credentials: cloud, forge, chat, payment, and AI API keys, private keys, and what gitleaks finds',
   appliesTo: () => true,
-  providers: [committedSecrets],
-  rules: [committedSecret],
+  providers: [committedSecrets, gitleaks],
+  rules: [committedSecret, gitleaksSecret],
 };
-
-function hitsIn(path: string, text: string | undefined): SecretHit[] {
-  if (text === undefined || text.length > maxBytes || text.includes('\u0000')) return [];
-  return text.split('\n').flatMap((line, index) =>
-    secretPatterns.flatMap(({ kind, pattern }) => {
-      const match = pattern.exec(line)?.[0];
-      return match && !isPlaceholder(match)
-        ? [{ path, line: index + 1, kind, preview: `${match.slice(0, 8)}…` }]
-        : [];
-    }),
-  );
-}
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-secrets', modules: [secrets] };
 
