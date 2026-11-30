@@ -11,13 +11,13 @@ when, for which languages, and through which tools is planned in
 
 ## Hygiene
 
-| Rule                                | Signal source                    | Fix                               | Status |
-| ----------------------------------- | -------------------------------- | --------------------------------- | ------ |
-| Unused exports, files, dependencies | knip, vulture, cargo-udeps       | D                                 | ⬜     |
-| Dead feature flags                  | Flags fully rolled out in config | A                                 | ⬜     |
-| Commented-out code                  | Pattern detection                | D                                 | ⬜     |
-| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete | ⬜     |
-| Duplicate code                      | jscpd                            | A                                 | ⬜     |
+| Rule                                | Signal source                         | Fix                                  | Status                                 |
+| ----------------------------------- | ------------------------------------- | ------------------------------------ | -------------------------------------- |
+| Unused exports, files, dependencies | knip (opt-in), vulture, cargo-machete | D (dependencies), A (files, exports) | 🟡 `unused/*` (JavaScript, TypeScript) |
+| Dead feature flags                  | Flags fully rolled out in config      | A                                    | ⬜                                     |
+| Commented-out code                  | Pattern detection                     | D                                    | ⬜                                     |
+| Aging TODO and FIXME                | Comment age from blame                | R, or A when the note is concrete    | ⬜                                     |
+| Duplicate code                      | jscpd (local tool)                    | A                                    | ✅ `duplicates/block`                  |
 
 ## Tests
 

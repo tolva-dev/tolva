@@ -23,7 +23,7 @@ are cached per commit, and rules are tested with fixture data alone.
 interface Module {
   id: string; // "license"
   configSchema: Schema; // validated section in .tolva/config.yml
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[] }; // skipped when one is missing
+  requires?: { artifacts?: string[]; tools?: ToolRequirement[]; optIn?: string }; // skipped when one is missing
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
@@ -126,7 +126,11 @@ version.
 
 A module declares what it needs: CI artifacts (`requires.artifacts`) and local tools
 (`requires.tools`). When one is missing the module is skipped with the reason, which `check` lists
-under its skipped modules and `repo:doctor` reports with the fix. Reporting a conformance signal
+under its skipped modules and `repo:doctor` reports with the fix. A module whose tool runs code from
+the repository, as knip loads the config files of the tools it knows, names a key of its config
+section in `requires.optIn`; it is skipped (`opt-in: set modules.<id>.<key>: true`) and `repo:doctor`
+leaves its tools out until the repository sets that key to `true`, the same trust it grants by
+listing a plugin file of its own. Reporting a conformance signal
 that Improve can fix by adding the tool or the CI job is still open.
 
 ### Local tools

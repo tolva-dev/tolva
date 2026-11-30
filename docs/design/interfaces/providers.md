@@ -249,6 +249,7 @@ interface PackageManagerCommands {
   packageManager: string; // the fact, 'pnpm'
   tool: string; // the executable; fixes are skipped and doctor warns when it is missing
   dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
+  syncLockfile?(): FixCommand[]; // after a manifest edit, without installing or running scripts
 }
 
 interface DependencyUpdateReader {
@@ -272,17 +273,17 @@ interface UpstreamTools {
 }
 ```
 
-| Part                | Read by                                              | Built-in data                                  |
-| ------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| `markers`           | `detectFacts(fs, ecosystems)`                        | every ecosystem plugin                         |
-| `runtimes`          | the `runtime` module                                 | all but `rust`                                 |
-| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`     | parsers in `javascript`, `rust`                |
-| `linters`           | `manifest/no-linter`                                 | `javascript`, `python`, `go`, `ruby`           |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`                     | every ecosystem plugin                         |
-| `ciRecipes`         | `tolva init`, rendered by the CI's workflow          | `javascript`, `python`, `go`, `rust`, `dotnet` |
-| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript`, `python`, `rust`, `go`, `ruby`   |
-| `commands`          | `lockfile/duplicate-versions` fix; `repo:doctor`     | `javascript` (pnpm, npm), `rust` (cargo)       |
+| Part                | Read by                                                                    | Built-in data                                  |
+| ------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| `markers`           | `detectFacts(fs, ecosystems)`                                              | every ecosystem plugin                         |
+| `runtimes`          | the `runtime` module                                                       | all but `rust`                                 |
+| `lockfiles`         | `lockfiles` provider (parsers); `generatedPaths`                           | parsers in `javascript`, `rust`                |
+| `linters`           | `manifest/no-linter`                                                       | `javascript`, `python`, `go`, `ruby`           |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`                                           | every ecosystem plugin                         |
+| `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                | `javascript`, `python`, `go`, `rust`, `dotnet` |
+| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                       | `jvm` (`Test.kt`, `Test.java`)                 |
+| `dependencyUpdates` | `stage:review`'s dependency review                                         | `javascript`, `python`, `rust`, `go`, `ruby`   |
+| `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor` | `javascript` (pnpm, npm), `rust` (cargo)       |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
