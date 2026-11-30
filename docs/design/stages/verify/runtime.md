@@ -86,6 +86,11 @@ what it runs and with what:
   locally, they need `runtime.local: true` in the owner config; otherwise they are reported as
   skipped. A machine that verifies pull requests from strangers should leave it off or run in a
   sandbox.
+- **Merged code, by the repository's opt-in.** The daemon's record loop runs the cases and smoke
+  checks of the default-branch commit it records (`quality:record --runtime`) only when the
+  default branch's config sets `record.runtime: true`, so a pull request cannot turn it on for
+  itself, and the owner config's `runtime.record: false` vetoes it on that machine: the owner's trust
+  outranks the repository's. Only merged code runs, so `runtime.local` is not needed.
 
 [Smoke checks](#smoke-run) and [differential checks](#differential-testing) run by the same runner
 under the same rules.

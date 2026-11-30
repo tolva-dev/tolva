@@ -36,6 +36,24 @@ runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn)
 of repositories swept at once; forge-only items are not limited. On each pass the clone drops
 worktrees a killed run left behind, so work restarts from GitHub state.
 
+The record item runs `quality:record --runtime` when the repository sets `record.runtime: true` in
+its config on the default branch (a pull request cannot turn it on for itself) and the owner config
+does not veto it with `runtime.record: false`; it then runs the claim cases and smoke checks of the
+default-branch commit it records, whose `claim/result` events `feature:promote` and
+`operate:features` read ([runtime trust](../../stages/verify/runtime.md#trust)). A commit already
+recorded with its runtime results is skipped, and the item's cost estimate is the median of the
+earlier record runs that ran them.
+
+```yaml
+# .tolva/config.yml on the default branch
+record:
+  runtime: true # the record loop passes --runtime
+
+# ~/.config/tolva/config.yml
+runtime:
+  record: false # veto: never run merged code from the record loop on this machine
+```
+
 Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
 work before exiting. On start and then once a day it prunes the run log to counts past
 `runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).

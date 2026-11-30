@@ -78,6 +78,22 @@ describe('runPass', () => {
     expect(events[1]).toMatchObject({ durationMs: 4 });
   });
 
+  it('records the runtime results only for a repository whose default branch opts in', async () => {
+    const recordArgs = async (readRecordRuntime?: PassDependencies['readRecordRuntime']) => {
+      const { deps: d, events } = deps({
+        loops: ['record'],
+        ...(readRecordRuntime && { readRecordRuntime }),
+      });
+      await runPass(d);
+      return events.find((event) => event.event === 'command')?.args;
+    };
+    expect(await recordArgs()).toEqual(['--json']);
+    expect(await recordArgs(async () => false)).toEqual(['--json']);
+    const optedIn = vi.fn(async () => true);
+    expect(await recordArgs(optedIn)).toEqual(['--json', '--runtime']);
+    expect(optedIn).toHaveBeenCalledWith('/clones/o/r');
+  });
+
   it('keeps going after a repository or a command fails, and stops starting work when asked', async () => {
     const failing = deps({
       repositories: ['o/broken', 'o/r'],
