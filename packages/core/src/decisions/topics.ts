@@ -32,9 +32,9 @@ export const suppressionTopic: Topic = {
 
 export const builtInTopics: readonly Topic[] = [verdictTopic, breachTopic, suppressionTopic];
 
-/** The topic with this id, from plugins first, then the built-in ones. */
-export function topicOf(id: string, extra: readonly Topic[] = []): Topic | undefined {
-  return [...extra, ...builtInTopics].find((topic) => topic.id === id);
+/** The topic with this id: a built-in one, else one a plugin registered. */
+export function topicOf(id: string, registered: readonly Topic[] = []): Topic | undefined {
+  return [...builtInTopics, ...registered].find((topic) => topic.id === id);
 }
 
 /** When the topic's default applies to a decision asked at `since`; none for a topic that waits. */

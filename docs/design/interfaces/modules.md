@@ -218,7 +218,7 @@ In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does no
 fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants
 at their pinned versions instead.
 
-Test doubles: `toolsOf` in `@tolva/core/testing`.
+Test doubles: `toolsOf` in `@tolva/plugin/testing`.
 
 ## Agent briefs
 
@@ -287,7 +287,9 @@ helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles
 `isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
 the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
-test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
+test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,
+`recordedTools`); the built-in plugins may use `@tolva/core/testing`, whose `signalsOf` runs a module
+through the real check with its requirements.
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
 formats, each under its own field of `Plugin`. The default set is the plugins under

@@ -21,11 +21,18 @@ export interface OpenDecision {
   read(): Promise<DecisionState>;
 }
 
-/** The verdict decision on a pull request's head, or the decision a decision issue asks. */
-export async function openDecision(forge: ForgeView, number: number): Promise<OpenDecision> {
+/**
+ * The verdict decision on a pull request's head, or the decision a decision issue asks, whose topic
+ * is a built-in one or one of the registered `topics`.
+ */
+export async function openDecision(
+  forge: ForgeView,
+  number: number,
+  topics: readonly Topic[] = [],
+): Promise<OpenDecision> {
   const subject = await forge.issue(number);
   if (subject.state !== 'open') throw new CliError(`#${number} is closed; it asks nothing now`);
-  return subject.pull ? verdictOn(forge, number) : askedBy(forge, number, subject.body);
+  return subject.pull ? verdictOn(forge, number) : askedBy(forge, number, subject.body, topics);
 }
 
 async function verdictOn(forge: ForgeView, number: number): Promise<OpenDecision> {
@@ -38,9 +45,14 @@ async function verdictOn(forge: ForgeView, number: number): Promise<OpenDecision
   };
 }
 
-function askedBy(forge: ForgeView, number: number, body: string): OpenDecision {
+function askedBy(
+  forge: ForgeView,
+  number: number,
+  body: string,
+  topics: readonly Topic[],
+): OpenDecision {
   const id = topicInFingerprint(readFingerprint(body) ?? '');
-  const topic = id === undefined ? undefined : topicOf(id);
+  const topic = id === undefined ? undefined : topicOf(id, topics);
   if (!topic) throw new CliError(`issue #${number} asks no decision tolva knows`);
   const decision = { topic: topic.id, subject: { kind: 'issue' as const, number } };
   return {
