@@ -65,6 +65,10 @@ export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'features/claim-broken' }, effect: 'block' },
   { match: { kind: 'features/evidence-lost' }, effect: 'block' },
   { match: { kind: 'runtime/smoke-failed', severity: 'high' }, effect: 'block' },
+  {
+    match: { kind: 'runtime/behavior-changed', origin: ['improve', 'dependency'] },
+    effect: 'decide',
+  },
   { match: { kind: 'features/change-needs-owner' }, effect: 'decide' },
   { match: { kind: 'indicators/breach' }, effect: 'block' },
   { match: { kind: 'coverage/patch-below' }, effect: 'block' },
