@@ -1,4 +1,4 @@
-import type { SchedulerPolicy } from '@tolva/core';
+import type { SchedulerPolicy, Topic } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { RepoLimits } from './admission.ts';
 import { decisionDeadline } from './deadline.ts';
@@ -25,6 +25,8 @@ export interface SweepDependencies {
   readLimits?(path: string): Promise<RepoLimits>;
   /** Whether to read the open decisions' deadlines, which only the decisions loop uses. */
   decisions?: boolean;
+  /** The decision topics plugins registered, so their deadlines count too. */
+  topics?: readonly Topic[];
   log(event: Record<string, unknown>): void;
   stopping(): boolean;
 }
@@ -62,7 +64,7 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const policy = await deps.readPolicy(path);
   const limits = (await deps.readLimits?.(path)) ?? {};
   const held = await heldBy(forge);
-  const deadline = deps.decisions ? await decisionDeadline(forge) : undefined;
+  const deadline = deps.decisions ? await decisionDeadline(forge, deps.topics) : undefined;
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
   return { slug, path, pulls, policy, limits, held, deadline };
 }

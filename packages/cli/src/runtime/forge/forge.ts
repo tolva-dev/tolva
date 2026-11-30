@@ -6,6 +6,7 @@ import { CliError } from '../cli/errors.ts';
 import { git } from '../git/git.ts';
 import { personCredential, repoCredential, type ForgeEntry } from './identity.ts';
 import { builtins } from '../builtins/index.ts';
+import { ownerRegistry } from '../plugins.ts';
 import type { Registry } from '../registry.ts';
 
 export interface Origin {
@@ -34,10 +35,13 @@ export function readUtf8(path: string): Promise<string> {
   return readFile(path, 'utf8');
 }
 
+/** The origin and what its credential is read from; the owner's forge plugins count as well. */
 async function originSources(root: string, env: Record<string, string | undefined>) {
-  const origin = await originOf(root);
   const sources = { cwd: root, home: homedir(), env, readFile: readUtf8 };
-  return { ...origin, sources: { ...sources, owner: await loadOwnerConfig(sources) } };
+  const owner = await loadOwnerConfig(sources);
+  const config = { owner, repo: undefined, issues: [] };
+  const origin = await originOf(root, (await ownerRegistry({ cwd: root, config })).forges);
+  return { ...origin, sources: { ...sources, owner } };
 }
 
 /** The first registered forge that recognizes origin, with the repository it names. */

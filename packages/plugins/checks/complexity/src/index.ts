@@ -52,7 +52,7 @@ export const longFunction: Rule = {
 export const complexity: Module = {
   id: 'complexity',
   summary: 'Function complexity and length, measured by lizard',
-  appliesTo: (facts) => facts.languages.length > 0,
+  appliesTo: (facts) => facts.languages.some((language) => language !== 'shell'),
   requires: { tools: [lizardTool] },
   providers: [lizard],
   rules: [complexFunction, longFunction],

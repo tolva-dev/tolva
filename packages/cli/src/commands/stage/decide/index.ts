@@ -16,6 +16,7 @@ import {
 } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { personForge } from '../../../runtime/forge/forge.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import type { ForgeFactory } from '../land/index.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
@@ -57,7 +58,7 @@ async function decide(context: CommandContext, forgeFor: ForgeFactory) {
   const person = await forgeFor(context.cwd, context.env);
   const ctx = await defaultPolicy(context, person);
   const access = writeAccess(ctx, { person });
-  const open = await openDecision(access.view, number);
+  const open = await openDecision(access.view, number, (await loadRegistry(ctx)).topics);
   const planned = { number, topic: open.topic.id, command: commandFor(open, number, verb, words) };
   return post(ctx, access, open, planned);
 }

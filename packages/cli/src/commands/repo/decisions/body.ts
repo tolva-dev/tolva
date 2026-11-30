@@ -18,13 +18,20 @@ export function decisionDraft(id: string, ask: Ask, topic: Topic, mark: Decision
 }
 
 /** What tolva says when it applies an option, and whether the effect is only recorded. */
-export function resolutionComment(topic: Topic, verb: string, by: string | undefined): string {
+export function resolutionComment(
+  topic: Topic,
+  verb: string,
+  by: string | undefined,
+  recorded = false,
+): string {
   const who = by ? `@${by} chose` : 'Nobody answered in time, so tolva applied the default';
   const summary = topic.options.find((option) => option.verb === verb)?.summary ?? verb;
-  return [`${who} \`${verb}\`: tolva will ${summary}.`, recordedOnly[`${topic.id}:${verb}`]]
-    .filter(Boolean)
-    .join('\n\n');
+  const note = recordedOnly[`${topic.id}:${verb}`] ?? (recorded ? recordedAnswer : undefined);
+  return [`${who} \`${verb}\`: tolva will ${summary}.`, note].filter(Boolean).join('\n\n');
 }
+
+const recordedAnswer =
+  'No plugin acts on this option; the answer is recorded here and in the run log.';
 
 export const withdrawnComment =
   'tolva no longer needs this decision: the condition behind it is gone. It will ask again if it ' +

@@ -46,6 +46,7 @@ Checks only produce findings; none of them decides pass or fail.
 | `coverage`   | `coverage/patch-below`        | Patch coverage under `verify.patchCoverage`                 | `block`                                       |
 | `transition` | `transition/over-budget`      | Product code changed exceeds the budget for its origin      | `decide`                                      |
 | `transition` | `transition/tests-reduced`    | Assertions removed or tests skipped                         | `inform`                                      |
+| `transition` | `transition/ignores-added`    | A tool's ignore file gains or widens an ignore              | `decide`                                      |
 | `review`     | `review/finding`              | A confirmed model or external review finding                | by severity: `high` → `decide`, else `inform` |
 | `review`     | `review/unavailable`          | The reviewer failed, was rate limited, blocked, or declined | `decide`                                      |
 

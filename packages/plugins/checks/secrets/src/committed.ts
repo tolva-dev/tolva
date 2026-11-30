@@ -1,4 +1,4 @@
-import type { Provider } from '@tolva/plugin';
+import type { Ecosystem, Provider } from '@tolva/plugin';
 import { isGenerated } from '@tolva/plugin';
 import { isPlaceholder, secretPatterns } from './patterns.ts';
 
@@ -11,23 +11,30 @@ export interface SecretHit {
 
 const binary =
   /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|jar|woff2?|ttf|otf|mp[34]|wasm|so|dylib|exe)$/i;
-const lockfiles =
-  /(?:^|\/)(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.lock|Gemfile\.lock|poetry\.lock|go\.sum)$/;
 const maxBytes = 1_000_000;
 
 export const committedSecrets: Provider<SecretHit[]> = {
   id: 'committed-secrets',
-  async run({ fs }) {
+  async run({ fs, ecosystems }) {
     const found = await Promise.all(
       ['**/*', '**/.*', '.*/**/*'].map((pattern) => fs.glob(pattern)),
     );
+    const lockfile = lockfileOf(ecosystems);
     const paths = [...new Set(found.flat())].filter(
-      (path) => !binary.test(path) && !lockfiles.test(path) && !isGenerated(path),
+      (path) => !binary.test(path) && !lockfile(path) && !isGenerated(path),
     );
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     return paths.flatMap((path, index) => hitsIn(path, texts[index]));
   },
 };
+
+/** Whether a path is a lockfile the ecosystems name, in any directory. */
+function lockfileOf(ecosystems: readonly Ecosystem[]): (path: string) => boolean {
+  const names = new Set(
+    ecosystems.flatMap((ecosystem) => ecosystem.lockfiles ?? []).map((spec) => spec.path),
+  );
+  return (path) => names.has(path.split('/').at(-1) ?? path);
+}
 
 function hitsIn(path: string, text: string | undefined): SecretHit[] {
   if (text === undefined || text.length > maxBytes || text.includes('\u0000')) return [];

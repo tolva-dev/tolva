@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { builtins } from '../../../../runtime/builtins/index.ts';
-import { noUpdateReason, updateReaders } from './readers.ts';
+import { noUpdateDetail, updateReaders } from './readers.ts';
 
 describe('updateReaders', () => {
   it('lists the ecosystem readers before the CI ones', () => {
@@ -9,22 +9,25 @@ describe('updateReaders', () => {
       'pip',
       'bundler',
       'gomod',
+      'maven',
+      'composer',
       'cargo',
+      'nuget',
       'docker',
       'github-actions',
     ]);
   });
 });
 
-describe('noUpdateReason', () => {
+describe('noUpdateDetail', () => {
   it.each([
     [
       updateReaders(builtins),
-      'no npm, PyPI, RubyGems, Go modules, crates.io, Docker images, or GitHub Actions update found',
+      'tolva reads npm, PyPI, RubyGems, Go modules, Maven Central, Packagist, crates.io, NuGet, Docker images, and GitHub Actions updates.',
     ],
-    [updateReaders(builtins).slice(0, 2), 'no npm or PyPI update found'],
-    [[], 'no readable dependency update found'],
+    [updateReaders(builtins).slice(0, 2), 'tolva reads npm and PyPI updates.'],
+    [[], 'No dependency update reader is registered.'],
   ])('names what tolva reads', (readers, expected) => {
-    expect(noUpdateReason(readers)).toBe(expected);
+    expect(noUpdateDetail(readers)).toBe(expected);
   });
 });
