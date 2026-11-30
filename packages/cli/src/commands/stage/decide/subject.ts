@@ -1,0 +1,40 @@
+import {
+  readFingerprint,
+  topicInFingerprint,
+  topicOf,
+  verdictTopic,
+  type Topic,
+} from '@tolva/core';
+import type { Forge } from '@tolva/forge';
+import { CliError } from '../../../runtime/cli/errors.ts';
+import { resolveAnswers, type DecisionState } from '../../../runtime/stage/answers.ts';
+import { readVerdict } from '../../../runtime/stage/overrides.ts';
+
+/** The decision open on a pull request or issue: its topic, and how to read its answers. */
+export interface OpenDecision {
+  topic: Topic;
+  read(): Promise<DecisionState>;
+}
+
+/** The verdict decision on a pull request's head, or the decision a decision issue asks. */
+export async function openDecision(forge: Forge, number: number): Promise<OpenDecision> {
+  const subject = await forge.issue(number);
+  if (subject.state !== 'open') throw new CliError(`#${number} is closed; it asks nothing now`);
+  return subject.pull ? verdictOn(forge, number) : askedBy(forge, number, subject.body);
+}
+
+async function verdictOn(forge: Forge, number: number): Promise<OpenDecision> {
+  const { headSha } = await forge.pullRequest(number);
+  return { topic: verdictTopic, read: () => readVerdict(forge, number, headSha) };
+}
+
+function askedBy(forge: Forge, number: number, body: string): OpenDecision {
+  const id = topicInFingerprint(readFingerprint(body) ?? '');
+  const topic = id === undefined ? undefined : topicOf(id);
+  if (!topic) throw new CliError(`issue #${number} asks no decision tolva knows`);
+  const decision = { topic: topic.id, subject: { kind: 'issue' as const, number } };
+  return {
+    topic,
+    read: async () => resolveAnswers(forge, topic, decision, await forge.issueComments(number)),
+  };
+}

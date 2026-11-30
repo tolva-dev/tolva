@@ -9,6 +9,11 @@ export interface Issue {
   state: IssueState;
 }
 
+/** An issue or a pull request read by number; the two share one numbering. */
+export interface IssueDetails extends Issue {
+  pull: boolean;
+}
+
 export interface IssueInput {
   title: string;
   body: string;

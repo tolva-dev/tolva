@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { CredentialSources } from '@tolva/core';
-import type { Credential, RepoRef } from '@tolva/forge';
+import { CredentialError, type Credential, type RepoRef } from '@tolva/forge';
 import type { OwnerConfig } from '../config/config.ts';
 import { CliError } from '../cli/errors.ts';
 import type { Registry } from '../registry.ts';
@@ -25,6 +25,26 @@ export async function repoCredential(
 ): Promise<Credential> {
   if (!provider.credential) throw new CliError(`forge ${provider.id} cannot resolve a credential`);
   return provider.credential(repo, credentialSources(provider.id, sources));
+}
+
+/** The person's own credential, for answers; refused when the forge resolves an app instead. */
+export async function personCredential(
+  provider: ForgeEntry,
+  repo: RepoRef,
+  sources: IdentitySources,
+): Promise<Credential> {
+  if (!provider.personCredential)
+    throw new CliError(`forge ${provider.id} cannot post as a person`);
+  const credential = await provider
+    .personCredential(repo, credentialSources(provider.id, sources))
+    .catch((error: unknown) => {
+      throw error instanceof CredentialError
+        ? new CliError(`${error.message}: ${error.fix}`)
+        : error;
+    });
+  if (credential.identity.kind === 'app')
+    throw new CliError(`forge ${provider.id} offered an app identity, which cannot answer`);
+  return credential;
 }
 
 function credentialSources(id: string, sources: IdentitySources): CredentialSources {
