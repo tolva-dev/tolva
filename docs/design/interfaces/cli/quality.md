@@ -10,7 +10,7 @@ value, high-water mark, drawdown, tolerance, trend, and status, and the signals 
 indicator. It observes and evaluates; it does not decide what to do about the result.
 
 ```
-tolva check [module|rule..] [--diff <base>] [--artifacts <dir>] [--run-tools]
+tolva check [module|rule..] [--diff <base>] [--artifacts <dir>]
             [--format table|json|sarif] [--fail-on new|breach|any]
 ```
 
@@ -18,9 +18,11 @@ tolva check [module|rule..] [--diff <base>] [--artifacts <dir>] [--run-tools]
 
 1. Load configuration layers and collect repository facts.
 2. Resolve modules: built-in and repository-local, filtered by `appliesTo`, requirements checked.
-3. Run providers once per commit, cached by provider, commit, tool version, and config. Providers
-   run tools or read CI contract artifacts; `--run-tools` lets them run tools locally when an
-   artifact is missing.
+   A module whose CI artifact or local tool is missing is skipped, and the reason is listed under
+   "Skipped modules" (`modules` in JSON).
+3. Run providers once per commit. Providers read files, CI contract artifacts, or run local tools
+   ([local tools](../modules.md#local-tools)), whose output is cached by tool, version, and tree
+   hash. A provider that fails, such as a tool that timed out, skips the modules using it.
 4. Evaluate rules as pure functions over provider output, producing signals.
 5. Compute indicator values; read the history store for high-water marks and trend.
 6. Print the result.

@@ -1,0 +1,30 @@
+import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { repositoryWithRemote } from './git.fixtures.ts';
+import { gitTree } from './tree.ts';
+
+describe('gitTree', () => {
+  it('hashes a revision and writes it out', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.py': 'x = 1\n' });
+    const tree = gitTree(root, 'HEAD');
+    expect(await tree.hash()).toBe(git('rev-parse', 'HEAD^{tree}'));
+    const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
+    await tree.checkout(dir);
+    expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 1\n');
+  });
+
+  it('hashes the working tree with untracked files, leaving the index alone', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.py': 'x = 1\n' });
+    await writeFile(join(root, 'a.py'), 'x = 2\n');
+    await writeFile(join(root, 'new.py'), 'y = 1\n');
+    const tree = gitTree(root);
+    expect(await tree.hash()).not.toBe(git('rev-parse', 'HEAD^{tree}'));
+    expect(git('status', '--porcelain')).toBe('M a.py\n?? new.py');
+    const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
+    await tree.checkout(dir);
+    expect((await readdir(dir)).toSorted()).toEqual(['a.py', 'new.py']);
+    expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 2\n');
+  });
+});

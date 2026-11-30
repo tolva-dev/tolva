@@ -1,9 +1,12 @@
+import type { ToolSource } from '@tolva/core';
 import type { Identity } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
 import { originProbe, type IdentityProbe } from './identity.ts';
 import { checkFixTools } from './tools.ts';
+import { checkModuleTools } from './module-tools.ts';
+import { toolsAt } from '../../../runtime/tools/local.ts';
 
 export interface Check {
   id: string;
@@ -23,7 +26,11 @@ const minimumNodeMajor = 24;
 
 export const doctor = doctorCommand();
 
-export function doctorCommand(probe: IdentityProbe = originProbe()): Command<DoctorResult> {
+/** Diagnoses the machine; `tools` resolves the tools modules require, local tools by default. */
+export function doctorCommand(
+  probe: IdentityProbe = originProbe(),
+  tools: (context: CommandContext) => ToolSource = (context) => toolsAt(context, context.cwd),
+): Command<DoctorResult> {
   return {
     name: 'repo:doctor',
     aliases: [],
@@ -32,9 +39,10 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
     options: {},
     acceptsConfigIssues: true,
     async run(context) {
-      const [purpose, tools, { check: access, identity }] = await Promise.all([
+      const [purpose, fixTools, moduleTools, { check: access, identity }] = await Promise.all([
         checkPurpose(context),
         checkFixTools(context),
+        checkModuleTools(context, tools(context)),
         probe(context),
       ]);
       const checks = [
@@ -42,7 +50,8 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
         checkGit(context),
         ...checkConfig(context),
         ...purpose,
-        ...tools,
+        ...fixTools,
+        ...moduleTools,
       ];
       const all = [...checks, access];
       const failed = all.some((check) => check.status === 'problem');

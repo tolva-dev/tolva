@@ -8,6 +8,7 @@ import type {
 } from './providers.ts';
 import type { Ecosystem } from './ecosystem.ts';
 import type { ReportSource } from './reports.ts';
+import type { ToolRequirement, ToolSource } from './tools.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -77,7 +78,8 @@ export interface Module {
   summary: string;
   /** Whether it runs here; `ecosystems` are the registered ones, for modules that read their parts. */
   appliesTo(facts: RepoFacts, ecosystems?: readonly Ecosystem[]): boolean;
-  requires?: { artifacts?: string[] };
+  /** CI artifacts that must be present and tools that must run here, or the module is skipped. */
+  requires?: { artifacts?: string[]; tools?: ToolRequirement[] };
   providers: Provider[];
   rules: Rule[];
 }
@@ -97,6 +99,8 @@ export interface ProviderContext {
   artifacts: ArtifactSource;
   /** The CI contract artifacts parsed by the registered report formats. */
   reports: ReportSource;
+  /** Runs the tools the modules declare in `requires.tools`, at this commit. */
+  tools: ToolSource;
   /** Recorded history of the default branch, oldest first. */
   records: readonly HistoryEntry[];
 }

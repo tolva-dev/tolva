@@ -60,11 +60,17 @@ The SBOM comes from one language-neutral step (syft through anchore/sbom-action,
 
 ### Local tools
 
-A module declares `requires.tools` (name, version, how to run it). tolva runs the tool in a
-worktree of the commit with a timeout, caches the output by tree hash, and skips the module with a
-reason when the tool is missing; `repo:doctor` lists what is missing. Tools run only from pinned
-versions (`npx -y pkg@x.y.z`, `uvx tool==x.y.z`, a binary on the PATH whose version matches), never
-from the repository under review, so a pull request cannot change what tolva executes.
+A module declares `requires.tools` (name, exact version, arguments, launcher). tolva runs the tool
+in a checkout of the commit's tree with a timeout and the agent environment, caches the output by
+tool, version, and tree hash under the XDG cache directory, and skips the module with a reason when
+the tool is missing; `repo:doctor` lists what is missing
+([local tools](../design/interfaces/modules.md#local-tools)).
+
+Decided by the owner: a tool is used when it is already installed at the pinned version (a binary
+on the PATH whose `--version` matches). Fetching on demand (`npx -y pkg@x.y.z`, `uvx tool==x.y.z`)
+is opt-in through the owner config, `tools.fetch: true`, and off by default. Nothing ever runs from
+the repository under review: PATH entries inside it are ignored and launchers start outside it, so
+a pull request cannot change what tolva executes.
 
 ## Adoption order
 
@@ -102,12 +108,14 @@ from the repository under review, so a pull request cannot change what tolva exe
 
 ### Phase C: local tools
 
-- [ ] Tool runner: `requires.tools`, pinned versions, cache by tree hash, timeouts, `doctor`
+- [x] Tool runner: `requires.tools`, pinned versions, cache by tree hash, timeouts, `doctor`;
+      used by `quality:check` and `stage:improve`, other measuring commands skip such modules
 - [ ] vulnerabilities: OSV-Scanner over every lockfile (one tool for npm, Bundler, Cargo, Gradle,
       PyPI); deterministic fix when a patched version is within range
 - [ ] unused code: knip (TypeScript/JavaScript); cargo-udeps (Rust) for unused dependencies
 - [ ] duplicates: jscpd (language-neutral)
-- [ ] complexity: lizard (language-neutral cyclomatic complexity and function length)
+- [x] complexity: lizard (language-neutral cyclomatic complexity and function length):
+      `complexity/complex-function` and `complexity/long-function`
 
 ### Phase D: language-specific fixes
 
@@ -116,7 +124,3 @@ from the repository under review, so a pull request cannot change what tolva exe
       (yarn stays report-only: v1 has no dedupe, Berry runs the committed `yarnPath`); `manifest/missing-license` keeps its file edit, which needs no
       tool, and Bundler has no rule a conservative update would fix yet
 - [ ] Per-language rules for group B where cheap; group C through plugins
-
-## Decisions left to the owner
-
-- Whether local tools may be fetched on demand (`npx`, `uvx`) or must be installed beforehand.

@@ -5,6 +5,7 @@ import type {
   ReportArtifact,
   ReportShapes,
   ReportSource,
+  ToolSource,
   UpdateBot,
 } from './contracts/plugin.ts';
 import { memoryFs } from './contracts/fs.fixtures.ts';
@@ -48,5 +49,14 @@ export function reportsOf(records: ReportRecords): {
   return {
     artifacts: staticArtifacts(Object.fromEntries(names)),
     reports: { read: async (artifact) => records[artifact] ?? [] },
+  };
+}
+
+/** A tool source that prints the given stdout per tool name; a tool not listed is missing. */
+export function toolsOf(stdout: Record<string, string>): ToolSource {
+  return {
+    missing: async (tool) =>
+      tool.name in stdout ? undefined : `${tool.name} ${tool.version} is not installed`,
+    run: async (tool) => ({ exitCode: 0, stdout: stdout[tool.name] ?? '', files: new Map() }),
   };
 }
