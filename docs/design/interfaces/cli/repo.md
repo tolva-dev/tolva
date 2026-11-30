@@ -27,6 +27,11 @@ otherwise it is the minimal gate with a pointer to the producer table. Every act
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own
 `actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
 
+`repo:init --draft` drafts the purpose and features with one `draft-model`
+[agent task](../agent-contract.md). A runner failure, or an agent that reports itself `blocked` or
+`declined`, falls back to the templates and prints why (the summary and blockers); a `partial`
+draft is used for what in it is valid. The report is recorded as an `agent/report` event.
+
 `init` also says who tolva will act as on the repository, from the credential the forge resolves
 ([identity](#identity)), and explains it in the output and in a section of the pull request:
 

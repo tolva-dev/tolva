@@ -9,7 +9,7 @@ export * from './run.ts';
 export * from './runner.ts';
 export * from './task-prompt.ts';
 export * from './task.ts';
-export * from './typed.ts';
+export * from './stop-reason.ts';
 export type {
   AgentKind,
   AgentReply,

@@ -94,7 +94,7 @@ describe('stage:improve with an agent', () => {
     expect(body).toContain('**Agent** (`fix-signals`, done): fix-signals done');
     expect(body).toContain('Listed by the agent but unchanged: `b.ts`');
     expect(reports(events)).toMatchObject([
-      { stage: 'improve', outcome: 'ran', status: 'done', checks: 'passed' },
+      { stage: 'improve', outcome: 'ran', reports: [{ status: 'done' }], checks: 'passed' },
     ]);
   });
 
@@ -144,7 +144,10 @@ describe('stage:improve with an agent', () => {
       session: 's-1',
       prompt: expect.stringContaining('NOTES.md:1: The notes are empty'),
     });
-    expect(reports(events).map((report) => report.status)).toEqual(['partial', 'done']);
+    expect(reports(events).map((report) => report.reports?.[0]?.status)).toEqual([
+      'partial',
+      'done',
+    ]);
   });
 
   it('skips with the blockers when the agent is blocked, without asking again', async () => {
@@ -155,11 +158,13 @@ describe('stage:improve with an agent', () => {
     expect(result).toMatchObject({
       outcome: 'blocked',
       detail:
-        'the agent is blocked: fix-signals blocked (blocked on information: what should the notes say?)',
+        'the agent is blocked: fix-signals blocked Blockers: information: what should the notes say?',
     });
     expect(agent.prompts).toHaveLength(1);
     expect(forge.createPullRequest).not.toHaveBeenCalled();
-    expect(reports(events)).toMatchObject([{ status: 'blocked', checks: 'not-run', blockers }]);
+    expect(reports(events)).toMatchObject([
+      { reports: [{ status: 'blocked', blockers }], checks: 'not-run' },
+    ]);
   });
 
   it('records a declined task as evidence and opens nothing', async () => {
@@ -171,7 +176,9 @@ describe('stage:improve with an agent', () => {
       detail: 'the agent declined: a false positive',
     });
     expect(forge.createPullRequest).not.toHaveBeenCalled();
-    expect(reports(events)).toMatchObject([{ status: 'declined', intents, dropped: [] }]);
+    expect(reports(events)).toMatchObject([
+      { reports: [{ status: 'declined', intents }], dropped: [] },
+    ]);
   });
 
   it('posts comment intents on the opened pull request and lists the others as follow-ups', async () => {

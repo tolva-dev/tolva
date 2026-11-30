@@ -1,3 +1,4 @@
+import type { AgentReport } from '@tolva/plugin';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
 import type { TransitionFinding } from './transition.ts';
@@ -68,6 +69,10 @@ export interface ReviewOutcome {
   /** Each finding the refuter checked, when it checked another reviewer's findings. */
   checked?: CheckedFinding[];
   upstream?: UpstreamSummary[];
+  /** The dependency reviewer's own reading of the upstream changes. */
+  upstreamReview?: { changes: string; touchesUsage: boolean };
+  /** Every agent report behind this outcome: the review itself, then each refutation. */
+  reports?: AgentReport[];
   error?: string;
   reason?: string;
 }

@@ -1,3 +1,5 @@
+import type { Aspect } from './contract.ts';
+
 /** The typed `result` of a report, by kind. Each has its own version, the title of its schema. */
 export interface AgentResults {
   review: ReviewResult;
@@ -11,18 +13,21 @@ export interface AgentResults {
 
 export type Level = 'low' | 'medium' | 'high';
 
+/** Nullable rather than optional throughout, as strict structured output requires every field. */
 export interface ReviewResult {
-  risk?: { level: Level; riskiest: { path: string; why: string }[] } | undefined;
+  risk: { level: Level; riskiest: { path: string; why: string }[] } | null;
   findings: ReviewFinding[];
 }
 
 export interface ReviewFinding {
   path: string;
-  line?: number | undefined;
+  line: number | null;
   severity: Level;
   title: string;
   reasoning: string;
-  reproduction?: string | undefined;
+  reproduction: string | null;
+  /** The exact replacement for `line`, posted as a suggestion. */
+  suggestion: string | null;
 }
 
 export interface DependencyReviewResult extends ReviewResult {
@@ -39,7 +44,8 @@ export interface DraftModelResult {
   purpose: {
     summary: string;
     users: string;
-    qualities: Record<string, 'critical' | 'high' | 'normal' | 'low'>;
+    /** A weight for every quality aspect. */
+    qualities: Record<Aspect, 'critical' | 'high' | 'normal' | 'low'>;
     nonGoals: string;
   };
   features: { id: string; title: string; description: string; claims: string[] }[];

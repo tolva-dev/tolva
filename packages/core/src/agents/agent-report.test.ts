@@ -1,4 +1,10 @@
-import { agentKindNames, type AgentKind, type AgentResults } from '@tolva/plugin';
+import {
+  agentKindNames,
+  aspects,
+  type AgentKind,
+  type AgentResults,
+  type Aspect,
+} from '@tolva/plugin';
 import { describe, expect, it } from 'vitest';
 import { agentReply, agentReport, agentTask } from '../index.ts';
 
@@ -76,18 +82,36 @@ describe('agentTask', () => {
 const valid: AgentResults = {
   review: {
     risk: { level: 'low', riskiest: [{ path: 'src/a.ts', why: 'parses input' }] },
-    findings: [{ path: 'src/a.ts', line: 3, severity: 'high', title: 't', reasoning: 'r' }],
+    findings: [
+      {
+        path: 'src/a.ts',
+        line: 3,
+        severity: 'high',
+        title: 't',
+        reasoning: 'r',
+        reproduction: null,
+        suggestion: null,
+      },
+    ],
   },
-  'dependency-review': { findings: [], upstream: { changes: 'docs only', touchesUsage: false } },
+  'dependency-review': {
+    risk: null,
+    findings: [],
+    upstream: { changes: 'docs only', touchesUsage: false },
+  },
   refute: { verdict: 'refuted', reason: 'guarded above' },
   'draft-model': {
-    purpose: { summary: 's', users: 'u', qualities: { security: 'high' }, nonGoals: 'n' },
+    purpose: { summary: 's', users: 'u', qualities: weights('normal'), nonGoals: 'n' },
     features: [{ id: 'order-cancel', title: 't', description: 'd', claims: ['c'] }],
   },
   'fix-signals': { resolved: ['3f9c'], remaining: [] },
   'repair-tests': { cause: 'rounding changed' },
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'both', why: 'independent edits' }] },
 };
+
+function weights(weight: 'normal'): Record<Aspect, 'normal'> {
+  return Object.fromEntries(aspects.map((aspect) => [aspect, weight])) as Record<Aspect, 'normal'>;
+}
 
 const invalid: Record<AgentKind, unknown> = {
   review: { findings: [{ path: 'src/a.ts', line: 0, severity: 'high', title: 't' }] },

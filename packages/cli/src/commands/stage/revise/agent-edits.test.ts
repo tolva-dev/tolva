@@ -38,7 +38,7 @@ describe('stage:revise repair-tests', () => {
     expect(events.find((event) => event.kind === 'agent/report')).toMatchObject({
       subject: { kind: 'pull', number: 5 },
       version: head,
-      payload: { stage: 'revise', status: 'done', checks: 'passed' },
+      payload: { stage: 'revise', reports: [{ status: 'done' }], checks: 'passed' },
     });
   });
 
@@ -58,7 +58,10 @@ describe('stage:revise repair-tests', () => {
     const { out, events } = await revise(root, head, {}, { config, agent });
     expect(out).toContain('push (applied fixes)');
     expect(agent.prompts[1]?.prompt).toContain('left to do');
-    expect(reports(events).map((report) => report.status)).toEqual(['partial', 'done']);
+    expect(reports(events).map((report) => report.reports?.[0]?.status)).toEqual([
+      'partial',
+      'done',
+    ]);
   });
 
   it('refuses a repair that weakens tests without asking again, and needs an agent', async () => {
@@ -89,7 +92,9 @@ describe('stage:revise repair-tests', () => {
     expect(comment).toContain('- decision: Round per line or per order?');
     expect(comment).toContain(`<!-- tolva:revise-blocked ${head} -->`);
     expect(comment).not.toContain(`<!-- tolva:revise ${head} -->`);
-    expect(reports(events)).toMatchObject([{ status: 'blocked', checks: 'not-run', blockers }]);
+    expect(reports(events)).toMatchObject([
+      { reports: [{ status: 'blocked', blockers }], checks: 'not-run' },
+    ]);
     const again = await revise(root, head, {}, { config, agent, comments: [comment ?? ''] });
     expect(again.out).toContain('the agent is blocked on this head');
   });
@@ -106,7 +111,7 @@ describe('stage:revise repair-tests', () => {
     expect(out).toContain('declined (the agent declined: The test asserts a bug.)');
     expect(forge.addLabels).not.toHaveBeenCalled();
     expect(reports(events)).toMatchObject([
-      { status: 'declined', summary: 'The test asserts a bug.' },
+      { reports: [{ status: 'declined', summary: 'The test asserts a bug.' }] },
     ]);
   });
 
@@ -147,7 +152,7 @@ describe('stage:revise resolve-conflicts', () => {
     git('fetch', '-q', 'origin');
     expect(git('show', `origin/${branch}:a.txt`)).toBe('fixed');
     expect(reports(events)).toMatchObject([
-      { task: { kind: 'resolve-conflicts' }, checks: 'passed' },
+      { reports: [{ task: { kind: 'resolve-conflicts' } }], checks: 'passed' },
     ]);
   });
 

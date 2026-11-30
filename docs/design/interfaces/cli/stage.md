@@ -97,6 +97,10 @@ documentation-only changes, and asks agents for a code review with a refutation 
 `tolva/review` status (`success`, `failure` for confirmed medium or high findings, `error` when the
 agents fail) and a pull request review: findings on added lines as line comments, the rest, the
 summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
+The review and each refutation are [agent tasks](../agent-contract.md) (`review`, `refute`); a
+reviewer that reports itself `blocked` or `declined` gives no findings, and the review is
+unavailable (`review/unavailable`) with its summary and blockers as the reason, like a runner
+failure. A `partial` review keeps the findings it reported.
 
 `review.code` lists the code reviewers (default `[tolva]`); `coderabbit` reads CodeRabbit instead of
 running an agent. tolva waits (exit 3) until CodeRabbit's check run finishes on the head, reports a
@@ -110,7 +114,9 @@ Dependabot and Renovate pull requests get a **dependency review** instead: tolva
 updated npm packages and GitHub Actions from the manifest and workflow diffs, gathers the diff
 between the published npm versions (`npm diff`) or the action's tags, new install hooks and
 dependencies, and the places this repository uses them, and asks the agent whether the update
-breaks that usage or adds anything suspicious. New install hooks are findings without refutation.
+breaks that usage or adds anything suspicious (the `dependency-review` task, whose
+`upstream` reading is shown under the updates table). New install hooks are findings without
+refutation.
 
 ## `stage:revise <pr>`
 

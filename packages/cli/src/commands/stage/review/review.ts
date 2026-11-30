@@ -1,107 +1,77 @@
+import { runTask, type Agent, type AgentReport, type AgentRun } from '@tolva/agents';
+import type { ModelFinding, ReviewOutcome } from '@tolva/core';
+import { refute, type Refutation } from './refute.ts';
 import {
-  askTyped,
-  type Agent,
-  type AgentResult,
-  type AgentRun,
-  type Validate,
-} from '@tolva/agents';
-import type { ModelFinding, ReviewOutcome, ReviewUsage } from '@tolva/core';
-import { z } from 'zod';
-import { reviewPrompt, type PullContext } from './prompts.ts';
-import { refute } from './refute.ts';
+  modelFinding,
+  reviewTask,
+  stoppedReason,
+  type ReviewKind,
+  type ReviewTaskInput,
+} from './review-task.ts';
+import { usageOf } from './usage.ts';
 
-const findings = z.object({
-  summary: z.string().optional(),
-  risk: z
-    .object({
-      level: z.enum(['low', 'medium', 'high']),
-      riskiest: z.array(z.object({ path: z.string(), why: z.string() })).default([]),
-    })
-    .optional(),
-  findings: z.array(
-    z.object({
-      path: z.string(),
-      line: z.int().positive().optional(),
-      severity: z.enum(['low', 'medium', 'high']),
-      title: z.string(),
-      reasoning: z.string(),
-      reproduction: z.string().optional(),
-      suggestion: z.string().optional(),
-    }),
-  ),
-});
 const maxFindings = 10;
 
-export interface ReviewInput {
+export interface ReviewInput extends ReviewTaskInput {
   reviewer: Agent;
   refuter: Agent;
   cwd: string;
-  pull: PullContext;
-  deadline?: number;
-  /** Replaces the code review prompt, as the dependency review does. */
-  prompt?: string;
   /** Findings established deterministically; they need no refutation. */
   confirmed?: ModelFinding[];
 }
 
-type Verdict = 'confirmed' | 'refuted' | 'unverified';
-
+/**
+ * Runs the review task and refutes its findings. A runner failure, or a reviewer that reports
+ * itself blocked or declined, leaves the review unavailable with the reason; a partial review
+ * keeps what it found.
+ */
 export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
-  const { reviewer, refuter, cwd, pull } = input;
+  const outcome = await runTask(input.reviewer, reviewTask(input), { cwd: input.cwd });
+  if (!outcome.ok) return unavailable(input, outcome.reason, [outcome.run], []);
+  const { report } = outcome;
+  if (report.status === 'blocked' || report.status === 'declined')
+    return unavailable(input, stoppedReason(report), [report.run], [report]);
+  return reviewed(input, report);
+}
+
+function unavailable(
+  { reviewer, refuter }: ReviewInput,
+  error: string,
+  runs: AgentRun[],
+  reports: AgentReport[],
+): ReviewOutcome {
   const names = { reviewer: reviewer.name, refuter: refuter.name };
-  const task = { cwd, prompt: input.prompt ?? reviewPrompt(pull), ...timeout(input.deadline) };
-  const parsed = await askTyped(reviewer, task, validator(findings));
-  if (!parsed.ok) {
-    const { error, results } = parsed;
-    return { status: 'error', ...names, findings: [], refuted: 0, usage: usageOf(results), error };
-  }
-  const candidates = parsed.value.findings.slice(0, maxFindings) as ModelFinding[];
+  const usage = usageOf(runs);
+  return { status: 'error', ...names, findings: [], refuted: 0, usage, reports, error };
+}
+
+async function reviewed(
+  input: ReviewInput,
+  report: AgentReport<ReviewKind>,
+): Promise<ReviewOutcome> {
+  const candidates = report.result.findings.slice(0, maxFindings).map(modelFinding);
   const checked = await Promise.all(candidates.map((finding) => refute(finding, input)));
-  const count = (verdict: Verdict) => checked.filter((check) => check.verdict === verdict).length;
-  const { summary, risk } = parsed.value;
+  const { summary, result } = report;
   return {
     status: 'ran',
-    ...names,
+    reviewer: input.reviewer.name,
+    refuter: input.refuter.name,
     ...(summary && { summary }),
-    ...(risk && { risk }),
-    findings: [
-      ...(input.confirmed ?? []),
-      ...candidates.filter((_, index) => checked[index]?.verdict === 'confirmed'),
-    ],
-    refuted: count('refuted'),
-    unverified: count('unverified'),
-    usage: usageOf(
-      parsed.results,
-      checked.flatMap((check) => check.runs),
-    ),
+    ...(result.risk && { risk: result.risk }),
+    ...('upstream' in result && { upstreamReview: result.upstream }),
+    findings: [...(input.confirmed ?? []), ...candidates.filter((_, i) => isConfirmed(checked[i]))],
+    ...counts(checked),
+    usage: usageOf([report.run, ...checked.flatMap((check) => check.runs)]),
+    reports: [report, ...checked.flatMap((check) => check.report ?? [])],
   };
 }
 
-/** A zod schema as a validator for typed agent replies. */
-export function validator<T>(schema: z.ZodType<T>): Validate<T> {
-  return (value) => {
-    const parsed = schema.safeParse(value);
-    return parsed.success ? { value: parsed.data } : { error: z.prettifyError(parsed.error) };
-  };
+function isConfirmed(check: Refutation | undefined): boolean {
+  return check?.verdict === 'confirmed';
 }
 
-function timeout(deadline: number | undefined) {
-  return deadline === undefined ? {} : { timeoutMs: Math.max(1, deadline - Date.now()) };
-}
-
-/** Usage of the calls a review made: plain agent results, one call each, and task runs by round. */
-export function usageOf(results: AgentResult[], runs: AgentRun[] = []): ReviewUsage {
-  const calls = [
-    ...results.map(({ usage }) => ({ calls: 1, usage })),
-    ...runs.map(({ rounds, usage }) => ({ calls: rounds, usage })),
-  ];
-  return calls.reduce(
-    (total, { calls, usage }) => ({
-      calls: total.calls + calls,
-      inputTokens: total.inputTokens + (usage?.inputTokens ?? 0),
-      outputTokens: total.outputTokens + (usage?.outputTokens ?? 0),
-      costUsd: total.costUsd + (usage?.costUsd ?? 0),
-    }),
-    { calls: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
-  );
+function counts(checked: Refutation[]) {
+  const count = (verdict: Refutation['verdict']) =>
+    checked.filter((check) => check.verdict === verdict).length;
+  return { refuted: count('refuted'), unverified: count('unverified') };
 }

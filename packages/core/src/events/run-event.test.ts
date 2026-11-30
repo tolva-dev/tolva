@@ -47,3 +47,34 @@ describe('parseRunEvent', () => {
     expect(() => parseRunEvent(value)).toThrow();
   });
 });
+
+describe('agent/report payloads', () => {
+  const report = {
+    schema: 'tolva.agent-report/v1',
+    task: { id: '01JD', kind: 'refute' },
+    status: 'done',
+    summary: 'Guarded above.',
+    result: { verdict: 'refuted', reason: 'guarded above' },
+    changes: [],
+    blockers: [],
+    intents: [],
+    run: { agent: 'codex', rounds: 1, durationMs: 900, usage: { inputTokens: 1, outputTokens: 2 } },
+  };
+  const agentEvent = (payload: object) => ({
+    ...event,
+    kind: 'agent/report',
+    payload: { stage: 'review', agent: 'claude', outcome: 'ran', ...payload },
+  });
+
+  it('carries the full reports behind an outcome', () => {
+    expect(parseRunEvent(agentEvent({ reports: [report] })).payload).toMatchObject({
+      reports: [report],
+    });
+    expect(parseRunEvent(agentEvent({})).payload).not.toHaveProperty('reports');
+  });
+
+  it('rejects a report that breaks its kind', () => {
+    const broken = { ...report, result: { verdict: 'maybe' } };
+    expect(() => parseRunEvent(agentEvent({ reports: [broken] }))).toThrow();
+  });
+});

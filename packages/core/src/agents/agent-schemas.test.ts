@@ -23,6 +23,10 @@ describe('agent contract JSON Schemas', () => {
     });
   });
 
+  it.each(agentKindNames)('keeps the %s reply within strict structured output', (kind) => {
+    expect(looseNodes(agentReplySchema(kind))).toEqual([]);
+  });
+
   it('exports the task schema', () => {
     expect(agentTaskSchema()).toHaveProperty('$schema');
   });
@@ -31,3 +35,22 @@ describe('agent contract JSON Schemas', () => {
     expect(shipped).toEqual(agentSchemas());
   });
 });
+
+type Node = Record<string, unknown>;
+
+/** Object nodes strict structured output rejects: optional properties or open-ended keys. */
+function looseNodes(node: unknown, at = '$'): string[] {
+  if (typeof node !== 'object' || node === null) return [];
+  const own = Object.entries(node as Node).flatMap(([key, child]) =>
+    looseNodes(child, `${at}.${key}`),
+  );
+  return [...(isLoose(node as Node) ? [at] : []), ...own];
+}
+
+function isLoose(node: Node): boolean {
+  if (node.type !== 'object') return false;
+  const keys = Object.keys((node.properties as Node | undefined) ?? {});
+  const required = (node.required as string[] | undefined) ?? [];
+  const open = node.additionalProperties !== false || 'propertyNames' in node;
+  return open || keys.some((key) => !required.includes(key));
+}

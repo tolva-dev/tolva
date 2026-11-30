@@ -22,19 +22,14 @@ export function editEvents(scope: EditScope, edit: AnyEdit): EventDraft[] {
 
 function reportPayload(stage: string, round: EditRound<AgentKind>): ReportPayload {
   const { report, checks, detail } = round;
-  const { kept, dropped } = screenIntents(report.task.kind, report.intents);
   return {
     stage,
     agent: report.run.agent,
     outcome: 'ran',
     ...(detail !== undefined && { reason: detail }),
     usage: report.run.usage,
-    task: report.task,
-    status: report.status,
-    summary: report.summary,
-    blockers: report.blockers,
-    intents: kept,
-    dropped,
+    reports: [report],
+    dropped: screenIntents(report.task.kind, report.intents).dropped,
     checks,
   };
 }

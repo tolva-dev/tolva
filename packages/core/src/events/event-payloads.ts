@@ -1,12 +1,6 @@
-import {
-  agentKindNames,
-  agentStatuses,
-  blockerKinds,
-  intentKinds,
-  type AgentKind,
-} from '@tolva/plugin';
+import { agentKindNames, intentKinds } from '@tolva/plugin';
 import { z } from 'zod';
-import { intent } from '../agents/agent-report.ts';
+import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -78,17 +72,18 @@ const agentReport = z.object({
       costUsd: z.number().nonnegative().optional(),
     })
     .optional(),
-  /** The agent-contract report of an edit call, and the outcome of the checks that followed. */
-  task: z
-    .object({ id: z.string(), kind: z.enum(agentKindNames as [AgentKind, ...AgentKind[]]) })
-    .optional(),
-  status: z.enum(agentStatuses).optional(),
-  summary: z.string().optional(),
-  blockers: z.array(z.object({ kind: z.enum(blockerKinds), detail: z.string() })).optional(),
-  intents: z.array(intent).optional(),
+  /** The agent contract reports behind this outcome, in full: the call itself, then any follow-ups. */
+  reports: z.array(anyContractReport()).optional(),
+  /** Intents an edit report proposed that its kind does not allow, with why they were dropped. */
   dropped: z.array(z.object({ kind: z.enum(intentKinds), reason: z.string() })).optional(),
+  /** The outcome of the checks that followed an edit reply; `not-run` for blocked and declined. */
   checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
 });
+
+function anyContractReport() {
+  const [first, ...rest] = agentKindNames.map((kind) => contractReport(kind));
+  return first ? z.union([first, ...rest]) : z.never();
+}
 
 /** The payload schema of each event kind; `v` in the envelope is its version below. */
 export const eventPayloads = {

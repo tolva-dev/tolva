@@ -6,9 +6,9 @@ interface ReviewScope {
   head: string;
 }
 
-/** One `agent/report` per reviewer outcome, with its usage for the cost report. */
+/** One `agent/report` per reviewer outcome, with its usage for the cost report and its full reports. */
 export function agentReportEvents(scope: ReviewScope, outcomes: ReviewOutcome[]): EventDraft[] {
-  return outcomes.map(({ reviewer, status, usage, error, reason }) => {
+  return outcomes.map(({ reviewer, status, usage, error, reason, reports = [] }) => {
     const why = error ?? reason;
     return {
       repo: scope.repo,
@@ -21,6 +21,7 @@ export function agentReportEvents(scope: ReviewScope, outcomes: ReviewOutcome[])
         outcome: status,
         ...(why !== undefined && { reason: why }),
         ...(usage && { usage }),
+        ...(reports.length > 0 && { reports }),
       },
     };
   });

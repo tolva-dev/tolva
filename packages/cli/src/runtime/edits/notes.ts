@@ -1,4 +1,4 @@
-import type { AgentReport, Intent } from '@tolva/agents';
+import { stopReason, type AgentReport, type Intent } from '@tolva/agents';
 import { changesVsDiff, screenIntents } from '@tolva/core';
 import { finalReport, type AnyEdit } from './outcome.ts';
 
@@ -29,9 +29,7 @@ export function editNotes(edit: AnyEdit, changed: readonly string[]): string {
 
 /** One line for a blocked report: its summary and what it is blocked on. */
 export function blockedDetail(report: Pick<AgentReport, 'summary' | 'blockers'>): string {
-  const blockers = report.blockers.map(({ kind, detail }) => `${kind}: ${detail}`);
-  const on = blockers.length > 0 ? ` (blocked on ${blockers.join('; ')})` : '';
-  return `the agent is blocked: ${report.summary}${on}`;
+  return `the agent is blocked: ${stopReason(report)}`;
 }
 
 function mismatchLines(changes: readonly { path: string }[], changed: readonly string[]) {

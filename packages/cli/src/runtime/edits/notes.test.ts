@@ -65,7 +65,7 @@ describe('blockedDetail', () => {
     [[], 'the agent is blocked: s'],
     [
       [{ kind: 'access' as const, detail: 'no token' }],
-      'the agent is blocked: s (blocked on access: no token)',
+      'the agent is blocked: s Blockers: access: no token',
     ],
   ])('names the blockers %#', (blockers, detail) => {
     expect(blockedDetail({ summary: 's', blockers })).toBe(detail);

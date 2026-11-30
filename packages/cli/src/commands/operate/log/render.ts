@@ -17,11 +17,19 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${verb} by @${author}${valid ? '' : ` ignored: ${because ?? 'unknown'}`}`,
   'decision/resolved': ({ topic, state, chosen, by }) =>
     `${topic} ${state} ${chosen.join(',')} by ${by}`.replace(/\s+/g, ' '),
-  'agent/report': ({ stage, agent, outcome, usage, task, status }) =>
-    `${stage} ${agent} ${outcome}${task ? ` ${task.kind} ${status ?? ''}`.trimEnd() : ''}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
+  'agent/report': ({ stage, agent, outcome, usage, reports, checks }) =>
+    `${stage} ${agent} ${outcome}${reportOf(reports?.at(-1), checks)}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
 };
+
+function reportOf(
+  report: { task: { kind: string }; status: string } | undefined,
+  checks: string | undefined,
+): string {
+  if (!report) return '';
+  return ` ${report.task.kind} ${report.status}${checks ? ` checks ${checks}` : ''}`;
+}
 
 function detailOf(event: RunEvent): string {
   const render = details[event.kind] as ((payload: unknown) => string) | undefined;

@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import { parseFeature, parsePurpose } from '@tolva/core';
+import { aspects, parseFeature, parsePurpose, type RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
@@ -9,11 +9,16 @@ import { draftModel } from './draft.ts';
 import { initCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 
+const qualities = {
+  ...Object.fromEntries(aspects.map((aspect) => [aspect, 'normal'])),
+  security: 'critical',
+  'performance-efficiency': 'low',
+};
 const draft = {
   purpose: {
     summary: 'A CLI for trading on bitFlyer.',
     users: 'Traders at the terminal.',
-    qualities: { security: 'critical', 'performance-efficiency': 'low' },
+    qualities,
     nonGoals: 'A trading bot.',
   },
   features: [
@@ -27,6 +32,11 @@ const draft = {
   ],
 };
 
+function reply(result: unknown, status = 'done', summary = 'Drafted.'): string {
+  const blockers = status === 'done' ? [] : [{ kind: 'information', detail: 'no README' }];
+  return JSON.stringify({ status, summary, result, changes: [], blockers, intents: [] });
+}
+
 function agentReplying(message: string, ok = true): Agent {
   return {
     name: 'claude',
@@ -37,7 +47,7 @@ function agentReplying(message: string, ok = true): Agent {
 describe('draftModel', () => {
   it('renders a valid purpose and proposed features from the agent draft', async () => {
     const valid = { ...draft, features: [draft.features[0]] };
-    const result = await draftModel(agentReplying(JSON.stringify(valid)), '/w');
+    const result = await draftModel(agentReplying(reply(valid)), '/w');
     const purpose = parsePurpose(result.purpose ?? '');
     expect(purpose).toMatchObject({ summary: 'A CLI for trading on bitFlyer.', issues: [] });
     expect(purpose.weights).toMatchObject({
@@ -55,20 +65,41 @@ describe('draftModel', () => {
   });
 
   it('reports agent failures and drafts that do not match the schema', async () => {
-    expect(await draftModel(agentReplying('', false), '/w')).toEqual({
+    expect(await draftModel(agentReplying('', false), '/w')).toMatchObject({
       features: [],
       error: 'timed out',
     });
-    expect((await draftModel(agentReplying(JSON.stringify(draft)), '/w')).error).toContain(
+    expect((await draftModel(agentReplying(reply(draft)), '/w')).error).toContain(
       'the reply did not match the schema after 2 rounds',
     );
+    const partial = { ...draft.purpose, qualities: { security: 'high' } };
+    expect(
+      (await draftModel(agentReplying(reply({ ...draft, purpose: partial })), '/w')).error,
+    ).toContain('the reply did not match the schema');
+  });
+
+  it.each([
+    ['blocked', 'was blocked: Empty repository. Blockers: information: no README'],
+    ['declined', 'declined: Empty repository. Blockers: information: no README'],
+  ])('uses no draft from a %s agent and says why', async (status, stopped) => {
+    const valid = { ...draft, features: [draft.features[0]] };
+    const result = await draftModel(agentReplying(reply(valid, status, 'Empty repository.')), '/w');
+    expect(result).toMatchObject({ features: [], stopped });
+    expect(result.purpose).toBeUndefined();
+  });
+
+  it('uses what a partial draft has', async () => {
+    const valid = { ...draft, features: [draft.features[0]] };
+    const result = await draftModel(agentReplying(reply(valid, 'partial')), '/w');
+    expect(result.purpose).toContain('A CLI for trading on bitFlyer.');
+    expect(result.features.map((file) => file.path)).toEqual(['.tolva/features/order-cancel.md']);
   });
 });
 
 describe('repo:init --draft', () => {
   it('replaces the purpose template and adds proposed features', async () => {
     const { root } = await repositoryWithRemote({ 'README.md': '# demo\n\nTemplate summary.\n' });
-    const valid = JSON.stringify({ ...draft, features: [draft.features[0]] });
+    const valid = reply({ ...draft, features: [draft.features[0]] });
     const reviewer = agentReplying(valid);
     const command = initCommand(
       builtinModules,
@@ -93,5 +124,32 @@ describe('repo:init --draft', () => {
     await run(['init', '--draft', '--dry-run'], [command] as never, io);
     expect(io.out[0]).toContain('Draft by claude failed (timed out); templates used instead.');
     expect(io.out[0]).toContain('  create  .tolva/purpose.md');
+  });
+
+  it('says why a declined draft was not used and records the report', async () => {
+    const { root } = await repositoryWithRemote({ 'a.txt': '' });
+    const valid = { ...draft, features: [draft.features[0]] };
+    const reviewer = agentReplying(reply(valid, 'declined', 'Nothing to draft from.'));
+    const command = initCommand(
+      builtinModules,
+      async () => fakeForge(),
+      () => ({ reviewer, refuter: reviewer }),
+    );
+    const events: RunEvent[] = [];
+    const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
+    await run(['init', '--draft', '--dry-run'], [command] as never, io);
+    expect(io.out[0]).toContain(
+      'Draft by claude declined: Nothing to draft from. Blockers: information: no README; templates used instead.',
+    );
+    expect(events.map((event) => [event.kind, event.subject.kind])).toEqual([
+      ['agent/report', 'repository'],
+    ]);
+    expect(events[0]?.payload).toMatchObject({
+      stage: 'init',
+      agent: 'claude',
+      outcome: 'error',
+      usage: { calls: 1 },
+      reports: [{ status: 'declined', task: { kind: 'draft-model' } }],
+    });
   });
 });
