@@ -83,17 +83,41 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
       Response.json([
         {
           number: 4,
+          user: { login: 'p' },
           head: { ref: 'a' },
           merged_at: '2026-11-01T00:00:00Z',
           closed_at: '2026-11-01T00:00:00Z',
+          merge_commit_sha: 'm4',
         },
-        { number: 5, head: { ref: 'b' }, merged_at: null, closed_at: '2026-11-02T00:00:00Z' },
+        {
+          number: 5,
+          user: { login: 'p' },
+          head: { ref: 'b' },
+          merged_at: null,
+          closed_at: '2026-11-02T00:00:00Z',
+          merge_commit_sha: 'm5',
+        },
       ]),
     );
     const forge = githubForge({ repo, token: 't', fetch });
     expect(await forge.closedPullRequests()).toEqual([
-      { number: 4, headRef: 'a', body: '', merged: true, closedAt: '2026-11-01T00:00:00Z' },
-      { number: 5, headRef: 'b', body: '', merged: false, closedAt: '2026-11-02T00:00:00Z' },
+      {
+        number: 4,
+        headRef: 'a',
+        body: '',
+        merged: true,
+        closedAt: '2026-11-01T00:00:00Z',
+        author: 'p',
+        mergeCommit: 'm4',
+      },
+      {
+        number: 5,
+        headRef: 'b',
+        body: '',
+        merged: false,
+        closedAt: '2026-11-02T00:00:00Z',
+        author: 'p',
+      },
     ]);
     expect(fetch.mock.calls[0]?.[0]).toContain('/pulls?state=closed&sort=updated&direction=desc');
   });

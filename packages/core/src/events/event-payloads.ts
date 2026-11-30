@@ -2,7 +2,9 @@ import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
+import { origins } from '../flow/change.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
+import { pullOutcomePayload } from './outcome-payload.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -35,6 +37,8 @@ const finding = z.object({ status: z.string(), finding: judgedFinding });
 
 const verdict = z.object({
   status: z.string(),
+  /** Who sent the pull request: `build`, `improve`, `dependency`, or `human`. */
+  origin: z.enum(origins).optional(),
   verdict: z.enum(['pass', 'fail', 'pending', 'needs-decision', 'skipped', 'waiting']),
   /** Finding fingerprints per effect. */
   findings: z.partialRecord(effect, z.array(z.string())),
@@ -118,6 +122,7 @@ export const eventPayloads = {
   'indicator/value': indicatorValue,
   'work/limited': workLimited,
   'rank/result': rankResult,
+  'pull/outcome': pullOutcomePayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -139,4 +144,5 @@ export const eventVersions: Record<EventKind, number> = {
   'indicator/value': 1,
   'work/limited': 1,
   'rank/result': 1,
+  'pull/outcome': 1,
 };

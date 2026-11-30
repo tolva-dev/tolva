@@ -46,13 +46,14 @@ export function writeEffect(record: WriteRecord): Effect {
 
 /** One `write` run log event per write. */
 export function writeEvent(repo: string, record: WriteRecord): EventDraft {
-  const { write, outcome, identity, ref, reason, observed } = record;
+  const { write, outcome, identity, ref, number, reason, observed } = record;
   const version = write.expected.head ?? null;
   const payload = {
     ...{ kind: write.kind, as: write.as, expected: write.expected, outcome },
     ...{ payload: write.payload as Record<string, unknown>, source: write.source },
     ...(identity !== undefined && { identity }),
     ...(ref !== undefined && { ref }),
+    ...(number !== undefined && { number }),
     ...(reason !== undefined && { reason }),
     ...(observed !== undefined && { observed: factsOf(observed) }),
   };

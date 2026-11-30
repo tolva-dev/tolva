@@ -46,9 +46,10 @@ prints. Owner actions in the UI call the same commands.
 tolva operate:serve [--port <n>]   # default 7879, on 127.0.0.1
 ```
 
-Today the API is read-only: `GET /api/operate:log` takes the `operate:log` filters as query
-parameters and returns its envelope. The page reads `command/run` events and shows each pull
-request's latest command and outcome and the recent runs, refreshed every 30 seconds.
+Today the API is read-only: `GET /api/operate:log` and `GET /api/operate:rates` take those
+commands' options as query parameters and return their envelopes. The page reads `command/run`
+events and shows each pull request's latest command and outcome, the rates of the last 90 days, and
+the recent runs, refreshed every 30 seconds.
 
 ## `operate:log`
 
@@ -69,6 +70,40 @@ commands append their own typed events under the same run id, to a SQLite file a
 its typed payload: commands and their envelopes, signal snapshots and indicator values, verdicts and
 findings, decisions asked, answers to them and who resolved them (rule, agent, or person), and agent
 usage.
+
+## `operate:rates`
+
+Scope `read`. How often pull requests merge, get reverted, or need a person, per repository, origin
+(`build`, `improve`, `dependency`, `human`), and rule, from the run log: the numbers a
+[trust level](../../model/learning.md#trust) proposal quotes.
+
+```
+tolva operate:rates [--repo <owner/name>] [--since <date>]   # default: the last 90 days
+```
+
+Each pull request counts once per column:
+
+| Column     | Counted from                                                                         |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `opened`   | applied `pull-open` writes of `stage:improve` (Improve rows only)                    |
+| `merged`   | `pull/outcome` `merged`                                                              |
+| `closed`   | `pull/outcome` `closed`: closed unmerged                                             |
+| `reverted` | `pull/outcome` `reverted`: a later default-branch commit or pull request reverted it |
+| `judged`   | `verdict` events                                                                     |
+| `asked`    | `decision/asked` on the `verdict` topic: the verdict needed a person                 |
+| `accepted` | valid `decision/answered` `accept` on the `verdict` topic                            |
+| `rejected` | valid `decision/answered` `reject` on the `verdict` topic                            |
+
+Rates are `mergeRate` = merged / (merged + closed), `revertRate` = reverted / merged,
+`overrideRate` = pull requests accepted or rejected by a person / judged, and `acceptRate` =
+accepted / asked (how often a decide ends in accept); each is null without a denominator. A
+`pull/outcome` is in the window by when it happened on the forge, the other events by when they were
+recorded. A pull request nothing in the log names the origin of is `unknown`. The outcomes come from
+`quality:record` ([pull outcomes](../../structure/run-log.md#pull-outcomes)), so the record loop
+must run for a repository to have them.
+
+`result`: `since` and `rows`, busiest first, each with the repository, origin, rule (null outside
+Improve), the counts above, and the four rates.
 
 ## `operate:app`
 

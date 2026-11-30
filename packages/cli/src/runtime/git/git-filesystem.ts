@@ -1,6 +1,7 @@
 import { matchesGlob } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
+import { committedBlame } from './blame.ts';
 import { git } from './git.ts';
 
 export async function gitFileSystem(root: string, revision: string): Promise<FileSystem> {
@@ -8,10 +9,13 @@ export async function gitFileSystem(root: string, revision: string): Promise<Fil
   const listing = await git(root, ['ls-tree', '-r', '--name-only', commit]);
   const paths = listing.split('\n').filter(Boolean);
   const known = new Set(paths);
+  const tree = (await git(root, ['rev-parse', `${commit}^{tree}`])).trim();
+  const blame = committedBlame(root, commit, tree);
   return {
     read: async (path) =>
       known.has(path) ? git(root, ['show', `${commit}:./${path}`]) : undefined,
     glob: async (pattern) => paths.filter((path) => matchesGlob(path, pattern)).sort(),
+    blame: async (path) => (known.has(path) ? blame(path) : undefined),
   };
 }
 

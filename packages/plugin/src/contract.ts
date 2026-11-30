@@ -57,6 +57,14 @@ export interface RepoFacts {
 export interface FileSystem {
   read(path: string): Promise<string | undefined>;
   glob(pattern: string): Promise<string[]>;
+  /** When each line of a file was last changed; absent without version control, undefined for a file without history. */
+  blame?(path: string): Promise<BlameLine[] | undefined>;
+}
+
+/** One line of a file and when it was last changed, in seconds since the epoch; author-agnostic. */
+export interface BlameLine {
+  line: number;
+  time: number;
 }
 
 export type ArtifactFiles = ReadonlyMap<string, string>;
@@ -79,9 +87,19 @@ export interface Module {
   /** Whether it runs here; `ecosystems` are the registered ones, for modules that read their parts. */
   appliesTo(facts: RepoFacts, ecosystems?: readonly Ecosystem[]): boolean;
   /** CI artifacts that must be present and tools that must run here, or the module is skipped. */
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[] };
+  requires?: ModuleRequirements;
   providers: Provider[];
   rules: Rule[];
+}
+
+export interface ModuleRequirements {
+  artifacts?: string[];
+  tools?: ToolRequirement[];
+  /**
+   * A key of the module's config section that must be `true`: for a module whose tool runs code
+   * from the repository, such as configuration files it loads, which the repository opts into.
+   */
+  optIn?: string;
 }
 
 export interface Provider<Output = unknown> {

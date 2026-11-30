@@ -43,12 +43,12 @@ Documentation, JSON schemas, logs, and error messages always use the full name.
 
 Every command declares the furthest it reaches. `tolva help` shows the scope next to each command.
 
-| Scope      | May change                                                                   | Commands                                                                                                                          |
-| ---------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `read`     | Nothing                                                                      | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `operate:log`      |
-| `worktree` | Files in a local working tree                                                | `purpose:edit`, `quality:fix`                                                                                                     |
-| `forge`    | Branches, pull requests, check runs, comments, labels, merges, the forge app | `repo:init`, `repo:ledger`, `repo:decisions`, `quality:record`, `feature:propose`, `feature:retire`, all `stage:*`, `operate:app` |
-| `process`  | Runs other commands over time                                                | `operate:daemon`, `operate:serve`                                                                                                 |
+| Scope      | May change                                                                   | Commands                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`     | Nothing                                                                      | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `operate:log`, `operate:rates` |
+| `worktree` | Files in a local working tree                                                | `purpose:edit`, `quality:fix`                                                                                                                 |
+| `forge`    | Branches, pull requests, check runs, comments, labels, merges, the forge app | `repo:init`, `repo:ledger`, `repo:decisions`, `quality:record`, `feature:propose`, `feature:retire`, all `stage:*`, `operate:app`             |
+| `process`  | Runs other commands over time                                                | `operate:daemon`, `operate:serve`                                                                                                             |
 
 `read` and `worktree` commands are safe to run anywhere, including CI without write tokens.
 Changes to `.tolva/` that the owner must approve always go through a pull request.

@@ -36,6 +36,18 @@ describe('judgmentEvents', () => {
       findings: { block: ['a', 'c'], inform: ['b'] },
     });
   });
+
+  it('names the origin on the verdict when the scope has it', () => {
+    const scope = {
+      repo: 'o/r',
+      pull: 3,
+      head: 'h1',
+      status: 'tolva/verify',
+      origin: 'improve' as const,
+    };
+    const [verdict] = judgmentEvents(scope, 'pass', []);
+    expect(verdict?.payload).toMatchObject({ origin: 'improve', verdict: 'pass' });
+  });
 });
 
 describe('decisionEvents', () => {

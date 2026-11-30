@@ -1,4 +1,4 @@
-import type { Mergeability, PullRequestDetails } from '@tolva/forge';
+import type { ClosedPullRequest, Mergeability, PullRequestDetails } from '@tolva/forge';
 
 export interface PullResponse {
   number: number;
@@ -16,6 +16,7 @@ export interface PullResponse {
   merged_at?: string | null;
   closed_at?: string | null;
   created_at?: string;
+  merge_commit_sha?: string | null;
 }
 
 /** GitHub's `mergeable_state`, normalized; a mergeability not computed yet is unknown. */
@@ -53,6 +54,30 @@ export function toDetails(pull: PullResponse): PullRequestDetails {
     state: stateOf(pull),
     ...(pull.created_at && { createdAt: pull.created_at }),
   };
+}
+
+/** A closed pull request, with the pull request it reverts when GitHub's Revert button made it. */
+export function closedOf(pull: PullResponse): ClosedPullRequest {
+  const merged = Boolean(pull.merged_at);
+  const reverts = revertedPull(pull);
+  return {
+    number: pull.number,
+    headRef: pull.head.ref,
+    body: pull.body ?? '',
+    merged,
+    closedAt: pull.closed_at ?? '',
+    author: pull.user.login,
+    ...(merged && pull.merge_commit_sha && { mergeCommit: pull.merge_commit_sha }),
+    ...(reverts !== undefined && { reverts }),
+  };
+}
+
+/** GitHub names a revert's branch `revert-<n>-<branch>` and opens its body with `Reverts o/r#<n>`. */
+function revertedPull(pull: Pick<PullResponse, 'head' | 'body'>): number | undefined {
+  const match =
+    /^revert-(\d+)-/.exec(pull.head.ref) ??
+    /^Reverts [\w.-]+\/[\w.-]+#(\d+)/m.exec(pull.body ?? '');
+  return match ? Number(match[1]) : undefined;
 }
 
 function stateOf(pull: Pick<PullResponse, 'state' | 'merged_at'>): 'open' | 'closed' | 'merged' {

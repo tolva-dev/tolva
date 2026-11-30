@@ -33,3 +33,22 @@ is itself an indicator tolva reports.
 
 Trust levels use the same history. A kind of work moves to a higher level when its record shows
 few overrides and few reverts over a sustained window, and back down when a breach happens.
+
+The record is [`operate:rates`](../interfaces/cli/operate.md#operaterates): per repository, origin,
+and Improve rule, the pull requests opened, merged, closed unmerged, and reverted, how often a
+verdict needed a person and how often the answer was accept. A kind of work is an origin, or for
+Improve an origin and a rule, so one noisy rule never lowers the trust of the others.
+
+A trust level proposal reads those numbers and nothing else:
+
+- **Raise** when, over the window (90 days by default), enough pull requests were decided (merged
+  plus closed) to mean something, `revertRate` is near zero, `overrideRate` is low, and
+  `mergeRate` is high; a rule whose pull requests people keep closing is a learning signal, not a
+  trust signal.
+- **Lower** when a revert or a rejected verdict lands on work already at the higher level.
+- **Hold** while the counts are too small; a rate over three pull requests says nothing.
+
+The thresholds are policy, not code. tolva never changes a trust level by itself: a proposal is a
+policy pull request that quotes the rows it relied on (the `--json` output), and the owner merges or
+closes it like any other change to `.tolva/`. Today nothing opens such a pull request; the numbers
+are there for the owner and for that later proposal.

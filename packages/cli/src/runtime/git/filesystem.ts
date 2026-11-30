@@ -3,6 +3,7 @@ import { glob, readFile } from 'node:fs/promises';
 import { basename, join, matchesGlob } from 'node:path';
 import { promisify } from 'node:util';
 import type { FileSystem } from '@tolva/core';
+import { workingBlame } from './blame.ts';
 
 const sh = promisify(execFile);
 const skipped = new Set(['node_modules', '.git']);
@@ -25,6 +26,7 @@ export function nodeFileSystem(root: string): FileSystem {
       if (!files) return walk(root, pattern);
       return files.filter((path) => matchesGlob(path, pattern)).sort();
     },
+    blame: workingBlame(root),
   };
 }
 

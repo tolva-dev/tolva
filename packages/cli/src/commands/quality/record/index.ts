@@ -22,6 +22,7 @@ import {
   readHistory,
 } from '../../../runtime/history/history-store.ts';
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
+import { recordOutcomes } from './outcomes.ts';
 import { historyWrite } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
@@ -66,6 +67,9 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     throw new CliError('the working tree has uncommitted changes; quality:record measures HEAD');
   }
   const commit = (await git(root, ['rev-parse', 'HEAD'])).trim();
+  const forge = await forgeOf(context, forgeFor);
+  const registry = await loadRegistry(context);
+  if (forge) await recordOutcomes(context, forge, registry.bots);
   await fetchHistory(root);
   const history = await readHistory(root);
   if (history.some((entry) => entry.commit === commit)) {
@@ -73,7 +77,6 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   }
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const forge = await forgeOf(context, forgeFor);
   const artifacts = await artifactsFor(context, forge, commit);
   const options = {
     modules,
@@ -86,7 +89,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   };
   const report = await measure(fs, options);
   await recordValues(context, forge, commit, report);
-  const failed = await failedTestsIn(artifacts, (await loadRegistry(context)).reports);
+  const failed = await failedTestsIn(artifacts, registry.reports);
   const entry = {
     ...entryFromReport(report, commit, new Date().toISOString()),
     ...(failed && { failedTests: failed }),

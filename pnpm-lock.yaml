@@ -244,6 +244,9 @@ importers:
       '@tolva/plugin-checks-docs':
         specifier: workspace:*
         version: link:../plugins/checks/docs
+      '@tolva/plugin-checks-duplicates':
+        specifier: workspace:*
+        version: link:../plugins/checks/duplicates
       '@tolva/plugin-checks-features':
         specifier: workspace:*
         version: link:../plugins/checks/features
@@ -259,6 +262,9 @@ importers:
       '@tolva/plugin-checks-metrics':
         specifier: workspace:*
         version: link:../plugins/checks/metrics
+      '@tolva/plugin-checks-notes':
+        specifier: workspace:*
+        version: link:../plugins/checks/notes
       '@tolva/plugin-checks-repository':
         specifier: workspace:*
         version: link:../plugins/checks/repository
@@ -277,6 +283,12 @@ importers:
       '@tolva/plugin-checks-types':
         specifier: workspace:*
         version: link:../plugins/checks/types
+      '@tolva/plugin-checks-unused':
+        specifier: workspace:*
+        version: link:../plugins/checks/unused
+      '@tolva/plugin-checks-vulnerabilities':
+        specifier: workspace:*
+        version: link:../plugins/checks/vulnerabilities
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
@@ -427,6 +439,15 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
+  packages/plugins/checks/duplicates:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/checks/features:
     dependencies:
       '@tolva/core':
@@ -452,6 +473,15 @@ importers:
         version: link:../../../core
 
   packages/plugins/checks/metrics:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/notes:
     dependencies:
       '@tolva/core':
         specifier: workspace:*
@@ -494,6 +524,24 @@ importers:
         version: link:../../../core
 
   packages/plugins/checks/types:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/unused:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/vulnerabilities:
     dependencies:
       '@tolva/core':
         specifier: workspace:*

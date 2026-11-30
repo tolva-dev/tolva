@@ -23,7 +23,7 @@ are cached per commit, and rules are tested with fixture data alone.
 interface Module {
   id: string; // "license"
   configSchema: Schema; // validated section in .tolva/config.yml
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[] }; // skipped when one is missing
+  requires?: { artifacts?: string[]; tools?: ToolRequirement[]; optIn?: string }; // skipped when one is missing
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
@@ -58,6 +58,11 @@ interface Rule {
 }
 ```
 
+`ProviderContext.fs` is the repository at the commit being checked: `read` and `glob`, and, where
+version control is available, a read-only `blame(path)` giving when each line last changed (no
+authors). The cli implements it with `git blame --porcelain`, for the working tree and for committed
+trees, caching committed blames by tree hash; `notes/aging` dates comments with it.
+
 `fixable` on each signal follows from the rule: `deterministic` when `fix` covers it, `agent` when
 only `brief` does, `none` when it is report-only.
 
@@ -89,7 +94,8 @@ the fix worktree, with a timeout and the agent environment (no forge credentials
 from the ecosystem plugins (`Ecosystem.commands`), never from the repository's own scripts, and
 skip lifecycle scripts and hooks; a command whose tool is not installed is skipped with the reason.
 Whether it worked is decided as for any fix: re-running the rule. `lockfile/duplicate-versions`
-runs the package manager's dedupe this way.
+runs the package manager's dedupe this way, and `vulnerabilities/vulnerable-dependency` its
+lockfile-only update to a fixed version.
 
 ## One rule, two uses
 
@@ -127,7 +133,11 @@ version.
 
 A module declares what it needs: CI artifacts (`requires.artifacts`) and local tools
 (`requires.tools`). When one is missing the module is skipped with the reason, which `check` lists
-under its skipped modules and `repo:doctor` reports with the fix. Reporting a conformance signal
+under its skipped modules and `repo:doctor` reports with the fix. A module whose tool runs code from
+the repository, as knip loads the config files of the tools it knows, names a key of its config
+section in `requires.optIn`; it is skipped (`opt-in: set modules.<id>.<key>: true`) and `repo:doctor`
+leaves its tools out until the repository sets that key to `true`, the same trust it grants by
+listing a plugin file of its own. Reporting a conformance signal
 that Improve can fix by adding the tool or the CI job is still open.
 
 ### Local tools

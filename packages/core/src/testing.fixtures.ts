@@ -53,11 +53,19 @@ export function reportsOf(records: ReportRecords): {
   };
 }
 
-/** A tool source that prints the given stdout per tool name; a tool not listed is missing. */
-export function toolsOf(stdout: Record<string, string>): ToolSource {
+/** What a fake tool prints, as stdout alone or with the files it writes under `{output}`. */
+export type FakeToolOutput = string | { stdout?: string; files?: Record<string, string> };
+
+/** A tool source that prints the given output per tool name; a tool not listed is missing. */
+export function toolsOf(outputs: Record<string, FakeToolOutput>): ToolSource {
   return {
     missing: async (tool) =>
-      tool.name in stdout ? undefined : `${tool.name} ${tool.version} is not installed`,
-    run: async (tool) => ({ exitCode: 0, stdout: stdout[tool.name] ?? '', files: new Map() }),
+      tool.name in outputs ? undefined : `${tool.name} ${tool.version} is not installed`,
+    run: async (tool) => toolOutput(outputs[tool.name] ?? ''),
   };
+}
+
+function toolOutput(output: FakeToolOutput) {
+  const { stdout = '', files = {} } = typeof output === 'string' ? { stdout: output } : output;
+  return { exitCode: 0, stdout, files: new Map(Object.entries(files)) };
 }
