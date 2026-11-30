@@ -76,7 +76,12 @@ interface RepoWeb {
 
 `@tolva/forge` holds the `Forge` interface and its normalized types; it names no vendor.
 `PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
-splits into commit statuses and check runs; `setStatus` takes a `GateState`. A `Credential` carries
+splits into commit statuses and check runs; `setStatus` takes a `GateState`. The optional
+`setCheckRun(run)` creates or updates the check run with a name on a head (conclusion, title,
+summary, annotations) and is present only when the credential's `checkRuns` says the identity may
+post them; without it the writer posts a commit status. Readers treat a status's `description` and a
+check run's `title` alike (`gateNote`), so Land, the merge train, and the review and revise
+snapshots read `tolva/verify` and `tolva/review` from either. A `Credential` carries
 the normalized `Identity`, a token function, a description, and any problem the owner should fix;
 `repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
@@ -90,7 +95,9 @@ forge with `cloneUrl`, and Land's `nextStep` and revise's `decide` branch on `Me
 Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, and `has_hooks` to
 `clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
 state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
-`success`; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
+`success`; posts check runs only as an App installation granted `checks: write` (a pending run is
+`in_progress`; annotation levels are `failure`, `warning`, and `notice` by severity), updating the
+App's own latest run by name unless it already carries annotations; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
 `GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these), and reports an
 installation that lacks one of the app's permissions; registers the app through GitHub's manifest
 flow (`appSetup`, the only place the permission list lives); reads CI artifacts

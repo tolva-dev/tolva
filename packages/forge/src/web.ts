@@ -17,6 +17,8 @@ export interface RepoWeb {
 export interface ForgeLimits {
   /** The longest comment body it takes, in characters. */
   commentChars: number;
+  /** The most annotations one check run takes, for forges that post check runs. */
+  annotations?: number;
 }
 
 /** What reports need from the forge besides its API: its name, links, and limits. */

@@ -80,6 +80,14 @@ describe('stage:land merge train', () => {
         ]),
       ],
     ],
+    [
+      'one needs a decision on its check run',
+      [
+        other({}, [
+          { name: 'tolva/verify', conclusion: 'pending', title: 'tolva: needs a decision' },
+        ]),
+      ],
+    ],
     ['one never started verification', [other({}, [{ name: 'ci', conclusion: 'success' }])]],
   ])('updates the head of the line when %s', async (_name, others) => {
     const { out, forge } = await land(others);

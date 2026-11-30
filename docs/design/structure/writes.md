@@ -30,7 +30,7 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `answer`          | body (`/tolva <verb> …`)               | Decision version                                    | A second comment     | Allowed    |
 | `label`           | add, remove                            | Current labels                                      | No-op                | Allowed    |
 | `status`          | sha, context, state, description       | sha is still the head                               | Overwrites           | Allowed    |
-| `check-run`       | sha, name, conclusion, summary         | sha is still the head                               | Updates by sha, name | Allowed    |
+| `check-run`       | sha, name, conclusion, title, summary  | sha is still the head                               | Updates by sha, name | Allowed    |
 | `review`          | commit, body, inline comments          | Head equals commit; no tolva review on it           | Skipped              | Allowed    |
 | `issue-create`    | role, fingerprint, title, body, labels | No open issue with the fingerprint and role label   | Becomes an update    | Allowed    |
 | `issue-update`    | number, title, body, labels to add     | Body revision                                       | No-op when equal     | Allowed    |
@@ -41,9 +41,13 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `update-branch`   | number                                 | Head and base                                       | No-op                | Stopped    |
 | `merge`           | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
 
-Commits stay local work in a temporary worktree; the write is the push. `check-run` is the planned
-successor of `status` where the GitHub App is installed. `check-run` and `pull-open` are not in the
-`Write` type yet; they land with the first command that needs them.
+Commits stay local work in a temporary worktree; the write is the push. `check-run` succeeds
+`status` where the GitHub App is installed: it also carries annotations, one per finding that names
+a line (path, line, severity, and the check as its title, blocking findings first), kept to the
+forge's `limits.annotations` (GitHub: 50). The forge updates its own run with the name on the head
+in place; since annotations can only be appended to a run, a run that already has some is
+superseded by a new one, and gates read the latest run per name. `pull-open` is not in the `Write`
+type yet; it lands with the first command that needs it.
 
 ## Expected state
 
@@ -71,7 +75,9 @@ that is not applied, so a later write never acts on a world the earlier one foun
 | `person` | The owner's own token (`gh auth`, `GH_TOKEN`); never the App  | `answer` only              |
 
 Pushes use the same credential as API writes, so the App is the pusher and the author (#158).
-`check-run` needs the App; with a user token the writer falls back to `status`. An `answer` is a
+`check-run` needs the App with `checks: write`: the forge offers `setCheckRun` only then, and
+otherwise the writer posts the write as a `status` (context = name, state = conclusion, description
+= title) and records it as one. A pending check run stays in progress. An `answer` is a
 person's [decision](../interfaces/decisions.md#channels) posted by `tolva decide` or the web UI: it carries no tolva marker, and the writer
 refuses it when the only credential is the App, because App comments never count as answers. No
 intent can produce a `person` write.
@@ -82,7 +88,8 @@ The writer renders every text field: comment and review bodies, inline comments,
 request titles and bodies, status descriptions, check-run summaries, and merge titles. Rendering is
 [text that leaves the machine](../interfaces/agent-contract.md#text-that-leaves-the-machine): `outboundText`
 removes HTML comments, turns mentions into code spans, and truncates to the field limit (status
-description 140, titles 200, bodies 60,000). Then it appends the markers the kind needs from
+description 140, titles and check-run titles 200, bodies and check-run summaries 60,000, annotation
+messages 4,000). Then it appends the markers the kind needs from
 `markers.ts`: the summary marker, the issue fingerprint, the head a revise comment is bound to (or blocked on), the
 review's patch marker, and `ownMarker` on all of them except `answer`. Callers name a marker; they
 never write `<!-- tolva:` themselves, so no path can forge or forget one.
@@ -159,7 +166,7 @@ the forge does not.
 | `escalate`         | `label` (`tolva:needs-human`) then `summary-comment`                                   |
 | `revise`           | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs |
 | `ledger`           | `issue-create`, `issue-update`, `issue-close` by fingerprint                           |
-| `verify`, `review` | `status` and `summary-comment`; `status` and `review`                                  |
+| `verify`, `review` | `check-run` and `summary-comment`; `check-run` and `review`                            |
 | Intent `comment`   | `comment` on the task's pull request, expected head = the task's head                  |
 | Revise, blocked    | `label` (`tolva:needs-human`) then `comment` with the blocked marker, no `push`        |
 | Intent `decision`  | `issue-create` with the decision role, when no pull request fits                       |
@@ -183,8 +190,8 @@ stripped at run time too) and `writer`.
 
 | Call site                        | Today                                                     | Becomes                                       | Status                              |
 | -------------------------------- | --------------------------------------------------------- | --------------------------------------------- | ----------------------------------- |
-| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch         | `status`, `summary-comment` (expected head)   | Done                                |
-| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup  | `status`, `review` (head, no review on it)    | Done; the dedup stays in its reader |
+| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch         | `check-run`, `summary-comment` (head)         | Done                                |
+| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup  | `check-run`, `review` (head, no review on it) | Done; the dedup stays in its reader |
 | `decide/index.ts` `post`         | `comment` through the person's forge, own `dryRun` branch | `answer` as `person`                          | Done                                |
 | `land/index.ts` `act`            | `updateBranch`, `addLabels` + `upsertComment`, `merge`    | `update-branch`, escalate batch, `merge`      | Done                                |
 | `revise/index.ts` `apply`        | `comment`, `updateBody` with a head marker                | `comment`, `pull-body` (expected head)        | Done                                |

@@ -18,7 +18,7 @@ import type {
   PullRequestInput,
 } from './pulls.ts';
 import type { RepoRef } from './repo.ts';
-import type { Gate, GateState } from './state.ts';
+import type { CheckRunInput, Gate, GateState } from './state.ts';
 import type { ForgeSite } from './web.ts';
 
 export const holdLabel = 'tolva:hold';
@@ -35,6 +35,11 @@ export interface Forge extends ForgeSite {
   /** The gates on a head: commit statuses and check runs alike. */
   checks(sha: string): Promise<Gate[]>;
   setStatus(sha: string, context: string, state: GateState, description: string): Promise<void>;
+  /**
+   * Creates or updates the check run with this name on the head and returns its URL. Present only
+   * when the identity may post check runs; without it the writer posts a commit status instead.
+   */
+  setCheckRun?(run: CheckRunInput): Promise<string>;
   upsertComment(number: number, marker: string, body: string): Promise<string>;
   /** The files of a CI contract artifact uploaded for the head, by path. */
   artifact(sha: string, name: string): Promise<Map<string, string> | undefined>;
@@ -77,6 +82,7 @@ export interface Forge extends ForgeSite {
 export const forgeWriteMethods = [
   'createPullRequest',
   'setStatus',
+  'setCheckRun',
   'upsertComment',
   'updateBranch',
   'merge',

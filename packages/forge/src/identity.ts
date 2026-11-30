@@ -11,6 +11,8 @@ export type Identity =
 export interface Credential {
   identity: Identity;
   token: () => Promise<string>;
+  /** Whether the credential may post check runs: an app granted write access to them. */
+  checkRuns?: boolean;
   /** Who the credential acts as on the repository, in words. */
   description: string;
   /** Why the credential is not the configured one, and how the owner fixes it. */

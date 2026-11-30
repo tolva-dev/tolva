@@ -24,6 +24,18 @@ describe('writeEffect', () => {
       { kind: 'status', target: '#5@abcdef1', applied: true, ref: 'success' },
     ],
     [
+      'an applied check run by its conclusion',
+      {
+        write: writeOf('check-run', {
+          ...{ sha: 'abcdef123', name: 'c', conclusion: 'neutral', title: 't', summary: 's' },
+          annotations: [],
+        }),
+        outcome: 'applied',
+        ref: 'https://x/runs/1',
+      },
+      { kind: 'check-run', target: '#5@abcdef1', applied: true, ref: 'neutral' },
+    ],
+    [
       'a summary comment as a comment',
       { write: comment, outcome: 'applied', ref: 'https://x/1' },
       { kind: 'comment', target: '#5', applied: true, ref: 'https://x/1' },

@@ -1,5 +1,6 @@
 import {
   decideVerify,
+  findingAnnotations,
   judgmentEvents,
   writeEffect,
   type Effect,
@@ -143,9 +144,14 @@ function pullNumber(value: string | number | undefined): number {
 function publishWrites(result: VerifyResult): Write[] {
   const verdict = result.outcome.verdict;
   const pull = { number: result.number, head: result.head };
-  const status = { sha: result.head, context: statusContext, state: states[verdict] };
+  const report = verifyReport(result);
+  const run = {
+    ...{ sha: result.head, name: statusContext, conclusion: states[verdict] },
+    ...{ title: descriptions[verdict], summary: report },
+    annotations: findingAnnotations(result.outcome.findings),
+  };
   return [
-    pullWrite('status', pull, { ...status, description: descriptions[verdict] }, source),
-    pullWrite('summary-comment', pull, { marker: 'verify', body: verifyReport(result) }, source),
+    pullWrite('check-run', pull, run, source),
+    pullWrite('summary-comment', pull, { marker: 'verify', body: report }, source),
   ];
 }

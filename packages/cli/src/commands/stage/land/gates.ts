@@ -1,5 +1,5 @@
 import { areasOf, decideLand, updateTypeOf, type LandRule, type UpdateBot } from '@tolva/core';
-import type { ForgeView, Gate, PullRequestDetails } from '@tolva/forge';
+import { gateNote, type ForgeView, type Gate, type PullRequestDetails } from '@tolva/forge';
 import { originOf } from '../verify/origin.ts';
 
 /** What a land rule is matched against, besides the pull request itself. */
@@ -33,9 +33,7 @@ const decision = 'needs a decision';
 /** The shared verdicts on the head as Land reads them: a decision or a review that has not passed. */
 export function waitingOn(checks: Gate[]): Waiting | undefined {
   const status = (name: string) => checks.find((check) => check.name === name);
-  const decided = ['tolva/verify', 'tolva/review'].find((name) =>
-    status(name)?.description?.includes(decision),
-  );
+  const decided = ['tolva/verify', 'tolva/review'].find((name) => awaitsDecision(status(name)));
   if (decided) return { state: 'deciding', reason: `${decided} needs a decision from a person` };
   const review = status('tolva/review');
   if (review?.conclusion === 'failure')
@@ -48,6 +46,11 @@ export function waitingOn(checks: Gate[]): Waiting | undefined {
 /** Whether verification of the head is still running: its status pending, or CI still going. */
 export function isVerifying(checks: Gate[]): boolean {
   const verify = checks.find((check) => check.name === 'tolva/verify');
-  if (verify) return verify.conclusion === 'pending' && !verify.description?.includes(decision);
+  if (verify) return verify.conclusion === 'pending' && !awaitsDecision(verify);
   return checks.some((check) => check.conclusion === 'pending');
+}
+
+/** A status says so in its description, a check run in its title. */
+function awaitsDecision(gate: Gate | undefined): boolean {
+  return gate !== undefined && (gateNote(gate)?.includes(decision) ?? false);
 }

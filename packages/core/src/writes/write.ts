@@ -1,3 +1,4 @@
+import type { Severity } from '@tolva/plugin';
 import type { Subject } from '../events/subjects.ts';
 import type { Expected } from '../flow/reconcile.ts';
 import type { CheckConclusion } from '../judgment/verify.ts';
@@ -29,6 +30,15 @@ export interface WritePayloads {
   answer: { body: string };
   label: { add: string[]; remove: string[] };
   status: { sha: string; context: string; state: CheckConclusion; description: string };
+  /** Posted as a `status` with the title as its description when the identity has no check runs. */
+  'check-run': {
+    sha: string;
+    name: string;
+    conclusion: CheckConclusion;
+    title: string;
+    summary: string;
+    annotations: Annotation[];
+  };
   /** `marker` lets a later head with the same patch reuse the verdict. */
   review: { commit: string; body: string; comments: ReviewLine[]; marker?: ReviewMarker };
   'issue-create': { fingerprint: string; title: string; body: string; labels: string[] };
@@ -47,6 +57,15 @@ export interface ReviewLine {
   path: string;
   line: number;
   body: string;
+}
+
+/** A finding shown on its line with a check run. */
+export interface Annotation {
+  path: string;
+  line: number;
+  severity: Severity;
+  title?: string;
+  message: string;
 }
 
 export interface ReviewMarker {
