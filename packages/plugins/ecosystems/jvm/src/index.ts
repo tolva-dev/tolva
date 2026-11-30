@@ -1,5 +1,11 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import {
+  gradleCoverageCommand,
+  mavenCoverageCommand,
+  mavenWrapperCoverageCommand,
+} from './coverage.ts';
 import { gradleRecipe } from './gradle.ts';
+import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
 import { java } from './runtime.ts';
 import { mavenUpdates } from './updates.ts';
@@ -19,8 +25,13 @@ export const jvm: Ecosystem = {
   testFiles: [/Test\.(kt|java)$/],
   ciRecipes: [gradleRecipe, mavenRecipe],
   dependencyUpdates: [mavenUpdates],
+  coverage: [gradleCoverageCommand, mavenWrapperCoverageCommand, mavenCoverageCommand],
 };
 
-export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-jvm', ecosystems: [jvm] };
+export const plugin: Plugin = {
+  name: '@tolva/plugin-ecosystems-jvm',
+  ecosystems: [jvm],
+  reports: [jacocoXml],
+};
 
 export default plugin;
