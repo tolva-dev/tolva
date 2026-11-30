@@ -333,7 +333,7 @@ interface UpstreamTools {
 | `updateEcosystems`  | `repository/uncovered-ecosystem`                                           | every ecosystem plugin                                                         |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                | `javascript`, `python`, `go`, `rust`, `dotnet`                                 |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                       | `jvm` (`Test.kt`, `Test.java`)                                                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                                         | `javascript`, `python`, `rust`, `go`, `ruby`, `docker`                         |
+| `dependencyUpdates` | `stage:review`'s dependency review                                         | every ecosystem plugin                                                         |
 | `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor` | `javascript` (pnpm, npm), `rust` (cargo)                                       |
 | `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                        | every language ecosystem ([support](../../support.md#coverage-re-measurement)) |
 
@@ -350,15 +350,23 @@ Core keeps only the language-neutral test pattern (`tests/`, `__tests__/`, `.tes
 `readEvidence`, `outsideBudget`, `transitionFindings`, and the change summary. `stage:review` asks
 the readers of the registered ecosystems, then of the CI providers (`github-actions` reads workflow
 `uses:`), for the updates in a diff, and each reader looks upstream: `npm diff` and install hooks for
-`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, and `bundler` the registry's
-release metadata and a diff of the two published archives, fetched through `tools.fetch` and
-unpacked in process (`untar`, `unzip`, `treeDiff` from `@tolva/plugin`) without running package
-code. `docker` reads Dockerfile `FROM` lines (a tag or digest change of the same image and stage, with
-the `ARG` defaults the hunks show substituted) and compares the two versions' linux/amd64 image
+`npm`, the forge's compare for Actions, and for `pip`, `cargo`, `gomod`, `bundler`, `composer`
+(Packagist p2 metadata and the zip dists), `nuget` (nuspec and `.nupkg` from nuget.org's flat
+container), and `maven` (poms and jars from Maven Central or Google's Maven repository; classes are
+listed by name, never decompiled) the registry's release metadata and a diff of the two published
+archives, fetched through `tools.fetch` and unpacked in process (`untar`, `unzip`, `treeDiff` from
+`@tolva/plugin`) without running package code. `docker` reads Dockerfile `FROM` lines (a tag or
+digest change of the same image and stage, with the `ARG` defaults the hunks show substituted) and
+compose `image:` lines, and compares the two versions' linux/amd64 image
 manifests and config blobs from the registry HTTP API (an anonymous pull token on Docker Hub and
 ghcr.io): created date, platforms, runtime settings, labels, and layer count and size, never
 pulling a layer. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
-it in the hunk (`tableUpdates`); an update that a manifest and its lockfile both show is reviewed once.
+it in the hunk (`tableUpdates`); JSON and XML lockfiles and manifests whose entries name themselves
+before their version (composer.lock, packages.lock.json, Pipfile.lock, pom.xml blocks) use the same
+walk with their own key lines (`keyedUpdates`), so an entry whose key falls outside the hunk's
+context is not read, and a version set through a property or catalog reference is not read either.
+Readers see only the diff, not both blobs. An update that a manifest and its lockfile both show is
+reviewed once.
 
 Still outside the ecosystems: the `github-actions` update ecosystem (a CI provider's, not a
 language's), `Package.resolved` (no Swift ecosystem), and parts of the check plugins that name a language but
