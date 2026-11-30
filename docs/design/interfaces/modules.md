@@ -343,9 +343,9 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider with
-`isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
-the `@tolva/plugin` package, which has no dependencies;
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider, which
+reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated`, and `withFiles` and
+`anchored` for linters run as local tools) are the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,
 `recordedTools`); the built-in plugins may use `@tolva/core/testing`, whose `signalsOf` runs a module
@@ -353,8 +353,8 @@ through the real check with its requirements.
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
 formats, each under its own field of `Plugin`. The default set is the plugins under
-`packages/plugins/` (the check modules, forge `github`, agents `claude` and `codex`, reviewer
-`coderabbit`, update bots `dependabot` and `renovate`, ecosystems, CI providers, and report
+`packages/plugins/` (the check modules, forge `github`, agents `claude` and `codex`, reviewers
+`coderabbit`, `copilot`, and `greptile`, update bots `dependabot` and `renovate`, ecosystems, CI providers, and report
 formats); see
 [providers.md](providers.md#plugins-and-built-ins).
 

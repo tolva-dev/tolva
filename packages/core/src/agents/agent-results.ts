@@ -1,6 +1,9 @@
 import { aspects, type AgentKind, type Aspect } from '@tolva/plugin';
 import { z } from 'zod';
 
+/** How triage classifies an idea against the purpose. */
+export const triageClasses = ['in-scope', 'non-goal', 'duplicate', 'bug'] as const;
+
 const level = z.enum(['low', 'medium', 'high']);
 const weight = z.enum(['critical', 'high', 'normal', 'low']);
 const pathWhy = z.object({ path: z.string(), why: z.string() });
@@ -79,6 +82,15 @@ export const agentResults = {
     z.object({
       order: z.array(z.string()),
       reasons: z.array(z.object({ id: z.string(), reason: z.string() })),
+    }),
+  ),
+  'triage-idea': versioned(
+    'triage-idea',
+    z.object({
+      classification: z.enum(triageClasses),
+      duplicateOf: z.int().positive().nullable(),
+      reproduction: z.string().nullable(),
+      rationale: z.string(),
     }),
   ),
 } satisfies Record<AgentKind, z.ZodType>;

@@ -1,4 +1,5 @@
 import { ciRun, ciStep, filesMention, type CiRecipe } from '@tolva/plugin';
+import { licenseListing } from './licenses.ts';
 
 const pytest = 'pytest --junitxml=reports/junit.xml --cov --cov-report=lcov:reports/lcov.info';
 
@@ -13,6 +14,7 @@ export const pytestRecipe: CiRecipe = {
     )),
   actions: ['actions/setup-python', 'astral-sh/setup-uv'],
   reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
+  licenses: licenseListing,
   steps: async (fs, facts, pin) => {
     const versionFile = (await fs.read('.python-version')) !== undefined;
     const setup = ciStep([

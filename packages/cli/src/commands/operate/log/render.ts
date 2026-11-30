@@ -32,6 +32,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
   'pull/outcome': ({ outcome, origin, rule, by }) =>
     `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,
+  notification: ({ reason, channel, outcome, digest, error }) =>
+    `${reason} ${outcome} to ${channel}${digest ? ' in a digest' : ''}${error ? `: ${error}` : ''}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

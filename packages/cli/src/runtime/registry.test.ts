@@ -10,6 +10,8 @@ const topic = (id: string) => ({
   default: { verb: 'wait' },
 });
 
+const asker = (id: string, topicId: string) => ({ id, topic: topicId, ask: () => [] });
+
 describe('registryOf', () => {
   it('keeps load order within each category', () => {
     const registry = registryOf([
@@ -46,6 +48,24 @@ describe('registryOf', () => {
     ).toThrow('two topics share the id p:release (first and second); rename one in its plugin');
   });
 
+  it.each([
+    ['its own topic', 'p:release'],
+    ['a built-in topic', 'breach'],
+  ])('lets an asker ask %s', (_, id) => {
+    const plugin = { name: 'p', topics: [topic('p:release')], asks: [asker('p:ask', id)] };
+    expect(registryOf([plugin]).asks.map((entry) => entry.id)).toEqual(['p:ask']);
+  });
+
+  it("rejects an asker of another plugin's topic", () => {
+    const plugins = [
+      { name: 'owner', topics: [topic('owner:release')] },
+      { name: 'repo', asks: [asker('repo:ask', 'owner:release')] },
+    ];
+    expect(() => registryOf(plugins)).toThrow(
+      'repo asker repo:ask asks the topic owner:release, which neither repo nor tolva registers',
+    );
+  });
+
   it('allows one id in different categories', () => {
     const plugins = [{ name: 'p', bots: [bot('x')], ecosystems: [{ id: 'x' }] }];
     expect(() => registryOf(plugins)).not.toThrow();
@@ -57,7 +77,7 @@ describe('builtins', () => {
     const ids = (entries: { id: string }[]) => entries.map((entry) => entry.id);
     expect(ids(builtins.forges)).toEqual(['github']);
     expect(ids(builtins.agents)).toEqual(['claude', 'codex']);
-    expect(ids(builtins.reviewers)).toEqual(['coderabbit']);
+    expect(ids(builtins.reviewers)).toEqual(['coderabbit', 'copilot', 'greptile']);
     expect(ids(builtins.bots)).toEqual(['dependabot', 'renovate']);
     expect(ids(builtins.modules)).toContain('repository');
     expect(builtins.agents.map((runner) => runner.command)).toEqual(['claude', 'codex']);

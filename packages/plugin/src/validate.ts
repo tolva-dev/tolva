@@ -37,11 +37,13 @@ const shapes: Record<PluginCategory, Shape> = {
     noun: 'report format',
     members: { artifact: 'string', sniff: 'function', parse: 'function' },
   },
+  notifiers: { noun: 'notifier', members: { send: 'function' } },
   events: { noun: 'event kind', members: { payload: 'object' } },
   topics: {
     noun: 'decision topic',
     members: { options: 'array', answeredBy: 'string', default: 'object' },
   },
+  asks: { noun: 'asker', members: { topic: 'string', ask: 'function' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {

@@ -7,8 +7,19 @@ const listing = JSON.stringify({
   MIT: [{ name: '@scope/a', versions: ['1.0.0', '2.0.0'] }],
   Unknown: [{ name: 'b', versions: ['3.0.0'] }],
 });
+const cargo = JSON.stringify({
+  packages: [{ name: 'serde', version: '1.0.0', license: 'MIT/Apache-2.0', source: 'registry+x' }],
+  workspace_members: ['path+file:///work#app@0.1.0'],
+  version: 1,
+});
+const pip = JSON.stringify({
+  pip_version: '26.3',
+  installed: [{ metadata: { name: 'Attrs', version: '26.1.0', license_expression: 'MIT' } }],
+});
 const files: Record<string, string> = {
   '/work/reports/licenses.json': listing,
+  '/work/cargo.json': cargo,
+  '/work/pip.json': pip,
   '/work/notes.txt': 'not json',
 };
 const read = async (path: string) => files[path] ?? '';
@@ -40,9 +51,30 @@ describe('quality:sbom', () => {
     });
   });
 
+  it.each([
+    ['cargo.json', 'cargo-metadata', 'pkg:cargo/serde@1.0.0', 'MIT OR Apache-2.0'],
+    ['pip.json', 'pip-inspect', 'pkg:pypi/attrs@26.1.0', { license: { id: 'MIT' } }],
+  ])('converts %s, read as %s', async (path, from, purl, license) => {
+    const io = fakeIo();
+    await run(['quality:sbom', path, '--json'], commands as never, io);
+    expect(JSON.parse(io.out[0] ?? '').result).toEqual({ from, components: 1, licensed: 1 });
+    const text = await runText(['quality:sbom', path]);
+    const [component] = (JSON.parse(text) as { components: Record<string, unknown>[] }).components;
+    expect(component?.purl).toBe(purl);
+    expect(component?.licenses).toEqual([
+      typeof license === 'string' ? { expression: license } : license,
+    ]);
+  });
+
   it('fails on a file in no SBOM format', async () => {
     const io = fakeIo();
     expect(await run(['quality:sbom', 'notes.txt'], commands as never, io)).toBe(2);
     expect(io.err.join('\n')).toContain('notes.txt is not in a format tolva can convert');
   });
 });
+
+async function runText(argv: string[]): Promise<string> {
+  const io = fakeIo();
+  await run(argv, commands as never, io);
+  return io.out[0] ?? '';
+}

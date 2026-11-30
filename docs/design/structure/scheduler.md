@@ -183,10 +183,10 @@ this product's purpose. A read-only agent-contract kind `rank` may reorder a lis
 For `methods`, [selection](../stages/verify/selection.md) still decides what is required; `rank`
 only orders the optional methods, and those past `verify.budget.agentMinutes` are reported skipped.
 
-Only `improve` is wired today: `stage:improve` sends the eligible candidates tied on pressure
-(status and weight) at the top, up to `max`. TODO: `triage` waits for the triage stage
-([issues](issues.md)) and `methods` for optional model methods in selection; their switches parse
-but do nothing yet.
+`improve` and `triage` are wired today: `stage:improve` sends the eligible candidates tied on
+pressure (status and weight) at the top, up to `max`, and `repo:triage` the untriaged ideas, oldest
+first, up to `max`, by title, labels, and the start of the body. TODO: `methods` waits for optional
+model methods in selection; its switch parses but does nothing yet.
 
 ## Today
 
@@ -236,6 +236,10 @@ but do nothing yet.
   the item's kind, which is the `stage` its reports name) against the item's `cost`, and the write
   rate a `decision` item's issue would exceed, with the repository's `agents.budget` and
   `writes.limits` read from its clone.
+
+- After every pass the daemon runs its notify step over the run log
+  ([notifications](../interfaces/decisions.md#notifications)); it is not a work item and takes no
+  admission.
 
 Migration order: work items and the pure order in core (done); the merge train (done); subject
 locks and resource limits, so one repository runs in parallel (done); admission with the hold, the

@@ -33,6 +33,12 @@ Output is JSON Lines: one envelope per command it runs, plus loop events. On sto
 work before exiting. On start and then once a day it prunes the run log to counts past
 `runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).
 
+After every pass it sends the owner's `notifications.channels` (owner config only) what newly waits
+for a person: decisions asked, `tolva:needs-human` escalations, learn pull requests, and spent daily
+budgets, once per item and channel, one message each or a daily digest, never in quiet hours
+([notifications](../decisions.md#notifications)). A channel naming an unregistered notifier stops
+the daemon at start; a failed send is an `error` line and is retried on later passes.
+
 `--health <port>` serves `GET /health` on 127.0.0.1: the passes, the last pass time, and the error
 count, with status 503 once no pass has finished for three intervals. A user unit that runs the
 daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service).

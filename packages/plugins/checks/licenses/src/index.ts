@@ -89,7 +89,7 @@ export const unknownLicense: Rule = {
       );
   },
   brief:
-    'Make the CI job that uploads the tolva-sbom artifact generate it from installed packages, so each package’s license is known: run it after the install step. For pnpm, replace the syft SBOM step with `pnpm licenses list --json --recursive > reports/licenses.json` and pass that file to the tolva action as `licenses:` (what `tolva repo:init` writes); for other package managers whose lockfile carries no licenses (Cargo), point the scanner at the installed packages or use a scanner that resolves licenses from the registry.',
+    'Make the CI job that uploads the tolva-sbom artifact generate it from installed packages, so each package’s license is known: run it after the install step. For pnpm, replace the syft SBOM step with `pnpm licenses list --json --recursive > reports/licenses.json` and pass that file to the tolva action as `licenses:` (what `tolva repo:init` writes); Cargo uses `cargo metadata --format-version 1 --locked` and pip or uv `pip inspect` the same way; for other package managers whose lockfile carries no licenses, point the scanner at the installed packages or use a scanner that resolves licenses from the registry.',
 };
 
 export const licenses: Module = {

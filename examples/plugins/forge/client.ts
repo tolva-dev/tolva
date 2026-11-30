@@ -39,6 +39,7 @@ export const unsupported: Omit<Forge, Implemented | Optional> = {
   commitDate: notYet('commitDate'),
   changedFiles: notYet('changedFiles'),
   reviews: notYet('reviews'),
+  submittedReviews: notYet('submittedReviews'),
   reviewComments: notYet('reviewComments'),
   updateBody: notYet('updateBody'),
 };

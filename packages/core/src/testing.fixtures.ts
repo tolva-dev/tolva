@@ -3,6 +3,7 @@ import type { Module } from './contracts/module.ts';
 import type { Ecosystem, UpdateBot } from './contracts/plugin.ts';
 import type { RepoFacts } from './facts/facts.ts';
 import { runCheck } from './signals/check.ts';
+import { withModuleRules } from './signals/module-rules.ts';
 import type { Signal } from './signals/signal.ts';
 
 /**
@@ -19,7 +20,10 @@ export {
   type ReportRecords,
 } from '@tolva/plugin/testing';
 
-/** Signals of one module over in-memory files, with these ecosystems and update bots registered. */
+/**
+ * Signals of one module over in-memory files, with these ecosystems and update bots registered and
+ * the ecosystems' rules for the module joined to it.
+ */
 export async function signalsOf(
   module: Module,
   files: Record<string, string>,
@@ -28,7 +32,7 @@ export async function signalsOf(
   bots: readonly UpdateBot[] = [],
 ): Promise<Signal[]> {
   const report = await runCheck({
-    modules: [module],
+    modules: withModuleRules([module], ecosystems),
     fs: memoryFs(files),
     facts: { ...noFacts, ...facts },
     ecosystems,

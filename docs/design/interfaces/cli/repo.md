@@ -23,7 +23,8 @@ drifted.
 The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
 repository matches a CI recipe (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
 installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action
-(pnpm projects get a `pnpm licenses list --json` step and the action's `licenses` input instead of syft);
+(pnpm, Cargo, and Python projects get a license listing step, `pnpm licenses list --json`, `cargo metadata`,
+or `pip inspect`, and the action's `licenses` input instead of syft);
 otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own
 `actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
@@ -147,8 +148,11 @@ tolva repo:decisions [--dry-run]
 It runs `quality:check` on a worktree of the default branch, with the recorded history and the
 purpose's weights, and asks one `breach` decision per indicator in breach that no rule can fix: every
 signal is `fixable: none`, or marked `deterministic` by a rule without a fix, or `agent` by a rule
-without a brief. The `suppression` topic is registered and planned the same way, but nothing asks it
-yet: `stage:learn` proposes its ignore entries as a pull request, which is its own yes or no.
+without a brief. Then every registered [asker](../providers.md#asker) asks its decisions of the same
+default branch (its files, the check's indicators, and the history), after the breach decisions and
+in load order; they go through the same plan, limits, and resolution. The `suppression` topic is
+registered and planned the same way, but nothing asks it yet: `stage:learn` proposes its ignore
+entries as a pull request, which is its own yes or no.
 
 One issue per decision: its fingerprint is `decision/<topic>/<decision id>`, and a hidden
 `<!-- tolva:decision version=… since=… asked=… topic=… resolved=… -->` marker records the version
@@ -176,6 +180,7 @@ answer chooses, except a stopping option such as `reject`, which wins.
 | `breach`      | `hold`           | Real: labels the issue `tolva:hold` and leaves it open, which stops tolva's writes                              |
 | `breach`      | `accept`, `wait` | Recorded: comment and close; not asked again until the value changes. `accept` does not raise the tolerance yet |
 | `suppression` | `accept`         | Recorded only: no suppression is applied from a decision issue yet                                              |
+| Plugin topics | any              | The asker's `apply` writes (comments, labels, issues) before the close, or recorded only without `apply`        |
 | `suppression` | `reject`         | Recorded: comment and close; also the default after 14 days                                                     |
 
 Like the ledger, it only asks and records, so `tolva:hold` does not stop it.
@@ -184,3 +189,36 @@ Like the ledger, it only asks and records, so `tolva:hold` does not stop it.
 `updated`, `unchanged`, `deferred`, `settled`, `closed`, or `held`), and the option applied with who
 chose it (none for a default). `effects`: `open-issue`, `edit-issue`, `comment`, `label`, and
 `close-issue`; with `--dry-run` they are planned and nothing is written.
+
+## `repo:triage`
+
+Scope `forge`. Triages open `tolva:idea` issues against the purpose ([intake](../../structure/issues.md#intake)).
+
+```
+tolva repo:triage [--dry-run]
+```
+
+An idea is untriaged while it carries none of the `tolva:triage:<class>` labels and is not
+`tolva:discussing`; the label is the marker, so removing it asks for a fresh triage. Untriaged ideas
+go oldest first (reordered by a recorded `rank` result when `scheduler.rank.triage` is on), at most
+five per run; the rest are `deferred`.
+
+Code assembles each `triage-idea` call's context from the default branch: `.tolva/purpose.md`, one
+line per feature that is not retired, the titles of the other open ideas, and the idea's title and
+body (the first 8,000 characters), all attached as data. The call runs under the `triage` work's
+budget (`agents.budget.kinds.triage-idea` per call, `agents.budget.daily.kinds.triage` per day); once
+the day's budget is spent the remaining ideas are `deferred`.
+
+A usable result becomes two writes through the writer, guarded by the labels read: a comment with
+the `<!-- tolva:triage -->` marker (updated in place on a later triage) stating the class, the
+rendered rationale, the reproduction for a bug, and the `idea` decision's answers, then the
+`tolva:triage:<class>` label. Nothing else happens: triage never starts implementation, and the
+owner moves an idea on with `/tolva discuss`, `/tolva park`, or `/tolva drop` ([decisions](../decisions.md)).
+A runner failure is `failed`; a blocked or declined report, or a `duplicate` whose `duplicateOf` is
+not another open idea, is `skipped`; both leave the idea untriaged. The report's intents are
+screened and, since `triage-idea` allows none, recorded as dropped.
+
+`result`: the default branch and, per idea, its number, `outcome` (`triaged`, `skipped`, `failed`,
+or `deferred`), the class and `duplicateOf` when triaged, and the reason otherwise. `effects`:
+`comment` and `label`; with `--dry-run` the model is still asked, and the writes are planned and not
+made.

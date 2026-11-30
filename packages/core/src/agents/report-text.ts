@@ -38,6 +38,11 @@ const results: ResultRenderers = {
     ...result,
     reasons: result.reasons.map(({ id, reason }) => ({ id, reason: agentText(reason, 'line') })),
   }),
+  'triage-idea': (result) => ({
+    ...result,
+    reproduction: result.reproduction === null ? null : agentText(result.reproduction, 'paragraph'),
+    rationale: agentText(result.rationale, 'paragraph'),
+  }),
 };
 
 function renderReview<T extends Review>(result: T): T {
