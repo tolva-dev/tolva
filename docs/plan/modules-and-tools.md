@@ -119,8 +119,13 @@ a pull request cannot change what tolva executes.
       sets `tools.fetchInCi`
 - [ ] A missing tool as a conformance signal (open: a missing local tool depends on the machine,
       not the repository, so today it is a skipped module and a `repo:doctor` warning)
-- [ ] vulnerabilities: OSV-Scanner over every lockfile (one tool for npm, Bundler, Cargo, Gradle,
-      PyPI); deterministic fix when a patched version is within range
+- [x] vulnerabilities: OSV-Scanner 2.7.1 (binary only; OSV ships no npm or PyPI package) over
+      every lockfile (npm, pnpm, yarn, Bundler, Cargo, Go, Gradle/Maven, PyPI, Composer, NuGet):
+      `vulnerabilities/vulnerable-dependency`, one signal per package and advisory with the CVSS or
+      database severity, keyed by lockfile, package, and advisory id. A fixed version within the
+      caret range of the locked one runs the ecosystem's lockfile-only `update` (pnpm, npm, Cargo);
+      a fix outside it, or a lockfile without an update command, goes to an agent; no fixed
+      version is report only
 - [x] unused code: knip (TypeScript/JavaScript): `unused/file`, `unused/export` (agent),
       `unused/dependency`, `unused/dev-dependency` (a manifest edit, then the lockfile synced by
       `pnpm install --lockfile-only` or `npm install --package-lock-only`). knip loads the knip

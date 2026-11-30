@@ -49,6 +49,7 @@
     "@tolva/plugin-checks-tests": "workspace:*",
     "@tolva/plugin-checks-types": "workspace:*",
     "@tolva/plugin-checks-unused": "workspace:*",
+    "@tolva/plugin-checks-vulnerabilities": "workspace:*",
     "@tolva/plugin-reviewers-coderabbit": "workspace:*",
     "@tolva/plugin-reports-cobertura": "workspace:*",
     "@tolva/plugin-reports-cyclonedx": "workspace:*",

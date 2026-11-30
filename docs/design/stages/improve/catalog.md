@@ -60,13 +60,13 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 
 ## Security
 
-| Rule                    | Signal source                                                       | Fix                                   | Status                                |
-| ----------------------- | ------------------------------------------------------------------- | ------------------------------------- | ------------------------------------- |
-| Vulnerable dependencies | Audit, OSV, Dependabot alerts                                       | D when a fixed version exists, else A | ⬜                                    |
-| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                     | ✅ `sarif/security`, `sarif/findings` |
-| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                     | ✅ `actions/*`                        |
-| Container hardening     | hadolint, root user, unpinned base images                           | D                                     | ✅ `container/*`                      |
-| Secrets in history      | gitleaks                                                            | R                                     | 🟡 `secrets/committed` (working tree) |
+| Rule                    | Signal source                                                       | Fix                                        | Status                                     |
+| ----------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| Vulnerable dependencies | OSV-Scanner (local tool) over every lockfile                        | D when a fixed version is in range, else A | ✅ `vulnerabilities/vulnerable-dependency` |
+| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                          | ✅ `sarif/security`, `sarif/findings`      |
+| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                          | ✅ `actions/*`                             |
+| Container hardening     | hadolint, root user, unpinned base images                           | D                                          | ✅ `container/*`                           |
+| Secrets in history      | gitleaks                                                            | R                                          | 🟡 `secrets/committed` (working tree)      |
 
 ## Licenses
 

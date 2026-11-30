@@ -283,6 +283,9 @@ importers:
       '@tolva/plugin-checks-unused':
         specifier: workspace:*
         version: link:../plugins/checks/unused
+      '@tolva/plugin-checks-vulnerabilities':
+        specifier: workspace:*
+        version: link:../plugins/checks/vulnerabilities
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
@@ -514,6 +517,15 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/checks/unused:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/vulnerabilities:
     dependencies:
       '@tolva/core':
         specifier: workspace:*

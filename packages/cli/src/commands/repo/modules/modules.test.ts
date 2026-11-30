@@ -42,6 +42,7 @@ describe('repo:modules', () => {
       ['tests', true],
       ['sarif', true],
       ['secrets', true],
+      ['vulnerabilities', true],
       ['community', true],
       ['licenses', true],
       ['circleci', true],

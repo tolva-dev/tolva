@@ -89,7 +89,8 @@ the fix worktree, with a timeout and the agent environment (no forge credentials
 from the ecosystem plugins (`Ecosystem.commands`), never from the repository's own scripts, and
 skip lifecycle scripts and hooks; a command whose tool is not installed is skipped with the reason.
 Whether it worked is decided as for any fix: re-running the rule. `lockfile/duplicate-versions`
-runs the package manager's dedupe this way.
+runs the package manager's dedupe this way, and `vulnerabilities/vulnerable-dependency` its
+lockfile-only update to a fixed version.
 
 ## One rule, two uses
 
