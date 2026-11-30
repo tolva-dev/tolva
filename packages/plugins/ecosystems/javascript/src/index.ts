@@ -3,6 +3,7 @@ import { npmPackages, pnpmPackages, yarnPackages } from './lockfiles.ts';
 import { vitestRecipe } from './recipe.ts';
 import { node } from './runtime.ts';
 import { eslintInPackageJson } from './linters.ts';
+import { npmUpdates } from './updates.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
@@ -38,6 +39,7 @@ export const javascript: Ecosystem = {
   ],
   updateEcosystems: { pnpm: 'npm', npm: 'npm', yarn: 'npm' },
   ciRecipes: [vitestRecipe],
+  dependencyUpdates: [npmUpdates],
 };
 
 export const plugin: Plugin = {

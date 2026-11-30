@@ -1,4 +1,5 @@
 import type { FileSystem, RepoFacts } from './contract.ts';
+import type { DependencyUpdateReader } from './dependency-updates.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
 export interface Ecosystem {
@@ -13,6 +14,8 @@ export interface Ecosystem {
   ciRecipes?: CiRecipe[];
   /** Test file paths this language names beyond the language-neutral ones (`tests/`, `.test.`). */
   testFiles?: RegExp[];
+  /** Readers of this language's dependency updates in a diff, for the dependency review. */
+  dependencyUpdates?: DependencyUpdateReader[];
 }
 
 /** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */
