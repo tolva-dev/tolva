@@ -134,6 +134,8 @@ export interface ProviderContext {
   tools: ToolSource;
   /** Recorded history of the default branch, oldest first. */
   records: readonly HistoryEntry[];
+  /** The section of `modules:` in .tolva/config.yml of the module this provider runs for. */
+  config: unknown;
 }
 
 export interface Rule {

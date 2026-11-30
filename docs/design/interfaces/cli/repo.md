@@ -70,7 +70,10 @@ declares fix commands (`pnpm`, `cargo`); a missing one is a warning, since its f
 
 A `tool` check names each local tool the applicable modules require (`requires.tools`) at its
 pinned version, and whether it can run here: installed at that version, or fetchable when the
-owner set `tools.fetch`. A missing one is a warning naming the modules that are skipped.
+owner set `tools.fetch`. A missing one is a warning naming the modules that are skipped. A tool
+only some providers of a module need, such as gitleaks for `secrets`, is marked optional: the
+module runs its other providers without it (`optional: secrets runs without it`). Modules apply
+by the repository's facts, so shellcheck is named only where there are shell scripts.
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
 its installation, or the source of the user token. An app that is configured but not installed on

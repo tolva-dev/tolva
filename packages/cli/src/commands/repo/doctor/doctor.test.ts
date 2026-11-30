@@ -9,7 +9,11 @@ import { run } from '../../../runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
 import { doctorCommand } from './index.ts';
 
-async function doctor(io = fakeIo()) {
+/** The tool the modules of every repository use: gitleaks (secrets). */
+const everywhere = toolsOf({ gitleaks: '' });
+const equipped = () => fakeIo({}, { system: { ...fakeIo().system, tools: () => everywhere } });
+
+async function doctor(io = equipped()) {
   const code = await run(['repo:doctor', '--json'], commands, io);
   return { code, checks: JSON.parse(io.out[0] as string).result.checks };
 }
@@ -18,14 +22,8 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual([
-      'ok',
-      'ok',
-      'ok',
-      'ok',
-      'ok',
-    ]);
-    expect(checks[4]).toEqual({
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(6).fill('ok'));
+    expect(checks[5]).toEqual({
       id: 'identity',
       status: 'ok',
       detail: 'no origin on a known forge',
@@ -49,9 +47,9 @@ describe('repo:doctor', () => {
   });
 
   it('renders one line per check', async () => {
-    const io = fakeIo();
+    const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(5);
+    expect(io.out[0]?.split('\n')).toHaveLength(6);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
@@ -100,32 +98,38 @@ describe('repo:doctor', () => {
       {
         id: 'tool',
         status: 'warning',
+        detail: 'knip 6.49.0 is not installed; unused skipped',
+        fix: 'Install knip 6.49.0',
+      },
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'gitleaks 8.30.1 is not installed; optional: secrets runs without it',
+        fix: 'Install gitleaks 8.30.1',
+      },
+      {
+        id: 'tool',
+        status: 'warning',
         detail: 'osv-scanner 2.7.1 is not installed; vulnerabilities skipped',
         fix: 'Install osv-scanner 2.7.1',
       },
     ]);
   });
 
-  it('lists the tools of an opt-in module only once the repository opts in', async () => {
+  it('recommends shellcheck where there are shell scripts, and no lizard or osv-scanner', async () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
-    const config = 'modules:\n  unused:\n    runRepositoryConfigs: true\n';
-    await writeFiles(root, { 'package.json': '{}' });
+    await writeFiles(root, { 'bin/setup': '#!/bin/sh\necho\n' });
     const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
-    const command = doctorCommand(probe);
-    const system = {
-      ...fakeIo().system,
-      tools: () => toolsOf({ lizard: '', jscpd: '', 'osv-scanner': '' }),
-    };
-    const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root, system });
-    expect(await run(['repo:doctor', '--json'], [command], io)).toBe(0);
+    const system = { ...fakeIo().system, tools: () => toolsOf({ gitleaks: '', jscpd: '' }) };
+    const io = fakeIo({}, { cwd: root, system });
+    await run(['repo:doctor', '--json'], [doctorCommand(probe)], io);
     const checks = JSON.parse(io.out[0] as string).result.checks;
-    const warnings = checks.filter((c: { status: string }) => c.status === 'warning');
-    expect(warnings).toEqual([
+    expect(checks.filter((c: { status: string }) => c.status === 'warning')).toEqual([
       {
         id: 'tool',
         status: 'warning',
-        detail: 'knip 6.49.0 is not installed; unused skipped',
-        fix: 'Install knip 6.49.0',
+        detail: 'shellcheck 0.11.0 is not installed; shell skipped',
+        fix: 'Install shellcheck 0.11.0',
       },
     ]);
   });

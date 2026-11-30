@@ -4,7 +4,7 @@ import { parseLcov } from './lcov.ts';
 export const lcov: ReportFormat<FileCoverage> = {
   id: 'lcov',
   artifact: reportArtifacts.coverage,
-  sniff: (path) => path.endsWith('.info'),
+  sniff: (path) => path.endsWith('.info') || path.endsWith('.lcov'),
   parse: parseLcov,
 };
 

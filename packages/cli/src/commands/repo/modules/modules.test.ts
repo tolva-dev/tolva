@@ -38,6 +38,8 @@ describe('repo:modules', () => {
       ['docs', true],
       ['runtime', true],
       ['container', true],
+      ['workflows', false],
+      ['shell', false],
       ['manifest', true],
       ['lockfile', false],
       ['tests', true],

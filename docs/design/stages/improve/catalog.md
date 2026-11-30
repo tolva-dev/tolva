@@ -11,13 +11,13 @@ when, for which languages, and through which tools is planned in
 
 ## Hygiene
 
-| Rule                                | Signal source                         | Fix                                  | Status                                                    |
-| ----------------------------------- | ------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
-| Unused exports, files, dependencies | knip (opt-in), vulture, cargo-machete | D (dependencies), A (files, exports) | 🟡 `unused/*` (JavaScript, TypeScript; Rust dependencies) |
-| Dead feature flags                  | Flags fully rolled out in config      | A                                    | ⬜                                                        |
-| Commented-out code                  | Pattern detection                     | D                                    | ⬜                                                        |
-| Aging TODO and FIXME                | Comment age from blame                | R, or A when the note is concrete    | ✅ `notes/aging`                                          |
-| Duplicate code                      | jscpd (local tool)                    | A                                    | ✅ `duplicates/block`                                     |
+| Rule                                | Signal source                    | Fix                                  | Status                                                    |
+| ----------------------------------- | -------------------------------- | ------------------------------------ | --------------------------------------------------------- |
+| Unused exports, files, dependencies | knip, vulture, cargo-machete     | D (dependencies), A (files, exports) | 🟡 `unused/*` (JavaScript, TypeScript; Rust dependencies) |
+| Dead feature flags                  | Flags fully rolled out in config | A                                    | ⬜                                                        |
+| Commented-out code                  | Pattern detection                | D                                    | ⬜                                                        |
+| Aging TODO and FIXME                | Comment age from blame           | R, or A when the note is concrete    | ✅ `notes/aging`                                          |
+| Duplicate code                      | jscpd (local tool)               | A                                    | ✅ `duplicates/block`                                     |
 
 `notes/aging` reads TODO, FIXME, XXX, and HACK comments in source and configuration files (not
 documentation, vendored, or generated files) and dates each by the blame of its line, through the
@@ -73,8 +73,10 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 | Vulnerable dependencies | OSV-Scanner (local tool) over every lockfile                        | D when a fixed version is in range, else A | ✅ `vulnerabilities/vulnerable-dependency` |
 | Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                          | ✅ `sarif/security`, `sarif/findings`      |
 | Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                          | ✅ `actions/*`                             |
-| Container hardening     | hadolint, root user, unpinned base images                           | D                                          | ✅ `container/*`                           |
-| Secrets in history      | gitleaks                                                            | R                                          | 🟡 `secrets/committed` (working tree)      |
+| Container hardening     | hadolint (local tool), root user, unpinned base images              | A                                          | ✅ `container/*`                           |
+| Workflow hardening      | zizmor (local tool, offline audits)                                 | A                                          | ✅ `workflows/zizmor`                      |
+| Secrets                 | Built-in token formats, gitleaks (local tool)                       | R                                          | ✅ `secrets/committed`, `secrets/gitleaks` |
+| Secrets in history      | gitleaks over the git history                                       | R                                          | ⬜                                         |
 
 ## Licenses
 
@@ -92,6 +94,8 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 | Lint and format configured and enforced       | Repository facts                     | A   | ✅ `manifest/no-linter`             |
 | CI contract artifacts published               | CI runs                              | A   | ⬜                                  |
 | Deprecated CI syntax                          | Workflow and CircleCI config parsing | D   | ✅ `ci/*`                           |
+| Workflow errors                               | actionlint (local tool)              | A   | ✅ `workflows/actionlint`           |
+| Shell script errors                           | shellcheck (local tool)              | D   | ✅ `shell/shellcheck`               |
 | Dependabot or Renovate covers every ecosystem | Config against detected ecosystems   | D   | ✅ `repository/uncovered-ecosystem` |
 | Manifest version matches tags                 | Manifests and tags                   | D   | ⬜                                  |
 

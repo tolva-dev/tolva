@@ -1,6 +1,6 @@
 import type { FileSystem, RepoFacts } from '@tolva/plugin';
 import { describe, expect, it } from 'vitest';
-import { vitestCoverageCommand } from './coverage.ts';
+import { jestCoverageCommand, vitestCoverageCommand } from './coverage.ts';
 
 const factsWith = (...packageManagers: string[]): RepoFacts => ({
   languages: ['javascript'],
@@ -49,5 +49,32 @@ describe('vitest coverage command', () => {
     ],
   ])('installs without scripts and writes lcov with %s', (manager, commands) => {
     expect(vitestCoverageCommand.commands('/tmp/out', factsWith(manager))).toEqual(commands);
+  });
+});
+
+describe('jest coverage command', () => {
+  it.each([
+    ['pnpm with jest', factsWith('pnpm'), manifest({ jest: '30.0.0' }), true],
+    ['yarn only', factsWith('yarn'), manifest({ jest: '30.0.0' }), false],
+    ['no jest', factsWith('npm'), withCoverage, false],
+  ])('applies to %s', async (_, facts, fs, applies) => {
+    expect(await jestCoverageCommand.applies(facts, fs)).toBe(applies);
+  });
+
+  it('runs jest in CI mode with lcov written into the directory', () => {
+    expect(jestCoverageCommand.commands('/tmp/out', factsWith('npm'))).toEqual([
+      { command: 'npm', args: ['ci', '--ignore-scripts', '--no-audit', '--no-fund'] },
+      {
+        command: 'npx',
+        args: [
+          '--no-install',
+          'jest',
+          '--ci',
+          '--coverage',
+          '--coverageReporters=lcov',
+          '--coverageDirectory=/tmp/out',
+        ],
+      },
+    ]);
   });
 });

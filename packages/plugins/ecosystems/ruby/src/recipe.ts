@@ -88,7 +88,7 @@ async function hasJunitFormatter(fs: FileSystem): Promise<boolean> {
   return filesMention(fs, gemfiles, 'rspec_junit_formatter');
 }
 
-async function coverageOf(fs: FileSystem): Promise<Coverage> {
+export async function coverageOf(fs: FileSystem): Promise<Coverage> {
   if (await filesMention(fs, gemfiles, 'simplecov-cobertura')) return 'cobertura';
   return (await filesMention(fs, gemfiles, 'simplecov-lcov')) ? 'lcov' : undefined;
 }

@@ -29,9 +29,14 @@ export interface CoverageCommand {
   applies(facts: RepoFacts, fs: FileSystem): Promise<boolean>;
   /**
    * Run in order at the root, no shell, without forge credentials; the last runs the tests and
-   * writes an lcov or Cobertura report into `directory`, an absolute path outside the repository.
+   * writes a coverage report a registered format reads (lcov, Cobertura, ...) into `directory`, an
+   * absolute path outside the repository that exists before the commands run.
    */
   commands(directory: string, facts: RepoFacts): FixCommand[];
+  /** Files written into `directory` before the commands run, by name (a Gradle init script). */
+  files?(directory: string): Record<string, string>;
+  /** Globs of reports the tool can only write inside the repository; read after the commands. */
+  reports?: string[];
 }
 
 /** One package manager's repair commands; fixes that need them are skipped when `tool` is missing. */
@@ -56,10 +61,15 @@ export interface PackageUpdate {
   directory: string;
 }
 
-/** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */
+/**
+ * A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`.
+ * With `firstLine`, a file counts only when its first line matches, such as a shebang; a glob
+ * then reads a bounded number of its files.
+ */
 export type Marker = ({ file: string } | { glob: string }) & {
   fact: keyof RepoFacts;
   value: string;
+  firstLine?: RegExp;
 };
 
 /** One language runtime: where repositories pin it, how to read a release line, and when lines end. */
