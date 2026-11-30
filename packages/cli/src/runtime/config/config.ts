@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { aspects, smokeChecksSchema, tierNames } from '@tolva/core';
+import { aspects, differentialChecksSchema, smokeChecksSchema, tierNames } from '@tolva/core';
 import { z } from 'zod';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
@@ -78,12 +78,13 @@ const repoConfig = z.strictObject({
   verify: z
     .strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
-      /** Runtime methods: a setup run once per worktree, the per-command timeout, smoke checks. */
+      /** Runtime methods: a setup run once per worktree, the per-command timeout, the checks. */
       runtime: z
         .strictObject({
           setup: z.string().min(1).optional(),
           timeoutSeconds: z.number().positive().optional(),
           smoke: smokeChecksSchema.optional(),
+          differential: differentialChecksSchema.optional(),
         })
         .optional(),
       budget: z
