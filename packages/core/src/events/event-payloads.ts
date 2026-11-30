@@ -4,6 +4,7 @@ import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
+import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
 import { writePayload } from './write-payload.ts';
 
@@ -123,6 +124,7 @@ export const eventPayloads = {
   'work/limited': workLimited,
   'rank/result': rankResult,
   'pull/outcome': pullOutcomePayload,
+  notification: notificationPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -145,4 +147,5 @@ export const eventVersions: Record<EventKind, number> = {
   'work/limited': 1,
   'rank/result': 1,
   'pull/outcome': 1,
+  notification: 1,
 };

@@ -1,5 +1,6 @@
 import {
   breachTopic,
+  type Asker,
   type CheckReport,
   type Decision,
   type IndicatorReport,
@@ -15,6 +16,8 @@ export interface Ask {
   question: string;
   /** Facts behind the question, one Markdown line each. */
   context: string[];
+  /** The plugin asker that wants it, whose effect applies the chosen option. */
+  asker?: Asker;
 }
 
 /** One `breach` decision per indicator in breach that no rule can fix. */

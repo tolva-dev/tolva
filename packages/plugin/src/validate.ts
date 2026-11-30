@@ -17,7 +17,8 @@ export function pluginIssues(value: unknown): string[] {
   if (present.length === 0) return [`${name} contributes nothing; give it modules or another part`];
   return [
     ...present.flatMap((category) => categoryIssues(name, category, plugin[category])),
-    ...eventKindIssues(name, plugin.events),
+    ...namespaceIssues(name, 'events', plugin.events),
+    ...namespaceIssues(name, 'topics', plugin.topics),
   ];
 }
 
@@ -36,7 +37,13 @@ const shapes: Record<PluginCategory, Shape> = {
     noun: 'report format',
     members: { artifact: 'string', sniff: 'function', parse: 'function' },
   },
+  notifiers: { noun: 'notifier', members: { send: 'function' } },
   events: { noun: 'event kind', members: { payload: 'object' } },
+  topics: {
+    noun: 'decision topic',
+    members: { options: 'array', answeredBy: 'string', default: 'object' },
+  },
+  asks: { noun: 'asker', members: { topic: 'string', ask: 'function' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {
@@ -52,14 +59,21 @@ function categoryIssues(name: string, category: PluginCategory, entries: unknown
   return [...malformed, ...repeated];
 }
 
-/** An event kind is `<plugin>:<kind>`, so it never shadows one of tolva's own kinds. */
-function eventKindIssues(name: string, events: unknown): string[] {
-  if (!Array.isArray(events)) return [];
-  return events
+/** An event kind or topic is `<plugin>:<name>`, so it never shadows one of tolva's own. */
+function namespaceIssues(name: string, category: 'events' | 'topics', entries: unknown): string[] {
+  if (!Array.isArray(entries)) return [];
+  const { noun, part, pattern } = namespaces[category];
+  return entries
     .map((entry: { id?: unknown } | undefined) => entry?.id)
-    .filter((id) => typeof id === 'string' && id !== '' && !/^[^:\s]+:[^:\s]+$/.test(id))
-    .map((id) => `${name} event kind ${String(id)} is not named <plugin>:<kind>`);
+    .filter((id) => typeof id === 'string' && id !== '' && !pattern.test(id))
+    .map((id) => `${name} ${noun} ${String(id)} is not named <plugin>:<${part}>`);
 }
+
+/** A topic id also goes into decision markers and fingerprints, so it keeps to their characters. */
+const namespaces = {
+  events: { noun: 'event kind', part: 'kind', pattern: /^[^:\s]+:[^:\s]+$/ },
+  topics: { noun: 'decision topic', part: 'topic', pattern: /^[\w.@-]+:[\w.@-]+$/ },
+};
 
 function isEntry(entry: unknown, members: Shape['members']): boolean {
   const record = entry as Record<string, unknown> | undefined;

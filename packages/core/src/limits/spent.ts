@@ -59,6 +59,11 @@ export function overDailyBudget(
   );
 }
 
+/** The scope whose daily budget a limit reason says is spent (`the machine`), or undefined. */
+export function spentScope(reason: string): string | undefined {
+  return /^daily budget of \S+(?: calls)? for (.+) spent$/.exec(reason)?.[1];
+}
+
 /** Why the owner's machine-wide daily budget stops more calls, counted like the others. */
 export function overMachineBudget(spent: Spent, budget: DailyBudget, cost?: Spent) {
   return overBudget(spent, budget, 'the machine', cost);

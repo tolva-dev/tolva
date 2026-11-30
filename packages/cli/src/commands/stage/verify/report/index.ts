@@ -10,6 +10,7 @@ import { indicatorSection } from './indicators.ts';
 import type { ReportInput, Section } from './input.ts';
 import { fitted } from '../../../../runtime/report/limit.ts';
 import { details } from '../../../../runtime/report/markdown.ts';
+import { runtimeSection } from './runtime.ts';
 import { signalSection } from './signals.ts';
 import { transitionSection } from './transition.ts';
 
@@ -21,6 +22,7 @@ const checks = [
   signalSection,
   transitionSection,
   featureSection,
+  runtimeSection,
   coverageSection,
 ];
 

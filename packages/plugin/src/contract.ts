@@ -7,8 +7,12 @@ import type {
   UpdateBot,
 } from './providers.ts';
 import type { Ecosystem } from './ecosystem.ts';
+import type { Notifier } from './notifiers.ts';
+import type { IgnoreFile } from './ignore-files.ts';
 import type { ReportSource } from './reports.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
+import type { Topic } from './topics.ts';
+import type { Asker } from './asks.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -90,6 +94,8 @@ export interface Module {
   requires?: ModuleRequirements;
   providers: Provider[];
   rules: Rule[];
+  /** Files its tools read ignores from, so Verify flags a change that adds or widens one. */
+  ignoreFiles?: IgnoreFile[];
 }
 
 export interface ModuleRequirements {
@@ -226,8 +232,14 @@ export interface Plugin {
   bots?: UpdateBot[];
   ecosystems?: Ecosystem[];
   reports?: ReportFormat[];
+  /** Channels that tell the owner about decisions; configured in the owner config only. */
+  notifiers?: Notifier[];
   /** Run log kinds the plugin records, each with the schema its payload must match. */
   events?: EventKindSpec[];
+  /** Decision topics the plugin asks: `id` is `<plugin>:<topic>`, so it never shadows tolva's own. */
+  topics?: Topic[];
+  /** Ask decisions of the plugin's own topics, or of built-in ones. */
+  asks?: Asker[];
 }
 
 /**
@@ -252,5 +264,8 @@ export const pluginCategories = [
   'bots',
   'ecosystems',
   'reports',
+  'notifiers',
   'events',
+  'topics',
+  'asks',
 ] as const satisfies readonly PluginCategory[];

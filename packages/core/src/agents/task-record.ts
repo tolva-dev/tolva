@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import { agentKindNames, agentStatuses, type AgentTask } from '@tolva/plugin';
+import {
+  agentKindNames,
+  agentStatuses,
+  type AgentCall as PluginCall,
+  type AgentTask,
+} from '@tolva/plugin';
 import { z } from 'zod';
 
 const text = z.object({ digest: z.string(), size: z.int().nonnegative() });
@@ -37,6 +42,11 @@ export const agentCall = z.object({
 export type AgentTaskRecord = z.infer<typeof agentTaskRecord>;
 export type AgentCallOutcome = (typeof agentCallOutcomes)[number];
 export type AgentCall = z.infer<typeof agentCall>;
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+/** The schema and the published `AgentCall` describe the same record. */
+export const agentCallMatches: Same<AgentCall, PluginCall> = true;
 
 /** Pure: the record of a task, its prompt and attachments reduced to digest and size. */
 export function taskRecord(task: AgentTask): AgentTaskRecord {

@@ -1,0 +1,39 @@
+name: tolva
+
+# The tolva gate: tests with JUnit and coverage (python-pytest), an SBOM, then tolva's checks.
+# If your CI already runs the tests, you can instead add the tolva step at the end of that job.
+on:
+  pull_request:
+  push:
+    branches: [main] # keeps reports of the default branch to compare against
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write # post the tolva/verify status
+      pull-requests: write # post the report comment
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee # v6
+        with:
+          python-version: '3.13'
+      - name: Install
+        run: pip install -r requirements.txt pytest pytest-cov
+      - name: Test with JUnit and coverage
+        run: pytest --junitxml=reports/junit.xml --cov --cov-report=lcov:reports/lcov.info
+      - name: License listing of the installed distributions, for the SBOM
+        run: mkdir -p reports && python -m pip inspect > reports/licenses.json
+      - uses: tolva-dev/tolva@2222222222222222222222222222222222222222 # v0.1.0
+        if: ${{ !cancelled() }}
+        with:
+          lcov: reports/lcov.info
+          junit: reports/junit.xml
+          licenses: reports/licenses.json

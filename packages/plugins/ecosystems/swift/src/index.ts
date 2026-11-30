@@ -1,0 +1,24 @@
+import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { resolvedPackages } from './lockfile.ts';
+import { swiftRecipe } from './recipe.ts';
+import { swift as swiftRuntime } from './runtime.ts';
+
+/** Swift packages built with the Swift Package Manager. */
+export const swift: Ecosystem = {
+  id: 'swift',
+  sourceExtensions: ['swift'],
+  markers: [
+    { file: 'Package.swift', fact: 'languages', value: 'swift' },
+    { file: 'Package.swift', fact: 'packageManagers', value: 'swiftpm' },
+  ],
+  runtimes: [swiftRuntime],
+  lockfiles: [{ path: 'Package.resolved', packageManager: 'swiftpm', parse: resolvedPackages }],
+  linters: [{ language: 'swift', configs: ['.swiftlint.yml', '.swiftlint.yaml', '.swift-format'] }],
+  updateEcosystems: { swiftpm: 'swift' },
+  ciRecipes: [swiftRecipe],
+  testFiles: [/(^|\/)Tests\//, /Tests?\.swift$/],
+};
+
+export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-swift', ecosystems: [swift] };
+
+export default plugin;

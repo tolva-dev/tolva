@@ -1,8 +1,10 @@
 import {
   detectFacts,
   moduleTools,
+  optionalTools,
   toolLabel,
   type Module,
+  type ModuleSite,
   type ToolRequirement,
   type ToolSource,
 } from '@tolva/core';
@@ -13,7 +15,8 @@ import type { Check } from './index.ts';
 
 /**
  * One check per tool the applicable, opted-in modules and providers require: can it run here, and
- * if not, why.
+ * if not, why. A tool only some providers of a module need is optional for it: the module runs
+ * without it.
  */
 export async function checkModuleTools(
   context: CommandContext,
@@ -26,34 +29,49 @@ export async function checkModuleTools(
   const config = context.config.repo?.modules ?? {};
   const applicable = modules.filter((module) => module.appliesTo(facts, ecosystems));
   const here = (module: Module) => ({ facts, ecosystems, config: config[module.id] });
-  const needs = requiredTools(applicable, (module) => moduleTools(module, here(module)));
-  return Promise.all(needs.map((need) => toolCheck(need, tools)));
+  return Promise.all(requiredTools(applicable, here).map((need) => toolCheck(need, tools)));
+}
+
+interface User {
+  module: string;
+  optional: boolean;
 }
 
 interface Need {
   tool: ToolRequirement;
-  modules: string[];
+  users: User[];
 }
 
-function requiredTools(
-  modules: readonly Module[],
-  toolsOf: (module: Module) => ToolRequirement[],
-): Need[] {
-  const pairs = modules.flatMap((module) =>
-    toolsOf(module).map((tool) => ({ tool, module: module.id })),
-  );
-  const byLabel = pairs.reduce((needs, { tool, module }) => {
+function requiredTools(modules: readonly Module[], here: (module: Module) => ModuleSite): Need[] {
+  const pairs = modules.flatMap((module) => {
+    const optional = new Set(optionalTools(module, here(module)).map(toolLabel));
+    return moduleTools(module, here(module)).map((tool) => ({
+      tool,
+      user: { module: module.id, optional: optional.has(toolLabel(tool)) },
+    }));
+  });
+  const byLabel = pairs.reduce((needs, { tool, user }) => {
     const label = toolLabel(tool);
-    const users = needs.get(label)?.modules ?? [];
-    return needs.set(label, { tool, modules: [...users, module] });
+    const users = needs.get(label)?.users ?? [];
+    return needs.set(label, { tool, users: [...users, user] });
   }, new Map<string, Need>());
   return [...byLabel.values()];
 }
 
-async function toolCheck({ tool, modules }: Need, tools: ToolSource): Promise<Check> {
+async function toolCheck({ tool, users }: Need, tools: ToolSource): Promise<Check> {
   const missing = await tools.missing(tool);
-  const users = modules.join(', ');
-  if (!missing) return { id: 'tool', status: 'ok', detail: `${toolLabel(tool)} for ${users}` };
-  const detail = `${missing}; ${users} skipped`;
+  const names = users.map((user) => user.module).join(', ');
+  if (!missing) return { id: 'tool', status: 'ok', detail: `${toolLabel(tool)} for ${names}` };
+  const detail = [missing, ...consequences(users)].join('; ');
   return { id: 'tool', status: 'warning', detail, fix: `Install ${toolLabel(tool)}` };
+}
+
+function consequences(users: readonly User[]): string[] {
+  const modules = (optional: boolean) =>
+    users.filter((user) => user.optional === optional).map((user) => user.module);
+  const [skipped, without] = [modules(false), modules(true)];
+  return [
+    ...(skipped.length > 0 ? [`${skipped.join(', ')} skipped`] : []),
+    ...(without.length > 0 ? [`optional: ${without.join(', ')} runs without it`] : []),
+  ];
 }

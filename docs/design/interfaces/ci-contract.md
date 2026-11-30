@@ -22,6 +22,28 @@ to the gate action's `licenses` input; the action converts it (`quality:sbom`) a
 only, and `@cyclonedx/cdxgen` because it is a large tool that may run package managers and their
 scripts to resolve a project.
 
+The same listing step, with its own report format, replaces syft where it cannot see licenses. Each
+runs after the tests and executes no project or dependency code:
+
+| Ecosystem | Listing step                                                             | Format           | Why it runs no project code                                                                                                   |
+| --------- | ------------------------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| pnpm      | `pnpm licenses list --json --recursive`                                  | `pnpm-licenses`  | reads each installed package's `package.json`; no lifecycle scripts                                                           |
+| Cargo     | `cargo metadata --format-version 1 --locked`                             | `cargo-metadata` | resolves `Cargo.lock` and reads the packages' `Cargo.toml` (`license`); builds nothing, so no build script or proc macro runs |
+| pip, uv   | `python -m pip inspect`; uv: `uvx pip --python .venv/bin/python inspect` | `pip-inspect`    | reads each installed `*.dist-info/METADATA` (`License-Expression`, `License`, license classifiers); imports no package        |
+
+syft reads Cargo projects from `Cargo.lock`, which has no licenses, and Python only from what lies in
+the scanned directory: a pip install into the runner's interpreter leaves just `requirements.txt`.
+`cargo metadata` downloads the locked packages the build did not need (other targets) to read their
+manifests, so it runs without `--offline`; workspace members and path dependencies (no `source`) are
+the repository's own code and left out, and the deprecated `MIT/Apache-2.0` is read as
+`MIT OR Apache-2.0`. `pip inspect` is part of pip, so no extra tool is installed; `pip-licenses` was
+rejected because it has to be installed into the environment it lists. Distributions installed from
+a local directory (PEP 610 `dir_info`, as `pip install -e .` and `uv sync` install the project) are
+left out. Starting the interpreter still processes the environment's `.pth` files, as every Python
+start does, after the test step has already run the project in that job. Go and Ruby keep syft: `go-licenses` loads packages through `go list` with cgo and
+classifies license files itself, and an installed gem's specification is loaded as Ruby, so neither
+has a listing that is both cheap and runs no code yet.
+
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.
 
@@ -60,7 +82,7 @@ One entry point, added as the last step of a repository's existing CI job:
     lcov: coverage/lcov.info # whichever reports the job produces
     junit: reports/junit.xml
     sarif: reports/lint.sarif
-    licenses: reports/licenses.json # pnpm: kept as tolva-sbom
+    licenses: reports/licenses.json # pnpm, Cargo, pip: kept as tolva-sbom
 ```
 
 On a pull request it runs `stage:verify --ci` against the reports and posts the `tolva/verify`

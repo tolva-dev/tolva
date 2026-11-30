@@ -217,6 +217,16 @@ temporary worktree on a dry run, so its `push` is shown as planned without a com
 `stage:improve`, `stage:learn`, and `repo:init` show their `push` and `pull-request` as planned
 without fixing or committing. `repo:decisions` sends its writes to the writer on a dry run too.
 
+## Notifications
+
+A [notification](../interfaces/decisions.md#notifications) leaves the machine too, but it is not a
+write: it goes to the owner's own channels (a webhook, Slack), never to the forge, carries no
+marker, and changes nothing a reconcile reads. So it skips the writer: no identity, hold, rate
+limit, or compare-and-set applies, and it adds no `write` event. The daemon's notify step
+(`cli/src/runtime/notify/`) records a `notification` event per item and channel directly, with
+`sent` or `failed`, and those events are its dedupe and its retry count. On `--dry-run` it logs
+the message and neither sends nor records.
+
 ## Recording
 
 Each write produces one `write` event in the [run log](run-log.md): subject, kind, `as` and the

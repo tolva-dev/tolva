@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runCheck } from './check.ts';
-import { moduleTools } from './requirements.ts';
+import { moduleTools, optionalTools } from './requirements.ts';
 import { memoryFs } from '../contracts/fs.fixtures.ts';
 import {
   outputIfRan,
@@ -116,6 +116,57 @@ describe('runCheck with provider requirements', () => {
   });
 });
 
+describe('runCheck with a provider that throws', () => {
+  const crashing = (base: Provider<string[]>): Provider<string[]> => ({
+    ...base,
+    run: async () => {
+      throw new Error(`${base.id} crashed`);
+    },
+  });
+  const plain = (id: string): Provider<string[]> => ({ id, run: async () => [`${id} finding`] });
+  const [solid, flaky] = [plain('solid'), plain('flaky')];
+  const reading = (id: string, providers: Provider<string[]>[]): Rule => ({
+    ...rule(id, (input) => providers.flatMap((p) => outputIfRan(input, p) ?? [])),
+    uses: providers.map((p) => p.id),
+  });
+  const mixed = (providers: Provider<string[]>[]): Module => ({
+    id: 'scan',
+    summary: 'Scan',
+    appliesTo: () => true,
+    providers,
+    rules: [reading('scan/solid', [solid]), reading('scan/both', [solid, flaky])],
+  });
+
+  async function run(providers: Provider<string[]>[]) {
+    const facts = { languages: [], packageManagers: [], testRunners: [], ci: [] };
+    const report = await runCheck({ modules: [mixed(providers)], fs, facts });
+    const rules = report.aspects.flatMap((a) => a.indicators.map((i) => i.id));
+    return { status: report.modules[0], rules: rules.toSorted() };
+  }
+
+  it('skips only the failing provider and the rules that read it', async () => {
+    expect(await run([solid, crashing(flaky)])).toEqual({
+      status: {
+        id: 'scan',
+        status: 'ran',
+        skippedProviders: [{ id: 'flaky', reason: 'failed: flaky crashed' }],
+      },
+      rules: ['scan/solid'],
+    });
+  });
+
+  it('skips the module when every provider it ran throws', async () => {
+    expect(await run([crashing(solid), crashing(flaky)])).toEqual({
+      status: {
+        id: 'scan',
+        status: 'skipped',
+        reason: 'solid failed: solid crashed; flaky failed: flaky crashed',
+      },
+      rules: [],
+    });
+  });
+});
+
 describe('moduleTools', () => {
   const here = (languages: string[], config: unknown = {}) => ({
     facts: { languages, packageManagers: [], testRunners: [], ci: [] },
@@ -129,6 +180,14 @@ describe('moduleTools', () => {
     [here(['javascript', 'rust'], { runConfigs: true }), [jsTool, rustTool]],
   ])('lists the tools of applicable, opted-in providers', (input, tools) => {
     expect(moduleTools(scan, input)).toEqual(tools);
+  });
+
+  it.each([
+    [here(['rust']), []],
+    [here(['javascript', 'rust']), []],
+    [here(['javascript', 'rust'], { runConfigs: true }), [jsTool, rustTool]],
+  ])('marks a tool optional when another provider runs without it', (input, tools) => {
+    expect(optionalTools(scan, input)).toEqual(tools);
   });
 });
 

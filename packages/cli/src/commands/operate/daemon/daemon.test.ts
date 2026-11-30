@@ -70,7 +70,7 @@ describe('operate:daemon passes', () => {
     expect(
       await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command], io),
     ).toBe(0);
-    expect(clone).toHaveBeenCalledWith('/cache/tolva/clones', 'o/r');
+    expect(clone).toHaveBeenCalledWith('/cache/tolva/clones', 'o/r', 'https://github.com/o/r.git');
     const lines = io.out.slice(0, -1).map((line) => JSON.parse(line));
     expect(lines.map((line) => line.event)).toEqual(['pass', 'command']);
     expect(lines[1]).toMatchObject({ pull: 7, command: 'stage:land', code: 2 });
@@ -125,6 +125,60 @@ describe('operate:daemon passes', () => {
     expect(commandRun?.payload).toHaveProperty('durationMs');
     expect(verdict).toMatchObject({ kind: 'verdict', version: 'a' });
     expect(verdict?.run).toBe(commandRun?.run);
+  });
+
+  it('tells the owner about a decision a pass asked, once, through the configured channel', async () => {
+    const { daemonCommandWith } = await import('./index.ts');
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => [
+        { number: 7, headSha: 'a', headRef: 'x', draft: false },
+      ]),
+    });
+    const land: Command = {
+      name: 'stage:land',
+      aliases: [],
+      scope: 'forge',
+      summary: 'Land',
+      options: {},
+      run: async (ctx) => {
+        ctx.events.record({
+          ...{ repo: 'o/r', subject: { kind: 'pull', number: 7 }, version: 'a' },
+          kind: 'decision/asked',
+          payload: {
+            ...{ id: '9f2c', topic: 'verdict', about: 'pull/7', question: 'Accept it?' },
+            ...{ options: ['accept'], default: { verb: 'wait' }, where: 'pull/7' },
+          },
+        });
+        return { result: {}, effects: [], exitCode: exitCodes.ok };
+      },
+      render: () => '',
+    };
+    const log = openRunLog(':memory:');
+    vi.spyOn(log, 'close').mockImplementation(() => undefined);
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response());
+    const command = daemonCommandWith({
+      clone: async () => '/clone',
+      forgeFor: async () => forge,
+      openLog: () => log,
+      fetch,
+    });
+    const owner =
+      'repositories: [o/r]\nnotifications:\n  channels: [{ notifier: webhook, url: https://hooks.example/t }]\n';
+    const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });
+    await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command, land], io);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://hooks.example/t');
+    expect(log.query({ kind: 'notification' })).toMatchObject([
+      { payload: { key: 'decision/9f2c/a', channel: 'webhook', outcome: 'sent' } },
+    ]);
+    expect(io.out.join('\n')).not.toContain('hooks.example');
+  });
+
+  it('refuses a notification channel whose notifier is not registered', async () => {
+    const owner = 'repositories: [o/r]\nnotifications:\n  channels: [{ notifier: pager }]\n';
+    const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });
+    expect(await run(['operate:daemon', '--once'], [daemonCommand as Command], io)).toBe(2);
+    expect(io.err[0]).toContain('no notifier pager');
   });
 
   it('waits between passes and stops on SIGTERM', async () => {

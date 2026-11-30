@@ -46,6 +46,30 @@ describe('built-in ecosystem facts', () => {
       packageManagers: ['pip', 'uv', 'gomod', 'maven', 'composer', 'nuget', 'docker'],
     });
   });
+
+  it('detects Swift, Dart, Elixir, Scala, and C/C++', async () => {
+    const fs = memoryFs({
+      'Package.swift': '',
+      'pubspec.yaml': '',
+      'mix.exs': '',
+      'build.sbt': '',
+      'CMakeLists.txt': '',
+    });
+    expect(await detectFacts(fs, { ecosystems, ci: builtins.ci })).toMatchObject({
+      languages: ['scala', 'swift', 'dart', 'elixir', 'cpp'],
+      packageManagers: ['swiftpm', 'pub', 'mix'],
+    });
+  });
+
+  it.each([
+    [{ 'scripts/deploy.sh': 'echo\n' }, ['shell']],
+    [{ 'lib/prompt.zsh': '' }, ['shell']],
+    [{ 'bin/setup': '#!/usr/bin/env bash\nset -eu\n' }, ['shell']],
+    [{ 'bin/console': '#!/usr/bin/env ruby\n', Makefile: 'all:\n' }, []],
+  ])('detects shell scripts by extension or shebang (%o)', async (files, languages) => {
+    const facts = await detectFacts(memoryFs(files), { ecosystems, ci: builtins.ci });
+    expect(facts.languages).toEqual(languages);
+  });
 });
 
 const pins = async (files: Record<string, string>) =>

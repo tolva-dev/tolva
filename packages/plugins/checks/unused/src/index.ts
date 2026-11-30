@@ -3,6 +3,7 @@ import { cargoMachete } from './cargo-machete.ts';
 import { unusedExport, unusedFile } from './code.ts';
 import { unusedDependency, unusedDevDependency } from './dependencies.ts';
 import { knip } from './knip.ts';
+import { knipIgnores } from './knip-ignores.ts';
 
 export { cargoMachete, cargoMacheteTool, parseMacheteJson } from './cargo-machete.ts';
 export { crateLine, withoutCrate } from './cargo-manifest.ts';
@@ -33,6 +34,7 @@ export const unused: Module = {
     ['javascript', 'typescript', 'rust'].some((language) => facts.languages.includes(language)),
   providers: [knip, cargoMachete],
   rules: [unusedFile, unusedExport, unusedDependency, unusedDevDependency],
+  ignoreFiles: [knipIgnores],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-unused', modules: [unused] };

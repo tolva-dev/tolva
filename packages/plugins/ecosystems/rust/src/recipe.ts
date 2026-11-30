@@ -1,10 +1,12 @@
 import { ciRun, ciStep, type CiRecipe } from '@tolva/plugin';
+import { licenseListing } from './licenses.ts';
 
 export const rustRecipe: CiRecipe = {
   id: 'rust',
   applies: async (facts) => facts.packageManagers.includes('cargo'),
   actions: ['taiki-e/install-action'],
   reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
+  licenses: licenseListing,
   steps: async (_fs, _facts, pin) => [
     ...ciStep([
       `uses: ${pin('taiki-e/install-action')}`,

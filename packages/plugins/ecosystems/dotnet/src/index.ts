@@ -2,6 +2,7 @@ import type { Ecosystem, Plugin } from '@tolva/plugin';
 import { coverletCoverageCommand } from './coverage.ts';
 import { dotnetRecipe } from './recipe.ts';
 import { dotnet as dotnetRuntime } from './runtime.ts';
+import { nugetUpdates } from './updates.ts';
 
 const projects = '**/*.{csproj,fsproj,sln}';
 
@@ -18,6 +19,7 @@ export const dotnet: Ecosystem = {
   runtimes: [dotnetRuntime],
   updateEcosystems: { nuget: 'nuget' },
   ciRecipes: [dotnetRecipe],
+  dependencyUpdates: [nugetUpdates],
   coverage: [coverletCoverageCommand],
 };
 
