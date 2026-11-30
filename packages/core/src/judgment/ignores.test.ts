@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IgnoreFile } from '../contracts/plugin.ts';
-import { addedIgnores, ignoreFilePaths } from './ignores.ts';
+import { addedIgnores, ignoreFilePaths, readIgnoreFiles } from './ignores.ts';
 
 const lines: IgnoreFile = {
   tool: 'tool',
@@ -10,6 +10,26 @@ const lines: IgnoreFile = {
     return content.split('\n').filter(Boolean);
   },
 };
+
+describe('readIgnoreFiles', () => {
+  const optional: IgnoreFile = { ...lines, tool: 'opt', optIn: 'readsConfig' };
+  const module = {
+    id: 'm',
+    summary: 'm',
+    appliesTo: () => true,
+    providers: [],
+    rules: [],
+    ignoreFiles: [lines, optional],
+  };
+
+  it.each([
+    ['without config', undefined, ['tool']],
+    ['when the module does not opt in', { m: { readsConfig: false } }, ['tool']],
+    ['when the module opts in', { m: { readsConfig: true } }, ['tool', 'opt']],
+  ])('keeps the files the tools read %s', (_, config, tools) => {
+    expect(readIgnoreFiles([module], config).map((file) => file.tool)).toEqual(tools);
+  });
+});
 
 describe('ignoreFilePaths', () => {
   it('keeps the paths some ignore file matches', () => {

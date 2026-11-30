@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tarGzOf, tarOf, zipOf } from './archive.fixtures.ts';
+import { tarGzOf, tarOf, zipOf } from './testing/archives.ts';
 import { untar, untarGz, withoutTopDirectory } from './tar.ts';
 import { unzip } from './zip.ts';
 

@@ -1,4 +1,5 @@
 import { matchesGlob } from 'node:path';
+import type { Module } from '../contracts/module.ts';
 import type { IgnoreFile } from '../contracts/plugin.ts';
 import type { TransitionFinding } from './transition.ts';
 
@@ -7,6 +8,23 @@ export interface FileVersions {
   path: string;
   before?: string | undefined;
   after?: string | undefined;
+}
+
+/** The ignore files the modules' tools read under the modules' config sections. */
+export function readIgnoreFiles(
+  modules: readonly Module[],
+  config: Readonly<Record<string, unknown>> = {},
+): IgnoreFile[] {
+  return modules.flatMap((module) =>
+    (module.ignoreFiles ?? []).filter((file) => optedIn(file, config[module.id])),
+  );
+}
+
+function optedIn(file: IgnoreFile, section: unknown): boolean {
+  return (
+    file.optIn === undefined ||
+    (section as Record<string, unknown> | undefined)?.[file.optIn] === true
+  );
 }
 
 /** The changed paths some tool reads ignores from. */

@@ -88,7 +88,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     tools: toolSource(context, root, commit),
   };
   const report = await measure(fs, options);
-  await recordValues(context, forge, commit, report);
+  await recordValues(context, forge, commit, report, registry.forges);
   const failed = await failedTestsIn(artifacts, registry.reports);
   const entry = {
     ...entryFromReport(report, commit, new Date().toISOString()),
@@ -107,8 +107,9 @@ async function recordValues(
   forge: Forge | undefined,
   commit: string,
   report: CheckReport,
+  forges: Registry['forges'],
 ) {
-  const repo = forge ? slugOf(forge.repo) : (await repositoryScope(context.cwd))?.repo;
+  const repo = forge ? slugOf(forge.repo) : (await repositoryScope(context.cwd, forges))?.repo;
   if (!repo) return;
   recordMeasurement(context.events, { repo, subject: repositorySubject, version: commit }, report);
 }

@@ -24,10 +24,14 @@ ecosystem.
 | PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅ PHPUnit       |
 | Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       | ✅ RSpec         |
 | Docker                | ✅       | —                   | —                  | ✅                  | —             | —          | ✅ registry API   | —                |
+| Shell                 | ✅       | —                   | —                  | —                   | —             | —          | —                 | —                |
 | GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                | —                |
 | Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 | via plugins      |
 
 - **Detected**: tolva recognizes the language from marker files, so rules that apply to it turn on.
+  Shell is `.sh`, `.bash`, and `.zsh` files, or extensionless files whose first line is a shell
+  shebang (`sh`, `bash`, `zsh`, `dash`, `ksh`; up to 200 files are read). It turns on `shell`;
+  `complexity` and `vulnerabilities` do not count it as a language.
 - **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
   Dockerfiles. Java judges only non-LTS releases, since LTS support depends on the vendor.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
@@ -57,6 +61,9 @@ ecosystem.
   line (zizmor: their place in the YAML), not its number. `shell/shellcheck` applies shellcheck's
   own fix when it edits only the finding's line and the line has no tabs; other findings go to an
   agent.
+- A local tool that crashes, times out, or writes no report skips only its provider and the rules
+  that read it, listed under the module's skipped providers; the module's other rules still run
+  (gitleaks failing leaves `secrets/committed` in place).
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.
@@ -95,7 +102,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing    |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing             |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`) |
-| Local analysis tool | knip                          | 🟡     | `unused`, only when the repository opts in (it runs config files)                          |
+| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in       |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                          |
 | Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached        |
 | Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`         |
@@ -160,8 +167,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
 | lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)        |
 | duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                             |
-| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip, opt-in                      |
-| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip, opt-in; npm, pnpm (yarn: R) |
+| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
+| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)         |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
 | tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                     |
 | tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                     |

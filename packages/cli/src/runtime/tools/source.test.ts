@@ -65,6 +65,20 @@ describe('localTools', () => {
     expect(again.calls.map((input) => input.args[0])).toEqual(['--version']);
   });
 
+  it('writes the generated files outside the checkout and runs each invocation once', async () => {
+    const configured = { ...toy, run: ['scan', '{root}', '--config', '{input}/c.json'] };
+    const read: Scan = async ({ args }) => ({ stdout: await readFile(args[3] ?? '', 'utf8') });
+    const { calls, source } = tools({ scan: read });
+    const [plain, withConfig] = await Promise.all([
+      source.run({ ...configured, files: { 'c.json': 'plain' } }),
+      source.run({ ...configured, files: { 'c.json': 'strict' } }),
+    ]);
+    expect([plain.stdout, withConfig.stdout]).toEqual(['plain', 'strict']);
+    const [, root = '', , config = ''] =
+      calls.find((input) => input.args[0] === 'scan')?.args ?? [];
+    expect(config.startsWith(root)).toBe(false);
+  });
+
   it('names why a tool cannot run, and refuses to run it', async () => {
     const { source } = tools({ installed: false });
     expect(await source.missing(toy)).toBe('toy 1.0.0 is not installed');

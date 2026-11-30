@@ -13,6 +13,11 @@ export interface IgnoreFile {
    * tool could not parse either.
    */
   entries(content: string, path: string): string[];
+  /**
+   * A key of the module's config section that must be `true` for the tool to read the file, as
+   * knip reads the repository's config only in the mode the repository opts into; always when omitted.
+   */
+  optIn?: string;
 }
 
 /** `prefix: item` for each item of an array, `prefix: value` for any other present value. */

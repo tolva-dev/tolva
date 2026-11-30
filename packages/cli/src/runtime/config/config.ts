@@ -181,6 +181,8 @@ export type OwnerConfig = z.infer<typeof ownerConfig>;
 
 export interface Config {
   repo: z.infer<typeof repoConfig> | undefined;
+  /** The commit `repo` was read from; absent when it is the working tree's. */
+  repoRevision?: string | undefined;
   owner: OwnerConfig | undefined;
   issues: ConfigIssue[];
 }

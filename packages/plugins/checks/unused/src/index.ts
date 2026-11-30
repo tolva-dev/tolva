@@ -10,14 +10,22 @@ export { crateLine, withoutCrate } from './cargo-manifest.ts';
 export { unusedExport, unusedFile } from './code.ts';
 export { unusedDependency, unusedDevDependency } from './dependencies.ts';
 export { lockfileSync } from './lockfile-sync.ts';
-export { knip, knipTool, parseKnipJson, type UnusedItem, type UnusedKind } from './knip.ts';
+export { safeKnipConfig } from './knip-config.ts';
+export {
+  knip,
+  knipSafeTool,
+  knipTool,
+  parseKnipJson,
+  type UnusedItem,
+  type UnusedKind,
+} from './knip.ts';
 export { withoutDependency } from './manifest.ts';
 
 /**
  * Unused code and dependencies, one provider per ecosystem. knip (JavaScript and TypeScript) runs
- * the repository's JavaScript config files, so it runs only when the repository opts in with
- * `modules.unused.runRepositoryConfigs: true`; cargo-machete (Rust) only reads sources and needs
- * no opt-in.
+ * with every plugin off and a tolva config, so no repository code runs; with
+ * `modules.unused.runRepositoryConfigs: true` it uses the repository's configuration and plugins,
+ * which run its config files. cargo-machete (Rust) only reads sources.
  */
 export const unused: Module = {
   id: 'unused',

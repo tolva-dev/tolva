@@ -19,8 +19,13 @@ export interface ToolRequirement {
    * the npm or PyPI package of an `npx` or `uvx` tool when omitted.
    */
   releases?: ToolReleases;
-  /** Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes. */
+  /**
+   * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
+   * `{input}` a directory holding `files`.
+   */
   run: string[];
+  /** Files tolva writes to `{input}` before the run, by path relative to it: a generated config. */
+  files?: Readonly<Record<string, string>>;
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;

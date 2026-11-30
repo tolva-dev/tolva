@@ -67,7 +67,10 @@ export async function gatherChange(
   const outside = outsideBudget(attributes, lockfiles, isTest);
   const transition = [
     ...transitionFindings(files, budget, isTest, outside),
-    ...(await ignoreFindings(root, { base, head }, files, modules)),
+    ...(await ignoreFindings(root, { base, head }, files, {
+      modules,
+      ...(ctx.config.repo?.modules && { config: ctx.config.repo.modules }),
+    })),
   ];
   const configured = ctx.config.repo?.areas;
   const summary = summarizeChange(

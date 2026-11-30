@@ -2,10 +2,12 @@ import { listed, objectOf, type IgnoreFile } from '@tolva/plugin';
 
 /**
  * knip's JSON configuration, or the `knip` key of a package.json: every `ignore*` list at the top
- * and per workspace, the issue types it excludes, and rules turned off.
+ * and per workspace, the issue types it excludes, and rules turned off. Only in the mode that reads
+ * the repository's configuration (`runRepositoryConfigs: true`); the safe mode uses tolva's own.
  */
 export const knipIgnores: IgnoreFile = {
   tool: 'knip',
+  optIn: 'runRepositoryConfigs',
   paths: ['knip.json', 'knip.jsonc', '.knip.json', '.knip.jsonc', 'package.json'],
   entries: (content, path) => {
     const parsed = objectOf(JSON.parse(withoutLineComments(content)));

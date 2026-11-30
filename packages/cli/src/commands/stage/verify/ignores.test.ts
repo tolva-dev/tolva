@@ -44,7 +44,7 @@ describe('ignoreFindings', () => {
       '.toolignore': ['a\n', 'a\nb\n'],
       'src.ts': ['1\n', '2\n'],
     });
-    expect(await ignoreFindings(root, { base, head }, files, [module])).toEqual([
+    expect(await ignoreFindings(root, { base, head }, files, { modules: [module] })).toEqual([
       { check: 'ignores-added', path: '.toolignore', message: 'adds tool ignores: `b`' },
     ]);
   });

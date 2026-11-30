@@ -7,7 +7,7 @@ import type { Weight } from '../model/indicator.ts';
 import type { Module, ProviderContext, Rule } from '../contracts/module.ts';
 import type { Ecosystem, UpdateBot } from '../contracts/plugin.ts';
 import { noReports, noTools, type ReportSource, type ToolSource } from '../contracts/plugin.ts';
-import { failedProvider, runProviders, withFailures, type ModuleStatus } from './providers.ts';
+import { ruleRuns, runProviders, withFailures, type ModuleStatus } from './providers.ts';
 import { readinessOf, selectedRules } from './readiness.ts';
 import { buildAspects, type AspectReport } from './report.ts';
 import type { Signal } from './signal.ts';
@@ -48,16 +48,18 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   const context = providerContext(options);
   const ready = await Promise.all(options.modules.map((m) => readinessOf(m, options, context)));
   const ran = ready.filter((readiness) => readiness.status.status === 'ran');
-  const { outputs, failures } = await runProviders(
-    ran.flatMap((readiness) => readiness.providers),
+  const run = await runProviders(
+    ran.flatMap(({ module, providers }) =>
+      providers.map((provider) => ({ provider, config: options.config?.[module.id] })),
+    ),
     context,
   );
-  const statuses = ready.map((readiness) => withFailures(readiness, failures));
-  const active = ran.filter((readiness) => !failedProvider(readiness.providers, failures));
+  const statuses = ready.map((readiness) => withFailures(readiness, run.failures));
+  const active = ready.filter((_, index) => statuses[index]?.status === 'ran');
   const findings = active.flatMap(({ module }) =>
     selectedRules(module, options.select)
-      .filter((rule) => rule.uses.length === 0 || rule.uses.some((id) => outputs.has(id)))
-      .map((rule) => finding(rule, { outputs, options, module })),
+      .filter((rule) => ruleRuns(rule, run))
+      .map((rule) => finding(rule, { outputs: run.outputs, options, module })),
   );
   return { aspects: buildAspects(findings, options), modules: statuses };
 }
@@ -80,7 +82,7 @@ function finding(
 function providerContext(options: CheckOptions): ProviderContext {
   const { fs, facts, ecosystems = [], bots = [], records = [] } = options;
   const { artifacts = noArtifacts, reports = noReports, tools = noTools } = options;
-  return { fs, facts, ecosystems, bots, artifacts, reports, tools, records };
+  return { fs, facts, ecosystems, bots, artifacts, reports, tools, records, config: undefined };
 }
 
 function sortSignals(signals: Signal[]): Signal[] {

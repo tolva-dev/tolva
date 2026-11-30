@@ -5,10 +5,10 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { parseRepoConfig } from '../../../runtime/config/config.ts';
 import { gitOrUndefined } from '../../../runtime/git/git.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
+import { cloneUrlOf, originForge } from '../../../runtime/forge/forge.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+import { ownerRegistry } from '../../../runtime/plugins.ts';
 import { createAdmit } from './admit.ts';
 import type { RepoLimits } from './admission.ts';
 import { recordCommand } from './command-run.ts';
@@ -30,7 +30,7 @@ const defaultInterval = 300;
 const defaultPoll = 60;
 
 export interface DaemonDependencies {
-  clone(root: string, slug: string): Promise<string>;
+  clone(root: string, slug: string, url: string): Promise<string>;
   forgeFor(path: string, env: Record<string, string | undefined>): Promise<Forge>;
   openLog: RunLogOpener;
 }
@@ -80,7 +80,8 @@ async function daemon(
   const stop = stopSignal();
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
-  const runLog = dependencies.openLog(ctx.env, ctx.home, (await ownerRegistry(ctx)).events);
+  const registry = await ownerRegistry(ctx);
+  const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
   const print = (event: Record<string, unknown>) =>
     ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
   const record = guardedSink(
@@ -94,12 +95,13 @@ async function daemon(
     loops,
     jobs,
     dryRun: ctx.dryRun,
-    agentRunners: pickedRunnerIds(ctx),
-    clone: (slug: string) => dependencies.clone(root, slug),
+    agentRunners: pickedRunnerIds(ctx, registry.agents),
+    clone: (slug: string) => dependencies.clone(root, slug, cloneUrlOf(slug, registry.forges)),
     forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
     readPolicy: schedulerPolicy,
     readLimits: repoLimits,
     decisions: loops.includes('decisions'),
+    topics: registry.topics,
     read: runLog.query,
     runCommand: (argv: string[], cwd: string) =>
       timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query })),
@@ -171,11 +173,6 @@ async function schedulerPolicy(path: string): Promise<SchedulerPolicy> {
 async function repoLimits(path: string): Promise<RepoLimits> {
   const config = await repoConfigIn(path);
   return { budget: config?.agents?.budget, writes: config?.writes?.limits };
-}
-
-/** Built-ins and owner plugins only: the daemon spans repositories, so none of their plugins run here. */
-function ownerRegistry(ctx: CommandContext) {
-  return loadRegistry({ cwd: ctx.cwd, config: { ...ctx.config, repo: undefined } });
 }
 
 /** The clone's default-branch config, whatever its working tree holds. */

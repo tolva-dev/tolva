@@ -78,7 +78,7 @@ export function initCommand(
 
 async function init(
   context: CommandContext,
-  { modules, agents, ci, ecosystems, bots }: Registry,
+  { modules, agents, ci, ecosystems, bots, forges }: Registry,
   { forgeFor, agentsFor, installUrlFor }: InitDeps,
 ) {
   const root = context.cwd;
@@ -91,7 +91,11 @@ async function init(
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
   const fs = await gitFileSystem(root, base);
   const facts = await detectFacts(fs, { ecosystems, ci });
-  const identity = initIdentity(forge.identity, await installUrlFor(root), appSecrets(facts, ci));
+  const identity = initIdentity(
+    forge.identity,
+    await installUrlFor(root, forges),
+    appSecrets(facts, ci),
+  );
   const app = identity.kind === 'app';
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
   const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);

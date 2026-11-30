@@ -4,8 +4,15 @@ import { memoryFs, noFacts, toolsOf } from '@tolva/core/testing';
 import { recordedScripts, shellcheckOutput } from './shellcheck.fixtures.ts';
 import { applied, parseShellcheckJson, shell, shellcheckFinding } from './index.ts';
 
+const shellFacts = { ...noFacts, languages: ['shell'] };
+
 async function signalsOf(tools: ToolSource, files = recordedScripts) {
-  const report = await runCheck({ modules: [shell], fs: memoryFs(files), facts: noFacts, tools });
+  const report = await runCheck({
+    modules: [shell],
+    fs: memoryFs(files),
+    facts: shellFacts,
+    tools,
+  });
   return report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals));
 }
 
@@ -56,10 +63,15 @@ describe('shell module', () => {
     const report = await runCheck({
       modules: [shell],
       fs: memoryFs({}),
-      facts: noFacts,
+      facts: shellFacts,
       tools: toolsOf({}),
     });
     expect(report.modules[0]?.reason).toBe('shellcheck 0.11.0 is not installed');
+  });
+
+  it('does not apply to a repository without shell scripts', async () => {
+    const report = await runCheck({ modules: [shell], fs: memoryFs({}), facts: noFacts });
+    expect(report.modules).toEqual([{ id: 'shell', status: 'skipped', reason: 'not applicable' }]);
   });
 });
 

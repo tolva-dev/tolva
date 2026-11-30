@@ -1,20 +1,24 @@
 import {
   addedIgnores,
   ignoreFilePaths,
+  readIgnoreFiles,
   type DiffFile,
   type Module,
   type TransitionFinding,
 } from '@tolva/core';
 import { gitOrUndefined } from '../../../runtime/git/git.ts';
 
-/** Ignores the change adds to any tool's ignore file the modules know, read at base and head. */
+/**
+ * Ignores the change adds to any ignore file the modules' tools read under the policy's module
+ * config, each file read at base and head.
+ */
 export async function ignoreFindings(
   root: string,
   { base, head }: { base: string; head: string },
   files: readonly DiffFile[],
-  modules: readonly Module[],
+  { modules, config }: { modules: readonly Module[]; config?: Readonly<Record<string, unknown>> },
 ): Promise<TransitionFinding[]> {
-  const known = modules.flatMap((module) => module.ignoreFiles ?? []);
+  const known = readIgnoreFiles(modules, config);
   const paths = ignoreFilePaths(
     files.map((file) => file.path),
     known,

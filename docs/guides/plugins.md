@@ -13,7 +13,7 @@ against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
 - Categories: [check module](#check-module), [ecosystem](#ecosystem), [CI provider](#ci-provider),
   [forge](#forge), [agent runner](#agent-runner), [external reviewer](#external-reviewer),
   [update bot](#update-bot), [report format](#report-format), [event kind](#event-kind),
-  [tool requirement](#tool-requirement)
+  [decision topic](#decision-topic), [tool requirement](#tool-requirement)
 - [Testing](#testing)
 - [Versioning and compatibility](#versioning-and-compatibility)
 
@@ -81,7 +81,15 @@ it adds next to it.
 Commands that judge a pull request (`stage:verify`, `stage:review`, `stage:revise`, `stage:land`)
 read `.tolva/config.yml` from the pull request's **base branch**, so a pull request cannot change the
 plugin list, or any other policy, it is judged by. `stage:improve` and the daemon measure the
-default branch. A plugin path still resolves from the checkout the command runs in.
+default branch. A plugin path such as `./tools/tolva/rules.ts` then loads from that branch too:
+tolva copies the file, the files it imports by relative path, and the nearest `package.json` files
+out of the base commit into a scratch directory and imports the copy, so a checkout that edits the
+plugin still runs the merged version. Only literal relative imports are followed (`import`,
+`export ... from`, `import('./x.ts')`, `require('./x.cjs')`; `new URL('./data', import.meta.url)`
+is copied when present); a relative import missing from the base commit, or a path outside the
+repository, stops the command. A package name resolves from the `node_modules` installed on the
+machine, as do bare imports inside a copied plugin: that code is whatever was installed, not what
+the pull request or the base branch pins, so install from the base branch's lockfile.
 
 `tolva repo:modules` lists the modules of the loaded registry and whether each applies; a plugin
 that fails to load or has the wrong shape stops the command with the reason
@@ -92,7 +100,8 @@ that fails to load or has the wrong shape stops the command with the reason
 A plugin is code that runs with the permissions of whoever runs tolva.
 
 - **Only merged plugin code runs unattended.** `improve`, `land`, and the daemon take the plugin
-  list from the owner config and the default or base branch. Running `tolva quality:check` in a
+  list from the owner config and the default or base branch, and load relative plugin files from
+  that branch's commit, not the checkout. Running `tolva quality:check` without `--diff` in a
   checkout of an untrusted pull request runs that pull request's plugins, as running its tests would.
 - **CI is no new exposure.** The gate already runs the pull request's code, so a plugin changed in
   the pull request runs with the same rights as its tests.
@@ -287,7 +296,7 @@ have apps. Contract: [providers](../design/interfaces/providers.md#forgeprovider
 [examples/plugins/forge/index.ts](../../examples/plugins/forge/index.ts):
 
 ```ts
-async function credential(_repo: Repo, sources: CredentialSources): Promise<Credential> {
+async function credential(_repo: RepoRef, sources: CredentialSources): Promise<Credential> {
   const settings = (sources.settings ?? {}) as { token?: string };
   const token = settings.token ?? sources.env.EXAMPLE_FORGE_TOKEN;
   if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or example-forge.token for ${host}`);
@@ -295,7 +304,7 @@ async function credential(_repo: Repo, sources: CredentialSources): Promise<Cred
   return { identity: { kind: 'user', source }, token: async () => token, description: source };
 }
 
-export const exampleForge: ForgeProvider<Repo, Credential, ForgeClient> = {
+export const exampleForge: ForgeProvider = {
   id: 'example-forge',
   matches, // 'https://git.example.com/o/r.git' → { owner: 'o', name: 'r' }
   credential,
@@ -307,9 +316,10 @@ export const exampleForge: ForgeProvider<Repo, Credential, ForgeClient> = {
 `sources.settings` is the owner config section named after the id (`example-forge:`), and
 `sources.run` and `sources.readFile` let the host run a credential helper or read a key file. The
 `Forge` that `open` returns is normalized: mergeability is `clean`, `behind`, `conflict`,
-`blocked`, or `unknown`; checks and statuses are one list of gates. `Repo`, `Credential`, and
-`Forge` are type parameters because their types live in `@tolva/forge`, which is not published yet;
-the example declares the parts it fills, and a real forge implements the whole `Forge` interface.
+`blocked`, or `unknown`; checks and statuses are one list of gates. `RepoRef`, `Credential`, `Forge`,
+and the values it returns are published in `@tolva/plugin` as types, and `ForgeProvider` defaults
+to them, so the compiler checks the whole interface: the example reads the default branch and lists
+every other method in [client.ts](../../examples/plugins/forge/client.ts) as not implemented yet.
 
 ## Agent runner
 
@@ -339,7 +349,7 @@ function exampleAgent(env: Record<string, string>): Agent {
   };
 }
 
-export const exampleRunner: AgentRunner<Agent> = {
+export const exampleRunner: AgentRunner = {
   id: 'example-agent',
   command: 'example-agent', // must be on the PATH for the runner to be picked
   envPrefixes: ['EXAMPLE_AGENT_'], // its own login variables; forge credentials are always dropped
@@ -373,12 +383,12 @@ async function read(
   return { status: 'ran', ...names, findings: open.map(findingOf) };
 }
 
-export const acmeReview: ExternalReviewer<ForgeView, ReviewOutcome> = { id: 'acme-review', read };
+export const acmeReview: ExternalReviewer = { id: 'acme-review', read };
 ```
 
 The forge it gets is read-only. Refuting findings is not the reviewer's job: tolva refutes any
-reviewer's findings when `review.refuteExternal` is set. Like the forge, `ForgeView` and
-`ReviewOutcome` are host types the example declares structurally.
+reviewer's findings when `review.refuteExternal` is set. `ForgeView`, `ReviewOutcome`, and
+`ModelFinding` are published in `@tolva/plugin`, and `ExternalReviewer` defaults to them.
 
 ## Update bot
 
@@ -476,6 +486,37 @@ export const scanned: EventKindSpec = {
 Registering a kind makes the daemon's run log accept and validate it. The plugin contract does not
 hand plugins a way to record events yet, so today a kind serves events tolva's own commands record.
 
+## Decision topic
+
+A decision topic is a kind of [decision](../design/interfaces/decisions.md): a question only people
+answer, with `/tolva <verb>` in a comment. A topic names the verbs (`options`), who may answer
+(`writers`, or the `owners` in policy), and the `default` tolva applies after `afterDays` without an
+answer (`wait` keeps it open). Its id is `<plugin>:<topic>`, in letters, digits, `.`, `_`, `@`, and
+`-`, so it never shadows one of tolva's topics. Contract:
+[providers](../design/interfaces/providers.md#topic).
+
+[examples/plugins/topic/index.ts](../../examples/plugins/topic/index.ts):
+
+```ts
+export const releaseTopic: Topic = {
+  id: 'release-train:release',
+  options: [
+    { verb: 'ship', summary: 'tag the release from the default branch' },
+    { verb: 'skip', summary: 'skip this train and ask again for the next one' },
+    { verb: 'hold', stops: true, summary: 'stop every release until the hold is lifted' },
+  ],
+  answeredBy: 'owners',
+  default: { verb: 'ship', afterDays: 3 },
+};
+```
+
+An option with `stops` wins over every other answer, and `argument: 'optional'` takes the first word
+after the verb as its argument. A registered topic is known everywhere tolva reads decisions:
+`stage:decide` answers it, `repo:decisions` resolves its open decision issues and applies the
+default when it is due, and the daemon wakes for its deadline. The plugin contract does not hand
+plugins a way to ask a decision yet, so today a topic serves decision issues asked by tolva's own
+commands.
+
 ## Tool requirement
 
 A module or provider that runs a local analysis tool declares it in `requires.tools` at an exact
@@ -520,7 +561,7 @@ repository sets to `true`. A `binary` tool names where its releases are publishe
 so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
 
 A tool that reads suppressions from the repository declares that file on the module as an
-`IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included.
+`IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included, and `optIn` when the tool reads it only in a mode the repository opts into.
 `stage:verify` then reports a change that adds or widens one as `transition/ignores-added`
 ([ignore files](../design/interfaces/modules.md#ignore-files)); the same example lists the words
 `_typos.toml` accepts:
@@ -539,27 +580,26 @@ const typosIgnores: IgnoreFile = {
 ## Testing
 
 Rules are pure, so a rule is tested with fixture data alone: hand `detect` a map of provider
-outputs, or run the provider on an in-memory `FileSystem` (an object with `read` and `glob`) and
-feed its output to the rule. `pluginIssues(value)` from `@tolva/plugin` returns the shape problems
-tolva reports when it loads a plugin, empty for a valid one.
+outputs, or run the module over in-memory files with the doubles of `@tolva/plugin/testing`.
+`pluginIssues(value)` from `@tolva/plugin` returns the shape problems tolva reports when it loads a
+plugin, empty for a valid one.
 
 ```ts
-const fs: FileSystem = {
-  read: async (path) => files[path],
-  glob: async (pattern) => Object.keys(files).filter((path) => matchesGlob(path, pattern)),
-};
-const output = await provider.run({ fs } as ProviderContext);
-const signals = rule.detect({
-  outputs: new Map([[provider.id, output]]),
-  facts,
-  ecosystems: [],
-  config: {},
-});
+import { memoryFs, noFacts, signalsOf } from '@tolva/plugin/testing';
+import { finalNewline } from './index.ts';
+
+const files = { 'a.md': '# a\n', 'b.md': '# b' };
+const signals = await signalsOf(finalNewline, files, { config: {} });
+const [rule] = finalNewline.rules;
+const steps = await rule?.fix?.(signals[0]!, { fs: memoryFs(files), facts: noFacts });
 ```
 
-Plugins inside this repository also have the doubles of `@tolva/core/testing` (`memoryFs`,
-`signalsOf`, `reportsOf`, `toolsOf`) and `@tolva/plugin/testing` (archive builders and
-`recordedTools` for dependency readers); neither is published yet. The cli's
+`signalsOf` runs a module's providers and the rules whose outputs are present, as tolva does once
+the module's requirements are met, with `facts`, `ecosystems`, `tools`, or `reports` in its third
+argument when the module reads them; `memoryFs` is a `FileSystem` of in-memory files, `toolsOf` and
+`reportsOf` stand in for tool runs and parsed CI reports, `recordedTools` answers a dependency
+reader's upstream fetches from recorded responses, and `zipOf`, `tarOf`, and `tarGzOf` build
+archives. The cli's
 [examples test](../../packages/cli/src/runtime/examples.test.ts) loads every example here through
 the real loader and registers it next to the built-ins.
 

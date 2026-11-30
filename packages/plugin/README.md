@@ -57,6 +57,29 @@ export default definePlugin({ name: 'tolva-plugin-todos', modules: [module] });
 List the plugin under `plugins:` in `.tolva/config.yml`. The contract is described in
 [Plugins](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/modules.md#plugins).
 
+## Host types
+
+The types a plugin implements or returns are exported here too, types only: the `Forge` interface
+and its values (`ForgeView`, `Credential`, `Identity`, `RepoRef`, `PullRequestDetails`, `Gate`, …)
+for forge plugins, `Agent`, `AgentPrompt`, and `AgentResult` for agent runners, `ReviewOutcome` and
+`ModelFinding` for external reviewers, and `Topic` for decision topics. `ForgeProvider`,
+`AgentRunner`, and `ExternalReviewer` default their type parameters to them.
+
+## Testing
+
+`@tolva/plugin/testing` has test doubles for a plugin's own tests:
+
+```ts
+import { signalsOf } from '@tolva/plugin/testing';
+
+const signals = await signalsOf(module, { 'src/a.ts': '// TODO\n' }, { config: {} });
+```
+
+`signalsOf` runs a module's providers and rules over in-memory files, `memoryFs` is a `FileSystem`
+of them, `toolsOf` and `reportsOf` stand in for tool runs and parsed CI reports, `recordedTools`
+answers upstream fetches from recorded responses, and `zipOf`, `tarOf`, and `tarGzOf` build
+archives.
+
 ## Agent contract
 
 The package also carries the

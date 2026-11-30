@@ -10,6 +10,7 @@ import type { Ecosystem } from './ecosystem.ts';
 import type { IgnoreFile } from './ignore-files.ts';
 import type { ReportSource } from './reports.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
+import type { Topic } from './topics.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -136,6 +137,8 @@ export interface ProviderContext {
   tools: ToolSource;
   /** Recorded history of the default branch, oldest first. */
   records: readonly HistoryEntry[];
+  /** The section of `modules:` in .tolva/config.yml of the module this provider runs for. */
+  config: unknown;
 }
 
 export interface Rule {
@@ -229,6 +232,8 @@ export interface Plugin {
   reports?: ReportFormat[];
   /** Run log kinds the plugin records, each with the schema its payload must match. */
   events?: EventKindSpec[];
+  /** Decision topics the plugin asks: `id` is `<plugin>:<topic>`, so it never shadows tolva's own. */
+  topics?: Topic[];
 }
 
 /**
@@ -254,4 +259,5 @@ export const pluginCategories = [
   'ecosystems',
   'reports',
   'events',
+  'topics',
 ] as const satisfies readonly PluginCategory[];
