@@ -8,8 +8,8 @@ import type { Module, ProviderContext, Rule } from '../contracts/module.ts';
 import type { Ecosystem, UpdateBot } from '../contracts/plugin.ts';
 import { noReports, noTools, type ReportSource, type ToolSource } from '../contracts/plugin.ts';
 import { failedProvider, runProviders, withFailures, type ModuleStatus } from './providers.ts';
+import { readinessOf, selectedRules } from './readiness.ts';
 import { buildAspects, type AspectReport } from './report.ts';
-import { missingRequirement } from './requirements.ts';
 import type { Signal } from './signal.ts';
 
 export type { ModuleStatus } from './providers.ts';
@@ -46,54 +46,41 @@ export interface RuleFinding {
 
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   const context = providerContext(options);
-  const ready = await Promise.all(options.modules.map((m) => moduleStatus(m, options, context)));
-  const ran = options.modules.filter((_, index) => ready[index]?.status === 'ran');
-  const { outputs, failures } = await runProviders(ran, context);
-  const statuses = ready.map((status) => withFailures(status, ran, failures));
-  const active = ran.filter((module) => !failedProvider(module, failures));
-  const findings = active.flatMap((module) =>
-    selectedRules(module, options.select).map((rule) => {
-      const ecosystems = options.ecosystems ?? [];
-      const input = {
-        outputs,
-        facts: options.facts,
-        ecosystems,
-        config: options.config?.[module.id],
-      };
-      const detected = rule.detect(input);
-      const signals = rule.metric ? detected : sortSignals(detected);
-      return { rule, signals, metric: rule.metric?.value(input) };
-    }),
+  const ready = await Promise.all(options.modules.map((m) => readinessOf(m, options, context)));
+  const ran = ready.filter((readiness) => readiness.status.status === 'ran');
+  const { outputs, failures } = await runProviders(
+    ran.flatMap((readiness) => readiness.providers),
+    context,
+  );
+  const statuses = ready.map((readiness) => withFailures(readiness, failures));
+  const active = ran.filter((readiness) => !failedProvider(readiness.providers, failures));
+  const findings = active.flatMap(({ module }) =>
+    selectedRules(module, options.select)
+      .filter((rule) => rule.uses.length === 0 || rule.uses.some((id) => outputs.has(id)))
+      .map((rule) => finding(rule, { outputs, options, module })),
   );
   return { aspects: buildAspects(findings, options), modules: statuses };
+}
+
+function finding(
+  rule: Rule,
+  {
+    outputs,
+    options,
+    module,
+  }: { outputs: ReadonlyMap<string, unknown>; options: CheckOptions; module: Module },
+): RuleFinding {
+  const ecosystems = options.ecosystems ?? [];
+  const input = { outputs, facts: options.facts, ecosystems, config: options.config?.[module.id] };
+  const detected = rule.detect(input);
+  const signals = rule.metric ? detected : sortSignals(detected);
+  return { rule, signals, metric: rule.metric?.value(input) };
 }
 
 function providerContext(options: CheckOptions): ProviderContext {
   const { fs, facts, ecosystems = [], bots = [], records = [] } = options;
   const { artifacts = noArtifacts, reports = noReports, tools = noTools } = options;
   return { fs, facts, ecosystems, bots, artifacts, reports, tools, records };
-}
-
-async function moduleStatus(
-  module: Module,
-  { config, facts, ecosystems = [], select }: CheckOptions,
-  { artifacts, tools }: ProviderContext,
-): Promise<ModuleStatus> {
-  if (config?.[module.id] === false)
-    return { id: module.id, status: 'skipped', reason: 'disabled' };
-  if (!module.appliesTo(facts, ecosystems))
-    return { id: module.id, status: 'skipped', reason: 'not applicable' };
-  if (selectedRules(module, select).length === 0) {
-    return { id: module.id, status: 'skipped', reason: 'not selected' };
-  }
-  const missing = await missingRequirement(module, artifacts, tools, config?.[module.id]);
-  if (missing) return { id: module.id, status: 'skipped', reason: missing };
-  return { id: module.id, status: 'ran' };
-}
-
-function selectedRules(module: Module, select: readonly string[] | undefined): Rule[] {
-  if (!select || select.length === 0 || select.includes(module.id)) return module.rules;
-  return module.rules.filter((rule) => select.includes(rule.id));
 }
 
 function sortSignals(signals: Signal[]): Signal[] {

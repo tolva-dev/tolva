@@ -12,4 +12,4 @@ export type {
   Rule,
   RuleInput,
 } from '@tolva/plugin';
-export { outputOf } from '@tolva/plugin';
+export { outputIfRan, outputOf } from '@tolva/plugin';

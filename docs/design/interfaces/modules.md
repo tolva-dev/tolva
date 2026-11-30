@@ -134,6 +134,16 @@ leaves its tools out until the repository sets that key to `true`, the same trus
 listing a plugin file of its own. Reporting a conformance signal
 that Improve can fix by adding the tool or the CI job is still open.
 
+A module with one provider per ecosystem puts the per-ecosystem part on the provider: an optional
+`appliesTo(facts)` and its own `requires` (tools, artifacts, `optIn` naming a key of the module's
+config section). A provider that does not apply is left out silently; one whose requirements are
+unmet does not run, the module runs its other providers and the rules that read one of them, and
+the check lists it under the module (`skippedProviders`). The module is skipped only when none of
+its applicable providers can run. Rules that read several such providers use `outputIfRan`, and
+`repo:ledger` leaves the issues of rules reading a skipped provider alone. `unused` is the example:
+knip (JavaScript, opt-in, since it runs config files) and cargo-machete (Rust, no opt-in, since it
+only reads sources) both feed `unused/dependency`.
+
 ### Local tools
 
 ```ts

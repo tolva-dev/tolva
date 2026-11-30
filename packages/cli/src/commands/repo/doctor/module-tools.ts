@@ -1,6 +1,6 @@
 import {
   detectFacts,
-  optedIn,
+  moduleTools,
   toolLabel,
   type Module,
   type ToolRequirement,
@@ -11,7 +11,10 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { Check } from './index.ts';
 
-/** One check per tool the applicable, opted-in modules require: can it run here, and if not, why. */
+/**
+ * One check per tool the applicable, opted-in modules and providers require: can it run here, and
+ * if not, why.
+ */
 export async function checkModuleTools(
   context: CommandContext,
   tools: ToolSource,
@@ -21,10 +24,10 @@ export async function checkModuleTools(
   const { ecosystems, ci, modules } = registry;
   const facts = await detectFacts(nodeFileSystem(context.cwd), { ecosystems, ci });
   const config = context.config.repo?.modules ?? {};
-  const applicable = modules.filter(
-    (module) => module.appliesTo(facts, ecosystems) && optedIn(module, config[module.id]),
-  );
-  return Promise.all(requiredTools(applicable).map((need) => toolCheck(need, tools)));
+  const applicable = modules.filter((module) => module.appliesTo(facts, ecosystems));
+  const here = (module: Module) => ({ facts, ecosystems, config: config[module.id] });
+  const needs = requiredTools(applicable, (module) => moduleTools(module, here(module)));
+  return Promise.all(needs.map((need) => toolCheck(need, tools)));
 }
 
 interface Need {
@@ -32,9 +35,12 @@ interface Need {
   modules: string[];
 }
 
-function requiredTools(modules: readonly Module[]): Need[] {
+function requiredTools(
+  modules: readonly Module[],
+  toolsOf: (module: Module) => ToolRequirement[],
+): Need[] {
   const pairs = modules.flatMap((module) =>
-    (module.requires?.tools ?? []).map((tool) => ({ tool, module: module.id })),
+    toolsOf(module).map((tool) => ({ tool, module: module.id })),
   );
   const byLabel = pairs.reduce((needs, { tool, module }) => {
     const label = toolLabel(tool);

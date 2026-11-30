@@ -1,4 +1,5 @@
-import type { Module, ProviderContext } from '../contracts/module.ts';
+import type { Provider, ProviderContext } from '../contracts/module.ts';
+import type { Readiness } from './readiness.ts';
 
 export interface ProviderRun {
   outputs: ReadonlyMap<string, unknown>;
@@ -10,16 +11,16 @@ export interface ModuleStatus {
   id: string;
   status: 'ran' | 'skipped';
   reason?: string;
+  /** Providers of a module that ran which did not run themselves, with why. */
+  skippedProviders?: { id: string; reason: string }[];
 }
 
 /** Runs each distinct provider once; one that throws is recorded instead of failing the check. */
 export async function runProviders(
-  modules: readonly Module[],
+  all: readonly Provider[],
   context: ProviderContext,
 ): Promise<ProviderRun> {
-  const providers = [
-    ...new Map(modules.flatMap((m) => m.providers).map((p) => [p.id, p])).values(),
-  ];
+  const providers = [...new Map(all.map((p) => [p.id, p])).values()];
   const settled = await Promise.allSettled(providers.map((provider) => provider.run(context)));
   const entries = providers.map((provider, index) => [provider.id, settled[index]] as const);
   return {
@@ -28,20 +29,21 @@ export async function runProviders(
   };
 }
 
-/** The status with the module skipped when one of its providers failed. */
+/** The status with the module skipped when one of the providers it ran failed. */
 export function withFailures(
-  status: ModuleStatus,
-  ran: readonly Module[],
+  { status, providers }: Readiness,
   failures: ReadonlyMap<string, string>,
 ): ModuleStatus {
-  const module = ran.find((candidate) => candidate.id === status.id);
-  const failed = module && failedProvider(module, failures);
+  const failed = failedProvider(providers, failures);
   if (!failed) return status;
   return { id: status.id, status: 'skipped', reason: `${failed} failed: ${failures.get(failed)}` };
 }
 
-export function failedProvider(module: Module, failures: ReadonlyMap<string, string>) {
-  return module.providers.map((provider) => provider.id).find((id) => failures.has(id));
+export function failedProvider(
+  providers: readonly Provider[],
+  failures: ReadonlyMap<string, string>,
+) {
+  return providers.map((provider) => provider.id).find((id) => failures.has(id));
 }
 
 function valueOf(result: PromiseSettledResult<unknown> | undefined): unknown {

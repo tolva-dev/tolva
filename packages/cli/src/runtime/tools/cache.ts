@@ -77,7 +77,9 @@ function parseEntry(text: string): Entry | undefined {
       writtenAt?: unknown;
     };
     const output = { exitCode: entry.exitCode, stdout: entry.stdout, files: new Map(entry.files) };
-    return typeof entry.writtenAt === 'number' ? { output, writtenAt: entry.writtenAt } : { output };
+    return typeof entry.writtenAt === 'number'
+      ? { output, writtenAt: entry.writtenAt }
+      : { output };
   } catch {
     return undefined;
   }

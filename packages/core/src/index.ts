@@ -74,7 +74,7 @@ export * from './signals/fingerprint.ts';
 export * from './signals/fix.ts';
 export * from './signals/fix-commands.ts';
 export * from './signals/report.ts';
-export { optedIn } from './signals/requirements.ts';
+export { moduleTools, optedIn } from './signals/requirements.ts';
 export * from './signals/signal.ts';
 export * from './writes/check-run.ts';
 export * from './writes/record.ts';

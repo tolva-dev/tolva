@@ -11,9 +11,13 @@ export function renderReport(report: AnyReport): string {
   const header = 'base' in report ? `Compared with ${report.base}` : '';
   const aspects = report.aspects.map(renderAspect);
   const resolved = 'base' in report ? renderResolved(report.resolved) : '';
-  const skipped = report.modules
-    .filter((module) => module.status === 'skipped')
-    .map((module) => `  ${module.id} (${module.reason})`);
+  const skipped = report.modules.flatMap((module) =>
+    module.status === 'skipped'
+      ? [`  ${module.id} (${module.reason})`]
+      : (module.skippedProviders ?? []).map(
+          (each) => `  ${module.id}: ${each.id} (${each.reason})`,
+        ),
+  );
   const modules = skipped.length > 0 ? ['Skipped modules:', ...skipped].join('\n') : '';
   const sections = [header, ...aspects, resolved, modules].filter(Boolean);
   return sections.length > (header ? 1 : 0) ? sections.join('\n\n') : 'No applicable modules.';
