@@ -25,11 +25,11 @@ export async function pullRequest(base: Record<string, string>, change: Record<s
 }
 
 /** Runs `stage:verify 5` with the given owner config: its exit code, output, and events. */
-export async function verify(root: string, head: string, owner = optedIn) {
+export async function verify(root: string, head: string, owner = optedIn, headRef = 'feature') {
   const env = { PATH: process.env.PATH };
   const events: RunEvent[] = [];
   const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env, events: (e) => events.push(e) });
-  const command = verifyCommand(builtinModules, async () => forgeFor(head));
+  const command = verifyCommand(builtinModules, async () => forgeFor(head, headRef));
   const code = await run(['verify', '5'], [command] as never, io);
   return { code, out: io.out.join('\n'), events };
 }
@@ -39,11 +39,11 @@ export function payloadsOf(events: readonly RunEvent[], kind: RunEvent['kind']) 
   return events.flatMap((event) => (event.kind === kind ? [event.payload] : []));
 }
 
-function forgeFor(head: string) {
+function forgeFor(head: string, headRef: string) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({
       ...{ number: 5, url: 'u', title: 'T', body: '', author: 'someone', headSha: head },
-      ...{ headRef: 'feature', headRepo: 'o/r', baseRef: 'main', baseSha: 'b'.repeat(40) },
+      ...{ headRef, headRepo: 'o/r', baseRef: 'main', baseSha: 'b'.repeat(40) },
       ...{ draft: false, labels: [], mergeability: 'clean' as const },
     })),
     checks: vi.fn(async () => [{ name: 'ci', conclusion: 'success' as const }]),

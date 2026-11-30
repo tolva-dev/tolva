@@ -10,6 +10,6 @@ import { runOnRevision } from './runs.ts';
 export async function runtimeAt(ctx: CommandContext, revision: string): Promise<RuntimeResults> {
   const planned = await readClaimCases(await gitFileSystem(ctx.cwd, revision));
   const smoke = ctx.config.repo?.verify?.runtime?.smoke ?? [];
-  const declared = { cases: planned.cases, smoke };
+  const declared = { cases: planned.cases, smoke, differential: [] };
   return runtimeResults(await runOnRevision(ctx.cwd, revision, declared, runOptions(ctx)));
 }

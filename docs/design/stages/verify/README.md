@@ -14,6 +14,7 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 | CI         | The repository's own checks on the head                   | Failed checks                                                               |
 | Features   | Claims of `invariant` [features](../../model/features.md) | Broken claims and lost evidence; progress on `goal` claims                  |
 | Runtime    | [Smoke checks](runtime.md#smoke-run) on the base branch   | Entry points the change broke                                               |
+| Runtime    | [Differential checks](runtime.md#differential-testing)    | Outputs that differ between base and head on the same inputs                |
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
 | Transition | The change and its origin                                 | A diff over its budget, assertions removed or tests skipped, ignores added  |
@@ -31,8 +32,8 @@ finding listing each new entry, `decide` by default.
 Verify is split by the CI rule: **gates in CI, everything else local**.
 
 - `stage:verify` is the gate: static, transition, feature, and patch coverage checks, and the
-  [claim cases](runtime.md#claim-cases) and [smoke checks](runtime.md#smoke-run) the base branch
-  declares, all deterministic. It runs in CI with `--ci`, or locally (where runtime methods need
+  [claim cases](runtime.md#claim-cases), [smoke checks](runtime.md#smoke-run), and
+  [differential checks](runtime.md#differential-testing) the base branch declares, all deterministic. It runs in CI with `--ci`, or locally (where runtime methods need
   the owner's opt-in).
 - `stage:review` is the model layer, run locally like an external reviewer (compare CodeRabbit):
   a **code review** for changes by people, Build, and Improve, and a **dependency review** for

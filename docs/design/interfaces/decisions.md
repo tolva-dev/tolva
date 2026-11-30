@@ -48,9 +48,10 @@ request is always the built-in `verdict` topic. Repository policy may change a d
 deadline, never who may answer.
 
 The built-in topics today are `verdict`, `breach`, `suppression`, and `idea`. `idea` is asked in the triage
-comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue; nothing applies its
-answers yet (Build will: `discuss` makes the issue `tolva:discussing`, `park` leaves it open,
-`drop` closes it).
+comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue, which carries no
+fingerprint: a `tolva:idea` issue with a triage label and without `tolva:discussing` asks it.
+`repo:triage` applies its answers (`discuss` labels the issue `tolva:discussing`, `park` labels it
+`tolva:parked` and leaves it open, `drop` closes it), and `tolva decide <issue> <verb>` answers it.
 
 ## Answer
 
@@ -74,6 +75,10 @@ An answer counts only when all of these hold:
 | Current   | Written after the version it answers existed (for a head: after its committer date)     |
 | Open      | The decision is still asked: its version is current and it has not been answered        |
 
+No policy names owners yet, so a topic answered by `owners` (`idea`) takes everyone with write access
+today. An `idea` has no version; its answers count once written after tolva's latest comment on the
+issue (the triage comment, or the one saying which answer it applied).
+
 Valid answers on one version add up: `accept` answers for different fingerprints each count. Any
 valid `reject` on the version wins over every `accept`, because stopping is always safe; withdrawing
 it takes a new version or deleting the comment. Once tolva has acted on a decision (merged, closed
@@ -84,11 +89,11 @@ the issue), later answers are recorded but change nothing.
 The forge is the source of truth for answers, so a lost run log or a second machine never loses
 one. Answers from other places become comments:
 
-| Channel        | How it reaches the forge                                        |
-| -------------- | --------------------------------------------------------------- |
-| Comment        | Directly                                                        |
-| `tolva decide` | Posts the command as a comment with the owner's own credentials |
-| Web UI (M5)    | Same as `tolva decide`                                          |
+| Channel        | How it reaches the forge                                             |
+| -------------- | -------------------------------------------------------------------- |
+| Comment        | Directly                                                             |
+| `tolva decide` | Posts the command as a comment with the owner's own credentials      |
+| Web UI         | Same as `tolva decide` (`POST /api/stage:decide` of `operate:serve`) |
 
 Comments written with tolva's App identity never count as answers, so a channel must post as the
 person, not as tolva: `tolva decide` ([`stage:decide`](cli/stage.md)) uses the forge's person

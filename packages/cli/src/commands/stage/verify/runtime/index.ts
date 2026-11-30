@@ -1,10 +1,18 @@
-import type { RuntimeOutcome, RuntimeResults, SmokeOutcome } from '@tolva/core';
+import type {
+  DifferentialOutcome,
+  FileSystem,
+  RuntimeResults,
+  RuntimeOutcome,
+  SmokeOutcome,
+} from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
-import { readClaimCases, type PlannedCases } from './cases.ts';
+import { readClaimCases } from './cases.ts';
+import { planDifferential, withScratch } from './differential-plan.ts';
 import { runOptions } from './options.ts';
+import { claimOutcome, differentialOutcome, smokeOutcome, type Runs } from './outcomes.ts';
 import { runtimeResults } from './results.ts';
-import { runOnHeadAndBase, type BothRuns, type Declared, type RuntimeRevisions } from './runs.ts';
+import { runOnHeadAndBase, type Declared, type RuntimeRevisions } from './runs.ts';
 
 export type { RuntimeRevisions } from './runs.ts';
 
@@ -13,6 +21,8 @@ export interface RuntimeOutcomes {
   runtime?: RuntimeOutcome;
   /** `undefined` when the base branch declares no smoke checks. */
   smoke?: SmokeOutcome;
+  /** `undefined` when the base branch declares no differential checks. */
+  differential?: DifferentialOutcome;
 }
 
 export interface RuntimeVerification {
@@ -21,23 +31,27 @@ export interface RuntimeVerification {
   results?: RuntimeResults;
 }
 
-type Runs = BothRuns | { status: 'skipped'; reason: string };
-
 /**
- * Claim cases and smoke checks declared on the base branch, run against the head, and against the
- * base where a change between the two is what counts.
+ * Claim cases, smoke checks, and differential checks declared on the base branch, run against the
+ * head, and against the base where a change between the two is what counts.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
 ): Promise<RuntimeVerification> {
-  const planned = await readClaimCases(await gitFileSystem(ctx.cwd, revisions.policy));
-  const smoke = ctx.config.repo?.verify?.runtime?.smoke ?? [];
-  const runs = await runDeclared(ctx, revisions, { cases: planned.cases, smoke });
+  const policy = await gitFileSystem(ctx.cwd, revisions.policy);
+  const declaredRuntime = ctx.config.repo?.verify?.runtime;
+  const planned = await readClaimCases(policy);
+  const smoke = declaredRuntime?.smoke ?? [];
+  const checks = declaredRuntime?.differential ?? [];
+  const differential = await planDifferential(policy, checks);
+  const declared = { cases: planned.cases, smoke, differential: differential.runs };
+  const runs = await runDeclared(ctx, revisions, declared, policy);
   const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
   const outcomes = {
     ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
     ...(smoke.length > 0 && { smoke: smokeOutcome(runs) }),
+    ...(checks.length > 0 && { differential: differentialOutcome(runs, differential) }),
   };
   return { outcomes, ...(runs.status !== 'skipped' && { results: runtimeResults(runs) }) };
 }
@@ -46,27 +60,19 @@ async function runDeclared(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
   declared: Declared,
+  policy: FileSystem,
 ): Promise<Runs> {
   const reason = trustReason(ctx);
   if (reason) return { status: 'skipped', reason };
-  return runOnHeadAndBase(ctx.cwd, revisions, declared, runOptions(ctx));
+  const options = runOptions(ctx);
+  if (declared.differential.length === 0)
+    return runOnHeadAndBase(ctx.cwd, revisions, declared, options);
+  return withScratch(policy, declared.differential, (scratch) =>
+    runOnHeadAndBase(ctx.cwd, revisions, declared, { ...options, scratch }),
+  );
 }
 
 function trustReason(ctx: CommandContext): string | undefined {
   if (ctx.values.ci === true || ctx.config.owner?.runtime?.local === true) return undefined;
   return 'running pull request code on this machine needs `runtime.local: true` in the owner config';
-}
-
-function claimOutcome(runs: Runs, planned: PlannedCases): RuntimeOutcome {
-  const { notes } = planned;
-  const skipped = (reason: string) => ({ status: 'skipped' as const, reason, claims: [], notes });
-  if (planned.cases.length === 0) return skipped('no claim case names a claim of its feature');
-  return runs.status === 'ran'
-    ? { status: 'ran', claims: runs.claims, notes }
-    : skipped(runs.reason);
-}
-
-function smokeOutcome(runs: Runs): SmokeOutcome {
-  if (runs.status === 'ran') return { status: 'ran', checks: runs.smoke };
-  return { status: 'skipped', reason: runs.reason, checks: [] };
 }

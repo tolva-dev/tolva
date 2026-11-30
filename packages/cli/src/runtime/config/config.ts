@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { aspects, smokeChecksSchema, tierNames } from '@tolva/core';
+import { aspects, differentialChecksSchema, smokeChecksSchema, tierNames } from '@tolva/core';
 import { z } from 'zod';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
@@ -78,12 +78,13 @@ const repoConfig = z.strictObject({
   verify: z
     .strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
-      /** Runtime methods: a setup run once per worktree, the per-command timeout, smoke checks. */
+      /** Runtime methods: a setup run once per worktree, the per-command timeout, the checks. */
       runtime: z
         .strictObject({
           setup: z.string().min(1).optional(),
           timeoutSeconds: z.number().positive().optional(),
           smoke: smokeChecksSchema.optional(),
+          differential: differentialChecksSchema.optional(),
         })
         .optional(),
       budget: z
@@ -124,6 +125,8 @@ const repoConfig = z.strictObject({
         .optional(),
     })
     .optional(),
+  /** `repo:triage`: how many untriaged ideas one run asks the model about. */
+  triage: z.strictObject({ perRun: z.number().int().positive().optional() }).optional(),
   revise: z
     .strictObject({
       push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
@@ -166,6 +169,13 @@ const ownerConfig = z.strictObject({
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
   scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
+  /**
+   * `operate:serve`: a fixed action `token` (else a random one per process), and `remoteActions`,
+   * which with a token allows owner actions while bound to a non-loopback host.
+   */
+  serve: z
+    .strictObject({ token: z.string().min(32).optional(), remoteActions: z.boolean().optional() })
+    .optional(),
   /** Where the daemon tells the owner about decisions, and when. */
   notifications: notificationsConfig,
   /** Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. */

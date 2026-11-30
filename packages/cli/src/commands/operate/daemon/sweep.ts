@@ -1,8 +1,9 @@
-import type { SchedulerPolicy, Topic } from '@tolva/core';
+import { asksIdeaDecision, ideaLabel, type SchedulerPolicy, type Topic } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { RepoLimits } from './admission.ts';
 import { decisionDeadline } from './deadline.ts';
-import type { Swept } from './propose.ts';
+import type { IdeaCounts, Swept } from './propose.ts';
+import { untriagedIdeas } from '../../repo/triage/ideas.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 
 export interface SweptRepository extends Swept {
@@ -25,6 +26,8 @@ export interface SweepDependencies {
   readLimits?(path: string): Promise<RepoLimits>;
   /** Whether to read the open decisions' deadlines, which only the decisions loop uses. */
   decisions?: boolean;
+  /** Whether to count the open ideas, which only the triage loop uses. */
+  triage?: boolean;
   /** The decision topics plugins registered, so their deadlines count too. */
   topics?: readonly Topic[];
   log(event: Record<string, unknown>): void;
@@ -65,8 +68,15 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const limits = (await deps.readLimits?.(path)) ?? {};
   const held = await heldBy(forge);
   const deadline = deps.decisions ? await decisionDeadline(forge, deps.topics) : undefined;
+  const ideas = deps.triage ? await ideaCounts(forge) : undefined;
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  return { slug, path, pulls, policy, limits, held, deadline };
+  return { slug, path, pulls, policy, limits, held, deadline, ideas };
+}
+
+async function ideaCounts(forge: Forge): Promise<IdeaCounts> {
+  const open = await forge.openIssues(ideaLabel);
+  const asking = open.filter((idea) => idea.state === 'open' && asksIdeaDecision(idea.labels));
+  return { untriaged: untriagedIdeas(open).length, asking: asking.length };
 }
 
 export function messageOf(error: unknown): string {
