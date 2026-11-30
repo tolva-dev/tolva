@@ -3,7 +3,7 @@ import type { IssueDraft } from '../../../runtime/issues/issues.ts';
 
 export const ledgerLabel = 'tolva:report';
 
-/** Work tolva has planned but not opened yet. Nothing produces it today; Build planning will. */
+/** Work tolva has planned but not opened yet: a Build plan's items waiting for their issues. */
 export interface PlannedWork {
   id: string;
   title: string;
@@ -25,7 +25,7 @@ export function planDraft(work: PlannedWork): IssueDraft {
   return {
     fingerprint: `ledger/plan/${work.id}`,
     title: `Planned: ${work.title}`,
-    body: [work.summary, '', footer].join('\n'),
+    body: [work.summary, '', planFooter].join('\n'),
     labels: [ledgerLabel],
   };
 }
@@ -39,6 +39,10 @@ const shownSignals = 100;
 const footer =
   'tolva keeps this issue in step with `quality:check` on the default branch and closes it once ' +
   'the signals are gone. It is a view: closing or deleting it loses nothing.';
+
+const planFooter =
+  'tolva closes this issue once every planned item is open as its own issue. It is a view: ' +
+  'closing or deleting it loses nothing.';
 
 function ruleIntro({ rule, module, signals }: RuleLedger): string {
   const count = signals.length === 1 ? '1 signal' : `${signals.length} signals`;

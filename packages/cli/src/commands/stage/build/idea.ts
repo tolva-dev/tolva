@@ -16,6 +16,8 @@ export interface IdeaRound {
     | (typeof specOutcomes)[SpecVerb]
     | 'features-proposed'
     | 'features-merged'
+    | 'plan-opened'
+    | 'plan-partial'
     | 'planned'
     | 'waiting'
     | 'skipped'
@@ -28,6 +30,8 @@ export interface IdeaRound {
   by?: string;
   /** The feature pull request of an approved idea. */
   pull?: number;
+  /** The planned issues of a goal idea that are open so far, in plan order. */
+  issues?: number[];
   reason?: string;
 }
 

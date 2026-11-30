@@ -46,7 +46,7 @@ export function mergedComment(pull: number, ids: readonly string[]): string {
   const named = ids.length > 0 ? ` (${ids.map((id) => `\`${id}\``).join(', ')})` : '';
   return (
     `#${pull} merged: the spec's features${named} are now \`goal\`, and this idea is ` +
-    `\`${featuresGoalLabel}\`. Planning the spec into issues comes next and is not built yet.`
+    `\`${featuresGoalLabel}\`. Planning the spec into issues comes next.`
   );
 }
 

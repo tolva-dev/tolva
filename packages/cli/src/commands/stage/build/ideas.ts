@@ -1,4 +1,12 @@
-import { isDiscussing, isOwn, lastOwnAt, readDiscussion, type DecisionComment } from '@tolva/core';
+import {
+  featuresGoalLabel,
+  isDiscussing,
+  isOwn,
+  lastOwnAt,
+  plannedLabel,
+  readDiscussion,
+  type DecisionComment,
+} from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 
 /** At most this many ideas take a round per run; the rest wait for the next one. */
@@ -8,6 +16,15 @@ export const roundsPerRun = 3;
 export function discussedIdeas(open: readonly Issue[], only?: number): Issue[] {
   return open
     .filter((idea) => idea.state === 'open' && isDiscussing(idea.labels))
+    .filter((idea) => only === undefined || idea.number === only)
+    .toSorted((a, b) => a.number - b.number);
+}
+
+/** Pure: the open ideas whose features are `goal` and that are not planned yet, oldest first. */
+export function goalIdeas(open: readonly Issue[], only?: number): Issue[] {
+  return open
+    .filter((idea) => idea.state === 'open' && idea.labels.includes(featuresGoalLabel))
+    .filter((idea) => !idea.labels.includes(plannedLabel))
     .filter((idea) => only === undefined || idea.number === only)
     .toSorted((a, b) => a.number - b.number);
 }

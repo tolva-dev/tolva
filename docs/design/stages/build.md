@@ -71,10 +71,16 @@ features as `goal`, existing ones gaining the claims they lack. An `invariant` f
 `invariant` rather than moving back to `goal`, so the claims that already hold stay protected; the
 pull request says its new claims are enforced once merged (claims have no status of their own,
 [lifecycle](../model/features.md#lifecycle)). The pull request renders the spec and links the idea;
-merging it is the owners' approval of those features, after which tolva says so on the idea. Once
-every claim of a `goal` feature keeps passing on the default branch,
-[`feature:promote`](../interfaces/cli/feature.md#featurepromote) proposes it as `invariant`. The
-plan and implement phases in between are not built yet.
+merging it is the owners' approval of those features, after which tolva says so on the idea. The
+next run plans it: one `plan-spec` call splits the spec into at most eight items, each one
+reviewable pull request with the acceptance claims it makes pass and the earlier items it depends
+on. Code checks the plan against the spec, records it in the running summary (bound to its digest)
+before anything is opened, then opens one `tolva:planned` issue per item, fingerprinted
+`plan/<idea>/<key>`, as the writer's issue limit allows, so a plan may take several runs to open.
+The plan in the summary becomes a checklist of those issues, and once every item has one the idea
+is labeled `tolva:planned`. The implement phase is not built yet. Once every claim of a `goal`
+feature keeps passing on the default branch,
+[`feature:promote`](../interfaces/cli/feature.md#featurepromote) proposes it as `invariant`.
 
 ## Undecided
 

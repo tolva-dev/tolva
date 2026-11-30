@@ -38,7 +38,9 @@ stay open in the design, so M6 starts by settling them.
       merging is the owner's approval, and nothing demotes automatically
 - [x] `feature:propose` and `feature:retire` open the owner's feature changes as pull requests
 - [ ] Ideas checked against the purpose before discussion starts
-- [ ] Splitting an approved spec into issues linked to it
+- [x] Splitting an approved spec into issues linked to it: a `plan-spec` call per goal idea,
+      recorded in the running summary, then one `tolva:planned` issue per planned pull request
+      (`plan/<idea>/<key>`), and the idea labeled `tolva:planned` once all are open
 
 ### Implementation
 
