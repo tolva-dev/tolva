@@ -42,6 +42,7 @@ const shapes: Record<PluginCategory, Shape> = {
     noun: 'decision topic',
     members: { options: 'array', answeredBy: 'string', default: 'object' },
   },
+  asks: { noun: 'asker', members: { topic: 'string', ask: 'function' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {

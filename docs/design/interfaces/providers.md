@@ -456,17 +456,78 @@ A plugin adds a [decision](decisions.md#topics) topic the way tolva registers it
 into decision markers and fingerprints, so `pluginIssues` rejects one without the `<plugin>:` prefix
 or with other characters, and a plugin topic never shadows a built-in one: `topicOf` looks at the
 built-in topics first. `stage:decide`, `repo:decisions`, and the daemon's decision deadlines resolve
-registered topics like built-in ones. Asking one is still code's job: no plugin contract creates a
-decision yet.
+registered topics like built-in ones. A plugin asks one with an [asker](#asker).
+
+### Asker
+
+```ts
+interface Asker {
+  id: string; // unique among askers, '<plugin>:<name>' by convention
+  topic: string; // the plugin's own topic, or a built-in one
+  ask(input: AskInput): DecisionAsk[] | Promise<DecisionAsk[]>;
+  apply?(resolution: DecisionResolution): DecisionWrite[] | undefined;
+}
+
+interface AskInput {
+  fs: FileSystem; // the default branch
+  indicators: AskedIndicator[]; // { id, summary, unit, value, best, status, signals }
+  records: HistoryEntry[];
+}
+
+interface DecisionAsk {
+  subject: DecisionSubject; // { kind, number?, id? }
+  version?: string;
+  title: string;
+  question: string;
+  facts: string[];
+}
+
+interface DecisionResolution {
+  topic: string;
+  subject: DecisionSubject;
+  version?: string;
+  verb: string;
+  argument?: string;
+  reason?: string;
+  by?: string; // absent when the default applied
+  issue: number;
+}
+
+type DecisionWrite =
+  | { kind: 'comment'; body: string } // on the decision issue
+  | { kind: 'label'; add: string[]; remove?: string[] } // on the decision issue
+  | { kind: 'issue'; key: string; title: string; body: string; labels?: string[] };
+```
+
+An asker is a dedicated part rather than a rule output, because a decision is not a finding: it has
+no location, severity, or fix, it may come from files no rule reads, and its effect runs after
+people answer, not while the check runs. It reads what `repo:decisions` already measured, so asking
+adds no second check.
+
+- **Ownership.** The registry rejects an asker whose topic is neither built in nor in its own
+  plugin's `topics`, so a plugin never asks, or applies, another plugin's topic.
+- **Asking.** `repo:decisions` calls every asker on the default branch after the breach asks, in
+  load order. Each decision is `{ topic: asker.topic, subject, version }`, with the same id, one
+  open decision per subject (any topic), at most one new decision issue per day, and `settled` and
+  withdrawn handling as the built-in ones; an open decision the asker no longer returns is
+  withdrawn. The body is rendered by code: the question, the facts as a list, the topic's options
+  with their summaries, and the default with its deadline. An asker that throws fails the command
+  with its id.
+- **Effect.** When an option applies (a writer's answer, or the default when due), `apply` gets
+  the resolution and returns writes or nothing. They are performed through the
+  [writer](../structure/writes.md) as tolva, in the same batch after the resolution comment and
+  before the issue closes, with `source.action` set to the asker's id; an `issue` write is
+  fingerprinted by the asker id and `key`, so it is opened once. Nothing else is reachable: no
+  push, merge, or pull request write. Without `apply`, the comment says the answer is recorded only.
 
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events?, topics? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, events?, topics?, asks? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. How to write one per category, with examples that typecheck,
 is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
 dependencies. The host types an entry implements or hands back (the `Forge` and its values,
-`Credential`, `RepoRef`, an `Agent`, a `ReviewOutcome` and its findings, a `Topic`) are defined there
+`Credential`, `RepoRef`, an `Agent`, a `ReviewOutcome` and its findings, a `Topic`, a `DecisionSubject`) are defined there
 as types-only exports, which `@tolva/forge`, `@tolva/agents`, and `@tolva/core` import, and the
 contracts default their type parameters to them. `@tolva/plugin/testing` publishes the test doubles
 a plugin's tests need: `memoryFs`, `toolsOf`, `reportsOf`, `signalsOf`, `recordedTools`, and the

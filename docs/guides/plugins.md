@@ -33,6 +33,8 @@ interface Plugin {
   ecosystems?: Ecosystem[];
   reports?: ReportFormat[];
   events?: EventKindSpec[];
+  topics?: Topic[]; // decision topics
+  asks?: Asker[]; // ask decisions of the plugin's topics
 }
 ```
 
@@ -517,7 +519,7 @@ answer (`wait` keeps it open). Its id is `<plugin>:<topic>`, in letters, digits,
 export const releaseTopic: Topic = {
   id: 'release-train:release',
   options: [
-    { verb: 'ship', summary: 'tag the release from the default branch' },
+    { verb: 'ship', summary: 'open the issue to tag the release from the default branch' },
     { verb: 'skip', summary: 'skip this train and ask again for the next one' },
     { verb: 'hold', stops: true, summary: 'stop every release until the hold is lifted' },
   ],
@@ -529,9 +531,50 @@ export const releaseTopic: Topic = {
 An option with `stops` wins over every other answer, and `argument: 'optional'` takes the first word
 after the verb as its argument. A registered topic is known everywhere tolva reads decisions:
 `stage:decide` answers it, `repo:decisions` resolves its open decision issues and applies the
-default when it is due, and the daemon wakes for its deadline. The plugin contract does not hand
-plugins a way to ask a decision yet, so today a topic serves decision issues asked by tolva's own
-commands.
+default when it is due, and the daemon wakes for its deadline.
+
+A plugin asks decisions of its topic with an asker in `asks:`. `repo:decisions` measures the default
+branch, asks tolva's own breach decisions, then calls each asker with the branch's files, the
+check's indicators, and the recorded history. An asker returns plain decisions: the subject (with
+the topic, the decision's identity), a `version` that answers are bound to, a title, the question,
+and the facts behind it. tolva renders the issue (the options with their summaries, the default and
+its deadline) and applies its usual rules: one open decision per subject, at most one new decision
+issue per day, nothing asked again once answered on the same version, and an open decision the asker
+stops returning is withdrawn. An asker may ask only its own plugin's topics or tolva's built-in
+ones; the registry rejects any other. Contract: [providers](../design/interfaces/providers.md#asker).
+
+When an option applies, by a writer's answer or by the default when it is due, `apply` receives it
+(verb, argument, reason, who chose it, the version, and the decision issue) and returns what tolva
+should write: a comment or labels on the decision issue, or a new issue opened once per `key`. tolva
+performs them through its writer before it closes the issue. Return nothing, or leave `apply` out,
+and the answer is only recorded, which the closing comment says.
+
+```ts
+export const releaseAsker: Asker = {
+  id: 'release-train:unreleased',
+  topic: releaseTopic.id,
+  async ask({ fs }) {
+    const entries = unreleased((await fs.read('CHANGELOG.md')) ?? '');
+    if (entries.length === 0) return [];
+    return [
+      {
+        subject: { kind: 'repository' },
+        version: fingerprint(...entries),
+        title: 'Release: ship the unreleased changes?',
+        question: `CHANGELOG.md lists ${entries.length} unreleased changes. Ship them now?`,
+        facts: entries,
+      },
+    ];
+  },
+  apply: ({ verb, version = '', by }) =>
+    verb === 'ship'
+      ? [{ kind: 'issue', key: version, title: 'Tag the release', body: shipBody(by) }]
+      : undefined,
+};
+```
+
+The subject counts across topics: while this decision is open on `repository`, no other decision is
+asked on the repository, so prefer a narrower subject when one fits.
 
 ## Tool requirement
 

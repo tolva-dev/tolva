@@ -1,15 +1,8 @@
 import { parseCommands, type TolvaCommand } from './commands.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
-import type { DecisionOption, Topic } from '@tolva/plugin';
+import type { DecisionOption, DecisionSubject, Topic } from '@tolva/plugin';
 
-export type { DecisionOption, Topic } from '@tolva/plugin';
-
-export interface DecisionSubject {
-  kind: 'pull' | 'issue' | 'spec' | 'repository' | 'indicator';
-  number?: number;
-  /** The indicator id, for subjects named rather than numbered. */
-  id?: string;
-}
+export type { DecisionOption, DecisionSubject, Topic } from '@tolva/plugin';
 
 /** A question tolva asks people, bound to one version of its subject. */
 export interface Decision {

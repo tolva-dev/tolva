@@ -62,7 +62,7 @@ List the plugin under `plugins:` in `.tolva/config.yml`. The contract is describ
 The types a plugin implements or returns are exported here too, types only: the `Forge` interface
 and its values (`ForgeView`, `Credential`, `Identity`, `RepoRef`, `PullRequestDetails`, `Gate`, …)
 for forge plugins, `Agent`, `AgentPrompt`, and `AgentResult` for agent runners, `ReviewOutcome` and
-`ModelFinding` for external reviewers, and `Topic` for decision topics. `ForgeProvider`,
+`ModelFinding` for external reviewers, and `Topic` and the `Asker` types for decision topics. `ForgeProvider`,
 `AgentRunner`, and `ExternalReviewer` default their type parameters to them.
 
 ## Testing
