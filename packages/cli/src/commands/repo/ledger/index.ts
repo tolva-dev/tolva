@@ -54,7 +54,7 @@ async function ledger(ctx: CommandContext, modules: Module[], tolva: Forge) {
     measure(nodeFileSystem(path), options),
   );
   const open = await forge.openIssues(ledgerLabel);
-  const steps = planLedger({ open, report, modules, planned: plannedWork() });
+  const steps = planLedger({ open, report, modules, planned: await plannedWork(forge) });
   const { issues, effects } = await applyIssueSteps(writer, steps);
   return { result: { base, issues }, effects, exitCode: exitCodes.ok };
 }

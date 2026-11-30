@@ -6,6 +6,8 @@ export interface DiscussionMark {
   round: number;
   /** The digest of the current spec draft; absent while there is none. */
   spec?: string;
+  /** The digest of the plan recorded once the spec's features are `goal`; absent before. */
+  plan?: string;
 }
 
 /** An idea's body split into tolva's running summary and the text people wrote around it. */
@@ -18,10 +20,13 @@ export interface DiscussionBody {
 }
 
 /** The marker that opens the running summary, carrying the discussion's state. */
-export function discussionMarker({ round, spec }: DiscussionMark): string {
+export function discussionMarker({ round, spec, plan }: DiscussionMark): string {
   if (!Number.isInteger(round) || round < 0) throw new Error(`Invalid round: ${round}`);
-  if (spec !== undefined && !/^[0-9a-f]+$/.test(spec)) throw new Error(`Invalid spec: ${spec}`);
-  return `${startPrefix}round=${round}${spec ? ` spec=${spec}` : ''} -->`;
+  const digests = Object.entries({ spec, plan }).filter(([, value]) => value !== undefined);
+  const bad = digests.find(([, value]) => !isDigest(value));
+  if (bad) throw new Error(`Invalid ${bad[0]}: ${bad[1]}`);
+  const fields = digests.map(([key, value]) => ` ${key}=${value}`).join('');
+  return `${startPrefix}round=${round}${fields} -->`;
 }
 
 export const discussionEndMarker = `${tolvaMarkerPrefix}discussion-end -->`;
@@ -58,7 +63,12 @@ function markOf(fields: string): DiscussionMark | undefined {
   const round = Number(pairs.get('round'));
   if (!Number.isInteger(round) || round < 0) return undefined;
   const spec = pairs.get('spec');
-  return { round, ...(spec && /^[0-9a-f]+$/.test(spec) && { spec }) };
+  const plan = pairs.get('plan');
+  return { round, ...(isDigest(spec) && { spec }), ...(isDigest(plan) && { plan }) };
+}
+
+function isDigest(value: string | undefined): value is string {
+  return value !== undefined && /^[0-9a-f]+$/.test(value);
 }
 
 function stripped(body: string): string {

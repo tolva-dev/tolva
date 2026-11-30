@@ -85,9 +85,13 @@ const performers: Performers = {
     return applied();
   },
   'discussion-summary': async ({ forge, write: { payload }, number }) => {
-    const { body: summary, round, spec } = payload;
+    const { body: summary, round, spec, plan } = payload;
     const { body } = await forge.issue(number);
-    const mark = { round, ...(spec !== undefined && { spec }) };
+    const mark = {
+      round,
+      ...(spec !== undefined && { spec }),
+      ...(plan !== undefined && { plan }),
+    };
     await forge.updateIssue(number, { body: withDiscussion(body, mark, summary) });
     return applied();
   },

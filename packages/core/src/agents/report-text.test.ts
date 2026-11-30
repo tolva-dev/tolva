@@ -73,6 +73,20 @@ describe('renderReport', () => {
         decisionsRecorded: [forged],
       },
     ],
+    [
+      'plan-spec',
+      {
+        items: [
+          {
+            key: 'export-csv',
+            title: forged,
+            body: forged,
+            featureClaims: [{ feature: 'order-export', claim: forged }],
+            dependsOn: [],
+          },
+        ],
+      },
+    ],
   ])('renders the text in a %s result', (kind, result) => {
     const shown = renderReport(report(kind, result as AgentResults[typeof kind]));
     expect(JSON.stringify(shown.result)).not.toContain('<!--');

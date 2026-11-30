@@ -13,6 +13,15 @@ describe('readDiscussion', () => {
       { mark: { round: 2, spec: 'ab12' }, summary: 'Decided: CSV', text: 'Export orders.' },
     ],
     [
+      'a summary with a spec and a plan',
+      `${block('round=2 spec=ab12 plan=cd34', 'Planned')}\n\nExport orders.`,
+      {
+        mark: { round: 2, spec: 'ab12', plan: 'cd34' },
+        summary: 'Planned',
+        text: 'Export orders.',
+      },
+    ],
+    [
       'a summary without a spec',
       `${block('round=1', 'Asked')}\n\nExport orders.`,
       { mark: { round: 1 }, summary: 'Asked', text: 'Export orders.' },
@@ -46,10 +55,18 @@ describe('withDiscussion', () => {
 });
 
 describe('discussionMarker', () => {
-  it.each([[{ round: -1 }], [{ round: 1.5 }], [{ round: 1, spec: 'not hex' }]])(
-    'refuses %o',
-    (mark) => {
-      expect(() => discussionMarker(mark)).toThrow();
-    },
-  );
+  it('writes the spec before the plan', () => {
+    expect(discussionMarker({ round: 2, spec: 'ab12', plan: 'cd34' })).toBe(
+      '<!-- tolva:discussion round=2 spec=ab12 plan=cd34 -->',
+    );
+  });
+
+  it.each([
+    [{ round: -1 }],
+    [{ round: 1.5 }],
+    [{ round: 1, spec: 'not hex' }],
+    [{ round: 1, plan: 'not hex' }],
+  ])('refuses %o', (mark) => {
+    expect(() => discussionMarker(mark)).toThrow();
+  });
 });

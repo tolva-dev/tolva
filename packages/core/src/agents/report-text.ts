@@ -46,6 +46,17 @@ const results: ResultRenderers = {
   'build-round': (result) => renderBuildRound(result),
   // Written verbatim into a cases file the owner reviews in a pull request, never into a comment.
   'draft-claim-cases': (result) => result,
+  'plan-spec': (result) => ({
+    items: result.items.map((item) => ({
+      ...item,
+      title: agentText(item.title, 'title'),
+      body: agentText(item.body, 'paragraph'),
+      featureClaims: item.featureClaims.map(({ feature, claim }) => ({
+        feature,
+        claim: agentText(claim, 'line'),
+      })),
+    })),
+  }),
 };
 
 function renderBuildRound(result: AgentResults['build-round']): AgentResults['build-round'] {

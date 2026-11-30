@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import { discussingLabel, specApprovedLabel } from '@tolva/core';
+import { discussingLabel, featuresGoalLabel, specApprovedLabel } from '@tolva/core';
 import { slugOf, type Forge, type Issue } from '@tolva/forge';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
@@ -14,7 +14,8 @@ import { readModel } from './context.ts';
 import { lazy, once } from './lazy.ts';
 import { approvedIdeas } from './feature-step.ts';
 import { buildIdea, type IdeaRound, type IdeaRun } from './idea.ts';
-import { discussedIdeas, roundsPerRun } from './ideas.ts';
+import { discussedIdeas, goalIdeas, roundsPerRun } from './ideas.ts';
+import { buildPlan } from './plan-step.ts';
 
 export interface BuildView {
   base: string;
@@ -30,7 +31,8 @@ export function buildCommand(
     aliases: ['build'],
     scope: 'forge',
     summary:
-      "Take the next Build discussion round, apply owners' answers, or propose approved features",
+      "Take the next Build discussion round, apply owners' answers, propose approved features, " +
+      'or plan goal features into issues',
     options: {},
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
@@ -38,7 +40,7 @@ export function buildCommand(
     },
     render: (view) =>
       view.ideas.length === 0
-        ? `no ideas in discussion or approved on ${view.base}`
+        ? `no ideas in discussion, approved, or to plan on ${view.base}`
         : view.ideas.map(describe).join('\n'),
   };
   return command;
@@ -50,6 +52,7 @@ async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) 
   const only = ideaArgument(ctx);
   const ideas = discussedIdeas(await forge.openIssues(discussingLabel), only);
   const approved = approvedIdeas(await forge.openIssues(specApprovedLabel), only);
+  const goals = goalIdeas(await forge.openIssues(featuresGoalLabel), only);
   const head = lazy(async () => {
     await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
     return (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
@@ -67,6 +70,7 @@ async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) 
   const done = [
     ...(await eachIdea(ideas, run)),
     ...(await eachApproved(approved, { ...run, base, pulls })),
+    ...(await eachInTurn(goals, (idea) => buildPlan(idea, run))),
   ];
   const effects = done.flatMap((each) => each.effects);
   const result = { base, ideas: done.map((each) => each.idea) };
@@ -84,9 +88,13 @@ async function eachIdea(ideas: readonly Issue[], run: IdeaRun): Promise<Built[]>
 }
 
 /** Approved ideas one at a time, so each sees the writes of the one before. */
-async function eachApproved(ideas: readonly Issue[], run: ApprovedRun): Promise<Built[]> {
+function eachApproved(ideas: readonly Issue[], run: ApprovedRun): Promise<Built[]> {
+  return eachInTurn(ideas, (idea) => buildApproved(idea, run));
+}
+
+function eachInTurn(ideas: readonly Issue[], step: (idea: Issue) => Promise<Built>) {
   return ideas.reduce<Promise<Built[]>>(
-    async (pending, idea) => [...(await pending), await buildApproved(idea, run)],
+    async (pending, idea) => [...(await pending), await step(idea)],
     Promise.resolve([]),
   );
 }
@@ -104,6 +112,7 @@ function describe(idea: IdeaRound): string {
   const by = idea.by ? ` by @${idea.by}` : '';
   const spec = idea.spec ? ` (spec ${idea.spec})` : '';
   const pull = idea.pull ? ` pull #${idea.pull}` : '';
+  const issues = idea.issues?.length ? ` issues ${idea.issues.map((n) => `#${n}`).join(' ')}` : '';
   const reason = idea.reason ? `: ${idea.reason}` : '';
-  return `${idea.outcome}${round} #${idea.number}${by}${spec}${pull}${reason}`;
+  return `${idea.outcome}${round} #${idea.number}${by}${spec}${pull}${issues}${reason}`;
 }

@@ -46,12 +46,14 @@ export function unchanged(write: Write, observed: WriteObserved): boolean {
 }
 
 function summaryHeld(
-  { body, round, spec }: { body: string; round: number; spec?: string },
+  { body, round, spec, plan }: { body: string; round: number; spec?: string; plan?: string },
   current: string | undefined,
 ): boolean {
   if (current === undefined) return false;
   const { mark, summary } = readDiscussion(current);
-  return summary === body.trim() && mark?.round === round && mark.spec === spec;
+  return (
+    summary === body.trim() && mark?.round === round && mark.spec === spec && mark.plan === plan
+  );
 }
 
 function labelsHeld(

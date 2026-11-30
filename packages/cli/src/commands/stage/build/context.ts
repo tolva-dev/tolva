@@ -58,7 +58,8 @@ export function namedPaths(text: string): string[] {
   return [...new Set(words.filter(isPathLike))];
 }
 
-async function namedFiles(fs: FileSystem, text: string) {
+/** The files the text names that exist at the revision, cut to the limits. */
+export async function namedFiles(fs: FileSystem, text: string) {
   const read = await Promise.all(
     namedPaths(text).map(async (path) => ({ path, text: await fs.read(path) })),
   );
