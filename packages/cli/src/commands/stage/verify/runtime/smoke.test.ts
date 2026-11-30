@@ -23,7 +23,9 @@ describe('stage:verify smoke checks', () => {
       'Smoke check `greeting` fails (`cat greeting.txt` stdout does not contain "hello")',
     );
     expect(out).toContain('<b>Smoke checks</b> · 1 broken by the change, 0 of 1 pass on the head');
-    expect(out).toContain('| greeting | `cat greeting.txt` | fail: stdout does not contain "hello" |');
+    expect(out).toContain(
+      '| greeting | `cat greeting.txt` | fail: stdout does not contain "hello" |',
+    );
   });
 
   it('only informs about a smoke check the base already failed', async () => {

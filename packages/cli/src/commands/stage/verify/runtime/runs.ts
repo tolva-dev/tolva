@@ -58,7 +58,12 @@ function aligned<T>(all: readonly T[], subset: readonly T[], results: Results['c
   return all.map((item) => results[subset.indexOf(item)]);
 }
 
-async function runDeclared(root: string, revision: string, declared: Declared, options: RunOptions) {
+async function runDeclared(
+  root: string,
+  revision: string,
+  declared: Declared,
+  options: RunOptions,
+) {
   const runnable = [...declared.cases.map((c) => c.case), ...declared.smoke.map(smokeCase)];
   if (runnable.length === 0) return { status: 'ran' as const, results: { cases: [], smoke: [] } };
   const runs = await runCasesAt(root, revision, runnable, options);

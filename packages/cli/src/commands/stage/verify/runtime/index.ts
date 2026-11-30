@@ -56,7 +56,9 @@ function claimOutcome(runs: Runs, planned: PlannedCases): RuntimeOutcome {
   const { notes } = planned;
   const skipped = (reason: string) => ({ status: 'skipped' as const, reason, claims: [], notes });
   if (planned.cases.length === 0) return skipped('no claim case names a claim of its feature');
-  return runs.status === 'ran' ? { status: 'ran', claims: runs.claims, notes } : skipped(runs.reason);
+  return runs.status === 'ran'
+    ? { status: 'ran', claims: runs.claims, notes }
+    : skipped(runs.reason);
 }
 
 function smokeOutcome(runs: Runs): SmokeOutcome {

@@ -36,7 +36,11 @@ export function casesPath(featurePath: string): string {
 }
 
 /** Pass when the exit code (0 unless given) matches and each expected text is in its stream. */
-export function judgeCase(claimCase: RunnableCase, run: CaseRun, timeoutSeconds: number): CaseResult {
+export function judgeCase(
+  claimCase: RunnableCase,
+  run: CaseRun,
+  timeoutSeconds: number,
+): CaseResult {
   if (run.timedOut) return { status: 'fail', reason: `timed out after ${timeoutSeconds}s` };
   const reason = failureOf(claimCase, run);
   return reason === undefined ? { status: 'pass' } : { status: 'fail', reason };
