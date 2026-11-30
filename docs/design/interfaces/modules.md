@@ -230,7 +230,7 @@ In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does no
 fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants
 at their pinned versions instead.
 
-Test doubles: `toolsOf` in `@tolva/core/testing`.
+Test doubles: `toolsOf` in `@tolva/plugin/testing`.
 
 ## Agent briefs
 
@@ -299,7 +299,9 @@ helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles
 `isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
 the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
-test doubles in `@tolva/core/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`).
+test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,
+`recordedTools`); the built-in plugins may use `@tolva/core/testing`, whose `signalsOf` runs a module
+through the real check with its requirements.
 
 Plugins also contribute forges, CI providers, agents, reviewers, update bots, ecosystems, and report
 formats, each under its own field of `Plugin`. The default set is the plugins under
@@ -342,10 +344,21 @@ request that adds a plugin or opts itself in gets neither until it is merged:
 | `quality:check`, `quality:fix`, `quality:record`, `repo:status`, `repo:modules`, `repo:doctor` | The working tree (local inspection) |
 
 Improve's fix worktrees get the default branch's policy from the `stage:improve` that made them.
-Relative plugin paths still load from the directory tolva runs in, so the stage commands are run
-from a checkout of the default branch. The daemon does that: each pass resets its clone to the
-default branch before running commands there, reads scheduler policy and limits from `origin/HEAD`,
-and loads no repository plugins for itself. Running `check` without `--diff` in a checkout of an
-untrusted pull request runs that pull request's plugins.
+
+Repository plugins come from the same commit as the config that lists them. When the config was
+read from a revision (`Config.repoRevision`), a relative plugin path is materialized from that
+commit into a scratch directory (`runtime/plugin-revision`): the file, every file it reaches through
+literal relative imports (`import`, `export ... from`, `import()`, `require()`), the assets it names
+with `new URL('./…', import.meta.url)` when they exist, and the `package.json` of each directory
+above them; the scratch directory links the checkout's `node_modules`. A relative import missing from
+that commit, or a path leaving the repository, is refused with `cannot load plugin <path> from
+<commit>: …`. Imports built at run time are not followed. A package specifier, and every bare import
+inside a materialized plugin, still resolves through the `node_modules` on the machine: that code
+is whatever was installed, not what the pull request or the base branch pins. Absolute paths load
+as written. Commands that read the working-tree config load plugins from the working tree.
+
+The daemon runs commands in a clone reset to the default branch, reads scheduler policy and limits
+from `origin/HEAD`, and loads no repository plugins for itself. Running `check` without `--diff` in
+a checkout of an untrusted pull request runs that pull request's plugins.
 
 The available modules are listed in [catalog.md](../stages/improve/catalog.md).

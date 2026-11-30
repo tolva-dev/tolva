@@ -39,9 +39,11 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 | `idea`        | The idea's issue                                 | none            | `discuss`, `park`, `drop`                    | `wait`                 |
 | `spec`        | The discussion issue                             | Spec revision   | `approve`, `choose <option>`, `park`, `drop` | `wait`                 |
 
-A topic is registered in code with its options, the effect of each, and its default; plugins can add
-topics the same way they add checks. Repository policy may change a default and its deadline, never
-who may answer.
+A topic is registered in code with its options, the effect of each, and its default. A plugin adds
+topics through `topics:` ([providers](providers.md#topic)), named `<plugin>:<topic>` so they never
+shadow a built-in one; `stage:decide`, `repo:decisions`, and the daemon's deadlines resolve them like
+the built-in topics. The verdict on a pull request is always the built-in `verdict` topic. Repository
+policy may change a default and its deadline, never who may answer.
 
 `verdict`, `breach`, `suppression`, and `idea` are registered today. `idea` is asked in the triage
 comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue; nothing applies its
