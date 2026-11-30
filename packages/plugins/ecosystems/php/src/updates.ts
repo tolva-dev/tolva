@@ -1,10 +1,6 @@
-import { keyedUpdates, keyLine, type DependencyUpdateReader } from '@tolva/plugin';
+import type { DependencyUpdateReader } from '@tolva/plugin';
+import { lockedUpdates } from './composer-lock.ts';
 import { packagistUpstream } from './packagist.ts';
-
-const lockedPackages = {
-  key: keyLine(/^"name": "([^"]+)",?$/),
-  version: /^"version": "([^"]+)",?$/,
-};
 
 /** Composer packages locked in composer.lock, diffed from the dist archives Packagist lists. */
 export const composerUpdates: DependencyUpdateReader = {
@@ -12,7 +8,7 @@ export const composerUpdates: DependencyUpdateReader = {
   name: 'Packagist',
   read: (file) =>
     /(^|\/)composer\.lock$/.test(file.path)
-      ? keyedUpdates(file, 'composer', lockedPackages).filter(({ name }) => name.includes('/'))
+      ? lockedUpdates(file).filter(({ name }) => name.includes('/'))
       : [],
   references: namespaceReferences,
   ignore: ['**/composer.json'],

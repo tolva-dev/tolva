@@ -50,6 +50,29 @@ describe('bundlerUpdates', () => {
     ]);
   });
 
+  it('compares the specs of the whole lockfiles, not constraints or platforms', () => {
+    const lock = (rack: string) =>
+      [
+        'GEM',
+        '  specs:',
+        '    nokogiri (1.16.0-x86_64-linux)',
+        '      racc (~> 1.4)',
+        '    nokogiri (1.16.0-arm64-darwin)',
+        `    rack (${rack})`,
+        '',
+        'DEPENDENCIES',
+        '  rack (>= 3.0)',
+        '',
+        'BUNDLED WITH',
+        '   2.5.3',
+      ].join('\r\n');
+    const file = { path: 'Gemfile.lock', removed: [], added: [] };
+    const updates = bundlerUpdates.read({ ...file, base: lock('3.1.7'), head: lock('3.1.8') });
+    expect(updates.map(({ name, from, to }) => [name, from, to])).toEqual([
+      ['rack', '3.1.7', '3.1.8'],
+    ]);
+  });
+
   it('searches requires by the gem name and its dashed path', () => {
     expect(bundlerUpdates.references('rack-test')).toEqual([
       "require 'rack-test'",
