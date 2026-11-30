@@ -12,10 +12,13 @@ export interface Dockerfile {
   stages: Stage[];
 }
 
+/** Dockerfiles by name: `Dockerfile`, `api.Dockerfile`, `Dockerfile.worker`. */
+export const dockerfilePattern = '**/{Dockerfile,*.Dockerfile,Dockerfile.*}';
+
 export const dockerfiles: Provider<Dockerfile[]> = {
   id: 'dockerfiles',
   async run({ fs }) {
-    const paths = await fs.glob('**/{Dockerfile,*.Dockerfile,Dockerfile.*}');
+    const paths = await fs.glob(dockerfilePattern);
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     return paths.map((path, index) => ({ path, stages: stagesOf(texts[index] ?? '') }));
   },
