@@ -42,6 +42,11 @@ export function claimsOf(item: WorkItem, runners: readonly string[]): string[] {
   return [...new Set(claims)];
 }
 
+/** Whether items of the kind call a model, so the model budgets apply to them. */
+export function usesAgent(kind: WorkKind): boolean {
+  return uses[kind].includes('agent');
+}
+
 /** Whether every claim fits under its limit given what is in use. */
 export function admits(
   claims: readonly string[],

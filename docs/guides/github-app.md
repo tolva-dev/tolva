@@ -52,19 +52,25 @@ for a daemon that reads its secrets from the environment.
 The app asks for what tolva's writes need and nothing else. It subscribes to no webhook events:
 tolva polls.
 
-| Permission      | Access | Why                                                                                    |
-| --------------- | ------ | -------------------------------------------------------------------------------------- |
-| Contents        | write  | Push branches for setup, fixes, and revisions; merge pull requests; the history branch |
-| Pull requests   | write  | Open, update, and comment on pull requests; read reviews and mergeability              |
-| Issues          | write  | Ledger, report, and decision issues; labels, including `tolva:hold`                    |
-| Commit statuses | write  | Post `tolva/verify` and `tolva/review`                                                 |
-| Checks          | read   | Read the check runs that gate a head (tolva posts commit statuses, not check runs)     |
-| Workflows       | write  | Push changes under `.github/workflows/`, such as the gate workflow `init` writes       |
-| Actions         | read   | Download the CI contract artifacts from workflow runs                                  |
-| Metadata        | read   | Required by GitHub for every app                                                       |
+| Permission      | Access | Why                                                                                     |
+| --------------- | ------ | --------------------------------------------------------------------------------------- |
+| Contents        | write  | Push branches for setup, fixes, and revisions; merge pull requests; the history branch  |
+| Pull requests   | write  | Open, update, and comment on pull requests; read reviews and mergeability               |
+| Issues          | write  | Ledger, report, and decision issues; labels, including `tolva:hold`                     |
+| Commit statuses | write  | Post `tolva/verify` and `tolva/review` when acting as a user token                      |
+| Checks          | write  | Post `tolva/verify` and `tolva/review` as check runs; read the check runs gating a head |
+| Workflows       | write  | Push changes under `.github/workflows/`, such as the gate workflow `init` writes        |
+| Actions         | read   | Download the CI contract artifacts from workflow runs                                   |
+| Metadata        | read   | Required by GitHub for every app                                                        |
 
 Changing the list later means editing the app's permissions on GitHub, after which every installation
-has to accept them.
+has to accept them. An app created before check runs asked for `checks: read`: until it is granted
+`checks: write`, `repo:doctor` names the missing permission and tolva keeps posting commit statuses.
+
+As the app, `tolva/verify` and `tolva/review` are check runs: the report is the run's summary and
+every finding on a line is an annotation on the pull request's files (up to 50). With a user token
+they are commit statuses with a one-line description. Land rules and branch protection read either,
+so a required `tolva/verify` keeps working when the identity changes.
 
 ## Install it
 

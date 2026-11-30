@@ -1,14 +1,20 @@
 import {
   detectFacts,
   runCheck,
+  type Effect,
   type Ecosystem,
   type FileSystem,
   type Module,
   type RepoFacts,
+  writeEffect,
 } from '@tolva/core';
-import { slugOf, type Forge } from '@tolva/forge';
+import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
+import { CliError } from '../../../runtime/cli/errors.ts';
 import { git } from '../../../runtime/git/git.ts';
+import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
@@ -21,6 +27,7 @@ import { draftEvents } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
 import { appSecrets, workflowFile } from './workflow.ts';
+import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
@@ -70,7 +77,8 @@ async function init(
   { forgeFor, agentsFor, installUrlFor }: InitDeps,
 ) {
   const root = context.cwd;
-  const forge = await forgeFor(root, context.env);
+  const access = writeAccess(context, { tolva: await forgeFor(root, context.env) });
+  const forge = access.view;
   const open = await forge.findOpenPullRequest(branch);
   if (open) return done({ branch, base: '', files: [], pullRequest: open, alreadyOpen: true }, []);
   const defaultBranch = await forge.defaultBranch();
@@ -109,16 +117,16 @@ async function init(
     ...(draft && { draft }),
   };
   if (changes.length === 0) return done(result, []);
-  if (context.dryRun) return done(result, plannedEffects(false));
-  const commit = await commitFiles(root, base, changes, title);
-  await git(root, ['push', '--quiet', 'origin', `${commit}:refs/heads/${branch}`]);
-  const pullRequest = await forge.createPullRequest({
-    head: branch,
-    base: defaultBranch,
-    title,
-    body: initBody(files, report, identity),
-  });
-  return done({ ...result, pullRequest }, plannedEffects(true, commit, pullRequest.url));
+  if (context.dryRun) return done(result, [commitEffect(false), ...plannedProposal(branch)]);
+  const commit = await commitFiles(root, base, changes, title, commitAuthor(forge.identity));
+  const body = initBody(files, report, identity);
+  const remote = await remoteBranch(root, branch);
+  const proposal = { branch, commit, remote, base: defaultBranch, title, body };
+  const records = await access.writer.write(proposalWrites(proposal, { command: 'repo:init' }));
+  const proposed = proposedBy(records);
+  const effects = [commitEffect(true, commit), ...records.map(writeEffect)];
+  if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
+  return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
 }
 
 async function draftWith(
@@ -128,7 +136,8 @@ async function draftWith(
 ) {
   const { reviewer } = agentsFor(context);
   const subject = { repository: repo, head: base };
-  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject));
+  const budget = taskBudget(context, 'draft-model', { repo, work: 'init' });
+  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject, budget));
   draftEvents({ repo, base }, draft).forEach(context.events.record);
   return { agent: reviewer.name, draft };
 }
@@ -162,14 +171,10 @@ async function planned(fs: FileSystem, file: FileChange): Promise<PlannedFile> {
   };
 }
 
-function plannedEffects(applied: boolean, commit?: string, url?: string) {
-  return [
-    { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) },
-    { kind: 'push', target: branch, applied, ...(commit && { ref: commit }) },
-    { kind: 'open-pr', target: branch, applied, ...(url && { ref: url }) },
-  ];
+function commitEffect(applied: boolean, commit?: string): Effect {
+  return { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) };
 }
 
-function done(result: InitResult, effects: ReturnType<typeof plannedEffects>) {
+function done(result: InitResult, effects: Effect[]) {
   return { result, effects, exitCode: exitCodes.ok };
 }

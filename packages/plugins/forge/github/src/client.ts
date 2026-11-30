@@ -8,6 +8,8 @@ export interface GitHubOptions {
   /** A fixed token, or a function returning a fresh one for each request. */
   token: Token;
   identity?: Identity;
+  /** Whether the identity may post check runs; only an app granted them can. */
+  checkRuns?: boolean;
   fetch?: Fetch;
   baseUrl?: string;
 }
@@ -54,6 +56,10 @@ export function downloader({
 }
 
 export async function headers(token: Token): Promise<Record<string, string>> {
-  const value = typeof token === 'string' ? token : await token();
-  return { authorization: `Bearer ${value}`, accept: 'application/vnd.github+json' };
+  return { authorization: `Bearer ${await tokenOf(token)}`, accept: 'application/vnd.github+json' };
+}
+
+/** The token now: the fixed one, or a fresh one from the function. */
+export async function tokenOf(token: Token): Promise<string> {
+  return typeof token === 'string' ? token : token();
 }

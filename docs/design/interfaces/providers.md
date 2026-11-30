@@ -60,6 +60,12 @@ type Gate = {
   url?: string;
 };
 
+interface PushTarget {
+  url: string; // the repository, with no credential in it
+  username: string;
+  password: string; // the token of the resolved identity; only the writer's push reads it
+}
+
 interface ForgeSite {
   name: string; // 'GitHub', for messages
   web: RepoWeb; // URL templates, filled by the caller
@@ -76,12 +82,20 @@ interface RepoWeb {
 
 `@tolva/forge` holds the `Forge` interface and its normalized types; it names no vendor.
 `PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
-splits into commit statuses and check runs; `setStatus` takes a `GateState`. A `Credential` carries
+splits into commit statuses and check runs; `setStatus` takes a `GateState`. The optional
+`setCheckRun(run)` creates or updates the check run with a name on a head (conclusion, title,
+summary, annotations) and is present only when the credential's `checkRuns` says the identity may
+post them; without it the writer posts a commit status. Readers treat a status's `description` and a
+check run's `title` alike (`gateNote`), so Land, the merge train, and the review and revise
+snapshots read `tolva/verify` and `tolva/review` from either. A `Credential` carries
 the normalized `Identity`, a token function, a description, and any problem the owner should fix;
 `repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
 `web` templates and fit their comments into `limits.commentChars`, naming the forge when sections are
 left out. The templates are plain data, so the verify result carries them as `forge`.
+`Forge.pushTarget()` returns a `PushTarget` for the credential the forge was opened with, so a push
+is made as the same identity as the API writes; it is a write method, which only the
+[writer](../structure/writes.md#identity) holds.
 `personCredential` is the person's own credential for posting [answers](decisions.md#channels): it
 never resolves an app identity, and `stage:decide` refuses when the forge has none to offer.
 `originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first
@@ -90,11 +104,14 @@ forge with `cloneUrl`, and Land's `nextStep` and revise's `decide` branch on `Me
 Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, and `has_hooks` to
 `clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
 state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
-`success`; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
+`success`; posts check runs only as an App installation granted `checks: write` (a pending run is
+`in_progress`; annotation levels are `failure`, `warning`, and `notice` by severity), updating the
+App's own latest run by name unless it already carries annotations; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
 `GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these), and reports an
 installation that lacks one of the app's permissions; registers the app through GitHub's manifest
 flow (`appSetup`, the only place the permission list lives); reads CI artifacts
-from Actions runs; links into `https://github.com/<owner>/<name>` and caps comments at 65,536
+from Actions runs; pushes to `https://github.com/<owner>/<name>.git` as `x-access-token` with the
+installation or user token; links into `https://github.com/<owner>/<name>` and caps comments at 65,536
 characters; and is the only place
 `mergeable_state` appears.
 

@@ -1,3 +1,5 @@
+import { decisionMarker, type DecisionMark } from '../outbound/decision-marker.ts';
+import { improveMarker } from '../outbound/improve-marker.ts';
 import {
   fingerprintMarker,
   ownMarker,
@@ -9,7 +11,12 @@ import { outboundText } from '../outbound/outbound.ts';
 import type { Write, WriteKind, WriteOf, WritePayloads } from './write.ts';
 
 /** The field limits text is truncated to on its way out. */
-export const textLimits = { body: 60_000, title: 200, description: 140 } as const;
+export const textLimits = {
+  body: 60_000,
+  title: 200,
+  description: 140,
+  annotation: 4_000,
+} as const;
 
 /**
  * The write as it leaves the machine: every text field through `outboundText`, then the markers
@@ -53,18 +60,27 @@ const renderers: Renderers = {
     ...payload,
     description: outboundText(payload.description, textLimits.description),
   }),
+  'check-run': (payload) => renderCheckRun(payload),
   review: (payload) => renderReview(payload),
   'issue-create': (payload) => ({
     ...payload,
     title: renderTitle(payload.title),
-    body: renderIssueBody(payload.body, payload.fingerprint),
+    body: renderIssueBody(payload.body, payload.fingerprint, decisionMarkers(payload.decision)),
   }),
   'issue-update': ({ title, body, ...rest }) => ({
     ...rest,
     ...(title !== undefined && { title: renderTitle(title) }),
-    ...(body !== undefined && { body: renderIssueBody(body, rest.fingerprint) }),
+    ...(body !== undefined && {
+      body: renderIssueBody(body, rest.fingerprint, decisionMarkers(rest.decision)),
+    }),
   }),
   'issue-close': (payload) => payload,
+  'pull-open': ({ improve, ...payload }) => ({
+    ...payload,
+    title: renderTitle(payload.title),
+    body: marked(bodyText(payload.body), improve ? improveMarker(improve) : ''),
+    ...(improve && { improve }),
+  }),
   'pull-body': ({ body, head, verbatim }) => ({
     body: marked(verbatim ? body : bodyText(body), reviseMarker(head)),
     head,
@@ -75,6 +91,19 @@ const renderers: Renderers = {
   merge: ({ sha, title }) => ({ sha, title: renderTitle(title) }),
 };
 
+function renderCheckRun({ title, summary, annotations, ...rest }: WriteOf<'check-run'>['payload']) {
+  return {
+    ...rest,
+    title: renderTitle(title),
+    summary: marked(bodyText(summary)),
+    annotations: annotations.map(({ title: heading, message, ...place }) => ({
+      ...place,
+      ...(heading !== undefined && { title: renderTitle(heading) }),
+      message: outboundText(message, textLimits.annotation),
+    })),
+  };
+}
+
 function renderReview({ marker, comments, ...rest }: WriteOf<'review'>['payload']) {
   return {
     ...rest,
@@ -82,6 +111,10 @@ function renderReview({ marker, comments, ...rest }: WriteOf<'review'>['payload'
     comments: comments.map((comment) => ({ ...comment, body: marked(bodyText(comment.body)) })),
     ...(marker && { marker }),
   };
+}
+
+function decisionMarkers(mark: DecisionMark | undefined): string[] {
+  return mark ? [decisionMarker(mark)] : [];
 }
 
 function headMarker(head: string | undefined, blocked: boolean | undefined): string {

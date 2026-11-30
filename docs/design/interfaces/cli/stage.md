@@ -46,7 +46,9 @@ ok), then the aspect weight, then signal severity, deterministic over agent fixe
 
 `result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
 `planned` (on `--dry-run`), `idle` (and why), `unfixed`, `refused`, `blocked` (with the agent's
-summary and blockers), or `declined` (with its reason).
+summary and blockers), `declined` (with its reason), or, exiting 3, `held` or `stale` (the branch
+moved before the push). `effects`: the `push` and `pull-request`
+[writes](../../structure/writes.md), made as the forge credential.
 
 Rules and fingerprints listed under `improve.ignore` in `.tolva/config.yml` are never selected.
 
@@ -57,7 +59,8 @@ Compiles improvement pull requests closed without merging, since the last learn 
 declined twice. It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
 keeping the file's comments, and waits while that pull request is open.
 
-`result`: `outcome` `opened`, `planned`, or `idle`, the entries, and the pull request URL.
+`result`: `outcome` `opened`, `planned`, `idle`, or, exiting 3, `held` or `stale`, the entries, and
+the pull request URL. `effects`: the `push` and `pull-request` writes.
 
 ## `stage:verify <pr>` (alias `verify`)
 
@@ -94,9 +97,9 @@ results are left to the checks themselves, and the report also goes to the job s
 Reviews a pull request like an external reviewer, on the owner's machine. It runs only on heads
 whose `tolva/verify` passed and that were not reviewed yet (`--force` overrides both), skips
 documentation-only changes, and asks agents for a code review with a refutation pass. It posts a
-`tolva/review` status (`success`, `failure` for confirmed medium or high findings, `error` when the
-agents fail) and a pull request review: findings on added lines as line comments, the rest, the
-summary, the risk, and usage in its body. Budget: `review.budgetMinutes` in `.tolva/config.yml`.
+`tolva/review` check run, or a status with a user token (`success`, `failure` for confirmed medium
+or high findings, `error` when the agents fail) and a pull request review: findings on added lines as line comments, the rest, the
+summary, the risk, and usage in its body. Budget: `agents.budget` ([budgets](../../structure/llm.md#budgets)); a day's spent budget skips it.
 The review and each refutation are [agent tasks](../agent-contract.md) (`review`, `refute`); a
 reviewer that reports itself `blocked` or `declined` gives no findings, and the review is
 unavailable (`review/unavailable`) with its summary and blockers as the reason, like a runner

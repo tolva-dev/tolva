@@ -16,12 +16,40 @@ const created = writeOf(
   { subject: { kind: 'repository' }, expected: {} },
 );
 
+const opened = writeOf(
+  'pull-open',
+  { branch: 'tolva/learn/improve', base: 'main', title: 't', body: 'b' },
+  { subject: { kind: 'repository' }, expected: {} },
+);
+
 describe('writeEffect', () => {
   it.each<[string, WriteRecord, unknown]>([
+    [
+      'an opened pull request by its branch',
+      { write: opened, outcome: 'applied', ref: 'https://x/pull/3', number: 3 },
+      {
+        kind: 'pull-request',
+        target: 'tolva/learn/improve',
+        applied: true,
+        ref: 'https://x/pull/3',
+      },
+    ],
     [
       'an applied status',
       { write: status, outcome: 'applied' },
       { kind: 'status', target: '#5@abcdef1', applied: true, ref: 'success' },
+    ],
+    [
+      'an applied check run by its conclusion',
+      {
+        write: writeOf('check-run', {
+          ...{ sha: 'abcdef123', name: 'c', conclusion: 'neutral', title: 't', summary: 's' },
+          annotations: [],
+        }),
+        outcome: 'applied',
+        ref: 'https://x/runs/1',
+      },
+      { kind: 'check-run', target: '#5@abcdef1', applied: true, ref: 'neutral' },
     ],
     [
       'a summary comment as a comment',

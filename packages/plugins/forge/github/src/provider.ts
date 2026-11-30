@@ -20,7 +20,8 @@ export function githubProvider(
     matches: parseRemote,
     credential: (repo, sources) => githubCredential(repo, sources, auth),
     personCredential,
-    open: (repo, { identity, token }) => githubForge({ repo, identity, token }),
+    open: (repo, { identity, token, checkRuns }) =>
+      githubForge({ repo, identity, token, ...(checkRuns && { checkRuns }) }),
     cloneUrl,
     appSetup: githubAppSetup(),
   };

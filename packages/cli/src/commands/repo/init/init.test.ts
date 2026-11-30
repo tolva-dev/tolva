@@ -25,12 +25,15 @@ async function init(root: string, forge: Forge, ...args: string[]) {
 
 describe('repo:init', () => {
   it('pushes a setup branch without touching the checkout and opens a pull request', async () => {
-    const { root, git } = await repositoryWithRemote({
+    const { root, git, remote } = await repositoryWithRemote({
       'README.md': readme,
       '.github/workflows/ci.yml': 'on: push\njobs:\n  a:\n    steps: []\n',
     });
-    const forge = forgeWith();
+    git('remote', 'set-url', '--push', 'origin', '/nowhere');
+    const target = { url: remote, username: 'x-access-token', password: 'token' };
+    const forge = fakeForge({ pushTarget: vi.fn(async () => target) });
     const { code, out } = await init(root, forge);
+    git('fetch', '-q', 'origin');
     expect(code).toBe(0);
     expect(out).toContain('  create  .tolva/purpose.md');
     expect(out).toContain('Opened https://github.com/o/r/pull/3');
@@ -85,16 +88,18 @@ describe('repo:init', () => {
       await run(['init'], [command] as never, io);
       const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body ?? '';
       const workflow = git('show', 'origin/tolva/init:.github/workflows/tolva.yml');
-      return { out: io.out.join('\n'), body, workflow };
+      const author = git('log', '-1', '--format=%an <%ae>', 'origin/tolva/init');
+      return { out: io.out.join('\n'), body, workflow, author };
     }
 
     it('mints an app token in the workflow and lists the secrets when the app is installed', async () => {
-      const { out, body, workflow } = await initAs({
+      const { out, body, workflow, author } = await initAs({
         kind: 'app',
         slug: 'tolva-o',
         installationId: 7,
         bot,
       });
+      expect(author).toBe(`${bot.name} <${bot.email}>`);
       expect(out).toContain('Acting as the app tolva-o (tolva-o[bot]).');
       expect(out).toContain(
         'Add these repository secrets before merging: TOLVA_APP_ID, TOLVA_APP_PRIVATE_KEY',
@@ -136,7 +141,7 @@ describe('repo:init', () => {
     expect(effects.map((e: { kind: string; applied: boolean }) => [e.kind, e.applied])).toEqual([
       ['commit', false],
       ['push', false],
-      ['open-pr', false],
+      ['pull-request', false],
     ]);
     expect(git('ls-remote', 'origin', 'tolva/init')).toBe('');
   });

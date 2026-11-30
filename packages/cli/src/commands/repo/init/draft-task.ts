@@ -1,9 +1,13 @@
-import { buildTask } from '@tolva/agents';
+import { buildTask, type AgentTask } from '@tolva/agents';
 import { aspects } from '@tolva/core';
 
 /** The `draft-model` task for the repository checked out at the current directory. */
-export function draftTask(context: { repository: string; head: string }) {
+export function draftTask(
+  context: { repository: string; head: string },
+  budget: AgentTask['budget'] = {},
+) {
   return buildTask('draft-model', {
+    budget,
     goal: "Draft this repository's purpose and features for its maintainer to correct.",
     instructions: draftPrompt(),
     context,

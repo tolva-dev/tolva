@@ -73,3 +73,30 @@ merge comes from [Verify](../stages/verify/README.md), run separately.
 
 Each call runs under a time and cost budget from the owner config. Exceeding it ends the call as
 `failed` with the reason, and the run log records the cost of every call.
+
+```yaml
+# ~/.config/tolva/config.yml
+agents:
+  budget:
+    timeoutMs: 1200000 # per call; twenty minutes by default
+    maxCostUsd: 2 # per call; none by default
+    kinds: { review: { timeoutMs: 600000 } } # per agent kind, over the general budget
+    daily: { calls: 200, costUsd: 20, kinds: { review: { costUsd: 5 } } } # per repository and day
+```
+
+A repository's `.tolva/config.yml` takes the same `agents.budget` and may only lower each value;
+the deprecated `review.budgetMinutes` lowers the review timeout. Callers build every task's budget
+with one helper, `taskBudget(ctx, kind, { repo, work })` (`packages/cli/src/runtime/limits/`), which
+also caps `maxCostUsd` at what the day's budgets have left. `runTask` enforces it on its clock:
+
+| Budget       | When                           | Outcome                                                                          |
+| ------------ | ------------------------------ | -------------------------------------------------------------------------------- |
+| `timeoutMs`  | Each round                     | The runner gets only the time left; a reply at or past it fails the call         |
+| `maxCostUsd` | After a round, before the next | No further round starts; a reply that fits is kept, one that needs another fails |
+| Daily        | Before a call, and admission   | The call is skipped (`review` reports `skipped` with the reason) or `limited`    |
+
+Daily budgets are counted from today's (UTC) `agent/report` events of the repository: in total and
+for the kind of work the event's `stage` names. Without a run log (a plain CLI run) a command only
+sees the events it recorded itself. An edit call (`runEdit`) asks a partial reply again only under
+what its budget has left after the earlier replies; a review's refutations share the review's
+timeout as one deadline.

@@ -35,6 +35,7 @@ packages/
 │  ├─ flow/           reconcile, task, change, envelope, policy, work items and their order
 │  ├─ outbound/       markers, outbound text, steering, ledger
 │  ├─ writes/         the Write type, rendering, staleness, outcomes, and the write event
+│  ├─ limits/         model budgets, write rate limits, and the counters both read from the run log
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
@@ -50,6 +51,7 @@ packages/
 │     ├─ stage/       holds, overrides, and the reconcile pass the stage commands share
 │     ├─ issues/      report issues and their plan
 │     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
+│     ├─ limits/      the budget helper commands build agent tasks with, from the config and run log
 │     ├─ history/     the history branch and the run log
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin

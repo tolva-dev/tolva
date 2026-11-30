@@ -6,6 +6,7 @@ import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { editEvents } from '../../../runtime/edits/events.ts';
 import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
+import { taskBudgets } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { WriteAccess } from '../../../runtime/writer/access.ts';
 import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
@@ -49,6 +50,7 @@ export async function applyPush(
     author: commitAuthor(view.identity),
     isTest: testFiles(ecosystems),
     repository: slugOf(view.repo),
+    budgets: taskBudgets(ctx, { repo: slugOf(view.repo), work: 'revise' }),
   });
   if (prepared.edit) recordEdit(ctx, slugOf(view.repo), pull, prepared.edit.edit);
   const records = await writer.write(pushWrites(pull, mode, prepared, intentRules(ctx.config)));

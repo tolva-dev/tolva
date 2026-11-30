@@ -1,6 +1,7 @@
 import { runEdit, type Agent, type EditOutcome } from '@tolva/agents';
 import { repositorySubject } from '@tolva/core';
 import { git } from '../../../runtime/git/git.ts';
+import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { editEvents } from '../../../runtime/edits/events.ts';
 import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
@@ -29,12 +30,14 @@ export async function fixByAgent(
   context: FixContext,
 ): Promise<FixOutcome> {
   const head = (await git(path, ['rev-parse', 'HEAD'])).trim();
-  const task = fixTask(candidate, { repository: context.repository, head });
+  const scope = { repo: context.repository, work: 'improve' };
+  const budget = taskBudget(context.ctx, 'fix-signals', scope);
+  const task = fixTask(candidate, { repository: context.repository, head }, budget);
   const check = () => checkFix(path, candidate, context);
   const edit = await runEdit(context.agent, task, { cwd: path, check });
-  const scope = { repo: context.repository, subject: repositorySubject, version: head };
+  const subject = { repo: context.repository, subject: repositorySubject, version: head };
   const rules = intentRules(context.ctx.config);
-  editEvents({ ...scope, stage: 'improve', rules }, edit).forEach(context.ctx.events.record);
+  editEvents({ ...subject, stage: 'improve', rules }, edit).forEach(context.ctx.events.record);
   return fixOutcome(edit);
 }
 

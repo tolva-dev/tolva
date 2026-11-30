@@ -1,5 +1,5 @@
 import { slugOf, type Credential, type Identity, type RepoRef } from '@tolva/forge';
-import { lackingPermissions } from './app-manifest.ts';
+import { covers, lackingPermissions } from './app-manifest.ts';
 import type { AppAuth, AppSettings } from './github-app.ts';
 import { resolveUserToken, type RunCommand } from './token.ts';
 
@@ -19,7 +19,9 @@ export async function resolveCredential(options: CredentialOptions): Promise<Cre
     const { id, token, bot, permissions } = access.installation;
     const identity: Identity = { kind: 'app', slug: access.slug, installationId: id, bot };
     const fresh = async () => (await auth.access(app, repo)).installation?.token ?? token;
-    return withLacking(described(repo, identity, fresh), lackingPermissions(permissions));
+    const credential = described(repo, identity, fresh);
+    const checkRuns = covers(permissions.checks, 'write');
+    return withLacking({ ...credential, checkRuns }, lackingPermissions(permissions));
   }
   const user = await resolveUserToken(options.env, options.run);
   const identity: Identity = {

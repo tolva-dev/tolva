@@ -1,6 +1,9 @@
+import type { Severity } from '@tolva/plugin';
 import type { Subject } from '../events/subjects.ts';
 import type { Expected } from '../flow/reconcile.ts';
 import type { CheckConclusion } from '../judgment/verify.ts';
+import type { DecisionMark } from '../outbound/decision-marker.ts';
+import type { ImproveMarker } from '../outbound/improve-marker.ts';
 
 /** A change that leaves the machine, as data; only the writer turns it into a forge call. */
 export type Write = {
@@ -29,11 +32,49 @@ export interface WritePayloads {
   answer: { body: string };
   label: { add: string[]; remove: string[] };
   status: { sha: string; context: string; state: CheckConclusion; description: string };
+  /** Posted as a `status` with the title as its description when the identity has no check runs. */
+  'check-run': {
+    sha: string;
+    name: string;
+    conclusion: CheckConclusion;
+    title: string;
+    summary: string;
+    annotations: Annotation[];
+  };
   /** `marker` lets a later head with the same patch reuse the verdict. */
   review: { commit: string; body: string; comments: ReviewLine[]; marker?: ReviewMarker };
-  'issue-create': { fingerprint: string; title: string; body: string; labels: string[] };
-  'issue-update': { fingerprint: string; title?: string; body?: string; labels: string[] };
+  /**
+   * `decision` adds the decision marker after the body; `role` names what the issue is for, such
+   * as `decision`, and some rate limits count by it.
+   */
+  'issue-create': {
+    fingerprint: string;
+    title: string;
+    body: string;
+    labels: string[];
+    decision?: DecisionMark;
+    role?: string;
+  };
+  /**
+   * With `body`, the body is rendered as for a create. With `decision` and no `body`, only the
+   * decision marker in the body the writer re-reads is rewritten in place.
+   */
+  'issue-update': {
+    fingerprint: string;
+    title?: string;
+    body?: string;
+    labels: string[];
+    decision?: DecisionMark;
+  };
   'issue-close': { fingerprint?: string; reason?: string };
+  /** Becomes a body update when a pull request from the branch is already open. */
+  'pull-open': {
+    branch: string;
+    base: string;
+    title: string;
+    body: string;
+    improve?: ImproveMarker;
+  };
   /** `head` binds the body to a head with the revise marker. */
   'pull-body': { body: string; head: string; verbatim?: boolean };
   push: { branch: string; commit: string };
@@ -47,6 +88,15 @@ export interface ReviewLine {
   path: string;
   line: number;
   body: string;
+}
+
+/** A finding shown on its line with a check run. */
+export interface Annotation {
+  path: string;
+  line: number;
+  severity: Severity;
+  title?: string;
+  message: string;
 }
 
 export interface ReviewMarker {
@@ -74,11 +124,17 @@ export interface WriteSource {
 
 /** Kinds the hold stops: every write that changes code, branches, or history. */
 export const stoppedWhileHeld: readonly WriteKind[] = [
+  'pull-open',
   'pull-body',
   'push',
   'update-branch',
   'merge',
 ];
 
-/** Kinds allowed without expected facts; a fingerprint search or nothing guards them. */
-export const unguardedKinds: readonly WriteKind[] = ['comment', 'answer', 'issue-create'];
+/** Kinds allowed without expected facts; a fingerprint or branch search, or nothing, guards them. */
+export const unguardedKinds: readonly WriteKind[] = [
+  'comment',
+  'answer',
+  'issue-create',
+  'pull-open',
+];

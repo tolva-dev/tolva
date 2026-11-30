@@ -1,5 +1,6 @@
 import type { RunEvent } from '@tolva/core';
 import type { Agent } from '@tolva/agents';
+import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
 import {
@@ -37,6 +38,14 @@ function forgeFor(
     ),
     checks: vi.fn(async () => checks),
   });
+}
+
+/** The forge as the GitHub App, which may post check runs. */
+function appForge(forge: ReturnType<typeof fakeForge>) {
+  const bot = { name: 'tolva-bot[bot]', email: 'b@example.com' };
+  forge.identity = { kind: 'app', slug: 'tolva-bot', installationId: 7, bot };
+  const setCheckRun = vi.fn<NonNullable<Forge['setCheckRun']>>(async () => 'https://x/runs/1');
+  return Object.assign(forge, { setCheckRun });
 }
 
 function agent(message: string, ok = true): Agent {
@@ -144,6 +153,35 @@ describe('stage:review', () => {
     expect(input?.body).toContain('## tolva review: 🟡 needs a decision');
     expect(input?.body).toContain('**2 need a decision.**');
     expect(input?.body).toContain('| 🔴 high | Old code | [`src/sum.ts:1`](');
+  });
+
+  it('posts tolva/review as a check run with the review and annotations as an app', async () => {
+    const { root, head } = await pullRequest({
+      'src/mul.ts': 'export const mul = (a, b) => a + b;\n',
+    });
+    const forge = appForge(forgeFor(head));
+    expect((await review(root, forge, confirmed([finding]))).code).toBe(3);
+    expect(forge.setStatus).not.toHaveBeenCalled();
+    const [run] = forge.setCheckRun.mock.calls[0] ?? [];
+    expect(run).toMatchObject({
+      ...{ sha: head, name: 'tolva/review', conclusion: 'pending' },
+      title: 'tolva review: needs a decision',
+      annotations: [
+        { path: 'src/mul.ts', line: 1, severity: 'high', message: expect.stringContaining('Adds') },
+      ],
+    });
+    expect(run?.summary).toContain('## tolva review: 🟡 needs a decision');
+    expect(forge.createReview).toHaveBeenCalled();
+  });
+
+  it('posts a skipped review as a check run titled with the reason', async () => {
+    const { root, head } = await pullRequest({ 'docs/guide.md': 'hi\n' });
+    const forge = appForge(forgeFor(head));
+    expect((await review(root, forge, agent(''))).code).toBe(0);
+    const title = 'tolva review: skipped (documentation only)';
+    expect(forge.setCheckRun).toHaveBeenCalledWith(
+      expect.objectContaining({ conclusion: 'success', title, annotations: [] }),
+    );
   });
 
   it('waits until the gate passes on the head, and skips heads already reviewed', async () => {

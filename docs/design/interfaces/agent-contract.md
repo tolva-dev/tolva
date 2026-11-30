@@ -171,8 +171,10 @@ order, and sorts each into `perform`, `record`, or `dropped` with the reason
 Trust is per intent kind: `perform`, `record`, or `drop`. The default, which is also the ceiling, is
 `comment: perform` and `record` for the rest, since nothing performs them yet; `intents:` in
 `.tolva/config.yml` may lower a kind (`comment: record` keeps comments in the run log only) and never
-raise it. The limits are per report until the shared rate limits (#111) land; `intentRules` in the
-CLI's config runtime is the seam that will read them. Today the edit stages perform `comment`
+raise it. `intentRules` in the CLI's config runtime builds the rules: a report's comments share one
+subject, head, and source, so their cap is also the shared `comment` write limit (`writes.limits`,
+[rate limits](../structure/writes.md#rate-limits)); the kinds that are only recorded keep their
+per-report caps. Today the edit stages perform `comment`
 through the [writer](../structure/writes.md) on the pull request (Improve on the one it just opened)
 and list the recorded `suppress`, `decision`, and `followup` as follow-ups in the pull request body
 or the revise comment. `stage:review` posts one review and performs no intent; it screens its

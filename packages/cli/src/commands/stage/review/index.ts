@@ -1,5 +1,6 @@
 import {
   areasOf,
+  findingAnnotations,
   judge,
   judgmentEvents,
   parseUnifiedDiff,
@@ -22,6 +23,7 @@ import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/com
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
+import { dailyBudgetLimit } from '../../../runtime/limits/budget.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -158,6 +160,8 @@ async function reviewHead(
     readers: updateReaders(registry),
     files,
   };
+  const spent = dailyBudgetLimit(ctx, { repo: slugOf(forge.repo), work: 'review' });
+  if (spent) return skip(spent);
   const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
@@ -263,7 +267,7 @@ async function finish(
   return done({ ...result, ...(url && { url }) }, records.map(writeEffect));
 }
 
-/** The status for the verdict, then the review itself when the own reviewer ran. */
+/** The check run for the verdict, then the review itself when the own reviewer ran. */
 function reviewWrites(
   forge: ForgeView,
   result: ReviewResult,
@@ -272,14 +276,21 @@ function reviewWrites(
   const state = states[result.verdict as keyof typeof states];
   if (!state) return [];
   const pull = { number: result.number, head: result.head };
-  const shown = result.verdict === 'needs-decision' ? 'needs a decision' : result.verdict;
-  const description = `tolva review: ${shown}${result.reason ? ` (${result.reason})` : ''}`;
-  const status = { sha: result.head, context: reviewContext, state, description };
-  const statusWrite = pullWrite('status', pull, status, source);
-  if (result.outcome?.status !== 'ran') return [statusWrite];
-  const post = reportOf(forge, result, result.outcome, rest);
+  const post = result.outcome?.status === 'ran' && reportOf(forge, result, result.outcome, rest);
+  const title = reviewTitle(result);
+  const run = {
+    ...{ sha: result.head, name: reviewContext, conclusion: state, title },
+    ...{ summary: post ? post.body : title, annotations: findingAnnotations(rest.judged) },
+  };
+  const runWrite = pullWrite('check-run', pull, run, source);
+  if (!post) return [runWrite];
   const review = { commit: result.head, ...post, ...reuseMarker(result) };
-  return [statusWrite, pullWrite('review', pull, review, source)];
+  return [runWrite, pullWrite('review', pull, review, source)];
+}
+
+function reviewTitle({ verdict, reason }: ReviewResult): string {
+  const shown = verdict === 'needs-decision' ? 'needs a decision' : verdict;
+  return `tolva review: ${shown}${reason ? ` (${reason})` : ''}`;
 }
 
 function reportOf(

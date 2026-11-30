@@ -1,8 +1,8 @@
-import type { Forge } from '@tolva/forge';
+import type { ForgeView } from '@tolva/forge';
 
 /** `ref@sha # tag` for each reference, from the known pins or its latest release; unresolvable ones are left out. */
 export async function pinActions(
-  forge: Forge,
+  forge: ForgeView,
   actions: string[],
   known: Record<string, string> = {},
 ): Promise<Map<string, string>> {

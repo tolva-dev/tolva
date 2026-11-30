@@ -1,6 +1,7 @@
 import type { Forge, Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../forge/forge.fixtures.ts';
+import type { Config } from '../config/config.ts';
 import { testAccess } from '../writer/writer.fixtures.ts';
 import {
   issueBody,
@@ -15,9 +16,16 @@ async function upsert(
   label: string,
   drafts: IssueDraft[],
   guard?: IssueGuard,
+  config?: Config,
 ): Promise<IssueResult[]> {
-  return (await upsertIssues(testAccess(forge), label, drafts, guard)).issues;
+  return (await upsertIssues(testAccess(forge, config && { config }), label, drafts, guard)).issues;
 }
+
+const twoPerRun: Config = {
+  repo: undefined,
+  owner: { writes: { limits: { 'issue-create': 2 } } },
+  issues: [],
+};
 
 /** A forge whose open issues and issue reads agree, as on a real forge. */
 function forgeWith(issues: Issue[]) {
@@ -50,12 +58,20 @@ describe('upsertIssues', () => {
     expect(forge.createIssue).toHaveBeenCalledTimes(1);
   });
 
-  it('honours a wider or a closed guard', async () => {
+  it('honours a wider or a closed guard, within the writer limit', async () => {
     const drafts = [draft('a'), draft('b'), draft('c')];
-    const wide = await upsert(fakeForge(), label, drafts, { maxNew: 2 });
+    const wide = await upsert(fakeForge(), label, drafts, { maxNew: 2 }, twoPerRun);
     const none = await upsert(fakeForge(), label, drafts, { maxNew: 0 });
     expect(wide.map((result) => result.outcome)).toEqual(['created', 'created', 'deferred']);
     expect(none.map((result) => result.outcome)).toEqual(['deferred', 'deferred', 'deferred']);
+  });
+
+  it('defers a create the writer limits to one per run, whatever the guard allows', async () => {
+    const forge = fakeForge();
+    const drafts = [draft('a'), draft('b')];
+    const results = await upsert(forge, label, drafts, { maxNew: 2 });
+    expect(results.map((result) => result.outcome)).toEqual(['created', 'deferred']);
+    expect(forge.createIssue).toHaveBeenCalledTimes(1);
   });
 
   it('updates the issue holding the fingerprint instead of opening another', async () => {

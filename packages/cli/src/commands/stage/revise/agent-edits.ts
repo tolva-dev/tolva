@@ -2,6 +2,7 @@ import { buildTask, runEdit, type Agent, type EditCheck } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import { editedFiles } from '../../../runtime/edits/files.ts';
 import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
+import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
 import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
 import { conflictPrompt, fixPrompt, leftoverMarkers, runTests, tampering } from './agent-repair.ts';
 
@@ -15,6 +16,12 @@ export interface Revision {
   repository: string;
   head: string;
   base: string;
+}
+
+/** What a repair task is about, and the budgets its calls get. */
+export interface Repairing {
+  revision: Revision;
+  budgets?: TaskBudgets | undefined;
 }
 
 export type EditFailure = {
@@ -33,10 +40,11 @@ const testOutputTail = 8_000;
 export async function repairByAgent(
   path: string,
   agent: Agent,
-  { test, isTest, revision }: { test: string; isTest: IsTestFile; revision: Revision },
+  { test, isTest, revision, budgets }: Repairing & { test: string; isTest: IsTestFile },
   output: string,
 ): Promise<AgentEdit> {
   const task = buildTask('repair-tests', {
+    budget: budgets?.('repair-tests') ?? {},
     goal: 'Make the failing tests pass without weakening them.',
     instructions: fixPrompt(output),
     context: revision,
@@ -54,9 +62,10 @@ export async function resolveByAgent(
   path: string,
   agent: Agent,
   sources: string[],
-  revision: Revision,
+  { revision, budgets }: Repairing,
 ): Promise<AgentEdit> {
   const task = buildTask('resolve-conflicts', {
+    budget: budgets?.('resolve-conflicts') ?? {},
     goal: 'Resolve the merge conflicts so both sides keep working.',
     instructions: conflictPrompt(sources),
     context: { ...revision, files: sources.map((path) => ({ path, why: 'has conflicts' })) },

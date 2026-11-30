@@ -1,5 +1,6 @@
 import { buildTask, stopReason, type AgentReport } from '@tolva/agents';
 import type { ModelFinding } from '@tolva/core';
+import { withinDeadline, type TaskBudgets } from '../../../runtime/limits/budget.ts';
 import { reviewPrompt, type PullContext } from './prompts.ts';
 
 export type ReviewKind = 'review' | 'dependency-review';
@@ -7,7 +8,10 @@ type ReviewFinding = AgentReport<ReviewKind>['result']['findings'][number];
 
 export interface ReviewTaskInput {
   pull: PullContext;
+  /** When the whole review, refutations included, must be done. */
   deadline?: number | undefined;
+  /** Each call's budget from the config; the deadline alone without it. */
+  budgets?: TaskBudgets | undefined;
   /** `dependency-review` for bot updates; a code review otherwise. */
   kind?: ReviewKind | undefined;
   /** Replaces the code review prompt, as the dependency review does. */
@@ -21,12 +25,13 @@ const goals: Record<ReviewKind, string> = {
     'Judge the dependency update and whether it affects how this repository uses it.',
 };
 
-export function reviewTask({ pull, deadline, kind = 'review', prompt }: ReviewTaskInput) {
+export function reviewTask(input: ReviewTaskInput) {
+  const { pull, deadline, budgets, kind = 'review', prompt } = input;
   return buildTask(kind, {
     goal: goals[kind],
     instructions: prompt ?? reviewPrompt(pull),
     context: { repository: pull.repository ?? '', head: pull.head ?? '' },
-    budget: deadline === undefined ? {} : { timeoutMs: Math.max(1, deadline - Date.now()) },
+    budget: withinDeadline(budgets?.(kind) ?? {}, deadline),
   });
 }
 

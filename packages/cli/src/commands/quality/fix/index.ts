@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { detectFacts, planFixes, type FixResult, type Module, type Signal } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { Forge, ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
@@ -40,7 +40,7 @@ export async function fixIn(
   root: string,
   ctx: CommandContext,
   modules: Module[],
-  options: { forge?: Forge; only?: string[] },
+  options: { forge?: ForgeView; only?: string[] },
 ) {
   const signals = (await signalsIn(root, ctx, modules)).filter(
     (signal) =>
