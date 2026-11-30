@@ -23,6 +23,7 @@ ecosystem.
 | C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅               |
 | PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ⬜                | ✅ PHPUnit       |
 | Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       | ✅ RSpec         |
+| Docker                | ✅       | —                   | —                  | ✅                  | —             | —          | ✅ registry API   | —                |
 | GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                | —                |
 | Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 | via plugins      |
 
@@ -40,7 +41,11 @@ ecosystem.
   Poetry, and PDM lockfiles), crates.io (`Cargo.lock`), the Go module proxy (`go.mod`), and RubyGems
   (`Gemfile.lock`) diff the two published archives, which tolva downloads over https and unpacks
   without running anything; new `.pth` files, build scripts, and native extensions are findings.
-  Docker base images are not reviewed yet.
+  Docker base images (Dockerfile `FROM` tags and digests, including stages and `ARG` defaults the
+  diff shows) are compared through the registry HTTP API, anonymously on Docker Hub and ghcr.io:
+  the linux/amd64 image's created date, platforms, user, entrypoint, environment, labels, and layer
+  count and size. Images are never pulled or run. Usage is where the image appears in Dockerfiles,
+  compose files, and workflow `container:` and `services:`.
 - `secrets/committed` reads every text file git would commit; `metrics/long-files` reads
   JavaScript/TypeScript, Python, Ruby, Rust, Go, Kotlin, and Java sources; `types/escapes` reads
   TypeScript and Python.

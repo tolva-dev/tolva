@@ -162,7 +162,7 @@ describe('dependency review', () => {
       head,
       'tolva/review',
       'success',
-      'tolva review: skipped (no npm, PyPI, RubyGems, Go modules, crates.io, or GitHub Actions update found)',
+      'tolva review: skipped (no npm, PyPI, RubyGems, Go modules, crates.io, Docker images, or GitHub Actions update found)',
     );
   });
 });
