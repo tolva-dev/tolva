@@ -28,6 +28,7 @@ export interface ShellFinding extends LineFinding {
 export const shellcheckTool: ToolRequirement = {
   name: 'shellcheck',
   version: '0.11.0',
+  releases: { registry: 'github', name: 'koalaman/shellcheck' },
   launcher: 'binary',
   run: ['-f', 'json1'],
 };

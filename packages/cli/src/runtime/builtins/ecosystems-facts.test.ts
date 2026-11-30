@@ -47,6 +47,20 @@ describe('built-in ecosystem facts', () => {
     });
   });
 
+  it('detects Swift, Dart, Elixir, Scala, and C/C++', async () => {
+    const fs = memoryFs({
+      'Package.swift': '',
+      'pubspec.yaml': '',
+      'mix.exs': '',
+      'build.sbt': '',
+      'CMakeLists.txt': '',
+    });
+    expect(await detectFacts(fs, { ecosystems, ci: builtins.ci })).toMatchObject({
+      languages: ['scala', 'swift', 'dart', 'elixir', 'cpp'],
+      packageManagers: ['swiftpm', 'pub', 'mix'],
+    });
+  });
+
   it.each([
     [{ 'scripts/deploy.sh': 'echo\n' }, ['shell']],
     [{ 'lib/prompt.zsh': '' }, ['shell']],

@@ -17,7 +17,10 @@ export interface DependencyUpdateReader {
   ecosystem: string;
   /** Its name for messages: `npm`, `GitHub Actions`. */
   name: string;
-  /** The updates a changed file makes; none when the file is not one this reader knows. */
+  /**
+   * The updates a changed file makes; none when the file is not one this reader knows. Compare the
+   * whole `base` and `head` files when the host read them (`blobUpdates`), else the hunks.
+   */
   read(file: ChangedLines): DependencyUpdate[];
   /** Strings that refer to the dependency in code, to find where the repository uses it. */
   references(name: string): string[];
@@ -27,13 +30,17 @@ export interface DependencyUpdateReader {
   upstream(update: DependencyUpdate, tools: UpstreamTools): Promise<UpstreamFacts>;
 }
 
-/** A changed file: its path and the lines it removes and adds. */
+/** A changed file: its path, the lines it removes and adds, and the whole file on each side. */
 export interface ChangedLines {
   path: string;
   added: string[];
   removed: string[];
   /** Each hunk's lines in order, prefixed with ` `, `-`, or `+`, for entries that span lines. */
   hunks?: string[][];
+  /** The whole file at the base (the merge base); undefined when it is new or was not read. */
+  base?: string;
+  /** The whole file at the head; undefined when the change deletes it or it was not read. */
+  head?: string;
 }
 
 /** What the host lends a reader to look upstream. */

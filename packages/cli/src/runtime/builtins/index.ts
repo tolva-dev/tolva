@@ -6,6 +6,8 @@ import renovate from '@tolva/plugin-bots-renovate';
 import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import githubPlugin from '@tolva/plugin-forge-github';
+import slack from '@tolva/plugin-notifiers-slack';
+import webhook from '@tolva/plugin-notifiers-webhook';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
 import copilot from '@tolva/plugin-reviewers-copilot';
 import greptile from '@tolva/plugin-reviewers-greptile';
@@ -24,6 +26,8 @@ const plugins: Plugin[] = [
   greptile,
   dependabot,
   renovate,
+  webhook,
+  slack,
   ...reportPlugins,
   circleciPlugin,
   githubActionsPlugin,

@@ -1,3 +1,11 @@
+/** What a decision is about: a pull request, an issue, a spec, an indicator, or the repository. */
+export interface DecisionSubject {
+  kind: 'pull' | 'issue' | 'spec' | 'repository' | 'indicator';
+  number?: number;
+  /** The indicator id, for subjects named rather than numbered. */
+  id?: string;
+}
+
 /** A verb a person can answer a decision with. */
 export interface DecisionOption {
   verb: string;

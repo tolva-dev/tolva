@@ -21,6 +21,7 @@ const report = 'gitleaks.json';
 export const gitleaksTool: ToolRequirement = {
   name: 'gitleaks',
   version: '8.30.1',
+  releases: { registry: 'github', name: 'gitleaks/gitleaks' },
   launcher: 'binary',
   run: [
     'dir',

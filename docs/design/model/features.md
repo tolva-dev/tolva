@@ -28,6 +28,10 @@ Users can cancel an open order by id.
 Claims are written so they can be checked by running the product: as behavior cases, tests, or
 both. A claim no one can check is a note, not a claim.
 
+A claim's behavior cases live next to it in `.tolva/features/<id>.cases.yml`: a command, the exit
+code, and text the output must contain. Verify runs the base branch's cases against each head
+([claim cases](../stages/verify/runtime.md#claim-cases)).
+
 ## Lifecycle
 
 ```

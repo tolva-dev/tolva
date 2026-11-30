@@ -27,6 +27,7 @@ interface Module {
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
+  ignoreFiles?: IgnoreFile[]; // files its tools read ignores from, for Verify (below)
 }
 
 interface Provider<T> {
@@ -179,6 +180,7 @@ interface ToolRequirement {
   version: string; // an exact pin: "1.26.1"
   launcher: 'binary' | 'npx' | 'uvx'; // how a missing tool is fetched, when allowed
   package?: string; // the npm or PyPI package, when it differs from name
+  releases?: { registry: 'github' | 'npm' | 'pypi' | 'crates'; name: string }; // required for binary
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   versionArgs?: string[]; // default ["--version"]
@@ -223,7 +225,7 @@ and the tree it measures (`toolSource` in the cli, backed by `System.tools`): `q
 working tree, and the `--diff` base by revision), `quality:record` (the recorded commit),
 `quality:fix` (the working tree before and after fixing), `stage:verify` (the head and the merge
 base by revision, so a base measured before hits the cache), `stage:improve` (its worktree, when planning, re-checking a fix, and re-measuring a CI artifact), and
-`repo:decisions` and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
+`repo:init`, `repo:decisions`, and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
 source whether each tool can run.
 
 In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does not apply there, and
@@ -231,6 +233,52 @@ fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs th
 at their pinned versions instead.
 
 Test doubles: `toolsOf` in `@tolva/plugin/testing`.
+
+**Keeping pins current.** A pin is a constant in its plugin. `releases` names where new versions are
+published: a GitHub repository, or an npm, PyPI, or crates.io package; an `npx` or `uvx` tool
+defaults to the package its launcher fetches, and a `binary` tool must declare it. For tolva's own
+plugins, `node scripts/tool-pins.ts` lists every tool requirement with its pin, launcher, and the
+latest release each registry lists, and exits 1 when one is newer (2 when a lookup failed). The
+`Tool pins` workflow runs it weekly and opens or updates an issue, and a test requires every
+built-in requirement to be an exact pin with a release source.
+
+### Ignore files
+
+A tool that reads suppressions from the repository (advisories in `osv-scanner.toml`, fingerprints
+in `.gitleaksignore`, rules in `.hadolint.yaml`) lets a change silence a finding instead of fixing
+it. The module declares those files, and Verify reports what a change adds:
+
+```ts
+interface IgnoreFile {
+  tool: string; // "osv-scanner"
+  paths: string[]; // globs: ["**/osv-scanner.toml"]
+  entries(content: string, path: string): string[]; // one stable line per ignore, scope included
+  optIn?: string; // a key of the module's config that must be true for the tool to read the file
+}
+```
+
+`stage:verify` reads every changed file an `ignoreFiles` glob matches at the merge base and the
+head, and an entry the head lists that the base does not is a `transition/ignores-added` finding
+([verdicts](verdicts.md)); since an entry carries its scope (an expiry, a path, a severity), a
+widened ignore reads as a new one, while an edited reason alone does not. A file the part cannot
+parse lists nothing. A part with `optIn` counts only when the base branch's config section of the
+module sets that key to `true`: knip reads the repository's configuration only in the mode
+`modules.unused.runRepositoryConfigs: true` turns on, while the safe mode runs with tolva's own
+config, so in the safe mode the repository's knip ignores silence nothing and are not reported. The
+built-in parts:
+
+| Module            | Tool        | Files and entries                                                                               |
+| ----------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| `vulnerabilities` | OSV-Scanner | `osv-scanner.toml`: `[[IgnoredVulns]]`, `[[PackageOverrides]]` that ignore                      |
+| `secrets`         | gitleaks    | `.gitleaksignore` fingerprints; `.gitleaks.toml` allow list items, `disabledRules`              |
+| `container`       | hadolint    | `.hadolint.yaml`: `ignored`, `trustedRegistries`, rules overridden to `info`/`style`            |
+| `workflows`       | actionlint  | `.github/actionlint.yaml`: `paths.<glob>.ignore`                                                |
+| `workflows`       | zizmor      | `zizmor.yml`: `rules.<audit>.ignore`, `rules.<audit>.disable`                                   |
+| `shell`           | shellcheck  | `.shellcheckrc`: each `disable=` check                                                          |
+| `unused`          | knip        | knip's JSON config or `package.json#knip`: `ignore*` lists, `exclude`, rules `off`; opt-in only |
+
+Inline suppressions (`# shellcheck disable=`, `# zizmor: ignore[...]`, `gitleaks:allow`) are not
+read yet.
 
 ## Agent briefs
 
@@ -295,9 +343,9 @@ override. Module settings and `false` to disable a module work for plugins as fo
 (`modules.<id>` in the config).
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
-helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider with
-`isTestFile` and `isGenerated`, and `withFiles` and `anchored` for linters run as local tools) are
-the `@tolva/plugin` package, which has no dependencies;
+helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider, which
+reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated`, and `withFiles` and
+`anchored` for linters run as local tools) are the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,
 `recordedTools`); the built-in plugins may use `@tolva/core/testing`, whose `signalsOf` runs a module
@@ -344,10 +392,21 @@ request that adds a plugin or opts itself in gets neither until it is merged:
 | `quality:check`, `quality:fix`, `quality:record`, `repo:status`, `repo:modules`, `repo:doctor` | The working tree (local inspection) |
 
 Improve's fix worktrees get the default branch's policy from the `stage:improve` that made them.
-Relative plugin paths still load from the directory tolva runs in, so the stage commands are run
-from a checkout of the default branch. The daemon does that: each pass resets its clone to the
-default branch before running commands there, reads scheduler policy and limits from `origin/HEAD`,
-and loads no repository plugins for itself. Running `check` without `--diff` in a checkout of an
-untrusted pull request runs that pull request's plugins.
+
+Repository plugins come from the same commit as the config that lists them. When the config was
+read from a revision (`Config.repoRevision`), a relative plugin path is materialized from that
+commit into a scratch directory (`runtime/plugin-revision`): the file, every file it reaches through
+literal relative imports (`import`, `export ... from`, `import()`, `require()`), the assets it names
+with `new URL('./…', import.meta.url)` when they exist, and the `package.json` of each directory
+above them; the scratch directory links the checkout's `node_modules`. A relative import missing from
+that commit, or a path leaving the repository, is refused with `cannot load plugin <path> from
+<commit>: …`. Imports built at run time are not followed. A package specifier, and every bare import
+inside a materialized plugin, still resolves through the `node_modules` on the machine: that code
+is whatever was installed, not what the pull request or the base branch pins. Absolute paths load
+as written. Commands that read the working-tree config load plugins from the working tree.
+
+The daemon runs commands in a clone reset to the default branch, reads scheduler policy and limits
+from `origin/HEAD`, and loads no repository plugins for itself. Running `check` without `--diff` in
+a checkout of an untrusted pull request runs that pull request's plugins.
 
 The available modules are listed in [catalog.md](../stages/improve/catalog.md).

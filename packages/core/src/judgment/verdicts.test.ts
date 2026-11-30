@@ -20,6 +20,7 @@ describe('effectOf', () => {
     ['indicators/breach', 'block'],
     ['coverage/patch-below', 'block'],
     ['transition/over-budget', 'decide'],
+    ['transition/ignores-added', 'decide'],
     ['review/unavailable', 'decide'],
     ['signals/new', 'inform'],
     ['transition/tests-reduced', 'inform'],

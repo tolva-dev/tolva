@@ -37,6 +37,31 @@ describe('pipUpdates.read', () => {
     ]);
   });
 
+  it('reads Pipfile.lock by the package key before its hashes', () => {
+    const hunks = [
+      [
+        '         },',
+        '         "idna": {',
+        '             "hashes": [',
+        '-                "sha256:aaa",',
+        '-                "sha256:bbb"',
+        '+                "sha256:ccc",',
+        '+                "sha256:ddd"',
+        '             ],',
+        '             "index": "pypi",',
+        '             "markers": "python_version >= \'3.6\'",',
+        '-            "version": "==3.9"',
+        '+            "version": "==3.10"',
+        '         },',
+      ],
+      ['-            "sha256": "old"', '+            "sha256": "new"'],
+    ];
+    const updates = pipUpdates.read({ path: 'Pipfile.lock', removed: [], added: [], hunks });
+    expect(updates.map(({ name, from, to }) => [name, from, to])).toEqual([
+      ['idna', '3.9', '3.10'],
+    ]);
+  });
+
   it('searches imports by module name', () => {
     expect(pipUpdates.references('PyYAML')).toEqual([
       'import yaml',

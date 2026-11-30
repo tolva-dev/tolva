@@ -36,6 +36,8 @@ export const runProcess: RunProcess = (input) =>
     child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
     child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
     child.on('error', (error) => err.push(Buffer.from(error.message)));
+    // A child that exits without reading its input closes the pipe; that is not a failure.
+    child.stdin.on('error', () => undefined);
     child.on('close', (exitCode) => {
       clearTimeout(timer);
       resolve({
