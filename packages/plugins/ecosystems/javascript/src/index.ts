@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { javascriptCommands } from './commands.ts';
 import { npmPackages, pnpmPackages, yarnPackages } from './lockfiles.ts';
 import { vitestRecipe } from './recipe.ts';
 import { node } from './runtime.ts';
@@ -40,6 +41,7 @@ export const javascript: Ecosystem = {
   updateEcosystems: { pnpm: 'npm', npm: 'npm', yarn: 'npm' },
   ciRecipes: [vitestRecipe],
   dependencyUpdates: [npmUpdates],
+  commands: javascriptCommands,
 };
 
 export const plugin: Plugin = {

@@ -48,7 +48,31 @@ describe('pull requests and checks', () => {
       draft: false,
       labels: ['deps'],
       mergeability: 'clean',
+      state: 'open',
     });
+  });
+
+  it.each([
+    [{ state: 'open' }, 'open'],
+    [{ state: 'closed', merged_at: null }, 'closed'],
+    [{ state: 'closed', merged_at: '2026-11-01T00:00:00Z' }, 'merged'],
+  ] as const)('reads the state of %o as %s', async (fields, expected) => {
+    const pull = {
+      number: 4,
+      html_url: 'u',
+      title: 'T',
+      body: null,
+      user: { login: 'a' },
+      head: { sha: 'abc', ref: 'dep' },
+      base: { ref: 'main' },
+      draft: false,
+      labels: [],
+      mergeable: null,
+      mergeable_state: 'unknown',
+      ...fields,
+    };
+    const forge = githubForge({ repo, token: 't', fetch: routed([['GET', '/pulls/4', pull]]) });
+    expect((await forge.pullRequest(4)).state).toBe(expected);
   });
 
   it.each([

@@ -31,6 +31,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     merge: vi.fn(async () => ({ merged: true, sha: 'm'.repeat(40), message: 'merged' })),
     addLabels: vi.fn(async () => undefined),
     removeLabel: vi.fn(async () => undefined),
+    ensureLabels: vi.fn(async () => undefined),
     createIssue: vi.fn(async (input) => ({
       number: 9,
       url: 'https://github.com/o/r/issues/9',

@@ -1,6 +1,6 @@
-import type { Ecosystem } from '@tolva/core';
+import { planFixes, type Ecosystem } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { noFacts, signalsOf } from '@tolva/core/testing';
+import { memoryFs, noFacts, signalsOf } from '@tolva/core/testing';
 import { lockfile } from './index.ts';
 
 const toy: Ecosystem = {
@@ -23,6 +23,16 @@ const toy: Ecosystem = {
   ],
 };
 const facts = { packageManagers: ['toypm'] };
+const withDedupe: Ecosystem = {
+  ...toy,
+  commands: [
+    {
+      packageManager: 'toypm',
+      tool: 'toypm',
+      dedupe: ({ name, versions }) => [{ command: 'toypm', args: ['dedupe', name, ...versions] }],
+    },
+  ],
+};
 
 describe('lockfile module', () => {
   it('reports packages locked twice within one major, or one minor below 1.0', async () => {
@@ -30,6 +40,23 @@ describe('lockfile module', () => {
     const signals = await signalsOf(lockfile, { 'toy.lock': lock }, facts, [toy]);
     expect(signals.map((s) => s.message)).toEqual(['a is locked at 7.24.0, 7.25.1']);
     expect(signals[0]?.fixable).toBe('none');
+  });
+
+  it('fixes duplicates with the dedupe command of the package manager that wrote the lockfile', async () => {
+    const files = { 'toy.lock': 'a 7.24.0\na 7.25.1\n' };
+    const signals = await signalsOf(lockfile, files, facts, [withDedupe]);
+    expect(signals.map((s) => s.fixable)).toEqual(['deterministic']);
+    const context = { fs: memoryFs(files), facts: noFacts, ecosystems: [withDedupe] };
+    const plan = await planFixes([lockfile], signals, context);
+    expect(plan.commands).toEqual([
+      {
+        command: 'toypm',
+        args: ['dedupe', 'a', '7.24.0', '7.25.1'],
+        fingerprints: signals.map((s) => s.fingerprint),
+      },
+    ]);
+    const without = await planFixes([lockfile], signals, { ...context, ecosystems: [toy] });
+    expect(without.results.map((r) => r.status)).toEqual(['unfixable']);
   });
 
   it('ignores lockfiles it cannot parse', async () => {

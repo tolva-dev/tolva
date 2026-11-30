@@ -112,3 +112,10 @@ tolva fix [fingerprint..] [--input <check.json|->] [--agent] [--dry-run]
 
 `result`: per signal, `fixed` (deterministic or agent), `unchanged`, or `failed` with the reason,
 and the re-check outcome. It never commits or pushes; `stage:improve` does that.
+
+A deterministic fix may ask for an ecosystem command (`pnpm dedupe`, `cargo update --precise`) as
+well as file edits. The edits are written first, then each distinct command runs once at the root,
+in order: no shell, a ten-minute timeout, and the agent environment (no forge credentials). A
+command whose tool is not installed is skipped, leaving its signals `unfixable` with the reason; a
+failing one marks them `failed`. `result.commands` lists the command lines, and each is a `run`
+effect; `--dry-run` runs none.

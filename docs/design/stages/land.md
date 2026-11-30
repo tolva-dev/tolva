@@ -19,6 +19,23 @@ verified ─► queued ─► updating ─► merging ─► merged
 A verified pull request waits `queued` in its repository's merge train; only the head of the line is
 updated and merged ([scheduler](../structure/scheduler.md#land-serialization)).
 
+## Labels
+
+Each state a pull request stays in between passes is visible as one progress label, set and removed
+by the [reconcile](../structure/reconcile.md#progress-labels) pass through the writer:
+
+| State      | Label            | Color    | Set                                               |
+| ---------- | ---------------- | -------- | ------------------------------------------------- |
+| `queued`   | `tolva:queued`   | `c5def5` | Waiting in the merge train behind another         |
+| `updating` | `tolva:updating` | `fbca04` | With the base update, kept while it is reverified |
+| `merging`  | `tolva:merging`  | `0e8a16` | With the merge; removed once it merged            |
+
+A pull request carries at most one of them. Escalation swaps it for `tolva:needs-human`; a merged
+or closed pull request, a failed verification, or a land rule that no longer allows the change
+clears it. While the forge is still computing mergeability, or the head is being verified again,
+the label stays as it is. Labels tolva writes are created with their color and description when the
+repository does not have them yet.
+
 ## Steps
 
 | Step              | Kind                | Notes                                                                                  |

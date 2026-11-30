@@ -79,7 +79,15 @@ branch someone moved since is never overwritten. `quality:record` leases on `tol
 fetched before the new entry was built on it.
 
 A batch (an escalation is `label` then `summary-comment`) runs in order and stops at the first write
-that is not applied, so a later write never acts on a world the earlier one found moved.
+that is not applied, so a later write never acts on a world the earlier one found moved. An applied
+`label` write carries its change into what the rest of the batch observes, so Land's
+`label` → `merge` → `label` batch clears the progress label it set without a second read.
+
+A `label` write removes before it adds, so swapping one progress label for another never shows
+both. Labels tolva defines (`labelDefinitions` in core: the progress labels and
+`tolva:needs-human`) are created with their color and description first, through the forge's
+optional `ensureLabels`, a write method; a forge without it lets adding a missing label create it
+with its default look.
 
 ## Identity
 
@@ -239,7 +247,9 @@ the forge does not.
 | ------------------ | -------------------------------------------------------------------------------------- |
 | Reconcile `merge`  | `merge`, with the action's expected head                                               |
 | `update-base`      | `update-branch`                                                                        |
-| `escalate`         | `label` (`tolva:needs-human`) then `summary-comment`                                   |
+| `escalate`         | `label` (`tolva:needs-human`, progress label removed) then `summary-comment`           |
+| Land `label`       | `label`: the [progress label](reconcile.md#progress-labels) swap, labels expected      |
+| Land step          | Its progress `label` first when the labels do not show it, then the step's writes      |
 | `revise`           | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs |
 | `ledger`           | `issue-create`, `issue-update`, `issue-close` by fingerprint                           |
 | `verify`, `review` | `check-run` and `summary-comment`; `check-run` and `review`                            |

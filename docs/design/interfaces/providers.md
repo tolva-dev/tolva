@@ -93,6 +93,9 @@ the normalized `Identity`, a token function, a description, and any problem the 
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
 `web` templates and fit their comments into `limits.commentChars`, naming the forge when sections are
 left out. The templates are plain data, so the verify result carries them as `forge`.
+The optional `ensureLabels(labels)` creates the labels a repository does not have yet, with their
+color and description, and leaves the ones it has; GitHub creates each and ignores `422` (already
+exists). `PullRequestDetails.state` is `open`, `closed`, or `merged` (open when absent).
 `Forge.pushTarget()` returns a `PushTarget` for the credential the forge was opened with, so a push
 is made as the same identity as the API writes; it is a write method, which only the
 [writer](../structure/writes.md#identity) holds.
@@ -239,6 +242,13 @@ interface Ecosystem {
   ciRecipes?: CiRecipe[]; // steps that test it and write lcov and JUnit
   testFiles?: RegExp[]; // test paths beyond the language-neutral pattern
   dependencyUpdates?: DependencyUpdateReader[]; // bumps in a diff, for the dependency review
+  commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
+}
+
+interface PackageManagerCommands {
+  packageManager: string; // the fact, 'pnpm'
+  tool: string; // the executable; fixes are skipped and doctor warns when it is missing
+  dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
 }
 
 interface DependencyUpdateReader {
@@ -261,6 +271,7 @@ interface DependencyUpdateReader {
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow          | `javascript`, `python`, `go`, `rust`, `dotnet` |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering | `jvm` (`Test.kt`, `Test.java`)                 |
 | `dependencyUpdates` | `stage:review`'s dependency review                   | `javascript` (`npm`)                           |
+| `commands`          | `lockfile/duplicate-versions` fix; `repo:doctor`     | `javascript` (pnpm, npm), `rust` (cargo)       |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
