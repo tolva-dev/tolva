@@ -46,9 +46,15 @@ ecosystem.
   archives, which tolva downloads over https and unpacks without running anything; jars are
   compared by their pom, resources, and a listing of classes, never decompiled. New `.pth` files,
   build scripts, native extensions, Composer plugins, MSBuild targets, install scripts, analyzers,
-  and annotation processors are findings. Readers see the diff only, so a version a lockfile entry
-  names outside the hunk's context, or a manifest sets through a property or a catalog
-  `version.ref`, is not reviewed.
+  and annotation processors are findings. Readers compare the whole base (merge base) and head
+  files: lockfile entries are parsed (`Cargo.lock`, uv, Poetry, and PDM locks, `Gemfile.lock`
+  specs, and `composer.lock`, `packages.lock.json`, and `Pipfile.lock` as JSON, `gradle.lockfile`
+  lines), Maven `${property}` versions resolve from the pom's `<properties>`, Gradle catalog
+  `version.ref` from `[versions]`, and MSBuild `$(Prop)` versions from the same file's properties.
+  A property set in another file (a parent pom, `Directory.Build.props`) is not resolved, and
+  Gradle build scripts and catalog `[plugins]` are read from the diff hunks only, as is any file
+  when the whole files cannot be read. A dependency pull request with nothing tolva reads is
+  skipped as "no supported dependency update found"; the check run's details list the readers.
   Docker images (Dockerfile `FROM` tags and digests, including stages and `ARG` defaults the
   diff shows, and compose `image:` lines) are compared through the registry HTTP API, anonymously on Docker Hub and ghcr.io:
   the linux/amd64 image's created date, platforms, user, entrypoint, environment, labels, and layer

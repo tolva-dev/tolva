@@ -311,6 +311,8 @@ interface DependencyUpdateReader {
     added: string[];
     removed: string[];
     hunks?: string[][];
+    base?: string; // the whole file at the merge base, when the host read it
+    head?: string; // the whole file at the pull request head
   }): DependencyUpdate[];
   references(name: string): string[]; // how code names the package, for the usage search
   ignore?: string[]; // files that only list versions; no usage search reads them
@@ -360,12 +362,18 @@ digest change of the same image and stage, with the `ARG` defaults the hunks sho
 compose `image:` lines, and compares the two versions' linux/amd64 image
 manifests and config blobs from the registry HTTP API (an anonymous pull token on Docker Hub and
 ghcr.io): created date, platforms, runtime settings, labels, and layer count and size, never
-pulling a layer. A reader of a `[[package]]` lockfile names a changed `version` line by the `name` line before
-it in the hunk (`tableUpdates`); JSON and XML lockfiles and manifests whose entries name themselves
-before their version (composer.lock, packages.lock.json, Pipfile.lock, pom.xml blocks) use the same
-walk with their own key lines (`keyedUpdates`), so an entry whose key falls outside the hunk's
-context is not read, and a version set through a property or catalog reference is not read either.
-Readers see only the diff, not both blobs. An update that a manifest and its lockfile both show is
+pulling a layer. `stage:review` hands each reader the whole base (merge base) and head blob of a
+changed file with its hunks (for up to 100 changed files), and readers compare the entries they parse
+from both (`blobUpdates`): `[[package]]` lockfiles (`tableUpdates`), Gemfile.lock specs, composer.lock,
+packages.lock.json, and Pipfile.lock as JSON, gradle.lockfile lines, version catalog libraries with
+`version.ref` resolved from `[versions]`, pom.xml blocks with `${property}` versions resolved from
+`<properties>`, and MSBuild package elements with `$(Prop)` resolved from the same file. Without both
+blobs a reader falls back to the hunks: a `[[package]]` lockfile names a changed `version` line by the
+`name` line before it in the hunk, and JSON and XML files whose entries name themselves before their
+version use the same walk with their own key lines (`keyedUpdates`), so an entry whose key falls
+outside the hunk's context is not read. A pull request with no update any reader finds is skipped
+with a fixed reason (`no supported dependency update found`); the check run's summary lists the
+readers. An update that a manifest and its lockfile both show is
 reviewed once.
 
 Still outside the ecosystems: the `github-actions` update ecosystem (a CI provider's, not a

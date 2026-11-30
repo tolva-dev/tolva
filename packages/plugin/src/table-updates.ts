@@ -1,3 +1,4 @@
+import { blobUpdates, keyedEntries } from './blob-updates.ts';
 import type { ChangedLines, DependencyUpdate } from './dependency-updates.ts';
 
 /** How a lockfile names its entries and their versions, line by line (lines come trimmed). */
@@ -14,11 +15,15 @@ const packageTables: KeyedLines = {
 };
 
 /**
- * Updates in a lockfile of `[[package]]` tables, as Cargo.lock, uv.lock, and poetry.lock: a changed
- * `version` line, named by the `name` line before it in the same hunk.
+ * Updates in a lockfile of `[[package]]` tables, as Cargo.lock, uv.lock, and poetry.lock: the
+ * packages whose version differs between the whole base and head files, else a changed `version`
+ * line named by the `name` line before it in the same hunk.
  */
 export function tableUpdates(file: ChangedLines, ecosystem: string): DependencyUpdate[] {
-  return keyedUpdates(file, ecosystem, packageTables);
+  return (
+    blobUpdates(file, ecosystem, (text) => keyedEntries(text, packageTables)) ??
+    keyedUpdates(file, ecosystem, packageTables)
+  );
 }
 
 /**

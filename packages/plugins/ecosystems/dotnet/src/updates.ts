@@ -1,20 +1,10 @@
-import {
-  keyedUpdates,
-  keyLine,
-  pairedUpdates,
-  type ChangedLines,
-  type DependencyUpdateReader,
-} from '@tolva/plugin';
+import type { ChangedLines, DependencyUpdateReader } from '@tolva/plugin';
+import { msbuildUpdates } from './msbuild.ts';
 import { nugetUpstream } from './nuget.ts';
+import { packagesLockUpdates } from './packages-lock.ts';
 
 const lockfile = /(^|\/)packages\.lock\.json$/;
 const msbuild = /\.(csproj|fsproj|vbproj|props|targets)$/;
-const packageElement =
-  /<Package(?:Reference|Version)\s+(?:Include|Update)="([^"$]+)"\s+Version="\[?(\d[^"\],]*)\]?"/i;
-const lockedPackages = {
-  key: keyLine(/^"(?!dependencies")([^"]+)": \{$/),
-  version: /^"resolved": "([^"]+)",?$/,
-};
 
 /**
  * NuGet packages resolved in packages.lock.json or pinned by `PackageReference` and central
@@ -30,6 +20,6 @@ export const nugetUpdates: DependencyUpdateReader = {
 };
 
 function readUpdates(file: ChangedLines) {
-  if (lockfile.test(file.path)) return keyedUpdates(file, 'nuget', lockedPackages);
-  return msbuild.test(file.path) ? pairedUpdates(file, packageElement, 'nuget') : [];
+  if (lockfile.test(file.path)) return packagesLockUpdates(file);
+  return msbuild.test(file.path) ? msbuildUpdates(file) : [];
 }

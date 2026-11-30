@@ -28,7 +28,7 @@ import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
-import { noUpdateReason, updateReaders } from './dependency/readers.ts';
+import { noUpdateDetail, noUpdateReason, updateReaders } from './dependency/readers.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
@@ -51,6 +51,8 @@ export interface ReviewResult {
   head: string;
   verdict: ReviewVerdict;
   reason?: string;
+  /** More on the reason, for the check run's summary: what tolva reads when it skipped. */
+  detail?: string;
   outcome?: ReviewOutcome;
   external?: ReviewOutcome[];
   url?: string;
@@ -143,8 +145,13 @@ async function reviewHead(
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const patchId = await patchIdOf(ctx.cwd, diff);
-  const skip = (reason: string) =>
-    finish(ctx, access, { number, head, verdict: 'skipped', reason }, files);
+  const skip = (reason: string, detail?: string) =>
+    finish(
+      ctx,
+      access,
+      { number, head, verdict: 'skipped', reason, ...(detail && { detail }) },
+      files,
+    );
   const earlier = ctx.values.force ? undefined : await earlierVerdict(forge, number, patchId);
   if (earlier) {
     const reused = {
@@ -166,6 +173,7 @@ async function reviewHead(
     runner,
     fetcher,
     head,
+    base,
     pull: { title: pull.title, body: pull.body, diff, repository: slugOf(forge.repo), head },
     readers: updateReaders(registry),
     files,
@@ -175,7 +183,7 @@ async function reviewHead(
   const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
-  if (!reviews) return skip(noUpdateReason(request.readers));
+  if (!reviews) return skip(noUpdateReason, noUpdateDetail(request.readers));
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
   const { overrides, events } = await readVerdictAnswers(forge, number, head);
@@ -290,12 +298,19 @@ function reviewWrites(
   const title = reviewTitle(result);
   const run = {
     ...{ sha: result.head, name: reviewContext, conclusion: state, title },
-    ...{ summary: post ? post.body : title, annotations: findingAnnotations(rest.judged) },
+    ...{
+      summary: post ? post.body : summaryOf(title, result),
+      annotations: findingAnnotations(rest.judged),
+    },
   };
   const runWrite = pullWrite('check-run', pull, run, source);
   if (!post) return [runWrite];
   const review = { commit: result.head, ...post, ...reuseMarker(result) };
   return [runWrite, pullWrite('review', pull, review, source)];
+}
+
+function summaryOf(title: string, { detail }: ReviewResult): string {
+  return detail ? `${title}\n\n${detail}` : title;
 }
 
 function reviewTitle({ verdict, reason }: ReviewResult): string {
