@@ -5,6 +5,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { decisionsCommand } from './index.ts';
 
 const leaks = 'a\nb\nc\nd\ne\n';
@@ -71,6 +72,19 @@ describe('repo:decisions', () => {
     });
     expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'));
     expect(forge.updateIssue).toHaveBeenLastCalledWith(4, { state: 'closed' });
+  });
+
+  it('runs tools at the default branch', async () => {
+    const { root } = await repositoryWithRemote({ 'a.txt': 'a' });
+    const { system, calls } = recordingTools();
+    const io = fakeIo({}, { cwd: root, system });
+    const command = decisionsCommand(
+      [toyModule],
+      async () => fakeForge(),
+      async () => [],
+    );
+    expect(await run(['repo:decisions', '--dry-run'], [command] as never, io)).toBe(0);
+    expect(calls).toEqual([{ root, revision: 'origin/main', runs: ['toy 1.2.3'] }]);
   });
 });
 

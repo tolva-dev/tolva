@@ -8,6 +8,7 @@ import { writeAccess } from '../../../runtime/writer/access.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { measure } from '../../quality/check/measure.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { ledgerLabel } from './body.ts';
 import { planLedger, plannedWork } from './plan.ts';
@@ -41,8 +42,10 @@ async function ledger(ctx: CommandContext, modules: Module[], forgeFor: ForgeFac
   const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
+  const tools = toolSource(ctx, ctx.cwd, `origin/${base}`);
+  const options = { modules, context: ctx, history: new Map(), weights: {}, tools };
   const report = await withWorktree(ctx.cwd, `origin/${base}`, (path) =>
-    measure(nodeFileSystem(path), { modules, context: ctx, history: new Map(), weights: {} }),
+    measure(nodeFileSystem(path), options),
   );
   const open = await forge.openIssues(ledgerLabel);
   const steps = planLedger({ open, report, modules, planned: plannedWork() });

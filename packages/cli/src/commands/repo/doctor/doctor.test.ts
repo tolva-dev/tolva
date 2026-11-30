@@ -33,7 +33,7 @@ describe('repo:doctor', () => {
   });
 
   it('reports an old Node.js and a missing git', async () => {
-    const system = { nodeVersion: '22.1.0', commandExists: () => false };
+    const system = { ...fakeIo().system, nodeVersion: '22.1.0', commandExists: () => false };
     const { code, checks } = await doctor(fakeIo({}, { system }));
     expect(code).toBe(1);
     expect(checks.slice(0, 2).map((check: { fix: string }) => check.fix)).toEqual([
@@ -57,7 +57,11 @@ describe('repo:doctor', () => {
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
     await writeFiles(root, { 'package.json': '{}', 'pnpm-lock.yaml': '', 'Cargo.lock': '' });
-    const system = { nodeVersion: '26.8.2', commandExists: (name: string) => name !== 'cargo' };
+    const system = {
+      ...fakeIo().system,
+      nodeVersion: '26.8.2',
+      commandExists: (name: string) => name !== 'cargo',
+    };
     const { code, checks } = await doctor(fakeIo({}, { cwd: root, system }));
     expect(code).toBe(0);
     expect(checks.filter((c: { id: string }) => c.id === 'fix-tool')).toEqual([
@@ -75,8 +79,9 @@ describe('repo:doctor', () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
     await writeFiles(root, { 'package.json': '{}' });
     const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
-    const command = doctorCommand(probe, () => toolsOf({}));
-    const io = fakeIo({}, { cwd: root });
+    const command = doctorCommand(probe);
+    const system = { ...fakeIo().system, tools: () => toolsOf({}) };
+    const io = fakeIo({}, { cwd: root, system });
     expect(await run(['repo:doctor', '--json'], [command], io)).toBe(0);
     const checks = JSON.parse(io.out[0] as string).result.checks;
     expect(checks.filter((c: { id: string }) => c.id === 'tool')).toEqual([
@@ -100,8 +105,9 @@ describe('repo:doctor', () => {
     const config = 'modules:\n  unused:\n    runRepositoryConfigs: true\n';
     await writeFiles(root, { 'package.json': '{}' });
     const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
-    const command = doctorCommand(probe, () => toolsOf({ lizard: '', jscpd: '' }));
-    const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root });
+    const command = doctorCommand(probe);
+    const system = { ...fakeIo().system, tools: () => toolsOf({ lizard: '', jscpd: '' }) };
+    const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root, system });
     expect(await run(['repo:doctor', '--json'], [command], io)).toBe(0);
     const checks = JSON.parse(io.out[0] as string).result.checks;
     expect(checks.filter((c: { id: string }) => c.id === 'tool').at(-1)).toEqual({

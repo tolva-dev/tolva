@@ -6,8 +6,16 @@ import { toolEnv } from './env.ts';
 import { localTools } from './source.ts';
 
 /**
- * The tools of a measurement at `root`: its working tree, or `revision` when given. Fetching a
- * pinned package is the owner's choice (`tools.fetch` in the owner config), never the repository's.
+ * The tool source every measuring command uses: the tools of `root`'s working tree, or of
+ * `revision` when given, so measuring a commit hits the cache of any earlier run on its tree.
+ */
+export function toolSource(context: CommandContext, root: string, revision?: string): ToolSource {
+  return context.system.tools(context, root, revision);
+}
+
+/**
+ * Local tools at `root` (the machine's `System.tools`). Fetching a pinned package is the owner's
+ * choice (`tools.fetch` in the owner config), never the repository's.
  */
 export function toolsAt(context: CommandContext, root: string, revision?: string): ToolSource {
   return localTools({
@@ -18,6 +26,8 @@ export function toolsAt(context: CommandContext, root: string, revision?: string
   });
 }
 
-export function fetchAllowed(context: CommandContext): boolean {
-  return context.config.owner?.tools?.fetch === true;
+/** In CI (`--ci`) tools come from the PATH only, unless the owner config sets `tools.fetchInCi`. */
+export function fetchAllowed(context: Pick<CommandContext, 'config' | 'values'>): boolean {
+  const tools = context.config.owner?.tools;
+  return context.values.ci === true ? tools?.fetchInCi === true : tools?.fetch === true;
 }

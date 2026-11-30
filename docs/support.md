@@ -78,6 +78,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                |
 | Local command       | git                           | ✅     | Required                                                                |
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                              |
+| Local command       | vitest (through pnpm or npm)  | ✅     | Re-measures coverage after an agent adds tests                          |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe and sync fixes; skipped when the tool is missing        |
 | Local analysis tool | lizard, jscpd                 | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`) |
 | Local analysis tool | knip                          | 🟡     | `unused`, only when the repository opts in (it runs config files)       |
@@ -102,7 +103,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | circleci   | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                          |
 | ci         | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                    |
 | ci         | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                    |
-| coverage   | `coverage/lines`                             | maintainability        | R    | `tolva-coverage`                  |
+| coverage   | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                  |
 | types      | `types/escapes`                              | maintainability        | A    | TypeScript or Python              |
 | types      | `types/strict-off`                           | maintainability        | A    | TypeScript                        |
 | metrics    | `metrics/long-files`                         | maintainability        | A    |                                   |

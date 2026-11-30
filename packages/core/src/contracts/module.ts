@@ -1,4 +1,5 @@
 export type {
+  AgentFixPolicy,
   FileEdit,
   FixCommand,
   FixContext,
