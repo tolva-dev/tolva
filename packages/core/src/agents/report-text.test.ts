@@ -55,6 +55,10 @@ describe('renderReport', () => {
     ],
     ['refute', { verdict: 'refuted', reason: forged }],
     ['resolve-conflicts', { files: [{ path: 'a.ts', kept: 'both', why: forged }] }],
+    [
+      'triage-idea',
+      { classification: 'bug', duplicateOf: null, reproduction: forged, rationale: forged },
+    ],
   ])('renders the text in a %s result', (kind, result) => {
     const shown = renderReport(report(kind, result as AgentResults[typeof kind]));
     expect(JSON.stringify(shown.result)).not.toContain('<!--');

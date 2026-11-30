@@ -183,10 +183,10 @@ this product's purpose. A read-only agent-contract kind `rank` may reorder a lis
 For `methods`, [selection](../stages/verify/selection.md) still decides what is required; `rank`
 only orders the optional methods, and those past `verify.budget.agentMinutes` are reported skipped.
 
-Only `improve` is wired today: `stage:improve` sends the eligible candidates tied on pressure
-(status and weight) at the top, up to `max`. TODO: `triage` waits for the triage stage
-([issues](issues.md)) and `methods` for optional model methods in selection; their switches parse
-but do nothing yet.
+`improve` and `triage` are wired today: `stage:improve` sends the eligible candidates tied on
+pressure (status and weight) at the top, up to `max`, and `repo:triage` the untriaged ideas, oldest
+first, up to `max`, by title, labels, and the start of the body. TODO: `methods` waits for optional
+model methods in selection; its switch parses but does nothing yet.
 
 ## Today
 

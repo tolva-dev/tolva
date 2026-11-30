@@ -10,6 +10,7 @@ export interface AgentResults {
   'repair-tests': RepairTestsResult;
   'resolve-conflicts': ResolveConflictsResult;
   rank: RankResult;
+  'triage-idea': TriageIdeaResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -70,4 +71,14 @@ export interface ResolveConflictsResult {
 export interface RankResult {
   order: string[];
   reasons: { id: string; reason: string }[];
+}
+
+export type TriageClass = 'in-scope' | 'non-goal' | 'duplicate' | 'bug';
+
+/** Where an idea stands against the purpose; `duplicateOf` and `reproduction` only for their class. */
+export interface TriageIdeaResult {
+  classification: TriageClass;
+  duplicateOf: number | null;
+  reproduction: string | null;
+  rationale: string;
 }

@@ -43,6 +43,11 @@ A topic is registered in code with its options, the effect of each, and its defa
 topics the same way they add checks. Repository policy may change a default and its deadline, never
 who may answer.
 
+`verdict`, `breach`, `suppression`, and `idea` are registered today. `idea` is asked in the triage
+comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue; nothing applies its
+answers yet (Build will: `discuss` makes the issue `tolva:discussing`, `park` leaves it open,
+`drop` closes it).
+
 ## Answer
 
 A person answers with a command on its own line in a comment where the decision was asked:
