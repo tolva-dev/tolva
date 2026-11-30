@@ -64,8 +64,12 @@ calls; implementing a planned issue is a bounded edit ([LLM boundaries](../struc
 Today [`stage:build`](../interfaces/cli/stage.md#stagebuild-idea-alias-build) takes the rounds
 ([issues](../structure/issues.md#discussion)): each is one `build-round` call that researches, asks,
 and drafts at once; the running summary lives in the issue body; and the owners answer with the
-`spec` decision. Approval records the decision and stops the rounds; the spec, plan, and implement
-phases after it are not built yet.
+`spec` decision. Approval records the decision and stops the rounds. On the next run `stage:build`
+reads the approved draft back from the summary (only when it still digests to the approved
+revision) and opens a pull request that adds its acceptance claims to the feature files: new
+features as `goal`, existing ones gaining the claims they lack and moving to `goal`. The pull
+request renders the spec and links the idea; merging it is the owners' approval of those features,
+after which tolva says so on the idea. The plan and implement phases after it are not built yet.
 
 ## Undecided
 

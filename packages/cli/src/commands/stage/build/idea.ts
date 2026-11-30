@@ -12,12 +12,22 @@ import { stoppedReason, takeRound, type RoundRun } from './round.ts';
 export interface IdeaRound {
   number: number;
   outcome:
-    'round' | (typeof specOutcomes)[SpecVerb] | 'waiting' | 'skipped' | 'failed' | 'deferred';
+    | 'round'
+    | (typeof specOutcomes)[SpecVerb]
+    | 'features-proposed'
+    | 'features-merged'
+    | 'planned'
+    | 'waiting'
+    | 'skipped'
+    | 'failed'
+    | 'deferred';
   round?: number;
   questions?: number;
   /** The spec revision the round drafted, or the one an answer was bound to. */
   spec?: string;
   by?: string;
+  /** The feature pull request of an approved idea. */
+  pull?: number;
   reason?: string;
 }
 

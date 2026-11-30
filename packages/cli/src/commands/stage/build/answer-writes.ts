@@ -41,8 +41,8 @@ export function specAnswerComment({ verb, by, reason }: Answer, spec?: string): 
 function approved(spec: string | undefined): string {
   return (
     `the spec draft${spec ? ` (revision \`${spec}\`)` : ''} is approved, and this idea is now ` +
-    `\`${specApprovedLabel}\`. The discussion stops here; planning the spec into issues and ` +
-    'proposing its features as `goal` come next and are not built yet.'
+    `\`${specApprovedLabel}\`. The discussion stops here; tolva next opens a pull request ` +
+    'proposing its features as `goal`, and merging it approves them.'
   );
 }
 

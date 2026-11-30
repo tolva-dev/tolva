@@ -38,8 +38,12 @@ pull request; with `--dry-run` they are planned and nothing is written.
 ## `feature:propose <id>`
 
 Scope `forge`. Opens a pull request that adds or changes a feature file with status `proposed`.
-Merging it is the owner's approval; tolva then moves it to `goal`. Build uses this at the end of a
-discussion; a person can use it directly for a small, already clear feature.
+Merging it is the owner's approval; tolva then moves it to `goal`. A person can use it directly for
+a small, already clear feature. Not built yet.
+
+At the end of a discussion, [`stage:build`](stage.md#stagebuild-idea-alias-build) opens the same
+kind of pull request for the approved spec, but writes its features as `goal` directly: the spec
+was approved already, and merging the pull request is the owner's approval of the feature files.
 
 `effects`: branch, commit, pull request.
 
