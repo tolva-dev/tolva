@@ -1,4 +1,5 @@
 import { summaryLimit } from '@tolva/plugin';
+import { withoutMarkers } from './marker-strip.ts';
 import { withoutComments } from './outbound.ts';
 
 /** The field limits of model-written text; the writer's body limit still applies around them. */
@@ -26,9 +27,12 @@ export function agentText(text: string, field: AgentTextField): string {
   return clipped(shaped, agentTextLimits[field]);
 }
 
-/** A suggested replacement, or null when it is too long: a cut suggestion would be wrong code. */
+/**
+ * A suggested replacement, or null when it is too long: a cut suggestion would be wrong code. Only
+ * tolva's markers are removed; other HTML comments are part of the code.
+ */
 export function agentCode(text: string): string | null {
-  const clean = withoutComments(text);
+  const clean = withoutMarkers(text);
   return clean.length > agentTextLimits.code ? null : clean;
 }
 

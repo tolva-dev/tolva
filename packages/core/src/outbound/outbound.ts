@@ -1,9 +1,16 @@
+import { blocks, type Block } from './fences.ts';
+import { withoutMarkers } from './marker-strip.ts';
+import { proseSegments } from './prose.ts';
+import type { Segment } from './prose-scan.ts';
+
 /**
- * Renders text bound for GitHub: removes HTML comments so no one can forge tolva's markers,
- * turns @mentions into code spans so nobody is pinged, and truncates to the limit.
+ * Renders text bound for GitHub, and truncates it to the limit. In prose, HTML comments are removed
+ * so no one can forge tolva's markers, and @mentions are wrapped in code so nobody is pinged. Code
+ * (fenced blocks and inline spans) is left as written, comments included, except tolva's markers,
+ * which are removed everywhere because readers find them in the raw text.
  */
 export function outboundText(text: string, limit: number): string {
-  return truncate(segments(withoutComments(text)), limit);
+  return truncate(blocks(text).flatMap(segmentsOf), limit);
 }
 
 /**
@@ -19,47 +26,11 @@ export function withoutComments(text: string): string {
   return [first, ...kept].join('').replaceAll('<!--', '&lt;!--');
 }
 
-interface Segment {
-  text: string;
-  /** A code span that must not be cut, or the mention would come back. */
-  whole: boolean;
-}
-
 const ellipsis = '…';
 
-function segments(text: string): Segment[] {
-  const [first = '', ...pieces] = text.split('@');
-  return pieces.reduce<Segment[]>(
-    (all, piece) => {
-      const previous = all.at(-1)?.text ?? '';
-      const handle = mentionable(previous) ? leadingHandle(piece) : '';
-      const mention = handle ? [{ text: `\`@${handle}\``, whole: true }] : [];
-      const rest = handle ? piece.slice(handle.length) : `@${piece}`;
-      return [...all, ...mention, { text: rest, whole: false }];
-    },
-    [{ text: first, whole: false }],
-  );
-}
-
-function mentionable(before: string): boolean {
-  const last = before.at(-1);
-  return last === undefined || !isHandleChar(last);
-}
-
-function leadingHandle(text: string): string {
-  const end = [...text].findIndex((char) => !(isHandleChar(char) || char === '/'));
-  const handle = end < 0 ? text : text.slice(0, end);
-  return handle.endsWith('/') ? handle.slice(0, -1) : handle;
-}
-
-function isHandleChar(char: string): boolean {
-  return (
-    (char >= 'a' && char <= 'z') ||
-    (char >= 'A' && char <= 'Z') ||
-    (char >= '0' && char <= '9') ||
-    char === '-' ||
-    char === '_'
-  );
+function segmentsOf(block: Block): Segment[] {
+  if (block.kind === 'prose') return proseSegments(block.text);
+  return [{ text: withoutMarkers(block.text), whole: false }];
 }
 
 function truncate(parts: Segment[], limit: number): string {

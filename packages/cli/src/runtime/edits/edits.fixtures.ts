@@ -69,12 +69,19 @@ export function postedTexts(write: Write): string[] {
 }
 
 /**
- * Posted text carries no marker but the ones tolva appended, no live mention, and no model field
- * over its limit.
+ * Posted text carries no marker but the ones tolva appended, no live mention outside fenced code
+ * (where GitHub pings no one), and no model field over its limit.
  */
 export function expectRendered(posted: string): void {
   const content = posted.replace(/(\s*<!-- tolva:[^>]*-->)+$/, '');
   expect(content).not.toContain('<!--');
-  expect(content).not.toMatch(/(^|[^`\w])@octocat/);
+  expect(outsideFences(content)).not.toMatch(/(^|[^`\w])@octocat/);
   expect(content).not.toContain('z'.repeat(agentTextLimits.paragraph + 1));
+}
+
+function outsideFences(text: string): string {
+  return text
+    .split(/^`{3,}.*$/m)
+    .filter((_, index) => index % 2 === 0)
+    .join('');
 }

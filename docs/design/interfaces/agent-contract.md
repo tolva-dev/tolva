@@ -191,11 +191,13 @@ can end up on GitHub. Code renders them in two steps:
    model-written field with `agentText` for its kind of field. It removes HTML comments (so a model
    cannot forge tolva's markers), keeps titles and one-line fields on one line with table pipes
    escaped, and truncates to the field limit: summary 1,200, title 200, line 500, paragraph 4,000.
-   A suggestion longer than 4,000 is dropped rather than cut, since a cut suggestion is wrong code.
+   A suggestion is code: only tolva's markers are removed from it, other comments stay, and one
+   longer than 4,000 is dropped rather than cut, since a cut suggestion is wrong code.
    Stages read only the rendered report; the run log keeps the report as it came.
 2. **Per write**, in the [writer](../structure/writes.md#outbound-text): the whole body goes through
-   `outboundText` once more (comments, `@mentions` into code spans, the body limit), and the writer
-   adds tolva's own marker. Mentions are handled only here, so a mention is never wrapped twice.
+   `outboundText` once more (comments, `@mentions` into code spans, the body limit; code blocks and
+   inline code are left as written), and the writer adds tolva's own marker. Mentions are handled
+   only here, so a mention is never wrapped twice.
 
 Text tolva wrote is never read back as an instruction or a person's answer
 ([issues](../structure/issues.md#rules)).
