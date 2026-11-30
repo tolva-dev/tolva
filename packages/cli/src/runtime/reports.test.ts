@@ -12,8 +12,10 @@ describe('built-in report formats', () => {
       ['sarif', 'tolva-findings'],
       ['cyclonedx', 'tolva-sbom'],
       ['pnpm-licenses', 'tolva-sbom'],
+      ['pip-inspect', 'tolva-sbom'],
       ['go-coverprofile', 'tolva-coverage'],
       ['jacoco', 'tolva-coverage'],
+      ['cargo-metadata', 'tolva-sbom'],
     ]);
   });
 

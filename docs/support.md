@@ -66,15 +66,15 @@ ecosystem.
 Tools a repository already runs in CI feed tolva through four artifacts
 ([CI contract](design/interfaces/ci-contract.md)). Any tool that writes the format works.
 
-| Artifact         | Format           | Status | Read by                                 | Typical producers                                 |
-| ---------------- | ---------------- | ------ | --------------------------------------- | ------------------------------------------------- |
-| `tolva-coverage` | lcov             | ✅     | `coverage/lines`, Verify patch coverage | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo |
-| `tolva-coverage` | Cobertura XML    | ✅     | `coverage/lines`, Verify patch coverage | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr     |
-| `tolva-coverage` | Go cover profile | ✅     | `coverage/lines`, Verify patch coverage | `go test -coverprofile`                           |
-| `tolva-coverage` | JaCoCo XML       | ✅     | `coverage/lines`, Verify patch coverage | JaCoCo, Kover                                     |
-| `tolva-tests`    | JUnit XML        | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle  |
-| `tolva-findings` | SARIF            | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep    |
-| `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; pnpm via `pnpm licenses list --json`        |
+| Artifact         | Format           | Status | Read by                                 | Typical producers                                                                                             |
+| ---------------- | ---------------- | ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `tolva-coverage` | lcov             | ✅     | `coverage/lines`, Verify patch coverage | vitest, jest, coverage.py, cargo-llvm-cov, JaCoCo                                                             |
+| `tolva-coverage` | Cobertura XML    | ✅     | `coverage/lines`, Verify patch coverage | coverage.py, JaCoCo, coverlet, PHPUnit, gcovr                                                                 |
+| `tolva-coverage` | Go cover profile | ✅     | `coverage/lines`, Verify patch coverage | `go test -coverprofile`                                                                                       |
+| `tolva-coverage` | JaCoCo XML       | ✅     | `coverage/lines`, Verify patch coverage | JaCoCo, Kover                                                                                                 |
+| `tolva-tests`    | JUnit XML        | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle                                                              |
+| `tolva-findings` | SARIF            | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep                                                                |
+| `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; license listings: `pnpm licenses list --json`, `cargo metadata`, `pip inspect` (Go and Ruby: syft only) |
 
 ## Tools and services
 
