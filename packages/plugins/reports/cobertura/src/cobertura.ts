@@ -1,8 +1,12 @@
 import type { FileCoverage } from '@tolva/plugin';
 
-/** Per-file line coverage from Cobertura XML; classes of one file (as in Java) are merged. */
+/**
+ * Per-file line coverage from Cobertura XML; classes of one file (as in Java) are merged. Relative
+ * file names are joined to the first `<source>`, as PHPUnit writes them relative to the source root.
+ */
 export function parseCobertura(xml: string): FileCoverage[] {
   const byFile = new Map<string, Map<number, number>>();
+  const source = firstSource(xml);
   xml
     .split('<class ')
     .slice(1)
@@ -22,7 +26,16 @@ export function parseCobertura(xml: string): FileCoverage[] {
         });
       byFile.set(filename, lines);
     });
-  return [...byFile.entries()].map(([path, lines]) => toCoverage(path, lines));
+  return [...byFile.entries()].map(([path, lines]) => toCoverage(withSource(path, source), lines));
+}
+
+function firstSource(xml: string): string | undefined {
+  const source = /<source>([^<]*)<\/source>/.exec(xml)?.[1]?.trim();
+  return source ? source.replace(/[\\/]+$/, '') : undefined;
+}
+
+function withSource(path: string, source: string | undefined): string {
+  return source && !/^([\\/]|[A-Za-z]:)/.test(path) ? `${source}/${path}` : path;
 }
 
 function toCoverage(path: string, lines: Map<number, number>): FileCoverage {

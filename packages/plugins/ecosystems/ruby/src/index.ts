@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { rspecRecipe } from './recipe.ts';
 import { ruby as rubyRuntime } from './runtime.ts';
 
 export const ruby: Ecosystem = {
@@ -12,6 +13,7 @@ export const ruby: Ecosystem = {
   lockfiles: [{ path: 'Gemfile.lock', packageManager: 'bundler' }],
   linters: [{ language: 'ruby', configs: ['.rubocop.yml', '.standard.yml'] }],
   updateEcosystems: { bundler: 'bundler' },
+  ciRecipes: [rspecRecipe],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-ruby', ecosystems: [ruby] };

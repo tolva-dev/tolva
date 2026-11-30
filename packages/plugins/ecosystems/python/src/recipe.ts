@@ -1,4 +1,4 @@
-import { ciRun, ciStep, type CiRecipe, type FileSystem } from '@tolva/plugin';
+import { ciRun, ciStep, filesMention, type CiRecipe } from '@tolva/plugin';
 
 const pytest = 'pytest --junitxml=reports/junit.xml --cov --cov-report=lcov:reports/lcov.info';
 
@@ -6,7 +6,7 @@ export const pytestRecipe: CiRecipe = {
   id: 'python-pytest',
   applies: async (facts, fs) =>
     facts.languages.includes('python') &&
-    (await mentions(
+    (await filesMention(
       fs,
       ['pyproject.toml', 'requirements.txt', 'requirements-dev.txt', 'setup.cfg'],
       'pytest',
@@ -36,8 +36,3 @@ export const pytestRecipe: CiRecipe = {
     ];
   },
 };
-
-async function mentions(fs: FileSystem, paths: string[], word: string): Promise<boolean> {
-  const texts = await Promise.all(paths.map((path) => fs.read(path)));
-  return texts.some((text) => text?.includes(word));
-}
