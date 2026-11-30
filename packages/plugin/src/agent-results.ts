@@ -12,6 +12,7 @@ export interface AgentResults {
   rank: RankResult;
   'triage-idea': TriageIdeaResult;
   'build-round': BuildRoundResult;
+  'draft-claim-cases': DraftClaimCasesResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -101,4 +102,19 @@ export interface SpecDraft {
   nonGoals: string;
   /** Claims the spec adds, each on the feature (an id) it belongs to. */
   acceptanceClaims: { feature: string; claim: string }[];
+}
+
+/** Executable cases for claims that have none; code keeps only those that name a claim exactly. */
+export interface DraftClaimCasesResult {
+  cases: DraftedClaimCase[];
+}
+
+export interface DraftedClaimCase {
+  feature: string;
+  claim: string;
+  /** One plain shell line run at the repository root. */
+  run: string;
+  exit: number | null;
+  stdout: string | null;
+  stderr: string | null;
 }

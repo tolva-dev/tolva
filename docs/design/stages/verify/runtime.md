@@ -22,7 +22,8 @@ wrong behavior that still compiles, passes lint, and passes the tests someone ha
 | Existing end-to-end suites | Through CI, as `ci/failed` findings                                                   |
 | Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                       |
 | Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                   |
-| App setup, agent cases     | Not yet ([#266](https://github.com/tolva-dev/tolva/issues/266))                       |
+| App setup, agent cases     | First slice: [suggested setup](#suggested-setup) and [drafted cases](#drafted-cases)  |
+| Agent judgment of cases    | Not yet ([#266](https://github.com/tolva-dev/tolva/issues/266))                       |
 | Generated properties       | Not yet                                                                               |
 | Preview deploy             | Not yet                                                                               |
 
@@ -89,6 +90,17 @@ what it runs and with what:
 [Smoke checks](#smoke-run) and [differential checks](#differential-testing) run by the same runner
 under the same rules.
 
+### Drafted cases
+
+`feature:cases` ([feature commands](../../interfaces/cli/feature.md#featurecases)) drafts the cases
+file of each `goal` or `invariant` feature that has claims and none, with one `draft-claim-cases`
+[agent task](../../interfaces/agent-contract.md) in a worktree of the default branch. Code keeps a
+drafted case only when its claim is copied exactly from the feature and its command is one plain
+shell line that stays off the network: no line breaks or here-documents, no URLs, sockets, network
+clients, remote git commands, or `sudo`. The kept cases go into a pull request; its merge is the
+owner's approval, and since the cases are read from the base branch, none of them runs before it.
+Each dropped case is listed in the pull request with why.
+
 ### Selection by origin
 
 Claim cases run on every change. Smoke and differential checks run for the origins
@@ -149,8 +161,22 @@ for those the head failed. A failing setup or an opted-out machine skips the che
 reason, as it does the claim cases.
 
 Smoke checks run for [selected origins](#selection-by-origin) only. Not yet: telling unused-code
-removals from other Improve changes ([selection](selection.md) runs smoke checks for the former),
-and drafting them in `repo:init` from bin entries, CLI help, and start scripts.
+removals from other Improve changes ([selection](selection.md) runs smoke checks for the former).
+
+### Suggested setup
+
+`repo:init` writes the setup and smoke checks it can read from the repository's files into
+`.tolva/config.yml`, commented out with why: enabling them runs the repository's own code on the
+machine or CI that verifies, so the owner uncomments what they have read. Each ecosystem declares
+its [runtime hints](../../interfaces/providers.md#ecosystem); nothing is run to find them.
+
+| Source                             | Suggestion                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| A package manager's lockfile       | `setup`: an install with the packages' scripts off (`npm ci --ignore-scripts`) |
+| `bin` entries in `package.json`    | A smoke check per entry, up to five: `node <path> --help`                      |
+| `start` script with a health probe | Start, then probe: only when a Dockerfile `HEALTHCHECK` probes a localhost URL |
+
+Without a detected setup or smoke check, the block carries a commented placeholder for each.
 
 ## Behavior verification
 
@@ -160,7 +186,10 @@ and drafting them in `repo:init` from bin entries, CLI help, and start scripts.
 4. Judge each case pass or fail against its expected result.
 
 Steps 2 and 3 are scripts; an agent writes the cases and judges results that are not exact matches.
-Today people write the cases and the judgment is exact ([claim cases](#claim-cases)).
+Today people write the cases, or merge the ones `feature:cases` [drafts](#drafted-cases) from the
+claims, and the judgment is exact ([claim cases](#claim-cases)). Not yet: cases derived from the
+diff, an agent judging results that are not exact matches under the evidence rule (a finding without
+a reproducible case cannot block), and reusing cases across heads.
 Cases and recordings are kept so a person can rerun any of them, and a later head can reuse the
 cases that still apply.
 
@@ -222,6 +251,7 @@ them as Improve's behavior guard before it opens a pull request, binary inputs a
 
 ## Environment
 
-Runtime methods need a way to start the application, recorded by `tolva init`. Repositories
-without one get a conformance signal, and runtime methods are skipped with that reason in the
-report rather than silently.
+Runtime methods need a way to start the application, which `tolva init` suggests from the
+repository's files ([suggested setup](#suggested-setup)) for the owner to enable. Not yet: an agent
+investigation recording what files do not declare, refreshed by `init --update`, and a conformance
+signal for repositories without one.

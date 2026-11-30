@@ -125,6 +125,18 @@ const valid: AgentResults = {
     },
     decisionsRecorded: ['Orders only'],
   },
+  'draft-claim-cases': {
+    cases: [
+      {
+        feature: 'order-cancel',
+        claim: 'Cancelling an unknown id exits non-zero.',
+        run: 'node bin/orders.js cancel nope',
+        exit: 1,
+        stdout: null,
+        stderr: 'not found',
+      },
+    ],
+  },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -145,6 +157,7 @@ const invalid: Record<AgentKind, unknown> = {
     ...valid['build-round'],
     specDraft: { goal: 'g', scope: 's', nonGoals: 'n', acceptanceClaims: [{ feature: 'Bad Id' }] },
   },
+  'draft-claim-cases': { cases: [{ feature: 'order-cancel', claim: 'c', run: 'x', exit: 1.5 }] },
 };
 
 function reply(kind: AgentKind) {

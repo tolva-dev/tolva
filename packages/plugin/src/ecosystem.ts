@@ -2,6 +2,7 @@ import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
 import type { ModuleRules, TypeEscapeSpec } from './ecosystem-checks.ts';
 import type { LicenseListing } from './providers.ts';
+import type { RuntimeHinter } from './runtime-hints.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
 export interface Ecosystem {
@@ -28,6 +29,8 @@ export interface Ecosystem {
   typeEscapes?: TypeEscapeSpec[];
   /** Rules this language adds to a check module, under the module's id. */
   moduleRules?: ModuleRules[];
+  /** Install, start, and entry point commands its files declare, suggested by `repo:init`. */
+  runtimeHints?: RuntimeHinter[];
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */

@@ -9,6 +9,7 @@ import { eslintInPackageJson } from './linters.ts';
 import { npmUpdates } from './updates.ts';
 import { manifestRules } from './manifest-rules.ts';
 import { typesRules, typescriptEscapes } from './types.ts';
+import { packageJsonHints } from './runtime-hints.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
@@ -50,6 +51,7 @@ export const javascript: Ecosystem = {
   coverage: [vitestCoverageCommand, jestCoverageCommand],
   typeEscapes: [typescriptEscapes],
   moduleRules: [manifestRules, typesRules],
+  runtimeHints: [packageJsonHints],
 };
 
 export const plugin: Plugin = {

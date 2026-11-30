@@ -13,6 +13,7 @@ drifted.
 | Detect facts     | Deterministic | Languages, package managers, test runners, existing CI, release setup       |
 | Investigate      | Agent         | How to start the app, critical paths, how coverage can be measured          |
 | Configure        | Deterministic | `.tolva/config.yml`: enabled modules, indicator overrides, commands, policy |
+| Suggest runtime  | Deterministic | Commented-out `verify.runtime` setup and smoke checks read from files       |
 | Draft purpose    | Agent         | `.tolva/purpose.md` for the owner to correct                                |
 | Draft features   | Agent         | `.tolva/features/`, marked `invariant` only where claims already pass       |
 | Record knowledge | Agent         | `.tolva/knowledge.md`: architecture notes and conventions for agents        |
@@ -29,6 +30,10 @@ specifications in Bundler's cached gems, and the action's `licenses` input inste
 otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
 commit SHA, resolved from its latest release, so the new workflow passes tolva's own
 `actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
+
+The runtime suggestion is never enabled: running it executes the repository's own code, so the
+config explains that and leaves it commented out for the owner to read and uncomment
+([suggested setup](../../stages/verify/runtime.md#suggested-setup)).
 
 `repo:init --draft` drafts the purpose and features with one `draft-model`
 [agent task](../agent-contract.md). A runner failure, or an agent that reports itself `blocked` or

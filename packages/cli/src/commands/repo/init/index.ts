@@ -26,6 +26,7 @@ import { draftModel, type Draft } from './draft.ts';
 import { draftEvents } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
+import { runtimeLines, suggestRuntime } from './runtime-hints.ts';
 import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -167,8 +168,9 @@ async function proposedFiles(
 ) {
   const [readmePath] = await fs.glob('README*');
   const readme = readmePath ? await fs.read(readmePath) : undefined;
+  const runtime = runtimeLines(await suggestRuntime(fs, facts, ecosystems));
   const files: FileChange[] = [
-    { path: '.tolva/config.yml', content: configTemplate(modules, facts, ecosystems) },
+    { path: '.tolva/config.yml', content: configTemplate(modules, facts, ecosystems, runtime) },
     { path: '.tolva/purpose.md', content: purposeTemplate(readme) },
   ];
   return workflow ? [...files, workflow] : files;
