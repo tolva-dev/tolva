@@ -1,4 +1,4 @@
-import type { Issue, IssueChanges, IssueInput, IssueState } from '@tolva/forge';
+import type { Issue, IssueChanges, IssueDetails, IssueInput, IssueState } from '@tolva/forge';
 import type { Request } from './client.ts';
 
 export async function createIssue(request: Request, input: IssueInput): Promise<Issue> {
@@ -11,6 +11,12 @@ export async function updateIssue(
   changes: IssueChanges,
 ): Promise<Issue> {
   return toIssue(await request<IssueResponse>('PATCH', `/issues/${number}`, changes));
+}
+
+/** The issue or pull request with this number. */
+export async function issueDetails(request: Request, number: number): Promise<IssueDetails> {
+  const issue = await request<IssueResponse>('GET', `/issues/${number}`);
+  return { ...toIssue(issue), pull: Boolean(issue.pull_request) };
 }
 
 /** Issues carrying the label, without pull requests, most recently created first. */

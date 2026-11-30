@@ -7,6 +7,7 @@ export * from './contracts/filesystem.ts';
 export * from './contracts/module.ts';
 export * from './contracts/plugin.ts';
 export * from './contracts/schemas.ts';
+export * from './decisions/channels.ts';
 export * from './decisions/commands.ts';
 export * from './decisions/decisions.ts';
 export * from './decisions/overrides.ts';

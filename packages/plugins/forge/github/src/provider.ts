@@ -3,6 +3,7 @@ import type { CredentialSources, ForgeProvider } from '@tolva/plugin';
 import { githubForge } from './github.ts';
 import { appAuth, type AppAuth } from './github-app.ts';
 import { resolveCredential } from './identity.ts';
+import { personCredential } from './person.ts';
 import { cloneUrl, parseRemote } from './remote.ts';
 import { appSettings } from './settings.ts';
 
@@ -17,6 +18,7 @@ export function githubProvider(
     id: 'github',
     matches: parseRemote,
     credential: (repo, sources) => githubCredential(repo, sources, auth),
+    personCredential,
     open: (repo, { identity, token }) => githubForge({ repo, identity, token }),
     cloneUrl,
   };

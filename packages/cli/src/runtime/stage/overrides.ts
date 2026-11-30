@@ -1,17 +1,13 @@
 import {
-  answersTo,
-  decisionEvents,
   overridesOf,
-  parseCommands,
-  resolve,
   verdictDecision,
   verdictTopic,
   type Answers,
-  type DecisionComment,
   type EventDraft,
   type Override,
 } from '@tolva/core';
-import { slugOf, type Forge } from '@tolva/forge';
+import type { Forge } from '@tolva/forge';
+import { resolveAnswers, type DecisionState } from './answers.ts';
 
 export interface VerdictAnswers {
   overrides: Override[];
@@ -27,21 +23,21 @@ export async function readVerdictAnswers(
   number: number,
   head: string,
 ): Promise<VerdictAnswers> {
+  const { answers, resolution, events } = await readVerdict(forge, number, head);
+  return { overrides: overridesOf(resolution, head), ignored: answers.ignored, events };
+}
+
+/** The verdict decision on this head: its answers and resolution. */
+export async function readVerdict(
+  forge: Forge,
+  number: number,
+  head: string,
+): Promise<DecisionState> {
   const [comments, since] = await Promise.all([
     forge.issueComments(number),
     forge.commitDate(head),
   ]);
-  const decision = verdictDecision(number, head, since);
-  const answers = answersTo(verdictTopic, decision, comments, await writersAmong(forge, comments));
-  const resolution = resolve(verdictTopic, decision, answers.valid, {
-    now: new Date().toISOString(),
-    version: head,
-  });
-  return {
-    overrides: overridesOf(resolution, head),
-    ignored: answers.ignored,
-    events: decisionEvents(slugOf(forge.repo), decision, answers, resolution),
-  };
+  return resolveAnswers(forge, verdictTopic, verdictDecision(number, head, since), comments);
 }
 
 export async function readOverrides(forge: Forge, number: number, head: string) {
@@ -55,16 +51,4 @@ export function describeOverride(override: Override): string {
       ? `rejected${override.reason ? `: ${override.reason}` : ''}`
       : `accepted ${override.fingerprint ? `\`${override.fingerprint}\`` : 'all findings'}`;
   return `${what} (by @${override.by})`;
-}
-
-async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {
-  const authors = [
-    ...new Set(
-      comments
-        .filter((comment) => parseCommands(comment.body).length > 0)
-        .map((comment) => comment.author),
-    ),
-  ];
-  const allowed = await Promise.all(authors.map((author) => forge.canWrite(author)));
-  return new Set(authors.filter((_, index) => allowed[index]));
 }
