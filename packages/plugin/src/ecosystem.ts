@@ -1,4 +1,4 @@
-import type { FileSystem, RepoFacts } from './contract.ts';
+import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
@@ -16,6 +16,18 @@ export interface Ecosystem {
   testFiles?: RegExp[];
   /** Readers of this language's dependency updates in a diff, for the dependency review. */
   dependencyUpdates?: DependencyUpdateReader[];
+  /** Package manager commands deterministic fixes run in the fix worktree. */
+  commands?: PackageManagerCommands[];
+}
+
+/** One package manager's repair commands; fixes that need them are skipped when `tool` is missing. */
+export interface PackageManagerCommands {
+  /** The package manager fact. */
+  packageManager: string;
+  /** The executable the commands run. */
+  tool: string;
+  /** Merges one package's versions locked within one compatible range. */
+  dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
 }
 
 /** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */

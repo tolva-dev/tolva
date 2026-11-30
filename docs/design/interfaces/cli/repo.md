@@ -64,6 +64,9 @@ Scope `read`. Diagnoses everything tolva needs: tools for enabled modules, GitHu
 and permissions, agent availability, CI contract artifacts on the latest default-branch run, and
 the history store. Each problem comes with the fix, and the conformance signal it maps to.
 
+A `fix-tool` check names the tool of each package manager in the repository whose ecosystem
+declares fix commands (`pnpm`, `cargo`); a missing one is a warning, since its fixes are skipped.
+
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
 its installation, or the source of the user token. An app that is configured but not installed on
 the repository is a problem; tolva then falls back to the user token. An installed app that lacks
