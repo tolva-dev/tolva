@@ -60,7 +60,7 @@ packages/
    ├─ agents/claude/       agents/codex/
    ├─ reviewers/coderabbit/
    ├─ bots/dependabot/     bots/renovate/
-   ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/
+   ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 ```
@@ -94,7 +94,7 @@ extracted one category at a time, smallest first: agents, reviewers, update bots
 reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
 The agent runners are extracted to `packages/plugins/agents/`, and GitHub to
 `packages/plugins/forge/github/`.
-The eight ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
+The nine ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
 them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
 plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their
 test doubles in `@tolva/core/testing`, so no check plugin imports another.
