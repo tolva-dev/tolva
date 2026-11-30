@@ -30,8 +30,17 @@ export function parseCobertura(xml: string): FileCoverage[] {
 }
 
 function firstSource(xml: string): string | undefined {
-  const source = /<source>([^<]*)<\/source>/.exec(xml)?.[1]?.trim();
-  return source ? source.replace(/[\\/]+$/, '') : undefined;
+  const start = xml.indexOf('<source>');
+  if (start === -1) return undefined;
+  const from = start + '<source>'.length;
+  const end = xml.indexOf('<', from);
+  const source = withoutTrailingSlashes(xml.slice(from, end === -1 ? undefined : end).trim());
+  return source || undefined;
+}
+
+function withoutTrailingSlashes(path: string): string {
+  const end = [...path].findLastIndex((char) => char !== '/' && char !== '\\');
+  return path.slice(0, end + 1);
 }
 
 function withSource(path: string, source: string | undefined): string {
