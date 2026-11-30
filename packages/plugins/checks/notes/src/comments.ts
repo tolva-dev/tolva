@@ -59,8 +59,16 @@ export function noteIn(line: string, markers: Markers): Note | undefined {
   const body = comment.replace(/^[\s/*#!;%<-]*/, '');
   const match = leadingNote.exec(body) ?? taggedNote.exec(body);
   if (!match) return undefined;
-  const text = (match[2] ?? '').replace(/\s*(?:\*\/|-->)\s*$/, '').trim();
+  const text = withoutCommentEnd((match[2] ?? '').trim());
   return { keyword: match[1] ?? '', text };
+}
+
+const commentEnds = ['*/', '-->', '--!>'];
+
+/** The note text without a block comment's closing token on the same line. */
+function withoutCommentEnd(text: string): string {
+  const end = commentEnds.find((token) => text.endsWith(token));
+  return end ? text.slice(0, -end.length).trimEnd() : text;
 }
 
 function commentOf(line: string, markers: Markers): string | undefined {

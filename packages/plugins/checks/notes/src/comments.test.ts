@@ -16,6 +16,8 @@ describe('noteIn', () => {
     ['Dockerfile', '# FIXME pin the image', { keyword: 'FIXME', text: 'pin the image' }],
     ['q.sql', '-- TODO: index', { keyword: 'TODO', text: 'index' }],
     ['a.html', '<!-- TODO: alt text -->', { keyword: 'TODO', text: 'alt text' }],
+    ['b.html', '<!-- FIXME: odd end --!>', { keyword: 'FIXME', text: 'odd end' }],
+    ['c.css', '/* TODO: spacing */', { keyword: 'TODO', text: 'spacing' }],
     ['a.ts', 'const s = "// TODO: not a comment";', undefined],
     ['a.ts', "const s = '# TODO: x'; // ok", undefined],
     ['a.ts', '// handles the TODO list', undefined],
