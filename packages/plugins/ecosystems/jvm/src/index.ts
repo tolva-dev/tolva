@@ -9,13 +9,14 @@ import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
 import { java } from './runtime.ts';
 
-/** Java and Kotlin on the JVM, built with Maven or Gradle. */
+/** Java and Kotlin on the JVM, built with Maven or Gradle; Scala with sbt is detected only. */
 export const jvm: Ecosystem = {
   id: 'jvm',
   markers: [
     { file: 'build.gradle.kts', fact: 'languages', value: 'kotlin' },
     { file: 'build.gradle', fact: 'languages', value: 'jvm' },
     { file: 'pom.xml', fact: 'languages', value: 'jvm' },
+    { file: 'build.sbt', fact: 'languages', value: 'scala' },
     { file: 'pom.xml', fact: 'packageManagers', value: 'maven' },
     { file: 'gradlew', fact: 'packageManagers', value: 'gradle' },
   ],

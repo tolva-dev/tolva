@@ -15,11 +15,11 @@ user's repositories. Three principles decide the order:
 3. **Ecosystems by reach.** Built-in per-language rules go to the most widely used open-source
    ecosystems; everything else is a plugin, built on the same contract.
 
-| Group | Ecosystems                                     | Built in                                                             |
-| ----- | ---------------------------------------------- | -------------------------------------------------------------------- |
-| A     | JavaScript/TypeScript, Python, Java/Kotlin, Go | Per-language rules, runtime support data, and `init` CI steps        |
-| B     | Rust, C#/.NET, PHP, Ruby                       | Runtime support data and `init` CI steps; rules where cheap          |
-| C     | C/C++, Swift, Dart, Elixir, Scala, others      | Language-neutral modules and standard reports; rules come as plugins |
+| Group | Ecosystems                                     | Built in                                                                      |
+| ----- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| A     | JavaScript/TypeScript, Python, Java/Kotlin, Go | Per-language rules, runtime support data, and `init` CI steps                 |
+| B     | Rust, C#/.NET, PHP, Ruby                       | Runtime support data and `init` CI steps; rules where cheap                   |
+| C     | C/C++, Swift, Dart, Elixir, Scala, others      | Detection; `init` CI steps for Swift, Dart, and Elixir; rules come as plugins |
 
 Per-language rules sit behind providers, so adding an ecosystem to a rule (`unused/dependency` for
 Go, say) is a provider, not a new rule, and can ship in a plugin before it moves into the built-in
@@ -180,4 +180,9 @@ a pull request cannot change what tolva executes.
       `pnpm dedupe`, `npm dedupe`, and `cargo update --precise` for `lockfile/duplicate-versions`
       (yarn stays report-only: v1 has no dedupe, Berry runs the committed `yarnPath`); `manifest/missing-license` keeps its file edit, which needs no
       tool, and Bundler has no rule a conservative update would fix yet
-- [ ] Per-language rules for group B where cheap; group C through plugins
+- [x] Group C ecosystems as built-in plugins: Swift (SwiftPM, `Package.resolved` parser, SwiftLint,
+      `swift test` with xUnit and llvm-cov lcov), Dart/Flutter (pub, `analysis_options.yaml`,
+      `dart test`/`flutter test` with junitreport and lcov), Elixir (Mix, `mix.lock` parser, Credo,
+      ExUnit with junit_formatter and ExCoveralls); Scala (`build.sbt`) and C/C++ (`CMakeLists.txt`,
+      `meson.build`) detected only
+- [ ] Per-language rules for group B where cheap; group C rules through plugins

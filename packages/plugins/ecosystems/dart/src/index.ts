@@ -1,0 +1,23 @@
+import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { dartRecipe, flutterRecipe } from './recipe.ts';
+
+/**
+ * Dart and Flutter with pub. No runtime: Dart and Flutter publish no end-of-life dates for their
+ * release lines.
+ */
+export const dart: Ecosystem = {
+  id: 'dart',
+  markers: [
+    { file: 'pubspec.yaml', fact: 'languages', value: 'dart' },
+    { file: 'pubspec.yaml', fact: 'packageManagers', value: 'pub' },
+  ],
+  lockfiles: [{ path: 'pubspec.lock', packageManager: 'pub' }],
+  linters: [{ language: 'dart', configs: ['analysis_options.yaml'] }],
+  updateEcosystems: { pub: 'pub' },
+  ciRecipes: [flutterRecipe, dartRecipe],
+  testFiles: [/_test\.dart$/, /(^|\/)integration_test\//],
+};
+
+export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-dart', ecosystems: [dart] };
+
+export default plugin;

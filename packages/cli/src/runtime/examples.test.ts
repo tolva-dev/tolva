@@ -64,13 +64,20 @@ describe('example plugins', () => {
     expect(steps).toEqual([{ path: 'b.md', content: '# b\n' }]);
   });
 
-  it('reads pubspec.lock and pubspec.yaml bumps with the ecosystem example', async () => {
-    const dart = (await example('ecosystem')).ecosystems?.[0];
-    const lock = 'packages:\n  http:\n    dependency: "direct main"\n    version: "1.2.1"\n';
-    expect(dart?.lockfiles?.[0]?.parse?.(lock)).toEqual([{ name: 'http', version: '1.2.1' }]);
-    const file = { path: 'pubspec.yaml', removed: ['  http: ^1.2.0'], added: ['  http: ^1.3.0'] };
-    expect(dart?.dependencyUpdates?.[0]?.read(file)).toEqual([
-      { ecosystem: 'pub', name: 'http', from: '1.2.0', to: '1.3.0', path: 'pubspec.yaml' },
+  it('reads manifest.toml and gleam.toml bumps with the ecosystem example', async () => {
+    const gleam = (await example('ecosystem')).ecosystems?.[0];
+    const manifest =
+      'packages = [\n  { name = "gleam_json", version = "2.1.0", build_tools = ["gleam"] },\n]\n';
+    expect(gleam?.lockfiles?.[0]?.parse?.(manifest)).toEqual([
+      { name: 'gleam_json', version: '2.1.0' },
+    ]);
+    const file = {
+      path: 'gleam.toml',
+      removed: ['gleam_json = ">= 2.1.0 and < 3.0.0"'],
+      added: ['gleam_json = ">= 2.3.0 and < 3.0.0"'],
+    };
+    expect(gleam?.dependencyUpdates?.[0]?.read(file)).toEqual([
+      { ecosystem: 'hex', name: 'gleam_json', from: '2.1.0', to: '2.3.0', path: 'gleam.toml' },
     ]);
   });
 
