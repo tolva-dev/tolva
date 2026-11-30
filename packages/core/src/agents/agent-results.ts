@@ -65,6 +65,21 @@ const buildRound = z.object({
   decisionsRecorded: z.array(z.string()).max(20),
 });
 
+const draftClaimCases = z.object({
+  cases: z
+    .array(
+      z.object({
+        feature: featureId,
+        claim: z.string(),
+        run: z.string(),
+        exit: z.int().nullable(),
+        stdout: z.string().nullable(),
+        stderr: z.string().nullable(),
+      }),
+    )
+    .max(40),
+});
+
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),
@@ -111,6 +126,7 @@ export const agentResults = {
     }),
   ),
   'build-round': versioned('build-round', buildRound),
+  'draft-claim-cases': versioned('draft-claim-cases', draftClaimCases),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

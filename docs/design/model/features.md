@@ -30,7 +30,8 @@ both. A claim no one can check is a note, not a claim.
 
 A claim's behavior cases live next to it in `.tolva/features/<id>.cases.yml`: a command, the exit
 code, and text the output must contain. Verify runs the base branch's cases against each head
-([claim cases](../stages/verify/runtime.md#claim-cases)).
+([claim cases](../stages/verify/runtime.md#claim-cases)). `feature:cases` drafts them for
+claims that have none, as a pull request the owner merges.
 
 ## Lifecycle
 
@@ -58,7 +59,8 @@ module reports `invariant` features no test backs.
 Evidence is everything that shows a claim holds: unit tests, end-to-end tests, behavior cases
 recorded by Verify. It is machine-owned:
 
-- generated when a claim has none, or when Verify records a case worth keeping;
+- generated when a claim has none (today: behavior cases drafted by `feature:cases`), or when
+  Verify records a case worth keeping;
 - linked to the claims it backs, so a failing test points to the feature it threatens;
 - pruned when redundant (no mutant it alone kills), obsolete (its code is gone), or slow and
   covered elsewhere;

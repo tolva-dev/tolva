@@ -19,6 +19,14 @@ export const rust: Ecosystem = {
   dependencyUpdates: [cargoUpdates],
   commands: [cargoCommands],
   coverage: [llvmCovCoverageCommand],
+  /** Fetching crates runs none of their build scripts. */
+  runtimeHints: [
+    {
+      id: 'cargo-fetch',
+      hints: async (_, facts) =>
+        facts.packageManagers.includes('cargo') ? { setup: 'cargo fetch --locked' } : {},
+    },
+  ],
 };
 
 export const plugin: Plugin = {

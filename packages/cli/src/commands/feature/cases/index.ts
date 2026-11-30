@@ -1,0 +1,99 @@
+import { writeEffect, type Effect } from '@tolva/core';
+import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
+import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
+import { CliError } from '../../../runtime/cli/errors.ts';
+import { defaultPolicy } from '../../../runtime/config/policy.ts';
+import { originForge } from '../../../runtime/forge/forge.ts';
+import { commitFiles } from '../../../runtime/git/git-commit.ts';
+import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
+import { git } from '../../../runtime/git/git.ts';
+import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
+import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { taskBudget } from '../../../runtime/limits/budget.ts';
+import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
+import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
+import type { ForgeFactory } from '../../quality/fix/index.ts';
+import { draftEvents } from '../../repo/init/draft-event.ts';
+import { draftCases, featuresWithoutCases, type CasesDraft } from './draft.ts';
+import { casesBody, renderCases, type CasesResult } from './render.ts';
+
+export type { CasesResult } from './render.ts';
+
+const branch = 'tolva/claim-cases';
+const title = 'test(features): draft claim cases';
+const stage = 'build';
+
+export function featureCasesCommand(
+  forgeFor: ForgeFactory = originForge,
+  agentsFor: AgentPicker = pickAgents,
+) {
+  const command: Command<CasesResult> = {
+    name: 'feature:cases',
+    aliases: [],
+    scope: 'forge',
+    summary: 'Draft claim cases for goal and invariant features without any, as a pull request',
+    options: {},
+    run: async (context) => {
+      const tolva = await forgeFor(context.cwd, context.env);
+      return cases(await defaultPolicy(context, tolva), tolva, agentsFor);
+    },
+    render: renderCases,
+  };
+  return command;
+}
+
+async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
+  const access = writeAccess(ctx, { tolva });
+  const forge = access.view;
+  const open = await forge.findOpenPullRequest(branch);
+  const empty = { branch, base: '', features: [], alreadyOpen: false };
+  if (open) return done({ ...empty, alreadyOpen: true, pullRequest: open }, []);
+  const base = await forge.defaultBranch();
+  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
+  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const features = await featuresWithoutCases(await gitFileSystem(ctx.cwd, head));
+  if (features.length === 0) return done({ ...empty, base }, []);
+  const { reviewer: agent } = agentsFor(ctx);
+  const repo = slugOf(forge.repo);
+  const budget = taskBudget(ctx, 'draft-claim-cases', { repo, work: stage });
+  const scope = { repository: repo, head, budget };
+  const draft = await withWorktree(ctx.cwd, head, (cwd) => draftCases(agent, cwd, features, scope));
+  draftEvents({ repo, base: head, stage }, draft).forEach(ctx.events.record);
+  const result = { ...empty, base, agent: agent.name, ...outcomeOf(draft) };
+  if (draft.files.length === 0) return done(result, []);
+  if (ctx.dryRun) return done(result, [commitEffect(false), ...plannedProposal(branch)]);
+  return propose(ctx, access, { head, base, draft, result });
+}
+
+interface Proposing {
+  head: string;
+  base: string;
+  draft: CasesDraft;
+  result: CasesResult;
+}
+
+async function propose(ctx: CommandContext, access: WriteAccess, proposing: Proposing) {
+  const { head, base, draft, result } = proposing;
+  const author = commitAuthor(access.view.identity);
+  const commit = await commitFiles(ctx.cwd, head, draft.files, title, author);
+  const remote = await remoteBranch(ctx.cwd, branch);
+  const proposal = { branch, commit, remote, base, title, body: casesBody(draft.features) };
+  const records = await access.writer.write(proposalWrites(proposal, { command: 'feature:cases' }));
+  const proposed = proposedBy(records);
+  const effects = [commitEffect(true, commit), ...records.map(writeEffect)];
+  if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
+  return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
+}
+
+function outcomeOf({ features, error, stopped }: CasesDraft) {
+  return { features, ...(error && { error }), ...(stopped && { stopped }) };
+}
+
+function commitEffect(applied: boolean, commit?: string): Effect {
+  return { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) };
+}
+
+function done(result: CasesResult, effects: Effect[]) {
+  return { result, effects, exitCode: exitCodes.ok };
+}

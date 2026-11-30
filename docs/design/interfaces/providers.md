@@ -280,7 +280,27 @@ interface Ecosystem {
   sourceExtensions?: string[]; // 'py': the files `sourceFiles` reads
   typeEscapes?: TypeEscapeSpec[]; // what `types/escapes` counts
   moduleRules?: ModuleRules[]; // rules joined to a check module under its id
+  runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
 }
+
+interface RuntimeHinter {
+  id: string; // 'package-json'
+  // read from files alone, nothing is run: an install without the packages' scripts, entry point
+  // checks such as a declared bin's `--help`, a start command, and a declared health probe
+  hints(
+    fs: FileSystem,
+    facts: RepoFacts,
+  ): Promise<{
+    setup?: string;
+    smoke?: { name: string; run: string }[];
+    start?: string;
+    health?: string;
+  }>;
+}
+// Built in: package.json (pnpm/npm/yarn install with scripts off, `bin` → `node <path> --help`,
+// `scripts.start`), a Dockerfile HEALTHCHECK probing localhost, `go mod download`, and
+// `cargo fetch --locked`. `repo:init` chains the setups, lists the smoke checks, and adds a start
+// followed by the health probe only when both are declared.
 
 interface TypeEscapeSpec {
   language: string; // the language fact the `types` module applies to, 'typescript'

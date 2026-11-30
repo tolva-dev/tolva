@@ -18,6 +18,7 @@ export * from './notifiers.ts';
 export * from './providers.ts';
 export * from './report-source.ts';
 export * from './reports.ts';
+export * from './runtime-hints.ts';
 export type * from './review.ts';
 export * from './source-files.ts';
 export * from './table-updates.ts';

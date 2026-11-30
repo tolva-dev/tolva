@@ -106,6 +106,7 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `rank`              | judgment | `stage:improve` (`rank.improve`)  | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                                 |
 | `triage-idea`       | judgment | `repo:triage`                     | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                |
 | `build-round`       | judgment | `stage:build`                     | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions |
+| `draft-claim-cases` | judgment | `feature:cases`                   | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is a claim of `feature` and `run` one plain local shell line                         |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -119,7 +120,9 @@ reports the review as unavailable (`review/unavailable`) with the summary and bl
 
 Planned kinds (`implement-plan`, `describe-change`) follow the same pattern when their stages are
 built. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
-through the writer, and a blocked or declined round leaves the idea for the next run. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
+through the writer, and a blocked or declined round leaves the idea for the next run. `draft-claim-cases` allows none
+either: `feature:cases` writes the cases it keeps into a pull request, and a blocked or declined
+call proposes nothing. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
 reorders a bounded list of candidate ids code produced; `order` must be exactly the input ids, or
 the call fails (like a `blocked` one) and the deterministic order stands.
 `describe-change` is read-only and feeds only the verify report's

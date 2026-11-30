@@ -5,6 +5,7 @@ export function configTemplate(
   modules: Module[],
   facts: RepoFacts,
   ecosystems: readonly Ecosystem[],
+  runtime: string[] = [],
 ): string {
   const applicable = modules
     .filter((module) => module.appliesTo(facts, ecosystems))
@@ -14,6 +15,7 @@ export function configTemplate(
     `# Modules that apply to this repository: ${applicable.join(', ') || 'none'}`,
     '# Disable a module with `<id>: false`.',
     'modules: {}',
+    ...runtime,
     '',
   ].join('\n');
 }

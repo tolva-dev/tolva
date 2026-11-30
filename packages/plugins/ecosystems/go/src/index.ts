@@ -22,6 +22,14 @@ export const go: Ecosystem = {
   dependencyUpdates: [goModUpdates],
   commands: [goCommands],
   coverage: [goCoverageCommand],
+  /** Downloading modules runs none of their code. */
+  runtimeHints: [
+    {
+      id: 'go-mod',
+      hints: async (_, facts) =>
+        facts.packageManagers.includes('gomod') ? { setup: 'go mod download' } : {},
+    },
+  ],
 };
 
 export const plugin: Plugin = {

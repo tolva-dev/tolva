@@ -48,6 +48,8 @@ export type {
   RebaseRequest,
   ReportArtifact,
   ReportFormat,
+  RuntimeHinter,
+  RuntimeHints,
   RuntimeSpec,
   ReportShapes,
   ReportSource,

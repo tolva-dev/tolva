@@ -44,6 +44,8 @@ const results: ResultRenderers = {
     rationale: agentText(result.rationale, 'paragraph'),
   }),
   'build-round': (result) => renderBuildRound(result),
+  // Written verbatim into a cases file the owner reviews in a pull request, never into a comment.
+  'draft-claim-cases': (result) => result,
 };
 
 function renderBuildRound(result: AgentResults['build-round']): AgentResults['build-round'] {

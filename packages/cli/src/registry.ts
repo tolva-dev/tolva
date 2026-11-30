@@ -9,6 +9,7 @@ import { triageCommand } from './commands/repo/triage/index.ts';
 import { purposeShow } from './commands/purpose/show/index.ts';
 import { featureListCommand } from './commands/feature/list/index.ts';
 import { featureShowCommand } from './commands/feature/show/index.ts';
+import { featureCasesCommand } from './commands/feature/cases/index.ts';
 import { checkCommand } from './commands/quality/check/index.ts';
 import { fixCommand } from './commands/quality/fix/index.ts';
 import { recordCommand } from './commands/quality/record/index.ts';
@@ -41,6 +42,7 @@ export const commands: Command[] = [
   purposeShow as Command,
   featureListCommand() as Command,
   featureShowCommand() as Command,
+  featureCasesCommand() as Command,
   checkCommand() as Command,
   fixCommand() as Command,
   buildCommand() as Command,
