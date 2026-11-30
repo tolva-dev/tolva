@@ -157,6 +157,8 @@ const ownerConfig = z.strictObject({
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
   scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
+  /** Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. */
+  ci: z.record(z.string(), z.unknown()).optional(),
   /**
    * Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not
    * installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only.

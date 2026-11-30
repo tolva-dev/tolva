@@ -16,8 +16,16 @@ when, for which languages, and through which tools is planned in
 | Unused exports, files, dependencies | knip (opt-in), vulture, cargo-machete | D (dependencies), A (files, exports) | 🟡 `unused/*` (JavaScript, TypeScript; Rust dependencies) |
 | Dead feature flags                  | Flags fully rolled out in config      | A                                    | ⬜                                                        |
 | Commented-out code                  | Pattern detection                     | D                                    | ⬜                                                        |
-| Aging TODO and FIXME                | Comment age from blame                | R, or A when the note is concrete    | ⬜                                                        |
+| Aging TODO and FIXME                | Comment age from blame                | R, or A when the note is concrete    | ✅ `notes/aging`                                          |
 | Duplicate code                      | jscpd (local tool)                    | A                                    | ✅ `duplicates/block`                                     |
+
+`notes/aging` reads TODO, FIXME, XXX, and HACK comments in source and configuration files (not
+documentation, vendored, or generated files) and dates each by the blame of its line, through the
+read-only `blame` of the check's file system, for the working tree and for committed trees alike.
+Notes older than `modules.notes.maxAgeDays` (365) that do not already reference an issue are
+signals. A note with text is agent-fixable: resolve it, point it at an issue, or delete the comment
+when it is obsolete, never the code. A bare keyword is report only, and
+`modules.notes.reportOnly: true` makes every signal report only.
 
 ## Tests
 
@@ -60,13 +68,13 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 
 ## Security
 
-| Rule                    | Signal source                                                       | Fix                                   | Status                                |
-| ----------------------- | ------------------------------------------------------------------- | ------------------------------------- | ------------------------------------- |
-| Vulnerable dependencies | Audit, OSV, Dependabot alerts                                       | D when a fixed version exists, else A | ⬜                                    |
-| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                     | ✅ `sarif/security`, `sarif/findings` |
-| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                     | ✅ `actions/*`                        |
-| Container hardening     | hadolint, root user, unpinned base images                           | D                                     | ✅ `container/*`                      |
-| Secrets in history      | gitleaks                                                            | R                                     | 🟡 `secrets/committed` (working tree) |
+| Rule                    | Signal source                                                       | Fix                                        | Status                                     |
+| ----------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| Vulnerable dependencies | OSV-Scanner (local tool) over every lockfile                        | D when a fixed version is in range, else A | ✅ `vulnerabilities/vulnerable-dependency` |
+| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                          | ✅ `sarif/security`, `sarif/findings`      |
+| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                          | ✅ `actions/*`                             |
+| Container hardening     | hadolint, root user, unpinned base images                           | D                                          | ✅ `container/*`                           |
+| Secrets in history      | gitleaks                                                            | R                                          | 🟡 `secrets/committed` (working tree)      |
 
 ## Licenses
 

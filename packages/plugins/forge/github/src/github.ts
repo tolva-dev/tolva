@@ -2,7 +2,6 @@ import { holdLabel, slugOf, type CompareFile, type Forge } from '@tolva/forge';
 import { changesSince } from './changes.ts';
 import { checksFor, statusState } from './checks.ts';
 import { conditional } from './conditional.ts';
-import { artifactFor } from './artifacts.ts';
 import { setCheckRun } from './check-runs.ts';
 import { client, downloader, tokenOf, type GitHubOptions, type Request } from './client.ts';
 import {
@@ -16,7 +15,7 @@ import {
 import { addLabels, mergePull, updateBranch } from './landing.ts';
 import { ensureLabels } from './labels.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
-import { toDetails, type PullResponse } from './pulls.ts';
+import { closedOf, toDetails, type PullResponse } from './pulls.ts';
 import { createReview } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import { githubSite } from './site.ts';
@@ -51,7 +50,7 @@ export function githubForge(options: GitHubOptions): Forge {
       toDetails(await request<PullResponse>('GET', `/pulls/${number}`)),
     checks: (sha) => checksFor(request, sha),
     changes: (cursor) => changesSince(conditional(options), cursor),
-    artifact: (sha, name) => artifactFor(request, download, sha, name),
+    api: { forge: 'github', json: (path) => request('GET', path), bytes: download },
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, number, sha, title),
     addLabels: (number, labels) => addLabels(request, number, labels),
@@ -134,13 +133,7 @@ export function githubForge(options: GitHubOptions): Forge {
           'GET',
           '/pulls?state=closed&sort=updated&direction=desc&per_page=100',
         )
-      ).map((pull) => ({
-        number: pull.number,
-        headRef: pull.head.ref,
-        body: pull.body ?? '',
-        merged: Boolean(pull.merged_at),
-        closedAt: pull.closed_at ?? '',
-      })),
+      ).map(closedOf),
     resolveRef: async (slug, ref) => {
       const [owner = '', name = ''] = slug.split('/');
       const other = client({ ...options, repo: { owner, name } });

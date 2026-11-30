@@ -1,3 +1,4 @@
+import type { ForgeApi } from '@tolva/plugin';
 import type { ChangeFeed } from './changes.ts';
 import type { Identity } from './identity.ts';
 import type {
@@ -50,8 +51,8 @@ export interface Forge extends ForgeSite {
    */
   setCheckRun?(run: CheckRunInput): Promise<string>;
   upsertComment(number: number, marker: string, body: string): Promise<string>;
-  /** The files of a CI contract artifact uploaded for the head, by path. */
-  artifact(sha: string, name: string): Promise<Map<string, string> | undefined>;
+  /** Authenticated reads of the forge's API, for the plugins of a CI the forge hosts. */
+  api?: ForgeApi;
   updateBranch(number: number, expectedHead: string): Promise<void>;
   merge(number: number, sha: string, title: string): Promise<MergeResult>;
   addLabels(number: number, labels: string[]): Promise<void>;

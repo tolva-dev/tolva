@@ -44,6 +44,16 @@ export interface PackageManagerCommands {
   dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
   /** Brings the lockfile in line with edited manifests, without installing or running scripts. */
   syncLockfile?(): FixCommand[];
+  /** Moves a locked package to at least `to` within the declared ranges, in the lockfile only. */
+  update?(update: PackageUpdate): FixCommand[];
+}
+
+/** One locked package to move from `from` to `to`; `directory` holds its lockfile, `''` the root. */
+export interface PackageUpdate {
+  name: string;
+  from: string;
+  to: string;
+  directory: string;
 }
 
 /** A path from the root (`file`) or a glob (`glob`) that, when present, adds `value` to `fact`. */

@@ -58,6 +58,11 @@ interface Rule {
 }
 ```
 
+`ProviderContext.fs` is the repository at the commit being checked: `read` and `glob`, and, where
+version control is available, a read-only `blame(path)` giving when each line last changed (no
+authors). The cli implements it with `git blame --porcelain`, for the working tree and for committed
+trees, caching committed blames by tree hash; `notes/aging` dates comments with it.
+
 `fixable` on each signal follows from the rule: `deterministic` when `fix` covers it, `agent` when
 only `brief` does, `none` when it is report-only.
 
@@ -89,7 +94,8 @@ the fix worktree, with a timeout and the agent environment (no forge credentials
 from the ecosystem plugins (`Ecosystem.commands`), never from the repository's own scripts, and
 skip lifecycle scripts and hooks; a command whose tool is not installed is skipped with the reason.
 Whether it worked is decided as for any fix: re-running the rule. `lockfile/duplicate-versions`
-runs the package manager's dedupe this way.
+runs the package manager's dedupe this way, and `vulnerabilities/vulnerable-dependency` its
+lockfile-only update to a fixed version.
 
 ## One rule, two uses
 

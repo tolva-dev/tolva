@@ -26,7 +26,7 @@ import { draftModel, type Draft } from './draft.ts';
 import { draftEvents } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
-import { appSecrets, workflowFile } from './workflow.ts';
+import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
@@ -119,7 +119,7 @@ async function init(
   if (changes.length === 0) return done(result, []);
   if (context.dryRun) return done(result, [commitEffect(false), ...plannedProposal(branch)]);
   const commit = await commitFiles(root, base, changes, title, commitAuthor(forge.identity));
-  const body = initBody(files, report, identity);
+  const body = initBody(files, report, identity, artifactSetupOf(facts, ci));
   const remote = await remoteBranch(root, branch);
   const proposal = { branch, commit, remote, base: defaultBranch, title, body };
   const records = await access.writer.write(proposalWrites(proposal, { command: 'repo:init' }));

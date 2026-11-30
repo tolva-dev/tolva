@@ -22,6 +22,19 @@ describe('cargo commands', () => {
     );
   });
 
+  it.each([
+    ['', []],
+    ['crates/core', ['--manifest-path', 'crates/core/Cargo.toml']],
+  ])('updates a crate to a precise version in %j', (directory, manifest) => {
+    const update = { name: 'smallvec', from: '1.6.0', to: '1.6.1', directory };
+    expect(cargoCommands.update?.(update)).toEqual([
+      {
+        command: 'cargo',
+        args: ['update', '--package', 'smallvec@1.6.0', '--precise', '1.6.1', ...manifest],
+      },
+    ]);
+  });
+
   it('syncs the lockfile by re-resolving the workspace members only', () => {
     expect(cargoCommands.syncLockfile?.()).toEqual([
       { command: 'cargo', args: ['update', '--workspace'] },

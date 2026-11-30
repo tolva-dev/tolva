@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { actionsApi, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import {
   commitOnMain,
   repositoryWithRemote,
@@ -226,9 +226,9 @@ describe('stage:verify patch coverage and policy', () => {
       'src/sum.ts': 'export const sum = (a, b) => {\n  return a + b;\n};\n',
     });
     const forge = forgeFor(head);
-    forge.artifact = vi.fn(
-      async () => new Map([['lcov.info', 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n']]),
-    );
+    forge.api = actionsApi({
+      'tolva-coverage': { 'lcov.info': 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n' },
+    });
     await commitOnMain(root, { '.tolva/config.yml': 'verify:\n  patchCoverage: 80\n' });
     const io = fakeIo({}, { cwd: root });
     expect(
@@ -246,9 +246,9 @@ describe('stage:verify patch coverage and policy', () => {
     });
     await commitOnMain(root, { '.tolva/config.yml': 'verify:\n  patchCoverage: 80\n' });
     const forge = forgeFor(head);
-    forge.artifact = vi.fn(
-      async () => new Map([['lcov.info', 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n']]),
-    );
+    forge.api = actionsApi({
+      'tolva-coverage': { 'lcov.info': 'SF:src/sum.ts\nDA:1,1\nDA:2,0\nend_of_record\n' },
+    });
     const io = fakeIo(
       { [`${root}/.tolva/config.yml`]: 'verify:\n  patchCoverage: 0\n' },
       { cwd: root },

@@ -31,6 +31,8 @@ export const writePayload = z.object({
   ]),
   /** The URL or SHA the forge returned. */
   ref: z.string().optional(),
+  /** The number of the issue or pull request a create opened. */
+  number: z.int().positive().optional(),
   reason: z.string().optional(),
   /** The rendered payload, as written. */
   payload: z.record(z.string(), z.unknown()),

@@ -46,6 +46,11 @@ export interface ClosedPullRequest {
   body: string;
   merged: boolean;
   closedAt: string;
+  author?: string;
+  /** The commit a merge left on the base branch. */
+  mergeCommit?: string;
+  /** The pull request this one reverts, when the forge recognizes it as a revert. */
+  reverts?: number;
 }
 
 export interface MergeResult {

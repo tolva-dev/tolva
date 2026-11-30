@@ -8,7 +8,7 @@ registered implementation, from tolva or from a plugin, and no stage should chan
 | Category       | Today                           | Where the vendor leaks                                                                  |
 | -------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
 | Forge          | `ForgeProvider`, one plugin     | none: stages see `Mergeability` and gates; credentials come from the provider           |
-| CI             | `CiProvider`, two plugins       | artifacts through the forge; ecosystem recipes are Actions steps                        |
+| CI             | `CiProvider`, two plugins       | ecosystem recipes are Actions steps                                                     |
 | Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                      |
 | Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                         |
 | Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
@@ -120,8 +120,8 @@ state to `blocked`; folds an `error` status into `failure`, and posts `neutral` 
 App's own latest run by name unless it already carries annotations; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
 `GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these), and reports an
 installation that lacks one of the app's permissions; registers the app through GitHub's manifest
-flow (`appSetup`, the only place the permission list lives); reads CI artifacts
-from Actions runs; pushes to `https://github.com/<owner>/<name>.git` as `x-access-token` with the
+flow (`appSetup`, the only place the permission list lives); offers its REST API to CI plugins as
+`api` (GETs under `/repos/<owner>/<name>`, with the resolved token); pushes to `https://github.com/<owner>/<name>.git` as `x-access-token` with the
 installation or user token; links into `https://github.com/<owner>/<name>` and caps comments at 65,536
 characters; and is the only place
 `mergeable_state` appears.
@@ -136,6 +136,22 @@ interface CiProvider {
   summary?(env: CiEnv, markdown: string): Promise<void>; // the job summary, if the CI has one
   workflow?: CiWorkflow; // init: the tolva workflow in this CI's syntax
   dependencyUpdates?: DependencyUpdateReader[]; // review: updates in this CI's configuration
+  artifacts?(context: CiArtifactContext): ArtifactSource; // the CI contract artifacts of a commit
+  artifactSetup?: { path: string; snippet: string }; // init: storing them without a tolva workflow
+}
+
+interface CiArtifactContext {
+  sha: string;
+  remote: string | undefined; // the origin URL
+  forge: ForgeApi | undefined; // the forge's authenticated reads, for a CI the forge hosts
+  env: CiEnv;
+  settings: unknown; // the owner config's `ci.<id>` section, such as `ci.circleci`
+}
+
+interface ForgeApi {
+  forge: string; // the forge provider's id
+  json<T>(path: string): Promise<T>; // GET, relative to the repository
+  bytes(path: string): Promise<Uint8Array>;
 }
 
 interface CiWorkflow {
@@ -158,12 +174,21 @@ provider with an event and hands the report to every `summary`; `init` writes th
 of the first detected provider that has one, around the steps of the ecosystem's recipe. Example:
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
-`.circleci/config.yml` and nothing else yet. With `app`, `github-actions` adds an
+`.circleci/config.yml`. With `app`, `github-actions` adds an
 `actions/create-github-app-token` step reading the `TOLVA_APP_ID` and `TOLVA_APP_PRIVATE_KEY`
 secrets and passes its token to the tolva step; `init` asks for it only when the app is installed. A CI plugin also carries the modules that check its
-configuration: `actions` and `ci` in `github-actions`, `circleci` in `circleci`. Artifacts are
-read through the forge (`artifact`; the `github` forge lists Actions runs). The [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend
-on the CI.
+configuration: `actions` and `ci` in `github-actions`, `circleci` in `circleci`. Verify, Improve, and `quality:record` read artifacts from the CI providers detected for the
+repository, in registry order: each artifact comes from the first provider that has it, and a
+provider that fails counts as having none. `github-actions` reads the commit's completed workflow
+runs through the forge's `api` (`Forge.api`, a read-only capability; only the `github` forge offers
+it); `circleci` finds the commit's pipelines through the CircleCI v2 API (the project slug is
+`ci.circleci.project`, or `gh/<owner>/<name>` and `bb/<owner>/<name>` from `origin`), lists the
+artifacts of their jobs, and downloads the files stored under a contract name, such as
+`tolva-coverage/lcov.info`, from the newest pipeline that stored any. Its token is
+`ci.circleci.token` in the owner config or `CIRCLE_TOKEN`, sent only to CircleCI hosts over https;
+it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
+request body when the detected CI has no workflow: `circleci` gives `store_artifacts` steps. The
+[CI contract](ci-contract.md) stays the same: artifact names and formats do not depend on the CI.
 
 ### AgentRunner
 
@@ -252,6 +277,14 @@ interface PackageManagerCommands {
   tool: string; // the executable; fixes are skipped and doctor warns when it is missing
   dedupe?(duplicate: { name: string; versions: string[] }): FixCommand[];
   syncLockfile?(): FixCommand[]; // after a manifest edit, without installing or running scripts
+  update?(update: PackageUpdate): FixCommand[]; // lockfile only, within the declared ranges
+}
+
+interface PackageUpdate {
+  name: string;
+  from: string; // the locked version
+  to: string; // at least this version
+  directory: string; // where the lockfile is, '' for the root
 }
 
 interface CoverageCommand {
@@ -388,8 +421,8 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                            |
 | `@tolva/plugin-bots-renovate`        | update bot `renovate`                                              |
 | `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
-| `@tolva/plugin-ci-github-actions`    | CI `github-actions`; modules `actions` and `ci`                    |
-| `@tolva/plugin-ci-circleci`          | CI `circleci`; module `circleci`                                   |
+| `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
+| `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
 | `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
@@ -430,7 +463,7 @@ behavior.
 | 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). Their configurations (`dependabot.yml` coverage and fix, Renovate files) are `config` parts read by the `repository` module (done) |
 | 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, test file patterns, dependency update readers (done)                                                     |
 | 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                                                                                                |
-| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules (done; artifacts come through the forge plugin)                                                                                              |
+| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules, artifacts (done; `CiProvider.artifacts`)                                                                                                    |
 | 8    | Forge       | `mergeableState` in land and revise, `CommitState`, `daemon/clone.ts` URLs, token sources (done; GitHub is `plugins/forge/github`)                                                                                                |
 | 9    | Checks      | `@tolva/modules` split into `plugins/checks/<concern>`, one module each; `shared/` helpers moved to `@tolva/plugin` and `@tolva/core/testing`; `local` rules to the cli runtime (done)                                            |
 

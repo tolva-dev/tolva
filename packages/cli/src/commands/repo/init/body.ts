@@ -1,4 +1,4 @@
-import type { CheckReport } from '@tolva/core';
+import type { CheckReport, CiArtifactSetup } from '@tolva/core';
 import { identitySection } from './identity-body.ts';
 import type { InitIdentity } from './identity.ts';
 
@@ -11,6 +11,7 @@ export function initBody(
   files: PlannedFile[],
   report: CheckReport,
   identity: InitIdentity,
+  artifacts?: CiArtifactSetup,
 ): string {
   const created = files
     .filter((file) => file.action === 'create')
@@ -32,6 +33,7 @@ export function initBody(
     ...kept,
     '',
     ...identitySection(identity),
+    ...artifactSection(artifacts),
     '## Before merging',
     '',
     'Edit `.tolva/purpose.md`: the summary, users, non-goals, and above all the quality weights.',
@@ -48,4 +50,18 @@ export function initBody(
     'After merging, pull requests are gated by tolva and fail only on signals they introduce. Run',
     '`tolva quality:record` on the default branch to record these values as the first high-water marks.',
   ].join('\n');
+}
+
+function artifactSection(setup: CiArtifactSetup | undefined): string[] {
+  if (!setup) return [];
+  return [
+    '## CI artifacts',
+    '',
+    `tolva reads coverage, tests, findings, and the SBOM from CI artifacts. Add to \`${setup.path}\`:`,
+    '',
+    '```yaml',
+    setup.snippet,
+    '```',
+    '',
+  ];
 }

@@ -25,6 +25,8 @@ th { color: var(--muted); font-weight: 500; }
 <label>Repository <input id="repo" placeholder="owner/name"></label>
 <h2>Pull requests</h2>
 <div class="table"><table><thead><tr><th>Pull request</th><th>Last command</th><th>Outcome</th><th>At</th></tr></thead><tbody id="pulls"></tbody></table></div>
+<h2>Rates, last 90 days</h2>
+<div class="table"><table><thead><tr><th>Repository</th><th>Origin</th><th>Rule</th><th>Opened</th><th>Merged</th><th>Closed</th><th>Reverted</th><th>Merge</th><th>Revert</th><th>Override</th><th>Accept</th></tr></thead><tbody id="rates"></tbody></table></div>
 <h2>Recent runs</h2>
 <div class="table"><table><thead><tr><th>At</th><th>Target</th><th>Command</th><th>Outcome</th></tr></thead><tbody id="runs"></tbody></table></div>
 </main>
@@ -39,8 +41,15 @@ function latestPerPull(entries) {
   entries.filter((e) => e.subject.kind === 'pull').forEach((e) => { if (!seen.has(target(e))) seen.set(target(e), e); });
   return [...seen.values()];
 }
+const percent = (rate) => rate === null ? '-' : Math.round(rate * 100) + '%';
+const rateCells = (r) => [r.repo, r.origin, r.rule ?? '-', r.opened, r.merged, r.closed, r.reverted].map((v) => cell(String(v))).concat([r.mergeRate, r.revertRate, r.overrideRate, r.acceptRate].map((v) => cell(percent(v))));
+async function loadRates(repo) {
+  const envelope = await (await fetch('/api/operate:rates?' + new URLSearchParams(repo ? { repo } : {}))).json();
+  document.getElementById('rates').replaceChildren(...(envelope.result?.rows ?? []).map((r) => row(rateCells(r))));
+}
 async function load() {
   const repo = document.getElementById('repo').value.trim();
+  loadRates(repo);
   const query = new URLSearchParams({ kind: 'command/run', limit: '500', ...(repo && { repo }) });
   const envelope = await (await fetch('/api/operate:log?' + query)).json();
   const entries = envelope.result?.events ?? [];

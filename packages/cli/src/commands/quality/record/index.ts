@@ -9,7 +9,8 @@ import {
 } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
-import { artifactsFrom, forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
+import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
+import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
@@ -21,6 +22,7 @@ import {
   readHistory,
 } from '../../../runtime/history/history-store.ts';
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
+import { recordOutcomes } from './outcomes.ts';
 import { historyWrite } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
@@ -65,6 +67,9 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     throw new CliError('the working tree has uncommitted changes; quality:record measures HEAD');
   }
   const commit = (await git(root, ['rev-parse', 'HEAD'])).trim();
+  const forge = await forgeOf(context, forgeFor);
+  const registry = await loadRegistry(context);
+  if (forge) await recordOutcomes(context, forge, registry.bots);
   await fetchHistory(root);
   const history = await readHistory(root);
   if (history.some((entry) => entry.commit === commit)) {
@@ -72,7 +77,6 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   }
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
-  const forge = await forgeOf(context, forgeFor);
   const artifacts = await artifactsFor(context, forge, commit);
   const options = {
     modules,
@@ -85,7 +89,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   };
   const report = await measure(fs, options);
   await recordValues(context, forge, commit, report);
-  const failed = await failedTestsIn(artifacts, (await loadRegistry(context)).reports);
+  const failed = await failedTestsIn(artifacts, registry.reports);
   const entry = {
     ...entryFromReport(report, commit, new Date().toISOString()),
     ...(failed && { failedTests: failed }),
@@ -137,7 +141,7 @@ async function forgeOf(context: CommandContext, forgeFor: ForgeFactory) {
 async function artifactsFor(context: CommandContext, forge: Forge | undefined, commit: string) {
   const local = context.values.artifacts;
   if (typeof local === 'string') return artifactsFrom(context.cwd, local);
-  return forge ? forgeArtifacts(forge, commit) : artifactsFrom(context.cwd, undefined);
+  return ciArtifacts(context, forge, commit);
 }
 
 async function failedTestsIn(

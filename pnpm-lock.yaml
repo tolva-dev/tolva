@@ -262,6 +262,9 @@ importers:
       '@tolva/plugin-checks-metrics':
         specifier: workspace:*
         version: link:../plugins/checks/metrics
+      '@tolva/plugin-checks-notes':
+        specifier: workspace:*
+        version: link:../plugins/checks/notes
       '@tolva/plugin-checks-repository':
         specifier: workspace:*
         version: link:../plugins/checks/repository
@@ -283,6 +286,9 @@ importers:
       '@tolva/plugin-checks-unused':
         specifier: workspace:*
         version: link:../plugins/checks/unused
+      '@tolva/plugin-checks-vulnerabilities':
+        specifier: workspace:*
+        version: link:../plugins/checks/vulnerabilities
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
@@ -356,7 +362,11 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/forge: {}
+  packages/forge:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../plugin
 
   packages/plugin: {}
 
@@ -471,6 +481,15 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
+  packages/plugins/checks/notes:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/checks/repository:
     dependencies:
       '@tolva/core':
@@ -522,17 +541,32 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
+  packages/plugins/checks/vulnerabilities:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/ci/circleci:
     dependencies:
       '@tolva/core':
         specifier: workspace:*
         version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
 
   packages/plugins/ci/github-actions:
     dependencies:
       '@tolva/core':
         specifier: workspace:*
         version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
       yaml:
         specifier: ^2.9.1
         version: 2.9.1

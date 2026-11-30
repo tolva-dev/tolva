@@ -4,7 +4,11 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 import { page } from './page.ts';
 
-const logFilters = ['repo', 'since', 'kind', 'subject', 'command', 'pr', 'limit'];
+/** The read-only commands the API serves, with the options each takes as query parameters. */
+const endpoints: Record<string, string[]> = {
+  'operate:log': ['repo', 'since', 'kind', 'subject', 'command', 'pr', 'limit'],
+  'operate:rates': ['repo', 'since'],
+};
 
 export interface ServeResult {
   url: string;
@@ -39,12 +43,15 @@ async function route(ctx: CommandContext, request: IncomingMessage, response: Se
   if (request.method !== 'GET') return void response.writeHead(405).end();
   if (url.pathname === '/')
     return void response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
-  if (url.pathname !== '/api/operate:log') return void response.writeHead(404).end();
-  const flags = logFilters.flatMap((name) => {
+  const command = url.pathname.slice('/api/'.length);
+  const served = url.pathname.startsWith('/api/') && Object.hasOwn(endpoints, command);
+  const options = served ? endpoints[command] : undefined;
+  if (!options) return void response.writeHead(404).end();
+  const flags = options.flatMap((name) => {
     const value = url.searchParams.get(name);
     return value === null ? [] : [`--${name}`, value];
   });
-  const { code, output } = await ctx.invoke(['operate:log', '--json', ...flags], ctx.cwd);
+  const { code, output } = await ctx.invoke([command, '--json', ...flags], ctx.cwd);
   response
     .writeHead(code === exitCodes.ok ? 200 : 400, { 'content-type': 'application/json' })
     .end(output);
