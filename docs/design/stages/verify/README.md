@@ -12,7 +12,7 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 | Check      | Source                                                    | Finds                                                                       |
 | ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
 | CI         | The repository's own checks on the head                   | Failed checks                                                               |
-| Features   | Claims of `invariant` [features](../../model/features.md) | Broken claims; progress on `goal` claims                                    |
+| Features   | Claims of `invariant` [features](../../model/features.md) | Broken claims and lost evidence; progress on `goal` claims                  |
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
 | Transition | The change and its origin                                 | A diff over its budget, and assertions removed or tests skipped             |
@@ -26,8 +26,9 @@ an indicator breach or a broken invariant claim blocks.
 
 Verify is split by the CI rule: **gates in CI, everything else local**.
 
-- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, all
-  deterministic. It runs in CI with `--ci`, or locally.
+- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, and the
+  [claim cases](runtime.md#claim-cases) the base branch declares, all deterministic. It runs in CI
+  with `--ci`, or locally (where claim cases need the owner's opt-in).
 - `stage:review` is the model layer, run locally like an external reviewer (compare CodeRabbit):
   a **code review** for changes by people, Build, and Improve, and a **dependency review** for
   Dependabot and Renovate that reads the dependency's release notes, the diff between the published

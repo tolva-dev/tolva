@@ -35,8 +35,8 @@ Checks only produce findings; none of them decides pass or fail.
 | Check        | Kind                          | When                                                        | Default effect                                |
 | ------------ | ----------------------------- | ----------------------------------------------------------- | --------------------------------------------- |
 | `ci`         | `ci/failed`                   | A CI check failed on the head                               | `block`                                       |
-| `features`   | `features/claim-broken`       | A claim of an `invariant` feature fails                     | `block`                                       |
-| `features`   | `features/claim-progress`     | A claim of a `goal` feature changed state                   | `inform`                                      |
+| `features`   | `features/claim-broken`       | A claim case of an `invariant` feature fails on the head    | `block`                                       |
+| `features`   | `features/claim-progress`     | A claim case of a `goal` feature changed between base, head | `inform`                                      |
 | `features`   | `features/evidence-lost`      | Tests backing an `invariant` feature were removed           | `block`                                       |
 | `features`   | `features/change-needs-owner` | A change not by a person adds, removes, or edits a feature  | `decide`                                      |
 | `features`   | `features/change`             | A person changes a feature                                  | `inform`                                      |

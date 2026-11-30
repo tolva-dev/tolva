@@ -78,7 +78,9 @@ Judges the pull request head and posts the report. With `--ci` it runs as the ga
 repository's CI: the pull request comes from the event, reports from `--artifacts <dir>`, CI
 results are left to the checks themselves, and the report also goes to the job summary. Head and
 base are measured with [local tools](../modules.md#local-tools) at each revision; under `--ci` they
-come from the PATH only, unless the owner config sets `tools.fetchInCi`.
+come from the PATH only, unless the owner config sets `tools.fetchInCi`. The base branch's
+[claim cases](../../stages/verify/runtime.md#claim-cases) run against the head under `--ci`, and
+locally only when the owner config sets `runtime.local: true`.
 
 ```jsonc
 {
