@@ -3,7 +3,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
-import { improveMarker } from '../improve/marker.ts';
+import { improveMarker } from '@tolva/core';
 import { lessonsFrom, type ClosedPull } from './compile.ts';
 import { withIgnores } from './config-edit.ts';
 import { learnCommand } from './index.ts';
@@ -88,10 +88,13 @@ describe('stage:learn', () => {
     expect(
       await run(['stage:learn', '--json'], [learnCommand(async () => forge)] as never, io),
     ).toBe(0);
-    expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
-      outcome: 'opened',
-      url: 'pull/5',
-    });
+    const envelope = JSON.parse(io.out.join('\n'));
+    expect(envelope.result).toMatchObject({ outcome: 'opened', url: 'pull/5' });
+    expect(envelope.effects).toMatchObject([
+      { kind: 'push', target: 'tolva/learn/improve', applied: true },
+      { kind: 'pull-request', target: 'tolva/learn/improve', applied: true, ref: 'pull/5' },
+    ]);
+    expect(git('log', '-1', '--format=%an', 'origin/tolva/learn/improve')).toBe('tolva');
     expect(git('show', 'origin/tolva/learn/improve:.tolva/config.yml')).toContain(
       'fingerprint: f1',
     );

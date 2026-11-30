@@ -47,6 +47,28 @@ describe('eventRecorder', () => {
     expect(() => eventRecorder(undefined).record(draft)).not.toThrow();
   });
 
+  it('reads back only what it recorded itself, newest first, without a run log', () => {
+    const recorder = eventRecorder(undefined, 'RUN', () => new Date(0));
+    recorder.record(draft);
+    recorder.record({ ...draft, version: 'h2' });
+    recorder.record({ ...draft, repo: 'o/other' });
+    expect(recorder.query({ repo: 'o/r' }).map((event) => event.version)).toEqual(['h2', 'h1']);
+    expect(recorder.query({ repo: 'o/r', limit: 1 })).toHaveLength(1);
+    expect(recorder.query({ run: 'OTHER' })).toEqual([]);
+  });
+
+  it('reads from the run log when one is attached', () => {
+    const logged: RunEvent[] = [];
+    const recorder = eventRecorder(
+      (event) => logged.push(event),
+      'RUN',
+      undefined,
+      () => logged,
+    );
+    recorder.record(draft);
+    expect(recorder.query({})).toBe(logged);
+  });
+
   it('reports a failed write instead of throwing', () => {
     const reported: string[] = [];
     const sink = guardedSink(

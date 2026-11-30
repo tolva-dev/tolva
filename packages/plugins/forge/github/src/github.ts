@@ -1,8 +1,8 @@
-import { holdLabel, type CompareFile, type Forge } from '@tolva/forge';
+import { holdLabel, slugOf, type CompareFile, type Forge } from '@tolva/forge';
 import { checksFor, statusState } from './checks.ts';
 import { artifactFor } from './artifacts.ts';
 import { setCheckRun } from './check-runs.ts';
-import { client, downloader, type GitHubOptions, type Request } from './client.ts';
+import { client, downloader, tokenOf, type GitHubOptions, type Request } from './client.ts';
 import {
   createIssue,
   findIssue,
@@ -17,6 +17,7 @@ import { toDetails, type PullResponse } from './pulls.ts';
 import { createReview } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import { githubSite } from './site.ts';
+import { cloneUrl } from './remote.ts';
 
 export type { Fetch, GitHubOptions, Token } from './client.ts';
 
@@ -99,6 +100,11 @@ export function githubForge(options: GitHubOptions): Forge {
     issueComments: (number) => issueComments(request, number),
     canWrite: (login) => canWrite(request, login),
     commitDate: (sha) => commitDate(request, sha),
+    pushTarget: async () => ({
+      url: cloneUrl(slugOf(repo)),
+      username: 'x-access-token',
+      password: await tokenOf(options.token),
+    }),
     updateBody: async (number, body) => {
       await request('PATCH', `/pulls/${number}`, { body });
     },

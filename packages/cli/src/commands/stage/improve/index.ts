@@ -1,7 +1,12 @@
 import type { Agent } from '@tolva/agents';
-import { testFiles, type AgentRunner, type Module } from '@tolva/core';
+import { testFiles, type AgentRunner, type Effect, type Module } from '@tolva/core';
 import { pickAgents } from '../../../runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
+import {
+  exitCodes,
+  type Command,
+  type CommandContext,
+  type ExitCode,
+} from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
@@ -12,13 +17,15 @@ import { loadRegistry } from '../../../runtime/plugins.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import { plannedProposal } from '../../../runtime/writer/proposal.ts';
 
 export interface ImproveView {
   rule?: string;
   branch?: string;
   fixer?: Candidate['fixer'];
   signals?: string[];
-  outcome: Applied['outcome'] | 'planned' | 'idle' | 'held';
+  outcome: Applied['outcome'] | 'planned' | 'idle';
   detail: string;
   url?: string;
 }
@@ -55,7 +62,7 @@ async function improve(
   forgeFor: ForgeFactory,
   agentFor: AgentFactory,
 ) {
-  const forge = await forgeFor(ctx.cwd, ctx.env);
+  const { view: forge, writer } = writeAccess(ctx, { tolva: await forgeFor(ctx.cwd, ctx.env) });
   const held = await heldBy(forge);
   if (held)
     return {
@@ -65,10 +72,10 @@ async function improve(
     };
   const inputs = await gatherInputs(ctx, forge);
   const agent = agentFor(ctx, agents);
-  const view = await withWorktree(
+  const { effects = [], ...view } = await withWorktree(
     ctx.cwd,
     `origin/${inputs.base}`,
-    async (path): Promise<ImproveView> => {
+    async (path): Promise<ImproveView & { effects?: Effect[] }> => {
       const { candidate, reason } = await planIn(path, inputs, {
         ctx,
         modules,
@@ -80,11 +87,13 @@ async function improve(
           ...describe(candidate),
           outcome: 'planned',
           detail: 'would fix the signals and open a pull request',
+          effects: plannedProposal(branchFor(candidate.rule)),
         };
       const applied = await applyCandidate(path, candidate, {
         ctx,
         modules,
         forge,
+        writer,
         base: inputs.base,
         agent,
         isTest: testFiles(ecosystems),
@@ -92,12 +101,12 @@ async function improve(
       return { ...describe(candidate), ...applied };
     },
   );
-  const proposed = view.outcome === 'opened' || view.outcome === 'planned';
-  const effects = proposed
-    ? [{ kind: 'pull-request', target: view.branch ?? '', applied: view.outcome === 'opened' }]
-    : [];
-  const exitCode = proposed || view.outcome === 'idle' ? exitCodes.ok : exitCodes.negative;
-  return { result: view, effects, exitCode };
+  return { result: view, effects, exitCode: exitCodeOf(view.outcome) };
+}
+
+function exitCodeOf(outcome: ImproveView['outcome']): ExitCode {
+  if (outcome === 'held' || outcome === 'stale') return exitCodes.waiting;
+  return ['opened', 'planned', 'idle'].includes(outcome) ? exitCodes.ok : exitCodes.negative;
 }
 
 function describe(candidate: Candidate) {

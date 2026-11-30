@@ -6,7 +6,7 @@ import {
   type Module,
 } from '@tolva/core';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { commitAuthor, type Forge, type GitAuthor } from '@tolva/forge';
+import { commitAuthor, type Forge } from '@tolva/forge';
 import { artifactsFrom, forgeArtifacts } from '../../../runtime/forge/artifacts.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -16,9 +16,9 @@ import {
   appendHistory,
   fetchHistory,
   historyBranch,
-  pushHistory,
   readHistory,
 } from '../../../runtime/history/history-store.ts';
+import { historyWrite } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
@@ -84,7 +84,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     ...entryFromReport(report, commit, new Date().toISOString()),
     ...(failed && { failedTests: failed }),
   };
-  const effects = await write(root, entry, context, commitAuthor(forge?.identity));
+  const effects = await write(context, entry, forge);
   return {
     result: { commit, recorded: true, values: entry.values },
     effects,
@@ -93,26 +93,27 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
 }
 
 async function write(
-  root: string,
-  entry: Parameters<typeof appendHistory>[1],
   context: CommandContext,
-  author: GitAuthor | undefined,
+  entry: Parameters<typeof appendHistory>[1],
+  forge: Forge | undefined,
 ) {
   const push = context.values.local !== true;
+  if (push && !forge) throw new CliError(noForgeToPush);
   if (context.dryRun) {
     const planned = [{ kind: 'record-history', target: historyBranch, applied: false }];
     return push ? [...planned, { kind: 'push', target: historyBranch, applied: false }] : planned;
   }
-  const ref = await appendHistory(root, entry, author);
-  if (push) await pushHistory(root);
+  const ref = await appendHistory(context.cwd, entry, commitAuthor(forge?.identity));
   const recorded = [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
-  return push
-    ? [...recorded, { kind: 'push', target: historyBranch, applied: true, ref }]
-    : recorded;
+  return push && forge ? [...recorded, await historyWrite(context, forge, ref)] : recorded;
 }
 
+const noForgeToPush = `no forge credential to push ${historyBranch} with; configure one, or record with --local`;
+
+/** The forge for artifacts and the push: none with --artifacts unless the push needs it. */
 async function forgeOf(context: CommandContext, forgeFor: ForgeFactory) {
-  if (typeof context.values.artifacts === 'string') return undefined;
+  if (typeof context.values.artifacts === 'string' && context.values.local === true)
+    return undefined;
   return forgeFor(context.cwd, context.env).catch(() => undefined);
 }
 

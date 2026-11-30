@@ -30,6 +30,33 @@ describe('loadConfig', () => {
     expect(invalid.issues).toHaveLength(1);
   });
 
+  it('reads budgets and write limits in both layers and rejects unknown limits', async () => {
+    const owner = [
+      'agents:',
+      '  budget: { timeoutMs: 600000, maxCostUsd: 1.5, kinds: { review: { timeoutMs: 300000 } } }',
+      'writes: { limits: { comment: 2 } }',
+    ].join('\n');
+    const repo =
+      'agents: { budget: { daily: { calls: 10, kinds: { review: { costUsd: 2 } } } } }\n';
+    const config = await loadConfig(
+      fakeIo({ '/home/user/.config/tolva/config.yml': owner, '/work/.tolva/config.yml': repo }),
+    );
+    expect(config.owner?.agents?.budget).toEqual({
+      timeoutMs: 600000,
+      maxCostUsd: 1.5,
+      kinds: { review: { timeoutMs: 300000 } },
+    });
+    expect(config.owner?.writes?.limits).toEqual({ comment: 2 });
+    expect(config.repo?.agents?.budget?.daily).toEqual({
+      calls: 10,
+      kinds: { review: { costUsd: 2 } },
+    });
+    const unknown =
+      'writes: { limits: { push: 1 } }\nagents: { budget: { kinds: { nope: {} } } }\n';
+    const invalid = await loadConfig(fakeIo({ '/work/.tolva/config.yml': unknown }));
+    expect(invalid.issues).toHaveLength(1);
+  });
+
   it('reads the GitHub App from the owner layer alone', async () => {
     const owner = 'github:\n  app:\n    id: 123\n    privateKeyPath: ~/tolva.pem\n';
     const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });

@@ -22,6 +22,7 @@ import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtim
 import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
+import { dailyBudgetLimit } from '../../../runtime/limits/budget.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -158,6 +159,8 @@ async function reviewHead(
     readers: updateReaders(registry),
     files,
   };
+  const spent = dailyBudgetLimit(ctx, { repo: slugOf(forge.repo), work: 'review' });
+  if (spent) return skip(spent);
   const reviews = await reviewsFor(origin === 'dependency', request, number, registry);
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);

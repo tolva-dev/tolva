@@ -197,7 +197,9 @@ describe('stage:improve with an agent', () => {
     expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain(
       '- follow-up: Document the notes format',
     );
-    expect(events.find((event) => event.kind === 'write')?.payload).toMatchObject({
+    const writes = events.filter((event) => event.kind === 'write');
+    expect(writes.map((event) => event.payload.kind)).toEqual(['push', 'pull-open', 'comment']);
+    expect(writes.at(-1)?.payload).toMatchObject({
       kind: 'comment',
       source: { command: 'stage:improve', intent: 'comment' },
     });

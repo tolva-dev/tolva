@@ -1,8 +1,17 @@
 import { summaryMarker, type Write, type WriteKind, type WriteOf } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { Forge, PushTarget } from '@tolva/forge';
 
 /** Pushes a local commit to a remote branch, leasing on the SHA the branch is expected at. */
-export type Pusher = (branch: string, commit: string, lease: string | null) => Promise<PushResult>;
+export type Pusher = (request: PushRequest) => Promise<PushResult>;
+
+export interface PushRequest {
+  branch: string;
+  commit: string;
+  /** The SHA the remote branch must be at; null when it must not exist yet. */
+  lease: string | null;
+  /** The forge's push target and credential; absent pushes go to origin. */
+  target?: PushTarget;
+}
 
 export type PushResult = { pushed: true } | { pushed: false; reason: string };
 
@@ -68,12 +77,26 @@ const performers: Performers = {
     await forge.updateIssue(number, { state: 'closed' });
     return applied();
   },
+  'pull-open': async ({ forge, write: { payload } }) => {
+    const { branch: head, base, title, body } = payload;
+    const open = await forge.findOpenPullRequest(head);
+    if (open) await forge.updateBody(open.number, body);
+    const pull = open ?? (await forge.createPullRequest({ head, base, title, body }));
+    return { outcome: 'applied', ref: pull.url, number: pull.number };
+  },
   'pull-body': async ({ forge, write, number }) => {
     await forge.updateBody(number, write.payload.body);
     return applied('body');
   },
-  push: async ({ write: { payload, expected }, push }) => {
-    const pushed = await push(payload.branch, payload.commit, expected.ref ?? null);
+  push: async ({ forge, write: { payload, expected }, push }) => {
+    const target = await forge.pushTarget?.();
+    const { branch, commit } = payload;
+    const pushed = await push({
+      branch,
+      commit,
+      lease: expected.ref ?? null,
+      ...(target && { target }),
+    });
     return pushed.pushed ? applied(payload.commit) : { outcome: 'stale', reason: pushed.reason };
   },
   'update-branch': async ({ forge, write, number }) => {

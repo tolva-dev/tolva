@@ -1,17 +1,19 @@
 import {
   continues,
   renderWrite,
+  settleWrite,
   stoppedWhileHeld,
   writeEvent,
   type Write,
   type WriteAs,
+  type WriteLimitName,
   type WriteRecord,
 } from '@tolva/core';
 import { slugOf, type Forge, type Identity } from '@tolva/forge';
 import type { EventRecorder } from '../history/events.ts';
 import { heldBy } from '../stage/hold.ts';
 import { adaptWrite } from './adapt.ts';
-import { refusal, unchanged } from './checks.ts';
+import { rateLimit, refusal, unchanged } from './checks.ts';
 import { observer, type Observe } from './observe.ts';
 import { perform, type Pusher } from './perform.ts';
 
@@ -32,6 +34,9 @@ export interface WriterOptions {
   dryRun: boolean;
   events: EventRecorder;
   push: Pusher;
+  /** Rate limits per limit name, counted from `events`; the defaults without it. */
+  limits?: Readonly<Record<WriteLimitName, number>>;
+  clock?: () => Date;
 }
 
 export function createWriter(options: WriterOptions): Writer {
@@ -70,6 +75,8 @@ async function writeOne(options: WriterOptions, raw: Write, facts: BatchFacts): 
     return { ...base, outcome: 'refused', reason: refused ?? '' };
   if (facts.held && stoppedWhileHeld.includes(write.kind))
     return { ...base, outcome: 'held', reason: facts.held };
+  const limited = rateLimit(options, write, forge);
+  if (limited) return { ...base, outcome: 'limited', reason: limited };
   try {
     return { ...base, ...(await checkedAndPerformed(options, forge, write, facts.observe)) };
   } catch (error) {
@@ -82,14 +89,18 @@ async function checkedAndPerformed(
   forge: Forge,
   write: Write,
   observe: Observe,
-): Promise<Omit<Written, 'write'>> {
+): Promise<Written> {
   const observation = await observe(write);
-  const observed = observation && { observed: observation.facts };
-  if (observation?.stale) return { ...observed, outcome: 'stale', reason: observation.stale };
-  if (observation && unchanged(write, observation.facts))
-    return { ...observed, outcome: 'unchanged' };
-  if (options.dryRun) return { ...observed, outcome: 'dry-run' };
-  return { ...observed, ...(await perform(forge, write, options.push)) };
+  if (observation?.stale)
+    return { write, observed: observation.facts, outcome: 'stale', reason: observation.stale };
+  const settled = {
+    write: settleWrite(write, observation?.facts),
+    ...(observation && { observed: observation.facts }),
+  };
+  if (observation && unchanged(settled.write, observation.facts))
+    return { ...settled, outcome: 'unchanged' };
+  if (options.dryRun) return { ...settled, outcome: 'dry-run' };
+  return { ...settled, ...(await perform(forge, settled.write, options.push)) };
 }
 
 async function holdOf(options: WriterOptions, batch: readonly Write[]) {

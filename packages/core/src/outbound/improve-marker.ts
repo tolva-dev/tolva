@@ -1,11 +1,12 @@
-const prefix = '<!-- tolva:improve ';
-const suffix = ' -->';
+import { tolvaMarkerPrefix } from './markers.ts';
 
+/** The rule and signals an improvement pull request fixes, so learn can read why it was closed. */
 export interface ImproveMarker {
   rule: string;
   fingerprints: string[];
 }
 
+/** The hidden marker on an improvement pull request's body, on a line of its own. */
 export function improveMarker({ rule, fingerprints }: ImproveMarker): string {
   return `${prefix}rule=${rule} fingerprints=${fingerprints.join(',')}${suffix}`;
 }
@@ -23,3 +24,6 @@ export function parseImproveMarker(body: string): ImproveMarker | undefined {
   const fingerprints = (fields.get('fingerprints') ?? '').split(',').filter(Boolean);
   return rule ? { rule, fingerprints } : undefined;
 }
+
+const prefix = `${tolvaMarkerPrefix}improve `;
+const suffix = ' -->';

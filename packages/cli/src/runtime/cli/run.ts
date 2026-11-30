@@ -12,6 +12,7 @@ import { renderCategory, renderCommandHelp, renderHelp } from './help.ts';
 import { render } from './output.ts';
 import { resolve } from './resolve.ts';
 import { version } from './version.ts';
+import type { EventReader } from '@tolva/core';
 import { eventRecorder, type EventSink } from '../history/events.ts';
 import { ulid } from '../history/ulid.ts';
 
@@ -22,6 +23,8 @@ export interface Io extends ConfigSources {
   system: System;
   /** Where commands record run log events; nothing is recorded without it. */
   events?: EventSink;
+  /** Where commands read earlier run log events; without it they see only their own. */
+  history?: EventReader;
   /** The run id the next command gets; `invoke` sets it so the caller knows it. */
   run?: string;
 }
@@ -84,7 +87,7 @@ async function execute(
     input,
     config,
     system: io.system,
-    events: eventRecorder(io.events, io.run),
+    events: eventRecorder(io.events, io.run, undefined, io.history),
   };
   const outcome = await command.run(context);
   io.stdout(

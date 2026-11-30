@@ -1,6 +1,7 @@
 import {
   breachTopic,
   decisionFingerprint,
+  renderWrite,
   suppressionTopic,
   type DecisionComment,
   type DecisionMark,
@@ -112,11 +113,12 @@ describe('planDecisions', () => {
   it('asks with the question, the answer commands, and the default', () => {
     const [step] = planDecisions({ ...empty, asks: [breach('a')] });
     const write = step?.writes[0];
-    expect(write?.kind === 'create' && write.input).toMatchObject({
+    expect(write?.kind === 'issue-create' && write.payload).toMatchObject({
       title: 'Decision: a is in breach',
       labels: [decisionLabel],
+      role: 'decision',
     });
-    const body = write?.kind === 'create' ? write.input.body : '';
+    const body = write ? (renderWrite(write).payload as { body: string }).body : '';
     expect(body).toContain('`/tolva accept [reason]`');
     expect(body).toContain('`/tolva hold [reason]`');
     expect(body).toContain('Without an answer, tolva waits');
@@ -129,7 +131,7 @@ describe('planDecisions', () => {
   it('states the deadline of a default that applies', () => {
     const [step] = planDecisions({ ...empty, asks: [suppression('a')] });
     const write = step?.writes[0];
-    expect(write?.kind === 'create' && write.input.body).toContain(
+    expect(write?.kind === 'issue-create' && write.payload.body).toContain(
       'Without an answer by 2026-12-14, tolva applies `reject`: it will drop the suppression.',
     );
   });
@@ -141,10 +143,17 @@ describe('planDecisions', () => {
       issues: [open4],
       comments: said('/tolva accept'),
     });
-    expect(step?.writes.map((write) => write.kind)).toEqual(['update', 'comment', 'close']);
+    expect(step?.writes.map((write) => write.kind)).toEqual([
+      'issue-update',
+      'comment',
+      'issue-close',
+    ]);
     const [update, comment] = step?.writes ?? [];
-    expect(update?.kind === 'update' && update.fields?.body).toContain('resolved=accept');
-    expect(comment?.kind === 'comment' && comment.body).toContain('@owner chose `accept`');
+    expect(update?.kind === 'issue-update' && update.payload).toMatchObject({
+      decision: { resolved: 'accept' },
+    });
+    expect(update?.kind === 'issue-update' && update.payload.body).toBeUndefined();
+    expect(comment?.kind === 'comment' && comment.payload.body).toContain('@owner chose `accept`');
   });
 
   it('holds by labeling the issue instead of closing it', () => {
@@ -154,7 +163,11 @@ describe('planDecisions', () => {
       issues: [open4],
       comments: said('/tolva hold'),
     });
-    expect(step?.writes.at(-1)).toEqual({ kind: 'label', number: 4, labels: ['tolva:hold'] });
+    expect(step?.writes.at(-1)).toMatchObject({
+      kind: 'label',
+      subject: { kind: 'issue', number: 4 },
+      payload: { add: ['tolva:hold'], remove: [] },
+    });
   });
 });
 

@@ -39,6 +39,16 @@ describe('openRunLog', () => {
     expect(runLogPath({}, '/home/u')).toBe('/home/u/.local/state/tolva/runs.sqlite');
   });
 
+  it('filters by the run, for counters within one command run', () => {
+    const log = openRunLog(':memory:');
+    const first = commandRun({ at, repo: 'o/r', command: 'a', code: 0 });
+    log.append(first);
+    log.append(commandRun({ at, repo: 'o/r', command: 'b', code: 0 }));
+    expect(log.query({ run: first.run }).map((event) => event.payload)).toMatchObject([
+      { command: 'a' },
+    ]);
+  });
+
   it('validates events before appending them', () => {
     const log = openRunLog(':memory:');
     const event = commandRun({ at, repo: 'o/r', command: 'c', code: 0 });

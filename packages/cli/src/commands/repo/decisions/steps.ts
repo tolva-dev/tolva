@@ -1,5 +1,16 @@
-import { decisionMarker, outboundText, topicOf, type DecisionMark, type Topic } from '@tolva/core';
-import type { IssueInput } from '@tolva/forge';
+import {
+  renderTitle,
+  repositorySubject,
+  revisionOf,
+  topicOf,
+  type DecisionMark,
+  type Topic,
+  type Write,
+  type WriteExpected,
+  type WriteKind,
+  type WriteOf,
+} from '@tolva/core';
+import type { Issue } from '@tolva/forge';
 import { issueBody } from '../../../runtime/issues/issues.ts';
 import type { Ask } from './asks.ts';
 import { decisionDraft, withdrawnComment } from './body.ts';
@@ -20,16 +31,9 @@ export interface DecisionResult {
   applied?: { verb: string; by?: string };
 }
 
-/** Decision issues still call the forge directly; moving them to the writer is a follow-up. */
-export type DecisionWrite =
-  | { kind: 'create'; input: IssueInput }
-  | { kind: 'update'; number: number; fields?: { title: string; body: string }; labels: string[] }
-  | { kind: 'close'; number: number }
-  | { kind: 'comment'; number: number; body: string }
-  | { kind: 'label'; number: number; labels: string[] };
-
 export interface DecisionStep extends DecisionResult {
-  writes: DecisionWrite[];
+  /** One batch for the writer: it stops at the first write that is not applied. */
+  writes: Write[];
 }
 
 /** `resolved` value for an issue tolva closed because its decision is no longer asked. */
@@ -43,9 +47,15 @@ export function summaryOf(id: string, { decision }: Ask) {
 /** Opens the issue asking a new decision. */
 export function createStep(id: string, ask: Ask, inputs: DecisionInputs): DecisionStep {
   const mark = { ...versionOf(ask), since: inputs.now, asked: inputs.now };
-  const draft = decisionDraft(id, ask, topicFor(ask, inputs), mark);
-  const input = { title: titleOf(draft.title), body: issueBody(draft), labels: draft.labels };
-  return { ...summaryOf(id, ask), outcome: 'created', writes: [{ kind: 'create', input }] };
+  const { title, body, labels } = decisionDraft(id, ask, topicFor(ask, inputs), mark);
+  const payload = { fingerprint: id, title, body, labels, decision: mark, role: 'decision' };
+  const create = {
+    kind: 'issue-create' as const,
+    subject: repositorySubject,
+    payload,
+    expected: {},
+  };
+  return { ...summaryOf(id, ask), outcome: 'created', writes: [{ ...create, ...tolva }] };
 }
 
 /** What becomes of an open decision issue: left, withdrawn, refreshed, or resolved. */
@@ -61,9 +71,10 @@ export function openStep(tracked: Tracked, ask: Ask | undefined, inputs: Decisio
 export function refreshWrites(tracked: Tracked, ask: Ask, topic: Topic, mark: DecisionMark) {
   const { issue, id } = tracked;
   const draft = decisionDraft(id, ask, topic, mark);
-  const fields = { title: titleOf(draft.title), body: issueBody(draft) };
-  if (fields.title === issue.title && fields.body === issue.body) return [];
-  return [{ kind: 'update', number: issue.number, fields, labels: [] } satisfies DecisionWrite];
+  if (renderTitle(draft.title) === issue.title && issueBody(draft) === issue.body) return [];
+  const { title, body } = draft;
+  const payload = { fingerprint: id, title, body, labels: [], decision: mark };
+  return [issueWrite('issue-update', issue, payload, { revision: revisionOf(issue.body) })];
 }
 
 /** Records `resolved` in the body's mark, comments, and closes or holds the issue. */
@@ -73,17 +84,28 @@ export function resolutionWrites(
   comment: string,
   hold?: string,
 ) {
-  const { issue, mark } = tracked;
-  const body = issue.body.replace(decisionMarker(mark), decisionMarker({ ...mark, resolved }));
-  const number = issue.number;
-  const last: DecisionWrite = hold
-    ? { kind: 'label', number, labels: [hold] }
-    : { kind: 'close', number };
+  const { issue, mark, id: fingerprint } = tracked;
+  const revision = { revision: revisionOf(issue.body) };
+  const decision = { ...mark, resolved };
   return [
-    { kind: 'update', number, fields: { title: issue.title, body }, labels: [] },
-    { kind: 'comment', number, body: comment },
-    last,
-  ] satisfies DecisionWrite[];
+    issueWrite('issue-update', issue, { fingerprint, labels: [], decision }, revision),
+    issueWrite('comment', issue, { body: comment }, {}),
+    hold
+      ? issueWrite('label', issue, { add: [hold], remove: [] }, { labels: issue.labels })
+      : issueWrite('issue-close', issue, { fingerprint }, revision),
+  ];
+}
+
+const tolva = { as: 'tolva', source: { command: 'repo:decisions' } } as const;
+
+function issueWrite<K extends WriteKind>(
+  kind: K,
+  issue: Issue,
+  payload: WriteOf<K>['payload'],
+  expected: WriteExpected,
+): WriteOf<K> {
+  const subject = { kind: 'issue' as const, number: issue.number };
+  return { kind, subject, payload, expected, ...tolva } as WriteOf<K>;
 }
 
 function withdrawStep(tracked: Tracked): DecisionStep {
@@ -102,5 +124,3 @@ function topicFor({ decision }: Ask, { topics }: DecisionInputs): Topic {
 export function versionOf({ decision }: Ask): { version?: string } {
   return decision.version === undefined ? {} : { version: decision.version };
 }
-
-const titleOf = (title: string) => outboundText(title, 200);

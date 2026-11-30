@@ -65,7 +65,12 @@ Every command prints a human table by default and the same data as JSON with `--
   "result": {}, // command-specific, documented per command
   "effects": [
     // what the command changed, or would change
-    { "kind": "open-pr", "target": "owner/name", "applied": true, "ref": "#123" },
+    {
+      "kind": "pull-request",
+      "target": "tolva/init",
+      "applied": true,
+      "ref": "https://github.com/owner/name/pull/123",
+    },
   ],
   "errors": [],
 }

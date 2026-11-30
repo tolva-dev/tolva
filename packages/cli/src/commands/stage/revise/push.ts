@@ -7,6 +7,7 @@ import type { Agent } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
+import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
 import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
 import { runTests } from './agent-repair.ts';
 
@@ -26,6 +27,8 @@ export interface PushSettings {
   isTest: IsTestFile;
   /** `owner/name`, for the agent's task. */
   repository: string;
+  /** The agent tasks' budgets from the config; none without it. */
+  budgets?: TaskBudgets | undefined;
 }
 
 /** The settings plus what the agent's tasks are about, and where their records are collected. */
@@ -166,7 +169,8 @@ async function resolveConflicts(
     } as const;
   }
   if (sources.length > 0 && settings.agent) {
-    const resolved = await resolveByAgent(path, settings.agent, sources, settings.revision);
+    const { agent, revision, budgets } = settings;
+    const resolved = await resolveByAgent(path, agent, sources, { revision, budgets });
     settings.edits.push(resolved.record);
     if (resolved.failure) return resolved.failure;
   }

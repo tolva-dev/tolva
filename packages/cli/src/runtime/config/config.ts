@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { aspects, tierNames } from '@tolva/core';
 import { z } from 'zod';
+import { budgetConfig, writesConfig } from './limits.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
 
@@ -74,8 +75,11 @@ const repoConfig = z.strictObject({
         .optional(),
     })
     .optional(),
+  agents: z.strictObject({ budget: budgetConfig }).optional(),
+  writes: writesConfig,
   review: z
     .strictObject({
+      /** Deprecated: lowers `agents.budget.kinds.review.timeoutMs`. */
       budgetMinutes: z.number().positive().optional(),
       code: z.array(z.string().min(1)).min(1).optional(),
       refuteExternal: z.boolean().optional(),
@@ -123,9 +127,11 @@ const ownerConfig = z.strictObject({
     .strictObject({
       order: z.array(z.string()),
       env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)),
+      budget: budgetConfig,
     })
     .partial()
     .optional(),
+  writes: writesConfig,
   land: landRules,
   github: z
     .strictObject({
