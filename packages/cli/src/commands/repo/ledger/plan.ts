@@ -20,8 +20,10 @@ export function planLedger({ open, report, modules, planned }: LedgerInputs): Is
   const drafts = [...reportOnlyRules(report).map(ruleDraft), ...planned.map(planDraft)];
   const unknown = unmeasured(report, modules);
   const closable = open.filter((issue) => !unknown.has(readFingerprint(issue.body) ?? ''));
-  return planIssues(closable, drafts, { maxNew: 1, closeMissing: true });
+  return planIssues(closable, drafts, { maxNew: 1, closeMissing: true }, ledgerSource);
 }
+
+const ledgerSource = { command: 'repo:ledger', action: 'ledger' };
 
 /** Planned work that has not been opened yet. No source exists yet, so the list is empty. */
 export function plannedWork(): PlannedWork[] {

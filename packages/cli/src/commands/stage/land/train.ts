@@ -1,5 +1,5 @@
 import { order, workItem, type SchedulerPolicy } from '@tolva/core';
-import { slugOf, type Forge, type PullRequestDetails } from '@tolva/forge';
+import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
 import { isVerified, isVerifying, landDecision, waitingOn, type LandRules } from './gates.ts';
 
 export interface TrainContext {
@@ -20,7 +20,7 @@ interface Member {
  * of the line is updated; updating every behind pull request at once leaves all but one behind again.
  */
 export async function aheadInTrain(
-  forge: Forge,
+  forge: ForgeView,
   pull: PullRequestDetails,
   train: TrainContext,
 ): Promise<number | undefined> {
@@ -34,7 +34,7 @@ export async function aheadInTrain(
 }
 
 async function memberOf(
-  forge: Forge,
+  forge: ForgeView,
   number: number,
   train: TrainContext,
 ): Promise<Member | undefined> {

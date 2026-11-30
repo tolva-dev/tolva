@@ -13,7 +13,7 @@ import {
   type ReviewOutcome,
   type UpdateBot,
 } from '@tolva/core';
-import type { Credential, Forge, RepoRef } from '@tolva/forge';
+import type { Credential, Forge, ForgeView, RepoRef } from '@tolva/forge';
 import { CliError } from './cli/errors.ts';
 
 /** Every registered entry by category, in load order: built-ins, owner plugins, repository plugins. */
@@ -22,7 +22,7 @@ export interface Registry {
   forges: ForgeProvider<RepoRef, Credential, Forge>[];
   ci: CiProvider[];
   agents: AgentRunner<Agent>[];
-  reviewers: ExternalReviewer<Forge, ReviewOutcome>[];
+  reviewers: ExternalReviewer<ForgeView, ReviewOutcome>[];
   bots: UpdateBot[];
   ecosystems: Ecosystem[];
   reports: ReportFormat[];

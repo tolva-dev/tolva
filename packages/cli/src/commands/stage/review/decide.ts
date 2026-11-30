@@ -1,5 +1,5 @@
 import type { Step, Observed } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 
 export const alreadyReviewed = 'this head is already reviewed';
@@ -11,7 +11,7 @@ export interface ReviewSnapshot extends Observed {
   gated: boolean;
 }
 
-export async function readReview(forge: Forge, number: number): Promise<ReviewSnapshot> {
+export async function readReview(forge: ForgeView, number: number): Promise<ReviewSnapshot> {
   const [pull, held] = await Promise.all([forge.pullRequest(number), heldBy(forge)]);
   const checks = await forge.checks(pull.headSha);
   return {

@@ -10,7 +10,7 @@ import {
   type Resolution,
   type Topic,
 } from '@tolva/core';
-import { slugOf, type Forge } from '@tolva/forge';
+import { slugOf, type ForgeView } from '@tolva/forge';
 
 export interface DecisionState {
   answers: Answers;
@@ -21,7 +21,7 @@ export interface DecisionState {
 
 /** The answers in the comments, judged by who may answer, and what the decision comes to now. */
 export async function resolveAnswers(
-  forge: Forge,
+  forge: ForgeView,
   topic: Topic,
   decision: Decision,
   comments: readonly DecisionComment[],
@@ -36,7 +36,7 @@ export async function resolveAnswers(
 }
 
 /** The authors of `/tolva` commands who have write access to the repository. */
-export async function writersAmong(forge: Forge, comments: readonly DecisionComment[]) {
+export async function writersAmong(forge: ForgeView, comments: readonly DecisionComment[]) {
   const authors = [
     ...new Set(
       comments

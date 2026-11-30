@@ -1,4 +1,11 @@
-import type { Action } from '@tolva/core';
+import {
+  writeEffect,
+  type Action,
+  type Effect,
+  type Write,
+  type WriteKind,
+  type WriteOf,
+} from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
@@ -7,6 +14,9 @@ import { originForge } from '../../../runtime/forge/forge.ts';
 import { reconcileOnce, type PassRecord } from '../../../runtime/stage/reconcile.ts';
 import { readLand, type LandSnapshot } from './snapshot.ts';
 import { decideLandStep, stepOf, type LandStep } from './steps.ts';
+import { writeAccess } from '../../../runtime/writer/access.ts';
+import { pullWrite } from '../../../runtime/writer/build.ts';
+import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
 
 export interface LandResult {
   number: number;
@@ -25,7 +35,6 @@ export type ForgeFactory = (
 ) => Promise<Forge>;
 
 export const needsHumanLabel = 'tolva:needs-human';
-const marker = '<!-- tolva:land -->';
 
 export function landCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LandResult> = {
@@ -44,20 +53,22 @@ async function land(context: CommandContext, forgeFor: ForgeFactory) {
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:land <pull request number>');
-  const forge = await forgeFor(context.cwd, context.env);
+  const { view: forge, writer } = writeAccess(context, {
+    tolva: await forgeFor(context.cwd, context.env),
+  });
   const ctx = await basePolicy(context, (await forge.pullRequest(number)).baseRef);
   let seen: LandSnapshot | undefined;
   const pass = await reconcileOnce<LandSnapshot, Applied>({
     read: async () => (seen = await readLand(ctx, forge, number)),
     decide: decideLandStep,
-    apply: (action, current) => act(forge, current.pull, action),
+    apply: (action, current) => act(writer, current.pull, action),
     dryRun: ctx.dryRun,
   });
   return outcomeOf(number, seen, pass);
 }
 
 interface Applied {
-  effects: { kind: string; target: string; applied: boolean; ref?: string }[];
+  effects: Effect[];
   merged?: string;
   error?: string;
 }
@@ -78,48 +89,41 @@ function outcomeOf(number: number, snapshot: LandSnapshot | undefined, pass: Pas
     ...(pass.result?.merged !== undefined && { merged: pass.result.merged }),
     ...(pass.result?.error !== undefined && { error: pass.result.error }),
   };
-  const planned =
-    pass.outcome === 'planned' && pass.action
-      ? [{ kind: pass.action.kind, target: `#${number}`, applied: false }]
-      : [];
   const exitCode = pass.result?.merged
     ? exitCodes.ok
     : pass.result?.error
       ? exitCodes.negative
       : exitCodes.waiting;
-  return { result, effects: [...planned, ...(pass.result?.effects ?? [])], exitCode };
+  return { result, effects: pass.result?.effects ?? [], exitCode };
 }
 
-async function act(forge: Forge, pull: PullRequestDetails, action: Action): Promise<Applied> {
-  const target = `#${pull.number}`;
-  if (action.kind === 'update-base') {
-    await forge.updateBranch(pull.number, pull.headSha);
-    return { effects: [{ kind: 'update-branch', target, applied: true }] };
-  }
-  if (action.kind === 'escalate') {
-    await forge.addLabels(pull.number, [needsHumanLabel]);
-    const url = await forge.upsertComment(
-      pull.number,
-      marker,
-      `tolva cannot land this pull request: ${action.reason}.`,
-    );
-    return {
-      effects: [
-        { kind: 'label', target, applied: true, ref: needsHumanLabel },
-        { kind: 'comment', target, applied: true, ref: url },
-      ],
-    };
-  }
-  const merged = await forge.merge(
-    pull.number,
-    pull.headSha,
-    `Merge pull request #${pull.number} from ${pull.headRef}`,
-  );
-  if (!merged.merged) return { effects: [], error: merged.message };
-  return {
-    effects: [{ kind: 'merge', target, applied: true, ref: merged.sha ?? '' }],
-    merged: merged.sha ?? '',
-  };
+async function act(writer: Writer, pull: PullRequestDetails, action: Action): Promise<Applied> {
+  const records = await writer.write(landWrites(pull, action));
+  throwFailure(records);
+  const effects = records.map(writeEffect);
+  const merge = records.find((record) => record.write.kind === 'merge');
+  if (merge?.outcome === 'failed') return { effects, error: merge.reason ?? '' };
+  if (merge?.outcome === 'applied') return { effects, merged: merge.ref ?? '' };
+  return { effects };
+}
+
+/** The writes an action becomes, each expecting the head and base the action saw. */
+function landWrites(pull: PullRequestDetails, action: Action): Write[] {
+  const source = { command: 'stage:land', action: action.kind };
+  const at = { number: pull.number, head: pull.headSha };
+  const write = <K extends WriteKind>(kind: K, payload: WriteOf<K>['payload']) =>
+    pullWrite(kind, at, payload, source, action.expected);
+  if (action.kind === 'update-base') return [write('update-branch', {})];
+  if (action.kind === 'escalate')
+    return [
+      write('label', { add: [needsHumanLabel], remove: [] }),
+      write('summary-comment', {
+        marker: 'land',
+        body: `tolva cannot land this pull request: ${action.reason}.`,
+      }),
+    ];
+  const title = `Merge pull request #${pull.number} from ${pull.headRef}`;
+  return [write('merge', { sha: pull.headSha, title })];
 }
 
 function renderLand(result: LandResult): string {

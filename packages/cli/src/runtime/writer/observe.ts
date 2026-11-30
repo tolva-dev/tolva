@@ -1,0 +1,45 @@
+import {
+  needsObservation,
+  revisionOf,
+  subjectText,
+  writeStaleness,
+  type Subject,
+  type Write,
+  type WriteAs,
+  type WriteObserved,
+} from '@tolva/core';
+import type { ForgeView } from '@tolva/forge';
+
+export interface Observation {
+  facts: WriteObserved;
+  /** The expected fact that no longer holds. */
+  stale?: string;
+}
+
+/** Re-reads a write's subject just before it is performed, at most once per subject. */
+export type Observe = (write: Write) => Promise<Observation | undefined>;
+
+export function observer(forges: Partial<Record<WriteAs, ForgeView>>): Observe {
+  const seen = new Map<string, Promise<WriteObserved>>();
+  return async (write) => {
+    const forge = forges[write.as] ?? forges.tolva;
+    if (!forge || !needsObservation(write)) return undefined;
+    const key = subjectText(write.subject);
+    const facts = seen.get(key) ?? readFacts(forge, write.subject);
+    seen.set(key, facts);
+    const stale = writeStaleness(write, await facts);
+    return { facts: await facts, ...(stale && { stale }) };
+  };
+}
+
+async function readFacts(forge: ForgeView, subject: Subject): Promise<WriteObserved> {
+  if (subject.number === undefined) return {};
+  if (subject.kind === 'pull') {
+    const pull = await forge.pullRequest(subject.number);
+    const { headSha: head, baseSha: base, labels, body } = pull;
+    return { head, base, labels, body, revision: revisionOf(body) };
+  }
+  const issue = await forge.issue(subject.number);
+  const { labels, body, title } = issue;
+  return { labels, body, title, revision: revisionOf(body), open: issue.state === 'open' };
+}

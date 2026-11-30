@@ -3,10 +3,11 @@ import {
   outcomeOf,
   usage,
   type AnswerOutcome,
+  writeEffect,
   type Effect,
   type Resolution,
+  type WriteOf,
 } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
 import {
   exitCodes,
   type Command,
@@ -16,6 +17,8 @@ import {
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { personForge } from '../../../runtime/forge/forge.ts';
 import type { ForgeFactory } from '../land/index.ts';
+import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
+import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
 import { renderDecide } from './render.ts';
 import { openDecision, type OpenDecision } from './subject.ts';
 
@@ -50,21 +53,43 @@ async function decide(ctx: CommandContext, forgeFor: ForgeFactory) {
   const [raw, verb, ...words] = ctx.positionals;
   const number = Number(raw);
   if (!Number.isInteger(number) || number <= 0 || !verb) throw new CliError(usageLine);
-  const forge = await forgeFor(ctx.cwd, ctx.env);
-  const open = await openDecision(forge, number);
-  const command = commandFor(open, number, verb, words);
-  const planned = { number, topic: open.topic.id, command };
-  if (ctx.dryRun) return outcome(planned, [answerEffect(number, false)], exitCodes.ok);
-  return post(ctx, forge, open, planned);
+  const access = writeAccess(ctx, { person: await forgeFor(ctx.cwd, ctx.env) });
+  const open = await openDecision(access.view, number);
+  const planned = { number, topic: open.topic.id, command: commandFor(open, number, verb, words) };
+  return post(ctx, access, open, planned);
 }
 
-async function post(ctx: CommandContext, forge: Forge, open: OpenDecision, planned: DecideResult) {
-  const url = await forge.comment(planned.number, planned.command);
+async function post(
+  ctx: CommandContext,
+  access: WriteAccess,
+  open: OpenDecision,
+  planned: DecideResult,
+) {
+  const [record] = await access.writer.write([answerWrite(open, planned.command)]);
+  if (!record) throw new CliError('the answer was not written');
+  if (record.outcome === 'dry-run') return outcome(planned, [writeEffect(record)], exitCodes.ok);
+  const url = postedUrl(record);
   const { answers, resolution, events } = await open.read();
   events.forEach(ctx.events.record);
-  const answered = outcomeOf(answers, planned.command);
-  const result = { ...planned, url, resolution, outcome: answered };
-  return outcome(result, [answerEffect(planned.number, true, url)], exitCodeOf(answered));
+  const command = record.write.kind === 'answer' ? record.write.payload.body : planned.command;
+  const answered = outcomeOf(answers, command);
+  const result = { ...planned, command, url, resolution, outcome: answered };
+  return outcome(result, [writeEffect(record)], exitCodeOf(answered));
+}
+
+/** The answer as the person, bound to the decision's version. */
+function answerWrite(open: OpenDecision, body: string): WriteOf<'answer'> {
+  const { subject, expected } = open;
+  const source = { command: 'stage:decide', action: open.topic.id };
+  return { kind: 'answer', subject, payload: { body }, expected, as: 'person', source };
+}
+
+/** The posted comment's URL; a write that was not posted fails the command. */
+function postedUrl(record: Written): string {
+  throwFailure([record]);
+  if (record.outcome !== 'applied')
+    throw new CliError(`the answer was not posted (${record.outcome}: ${record.reason ?? ''})`);
+  return record.ref ?? '';
 }
 
 function commandFor(open: OpenDecision, number: number, verb: string, words: string[]): string {
@@ -77,10 +102,6 @@ function commandFor(open: OpenDecision, number: number, verb: string, words: str
 function exitCodeOf(answered: AnswerOutcome): ExitCode {
   if (!answered) return exitCodes.waiting;
   return answered.counted ? exitCodes.ok : exitCodes.negative;
-}
-
-function answerEffect(number: number, applied: boolean, ref?: string): Effect {
-  return { kind: 'answer', target: `#${number}`, applied, ...(ref && { ref }) };
 }
 
 function outcome(result: DecideResult, effects: Effect[], exitCode: ExitCode) {
