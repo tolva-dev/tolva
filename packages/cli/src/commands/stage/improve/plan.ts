@@ -1,5 +1,5 @@
 import { seriesOf, type HistoryEntry, type Module } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { ForgeView } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -14,7 +14,7 @@ export interface Inputs {
   history: HistoryEntry[];
 }
 
-export async function gatherInputs(ctx: CommandContext, forge: Forge): Promise<Inputs> {
+export async function gatherInputs(ctx: CommandContext, forge: ForgeView): Promise<Inputs> {
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const [open, closed, history] = await Promise.all([

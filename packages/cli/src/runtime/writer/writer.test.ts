@@ -1,4 +1,4 @@
-import type { RunEvent, Write, WriteKind, WriteOf } from '@tolva/core';
+import { revisionOf, type RunEvent, type Write, type WriteKind, type WriteOf } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge, pullDetails } from '../forge/forge.fixtures.ts';
@@ -137,7 +137,56 @@ describe('createWriter', () => {
     const rejecting = vi.fn(async () => ({ pushed: false as const, reason: 'feature moved' }));
     const { writer: w } = writer(forge, { push: rejecting });
     expect(await w.write([push])).toMatchObject([{ outcome: 'stale', reason: 'feature moved' }]);
-    expect(rejecting).toHaveBeenCalledWith('feature', 'c'.repeat(40), head);
+    expect(rejecting).toHaveBeenCalledWith({
+      branch: 'feature',
+      commit: 'c'.repeat(40),
+      lease: head,
+    });
+  });
+
+  it('pushes to the forge push target, as the identity of its API writes', async () => {
+    const target = { url: 'https://forge.test/o/r.git', username: 'bot', password: 'token' };
+    const forge = fakeForge({ pushTarget: vi.fn(async () => target) });
+    const push = write('push', { branch: 'b', commit: 'c1' }, { expected: { ref: null } });
+    const { writer: w, push: pusher, events } = writer(forge);
+    expect(await w.write([push])).toMatchObject([{ outcome: 'applied', ref: 'c1' }]);
+    expect(pusher).toHaveBeenCalledWith({ branch: 'b', commit: 'c1', lease: null, target });
+    expect(JSON.stringify(events)).not.toContain('token');
+  });
+
+  it('opens a pull request from a branch, or updates the body of the one already open', async () => {
+    const opened = write(
+      'pull-open',
+      { branch: 'b', base: 'main', title: 'T', body: 'B' },
+      { subject: { kind: 'repository' }, expected: {} },
+    );
+    const fresh = fakeForge();
+    expect(await writer(fresh).writer.write([opened])).toMatchObject([
+      { outcome: 'applied', number: 3, ref: 'https://github.com/o/r/pull/3' },
+    ]);
+    expect(fresh.createPullRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ head: 'b', base: 'main', title: 'T' }),
+    );
+    const existing = { number: 8, url: 'pull/8' };
+    const open = fakeForge({ findOpenPullRequest: vi.fn(async () => existing) });
+    expect(await writer(open).writer.write([opened])).toMatchObject([{ number: 8, ref: 'pull/8' }]);
+    expect(open.updateBody).toHaveBeenCalledWith(8, expect.stringContaining('B'));
+    expect(open.createPullRequest).not.toHaveBeenCalled();
+  });
+
+  it('rewrites only the decision marker of a re-read issue body', async () => {
+    const body = 'Q\n\n<!-- tolva:decision since=s asked=a -->\n\n<!-- tolva:own -->';
+    const issue = vi.fn(async (number: number) => ({ ...(await fakeForge().issue(number)), body }));
+    const forge = fakeForge({ issue });
+    const update = write(
+      'issue-update',
+      { fingerprint: 'd', labels: [], decision: { since: 's', asked: 'a', resolved: 'x' } },
+      { subject: { kind: 'issue', number: 4 }, expected: { revision: revisionOf(body) } },
+    );
+    expect(await writer(forge).writer.write([update])).toMatchObject([{ outcome: 'applied' }]);
+    expect(forge.updateIssue).toHaveBeenCalledWith(4, {
+      body: body.replace('asked=a', 'asked=a resolved=x'),
+    });
   });
 
   it('limits a second comment on the same head and source, and records it as limited', async () => {

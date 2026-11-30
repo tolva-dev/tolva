@@ -1,0 +1,50 @@
+import {
+  repositorySubject,
+  type Effect,
+  type ImproveMarker,
+  type Write,
+  type WriteSource,
+} from '@tolva/core';
+import { throwFailure, type Written } from './writer.ts';
+
+/** A local commit proposed as a pull request from a branch tolva owns. */
+export interface Proposal {
+  branch: string;
+  commit: string;
+  /** Where the remote branch is now, from `remoteBranch`; null when it does not exist. */
+  remote: string | null;
+  base: string;
+  title: string;
+  body: string;
+  improve?: ImproveMarker;
+}
+
+export type Proposed =
+  | { outcome: 'opened'; number: number; url: string }
+  | { outcome: 'held' | 'stale' | 'refused'; reason: string };
+
+/** Pushes the commit with a lease on where the branch was, then opens its pull request. */
+export function proposalWrites(proposal: Proposal, source: WriteSource): Write[] {
+  const { branch, commit, remote, base, title, body, improve } = proposal;
+  const common = { subject: repositorySubject, as: 'tolva' as const, source };
+  const pull = { branch, base, title, body, ...(improve && { improve }) };
+  return [
+    { ...common, kind: 'push', payload: { branch, commit }, expected: { ref: remote } },
+    { ...common, kind: 'pull-open', payload: pull, expected: {} },
+  ];
+}
+
+/** A proposal's writes on a dry run, which does not make the commit they would push. */
+export function plannedProposal(branch: string): Effect[] {
+  return ['push', 'pull-request'].map((kind) => ({ kind, target: branch, applied: false }));
+}
+
+/** What became of a proposal's writes; a failed write throws its error. */
+export function proposedBy(records: readonly Written[]): Proposed {
+  throwFailure(records);
+  const last = records.at(-1);
+  if (records.length === 2 && last?.outcome === 'applied')
+    return { outcome: 'opened', number: last.number ?? 0, url: last.ref ?? '' };
+  const outcome = last?.outcome === 'held' || last?.outcome === 'refused' ? last.outcome : 'stale';
+  return { outcome, reason: last?.reason ?? 'the push was not made' };
+}

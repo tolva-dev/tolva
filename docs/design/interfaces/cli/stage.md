@@ -46,7 +46,9 @@ ok), then the aspect weight, then signal severity, deterministic over agent fixe
 
 `result`: the rule, branch, and fingerprints, with `outcome` `opened` (and the pull request URL),
 `planned` (on `--dry-run`), `idle` (and why), `unfixed`, `refused`, `blocked` (with the agent's
-summary and blockers), or `declined` (with its reason).
+summary and blockers), `declined` (with its reason), or, exiting 3, `held` or `stale` (the branch
+moved before the push). `effects`: the `push` and `pull-request`
+[writes](../../structure/writes.md), made as the forge credential.
 
 Rules and fingerprints listed under `improve.ignore` in `.tolva/config.yml` are never selected.
 
@@ -57,7 +59,8 @@ Compiles improvement pull requests closed without merging, since the last learn 
 declined twice. It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
 keeping the file's comments, and waits while that pull request is open.
 
-`result`: `outcome` `opened`, `planned`, or `idle`, the entries, and the pull request URL.
+`result`: `outcome` `opened`, `planned`, `idle`, or, exiting 3, `held` or `stale`, the entries, and
+the pull request URL. `effects`: the `push` and `pull-request` writes.
 
 ## `stage:verify <pr>` (alias `verify`)
 

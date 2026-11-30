@@ -72,12 +72,13 @@ const effectKinds: Partial<Record<WriteKind, string>> = {
   'issue-update': 'edit-issue',
   'issue-close': 'close-issue',
   'pull-body': 'body',
+  'pull-open': 'pull-request',
 };
 
 function targetOf({ write, number: created }: WriteRecord): string {
   const number = write.subject.number ?? created;
   if (write.kind === 'status') return `#${number}@${write.payload.sha.slice(0, 7)}`;
-  if (write.kind === 'push') return write.payload.branch;
+  if (write.kind === 'push' || write.kind === 'pull-open') return write.payload.branch;
   if (write.kind === 'issue-create' && number === undefined) return write.payload.fingerprint;
   return number === undefined ? write.subject.kind : `#${number}`;
 }

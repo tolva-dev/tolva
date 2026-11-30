@@ -1,6 +1,7 @@
 import {
   continues,
   renderWrite,
+  settleWrite,
   stoppedWhileHeld,
   writeEvent,
   type Write,
@@ -87,14 +88,18 @@ async function checkedAndPerformed(
   forge: Forge,
   write: Write,
   observe: Observe,
-): Promise<Omit<Written, 'write'>> {
+): Promise<Written> {
   const observation = await observe(write);
-  const observed = observation && { observed: observation.facts };
-  if (observation?.stale) return { ...observed, outcome: 'stale', reason: observation.stale };
-  if (observation && unchanged(write, observation.facts))
-    return { ...observed, outcome: 'unchanged' };
-  if (options.dryRun) return { ...observed, outcome: 'dry-run' };
-  return { ...observed, ...(await perform(forge, write, options.push)) };
+  if (observation?.stale)
+    return { write, observed: observation.facts, outcome: 'stale', reason: observation.stale };
+  const settled = {
+    write: settleWrite(write, observation?.facts),
+    ...(observation && { observed: observation.facts }),
+  };
+  if (observation && unchanged(settled.write, observation.facts))
+    return { ...settled, outcome: 'unchanged' };
+  if (options.dryRun) return { ...settled, outcome: 'dry-run' };
+  return { ...settled, ...(await perform(forge, settled.write, options.push)) };
 }
 
 async function holdOf(options: WriterOptions, batch: readonly Write[]) {

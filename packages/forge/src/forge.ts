@@ -17,6 +17,7 @@ import type {
   PullRequestDetails,
   PullRequestInput,
 } from './pulls.ts';
+import type { PushTarget } from './push.ts';
 import type { RepoRef } from './repo.ts';
 import type { Gate, GateState } from './state.ts';
 import type { ForgeSite } from './web.ts';
@@ -71,6 +72,11 @@ export interface Forge extends ForgeSite {
   reviews(number: number): Promise<string[]>;
   reviewComments(number: number): Promise<ReviewThreadComment[]>;
   updateBody(number: number, body: string): Promise<void>;
+  /**
+   * Where pushes go, with the same credential as the API writes, so the forge's identity is the
+   * pusher. Without it, pushes go to the origin remote with git's own credential.
+   */
+  pushTarget?(): Promise<PushTarget>;
 }
 
 /** The forge methods that change something; only the writer holds them. */
@@ -87,6 +93,7 @@ export const forgeWriteMethods = [
   'createReview',
   'comment',
   'updateBody',
+  'pushTarget',
 ] as const satisfies readonly (keyof Forge)[];
 
 export type ForgeWriteMethod = (typeof forgeWriteMethods)[number];

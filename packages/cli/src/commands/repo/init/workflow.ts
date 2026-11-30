@@ -7,7 +7,7 @@ import type {
   RepoFacts,
   WorkflowSecret,
 } from '@tolva/core';
-import type { Forge } from '@tolva/forge';
+import type { ForgeView } from '@tolva/forge';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { pinActions } from './pins.ts';
@@ -24,7 +24,7 @@ export interface WorkflowInputs {
 
 /** The tolva workflow in the syntax of the first detected CI that has one, with its references pinned. */
 export async function workflowFile(
-  forge: Forge,
+  forge: ForgeView,
   inputs: WorkflowInputs,
   providers: readonly CiProvider[] = builtins.ci,
 ): Promise<FileChange | undefined> {

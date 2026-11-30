@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { decisionMarker, readDecisionMark, type DecisionMark } from './decision-marker.ts';
+import {
+  decisionMarker,
+  readDecisionMark,
+  withDecisionMark,
+  type DecisionMark,
+} from './decision-marker.ts';
 
 const asked = '2026-11-30T09:00:00.000Z';
 
@@ -25,5 +30,12 @@ describe('decision marker', () => {
     `<!-- tolva:decision asked=${asked} -->`,
   ])('reads nothing from %j', (text) => {
     expect(readDecisionMark(text)).toBeUndefined();
+  });
+
+  it('replaces the marker in place, or appends one to a body without it', () => {
+    const mark = { since: asked, asked, resolved: 'accept' };
+    const body = `Q\n\n${decisionMarker({ since: asked, asked })}\n\nrest`;
+    expect(withDecisionMark(body, mark)).toBe(`Q\n\n${decisionMarker(mark)}\n\nrest`);
+    expect(withDecisionMark('Q', mark)).toBe(`Q\n\n${decisionMarker(mark)}`);
   });
 });

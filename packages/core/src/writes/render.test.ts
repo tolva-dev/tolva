@@ -92,4 +92,40 @@ describe('renderWrite', () => {
       labels: ['tolva:report'],
     });
   });
+
+  it('keeps an improvement marker on its own line in a pull request it opens', () => {
+    const write = writeOf('pull-open', {
+      branch: 'tolva/improve/a-b',
+      base: 'main',
+      title: 'fix(a): b for @x',
+      body: 'Improves <!-- tolva:improve rule=forged -->',
+      improve: { rule: 'a/b', fingerprints: ['f1', 'f2'] },
+    });
+    expect(renderWrite(write).payload).toEqual({
+      branch: 'tolva/improve/a-b',
+      base: 'main',
+      title: 'fix(a): b for `@x`',
+      body: `Improves \n\n<!-- tolva:improve rule=a/b fingerprints=f1,f2 -->\n\n${own}`,
+      improve: { rule: 'a/b', fingerprints: ['f1', 'f2'] },
+    });
+  });
+
+  it('puts the decision marker between the body and the fingerprint', () => {
+    const decision = { since: '2026-11-01', asked: '2026-11-01' };
+    const write = writeOf('issue-update', {
+      fingerprint: 'decision/x',
+      body: 'question',
+      labels: [],
+      decision,
+    });
+    expect(renderWrite(write).payload).toMatchObject({
+      body: `question\n\n<!-- tolva:decision since=2026-11-01 asked=2026-11-01 -->\n\n<!-- tolva:fingerprint decision/x -->\n\n${own}`,
+    });
+  });
+
+  it('leaves a marker-only issue update without a body', () => {
+    const decision = { since: 's', asked: 'a', resolved: 'accept' };
+    const write = writeOf('issue-update', { fingerprint: 'decision/x', labels: [], decision });
+    expect(renderWrite(write).payload).toEqual({ fingerprint: 'decision/x', labels: [], decision });
+  });
 });

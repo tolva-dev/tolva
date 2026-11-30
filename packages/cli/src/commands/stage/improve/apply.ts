@@ -1,8 +1,11 @@
 import type { Agent } from '@tolva/agents';
-import type { IsTestFile, Module } from '@tolva/core';
-import { commitAuthor, slugOf, type Forge, type GitAuthor } from '@tolva/forge';
+import { writeEffect, type Effect, type IsTestFile, type Module } from '@tolva/core';
+import { commitAuthor, slugOf, type ForgeView, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
+import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
+import { proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
+import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { improveBody, improveTitle } from './body.ts';
@@ -12,16 +15,18 @@ import { branchFor, type Candidate } from './select.ts';
 const testFile = /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$|_(test|spec)\.\w+$/;
 
 export interface Applied {
-  outcome: 'opened' | Exclude<FixOutcome, { ok: true }>['outcome'];
+  outcome: 'opened' | 'held' | 'stale' | Exclude<FixOutcome, { ok: true }>['outcome'];
   detail: string;
   url?: string;
   files?: string[];
+  effects?: Effect[];
 }
 
 export interface ApplyContext {
   ctx: CommandContext;
   modules: Module[];
-  forge: Forge;
+  forge: ForgeView;
+  writer: Writer;
   base: string;
   agent: Agent | undefined;
   isTest: IsTestFile;
@@ -36,16 +41,29 @@ export async function applyCandidate(
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
   const notes = fixed.edit ? await agentNotes(path, fixed.edit) : '';
-  await commitAndPush(path, branch, improveTitle(candidate), commitAuthor(context.forge.identity));
+  const title = improveTitle(candidate);
+  const commit = await commitOn(path, branch, title, commitAuthor(context.forge.identity));
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
-  const pull = await context.forge.createPullRequest({
-    head: branch,
-    base: context.base,
-    title: improveTitle(candidate),
-    body: improveBody({ ...candidate, signals }, candidate.value - fixed.resolved.length, notes),
-  });
-  if (fixed.edit) await postCommentIntents(context, pull.number, fixed.edit);
-  return { outcome: 'opened', detail: `opened #${pull.number}`, url: pull.url, files: fixed.files };
+  const improve = {
+    rule: candidate.rule,
+    fingerprints: candidate.signals.map((each) => each.fingerprint),
+  };
+  const after = candidate.value - fixed.resolved.length;
+  const body = improveBody({ ...candidate, signals }, after, notes);
+  const remote = await remoteBranch(path, branch);
+  const proposal = { branch, commit, remote, base: context.base, title, body, improve };
+  const records = await context.writer.write(
+    proposalWrites(proposal, { command: 'stage:improve' }),
+  );
+  const proposed = proposedBy(records);
+  const effects = records.map(writeEffect);
+  if (proposed.outcome !== 'opened') {
+    const outcome = proposed.outcome === 'held' ? 'held' : 'stale';
+    return { outcome, detail: proposed.reason, effects };
+  }
+  if (fixed.edit) await postCommentIntents(context.writer, proposed.number, fixed.edit);
+  const detail = `opened #${proposed.number}`;
+  return { outcome: 'opened', detail, url: proposed.url, files: fixed.files, effects };
 }
 
 async function fixCandidate(
@@ -82,11 +100,11 @@ async function fixCandidate(
   return { ok: true, resolved, files: fixed.files };
 }
 
-async function commitAndPush(path: string, branch: string, message: string, author?: GitAuthor) {
+async function commitOn(path: string, branch: string, message: string, author?: GitAuthor) {
   await git(path, ['checkout', '--quiet', '-B', branch]);
   await git(path, ['add', '-A']);
   await git(path, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', message], {
     env: botIdentity(author),
   });
-  await git(path, ['push', '--quiet', 'origin', `HEAD:refs/heads/${branch}`]);
+  return (await git(path, ['rev-parse', 'HEAD'])).trim();
 }
