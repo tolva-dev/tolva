@@ -12,14 +12,19 @@ describe('built-in report formats', () => {
       ['sarif', 'tolva-findings'],
       ['cyclonedx', 'tolva-sbom'],
       ['pnpm-licenses', 'tolva-sbom'],
+      ['go-coverprofile', 'tolva-coverage'],
+      ['jacoco', 'tolva-coverage'],
     ]);
   });
 
-  it('reads lcov and Cobertura files of the coverage artifact, ignoring other files', async () => {
+  it('reads every coverage format of the artifact, ignoring other files', async () => {
     const artifacts = staticArtifacts({
       'tolva-coverage': {
         'lcov.info': 'SF:src/a.ts\nDA:1,1\nend_of_record',
         'coverage.xml': '<coverage><class filename="b.py"><line number="2" hits="0"/></class>',
+        'cover.out': 'mode: set\nexample.com/m/c.go:3.1,4.2 1 1\n',
+        'jacoco.xml':
+          '<report name="r"><package name="d"><sourcefile name="E.java"><line nr="5" mi="1" ci="0"/></sourcefile></package></report>',
         'junit.xml': '<testsuites/>',
         'notes.txt': 'x',
       },
@@ -28,6 +33,8 @@ describe('built-in report formats', () => {
     expect(records.map((record) => [record.path, record.found, record.hit])).toEqual([
       ['src/a.ts', 1, 1],
       ['b.py', 1, 0],
+      ['example.com/m/c.go', 2, 2],
+      ['d/E.java', 1, 0],
     ]);
   });
 });

@@ -1,4 +1,5 @@
 import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { phpunitCoverageCommand } from './coverage.ts';
 import { phpunitRecipe } from './recipe.ts';
 import { php as phpRuntime } from './runtime.ts';
 
@@ -12,6 +13,7 @@ export const php: Ecosystem = {
   lockfiles: [{ path: 'composer.lock', packageManager: 'composer' }],
   updateEcosystems: { composer: 'composer' },
   ciRecipes: [phpunitRecipe],
+  coverage: [phpunitCoverageCommand],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-php', ecosystems: [php] };

@@ -31,8 +31,10 @@ describe('lcov', () => {
     ]);
   });
 
-  it('recognizes .info files of the coverage artifact', () => {
+  it('recognizes .info and .lcov files of the coverage artifact', () => {
     expect(lcov.artifact).toBe('tolva-coverage');
-    expect([lcov.sniff('lcov.info', ''), lcov.sniff('other.txt', 'SF:x')]).toEqual([true, false]);
+    expect(
+      ['lcov.info', 'coverage/lcov/app.lcov', 'other.txt'].map((path) => lcov.sniff(path, 'SF:x')),
+    ).toEqual([true, true, false]);
   });
 });

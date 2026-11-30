@@ -225,7 +225,9 @@ interface AgentFixPolicy {
 A rule whose module reads a CI artifact is agent-fixed only with `remeasure`: its signals cannot be
 re-detected from the worktree alone, so the re-check runs an ecosystem command that writes the
 artifact again (today `tolva-coverage`, through `Ecosystem.coverage`) and re-runs the rule on it.
-That command runs the tests, so a failing run fails the fix with its output. Without such a command
+That command runs the tests, so a failing run fails the fix with its output; files the run leaves
+in the worktree that git would commit are removed, and tracked files it changed restored, before
+the fix is committed. Without such a command
 a `changes: 'tests'` fix stands on `revise.test`, if set, and the pull request says the indicator
 was not re-measured; any other fix is not accepted.
 
