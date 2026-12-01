@@ -1,4 +1,4 @@
-import type { CheckReport, CiArtifactSetup } from '@tolva/core';
+import { agentText, type CheckReport, type CiArtifactSetup } from '@tolva/core';
 import { identitySection } from './identity-body.ts';
 import type { InitIdentity } from './identity.ts';
 import type { InitInvestigation } from './render.ts';
@@ -55,11 +55,12 @@ export function initBody(
   ].join('\n');
 }
 
+/** A dropped reason quotes the agent's command, so it is shaped like any model line going out. */
 function investigationSection(investigation: InitInvestigation | undefined): string[] {
   if (!investigation || (investigation.added.length === 0 && investigation.rejected.length === 0))
     return [];
   const added = investigation.added.map((name) => `- \`${name}\``);
-  const dropped = investigation.rejected.map((reason) => `- Dropped ${reason}`);
+  const dropped = investigation.rejected.map((reason) => `- Dropped ${agentText(reason, 'line')}`);
   return [
     '## Investigated setup',
     '',

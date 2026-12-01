@@ -108,7 +108,7 @@ function runDeclared(
       scratch,
       timeoutSeconds,
     });
-    const results = await runCases(runnable, shell, timeoutSeconds);
+    const results = await runCases(runnable, shell, timeoutSeconds, options.judge);
     const split = declared.cases.length;
     return { cases: results.slice(0, split), smoke: results.slice(split), differential };
   });

@@ -7,6 +7,8 @@ export const claimCaseSchema = z.strictObject({
   exit: z.number().int().optional(),
   stdout: z.string().optional(),
   stderr: z.string().optional(),
+  /** What the output must show that no exact text can state, judged by an agent. */
+  judge: z.string().min(1).optional(),
   timeoutSeconds: z.number().positive().optional(),
 });
 
@@ -26,8 +28,11 @@ export interface CaseRun {
 }
 
 export interface CaseResult {
-  status: 'pass' | 'fail';
+  /** `error` when the case ran but could not be judged, such as with no agent to judge it. */
+  status: 'pass' | 'fail' | 'error';
   reason?: string;
+  /** The agent that judged the output against the case's `judge` expectation. */
+  judgedBy?: string;
 }
 
 /** `.tolva/features/order-cancel.md` → `.tolva/features/order-cancel.cases.yml`. */

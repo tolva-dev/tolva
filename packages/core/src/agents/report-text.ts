@@ -48,6 +48,8 @@ const results: ResultRenderers = {
   'draft-claim-cases': (result) => result,
   // Code checks each line before writing it, commented out, into the config the owner reviews.
   'investigate-setup': (result) => result,
+  // The evidence is compared with the recorded output, so it stays as written; code shapes it later.
+  'judge-case': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
   'plan-spec': (result) => ({
     items: result.items.map((item) => ({
       ...item,
