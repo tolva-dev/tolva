@@ -96,6 +96,11 @@ describe('stage:improve with an agent', () => {
     expect(reports(events)).toMatchObject([
       { stage: 'improve', outcome: 'ran', reports: [{ status: 'done' }], checks: 'passed' },
     ]);
+    expect(body).not.toContain('**Recipe evidence**');
+    expect(events.find((event) => event.kind === 'recipe/result')).toMatchObject({
+      subject: { kind: 'pull', number: 8 },
+      payload: { recipe: 'improve-fix', calls: 'repository', steps: [{ step: 'fix' }] },
+    });
   });
 
   it('refuses changes that weaken tests and changes that resolve nothing', async () => {

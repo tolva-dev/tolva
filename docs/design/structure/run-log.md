@@ -56,6 +56,7 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | `smoke/result`        | repository or pull, SHA | `name`, `side`, `result`, `reason`: one per smoke check and side                                                                                                               |
 | `differential/result` | pull, SHA               | `name`, `input`, `result` (`same`, `changed`, `error`), `reason`: one per differential check and input, comparing base and head                                                |
 | `attempt/result`      | the agent calls' scope  | `stage`, `step`, `strategy` (`retry`, `best-of`, `panel`), `attempts` (`index`, `agent`, `status`, `detail`, `newSignals`, `diffLines`), `chosen`, `skipped`, panel `findings` |
+| `recipe/result`       | pull, the opened commit | `stage`, `recipe`, `workType`, `test`, `calls` (where its agent calls are), `steps` (`step`, `status`, `detail`, `agent`, `attempt`, `evidence`), `attempts`                   |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -89,6 +90,7 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `claim/result`, `smoke/result`           | `stage:verify` (the pull request head, and the base where a case reran there), when runtime methods ran; `quality:record --runtime` (the recorded default-branch commit, head side only)                                                                         |
 | `differential/result`                    | `stage:verify` (the pull request head), when differential checks were selected and allowed to run                                                                                                                                                                |
 | `attempt/result`                         | A recipe step run with `retry` or `bestOf`, under its binding's scope; `stage:review` once per panel step (`review`, `refute`) when the code was reviewed by a panel                                                                                             |
+| `recipe/result`                          | `stage:build --implement` and `stage:improve`, once per pull request they open from a recipe, on the pull request at the commit they opened ([evidence](recipes.md#evidence-and-gates))                                                                          |
 
 A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
 the digest differs from the last snapshot of the same repository and subject the command can read,

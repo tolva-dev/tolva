@@ -11,6 +11,7 @@ import { indicatorSection } from './indicators.ts';
 import type { ReportInput, Section } from './input.ts';
 import { fitted } from '../../../../runtime/report/limit.ts';
 import { details } from '../../../../runtime/report/markdown.ts';
+import { recipeSection } from './recipe.ts';
 import { runtimeSection } from './runtime.ts';
 import { signalSection } from './signals.ts';
 import { smokeSection } from './smoke.ts';
@@ -28,6 +29,7 @@ const checks = [
   smokeSection,
   differentialSection,
   coverageSection,
+  recipeSection,
 ];
 
 /**

@@ -3,6 +3,7 @@ import type { WorkSpend } from '../../limits/work.ts';
 import type { Attempt, StepAttempt, StepExecute, StepRun } from '../run.ts';
 import type { RecipeSettings } from '../settings.ts';
 import { editAttempt } from './choose.ts';
+import { newSignalCounter, type SignalProbe } from './signals.ts';
 import { spentOf } from './strategy.ts';
 import { attemptTrees, productDiffLines, type AttemptTrees } from './worktrees.ts';
 
@@ -17,6 +18,8 @@ export interface EditAttemptRun {
   /** What the work spent so far over all its steps, and its budget. */
   work: WorkSpend;
   isTest: IsTestFile;
+  /** The stage's signal measurement, which best-of-N counts each attempt's new signals with. */
+  signals?: SignalProbe | undefined;
 }
 
 /** The attempt hook of one work's recipe, and where an attempt's binding works. */
@@ -29,7 +32,8 @@ export interface EditAttempts {
  * Runs each agent step with its task kind's configured strategy, every attempt in its own worktree
  * holding the work so far, and makes the kept attempt the work's before the next step. A step
  * without a strategy runs once in the work's worktree. Every attempt of every step counts against
- * the work's budget; a step that starts with the budget spent fails without a call.
+ * the work's budget; a step that starts with the budget spent fails without a call. Best-of-N
+ * counts an attempt's new signals against the work so far with the stage's own measurement.
  */
 export function editAttempts(run: EditAttemptRun): EditAttempts {
   let trees: AttemptTrees | undefined;
@@ -58,10 +62,14 @@ async function inTrees(
   run: EditAttemptRun,
 ) {
   const strategy = run.settings.attempts[(step as { taskKind: string }).taskKind];
-  const measure = async (_run: StepRun, index: number) => ({
-    newSignals: 0,
-    diffLines: await productDiffLines(await trees.path(index), run.base, run.isTest),
-  });
+  const newSignals = newSignalCounter(run.signals, run.path);
+  const measure = async (_run: StepRun, index: number) => {
+    const tree = await trees.path(index);
+    return {
+      newSignals: await newSignals(tree),
+      diffLines: await productDiffLines(tree, run.base, run.isTest),
+    };
+  };
   const budget = (next: { calls: number; costUsd: number }) => run.work.stop(next);
   const kept = await editAttempt(strategy, { ...run, budget, measure })(step, execute);
   await trees.adopt(kept.attempt ?? 0);

@@ -11,6 +11,7 @@ import { bindAgent } from '../agent.ts';
 import { runRecipe, type Attempt } from '../run.ts';
 import type { AttemptStrategy } from '../settings.ts';
 import { editAttempts } from './edit-run.ts';
+import type { SignalProbe } from './signals.ts';
 
 const scope = {
   repo: 'o/r',
@@ -51,7 +52,12 @@ async function work() {
   return { root, base: git('rev-parse', 'HEAD') };
 }
 
-async function run(ids: string[], strategy: AttemptStrategy | undefined, limit: WorkLimit = {}) {
+async function run(
+  ids: string[],
+  strategy: AttemptStrategy | undefined,
+  limit: WorkLimit = {},
+  signals?: SignalProbe,
+) {
   const { root, base } = await work();
   const events: EventDraft[] = [];
   const record = (event: EventDraft) => events.push(event);
@@ -64,6 +70,7 @@ async function run(ids: string[], strategy: AttemptStrategy | undefined, limit: 
     record,
     work: spend,
     isTest: () => false,
+    signals,
   });
   const cwds: string[] = [];
   const bind = async (_steps: unknown, attempt?: Attempt) => {
@@ -96,6 +103,18 @@ describe('editAttempts', () => {
     expect(await readFile(join(root, 'code.txt'), 'utf8')).toBe('b\n');
     expect(events.at(-1)).toMatchObject({ kind: 'attempt/result', payload: { chosen: 1 } });
     expect(spend.spent().calls).toBe(2);
+  });
+
+  it('keeps the attempt with fewer new signals over the smaller diff', async () => {
+    const short = async (path: string) =>
+      (await readFile(join(path, 'code.txt'), 'utf8')) === 'b\n' ? ['short-file'] : [];
+    const strategy = { strategy: 'bestOf' as const, n: 2 };
+    const { root, outcome, events } = await run(['a'], strategy, {}, short);
+    expect(outcome.steps[0]).toMatchObject({ status: 'passed', attempt: 0 });
+    expect(await readFile(join(root, 'code.txt'), 'utf8')).toBe('b\nc\nd\n');
+    expect(events.at(-1)).toMatchObject({
+      payload: { chosen: 0, attempts: [{ newSignals: 0 }, { newSignals: 1 }] },
+    });
   });
 
   it('counts every step against the work budget and stops a step once it is spent', async () => {
