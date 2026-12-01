@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AgentTaskRecord } from '@tolva/core';
 import type { AgentKind, AgentReport, AgentRun, AgentTask } from '@tolva/plugin';
-import type { Agent } from './agent.ts';
+import type { GuidedAgent } from './guidance.ts';
 import { budgetLeft } from './budget-left.ts';
 import { runTask, type TaskCall } from './task.ts';
 
@@ -39,7 +39,7 @@ export interface EditCall<K extends AgentKind, T> extends TaskCall {
  * and `declined` stop at once. A change that weakens tests is refused without asking again.
  */
 export async function runEdit<K extends AgentKind, T>(
-  agent: Agent,
+  agent: GuidedAgent,
   task: AgentTask & { kind: K },
   call: EditCall<K, T>,
 ): Promise<EditOutcome<K, T>> {
@@ -47,7 +47,7 @@ export async function runEdit<K extends AgentKind, T>(
 }
 
 interface Edit<K extends AgentKind, T> {
-  agent: Agent;
+  agent: GuidedAgent;
   task: AgentTask & { kind: K };
   call: EditCall<K, T>;
 }
@@ -89,7 +89,8 @@ function roundOf<K extends AgentKind>(report: AgentReport<K>, checked: EditCheck
 }
 
 /**
- * The same task, asked again in the session of the last reply with what the checks left, under
+ * The same task, asked again in the session of the last reply with what the checks left as the
+ * last attachment of the user prompt (the kind's instructions stay in the system prompt), under
  * what its budget has left; none once the rounds or the budget are spent.
  */
 function continuation<K extends AgentKind>(
@@ -104,8 +105,9 @@ function continuation<K extends AgentKind>(
     rounds.map((round) => round.report.run),
   );
   if (used >= task.rounds || !session || !budget) return undefined;
-  const instructions = againPrompt(left);
-  return { ...task, id: randomUUID(), instructions, session, rounds: task.rounds - used, budget };
+  const again = { name: 'Continue', text: againPrompt(left) };
+  const context = { ...task.context, attachments: [...task.context.attachments, again] };
+  return { ...task, id: randomUUID(), context, session, rounds: task.rounds - used, budget };
 }
 
 export function againPrompt(left: string | undefined): string {

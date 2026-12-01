@@ -24,6 +24,13 @@ export const agentTask = z
     }),
     rounds: z.int().positive(),
     session: z.string().optional(),
+    guidance: z
+      .object({
+        workType: z.string().optional(),
+        repository: z.string().optional(),
+        owner: z.string().optional(),
+      })
+      .optional(),
   })
   .refine((task) => agentKinds[task.kind].mode === task.mode, {
     message: 'mode does not match the kind',

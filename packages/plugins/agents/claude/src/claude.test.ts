@@ -84,7 +84,7 @@ describe('claude structured output', () => {
     const claude = claudeAgent(run);
     await claude.run({ cwd: '/w', prompt: 'p', schema, session: 'c-0' });
     const args = run.mock.calls[0]?.[0].args ?? [];
-    expect(claude.capabilities).toEqual({ structuredOutput: true });
+    expect(claude.capabilities).toEqual({ structuredOutput: true, systemPrompt: true });
     expect(args.slice(-4)).toEqual(['--json-schema', JSON.stringify(schema), '--resume', 'c-0']);
   });
 

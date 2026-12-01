@@ -12,22 +12,34 @@ export function fixTask(
   return buildTask('fix-signals', {
     budget,
     goal: `Fix the findings of the rule ${candidate.rule} without changing behavior.`,
-    instructions: agentBrief(candidate),
-    context: { ...revision, files: candidate.signals.flatMap(fileOf) },
+    instructions: fixPrompt(),
+    context: {
+      ...revision,
+      files: candidate.signals.flatMap(fileOf),
+      attachments: findingsAttachments(candidate),
+    },
     constraints: ['keep-behavior', 'no-test-weakening', 'no-shell'],
   });
 }
 
-export function agentBrief(candidate: Candidate): string {
-  return [
-    `This repository (the current directory) has these findings of the rule ${candidate.rule}`,
-    `(${candidate.summary}):`,
+/** The rule's findings and its brief, attached as data rather than as instructions. */
+export function findingsAttachments(candidate: Candidate) {
+  const findings = [
+    `${candidate.rule} (${candidate.summary}):`,
     ...candidate.signals.map(describeSignal),
-    '',
-    candidate.brief ?? '',
-    '',
-    'Fix only these findings, with the smallest change that keeps the behavior the same. Do not',
-    'remove assertions, skip tests, or touch unrelated files. You cannot run commands; read the code.',
+  ];
+  return [
+    { name: `Findings of ${candidate.rule}`, text: findings.join('\n') },
+    ...(candidate.brief ? [{ name: `How ${candidate.rule} is fixed`, text: candidate.brief }] : []),
+  ];
+}
+
+function fixPrompt(): string {
+  return [
+    'This repository (the current directory) has the findings of one rule attached, with how that',
+    'rule is usually fixed when tolva knows. Fix only these findings, with the smallest change that',
+    'keeps the behavior the same. Do not remove assertions, skip tests, or touch unrelated files.',
+    'You cannot run commands; read the code.',
     'In `result`, list the fingerprints you believe you fixed as `resolved` and the rest as `remaining`.',
   ].join('\n');
 }

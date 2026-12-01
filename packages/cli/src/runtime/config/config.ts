@@ -8,6 +8,7 @@ import {
   tierNames,
 } from '@tolva/core';
 import { z } from 'zod';
+import type { RepositoryGuidance } from './guidance.ts';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 
@@ -180,6 +181,8 @@ const ownerConfig = z.strictObject({
       order: z.array(z.string()),
       env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)),
       budget: budgetConfig,
+      /** Guidance appended to every agent task's instructions; it cannot change the contract. */
+      guidance: z.string(),
     })
     .partial()
     .optional(),
@@ -231,6 +234,8 @@ export interface Config {
   repo: z.infer<typeof repoConfig> | undefined;
   /** The commit `repo` was read from; absent when it is the working tree's. */
   repoRevision?: string | undefined;
+  /** The agent guidance at `repoRevision`; absent with the working tree's config. */
+  repoGuidance?: RepositoryGuidance | undefined;
   owner: OwnerConfig | undefined;
   issues: ConfigIssue[];
 }

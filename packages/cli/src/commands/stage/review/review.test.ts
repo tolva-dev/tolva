@@ -4,7 +4,7 @@ import { noTools } from '@tolva/core';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
 import { builtins } from '../../../runtime/builtins/index.ts';
-import { refutePrompt, reviewPrompt } from './prompts.ts';
+import { findingAttachments, pullAttachments, refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { refuteReply } from './refute.fixtures.ts';
@@ -83,16 +83,28 @@ describe('runReview', () => {
 });
 
 describe('prompts', () => {
-  it('carry the pull request and ask for JSON', () => {
-    expect(reviewPrompt(pull)).toContain('Title: Add sum');
-    expect(reviewPrompt(pull)).toContain('Description:\n(none)');
-    expect(reviewPrompt({ ...pull, diff: 'x'.repeat(200_000) })).toContain('(diff truncated)');
-    const refute = refutePrompt({ ...finding, severity: 'high', reproduction: 'sum(1, 1)' }, pull);
-    expect(refute).toContain('Finding (high) at src/sum.ts:1: Subtracts');
-    expect(refute).toContain('Reproduction: sum(1, 1)');
-    expect(refutePrompt({ ...finding, severity: 'low', line: undefined } as never, pull)).toContain(
-      'at src/sum.ts: Subtracts',
+  const text = (attachments: { text: string }[]) => attachments.map((a) => a.text).join('\n');
+
+  it('attach the pull request and the finding as data', () => {
+    expect(text(pullAttachments(pull))).toContain('Title: Add sum');
+    expect(text(pullAttachments(pull))).toContain('Description:\n(none)');
+    expect(text(pullAttachments({ ...pull, diff: 'x'.repeat(200_000) }))).toContain(
+      '(diff truncated)',
     );
+    const refute = findingAttachments(
+      { ...finding, severity: 'high', reproduction: 'sum(1, 1)' },
+      pull,
+    );
+    expect(text(refute)).toContain('Finding (high) at src/sum.ts:1: Subtracts');
+    expect(text(refute)).toContain('Reproduction: sum(1, 1)');
+    expect(
+      text(findingAttachments({ ...finding, severity: 'low', line: undefined } as never, pull)),
+    ).toContain('at src/sum.ts: Subtracts');
+  });
+
+  it('keep the pull request out of the instructions', () => {
+    expect(reviewPrompt()).not.toContain('Add sum');
+    expect(refutePrompt()).not.toContain('Subtracts');
   });
 });
 

@@ -92,7 +92,7 @@ describe('codex structured output', () => {
     const codex = codexAgent(run);
     await codex.run({ cwd: '/w', prompt: 'p', schema, session: 'x-0' });
     const args = run.mock.calls[0]?.[0].args ?? [];
-    expect(codex.capabilities).toEqual({ structuredOutput: true });
+    expect(codex.capabilities).toEqual({ structuredOutput: true, systemPrompt: true });
     expect(args.slice(-3)).toEqual(['resume', 'x-0', '-']);
     expect(JSON.parse(written[0] ?? '')).toEqual({ type: 'object' });
     await expect(access(args[args.indexOf('--output-schema') + 1] ?? '')).rejects.toThrow();

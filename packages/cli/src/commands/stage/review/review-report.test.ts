@@ -74,7 +74,7 @@ describe('runReview reports', () => {
       cwd: '/w',
       pull,
       kind: 'dependency-review' as const,
-      prompt: 'Judge it.',
+      attachments: [{ name: 'Update left-pad', text: 'Judge it.' }],
     };
     const outcome = await runReview(input);
     expect(vi.mocked(reviewer.run).mock.calls[0]?.[0].prompt).toContain('Judge it.');
