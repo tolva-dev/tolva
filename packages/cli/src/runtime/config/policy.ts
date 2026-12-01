@@ -3,6 +3,7 @@ import { parseRepoConfig } from './config.ts';
 import { CliError } from '../cli/errors.ts';
 import { git, gitOrUndefined } from '../git/git.ts';
 import { guidanceAt } from './guidance.ts';
+import { guidancePaths } from './recipes.ts';
 
 const configPath = '.tolva/config.yml';
 
@@ -50,7 +51,9 @@ async function policyAt(ctx: CommandContext, revision: string): Promise<CommandC
     throw new CliError(
       `the base branch config is invalid: ${issues.map((i) => i.message).join('; ')}`,
     );
-  const repoGuidance = commit ? await guidanceAt(ctx.cwd, commit) : undefined;
+  const repoGuidance = commit
+    ? await guidanceAt(ctx.cwd, commit, guidancePaths(value?.recipes))
+    : undefined;
   return { ...ctx, config: { ...ctx.config, repo: value, repoRevision: commit, repoGuidance } };
 }
 

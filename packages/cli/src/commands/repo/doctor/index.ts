@@ -5,6 +5,7 @@ import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
 import { originProbe, type IdentityProbe } from './identity.ts';
 import { checkFixTools } from './tools.ts';
 import { checkModuleTools } from './module-tools.ts';
+import { checkRecipes } from './recipes.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { legacyForgeSections } from '../../../runtime/forge/settings.ts';
 
@@ -36,16 +37,19 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
     options: {},
     acceptsConfigIssues: true,
     async run(context) {
-      const [purpose, fixTools, moduleTools, { check: access, identity }] = await Promise.all([
-        checkPurpose(context),
-        checkFixTools(context),
-        checkModuleTools(context, toolSource(context, context.cwd)),
-        probe(context),
-      ]);
+      const [purpose, fixTools, moduleTools, recipes, { check: access, identity }] =
+        await Promise.all([
+          checkPurpose(context),
+          checkFixTools(context),
+          checkModuleTools(context, toolSource(context, context.cwd)),
+          checkRecipes(context),
+          probe(context),
+        ]);
       const checks = [
         checkNode(context),
         checkGit(context),
         ...checkConfig(context),
+        ...recipes,
         ...purpose,
         ...fixTools,
         ...moduleTools,

@@ -120,14 +120,14 @@ describe('pickAgents', () => {
   });
 
   it('uses the first two available agents in order, or one for both roles', () => {
+    const names = ({ reviewer, refuter }: ReturnType<typeof pickAgents>) => [
+      reviewer.name,
+      refuter.name,
+    ];
     expect(
-      Object.values(
-        pickAgents(context(['claude', 'codex'], ['codex', 'claude']), builtins.agents),
-      ).map((a) => a.name),
+      names(pickAgents(context(['claude', 'codex'], ['codex', 'claude']), builtins.agents)),
     ).toEqual(['codex', 'claude']);
-    expect(
-      Object.values(pickAgents(context(['codex']), builtins.agents)).map((a) => a.name),
-    ).toEqual(['codex', 'codex']);
+    expect(names(pickAgents(context(['codex']), builtins.agents))).toEqual(['codex', 'codex']);
   });
 
   it('names the runners it would pick, for the daemon to limit calls per runner', () => {
@@ -150,7 +150,7 @@ describe('pickAgents', () => {
     };
     const runners = [{ id: 'gemini', command: 'gemini-cli', create: () => gemini }];
     const picked = pickAgents(context(['gemini-cli'], ['claude', 'gemini']), runners);
-    expect(picked).toEqual({ reviewer: gemini, refuter: gemini });
+    expect(picked).toMatchObject({ reviewer: gemini, refuter: gemini });
     expect(() => pickAgents(context(['gemini']), runners)).toThrow('on the PATH: gemini');
   });
 

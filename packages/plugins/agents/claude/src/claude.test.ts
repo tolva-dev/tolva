@@ -54,6 +54,18 @@ describe('claude', () => {
     expect(claude.usage).toEqual({ inputTokens: 100, outputTokens: 5, costUsd: 0.12 });
   });
 
+  it('asks for the model a recipe chose, and the default otherwise', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    await claudeAgent(run, {}, 'opus').run({ cwd: '/w', prompt: 'p' });
+    await claudeAgent(run, {}).run({ cwd: '/w', prompt: 'p' });
+    const [chosen, plain] = run.mock.calls.map(([input]) => input.args);
+    expect(chosen?.slice(chosen.indexOf('--model'), chosen.indexOf('--model') + 2)).toEqual([
+      '--model',
+      'opus',
+    ]);
+    expect(plain).not.toContain('--model');
+  });
+
   it('edits without a shell in write mode', async () => {
     const run = vi.fn<RunProcess>(async () => success);
     await claudeAgent(run).run({ cwd: '/w', prompt: 'p', mode: 'write' });

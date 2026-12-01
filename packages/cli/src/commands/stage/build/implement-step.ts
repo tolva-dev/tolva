@@ -2,7 +2,8 @@ import { declinedDetail } from '../../../runtime/edits/notes.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { plannedProposal } from '../../../runtime/writer/proposal.ts';
 import { implementContext, type ImplementContext } from './implement-context.ts';
-import { implementIn, type ImplementEdit } from './implement-edit.ts';
+import { implementIn, implementType, type ImplementEdit } from './implement-edit.ts';
+import { recipeSettings } from '../../../runtime/recipes/settings.ts';
 import { blockedOn, proposeImplementation } from './implement-propose.ts';
 import { idsOf, type Implementation, type ImplementRun } from './implement-run.ts';
 import { implementBranch, type PlannedIssue } from './planned-issue.ts';
@@ -23,7 +24,13 @@ export async function implementIssue(
     };
   const idea = await run.forge.issue(planned.idea);
   const context = await implementContext((await run.model()).fs, planned, idea);
-  const edit = { ctx: run.ctx, repo: run.repo, agent: run.agent(), isTest: await run.isTest() };
+  const choice = recipeSettings(run.ctx, implementType).agents['implement-plan'];
+  const edit = {
+    ctx: run.ctx,
+    repo: run.repo,
+    agent: run.agent(choice),
+    isTest: await run.isTest(),
+  };
   return withWorktree(run.ctx.cwd, await run.head(), async (path) =>
     settle(path, context, await implementIn(path, context, edit), run),
   );

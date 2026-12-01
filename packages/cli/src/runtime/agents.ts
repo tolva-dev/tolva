@@ -10,6 +10,19 @@ export type AgentsFor = (ctx: AgentContext) => PickedAgents;
 export interface PickedAgents {
   reviewer: Agent;
   refuter: Agent;
+  /** The agent a choice names, while its runner is known and on the PATH. */
+  chosen?(choice: AgentChoice): Agent | undefined;
+}
+
+/** A runner id from `agents.order` and a model, as a recipe names them for a task kind. */
+export interface AgentChoice {
+  agent?: string | undefined;
+  model?: string | undefined;
+}
+
+/** The agent a task kind's choice names, else the picked reviewer, as without a choice. */
+export function taskAgent(picked: PickedAgents, choice?: AgentChoice): Agent {
+  return (choice && picked.chosen?.(choice)) ?? picked.reviewer;
 }
 
 /**
@@ -22,7 +35,8 @@ export function pickAgents(
   runners: readonly AgentRunner<Agent>[],
   forges: readonly Pick<ForgeProvider, 'credentialEnvPrefixes'>[] = [],
 ): PickedAgents {
-  const [reviewer, refuter = reviewer] = availableRunners(ctx, runners);
+  const available = availableRunners(ctx, runners);
+  const [reviewer, refuter = reviewer] = available;
   if (!reviewer || !refuter) {
     const names = knownRunners(ctx, runners)
       .map((runner) => runner.id)
@@ -31,17 +45,22 @@ export function pickAgents(
   }
   const extra = ctx.config.owner?.agents?.env;
   const denied = forges.flatMap((forge) => forge.credentialEnvPrefixes ?? []);
-  const create = (runner: AgentRunner<Agent>) =>
-    guidedAgent(
-      runner.create(agentEnv(ctx.env, extra, runner.envPrefixes, denied)),
-      agentGuidance(ctx),
-    );
-  return { reviewer: create(reviewer), refuter: create(refuter) };
+  const create = (runner: AgentRunner<Agent>, model?: string) => {
+    const env = agentEnv(ctx.env, extra, runner.envPrefixes, denied);
+    const agent = model ? runner.create(env, { model }) : runner.create(env);
+    return guidedAgent(agent, agentGuidance(ctx));
+  };
+  const chosen = (choice: AgentChoice) => {
+    const runner = choice.agent ? available.find(({ id }) => id === choice.agent) : reviewer;
+    return runner && (choice.agent || choice.model) ? create(runner, choice.model) : undefined;
+  };
+  return { reviewer: create(reviewer), refuter: create(refuter), chosen };
 }
 
 /** The guidance read from the base branch with the config, and the owner config's. */
 export function agentGuidance({ config }: AgentContext): AgentGuidance {
-  return { ...config.repoGuidance, owner: config.owner?.agents?.guidance };
+  const { knowledge, kinds } = config.repoGuidance ?? {};
+  return { knowledge, kinds, owner: config.owner?.agents?.guidance };
 }
 
 /** The ids of the runners `pickAgents` uses, reviewer first; empty when none is on the PATH. */

@@ -18,6 +18,7 @@ const writeTools = ['Edit', 'Write', 'MultiEdit'];
 export function claudeAgent(
   run: RunProcess = runProcess,
   env = agentEnv(process.env, [], claudeEnvPrefixes),
+  model?: string,
 ): Agent {
   return {
     name: 'claude',
@@ -27,7 +28,14 @@ export function claudeAgent(
         const schema = prompt.schema ? ['--json-schema', JSON.stringify(prompt.schema)] : [];
         const system = systemFile ? ['--append-system-prompt-file', systemFile] : [];
         const resume = prompt.session ? ['--resume', prompt.session] : [];
-        const args = [...claudeArgs(prompt.mode ?? 'read'), ...schema, ...system, ...resume];
+        const chosen = model ? ['--model', model] : [];
+        const args = [
+          ...claudeArgs(prompt.mode ?? 'read'),
+          ...chosen,
+          ...schema,
+          ...system,
+          ...resume,
+        ];
         return parseClaude(await run(agentProcess('claude', args, prompt, env)));
       }),
   };

@@ -54,7 +54,7 @@ packages/
 │     ├─ issues/      report issues and their plan
 │     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
 │     ├─ limits/      the budget helper commands build agent tasks with, from the config and run log
-│     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, worktree probes
+│     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
 │     └─ report/      markdown helpers for comments and reports

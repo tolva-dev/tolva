@@ -61,8 +61,9 @@ marker string in every input and fails if the marker reaches the system prompt. 
 follow-up round (`runEdit`) keeps the instructions and adds what the checks left as a last
 `Continue` attachment.
 
-`guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which a work
-type's recipe fills. `repository` and `owner` come from the agent: `pickAgents` attaches the
+`guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which the
+stage running a work type's recipe fills from `recipes.<workType>.guidance`
+([recipe configuration](../structure/recipes.md#configuration)). `repository` and `owner` come from the agent: `pickAgents` attaches the
 guidance read with the config from the base branch commit (`.tolva/knowledge.md` and
 `.tolva/prompts/<kind>.md`) and the owner config's `agents.guidance` (`guidedAgent`), and `runTask`
 adds them for the task's kind (`withGuidance`); guidance the task already has wins.

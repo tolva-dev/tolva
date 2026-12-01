@@ -142,8 +142,16 @@ export interface AgentRunner<Runner = Agent> {
   command: string;
   /** Prefixes of the agent's own login and configuration variables, such as `ANTHROPIC_`. */
   envPrefixes?: readonly string[];
-  /** `env` is the agent environment: no forge credentials, only this runner's own prefixes. */
-  create(env: Record<string, string>): Runner;
+  /**
+   * `env` is the agent environment: no forge credentials, only this runner's own prefixes.
+   * `options.model`, when set, is the model the runner asks its command for.
+   */
+  create(env: Record<string, string>, options?: AgentRunnerOptions): Runner;
+}
+
+/** How a recipe configured the runner for a task kind (`recipes.<workType>.agents`). */
+export interface AgentRunnerOptions {
+  model?: string | undefined;
 }
 
 /** A reviewer outside tolva whose review of a head tolva reads as findings. */
