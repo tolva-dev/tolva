@@ -63,12 +63,14 @@ open, and `tolva:features-goal` once it merged, with a comment saying planning c
 A goal idea (`tolva:features-goal`, not yet `tolva:planned`) is then planned. One `plan-spec` call
 sees the approved spec, the goal features with their claims on the default branch, and the files the
 discussion names, and returns at most eight items, each a key, a title, a body, the spec's claims it
-makes pass, and the keys of earlier items it depends on. Code refuses a plan that repeats a key,
-depends on a later item, or names a claim the spec does not have, and writes the plan into the
+makes pass, the keys of earlier items it depends on, a work type, and a diff budget. Code refuses a
+plan that repeats a key, depends on a later item, names a claim the spec does not have or leaves
+one to no item, names an unregistered work type, or budgets over the cap
+([decomposition](recipes.md#decomposition)), and writes the plan into the
 running summary with its digest in the discussion marker (`plan=`), so later runs open the same plan
 and an edited one stops planning. Each item becomes one issue labeled `tolva:planned`, fingerprinted
-`plan/<idea>/<key>`, whose body holds the item, the claims it must make pass, its dependencies as
-issue links, and `Refs #<idea>`; it is closed by the pull request that implements it
+`plan/<idea>/<key>`, whose body holds the item, its work type and diff budget, the claims it must
+make pass, its dependencies as issue links, and `Refs #<idea>`; it is closed by the pull request that implements it
 (`stage:build --implement`, once the issues it depends on are closed), and a closed
 one is never opened again. Issues open in plan order as the writer allows (one new issue per run by
 default), the summary's plan lists each with its link, and once all are open the idea is labeled

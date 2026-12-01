@@ -29,6 +29,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
   'work/limited': ({ kind, reason }) => `${kind} limited: ${reason}`,
+  'work/classified': ({ workType, source, reason, recipe }) =>
+    `${workType} by ${source} (${reason}), recipe ${recipe}`,
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
   'pull/outcome': ({ outcome, origin, rule, by }) =>
     `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,

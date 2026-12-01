@@ -659,7 +659,8 @@ adds no second check.
 A work type is a kind of work (`bug-fix`), a task kind is what one agent task is (mode, result
 schema, prompt layer, intents), and a recipe is the ordered agent and deterministic steps, with
 conditions, gates, and evidence requirements, that do one or more work types. Each work type has
-exactly one recipe. The contracts, the runner, and the built-in recipes are in
+exactly one recipe. A work type may also carry the guidance of the work-type prompt layer and the
+rules that classify a work as that type from its facts. The contracts, the runner, and the built-in recipes are in
 [recipes](../structure/recipes.md).
 
 ## Plugins and built-ins

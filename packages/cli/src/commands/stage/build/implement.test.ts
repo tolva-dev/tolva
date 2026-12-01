@@ -59,7 +59,10 @@ describe('stage:build --implement', () => {
     const agent = editingAgent([writesCsv]);
     const { result, events, git } = await implement(forge, agent);
     expect(result.implemented).toEqual([
-      { issue: 21, idea: 5, key: 'csv-writer', outcome: 'opened', pull: 30, url: 'pull/30' },
+      {
+        ...{ issue: 21, idea: 5, key: 'csv-writer', outcome: 'opened', pull: 30, url: 'pull/30' },
+        ...{ workType: 'feature-slice', recipe: 'implement' },
+      },
     ]);
     expect(agent.prompts).toHaveLength(1);
     expect(agent.prompts[0]).toMatchObject({ mode: 'write' });

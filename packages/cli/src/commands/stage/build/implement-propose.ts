@@ -12,7 +12,7 @@ import { commitOn } from '../improve/apply.ts';
 import { changedFiles } from '../improve/fix-checks.ts';
 import type { ImplementContext } from './implement-context.ts';
 import type { ImplementEdit } from './implement-edit.ts';
-import { implementBody, implementTitle } from './implement-pull.ts';
+import { implementBody, implementTitle, type Checked } from './implement-pull.ts';
 import { idsOf, type Implementation, type ImplementRun } from './implement-run.ts';
 import { implementBranch } from './planned-issue.ts';
 
@@ -27,10 +27,11 @@ export async function proposeImplementation(
   context: ImplementContext,
   edit: Passed,
   run: ImplementRun,
+  typed: Checked['typed'],
 ): Promise<Implementation> {
   const { idea, key } = context.planned;
   const branch = implementBranch(idea, key);
-  const { title, body, message } = await pullOf(path, context, edit, run);
+  const { title, body, message } = await pullOf(path, { context, typed }, edit, run);
   const commit = await commitOn(path, branch, message, commitAuthor(run.forge.identity));
   const remote = await remoteBranch(path, branch);
   const proposal = { branch, commit, remote, base: run.base, title, body };
@@ -74,14 +75,19 @@ export async function blockedOn(
 type Passed = Extract<ImplementEdit, { status: 'passed' }>;
 
 /** The pull request's title and body, and the commit message, from the issue and the edit. */
-async function pullOf(path: string, context: ImplementContext, edit: Passed, run: ImplementRun) {
+async function pullOf(
+  path: string,
+  { context, typed }: { context: ImplementContext; typed: Checked['typed'] },
+  edit: Passed,
+  run: ImplementRun,
+) {
   const { issue, idea } = context.planned;
   const notes = editNotes(edit, await changedFiles(path), intentRules(run.ctx.config));
   const evidence = (shownReport(edit) as AgentReport<'implement-plan'>).result.claims;
   const test = edit.value.tested ? run.ctx.config.repo?.revise?.test : undefined;
   const title = implementTitle(issue);
   const message = `${title}\n\nCloses #${issue.number}\nRefs #${idea}`;
-  return { title, message, body: implementBody(context, evidence, { test, notes }) };
+  return { title, message, body: implementBody(context, evidence, { test, notes, typed }) };
 }
 
 /** The agent's `comment` intents the rules allow, on the pull request it just opened. */

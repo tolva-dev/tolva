@@ -20,7 +20,7 @@ task      ─1:N─ attempt      (retry, best-of-N, panel member)
 | Term          | What it is                                                                         | Today                                                                                   |
 | ------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Work          | One thing worth doing on one subject: a planned issue, a rule's findings, a bug    | A [work item](scheduler.md#work-item) (`improve`, `revise`, …) or a planned Build issue |
-| Work type     | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`      | Implied by the stage that picked the work                                               |
+| Work type     | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`      | [Classified](#classification) per planned issue; implied by the stage elsewhere         |
 | Recipe        | The ordered steps that do a work type                                              | The call sequence inside a stage                                                        |
 | Child work    | Work a parent splits into, each with its own type and recipe                       | `plan-spec` items, one planned issue each                                               |
 | Task          | One step of a recipe as it runs on one work: an agent call or a deterministic step | One `runTask` or `runEdit` call, recorded as `agent/task` and `agent/report`            |
@@ -29,7 +29,8 @@ task      ─1:N─ attempt      (retry, best-of-N, panel member)
 | Attempt       | One try of a task: a retry, one of best-of-N, one panel member                     | `runEdit`'s rounds in one session; no attempts yet                                      |
 
 A work type maps to exactly one recipe; one recipe may do several work types. Which type a work has
-is decided by classification (#318); until then, a caller chooses its recipe explicitly by id.
+is decided by [classification](#classification); a caller that does not classify yet (Improve)
+chooses its recipe explicitly by id.
 
 ## Recipe contract
 
@@ -38,7 +39,10 @@ contributes them in three categories: `workTypes`, `taskKinds`, and `recipes`.
 
 <!-- prettier-ignore -->
 ```ts
-interface WorkType { id: string; summary: string }
+interface WorkType { id: string; summary: string; guidance?: string; rules?: ClassificationRule[] }
+interface ClassificationRule { id: string; summary: string; priority?: number; matches(work: WorkProfile): boolean }
+interface WorkProfile { origin: string; rule?: string; dependency?: { name: string; jump: 'major' | 'minor' | 'patch' | 'other' };
+  labels: string[]; files: { path: string; kind: 'test' | 'docs' | 'code' }[]; text?: { title: string; body: string } }
 interface TaskKind { id: string; mode: 'judgment' | 'edit'; result: JsonSchema; prompt: string; intents: IntentKind[] }
 interface Recipe { id: string; summary: string; workTypes: string[]; steps: RecipeStep[] }
 
@@ -81,18 +85,80 @@ one each, with the kind's reply schema and intents and an empty prompt layer. A 
 a task kind of its own, but the runner runs only edit-mode kinds of the agent contract today: running
 other kinds needs their reply checks and prompt layer to come from the task kind (#316).
 
+## Classification
+
+Every work gets one work type, decided deterministically wherever code can tell, recorded, and
+overridable by a person. `classifyWork` (`runtime/recipes/classify.ts`) takes the work's profile
+and the work types the caller can do (those with exactly one recipe whose agent steps the caller
+binds), and returns the first of:
+
+| Source     | What decides                                                                                                                |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `override` | The latest `/tolva type <work-type>` answer on the work's issue ([`work-type` decision](../interfaces/decisions.md#topics)) |
+| `rule`     | The work types' rules over the profile: the highest priority that matches; one type, or it is ambiguous                     |
+| `plan`     | The work type its plan gave it (a `plan-spec` item's `workType`)                                                            |
+| `judgment` | One bounded `classify-work` call among the candidates (the ambiguous types, else all), for free text only                   |
+| `default`  | The caller's fallback, which keeps what it did before classification: Build's `feature-slice`                               |
+
+- **Rules are contributed.** A work type carries its own `rules`, pure predicates over the
+  profile: the origin (`build`, `improve`, `dependency`, `human`), the Improve rule, a dependency's
+  jump, the labels, and the kind of each file the work names or changes (`test` by the ecosystems'
+  test patterns, `docs`, `code`). A rule that throws matches nothing. The built-in rules type an
+  issue labeled `bug` (`type: bug`, `kind/bug`, `…:bug`) as `bug-fix`, one labeled `refactor` as
+  `refactor`, and Improve's work on a rule as `signal-fix`; `feature-slice` has none, since it is
+  Build's fallback.
+- **The model is bounded.** `classify-work` sees only the work's text and the candidate ids and
+  summaries, its answer counts only when it names a candidate, and a result is reused for the same
+  issue text rather than asked again. It runs only when nothing deterministic decided and the work
+  is free text, never on a work whose rules or plan typed it.
+- **Recorded as a fact.** Each classification is a `work/classified` event (type, source, reason,
+  recipe) on the work's issue, bound to its text, and the pull request body says the type, why, and
+  how to change it. A person's answer is a decision fact like any other: its `decision/answered`
+  events are recorded, and it wins over every rule from the next implementation on.
+- **Classified, then configured.** The work type selects the recipe (`recipeFor`) and its
+  [settings](#configuration) (`typeSettings`): the work-type prompt layer is the work type's own
+  `guidance` followed by the configured one, each agent step runs on the agent its task kind names
+  there, and `diffLines` lowers the item's diff budget.
+
+`stage:build --implement` classifies every planned issue it takes up from its labels, the files its
+text names, its plan's type, and its text. Improve keeps choosing `improve-fix` by id: its work is
+always `signal-fix`.
+
+## Decomposition
+
+A Build spec is decomposed into child work by one `plan-spec` call, and each item carries its own
+work type and a diff budget: the most lines of product code (test files do not count) its pull
+request may add and remove together. Code holds the plan to the spec before anything is recorded:
+keys are unique; dependencies name items of the plan that come before (so there is no cycle); every
+claim is the spec's, and every claim of the spec belongs to some item or to an earlier item that
+merged; the work type is registered; the budget is at most its work type's cap (`diffLines` of
+its [configuration](#configuration), else 500 lines); and no item reuses the key of an earlier item. The item's work type
+and budget are written into the summary's plan and the planned issue's body, where classification
+reads the type back (`plan`).
+
+An implementation that passes its recipe but changed more product lines than the item's budget
+(lowered by its work type's `diffLines`) is
+not proposed: the planned issue says so and is labeled `tolva:replan`, and the idea loses its plan
+and `tolva:planned`, so the next run plans what is left again. That `plan-spec` call sees the
+earlier items (merged ones, and the one over budget), must split the over-budget item under new
+keys, and once its issues are open the open issues of the old plan it no longer has, the over-budget
+one among them, are closed. While an idea has an open `tolva:replan` issue, none of its planned
+issues is implemented.
+
 ## Runner
 
 `packages/cli/src/runtime/recipes/` runs a recipe for a caller:
 
-| File          | Role                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `run.ts`      | `runRecipe(recipe, run)`: validates, then runs the steps in order and returns a typed `RecipeOutcome`            |
-| `agent.ts`    | `bindAgent(binding)`: one agent step as a `runEdit` call recorded with `editEvents`; `stepEdit` reads it         |
-| `validate.ts` | refuses repeated step ids, conditions on later steps, unknown or judgment kinds, missing bindings, probes        |
-| `select.ts`   | `recipeOf(registry, id)` for an explicit choice; `recipeFor(registry, workType)`, exactly one recipe             |
-| `probes.ts`   | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                            |
-| `settings.ts` | `recipeSettings(ctx, workType)`: a work type's [configuration](#configuration); `withWorkType` sets its guidance |
+| File               | Role                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `run.ts`           | `runRecipe(recipe, run)`: validates, then runs the steps in order and returns a typed `RecipeOutcome`            |
+| `agent.ts`         | `bindAgent(binding)`: one agent step as a `runEdit` call recorded with `editEvents`; `stepEdit` reads it         |
+| `validate.ts`      | refuses repeated step ids, conditions on later steps, unknown or judgment kinds, missing bindings, probes        |
+| `select.ts`        | `recipeOf(registry, id)` for an explicit choice; `recipeFor(registry, workType)`, exactly one recipe             |
+| `classify.ts`      | `doableTypes`, `classifyWork`: a work's type, deterministic first; `typeSettings`: its settings and guidance     |
+| `classify-task.ts` | `classifyTask(work, candidates, revision)`: the bounded `classify-work` judgment task                            |
+| `probes.ts`        | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                            |
+| `settings.ts`      | `recipeSettings(ctx, workType)`: a work type's [configuration](#configuration); `withWorkType` sets its guidance |
 
 The outcome lists every step that ran or was skipped with its status, detail, evidence, and, for an
 agent step, its edit outcome; it is `passed`, or `failed` with the gate that stopped it. Each agent
@@ -163,15 +229,16 @@ recipes:
   (at least two runner ids or `{ agent, model }`).
 - **Limits** (`budget`, `diffLines`) use the same rule as every other limit: each config can only
   lower the other's, never raise it. `budget` bounds one work of the type across its tasks and
-  attempts, under the [daily budgets](llm.md#budgets); `diffLines` is the diff budget a
-  work of the type plans against (#318).
+  attempts, under the [daily budgets](llm.md#budgets); `diffLines` caps the diff budget a
+  planned item of the type may take and lowers the budget its implementation is held to
+  ([decomposition](#decomposition)).
 
 `recipeSettings(ctx, workType)` (`runtime/recipes/settings.ts`) is the one accessor: it returns the
 work type's guidance, agent choices, attempt strategies (`{ strategy: 'retry', times }`,
 `{ strategy: 'bestOf', n }`, `{ strategy: 'panel', members }`), budget, and diff limit, combined as
-above; `withWorkType(task, settings)` sets the work-type layer. `stage:build --implement`
-(`feature-slice`) and `stage:improve` (`signal-fix`) use its guidance and the agent for their one
-agent step. `repo:doctor` warns about a `recipes` entry naming a work type or a task kind no plugin
+above; `withWorkType(task, settings)` sets the work-type layer. `stage:build --implement` reads it
+for the classified work type of each planned issue (guidance, the agent of every agent step, and
+`diffLines`), and `stage:improve` for `signal-fix` (guidance and the agent of its one step). `repo:doctor` warns about a `recipes` entry naming a work type or a task kind no plugin
 registers ([repo:doctor](../interfaces/cli/repo.md#repodoctor)).
 
 ## Built-in recipes
@@ -183,11 +250,16 @@ task kind per agent kind, and four recipes:
 | ------------- | --------------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
 | `implement`   | `feature-slice` | `implement` (`implement-plan`)                                                                  | `stage:build --implement` |
 | `improve-fix` | `signal-fix`    | `fix` (`fix-signals`)                                                                           | `stage:improve`           |
-| `bugfix`      | `bug-fix`       | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | none yet (#318)           |
-| `refactor`    | `refactor`      | `refactor` (`implement-plan`) → `differential`                                                  | none yet (#318)           |
+| `bugfix`      | `bug-fix`       | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | `stage:build --implement` |
+| `refactor`    | `refactor`      | `refactor` (`implement-plan`) → `differential`                                                  | `stage:build --implement` |
 
 - `implement` and `improve-fix` are the two edits that existed before recipes, with the same tasks,
   checks, rounds, and run log events; each stage binds its step and reads the edit outcome back.
+- In `stage:build --implement`, every `implement-plan` step is the planned issue's
+  `implement-plan` task and checks, and a `reproduce-bug` step is `reproduceTask` on the planned
+  issue, checked to have written test files only (refused otherwise) without weakening any. The
+  pull request is opened from the last agent step's edit when the recipe passes; a failing gate is
+  a `rejected` round naming the gate.
 - `red-green` runs only after a passing reproduction. It runs the tests at the base with the
   reproduction's test files copied over it, which must fail, then at the head, which must pass; with
   no test command it fails, since a bug fix without a runnable reproduction proves nothing.
@@ -198,15 +270,17 @@ task kind per agent kind, and four recipes:
 
 A task kind's system prompt is built from layers ([prompt layers](llm.md#prompt-layers)): the
 contract layer (schema, safety, intents, evidence; never overridable), the task kind layer, then
-guidance for the work type (`guidance.workType` on the task, from `recipes.<workType>.guidance`,
-[configuration](#configuration)), the repository (from the base branch), and the owner. `TaskKind.prompt` is still empty: each kind's prompt function
+guidance for the work type (`guidance.workType` on the task: the classified work type's own
+`guidance`, then `recipes.<workType>.guidance`, [configuration](#configuration)), the repository
+(from the base branch), and the owner. `TaskKind.prompt` is still empty: each kind's prompt function
 (`implementTask`, `fixTask`, `reproduceTask` in `runtime/recipes/`) writes fixed instructions and
 attaches the task's data, which stays in the user prompt.
 
 ## Related work
 
 - [Layered prompts](#layered-prompts) (#316): prompts from task kinds and layers.
-- Classification (#318): a work type per work, deterministic first; it calls `recipeFor`.
+- [Classification](#classification) (#318): a work type per work, deterministic first; it calls
+  `recipeFor`. Improve and Verify do not classify yet.
 - Attempts (#319): retry, best-of-N, and panels through `RecipeRun.attempt`.
 - [Configuration](#configuration) (#320): guidance, agents, attempts, budgets, and diff limits per
   work type from the base branch and the owner config.

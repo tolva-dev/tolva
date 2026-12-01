@@ -59,12 +59,27 @@ export const specTopic: Topic = {
   default: { verb: 'wait' },
 };
 
+/** The work type tolva classified a work as: anyone with write access may set another one. */
+export const workTypeTopic: Topic = {
+  id: 'work-type',
+  options: [
+    {
+      verb: 'type',
+      argument: 'optional',
+      summary: 'set the work type (`/tolva type bug-fix`); its recipe does the next implementation',
+    },
+  ],
+  answeredBy: 'writers',
+  default: { verb: 'wait' },
+};
+
 export const builtInTopics: readonly Topic[] = [
   verdictTopic,
   breachTopic,
   suppressionTopic,
   ideaTopic,
   specTopic,
+  workTypeTopic,
 ];
 
 /** The topic with this id: a built-in one, else one a plugin registered. */

@@ -9,6 +9,10 @@ export interface PlannedIssue {
   claims: { feature: string; claim: string }[];
   /** The issues it depends on; undefined for a dependency whose issue was not opened yet. */
   dependsOn: (number | undefined)[];
+  /** The work type its plan gave it; absent on an issue planned before plans typed items. */
+  workType?: string;
+  /** The most lines its pull request may add and remove together, from its plan. */
+  diffBudget?: number;
 }
 
 /** Pure: the branch a planned issue's pull request comes from, one per item. */
@@ -27,12 +31,18 @@ export function readPlanned(issue: Issue): PlannedIssue | undefined {
   if (!match) return undefined;
   const claims = sectionLines(issue.body, '**Claims to make pass**').flatMap(claimOf);
   const dependsOn = sectionLines(issue.body, '**Depends on**').flatMap(dependencyOf);
-  return { issue, idea: Number(match[1]), key: match[2] ?? '', claims, dependsOn };
+  const ids = { issue, idea: Number(match[1]), key: match[2] ?? '' };
+  return { ...ids, claims, dependsOn, ...typeOf(issue.body) };
 }
 
 /** Pure: the item's own text, without tolva's markers. */
 export function plannedText(issue: Issue): string {
   return withoutComments(issue.body).trim();
+}
+
+function typeOf(body: string): Pick<PlannedIssue, 'workType' | 'diffBudget'> {
+  const typed = /^\*\*Work type:\*\* `([^`]+)` · \*\*Diff budget:\*\* (\d+) lines$/m.exec(body);
+  return typed ? { workType: typed[1] ?? '', diffBudget: Number(typed[2]) } : {};
 }
 
 /** The list under a heading: its `- ` lines up to the first line that is not one. */

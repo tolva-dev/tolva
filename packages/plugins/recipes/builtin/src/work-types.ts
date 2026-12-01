@@ -1,9 +1,54 @@
-import type { WorkType } from '@tolva/plugin';
+import type { WorkProfile, WorkType } from '@tolva/plugin';
 
-/** The kinds of work the built-in recipes do; classification picks one per work (#318). */
+/**
+ * The kinds of work the built-in recipes do, with the rules that classify a work as one from its
+ * facts. `feature-slice` has none: it is what Build does when nothing else classifies a work.
+ */
 export const workTypes: WorkType[] = [
   { id: 'feature-slice', summary: 'One planned pull request of an approved spec' },
-  { id: 'signal-fix', summary: 'Findings of one rule, fixed without changing behavior' },
-  { id: 'bug-fix', summary: 'A reported bug: reproduced by a failing test first, then fixed' },
-  { id: 'refactor', summary: 'A change of structure whose tests behave the same before and after' },
+  {
+    id: 'signal-fix',
+    summary: 'Findings of one rule, fixed without changing behavior',
+    rules: [
+      {
+        id: 'improve-rule',
+        summary: 'Improve fixes the findings of one rule',
+        matches: (work) => work.origin === 'improve' && work.rule !== undefined,
+      },
+    ],
+  },
+  {
+    id: 'bug-fix',
+    summary: 'A reported bug: reproduced by a failing test first, then fixed',
+    guidance: [
+      'This work is a bug fix. Find the cause before changing code, keep the fix to what the bug',
+      'needs, and leave a test that fails without the fix and passes with it.',
+    ].join('\n'),
+    rules: [
+      labelRule('bug-label', 'The issue is labeled as a bug', /^(type: ?|kind\/)?bug$|:bug$/i),
+    ],
+  },
+  {
+    id: 'refactor',
+    summary: 'A change of structure whose tests behave the same before and after',
+    guidance: [
+      'This work is a refactor. Change the structure only: behavior stays the same, and the',
+      'existing tests stay as they are and pass before and after.',
+    ].join('\n'),
+    rules: [
+      labelRule(
+        'refactor-label',
+        'The issue is labeled as a refactor',
+        /^(type: ?|kind\/)?refactor(ing)?$/i,
+      ),
+    ],
+  },
 ];
+
+function labelRule(id: string, summary: string, pattern: RegExp) {
+  return {
+    id,
+    summary,
+    matches: (work: WorkProfile) => work.labels.some((label) => pattern.test(label)),
+  };
+}
