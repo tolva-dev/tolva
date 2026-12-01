@@ -3,7 +3,7 @@ import { runCheck, type Signal, type ToolSource } from '@tolva/core';
 import { memoryFs, noFacts, reportsOf, toolsOf } from '@tolva/core/testing';
 import { golangciOutput, recordedGo } from './golangci-lint.fixtures.ts';
 import { recordedPython, ruffOutput } from './ruff.fixtures.ts';
-import { lint, ruffFinding } from './index.ts';
+import { failureOf, golangciLintTool, lint, ruffFinding } from './index.ts';
 
 const facts = { ...noFacts, languages: ['go', 'python'] };
 const files = { ...recordedPython, ...recordedGo };
@@ -117,5 +117,43 @@ describe('lint module', () => {
   it('does not apply without Python or Go', async () => {
     const report = await runCheck({ modules: [lint], fs: memoryFs({}), facts: noFacts });
     expect(report.modules).toEqual([{ id: 'lint', status: 'skipped', reason: 'not applicable' }]);
+  });
+});
+
+describe('golangciLintTool', () => {
+  it('never lets go.mod pick a toolchain, and downloads modules only when fetching', () => {
+    expect(golangciLintTool.env).toEqual({ GOTOOLCHAIN: 'local' });
+    expect(golangciLintTool.offlineEnv).toEqual({ GOPROXY: 'off' });
+  });
+
+  it('fails the provider with go’s reason', async () => {
+    const tooNew =
+      'level=error msg="go: go.mod requires go >= 1.27.9 (running go 1.27.1; GOTOOLCHAIN=local)\\n"';
+    const tools: ToolSource = {
+      missing: async () => undefined,
+      run: async (tool) => ({
+        exitCode: tool.name === 'golangci-lint' ? 3 : 0,
+        stdout: tool.name === 'ruff' ? ruffOutput : '',
+        stderr: tooNew,
+        files: new Map(),
+      }),
+    };
+    const report = await checkOf(tools);
+    expect(report.modules[0]?.skippedProviders?.[0]?.reason).toBe(
+      'failed: go: go.mod requires go >= 1.27.9 (running go 1.27.1; GOTOOLCHAIN=local)',
+    );
+  });
+});
+
+describe('failureOf', () => {
+  it.each([
+    [
+      String.raw`level=error msg="Running error: context loading failed: failed to load packages: err: exit status 1: stderr: go: go.mod requires go >= 1.27.9 (running go 1.27.1; GOTOOLCHAIN=local)
+"`,
+      'Running error: context loading failed: failed to load packages: err: exit status 1: stderr: go: go.mod requires go >= 1.27.9 (running go 1.27.1; GOTOOLCHAIN=local)',
+    ],
+    ['', 'golangci-lint exited with 3'],
+  ])('names why it failed', (stdout, expected) => {
+    expect(failureOf(3, stdout)).toBe(expected);
   });
 });

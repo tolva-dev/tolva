@@ -18,6 +18,14 @@ describe('fileToolCache', () => {
     expect(await cache.get({ ...toy, run: ['-v', '{root}'] }, 'tree-1')).toBeUndefined();
     expect(await cache.get({ ...toy, files: { 'a.json': '{}' } }, 'tree-1')).toBeUndefined();
     expect(await cache.get({ ...toy, cwd: 'root' }, 'tree-1')).toBeUndefined();
+    expect(await cache.get({ ...toy, env: { GOPROXY: 'off' } }, 'tree-1')).toBeUndefined();
+  });
+
+  it('keeps what a failing run logged', async () => {
+    const cache = fileToolCache(await mkdtemp(join(tmpdir(), 'tolva-cache-')));
+    const failed = { exitCode: 3, stdout: '', stderr: 'too new', files: new Map() };
+    await cache.set(toy, 'tree-1', failed);
+    expect(await cache.get(toy, 'tree-1')).toEqual(failed);
   });
 
   it('treats an unreadable entry as a miss', async () => {

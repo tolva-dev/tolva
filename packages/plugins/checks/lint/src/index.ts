@@ -13,7 +13,7 @@ import { ruff, type LintFinding } from './ruff.ts';
 import { ruffIgnores } from './ruff-ignores.ts';
 
 export { byteOffset } from './row-column.ts';
-export { golangciLint, golangciLintTool, parseGolangciJson } from './golangci-lint.ts';
+export { failureOf, golangciLint, golangciLintTool, parseGolangciJson } from './golangci-lint.ts';
 export { parseRuffJson, ruff, ruffTool } from './ruff.ts';
 
 export const ruffFinding = lintRule(

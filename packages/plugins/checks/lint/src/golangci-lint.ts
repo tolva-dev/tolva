@@ -15,8 +15,11 @@ import type { LintFinding } from './ruff.ts';
  * configuration out, since it can load Go plugins (a shared object under a custom linter's `path`),
  * so the default linters run (errcheck, govet, ineffassign, staticcheck, unused). It starts in the
  * checkout, where `go list` finds the module. Loading packages runs no code of the repository (cgo
- * preambles only go through the C compiler, with Go's allow-listed flags), though `go` may
- * download the module's dependencies and the toolchain its go.mod names.
+ * preambles only go through the C compiler, with Go's allow-listed flags). `GOTOOLCHAIN=local`
+ * keeps go.mod from choosing a toolchain to download, and unless the owner allows fetching
+ * (`tools.fetch`) `GOPROXY=off` keeps `go` from downloading modules: a go.mod that needs a newer
+ * Go or a module missing from the cache fails the provider. What it finds depends on the installed
+ * Go and the module cache as well as the tree, so a cached run stays valid for a day.
  */
 export const golangciLintTool: ToolRequirement = {
   name: 'golangci-lint',
@@ -24,6 +27,9 @@ export const golangciLintTool: ToolRequirement = {
   releases: { registry: 'github', name: 'golangci/golangci-lint' },
   launcher: 'binary',
   cwd: 'root',
+  env: { GOTOOLCHAIN: 'local' },
+  offlineEnv: { GOPROXY: 'off' },
+  cacheTtlMs: 24 * 60 * 60_000,
   run: [
     'run',
     '--no-config',
@@ -44,7 +50,7 @@ export const golangciLint: Provider<AnchoredFinding<LintFinding>[]> = {
   run: async ({ tools, fs, reports }) => {
     if (await reportedInCi(reports, 'golangci-lint')) return [];
     const output = await tools.run(golangciLintTool);
-    if (output.exitCode !== 0) throw new Error(`golangci-lint exited with ${output.exitCode}`);
+    if (output.exitCode !== 0) throw new Error(failureOf(output.exitCode, output.stderr ?? ''));
     const issues = parseGolangciJson(output.stdout);
     return anchored(await Promise.all(issues.map((issue) => findingOf(issue, fs))), fs);
   },
@@ -75,6 +81,13 @@ export function parseGolangciJson(text: string): GolangciIssue[] {
       ...(only && others.length === 0 && { edits: only.TextEdits.map(editOf) }),
     };
   });
+}
+
+/** Why golangci-lint failed: the message of the last error it logged, else its exit code. */
+export function failureOf(exitCode: number, stderr: string): string {
+  const messages = [...stderr.matchAll(/level=error msg="((?:[^"\\]|\\.)*)"/g)];
+  const last = messages.at(-1)?.[1]?.replaceAll('\\n', ' ').replaceAll('\\"', '"').trim();
+  return last ?? `golangci-lint exited with ${exitCode}`;
 }
 
 const severities: Record<string, Severity> = {

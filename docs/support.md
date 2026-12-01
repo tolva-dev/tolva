@@ -92,8 +92,9 @@ ecosystem.
   SARIF has no finding of its tool, and `patterns/*` likewise leaves Semgrep to `sarif/*` when CI
   reports it. ruff reads the repository's configuration (TOML, no plugins); golangci-lint runs its
   default linters (errcheck, govet, ineffassign, staticcheck, unused) without the repository's
-  configuration, which can load Go plugins, and needs Go and the module's dependencies, which
-  `go` downloads; packages that do not type-check fail the provider. Semgrep runs only the
+  configuration, which can load Go plugins, with the installed Go (`GOTOOLCHAIN=local`) and,
+  unless the owner sets `tools.fetch`, only modules already in the cache (`GOPROXY=off`); a newer
+  Go in go.mod, a missing module, or packages that do not type-check fail the provider. Semgrep runs only the
   repository's own rules (`.semgrep.yml`, `.semgrep/**/*.yml`), offline, and the module applies
   only where they exist.
 - A local tool that crashes, times out, or writes no report skips only its provider and the rules

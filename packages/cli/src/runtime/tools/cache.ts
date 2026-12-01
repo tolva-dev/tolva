@@ -75,7 +75,8 @@ export function invocationKey(tool: ToolRequirement): string {
 function invocationOf(tool: ToolRequirement): unknown[] {
   const invocation = [tool.launcher, tool.package ?? '', ...tool.run];
   const withFiles = tool.files ? [...invocation, tool.files] : invocation;
-  return tool.cwd ? [...withFiles, { cwd: tool.cwd }] : withFiles;
+  const placed = tool.cwd ? [...withFiles, { cwd: tool.cwd }] : withFiles;
+  return tool.env ? [...placed, { env: tool.env }] : placed;
 }
 
 function parseEntry(text: string): Entry | undefined {
@@ -83,10 +84,13 @@ function parseEntry(text: string): Entry | undefined {
     const entry = JSON.parse(text) as {
       exitCode: number;
       stdout: string;
+      stderr?: unknown;
       files: [string, string][];
       writtenAt?: unknown;
     };
-    const output = { exitCode: entry.exitCode, stdout: entry.stdout, files: new Map(entry.files) };
+    const { exitCode, stdout, stderr } = entry;
+    const logged = typeof stderr === 'string' ? { stderr } : {};
+    const output = { exitCode, stdout, ...logged, files: new Map(entry.files) };
     return typeof entry.writtenAt === 'number'
       ? { output, writtenAt: entry.writtenAt }
       : { output };

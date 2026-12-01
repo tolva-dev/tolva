@@ -184,6 +184,8 @@ interface ToolRequirement {
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   cwd?: 'root'; // start in the checkout instead of {output}; binary tools only
+  env?: Record<string, string>; // set on every run: GOTOOLCHAIN=local
+  offlineEnv?: Record<string, string>; // set unless the owner allows fetching: GOPROXY=off
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
   cacheTtlMs?: number; // how long a cached run stays valid; default forever
@@ -191,7 +193,7 @@ interface ToolRequirement {
 
 interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>; // why it cannot run here
-  run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, files }
+  run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, stderr when non-zero, files }
 }
 ```
 
@@ -218,7 +220,14 @@ among equal lines, so a finding keeps its fingerprint when lines above it move. 
   committed `node_modules/.bin` nor the repository's `.npmrc` or `uv.toml` decides what runs.
   A `binary` tool that finds its project from the working directory (golangci-lint, through
   `go list`) declares `cwd: 'root'` and starts in the checkout instead; the runner refuses it for a
-  launched tool. Fetching is an owner setting only; the repository configuration cannot turn it on.
+  launched tool. A tool's `env` is set on every run and its `offlineEnv` only when fetching is not
+  allowed, and both are part of the cached invocation: golangci-lint runs with `GOTOOLCHAIN=local`,
+  so go.mod cannot pick a toolchain to download, and with `GOPROXY=off` unless `tools.fetch` (or
+  `tools.fetchInCi` in CI) is set, so a go.mod needing a newer Go or a module missing from the
+  cache fails the provider with go's reason (from the run's `stderr`) instead of reporting a clean
+  run; since its findings also depend on the installed Go and the module cache, a cached run stays
+  valid for a day (`cacheTtlMs`). Fetching is an owner
+  setting only; the repository configuration cannot turn it on.
 - **Run.** The commit's tree (the working tree, untracked files included, when checking it) is
   written to a fresh directory, the tool's `files` to a sibling directory (`{input}`), and the tool runs with the agent environment (no forge
   credentials) and a timeout; a timeout or a failure to start throws (see

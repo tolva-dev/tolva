@@ -32,6 +32,13 @@ export interface ToolRequirement {
    * Only for `binary` tools, since a launcher would read the repository's `.npmrc` or `uv.toml`.
    */
   cwd?: 'root';
+  /** Environment variables every run of the tool sets, such as `GOTOOLCHAIN=local`. */
+  env?: Readonly<Record<string, string>>;
+  /**
+   * Environment variables set when the owner has not allowed fetching (`tools.fetch`), so the
+   * tool downloads nothing itself either: `GOPROXY=off`.
+   */
+  offlineEnv?: Readonly<Record<string, string>>;
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;
@@ -57,6 +64,8 @@ export function releasesOf(tool: ToolRequirement): ToolReleases | undefined {
 export interface ToolOutput {
   exitCode: number;
   stdout: string;
+  /** What it logged when it exited non-zero, for the reason a provider gives. */
+  stderr?: string;
   /** Files written under `{output}`, by path relative to it. */
   files: ReadonlyMap<string, string>;
 }

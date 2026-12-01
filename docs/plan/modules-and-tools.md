@@ -198,8 +198,9 @@ a pull request cannot change what tolva executes.
       plugins, so no opt-in; `--no-respect-gitignore` keeps the machine's global gitignore out.
       golangci-lint runs `--no-config` (a repository config can load Go plugins, shared objects)
       with its default linters, and starts in the checkout (`ToolRequirement.cwd: 'root'`, binary
-      tools only) so `go list` finds the module; loading packages runs no repository code, though
-      `go` may download dependencies and the toolchain go.mod names. A type-check failure fails the
+      tools only) so `go list` finds the module; loading packages runs no repository code;
+      `GOTOOLCHAIN=local` (`ToolRequirement.env`) keeps go.mod from picking a toolchain, and
+      `GOPROXY=off` (`offlineEnv`, unless `tools.fetch`) from downloading modules. A type-check failure fails the
       provider rather than reporting a clean run
 - [ ] golangci-lint with the repository's configuration once custom linters (Go plugins) can be
       refused, and ruff `per-file-ignores` written as an inline table read as ignores
