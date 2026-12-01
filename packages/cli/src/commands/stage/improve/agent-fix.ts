@@ -1,17 +1,18 @@
 import type { Agent, EditOutcome } from '@tolva/agents';
-import { repositorySubject } from '@tolva/core';
+import { repositorySubject, type RecipeResult } from '@tolva/core';
 import { git } from '../../../runtime/git/git.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { bindAgent, stepEdit } from '../../../runtime/recipes/agent.ts';
 import { runRecipe, type Attempt } from '../../../runtime/recipes/run.ts';
 import { editAttempts } from '../../../runtime/recipes/attempts/edit-run.ts';
+import { collectAttempts, recipeResultOf } from '../../../runtime/recipes/evidence/collect.ts';
 import { withinWork, workSpend } from '../../../runtime/limits/work.ts';
 import { recipeOf } from '../../../runtime/recipes/select.ts';
 import { recipeSettings, withWorkType } from '../../../runtime/recipes/settings.ts';
 import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
-import { checkFix, type CheckContext, type Fixed } from './fix-checks.ts';
+import { checkFix, signalProbe, type CheckContext, type Fixed } from './fix-checks.ts';
 import type { Measurement } from './fix-outcome.ts';
 import { fixTask } from './fix-task.ts';
 import type { Candidate } from './select.ts';
@@ -22,7 +23,14 @@ type FixEdit = EditOutcome<'fix-signals', Fixed>;
 export const fixType = 'signal-fix';
 
 export type FixOutcome =
-  | { ok: true; resolved: string[]; files: string[]; measurement?: Measurement; edit?: FixEdit }
+  | {
+      ok: true;
+      resolved: string[];
+      files: string[];
+      measurement?: Measurement;
+      edit?: FixEdit;
+      evidence?: RecipeResult;
+    }
   | { ok: false; outcome: 'unfixed' | 'refused' | 'blocked' | 'declined'; detail: string };
 
 export interface FixContext extends CheckContext {
@@ -46,10 +54,21 @@ export async function fixByAgent(
   const settings = recipeSettings(context.ctx, fixType);
   const subject = { repo: context.repository, subject: repositorySubject, version: head };
   const scope = { ...subject, stage: 'improve', rules: intentRules(context.ctx.config) };
-  const record = context.ctx.events.record;
+  const collected = collectAttempts(context.ctx.events.record);
+  const { record } = collected;
   const spend = workSpend(context.ctx, work, settings.budget);
   const { isTest } = context;
-  const attempts = editAttempts({ path, base: head, settings, scope, record, work: spend, isTest });
+  const signals = signalProbe(context.ctx, context.modules);
+  const attempts = editAttempts({
+    path,
+    base: head,
+    settings,
+    scope,
+    record,
+    work: spend,
+    isTest,
+    signals,
+  });
   const fix = async (_steps: unknown, attempt?: Attempt) => {
     const cwd = await attempts.cwd(attempt);
     const budget = withinWork(taskBudget(context.ctx, 'fix-signals', work), spend.left());
@@ -67,7 +86,13 @@ export async function fixByAgent(
   });
   const [step] = outcome.steps;
   if (!step?.output) return { ok: false, outcome: 'unfixed', detail: step?.detail ?? 'not run' };
-  return fixOutcome(stepEdit<'fix-signals', Fixed>(outcome, 'fix'));
+  const meta = { stage: 'improve', workType: fixType, test: context.test, calls: 'repository' };
+  const evidence = recipeResultOf(outcome, collected.attempts(), meta);
+  return withEvidence(fixOutcome(stepEdit<'fix-signals', Fixed>(outcome, 'fix')), evidence);
+}
+
+function withEvidence(fixed: FixOutcome, evidence: RecipeResult): FixOutcome {
+  return fixed.ok ? { ...fixed, evidence } : fixed;
 }
 
 function fixOutcome(edit: FixEdit): FixOutcome {

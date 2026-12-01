@@ -149,16 +149,17 @@ issues is implemented.
 
 `packages/cli/src/runtime/recipes/` runs a recipe for a caller:
 
-| File               | Role                                                                                                             |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `run.ts`           | `runRecipe(recipe, run)`: validates, then runs the steps in order and returns a typed `RecipeOutcome`            |
-| `agent.ts`         | `bindAgent(binding)`: one agent step as a `runEdit` call recorded with `editEvents`; `stepEdit` reads it         |
-| `validate.ts`      | refuses repeated step ids, conditions on later steps, unknown or judgment kinds, missing bindings, probes        |
-| `select.ts`        | `recipeOf(registry, id)` for an explicit choice; `recipeFor(registry, workType)`, exactly one recipe             |
-| `classify.ts`      | `doableTypes`, `classifyWork`: a work's type, deterministic first; `typeSettings`: its settings and guidance     |
-| `classify-task.ts` | `classifyTask(work, candidates, revision)`: the bounded `classify-work` judgment task                            |
-| `probes.ts`        | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                            |
-| `settings.ts`      | `recipeSettings(ctx, workType)`: a work type's [configuration](#configuration); `withWorkType` sets its guidance |
+| File               | Role                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `run.ts`           | `runRecipe(recipe, run)`: validates, then runs the steps in order and returns a typed `RecipeOutcome`                        |
+| `agent.ts`         | `bindAgent(binding)`: one agent step as a `runEdit` call recorded with `editEvents`; `stepEdit` reads it                     |
+| `validate.ts`      | refuses repeated step ids, conditions on later steps, unknown or judgment kinds, missing bindings, probes                    |
+| `select.ts`        | `recipeOf(registry, id)` for an explicit choice; `recipeFor(registry, workType)`, exactly one recipe                         |
+| `classify.ts`      | `doableTypes`, `classifyWork`: a work's type, deterministic first; `typeSettings`: its settings and guidance                 |
+| `classify-task.ts` | `classifyTask(work, candidates, revision)`: the bounded `classify-work` judgment task                                        |
+| `probes.ts`        | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                                        |
+| `settings.ts`      | `recipeSettings(ctx, workType)`: a work type's [configuration](#configuration); `withWorkType` sets its guidance             |
+| `evidence/`        | `collectAttempts`, `recipeResultOf`, `recipeResultEvent`; `evidenceLines`, `evidenceBlock` ([evidence](#evidence-and-gates)) |
 
 The outcome lists every step that ran or was skipped with its status, detail, evidence, and, for an
 agent step, its edit outcome; it is `passed`, or `failed` with the gate that stopped it. Each agent
@@ -194,10 +195,16 @@ records exactly what it did before attempts existed. A strategy returns one step
   every attempt its own detached worktree of the base holding the work so far (earlier steps' edits
   included), the binding works there (`cwd(attempt)`), and `adopt(k)` makes the kept attempt the
   work's worktree before the next step runs. Each attempt is judged by the step's own gate (its
-  checks and required evidence); a passing one is measured (`productDiffLines`, product lines
-  changed with test files left out; new signals are not measured yet and count 0). The kept
-  attempt is the first by `pickAttempt` (`@tolva/core`): a passing gate, then the fewest new
-  signals, then the smallest product diff, then the earliest. A retry keeps its last attempt.
+  checks and required evidence). Once every attempt has run, the passing ones are measured in
+  their own worktrees, and only when two or more passed, since a lone passing attempt is kept
+  anyway and measuring costs a full quality check: `productDiffLines` (product lines changed with
+  test files left out) and the new signals (`attempts/signals.ts`): the stage's own measurement
+  (`signalProbe`, the repository's checks as `signalsIn` runs them, which Improve's checks already
+  use) counts the signal fingerprints the attempt's tree has that the work's worktree (the base
+  plus earlier steps' kept edits) does not; the work's worktree is measured once per step, and a
+  measurement that fails counts 0. The kept attempt is the first by `pickAttempt` (`@tolva/core`):
+  a passing gate, then the fewest new signals, then the smallest product diff, then the earliest.
+  A retry keeps its last attempt.
 - **Panels.** Review and refute run as judgment calls, not recipe steps (#316), so the panel is a
   review function a caller chooses (`ReviewRequest.panel`, the members as `AgentChoice`s, each
   resolved by the picker's `chosen`; members whose runner is not available are left out, and with
@@ -225,9 +232,31 @@ records exactly what it did before attempts existed. A strategy returns one step
 
 Evidence is how a recipe shows a person, and later steps, why a step passed: the failing test a
 reproduction wrote, the red-on-base, green-on-head run that proves it, the differential that shows a
-refactor kept behavior. It sits in the step records today; it goes into the pull request body and
-the Verify report as recipes grow callers. Gates are the same [verification](../stages/verify/README.md)
-principle applied inside the work: whoever wrote a change never grades it, so every gate is code.
+refactor kept behavior. Gates are the same [verification](../stages/verify/README.md) principle
+applied inside the work: whoever wrote a change never grades it, so every gate is code.
+
+`runtime/recipes/evidence/` carries it to the people who review the result:
+
+- **Collected.** `collectAttempts(record)` wraps the recorder a stage passes to `editAttempts`,
+  passing every event on and keeping the `attempt/result`s; `recipeResultOf(outcome, attempts,
+meta)` turns the outcome into a `RecipeResult`: every step's status, detail, agent, attempt
+  kept, and evidence (never its edit outcome), each step's attempts, the test command its gates ran
+  (`revise.test`), and the subject its agent calls are recorded on (`issue/<n>` for Build,
+  `repository` for Improve).
+- **In the pull request body.** `stage:build --implement` and `stage:improve` add a **Recipe
+  evidence** block (`evidenceBlock`) when the recipe proved more than its edit: a step left
+  evidence (a gate) or a step ran several attempts. It is one table row per step (gate, agent,
+  attempt kept, evidence with its paths), one line per step that ran attempts (strategy, each
+  attempt's agent, gate, new signals, and diff lines, the one kept, and those the budget skipped),
+  the test command, and the `tolva operate:log` command that lists the recorded attempts. The single
+  `implement` and `improve-fix` edits show nothing new.
+- **Recorded on the pull request.** Once the pull request is open, the stage records the result
+  as a `recipe/result` on `pull/<n>` at the commit it opened ([run log](run-log.md#kinds)), so
+  Verify reads it without parsing the body.
+- **In the Verify report.** For a pull request from `build` or `improve`, Verify reads the latest
+  `recipe/result` of the pull request and renders the same lines as a collapsed **Recipe
+  evidence** section, paths linked into the commit tolva opened ([report](../stages/verify/report.md#layout)).
+  It informs a person and never changes the verdict.
 
 ## Base-branch policy
 

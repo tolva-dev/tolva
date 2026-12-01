@@ -4,6 +4,7 @@ import { commitAuthor, slugOf, type ForgeView, type GitAuthor } from '@tolva/for
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
+import { recipeResultEvent } from '../../../runtime/recipes/evidence/collect.ts';
 import { proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
@@ -72,6 +73,9 @@ export async function applyCandidate(
     const outcome = proposed.outcome === 'held' ? 'held' : 'stale';
     return { outcome, detail: proposed.reason, effects };
   }
+  const opened = { pull: proposed.number, commit };
+  const repo = slugOf(context.forge.repo);
+  if (fixed.evidence) context.ctx.events.record(recipeResultEvent(repo, opened, fixed.evidence));
   if (fixed.edit) await postCommentIntents(context.writer, proposed.number, fixed.edit, rules);
   const detail = `opened #${proposed.number}`;
   return { outcome: 'opened', detail, url: proposed.url, files: fixed.files, effects };

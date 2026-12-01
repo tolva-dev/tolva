@@ -7,6 +7,7 @@ import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
+import { recipeResultPayload } from './recipe-payload.ts';
 import {
   claimResultPayload,
   differentialResultPayload,
@@ -145,6 +146,7 @@ export const eventPayloads = {
   'smoke/result': smokeResultPayload,
   'differential/result': differentialResultPayload,
   'attempt/result': attemptResultPayload,
+  'recipe/result': recipeResultPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -173,4 +175,5 @@ export const eventVersions: Record<EventKind, number> = {
   'smoke/result': 1,
   'differential/result': 1,
   'attempt/result': 1,
+  'recipe/result': 1,
 };

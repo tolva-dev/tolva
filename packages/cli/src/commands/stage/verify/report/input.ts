@@ -1,4 +1,11 @@
-import type { Answers, DiffReport, ExternalCheck, Override, VerifyOutcome } from '@tolva/core';
+import type {
+  Answers,
+  DiffReport,
+  ExternalCheck,
+  Override,
+  RecipeResult,
+  VerifyOutcome,
+} from '@tolva/core';
 import type { ForgeSite } from '@tolva/forge';
 import type { ChangeSummary } from '../change-summary.ts';
 
@@ -18,6 +25,14 @@ export interface ReportInput {
   overrides?: readonly Override[];
   /** `/tolva` commands that did not count, with why. */
   ignoredAnswers?: Answers['ignored'];
+  /** The recipe tolva opened the pull request with, from the run log. */
+  recipe?: RecipeEvidence | undefined;
+}
+
+/** A recorded `recipe/result`, and the commit tolva opened the pull request at. */
+export interface RecipeEvidence {
+  result: RecipeResult;
+  commit: string;
 }
 
 export type { Section, SectionStatus } from '../../../../runtime/report/markdown.ts';

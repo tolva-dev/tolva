@@ -1,5 +1,6 @@
 import type { AgentReport } from '@tolva/agents';
-import type { Classification } from '@tolva/core';
+import type { Classification, RecipeResult } from '@tolva/core';
+import { evidenceBlock } from '../../../runtime/recipes/evidence/render.ts';
 import type { Issue } from '@tolva/forge';
 import { sameClaim, type ImplementContext } from './implement-context.ts';
 
@@ -13,6 +14,8 @@ export interface Checked {
   notes: string;
   /** The work type the planned issue was classified as, and the recipe that did it. */
   typed: { classification: Classification; recipe: string };
+  /** The recipe's steps, gates, and attempts, shown when it proved more than the edit. */
+  evidence?: RecipeResult | undefined;
 }
 
 /** Pure: the implementation pull request's title, from the planned issue's. */
@@ -32,6 +35,7 @@ export function implementBody(
     ['**Claims to make pass**', '', ...claimLines(context, evidence)].join('\n'),
     madeBy(checked.test),
     typedBy(issue.number, checked.typed),
+    evidenceBlock(checked.evidence),
     checked.notes,
     `Closes #${issue.number}\nRefs #${idea}`,
   ]

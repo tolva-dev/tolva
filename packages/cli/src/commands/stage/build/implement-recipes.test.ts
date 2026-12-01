@@ -78,6 +78,15 @@ describe('stage:build --implement by work type', () => {
     expect(classified(events)).toMatchObject([
       { workType: 'bug-fix', source: 'rule', recipe: 'bugfix' },
     ]);
+    expect(body).toContain('**Recipe evidence**');
+    expect(body).toContain(
+      '| `red-green` | ✅ passed | red-green: fails on the base, passes on the head (`src/quote.test.ts`) |',
+    );
+    const recorded = events.find((event) => event.kind === 'recipe/result');
+    expect(recorded).toMatchObject({
+      subject: { kind: 'pull', number: 30 },
+      payload: { recipe: 'bugfix', test, calls: 'issue/21' },
+    });
   });
 
   it('stops at the red-green gate when the reproduction passes on the base', async () => {

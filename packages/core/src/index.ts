@@ -29,6 +29,7 @@ export * from './events/notification-payload.ts';
 export * from './events/outcome-payload.ts';
 export * from './events/query.ts';
 export * from './events/quality-events.ts';
+export * from './events/recipe-payload.ts';
 export * from './events/redact.ts';
 export * from './events/run-event.ts';
 export * from './events/differential-events.ts';

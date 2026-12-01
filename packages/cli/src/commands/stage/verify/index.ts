@@ -8,13 +8,14 @@ import {
   type VerifyOutcome,
   type Write,
 } from '@tolva/core';
-import { siteOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
+import { siteOf, slugOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
+import { recipeEvidenceOf } from './recipe-evidence.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
 import { loadRegistry, ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
@@ -97,7 +98,9 @@ async function verify(
   const change = await gatherChange(judged, forge, number, resolved, agentsFor);
   const outcome = decideVerify(change.inputs);
   recordJudgment(ctx, forge, change, outcome);
-  const result = resultOf(number, forge, change, outcome);
+  const pull = { repo: slugOf(forge.repo), number, origin: change.origin };
+  const recipe = recipeEvidenceOf(ctx.events.query, pull);
+  const result = { ...resultOf(number, forge, change, outcome), ...(recipe && { recipe }) };
   if (ctx.values.ci)
     await writeSummary(ctx.env, verifyReport(result), (await loadRegistry(judged)).ci);
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
