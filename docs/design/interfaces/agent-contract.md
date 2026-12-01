@@ -107,6 +107,7 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `triage-idea`       | judgment | `repo:triage`                     | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                |
 | `build-round`       | judgment | `stage:build`                     | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions |
 | `draft-claim-cases` | judgment | `feature:cases`                   | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is a claim of `feature` and `run` one plain local shell line                         |
+| `investigate-setup` | judgment | `repo:init --investigate`         | `{ setup, smoke[]: { name, run, stdout } }`; at most five checks; code keeps a command only when it is one plain local shell line, and writes it commented out                         |
 | `plan-spec`         | judgment | `stage:build` (planning)          | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[] } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items              |
 | `implement-plan`    | edit     | `stage:build --implement`         | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                       |
 
@@ -128,7 +129,8 @@ dependencies point forward, or whose claims are not the approved spec's, and oth
 opens its issues through the writer; a blocked or declined call leaves the idea for the next run. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
 through the writer, and a blocked or declined round leaves the idea for the next run. `draft-claim-cases` allows none
 either: `feature:cases` writes the cases it keeps into a pull request, and a blocked or declined
-call proposes nothing. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
+call proposes nothing. `investigate-setup` allows none: `repo:init` writes the commands it keeps,
+commented out, into the configuration it proposes, and a blocked or declined call adds nothing. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
 reorders a bounded list of candidate ids code produced; `order` must be exactly the input ids, or
 the call fails (like a `blocked` one) and the deterministic order stands.
 `describe-change` is read-only and feeds only the verify report's
