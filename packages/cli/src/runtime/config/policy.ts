@@ -2,6 +2,7 @@ import type { CommandContext } from '../cli/command.ts';
 import { parseRepoConfig } from './config.ts';
 import { CliError } from '../cli/errors.ts';
 import { git, gitOrUndefined } from '../git/git.ts';
+import { guidanceAt } from './guidance.ts';
 
 const configPath = '.tolva/config.yml';
 
@@ -35,7 +36,10 @@ export async function revisionPolicy(
   return (await inRepository(ctx.cwd)) ? policyAt(ctx, revision) : ctx;
 }
 
-/** The config and the repository plugins it names both come from the commit `revision` names. */
+/**
+ * The config, the repository plugins it names, and the agent guidance all come from the commit
+ * `revision` names.
+ */
 async function policyAt(ctx: CommandContext, revision: string): Promise<CommandContext> {
   const commit = await commitOf(ctx.cwd, revision);
   const source = commit
@@ -46,7 +50,8 @@ async function policyAt(ctx: CommandContext, revision: string): Promise<CommandC
     throw new CliError(
       `the base branch config is invalid: ${issues.map((i) => i.message).join('; ')}`,
     );
-  return { ...ctx, config: { ...ctx.config, repo: value, repoRevision: commit } };
+  const repoGuidance = commit ? await guidanceAt(ctx.cwd, commit) : undefined;
+  return { ...ctx, config: { ...ctx.config, repo: value, repoRevision: commit, repoGuidance } };
 }
 
 async function commitOf(cwd: string, revision: string): Promise<string | undefined> {

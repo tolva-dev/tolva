@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import {
   agentKindNames,
   agentStatuses,
+  promptLayerNames,
+  type PromptLayerName,
   type AgentCall as PluginCall,
   type AgentTask,
 } from '@tolva/plugin';
@@ -25,7 +27,15 @@ export const agentTaskRecord = z.object({
   budget: z.object({ timeoutMs: z.number().optional(), maxCostUsd: z.number().optional() }),
   rounds: z.int().positive(),
   session: z.string().optional(),
+  /** Each non-empty layer of the system prompt; absent in records from before layered prompts. */
+  layers: z.array(text.extend({ name: z.enum(promptLayerNames) })).optional(),
 });
+
+/** One layer of a task's system prompt, as the prompt builder assembled it. */
+export interface PromptLayer {
+  name: PromptLayerName;
+  text: string;
+}
 
 /** How a call ended: the report's status, or `failed` for a runner failure. */
 export const agentCallOutcomes = [...agentStatuses, 'failed'] as const;
@@ -48,8 +58,10 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 /** The schema and the published `AgentCall` describe the same record. */
 export const agentCallMatches: Same<AgentCall, PluginCall> = true;
 
-/** Pure: the record of a task, its prompt and attachments reduced to digest and size. */
-export function taskRecord(task: AgentTask): AgentTaskRecord {
+/**
+ * Pure: the record of a task, its prompt, attachments, and prompt layers reduced to digest and size.
+ */
+export function taskRecord(task: AgentTask, layers: readonly PromptLayer[] = []): AgentTaskRecord {
   const { context } = task;
   return {
     id: task.id,
@@ -66,6 +78,9 @@ export function taskRecord(task: AgentTask): AgentTaskRecord {
     budget: task.budget,
     rounds: task.rounds,
     ...(task.session !== undefined && { session: task.session }),
+    ...(layers.length > 0 && {
+      layers: layers.map(({ name, text }) => ({ name, ...digestOf(text) })),
+    }),
   };
 }
 

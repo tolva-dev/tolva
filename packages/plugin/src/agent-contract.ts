@@ -32,12 +32,29 @@ export const blockerKinds = [
 ] as const;
 export const intentKinds = ['comment', 'suppress', 'decision', 'followup'] as const;
 export const summaryLimit = 1200;
+/**
+ * The layers a task's system prompt is built from, in this order: the contract no addition can
+ * change, the kind's instructions, then guidance from the work type, the repository, and the owner.
+ */
+export const promptLayerNames = ['contract', 'kind', 'work-type', 'repository', 'owner'] as const;
 
 export type AgentKind = keyof typeof agentKinds;
 export type AgentMode = 'judgment' | 'edit';
 export type AgentStatus = (typeof agentStatuses)[number];
 export type BlockerKind = (typeof blockerKinds)[number];
 export type IntentKind = (typeof intentKinds)[number];
+export type PromptLayerName = (typeof promptLayerNames)[number];
+
+/**
+ * Guidance appended to a task's instructions, never able to change the contract: the work type's
+ * (from its recipe), the repository's (`.tolva/knowledge.md` and `.tolva/prompts/<kind>.md` on the
+ * base branch), and the owner's (owner config `agents.guidance`).
+ */
+export interface TaskGuidance {
+  workType?: string | undefined;
+  repository?: string | undefined;
+  owner?: string | undefined;
+}
 
 /** What tolva asks a runner for (`tolva.agent-task/v1`), built entirely by code. */
 export interface AgentTask {
@@ -58,6 +75,7 @@ export interface AgentTask {
   budget: { timeoutMs?: number | undefined; maxCostUsd?: number | undefined };
   rounds: number;
   session?: string | undefined;
+  guidance?: TaskGuidance | undefined;
 }
 
 /** The fields of a report the model writes, constrained by the JSON Schema for its kind. */

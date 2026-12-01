@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AgentTaskRecord } from '@tolva/core';
 import type { AgentKind, AgentReport, AgentRun, AgentTask } from '@tolva/plugin';
-import type { Agent } from './agent.ts';
+import type { GuidedAgent } from './guidance.ts';
 import { budgetLeft } from './budget-left.ts';
 import { runTask, type TaskCall } from './task.ts';
 
@@ -39,7 +39,7 @@ export interface EditCall<K extends AgentKind, T> extends TaskCall {
  * and `declined` stop at once. A change that weakens tests is refused without asking again.
  */
 export async function runEdit<K extends AgentKind, T>(
-  agent: Agent,
+  agent: GuidedAgent,
   task: AgentTask & { kind: K },
   call: EditCall<K, T>,
 ): Promise<EditOutcome<K, T>> {
@@ -47,7 +47,7 @@ export async function runEdit<K extends AgentKind, T>(
 }
 
 interface Edit<K extends AgentKind, T> {
-  agent: Agent;
+  agent: GuidedAgent;
   task: AgentTask & { kind: K };
   call: EditCall<K, T>;
 }

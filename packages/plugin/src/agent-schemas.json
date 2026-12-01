@@ -66,7 +66,16 @@
         "additionalProperties": false
       },
       "rounds": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
-      "session": { "type": "string" }
+      "session": { "type": "string" },
+      "guidance": {
+        "type": "object",
+        "properties": {
+          "workType": { "type": "string" },
+          "repository": { "type": "string" },
+          "owner": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
     },
     "required": [
       "schema",

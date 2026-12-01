@@ -21,7 +21,7 @@ What tolva asks for. Built entirely by code.
   "kind": "repair-tests", // selects the instructions and the result schema
   "mode": "edit", // judgment: read-only | edit: may change files in the worktree
   "goal": "Make the failing tests pass without weakening them.",
-  "instructions": "…", // the prompt, written by code for this kind
+  "instructions": "…", // the kind layer of the prompt, written by code for this kind
   "context": {
     "repository": "tolva-dev/tolva",
     "head": "9a1b2c3…",
@@ -33,11 +33,36 @@ What tolva asks for. Built entirely by code.
   "budget": { "timeoutMs": 600000, "maxCostUsd": 1.5 },
   "rounds": 2, // replies allowed, including corrections
   "session": "c-41…", // optional: continue an earlier call
+  "guidance": { "workType": "…", "repository": "…", "owner": "…" }, // optional, adds only
 }
 ```
 
 Code finds the work and gathers the context deterministically; a task never asks a model what to do
 or where to look ([LLM boundaries](../structure/llm.md#before-a-call)).
+
+## Prompt
+
+`runTask` turns a task into one prompt in [layers](../structure/llm.md#prompt-layers):
+
+- **System prompt**: the `contract` layer (`contractPrompt(kind)` in `@tolva/agents`: role, safety,
+  the kind's allowed intents, the evidence rule, and the reply schema for runners without native
+  structured output), the `kind` layer (`instructions`), then the guidance layers `work-type`,
+  `repository`, and `owner` from `guidance`, each in its own labelled block that says it cannot
+  change the contract. `promptLayers(task, schema?)` lists them, `systemPrompt(layers)` joins them.
+- **User prompt**: `taskPrompt(task)`, the goal, the revisions, the files, the attachments, and the
+  constraints.
+
+`guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which a work
+type's recipe fills. `repository` and `owner` come from the agent: `pickAgents` attaches the
+guidance read with the config from the base branch commit (`.tolva/knowledge.md` and
+`.tolva/prompts/<kind>.md`) and the owner config's `agents.guidance` (`guidedAgent`), and `runTask`
+adds them for the task's kind (`withGuidance`); guidance the task already has wins.
+
+`AgentPrompt` carries the two parts as `system` and `prompt`. A runner plugin that declares the
+`systemPrompt` capability sends `system` as a system prompt (Claude Code
+`--append-system-prompt-file`, Codex `-c developer_instructions=…`, prepended to the prompt when it
+is too long for an argument); for every other runner `runTask` prepends it to `prompt`, so a runner
+that cannot take a system prompt keeps working. A schema correction keeps the same system prompt.
 
 ## Report
 
@@ -145,6 +170,8 @@ the call fails (like a `blocked` one) and the deterministic order stands.
   with zod in `@tolva/core` and exported as JSON Schema: `agentReplySchema(kind)` covers only the
   fields the model writes and is what runners constrain their output to; `agentReportSchema(kind)`
   is the whole report, the task echo and `run` included.
+- **Layered prompts.** The contract layer is the same for every repository and comes first; no
+  later layer can change it ([prompt](#prompt)).
 - **Native structured output first.** A runner plugin declares the `structuredOutput` capability
   when its CLI can constrain the reply to a JSON Schema, and maps the schema to its own flag (Claude
   Code `--json-schema`, Codex `exec --output-schema <file>`); others get the schema in the prompt
@@ -227,7 +254,8 @@ Every task and report is stored in the [run log](../structure/run-log.md) as `ag
 events with the stage, the subject, and the outcome of the checks that followed. Each call
 (`runTask` returns the task's record with its outcome) is one `agent/task`: the task without its
 prompt and attachment text (`id`, `kind`, `mode`, repository, head, base, goal, files, constraints,
-budget, rounds, session, and the digest and size of the instructions and each attachment), how the
+budget, rounds, session, the digest and size of the instructions and each attachment, and in
+`layers` the name, digest, and size of each non-empty prompt layer), how the
 call ended (the report's status or `failed` with the reason), and for edit replies the `checks` that
 followed. `agent/report` carries the full reports behind a stage outcome in `reports` (a review,
 then its refutations) and the ids of its tasks in `tasks`, so a failed call with no report is linked

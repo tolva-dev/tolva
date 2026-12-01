@@ -44,7 +44,6 @@ describe('buildTask', () => {
 describe('taskPrompt', () => {
   it.each([
     ['goal', 'Goal: Make the failing tests pass.'],
-    ['instructions', 'Fix the code, not the tests.'],
     ['revisions', 'Repository: o/r\nHead: abc\nBase: def'],
     ['files', 'Files:\n- src/a.ts: named in the failure'],
     ['attachments', 'test-output:\nexpected 2, got 3'],
@@ -53,10 +52,9 @@ describe('taskPrompt', () => {
     expect(taskPrompt(task)).toContain(text);
   });
 
-  it('adds the schema only when it is given', () => {
+  it('leaves the instructions and the schema to the system prompt', () => {
+    expect(taskPrompt(task)).not.toContain('Fix the code, not the tests.');
     expect(taskPrompt(task)).not.toContain('JSON Schema');
-    expect(taskPrompt(task, { type: 'object' })).toContain('JSON Schema');
-    expect(taskPrompt(task, { type: 'object' })).toContain('{"type":"object"}');
   });
 
   it('asks for the corrected JSON with the violations', () => {

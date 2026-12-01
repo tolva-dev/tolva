@@ -1,4 +1,4 @@
-import { agentEnv, type Agent } from '@tolva/agents';
+import { agentEnv, guidedAgent, type Agent, type AgentGuidance } from '@tolva/agents';
 import type { AgentRunner, ForgeProvider } from '@tolva/core';
 import type { CommandContext } from './cli/command.ts';
 import { CliError } from './cli/errors.ts';
@@ -14,7 +14,8 @@ export interface PickedAgents {
 
 /**
  * The first two registered agents in `agents.order` whose command is on the PATH, or one for both;
- * their environments drop the credential variables the registered forges declare.
+ * their environments drop the credential variables the registered forges declare, and they carry
+ * the base branch's and the owner's guidance into every task (`agentGuidance`).
  */
 export function pickAgents(
   ctx: AgentContext,
@@ -31,8 +32,16 @@ export function pickAgents(
   const extra = ctx.config.owner?.agents?.env;
   const denied = forges.flatMap((forge) => forge.credentialEnvPrefixes ?? []);
   const create = (runner: AgentRunner<Agent>) =>
-    runner.create(agentEnv(ctx.env, extra, runner.envPrefixes, denied));
+    guidedAgent(
+      runner.create(agentEnv(ctx.env, extra, runner.envPrefixes, denied)),
+      agentGuidance(ctx),
+    );
   return { reviewer: create(reviewer), refuter: create(refuter) };
+}
+
+/** The guidance read from the base branch with the config, and the owner config's. */
+export function agentGuidance({ config }: AgentContext): AgentGuidance {
+  return { ...config.repoGuidance, owner: config.owner?.agents?.guidance };
 }
 
 /** The ids of the runners `pickAgents` uses, reviewer first; empty when none is on the PATH. */
