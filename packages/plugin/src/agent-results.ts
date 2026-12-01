@@ -13,6 +13,7 @@ export interface AgentResults {
   'triage-idea': TriageIdeaResult;
   'build-round': BuildRoundResult;
   'draft-claim-cases': DraftClaimCasesResult;
+  'investigate-setup': InvestigateSetupResult;
   'plan-spec': PlanSpecResult;
   'implement-plan': ImplementPlanResult;
 }
@@ -119,6 +120,21 @@ export interface DraftedClaimCase {
   exit: number | null;
   stdout: string | null;
   stderr: string | null;
+}
+
+/** How to set the app up and exercise it, for what the repository's files do not declare. */
+export interface InvestigateSetupResult {
+  /** One plain shell line installing dependencies, or null when there is nothing to install. */
+  setup: string | null;
+  smoke: InvestigatedSmokeCheck[];
+}
+
+export interface InvestigatedSmokeCheck {
+  name: string;
+  /** One plain shell line run at the repository root. */
+  run: string;
+  /** Text stdout must contain, or null when the exit code alone tells. */
+  stdout: string | null;
 }
 
 /** An approved spec split into planned pull requests, each one issue; `dependsOn` names keys. */

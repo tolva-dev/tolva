@@ -35,6 +35,11 @@ The runtime suggestion is never enabled: running it executes the repository's ow
 config explains that and leaves it commented out for the owner to read and uncomment
 ([suggested setup](../../stages/verify/runtime.md#suggested-setup)).
 
+`repo:init --investigate` asks one `investigate-setup` [agent task](../agent-contract.md) for the
+setup and smoke checks the files do not declare and adds the ones that pass the drafted-case command
+rule to the commented-out suggestion, listing what it added and dropped
+([investigated setup](../../stages/verify/runtime.md#investigated-setup)).
+
 `repo:init --draft` drafts the purpose and features with one `draft-model`
 [agent task](../agent-contract.md). A runner failure, or an agent that reports itself `blocked` or
 `declined`, falls back to the templates and prints why (the summary and blockers); a `partial`

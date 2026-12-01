@@ -51,6 +51,7 @@ function drafted({ purpose, features }: AgentReport<'draft-model'>['result']) {
   };
 }
 
-function stoppedReason(report: AgentReport): string {
+/** `declined: <summary>` or `was blocked: <summary>`, with the blockers. */
+export function stoppedReason(report: AgentReport): string {
   return `${report.status === 'declined' ? 'declined' : 'was blocked'}: ${stopReason(report)}`;
 }

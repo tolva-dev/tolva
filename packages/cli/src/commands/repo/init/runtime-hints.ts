@@ -1,10 +1,19 @@
-import type { Ecosystem, FileSystem, RepoFacts, RuntimeHints } from '@tolva/core';
+import type {
+  CheckedSetup,
+  Ecosystem,
+  FileSystem,
+  RepoFacts,
+  RuntimeHints,
+  SuggestedSmokeCheck,
+} from '@tolva/core';
 import { stringify } from 'yaml';
 
 /** What `verify.runtime` the repository's files suggest; nothing in it is run here. */
 export interface RuntimeSuggestion {
   setup?: string;
-  smoke: { name: string; run: string }[];
+  smoke: SuggestedSmokeCheck[];
+  /** What an agent investigation added rather than the files: `setup` and smoke check names. */
+  investigated?: string[];
 }
 
 /** Every ecosystem's hints, merged: setups chained in order, smoke checks, and start with health. */
@@ -20,8 +29,25 @@ export async function suggestRuntime(
   return { ...(setups.length > 0 && { setup: setups.join(' && ') }), smoke };
 }
 
+/** The files' suggestion, with the investigated setup when files have none and new smoke checks. */
+export function withInvestigation(
+  declared: RuntimeSuggestion,
+  found: CheckedSetup,
+): RuntimeSuggestion {
+  const setup = declared.setup ? undefined : found.setup;
+  const runs = new Set(declared.smoke.map((check) => check.run));
+  const smoke = found.smoke.filter((check) => !runs.has(check.run));
+  const investigated = [...(setup ? ['setup'] : []), ...smoke.map((check) => check.name)];
+  return {
+    ...declared,
+    ...(setup && { setup }),
+    smoke: [...declared.smoke, ...smoke],
+    ...(investigated.length > 0 && { investigated }),
+  };
+}
+
 /** The suggestion as commented-out config, with why it is not enabled and what to fill in. */
-export function runtimeLines({ setup, smoke }: RuntimeSuggestion): string[] {
+export function runtimeLines({ setup, smoke, investigated }: RuntimeSuggestion): string[] {
   const runtime = { ...(setup && { setup }), ...(smoke.length > 0 && { smoke }) };
   const body = stringify({ verify: { runtime } }).trimEnd().split('\n');
   const guidance = [
@@ -29,7 +55,15 @@ export function runtimeLines({ setup, smoke }: RuntimeSuggestion): string[] {
     ...(smoke.length > 0 ? [] : ['#     # smoke: [{ name: cli help, run: <an entry point> }]']),
   ];
   const lines = Object.keys(runtime).length > 0 ? body.map((line) => `# ${line}`) : emptyBody;
-  return [...preamble, ...lines, ...guidance];
+  return [...preamble, ...investigatedLines(investigated), ...lines, ...guidance];
+}
+
+function investigatedLines(investigated: string[] | undefined): string[] {
+  if (!investigated) return [];
+  const names = investigated.map((name) => (name === 'setup' ? name : `smoke "${name}"`));
+  return [
+    `# Found by an agent reading the code rather than declared in files: ${names.join(', ')}.`,
+  ];
 }
 
 const preamble = [

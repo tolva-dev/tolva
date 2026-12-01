@@ -137,6 +137,10 @@ const valid: AgentResults = {
       },
     ],
   },
+  'investigate-setup': {
+    setup: 'make deps',
+    smoke: [{ name: 'cli help', run: './bin/app --help', stdout: 'Usage' }],
+  },
   'plan-spec': {
     items: [
       {
@@ -172,6 +176,7 @@ const invalid: Record<AgentKind, unknown> = {
     specDraft: { goal: 'g', scope: 's', nonGoals: 'n', acceptanceClaims: [{ feature: 'Bad Id' }] },
   },
   'draft-claim-cases': { cases: [{ feature: 'order-cancel', claim: 'c', run: 'x', exit: 1.5 }] },
+  'investigate-setup': { setup: null, smoke: [{ name: 'help', run: 'x' }] },
   'plan-spec': { items: [] },
   'implement-plan': { claims: [{ feature: 'Bad Id', claim: 'c', evidence: 'e' }] },
 };
