@@ -22,7 +22,7 @@ modules ──► signals ──► select ──► fix ──► self-check �
 | Select     | Deterministic      | Highest-priority signal group within the repository WIP limit and module budgets                                   |
 | Fix        | Script, then agent | The rule's deterministic fix (edits, or an ecosystem command such as a dedupe); an agent only for `fixable: agent` |
 | Self-check | Deterministic      | Re-run the rule: the fingerprints must be gone or the values improved                                              |
-| Guard      | Deterministic      | Reject if behavior changed (see below); Verify runs the same guard again                                           |
+| Guard      | Deterministic      | Reject if behavior changed (see below), by differential checks when declared; Verify runs them again               |
 | Open       | Deterministic      | One pull request per signal group, with before and after in the body                                               |
 
 ## Selection
@@ -46,6 +46,9 @@ A change is not Improve, and is filed as a Build idea instead, when it:
 - changes the expectation of an existing test,
 - changes an exported API or CLI interface,
 - changes user-visible output or configuration defaults.
+
+The [differential checks](../verify/runtime.md#improves-behavior-guard) declared on the base branch
+run on base and the fixed head before the pull request opens; a changed output refuses the fix.
 
 ## Adoption order
 
