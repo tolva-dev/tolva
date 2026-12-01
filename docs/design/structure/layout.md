@@ -54,6 +54,7 @@ packages/
 │     ├─ issues/      report issues and their plan
 │     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
 │     ├─ limits/      the budget helper commands build agent tasks with, from the config and run log
+│     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, worktree probes
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
 │     └─ report/      markdown helpers for comments and reports
@@ -67,6 +68,7 @@ packages/
    │             shell/  swift/  dart/  elixir/  cpp/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
    ├─ notifiers/webhook/   notifiers/slack/
+   ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
 ```
@@ -109,3 +111,6 @@ test doubles in `@tolva/plugin/testing` and `@tolva/core/testing`, so no check p
 The host types plugins implement (`Forge`, `Agent`, `ReviewOutcome`, `Topic`) are defined in
 `@tolva/plugin`, types only, and the private packages import them from there.
 The cli groups its commands by namespace, one folder per command, and its runtime by concern.
+Work types, task kinds, and [recipes](recipes.md) are a plugin category like any other: the
+built-in ones are `packages/plugins/recipes/builtin/`, and the runner in `cli/src/runtime/recipes/`
+finds them through the registry.

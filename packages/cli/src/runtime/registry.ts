@@ -13,6 +13,9 @@ import {
   type Plugin,
   type PluginCategory,
   type ReleaseRegistry,
+  type Recipe,
+  type TaskKind,
+  type WorkType,
   type ReportFormat,
   type Topic,
   type UpdateBot,
@@ -35,6 +38,9 @@ export interface Registry {
   topics: Topic[];
   asks: Asker[];
   releaseRegistries: ReleaseRegistry[];
+  workTypes: WorkType[];
+  taskKinds: TaskKind[];
+  recipes: Recipe[];
 }
 
 /**

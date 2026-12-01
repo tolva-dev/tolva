@@ -358,6 +358,9 @@ importers:
       '@tolva/plugin-notifiers-webhook':
         specifier: workspace:*
         version: link:../plugins/notifiers/webhook
+      '@tolva/plugin-recipes-builtin':
+        specifier: workspace:*
+        version: link:../plugins/recipes/builtin
       '@tolva/plugin-reports-cobertura':
         specifier: workspace:*
         version: link:../plugins/reports/cobertura
@@ -759,6 +762,12 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/notifiers/webhook:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/recipes/builtin:
     dependencies:
       '@tolva/plugin':
         specifier: workspace:*

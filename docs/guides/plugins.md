@@ -13,7 +13,7 @@ against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
 - Categories: [check module](#check-module), [ecosystem](#ecosystem), [CI provider](#ci-provider),
   [forge](#forge), [agent runner](#agent-runner), [external reviewer](#external-reviewer),
   [update bot](#update-bot), [report format](#report-format), [event kind](#event-kind),
-  [decision topic](#decision-topic), [tool requirement](#tool-requirement)
+  [decision topic](#decision-topic), [tool requirement](#tool-requirement), [recipe](#recipe)
 - [Testing](#testing)
 - [Versioning and compatibility](#versioning-and-compatibility)
 
@@ -37,6 +37,9 @@ interface Plugin {
   topics?: Topic[]; // decision topics
   asks?: Asker[]; // ask decisions of the plugin's topics
   releaseRegistries?: ReleaseRegistry[]; // where tools publish new versions, for tool pins
+  workTypes?: WorkType[]; // kinds of work, each done by one recipe
+  taskKinds?: TaskKind[]; // kinds of agent task recipe steps name
+  recipes?: Recipe[]; // ordered agent and deterministic steps that do work types
 }
 ```
 
@@ -681,6 +684,39 @@ const typosIgnores: IgnoreFile = {
       .flatMap((table) => [...table.values.keys()].map((word) => `${table.header}: ${word}`)),
 };
 ```
+
+## Recipe
+
+A work type is a kind of work, and a recipe is the steps that do it: agent tasks, each naming a task
+kind, and deterministic steps, which are code. A step may run only when earlier steps ended a given
+way (`when`), stops the recipe when it fails unless it says `gate: false`, and may require evidence.
+A deterministic step reads the earlier steps and probes the work's worktree through its context:
+the files changed against the base and test runs at the base or the head. Each work type has exactly
+one recipe; ids are namespaced like topics by convention. Contract:
+[recipes](../design/structure/recipes.md).
+
+[examples/plugins/recipe/index.ts](../../examples/plugins/recipe/index.ts):
+
+```ts
+export const docsRecipe: Recipe = {
+  id: 'docs-only:docs-fix',
+  summary: 'Edit the documentation, then require that nothing else changed',
+  workTypes: [docsFix.id],
+  steps: [
+    { id: 'edit', type: 'agent', summary: 'Edit the docs', taskKind: 'implement-plan' },
+    {
+      id: 'docs-only',
+      type: 'deterministic',
+      summary: 'Only Markdown files changed',
+      run: docsOnly,
+    },
+  ],
+};
+```
+
+The stage that runs a recipe binds its agent steps to the tasks it builds, so a plugin recipe runs
+once a stage selects it by work type (classification, #318); today the runner runs edit-mode kinds of
+the agent contract.
 
 ## Testing
 

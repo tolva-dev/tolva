@@ -45,6 +45,9 @@ const shapes: Record<PluginCategory, Shape> = {
   },
   asks: { noun: 'asker', members: { topic: 'string', ask: 'function' } },
   releaseRegistries: { noun: 'release registry', members: { latest: 'function' } },
+  workTypes: { noun: 'work type', members: { summary: 'string' } },
+  taskKinds: { noun: 'task kind', members: { mode: 'string', intents: 'array' } },
+  recipes: { noun: 'recipe', members: { workTypes: 'array', steps: 'array' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {
