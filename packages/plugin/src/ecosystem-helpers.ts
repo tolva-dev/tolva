@@ -1,4 +1,5 @@
 import type { FileSystem } from './contract.ts';
+import type { CommentMarkers } from './ecosystem-checks.ts';
 
 /** Numeric parts of a version, as `['3', '12', '1']` for `v3.12.1`. */
 export function versionParts(version: string): string[] {
@@ -61,3 +62,9 @@ export async function filesMention(
   const texts = await Promise.all(paths.map((path) => fs.read(path)));
   return texts.some((text) => text?.includes(word));
 }
+
+/** Comments of C-like languages: `//` and `/*`, and `*` opening a line inside a block comment. */
+export const cLikeComments: CommentMarkers = { inline: ['//', '/*'], leading: ['*'] };
+
+/** Comments that start with `#`. */
+export const hashComments: CommentMarkers = { inline: ['#'] };

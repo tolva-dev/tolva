@@ -1,7 +1,6 @@
 import type { Plugin } from '@tolva/core';
 import community from '@tolva/plugin-checks-community';
 import complexity from '@tolva/plugin-checks-complexity';
-import container from '@tolva/plugin-checks-container';
 import coverage from '@tolva/plugin-checks-coverage';
 import docs from '@tolva/plugin-checks-docs';
 import duplicates from '@tolva/plugin-checks-duplicates';
@@ -22,7 +21,6 @@ import tests from '@tolva/plugin-checks-tests';
 import types from '@tolva/plugin-checks-types';
 import unused from '@tolva/plugin-checks-unused';
 import vulnerabilities from '@tolva/plugin-checks-vulnerabilities';
-import workflows from '@tolva/plugin-checks-workflows';
 
 /** The language-neutral check modules, one plugin each, in the order `repo:modules` lists them. */
 export const checkPlugins: Plugin[] = [
@@ -37,8 +35,6 @@ export const checkPlugins: Plugin[] = [
   unused,
   docs,
   runtime,
-  container,
-  workflows,
   shell,
   lint,
   patterns,

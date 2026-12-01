@@ -7,10 +7,13 @@ export interface Workflow {
   document: Record<string, unknown> | undefined;
 }
 
+/** The workflow files of a repository. */
+export const workflowGlob = '.github/workflows/*.{yml,yaml}';
+
 export const workflows: Provider<Workflow[]> = {
   id: 'github-workflows',
   async run({ fs }) {
-    const paths = await fs.glob('.github/workflows/*.{yml,yaml}');
+    const paths = await fs.glob(workflowGlob);
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     return paths.map((path, index) => toWorkflow(path, texts[index] ?? ''));
   },

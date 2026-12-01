@@ -241,9 +241,6 @@ importers:
       '@tolva/plugin-checks-complexity':
         specifier: workspace:*
         version: link:../plugins/checks/complexity
-      '@tolva/plugin-checks-container':
-        specifier: workspace:*
-        version: link:../plugins/checks/container
       '@tolva/plugin-checks-coverage':
         specifier: workspace:*
         version: link:../plugins/checks/coverage
@@ -304,9 +301,6 @@ importers:
       '@tolva/plugin-checks-vulnerabilities':
         specifier: workspace:*
         version: link:../plugins/checks/vulnerabilities
-      '@tolva/plugin-checks-workflows':
-        specifier: workspace:*
-        version: link:../plugins/checks/workflows
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
@@ -463,18 +457,6 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
-  packages/plugins/checks/container:
-    dependencies:
-      '@tolva/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@tolva/plugin':
-        specifier: workspace:*
-        version: link:../../../plugin
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-
   packages/plugins/checks/coverage:
     dependencies:
       '@tolva/core':
@@ -621,9 +603,6 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
 
   packages/plugins/checks/vulnerabilities:
     dependencies:
@@ -633,18 +612,6 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
-
-  packages/plugins/checks/workflows:
-    dependencies:
-      '@tolva/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@tolva/plugin':
-        specifier: workspace:*
-        version: link:../../../plugin
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
 
   packages/plugins/ci/circleci:
     dependencies:
@@ -684,6 +651,13 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
 
   packages/plugins/ecosystems/dotnet:
     dependencies:
@@ -708,6 +682,9 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       '@tolva/core':
         specifier: workspace:*
@@ -749,6 +726,10 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+    devDependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
 
   packages/plugins/ecosystems/shell:
     dependencies:

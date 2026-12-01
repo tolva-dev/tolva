@@ -1,4 +1,4 @@
-import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
+import { outputOf, signalOf, type Module, type Rule } from '@tolva/plugin';
 import { dockerfiles, type Dockerfile } from './dockerfiles.ts';
 import { hadolint } from './hadolint.ts';
 import { hadolintIgnores } from './hadolint-ignores.ts';
@@ -75,7 +75,3 @@ function unpinned(image: string, file: Dockerfile): boolean {
   const name = image.split('/').at(-1) ?? image;
   return !name.includes(':') || name.endsWith(':latest');
 }
-
-export const plugin: Plugin = { name: '@tolva/plugin-checks-container', modules: [container] };
-
-export default plugin;

@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { dartRecipe, flutterRecipe } from './recipe.ts';
 
 /**
@@ -7,6 +7,7 @@ import { dartRecipe, flutterRecipe } from './recipe.ts';
  */
 export const dart: Ecosystem = {
   id: 'dart',
+  commentMarkers: [{ ...cLikeComments, extensions: ['dart'] }],
   sourceExtensions: ['dart'],
   markers: [
     { file: 'pubspec.yaml', fact: 'languages', value: 'dart' },

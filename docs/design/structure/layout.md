@@ -72,7 +72,9 @@ examples/plugins/<category>/   one example plugin per category, typechecked agai
 ```
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
-lockfile parsers, linter configurations, CI recipe steps, and dependency-update readers. Adding a
+lockfile parsers, linter configurations, CI recipe steps, dependency-update readers, comment
+markers, and the providers it feeds to check modules (knip to `unused`); `docker` also carries the
+`container` module. Adding a
 language is adding one folder; removing one is deleting it. A CI plugin likewise holds what one CI
 service brings: detection, the run's event and job summary, the workflow `tolva init` writes, and the
 modules that check its configuration.

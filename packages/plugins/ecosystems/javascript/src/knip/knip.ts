@@ -1,15 +1,5 @@
-import type { FileSystem, Provider, ToolRequirement } from '@tolva/plugin';
+import type { FileSystem, Provider, ToolRequirement, UnusedItem, UnusedKind } from '@tolva/plugin';
 import { safeKnipConfig, unsafeWorkspace } from './knip-config.ts';
-
-export type UnusedKind = 'file' | 'export' | 'type' | 'dependency' | 'devDependency';
-
-/** One thing knip found unused; `path` is the file, or the package.json of a dependency. */
-export interface UnusedItem {
-  kind: UnusedKind;
-  path: string;
-  name: string;
-  line?: number;
-}
 
 const knipArgs = [
   '--directory',

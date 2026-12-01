@@ -8,6 +8,7 @@ import {
   type Provider,
   type ToolRequirement,
 } from '@tolva/plugin';
+import { workflowGlob } from '../workflows.ts';
 
 /**
  * actionlint at a pinned version (a release binary; there is no npm or PyPI package). Its
@@ -22,14 +23,12 @@ export const actionlintTool: ToolRequirement = {
   run: ['-format', '{{json .}}', '-shellcheck=', '-pyflakes=', '-no-color'],
 };
 
-export const workflowPattern = '.github/workflows/*.{yml,yaml}';
-
 /** actionlint's errors in every workflow; its exit code 1 means it found some. */
 export const actionlint: Provider<AnchoredFinding<LineFinding>[]> = {
   id: 'actionlint',
   requires: { tools: [actionlintTool] },
   run: async ({ tools, fs }) => {
-    const paths = await fs.glob(workflowPattern);
+    const paths = await fs.glob(workflowGlob);
     if (paths.length === 0) return [];
     const output = await tools.run(withFiles(actionlintTool, paths));
     if (output.exitCode > 1) throw new Error(`actionlint exited with ${output.exitCode}`);

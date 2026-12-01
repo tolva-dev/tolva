@@ -7,6 +7,7 @@ import { composerUpdates } from './updates.ts';
 
 export const php: Ecosystem = {
   id: 'php',
+  commentMarkers: [{ inline: ['//', '/*', '#'], leading: ['*'], extensions: ['php'] }],
   markers: [
     { file: 'composer.json', fact: 'languages', value: 'php' },
     { file: 'composer.json', fact: 'packageManagers', value: 'composer' },

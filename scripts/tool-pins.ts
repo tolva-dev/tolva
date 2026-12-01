@@ -1,4 +1,4 @@
-import type { Module, Plugin, ToolRequirement } from '../packages/plugin/src/index.ts';
+import type { Module, Plugin, Provider, ToolRequirement } from '../packages/plugin/src/index.ts';
 import { releasesOf } from '../packages/plugin/src/index.ts';
 import { latestRelease, type Fetch } from './tool-releases.ts';
 
@@ -10,14 +10,25 @@ export interface PinStatus {
   error?: string;
 }
 
-/** Every tool the plugins' modules and providers require, once per name, by name. */
+/**
+ * Every tool the plugins' modules and providers require, with the providers ecosystems add to
+ * modules, once per name, by name.
+ */
 export function toolPins(plugins: readonly Plugin[]): ToolRequirement[] {
   const tools = plugins
-    .flatMap((plugin) => plugin.modules ?? [])
-    .flatMap((module: Module) => [module, ...module.providers])
+    .flatMap((plugin) => [...(plugin.modules ?? []).flatMap(ownersOf), ...addedProviders(plugin)])
     .flatMap((owner) => owner.requires?.tools ?? []);
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   return [...byName.values()].toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+function ownersOf(module: Module): (Module | Provider)[] {
+  return [module, ...module.providers];
+}
+
+function addedProviders(plugin: Plugin): Provider[] {
+  const additions = (plugin.ecosystems ?? []).flatMap((ecosystem) => ecosystem.moduleRules ?? []);
+  return additions.flatMap((addition) => addition.providers ?? []);
 }
 
 /** Each pin with the latest release of its tool. */

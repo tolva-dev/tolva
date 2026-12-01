@@ -1,4 +1,4 @@
-import type { Ecosystem, FileSystem, Plugin } from '@tolva/plugin';
+import { hashComments, type Ecosystem, type FileSystem, type Plugin } from '@tolva/plugin';
 import { pytestCoverageCommand } from './coverage.ts';
 import { uvCommands } from './commands.ts';
 import { pipInspect } from './licenses.ts';
@@ -8,6 +8,7 @@ import { pipUpdates } from './updates.ts';
 
 export const python: Ecosystem = {
   id: 'python',
+  commentMarkers: [{ ...hashComments, extensions: ['py'] }],
   sourceExtensions: ['py'],
   markers: [
     { file: 'pyproject.toml', fact: 'languages', value: 'python' },

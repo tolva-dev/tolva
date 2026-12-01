@@ -191,21 +191,24 @@ An ecosystem bundles what tolva knows about one language. Every part is optional
 each part from every registered ecosystem in load order. Contract and readers:
 [providers](../design/interfaces/providers.md#ecosystem).
 
-| Part                | What it gives tolva                                                                |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`            |
-| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`      |
-| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules          |
-| `linters`           | linter configuration files, for `manifest/no-linter`                               |
-| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem` |
-| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`               |
-| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering      |
-| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review   |
-| `commands`          | lockfile-only repair commands that deterministic fixes run                         |
-| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                |
-| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)             |
-| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                             |
-| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules      |
+| Part                | What it gives tolva                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`                                                                                       |
+| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`                                                                                 |
+| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules                                                                                     |
+| `linters`           | linter configuration files, for `manifest/no-linter`                                                                                                          |
+| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem`                                                                            |
+| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`                                                                                          |
+| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering                                                                                 |
+| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review                                                                              |
+| `commands`          | lockfile-only repair commands that deterministic fixes run                                                                                                    |
+| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                                                                                           |
+| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)                                                                                        |
+| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                                                                                                        |
+| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules; with `feeds`, providers that feed rules the module has, as knip feeds `unused` |
+| `runtimeConfigs`    | files that pin runtimes in setup steps or image tags, for `runtime`                                                                                           |
+| `manifestEdits`     | how a manifest drops a dependency, for the `unused/dependency` fix                                                                                            |
+| `commentMarkers`    | how comments start in its files, for `notes`                                                                                                                  |
 
 [examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Gleam, a
 language tolva does not build in (the dependency reader is in

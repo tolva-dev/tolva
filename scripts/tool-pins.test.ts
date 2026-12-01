@@ -21,7 +21,9 @@ const tool = (name: string, version: string): ToolRequirement => ({
 
 describe('built-in tool pins', () => {
   it('finds the tools of every built-in module and provider', () => {
-    expect(pins.map((pin) => pin.name)).toEqual(expect.arrayContaining(['knip', 'osv-scanner']));
+    expect(pins.map((pin) => pin.name)).toEqual(
+      expect.arrayContaining(['cargo-machete', 'knip', 'osv-scanner']),
+    );
   });
 
   it.each(pins.map((pin) => [pin.name, pin] as const))(

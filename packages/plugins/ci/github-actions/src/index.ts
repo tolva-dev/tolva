@@ -5,6 +5,8 @@ import { ci } from './ci/index.ts';
 import { detect, event, summary } from './run.ts';
 import { actionUpdates } from './updates.ts';
 import { workflow } from './workflow.ts';
+import { workflows } from './workflows/index.ts';
+import { workflowGlob } from './workflows.ts';
 
 export const githubActions: CiProvider = {
   id: 'github-actions',
@@ -12,9 +14,13 @@ export const githubActions: CiProvider = {
   dependencyUpdates: [actionUpdates],
 };
 
-/** Workflow actions as an update ecosystem, named as update bots name it, under the CI fact. */
+/**
+ * Workflow actions as an update ecosystem, named as update bots name it, under the CI fact; the
+ * workflows also pin runtimes in setup steps and job images.
+ */
 export const githubActionsUpdates: Ecosystem = {
   id: 'github-actions',
+  runtimeConfigs: [workflowGlob],
   updateEcosystems: { 'github-actions': 'github-actions' },
 };
 
@@ -22,5 +28,5 @@ export const githubActionsPlugin: Plugin = {
   name: '@tolva/plugin-ci-github-actions',
   ci: [githubActions],
   ecosystems: [githubActionsUpdates],
-  modules: [actions, ci],
+  modules: [actions, ci, workflows],
 };

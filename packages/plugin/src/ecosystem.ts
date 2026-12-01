@@ -1,6 +1,11 @@
 import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
-import type { ModuleRules, TypeEscapeSpec } from './ecosystem-checks.ts';
+import type {
+  CommentMarkers,
+  ManifestEdit,
+  ModuleRules,
+  TypeEscapeSpec,
+} from './ecosystem-checks.ts';
 import type { LicenseListing } from './providers.ts';
 import type { RuntimeHinter } from './runtime-hints.ts';
 
@@ -10,6 +15,8 @@ export interface Ecosystem {
   /** Files whose presence sets a repository fact. */
   markers?: Marker[];
   runtimes?: RuntimeSpec[];
+  /** Globs of configuration files that pin runtimes in setup steps or image tags, as workflows. */
+  runtimeConfigs?: string[];
   lockfiles?: LockfileSpec[];
   linters?: LinterSpec[];
   /** Package manager or CI fact → the ecosystem name dependency update tools use. */
@@ -19,6 +26,8 @@ export interface Ecosystem {
   testFiles?: RegExp[];
   /** Readers of this language's dependency updates in a diff, for the dependency review. */
   dependencyUpdates?: DependencyUpdateReader[];
+  /** How its manifests drop a dependency, before `commands` sync the lockfile. */
+  manifestEdits?: ManifestEdit[];
   /** Package manager commands deterministic fixes run in the fix worktree. */
   commands?: PackageManagerCommands[];
   /** Commands that run the tests with line coverage, so Improve can re-measure an agent's tests. */
@@ -27,6 +36,8 @@ export interface Ecosystem {
   sourceExtensions?: string[];
   /** Type checker escapes the `types` module counts. */
   typeEscapes?: TypeEscapeSpec[];
+  /** How comments start in its files, for the notes the `notes` module reads. */
+  commentMarkers?: CommentMarkers[];
   /** Rules this language adds to a check module, under the module's id. */
   moduleRules?: ModuleRules[];
   /** Install, start, and entry point commands its files declare, suggested by `repo:init`. */
