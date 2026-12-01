@@ -183,6 +183,7 @@ interface ToolRequirement {
   releases?: { registry: 'github' | 'npm' | 'pypi' | 'crates'; name: string }; // required for binary
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
+  cwd?: 'root'; // start in the checkout instead of {output}; binary tools only
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
   cacheTtlMs?: number; // how long a cached run stays valid; default forever
@@ -195,7 +196,13 @@ interface ToolSource {
 ```
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
-to judge, since scanners exit non-zero when they find something. A tool that takes files rather than a
+to judge, since scanners exit non-zero when they find something. A local tool that only stands in
+for CI (ruff, golangci-lint, Semgrep) checks `reportedInCi(reports, name)` first and returns
+nothing when the `tolva-findings` SARIF already has a finding of that tool, so `sarif/*` reports it
+once. A tool's own fix that edits byte ranges (Semgrep's `fix`, ruff's safe fixes, golangci-lint's
+suggested fix) is kept on the signal as `ByteEdit`s, each with the text it replaces and the rest of
+its lines; `byteEditsFix` applies them where those lines are now (at the offsets, or their one
+occurrence once an earlier fix moved them) and refuses them once the text changed. A tool that takes files rather than a
 directory (hadolint, shellcheck) runs as `withFiles(tool, paths)`, the declared requirement with
 `{root}/<path>` arguments appended, so the files are part of the cached invocation. Line-based
 findings are keyed by `anchored(findings, fs)`: the trimmed text of the line and its occurrence
@@ -209,7 +216,9 @@ among equal lines, so a finding keeps its fingerprint when lines above it move. 
 - **Never from the repository.** PATH entries that are relative or inside the repository are
   dropped, and the tool and its launcher start in a scratch directory outside it, so neither a
   committed `node_modules/.bin` nor the repository's `.npmrc` or `uv.toml` decides what runs.
-  Fetching is an owner setting only; the repository configuration cannot turn it on.
+  A `binary` tool that finds its project from the working directory (golangci-lint, through
+  `go list`) declares `cwd: 'root'` and starts in the checkout instead; the runner refuses it for a
+  launched tool. Fetching is an owner setting only; the repository configuration cannot turn it on.
 - **Run.** The commit's tree (the working tree, untracked files included, when checking it) is
   written to a fresh directory, the tool's `files` to a sibling directory (`{input}`), and the tool runs with the agent environment (no forge
   credentials) and a timeout; a timeout or a failure to start throws (see
@@ -267,18 +276,21 @@ module sets that key to `true`: knip reads the repository's configuration only i
 config, so in the safe mode the repository's knip ignores silence nothing and are not reported. The
 built-in parts:
 
-| Module            | Tool        | Files and entries                                                                               |
-| ----------------- | ----------- | ----------------------------------------------------------------------------------------------- |
-| `vulnerabilities` | OSV-Scanner | `osv-scanner.toml`: `[[IgnoredVulns]]`, `[[PackageOverrides]]` that ignore                      |
-| `secrets`         | gitleaks    | `.gitleaksignore` fingerprints; `.gitleaks.toml` allow list items, `disabledRules`              |
-| `container`       | hadolint    | `.hadolint.yaml`: `ignored`, `trustedRegistries`, rules overridden to `info`/`style`            |
-| `workflows`       | actionlint  | `.github/actionlint.yaml`: `paths.<glob>.ignore`                                                |
-| `workflows`       | zizmor      | `zizmor.yml`: `rules.<audit>.ignore`, `rules.<audit>.disable`                                   |
-| `shell`           | shellcheck  | `.shellcheckrc`: each `disable=` check                                                          |
-| `unused`          | knip        | knip's JSON config or `package.json#knip`: `ignore*` lists, `exclude`, rules `off`; opt-in only |
+| Module            | Tool        | Files and entries                                                                                |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| `vulnerabilities` | OSV-Scanner | `osv-scanner.toml`: `[[IgnoredVulns]]`, `[[PackageOverrides]]` that ignore                       |
+| `secrets`         | gitleaks    | `.gitleaksignore` fingerprints; `.gitleaks.toml` allow list items, `disabledRules`               |
+| `container`       | hadolint    | `.hadolint.yaml`: `ignored`, `trustedRegistries`, rules overridden to `info`/`style`             |
+| `workflows`       | actionlint  | `.github/actionlint.yaml`: `paths.<glob>.ignore`                                                 |
+| `workflows`       | zizmor      | `zizmor.yml`: `rules.<audit>.ignore`, `rules.<audit>.disable`                                    |
+| `shell`           | shellcheck  | `.shellcheckrc`: each `disable=` check                                                           |
+| `lint`            | ruff        | `pyproject.toml` `tool.ruff`, `ruff.toml`: `ignore`, `exclude` (and `extend-`), per-file ignores |
+| `patterns`        | Semgrep     | `.semgrepignore`: each pattern                                                                   |
+| `unused`          | knip        | knip's JSON config or `package.json#knip`: `ignore*` lists, `exclude`, rules `off`; opt-in only  |
 
-Inline suppressions (`# shellcheck disable=`, `# zizmor: ignore[...]`, `gitleaks:allow`) are not
-read yet.
+golangci-lint runs without the repository's configuration, so its exclusions silence nothing and
+are not listed. Inline suppressions (`# shellcheck disable=`, `# zizmor: ignore[...]`,
+`gitleaks:allow`, `# noqa`, `//nolint`, `nosemgrep`) are not read yet.
 
 ## Agent briefs
 
@@ -344,8 +356,8 @@ override. Module settings and `false` to disable a module work for plugins as fo
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
 helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider, which
-reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated`, and `withFiles` and
-`anchored` for linters run as local tools) are the `@tolva/plugin` package, which has no dependencies;
+reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated`, and `withFiles`,
+`anchored`, `reportedInCi`, and `byteEdit`/`byteEditsFix` for linters run as local tools) are the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,
 `recordedTools`); the built-in plugins may use `@tolva/core/testing`, whose `signalsOf` runs a module

@@ -74,7 +74,8 @@ export function invocationKey(tool: ToolRequirement): string {
 
 function invocationOf(tool: ToolRequirement): unknown[] {
   const invocation = [tool.launcher, tool.package ?? '', ...tool.run];
-  return tool.files ? [...invocation, tool.files] : invocation;
+  const withFiles = tool.files ? [...invocation, tool.files] : invocation;
+  return tool.cwd ? [...withFiles, { cwd: tool.cwd }] : withFiles;
 }
 
 function parseEntry(text: string): Entry | undefined {

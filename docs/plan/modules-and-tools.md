@@ -183,8 +183,26 @@ a pull request cannot change what tolva executes.
 - [ ] shellcheck over workflow `run:` blocks (through actionlint's integration, which needs
       shellcheck resolved by the tool runner rather than whatever is on the PATH)
 - [ ] gitleaks over the git history (`gitleaks git`), which needs the history in the checkout
-- [ ] Semgrep with local rule files only (registry rules need the network); SARIF covers it today
-- [ ] ruff and golangci-lint as fallbacks when CI publishes no SARIF
+- [x] Semgrep 1.187.0 (`uvx`) with the repository's own rule files only (`.semgrep.yml`,
+      `.semgrep/**/*.{yml,yaml}`; registry rules need the network), `--metrics=off`, no version
+      check, `--oss-only`: `patterns/security` (rules in the `security` category) and
+      `patterns/findings`, keyed by rule id (Semgrep's path prefix on local rule ids, which names the
+      runner's scratch directory, is dropped) and line text, fixed with the rule's `fix` as
+      Semgrep's autofix writes it. Rules are patterns, so nothing from the repository runs; the
+      rule files are a `semgrep` language fact so the module applies only where they exist;
+      `.semgrepignore` entries a change adds are flagged
+- [x] ruff 0.17.6 (`uvx`) and golangci-lint 2.15.0 (`binary`) as fallbacks when CI publishes no
+      SARIF of them (`reportedInCi`): `lint/ruff` and `lint/golangci-lint`, fixed with ruff's safe
+      fixes and a linter's single suggested fix (byte edits relocated by their lines, so several
+      fixes to one file apply in one run). ruff reads the repository's configuration, TOML with no
+      plugins, so no opt-in; `--no-respect-gitignore` keeps the machine's global gitignore out.
+      golangci-lint runs `--no-config` (a repository config can load Go plugins, shared objects)
+      with its default linters, and starts in the checkout (`ToolRequirement.cwd: 'root'`, binary
+      tools only) so `go list` finds the module; loading packages runs no repository code, though
+      `go` may download dependencies and the toolchain go.mod names. A type-check failure fails the
+      provider rather than reporting a clean run
+- [ ] golangci-lint with the repository's configuration once custom linters (Go plugins) can be
+      refused, and ruff `per-file-ignores` written as an inline table read as ignores
 
 ### Phase D: language-specific fixes
 

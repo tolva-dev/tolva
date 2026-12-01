@@ -68,15 +68,16 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 
 ## Security
 
-| Rule                    | Signal source                                                       | Fix                                        | Status                                     |
-| ----------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
-| Vulnerable dependencies | OSV-Scanner (local tool) over every lockfile                        | D when a fixed version is in range, else A | ✅ `vulnerabilities/vulnerable-dependency` |
-| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                          | ✅ `sarif/security`, `sarif/findings`      |
-| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                          | ✅ `actions/*`                             |
-| Container hardening     | hadolint (local tool), root user, unpinned base images              | A                                          | ✅ `container/*`                           |
-| Workflow hardening      | zizmor (local tool, offline audits)                                 | A                                          | ✅ `workflows/zizmor`                      |
-| Secrets                 | Built-in token formats, gitleaks (local tool)                       | R                                          | ✅ `secrets/committed`, `secrets/gitleaks` |
-| Secrets in history      | gitleaks over the git history                                       | R                                          | ⬜                                         |
+| Rule                    | Signal source                                                       | Fix                                        | Status                                      |
+| ----------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------- |
+| Vulnerable dependencies | OSV-Scanner (local tool) over every lockfile                        | D when a fixed version is in range, else A | ✅ `vulnerabilities/vulnerable-dependency`  |
+| Code findings           | CodeQL, Semgrep (SARIF)                                             | A                                          | ✅ `sarif/security`, `sarif/findings`       |
+| Repository code rules   | Semgrep (local tool) with `.semgrep.yml` and `.semgrep/` rules      | D with the rule's `fix`, else A            | ✅ `patterns/security`, `patterns/findings` |
+| Workflow hardening      | Unpinned actions, broad `permissions`, `pull_request_target` misuse | D                                          | ✅ `actions/*`                              |
+| Container hardening     | hadolint (local tool), root user, unpinned base images              | A                                          | ✅ `container/*`                            |
+| Workflow hardening      | zizmor (local tool, offline audits)                                 | A                                          | ✅ `workflows/zizmor`                       |
+| Secrets                 | Built-in token formats, gitleaks (local tool)                       | R                                          | ✅ `secrets/committed`, `secrets/gitleaks`  |
+| Secrets in history      | gitleaks over the git history                                       | R                                          | ⬜                                          |
 
 ## Licenses
 
@@ -89,15 +90,16 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 
 ## Conformance
 
-| Rule                                          | Signal source                        | Fix | Status                              |
-| --------------------------------------------- | ------------------------------------ | --- | ----------------------------------- |
-| Lint and format configured and enforced       | Repository facts                     | A   | ✅ `manifest/no-linter`             |
-| CI contract artifacts published               | CI runs                              | A   | ⬜                                  |
-| Deprecated CI syntax                          | Workflow and CircleCI config parsing | D   | ✅ `ci/*`                           |
-| Workflow errors                               | actionlint (local tool)              | A   | ✅ `workflows/actionlint`           |
-| Shell script errors                           | shellcheck (local tool)              | D   | ✅ `shell/shellcheck`               |
-| Dependabot or Renovate covers every ecosystem | Config against detected ecosystems   | D   | ✅ `repository/uncovered-ecosystem` |
-| Manifest version matches tags                 | Manifests and tags                   | D   | ⬜                                  |
+| Rule                                          | Signal source                        | Fix | Status                               |
+| --------------------------------------------- | ------------------------------------ | --- | ------------------------------------ |
+| Lint and format configured and enforced       | Repository facts                     | A   | ✅ `manifest/no-linter`              |
+| CI contract artifacts published               | CI runs                              | A   | ⬜                                   |
+| Deprecated CI syntax                          | Workflow and CircleCI config parsing | D   | ✅ `ci/*`                            |
+| Workflow errors                               | actionlint (local tool)              | A   | ✅ `workflows/actionlint`            |
+| Shell script errors                           | shellcheck (local tool)              | D   | ✅ `shell/shellcheck`                |
+| Lint findings when CI publishes no SARIF      | ruff, golangci-lint (local tools)    | D   | ✅ `lint/ruff`, `lint/golangci-lint` |
+| Dependabot or Renovate covers every ecosystem | Config against detected ecosystems   | D   | ✅ `repository/uncovered-ecosystem`  |
+| Manifest version matches tags                 | Manifests and tags                   | D   | ⬜                                   |
 
 ## Documentation
 

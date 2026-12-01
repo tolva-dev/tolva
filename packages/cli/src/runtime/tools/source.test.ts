@@ -79,6 +79,20 @@ describe('localTools', () => {
     expect(config.startsWith(root)).toBe(false);
   });
 
+  it('starts a binary tool in the checkout when it asks to', async () => {
+    const { calls, source } = tools();
+    await source.run({ ...toy, cwd: 'root' });
+    const call = calls.find((input) => input.args[0] === 'scan');
+    expect(call?.cwd).toBe(call?.args[1]);
+  });
+
+  it('refuses to start a launched tool in the checkout', async () => {
+    const { source } = tools();
+    await expect(source.run({ ...toy, launcher: 'uvx', cwd: 'root' })).rejects.toThrow(
+      'toy 1.0.0 cannot start in the checkout: only binary tools can',
+    );
+  });
+
   it('names why a tool cannot run, and refuses to run it', async () => {
     const { source } = tools({ installed: false });
     expect(await source.missing(toy)).toBe('toy 1.0.0 is not installed');

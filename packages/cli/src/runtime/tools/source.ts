@@ -62,7 +62,7 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   const result = await options.run({
     command: launch.command,
     args,
-    cwd: dirs.output,
+    cwd: startIn(tool, dirs),
     env,
     stdin: '',
     timeoutMs,
@@ -71,6 +71,14 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   if (result.exitCode === null || result.exitCode < 0)
     throw new Error(`${toolLabel(tool)} could not start: ${result.stderr.trim()}`);
   return collectOutput({ exitCode: result.exitCode, stdout: result.stdout }, dirs);
+}
+
+/** The output directory, or the checkout for a binary tool that asks for it (`cwd: 'root'`). */
+function startIn(tool: ToolRequirement, dirs: ToolDirs): string {
+  if (tool.cwd !== 'root') return dirs.output;
+  if (tool.launcher !== 'binary')
+    throw new Error(`${toolLabel(tool)} cannot start in the checkout: only binary tools can`);
+  return dirs.root;
 }
 
 /** The checkout, the output directory, and the tool's `files`, side by side in the scratch directory. */

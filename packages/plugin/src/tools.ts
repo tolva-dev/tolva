@@ -26,6 +26,12 @@ export interface ToolRequirement {
   run: string[];
   /** Files tolva writes to `{input}` before the run, by path relative to it: a generated config. */
   files?: Readonly<Record<string, string>>;
+  /**
+   * Where the tool starts: the `{output}` directory when omitted; `root` starts it in the checkout,
+   * for a tool that finds its project from the working directory (golangci-lint through `go list`).
+   * Only for `binary` tools, since a launcher would read the repository's `.npmrc` or `uv.toml`.
+   */
+  cwd?: 'root';
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;

@@ -648,6 +648,10 @@ depends on external data, such as an advisory database, sets `cacheTtlMs`; a too
 repository's code (configuration files it loads) names a config key in `requires.optIn`, which the
 repository sets to `true`. A `binary` tool names where its releases are published in `releases`,
 so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
+A `binary` tool that finds its project from the working directory sets `cwd: 'root'` to start in
+the checkout rather than the output directory. A tool that stands in for a CI report returns
+nothing when `reportedInCi(reports, name)` says the `tolva-findings` SARIF already has it, and a
+tool's own byte-range fix goes on the signal as `byteEdit`s that `byteEditsFix` applies.
 
 A tool that reads suppressions from the repository declares that file on the module as an
 `IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included, and `optIn` when the tool reads it only in a mode the repository opts into.
