@@ -27,9 +27,9 @@ export async function implementIssue(
   const idea = await run.forge.issue(planned.idea);
   const context = await implementContext((await run.model()).fs, planned, idea);
   const classified = await classifyPlanned(context, run);
-  const edit = { ctx: run.ctx, repo: run.repo, agent: run.agent(), isTest: await run.isTest() };
+  const edit = { ctx: run.ctx, repo: run.repo, agent: run.agent, isTest: await run.isTest() };
   const done = await withWorktree(run.ctx.cwd, await run.head(), async (path) => {
-    const implemented = await implementIn(path, context, edit, classified.doable);
+    const implemented = await implementIn(path, context, edit, classified);
     return settle(path, { context, classified }, implemented, run);
   });
   const typed = {
@@ -47,7 +47,8 @@ async function settle(
 ): Promise<Implementation> {
   const ids = idsOf(context.planned);
   if (edit.status === 'passed') {
-    const over = await overBudget(path, budgetOf(context.planned), await run.isTest());
+    const budget = budgetOf(context.planned, classified.settings.diffLines);
+    const over = await overBudget(path, budget, await run.isTest());
     if (over) return replan(context, over, run);
     const typed = {
       classification: classified.classification,

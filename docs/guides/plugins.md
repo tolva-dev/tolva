@@ -372,6 +372,16 @@ export const exampleRunner: AgentRunner = {
 
 `agents.order` in the owner config names runner ids. Pass `env` through to the process unchanged:
 it is the allowlisted agent environment. `mode: 'read'` must not let the agent edit files.
+`create` also receives `{ model }` when a recipe names a model for a task kind; pass it to the
+command, or ignore it if the agent has no model choice:
+
+```yaml
+# .tolva/config.yml on the default branch, or the owner config
+recipes:
+  feature-slice:
+    agents:
+      implement-plan: { agent: example-agent, model: large }
+```
 
 ## External reviewer
 

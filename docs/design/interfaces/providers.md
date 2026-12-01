@@ -204,9 +204,13 @@ interface AgentRunner {
   id: string; // 'claude'
   command: string; // must be on the PATH to be picked
   envPrefixes?: string[]; // its own login and configuration variables: 'ANTHROPIC_', 'CLAUDE_'
-  create(env: Record<string, string>): Agent; // runs the agent contract's task, returns its report
+  create(env: Record<string, string>, options?: { model?: string }): Agent; // runs the agent contract's task
 }
 ```
+
+`options.model` is the model a recipe chose for a task kind (`recipes.<workType>.agents`,
+[recipe configuration](../structure/recipes.md#configuration)); a runner passes it to its command
+(`claude --model`, `codex exec --model`) and uses the command's default without it.
 
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
 `AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime

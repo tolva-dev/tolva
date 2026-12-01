@@ -1,15 +1,15 @@
 import type { PlanItem } from './plan-summary.ts';
 import type { SpecDraft } from './spec-draft.ts';
 
-/** The most lines one planned item may budget unless per-work-type config says otherwise (#320). */
+/** The most lines one planned item may budget unless its work type's `diffLines` says otherwise. */
 export const defaultMaxDiffBudget = 500;
 
 type Claim = { feature: string; claim: string };
 
-/** What code holds a plan to besides the spec: the work types, the budget cap, an earlier plan. */
+/** What code holds a plan to besides the spec: each work type's budget cap, an earlier plan. */
 export interface PlanBounds {
-  workTypes: readonly string[];
-  maxDiffBudget: number;
+  /** The most lines an item may budget, by registered work type. */
+  caps: Readonly<Record<string, number>>;
   /** Items of an earlier plan that merged, whose claims already hold. */
   done: readonly { key: string; claims: readonly Claim[] }[];
   /** Items of an earlier plan that went over their budget and must be split under new keys. */
@@ -66,14 +66,15 @@ const planChecks: PlanCheck[] = [
     const missing = spec.acceptanceClaims.find((claim) => !covered.has(claimText(claim)));
     return missing && `\`${missing.feature}\` claim "${missing.claim}" belongs to no item`;
   },
-  (items, _spec, { workTypes }) => {
-    const item = items.find(({ workType }) => !workTypes.includes(workType ?? ''));
+  (items, _spec, { caps }) => {
+    const item = items.find(({ workType }) => !Object.hasOwn(caps, workType ?? ''));
     return item && `\`${item.key}\` has the unknown work type \`${item.workType ?? ''}\``;
   },
-  (items, _spec, { maxDiffBudget }) => {
-    const item = items.find(({ diffBudget }) => !diffBudget || diffBudget > maxDiffBudget);
+  (items, _spec, { caps }) => {
+    const capOf = ({ workType }: PlanItem) => caps[workType ?? ''] ?? 0;
+    const item = items.find((each) => !each.diffBudget || each.diffBudget > capOf(each));
     return (
-      item && `\`${item.key}\` budgets ${item.diffBudget ?? 0} lines; the most is ${maxDiffBudget}`
+      item && `\`${item.key}\` budgets ${item.diffBudget ?? 0} lines; the most is ${capOf(item)}`
     );
   },
   (items, _spec, { done, over }) => {

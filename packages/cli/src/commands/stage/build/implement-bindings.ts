@@ -1,9 +1,11 @@
 import type { AgentTask } from '@tolva/agents';
-import type { IsTestFile, Recipe, WorkType } from '@tolva/core';
+import type { Agent } from '@tolva/agents';
+import type { IsTestFile, Recipe } from '@tolva/core';
 import type { EditScope } from '../../../runtime/edits/events.ts';
-import { bindAgent, withWorkType, type BoundAgent } from '../../../runtime/recipes/agent.ts';
+import { bindAgent, type BoundAgent } from '../../../runtime/recipes/agent.ts';
 import { reproduceTask } from '../../../runtime/recipes/reproduce-task.ts';
 import type { RecipeRun } from '../../../runtime/recipes/run.ts';
+import { withWorkType, type RecipeSettings } from '../../../runtime/recipes/settings.ts';
 import { checkImplementation, checkReproduction } from './implement-checks.ts';
 import type { ImplementContext } from './implement-context.ts';
 import { plannedText } from './planned-issue.ts';
@@ -19,14 +21,15 @@ export function canBuild(recipe: Recipe): boolean {
 
 /** What every agent step of one implementation shares. */
 export interface BindingRun {
-  agent: Parameters<typeof bindAgent>[0]['agent'];
+  /** The agent of a task kind: the one the work type's settings name, else the picked one. */
+  agent: (kind: string) => Agent;
   path: string;
   revision: { repository: string; head: string };
   budget: (kind: 'implement-plan' | 'reproduce-bug') => AgentTask['budget'];
   test: string | undefined;
   isTest: IsTestFile;
   scope: EditScope;
-  workType: WorkType;
+  settings: RecipeSettings;
 }
 
 /** Each agent step of the recipe bound to its task kind's task, guidance, and checks. */
@@ -42,18 +45,19 @@ export function bindSteps(
 }
 
 function bindKind(kind: string, context: ImplementContext, run: BindingRun): BoundAgent {
-  const { agent, path, scope, isTest } = run;
+  const { path, scope, isTest } = run;
+  const agent = run.agent(kind);
   if (kind === 'reproduce-bug') {
     const task = withWorkType(
       reproduceTask(bugOf(context), run.revision, run.budget(kind)),
-      run.workType,
+      run.settings,
     );
     const check = () => checkReproduction(path, isTest);
     return bindAgent({ agent, task, cwd: path, check, scope, evidence: reproduced }) as BoundAgent;
   }
   const task = withWorkType(
     implementTask(context, run.revision, run.budget('implement-plan')),
-    run.workType,
+    run.settings,
   );
   const check = () => checkImplementation(path, { test: run.test, isTest });
   return bindAgent({ agent, task, cwd: path, check, scope }) as BoundAgent;

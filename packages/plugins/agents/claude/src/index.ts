@@ -6,7 +6,7 @@ const claude: AgentRunner<Agent> = {
   id: 'claude',
   command: 'claude',
   envPrefixes: claudeEnvPrefixes,
-  create: (env) => claudeAgent(runProcess, env),
+  create: (env, options) => claudeAgent(runProcess, env, options?.model),
 };
 
 export const claudePlugin: Plugin = { name: '@tolva/plugin-agents-claude', agents: [claude] };

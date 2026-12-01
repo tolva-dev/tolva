@@ -1,4 +1,5 @@
 import type { Agent } from '@tolva/agents';
+import type { AgentChoice } from '../../../runtime/agents.ts';
 import type { Effect, IsTestFile } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
 import type { Registry } from '../../../runtime/registry.ts';
@@ -46,7 +47,8 @@ export interface ImplementRun {
   writer: Writer;
   repo: string;
   base: string;
-  agent(): Agent;
+  /** The agent a task kind's recipe choice names, else the picked one. */
+  agent(choice?: AgentChoice): Agent;
   head(): Promise<string>;
   model(): Promise<Awaited<ReturnType<typeof readModel>>>;
   isTest(): Promise<IsTestFile>;

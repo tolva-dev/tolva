@@ -168,7 +168,9 @@ describe('stage:build on a goal idea', () => {
     expect(envelope.result.ideas[0]).toMatchObject({ outcome: 'plan-opened' });
     const prompt = vi.mocked(agent.run).mock.calls[0]?.[0].prompt ?? '';
     expect(prompt).toContain('- `csv-writer` (over its budget of ? lines): csv-writer');
-    expect(prompt).toContain('- feature-slice: One planned pull request of an approved spec');
+    expect(prompt).toContain(
+      '- feature-slice (at most 500 lines): One planned pull request of an approved spec',
+    );
     expect(forge.updateIssue).toHaveBeenCalledWith(21, { state: 'closed' });
     expect(vi.mocked(forge.comment).mock.calls.map(([number]) => number)).toContain(21);
   });

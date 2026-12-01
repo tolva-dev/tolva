@@ -1,7 +1,13 @@
 import type { Recipe, WorkType } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { builtins } from '../builtins/index.ts';
-import { classifyWork, doableTypes, type ClassifyInput, type JudgedType } from './classify.ts';
+import {
+  classifyWork,
+  doableTypes,
+  typeSettings,
+  type ClassifyInput,
+  type JudgedType,
+} from './classify.ts';
 
 const buildable = (recipe: Recipe) =>
   recipe.steps.every((step) => step.type !== 'agent' || step.taskKind !== 'fix-signals');
@@ -65,5 +71,17 @@ describe('classifyWork', () => {
     const profile = { origin: 'build', labels: ['bug', 'refactor'], files: [], text };
     await classifyWork(doable, input({ profile, judge }));
     expect(judge.mock.calls.at(-1)?.[0].map(({ id }) => id)).toEqual(['bug-fix', 'refactor']);
+  });
+});
+
+describe('typeSettings', () => {
+  const ctx = { config: {} } as never;
+  it('puts the work type’s own guidance first', () => {
+    const settings = typeSettings(ctx, { id: 'bug-fix', summary: '', guidance: 'Find the cause.' });
+    expect(settings).toMatchObject({ workType: 'bug-fix', guidance: 'Find the cause.' });
+  });
+
+  it('adds none for a work type without guidance', () => {
+    expect(typeSettings(ctx, { id: 'feature-slice', summary: '' })).not.toHaveProperty('guidance');
   });
 });

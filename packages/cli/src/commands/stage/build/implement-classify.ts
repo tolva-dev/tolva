@@ -9,7 +9,13 @@ import {
   type WorkProfile,
 } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { classifyWork, doableTypes, type Doable } from '../../../runtime/recipes/classify.ts';
+import {
+  classifyWork,
+  doableTypes,
+  typeSettings,
+  type Doable,
+} from '../../../runtime/recipes/classify.ts';
+import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
 import { authorsWhoWrite } from '../../../runtime/stage/answers.ts';
 import { canBuild } from './implement-bindings.ts';
 import { judgeType, textVersion } from './implement-judge.ts';
@@ -20,10 +26,11 @@ import { plannedText } from './planned-issue.ts';
 /** Build's work type when nothing classifies a planned issue: what it always did. */
 export const defaultBuildType = 'feature-slice';
 
-/** A planned issue's work type, why, and the recipe Build runs for it. */
+/** A planned issue's work type, why, the recipe Build runs for it, and its configured settings. */
 export interface Classified {
   classification: Classification;
   doable: Doable;
+  settings: RecipeSettings;
 }
 
 /**
@@ -50,7 +57,7 @@ export async function classifyPlanned(
   if (!chosen)
     throw new Error(`no recipe Build can run does the work type ${classification.workType}`);
   run.ctx.events.record(classifiedEvent(run.repo, issue, classification, chosen));
-  return { classification, doable: chosen };
+  return { classification, doable: chosen, settings: typeSettings(run.ctx, chosen.workType) };
 }
 
 /** Pure: what the rules see of a planned issue: its labels, the files it names, its text. */

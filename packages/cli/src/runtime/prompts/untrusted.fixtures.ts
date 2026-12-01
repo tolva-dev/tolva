@@ -93,8 +93,7 @@ export const untrustedTasks: Record<AgentKind, () => AgentTask> = {
         features,
         files,
         bounds: {
-          workTypes: [{ id: u, summary: u }],
-          maxDiffBudget: 100,
+          workTypes: [{ id: u, summary: u, maxDiffBudget: 100 }],
           earlier: { done: [{ key: u, title: u, claims: [] }], over: [{ key: u, title: u }] },
         },
       } as never,

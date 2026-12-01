@@ -5,8 +5,7 @@ import type { PlanItem } from './plan-summary.ts';
 
 const [first, second] = items as [PlanItem, PlanItem];
 const bounds: PlanBounds = {
-  workTypes: ['feature-slice', 'bug-fix'],
-  maxDiffBudget: 400,
+  caps: { 'feature-slice': 400, 'bug-fix': 100 },
   done: [],
   over: [],
 };
@@ -45,6 +44,12 @@ describe('planFlaw', () => {
       'unknown work type',
     ],
     ['a budget over the cap', [{ ...first, diffBudget: 401 }, second], {}, 'the most is 400'],
+    [
+      'a budget over its own work type’s cap',
+      [{ ...first, workType: 'bug-fix', diffBudget: 101 }, second],
+      {},
+      'the most is 100',
+    ],
     ['the key of an item over budget', items, { over: [{ key: 'csv-writer' }] }, 'earlier item'],
     [
       'the key of a merged item',

@@ -87,6 +87,31 @@ describe('stage:build --implement', () => {
     expect(reports(events)).toMatchObject([{ stage: 'build-implement', checks: 'passed' }]);
   });
 
+  it('runs the agent and guidance the recipe settings of the work type name', async () => {
+    const agent = editingAgent([writesCsv]);
+    const reviewer = editingAgent([]);
+    const config = [
+      files['.tolva/config.yml'],
+      'recipes:',
+      '  feature-slice:',
+      '    guidance: .tolva/recipes/slice.md',
+      '    agents: { implement-plan: { agent: codex } }',
+    ].join('\n');
+    const setup = {
+      files: { '.tolva/config.yml': config, '.tolva/recipes/slice.md': 'Keep slices thin.' },
+      picked: {
+        chosen: ({ agent: id }: { agent?: string }) => (id === 'codex' ? agent : undefined),
+      },
+    };
+    const { result } = await implement(forgeWith([planned(21)]), reviewer, [], [], setup);
+    expect(result.implemented).toMatchObject([{ issue: 21, outcome: 'opened' }]);
+    expect(reviewer.prompts).toHaveLength(0);
+    const { system = '', prompt } = agent.prompts[0] ?? {};
+    expect(`${system}${prompt}`).toContain(
+      'For feature-slice work (.tolva/recipes/slice.md):\nKeep slices thin.',
+    );
+  });
+
   it('waits while the build WIP is full', async () => {
     const open = [{ number: 29, headRef: 'tolva/build/5-other', headSha: 'h', draft: false }];
     const forge = forgeWith([planned(21)], open);
@@ -173,14 +198,16 @@ async function implement(
   agent: Agent,
   argv: string[] = [],
   history: RunEvent[] = [],
+  setup: { files?: Record<string, string>; picked?: object } = {},
 ) {
-  const { root, git } = await repositoryWithRemote(files);
+  const { root, git } = await repositoryWithRemote({ ...files, ...setup.files });
   const events: RunEvent[] = [];
   const io = fakeIo(
     {},
     { cwd: root, events: (event) => events.push(event), history: () => [...history] },
   );
-  const command = buildCommand(async () => forge, (() => ({ reviewer: agent })) as never);
+  const picked = { reviewer: agent, ...setup.picked };
+  const command = buildCommand(async () => forge, (() => picked) as never);
   const code = await run(['stage:build', '--implement', '--json', ...argv], [command] as never, io);
   const envelope = JSON.parse(io.out.join('\n'));
   return { code, result: envelope.result, effects: envelope.effects, events, git };

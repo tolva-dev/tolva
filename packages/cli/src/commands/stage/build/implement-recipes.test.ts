@@ -127,6 +127,16 @@ describe('stage:build --implement by work type', () => {
     expect(forge.addLabels).toHaveBeenCalledWith(21, ['tolva:replan']);
     expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:planned');
   });
+
+  it('holds the change to the lower diffLines of its work type’s settings', async () => {
+    const forge = forgeWith(planned());
+    const big = { files: { 'src/csv.ts': 'a\nb\nc\nd\n' }, reply: editReply('implement-plan') };
+    const config = 'recipes:\n  feature-slice:\n    diffLines: 3\n';
+    const { result } = await implement(forge, editingAgent([big]), config);
+    expect(result.implemented).toMatchObject([
+      { outcome: 'replan', reason: 'changed 5 lines of code, over its diff budget of 3' },
+    ]);
+  });
 });
 
 const classified = (events: RunEvent[]) =>
@@ -135,8 +145,10 @@ const classified = (events: RunEvent[]) =>
 async function implement(
   forge: ReturnType<typeof fakeForge>,
   agent: ReturnType<typeof editingAgent>,
+  config = '',
 ) {
-  const { root } = await repositoryWithRemote(files);
+  const yml = `${files['.tolva/config.yml']}${config}`;
+  const { root } = await repositoryWithRemote({ ...files, '.tolva/config.yml': yml });
   const events: RunEvent[] = [];
   const io = fakeIo({}, { cwd: root, events: (event) => events.push(event), history: () => [] });
   const command = buildCommand(async () => forge, (() => ({ reviewer: agent })) as never);

@@ -5,7 +5,9 @@ import {
   type WorkProfile,
   type WorkType,
 } from '@tolva/core';
+import type { Config } from '../config/config.ts';
 import type { Registry } from '../registry.ts';
+import { recipeSettings, type RecipeSettings } from './settings.ts';
 import { recipeFor } from './select.ts';
 
 /** A work type a caller can do: it has exactly one recipe, and the caller can bind its steps. */
@@ -86,4 +88,14 @@ function recipeOrNone(registry: Pick<Registry, 'workTypes' | 'recipes'>, workTyp
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The recipe settings of a classified work type, its guidance the work type's own (from its
+ * plugin) followed by what the repository and owner configs add.
+ */
+export function typeSettings(ctx: { config: Config }, workType: WorkType): RecipeSettings {
+  const settings = recipeSettings(ctx, workType.id);
+  const sections = [workType.guidance?.trim(), settings.guidance].filter(Boolean);
+  return sections.length === 0 ? settings : { ...settings, guidance: sections.join('\n\n') };
 }

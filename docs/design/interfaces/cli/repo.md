@@ -105,6 +105,11 @@ Scope `read`. Diagnoses everything tolva needs: tools for enabled modules, GitHu
 and permissions, agent availability, CI contract artifacts on the latest default-branch run, and
 the history store. Each problem comes with the fix, and the conformance signal it maps to.
 
+A `recipes` check warns about each `recipes.<workType>` entry, in the repository or the owner
+config, that names a work type no plugin registers, and each task kind under its `agents` or
+`attempts` that no plugin registers; the entry is ignored by the work it was meant for
+([recipe configuration](../../structure/recipes.md#configuration)).
+
 A `fix-tool` check names the tool of each package manager in the repository whose ecosystem
 declares fix commands (`pnpm`, `cargo`); a missing one is a warning, since its fixes are skipped.
 

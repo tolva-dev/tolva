@@ -23,8 +23,8 @@ export interface PlanContext {
 }
 
 export interface PlanContextBounds {
-  workTypes: readonly { id: string; summary: string }[];
-  maxDiffBudget: number;
+  /** The registered work types, each with the most lines an item of it may budget. */
+  workTypes: readonly { id: string; summary: string; maxDiffBudget: number }[];
   earlier: EarlierItems;
 }
 
