@@ -32,6 +32,7 @@ Top to bottom, a person can stop reading as soon as they know what they need:
 | ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Headline          | no        | Verdict; what needs a person (`2 findings block the merge · 1 needs a decision`) and the answer commands of the [verdict](../../interfaces/decisions.md#topics) topic, or "Nothing needs a person." |
 | Identity          | no        | Head commit (linked), base, origin, files and lines changed                                                                                                                                         |
+| Work type         | no        | The pull request's [work type](../../structure/recipes.md#pull-requests), its source and reason, and that `/tolva type <work-type>` changes it (or sets one when nothing typed it)                  |
 | Blocks / Decision | no        | One line per `block` or `decide` finding: severity badge, message, evidence link, and `/tolva accept <fingerprint>` ready to copy                                                                   |
 | Overrides         | no        | Answers that applied to this head, and answers that did not count with why (wrong verb, no write access, before the push)                                                                           |
 | CI                | yes       | Every check on the head with its conclusion and a link, failing first; in `--ci` the checks judge themselves                                                                                        |
@@ -63,6 +64,8 @@ are counted in one line above the footer.
 **2 findings block the merge · 1 needs a decision.** Answer in a comment with `/tolva accept [fingerprint]` or `/tolva reject [reason]`.
 
 Head [`c3f8bb0`](…/commit/c3f8bb0…) · base `bbbbbbb` · origin `human` · 3 files +1700 −60
+
+**Work type** `bug-fix` (rule: rule bug-label) · `/tolva type <work-type>` on this pull request changes it
 
 ### Blocks the merge
 
@@ -99,6 +102,7 @@ shared verdict, with the same helpers (badges, head links, limits):
 | Part                      | Collapsed | Contents                                                                                                                                       |
 | ------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Headline                  | no        | Verdict; what needs a person and the answer commands, or "Nothing needs a person."; findings by severity, refuted and unverified, head linked  |
+| Work type                 | no        | The work type the review ran with and how to change it, the same line as Verify's                                                              |
 | Summary                   | no        | The reviewer's summary of the change                                                                                                           |
 | Risk                      | no        | The risk level and the riskiest places, linked into the head (`upstream:` places stay plain)                                                   |
 | Findings                  | no        | One row per confirmed finding of every reviewer: severity badge, title, `path:line` link, and `/tolva accept <fingerprint>` or the fingerprint |

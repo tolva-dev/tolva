@@ -9,7 +9,9 @@ import type { ForgeView } from '@tolva/forge';
 import type { AgentChoice, AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudgets } from '../../../runtime/limits/budget.ts';
+import { taskBudgets, type TaskBudgets } from '../../../runtime/limits/budget.ts';
+import { withinWork } from '../../../runtime/limits/work.ts';
+import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
 import { withContents } from './dependency/contents.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import type { Fetcher } from './dependency/fetch.ts';
@@ -32,6 +34,8 @@ export interface ReviewRequest {
   readers: readonly DependencyUpdateReader[];
   /** The agents that review the code as a panel; one reviewer and one refuter when omitted. */
   panel?: AgentChoice[] | undefined;
+  /** The pull request's work type settings: guidance and the work's budget for every call. */
+  settings?: RecipeSettings | undefined;
 }
 
 export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {
@@ -81,9 +85,17 @@ async function reviewWith(
   );
 }
 
-/** Each review call's budget, and the deadline the whole review shares. */
-export function reviewLimits({ ctx, pull }: ReviewRequest) {
-  const budgets = taskBudgets(ctx, { repo: pull.repository ?? '', work: 'review' });
+/**
+ * Each review call's budget, its cost capped by the work type's budget, the deadline the whole
+ * review shares, and the work type's guidance.
+ */
+export function reviewLimits({ ctx, pull, settings }: ReviewRequest) {
+  const daily = taskBudgets(ctx, { repo: pull.repository ?? '', work: 'review' });
+  const budgets: TaskBudgets = (kind) => withinWork(daily(kind), settings?.budget ?? {});
   const { timeoutMs } = budgets('review');
-  return { budgets, ...(timeoutMs !== undefined && { deadline: Date.now() + timeoutMs }) };
+  return {
+    budgets,
+    ...(timeoutMs !== undefined && { deadline: Date.now() + timeoutMs }),
+    ...(settings?.guidance && { guidance: settings.guidance }),
+  };
 }

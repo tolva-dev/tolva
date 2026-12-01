@@ -7,9 +7,11 @@ import {
 } from '@tolva/agents';
 import { judgedResult, renderReport, unjudgedResult, type CaseResult } from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import type { AgentsFor } from '../../../../runtime/agents.ts';
+import { taskAgent, type AgentsFor } from '../../../../runtime/agents.ts';
 import { intentRules } from '../../../../runtime/config/intents.ts';
 import { dailyBudgetLimit, taskBudget } from '../../../../runtime/limits/budget.ts';
+import { withinWork } from '../../../../runtime/limits/work.ts';
+import { withWorkType, type RecipeSettings } from '../../../../runtime/recipes/settings.ts';
 import { judgmentEvents, type JudgmentVerdict } from '../../../../runtime/stage/judgment-events.ts';
 import { callAllowance, judgeCallCap, type CallAllowance } from './judge-cap.ts';
 import { judgmentKey, priorJudgment } from './judge-reuse.ts';
@@ -29,15 +31,24 @@ export const judgeWork = 'verify';
  * Judges case output with the owner's agent, picked on the first case that needs it, one
  * `judge-case` call per case, up to the run's cap. Input the pull request already had judged, byte
  * for byte, reuses that verdict without a call. Under `--ci` no agent runs, so such cases are not
- * judged.
+ * judged. The pull request's work type settings pick the `judge-case` agent, add their guidance,
+ * and cap each call's cost by the work's budget.
  */
-export function caseJudge(ctx: CommandContext, where: JudgeWhere, agentsFor: AgentsFor): CaseJudge {
+export function caseJudge(
+  ctx: CommandContext,
+  where: JudgeWhere,
+  agentsFor: AgentsFor,
+  settings?: RecipeSettings,
+): CaseJudge {
   if (ctx.values.ci === true)
     return () => Promise.resolve(unjudgedResult("agents judge on the owner's machine, not in CI"));
-  const agent = once(() => pickedAgent(ctx, agentsFor));
+  const agent = once(() => pickedAgent(ctx, agentsFor, settings));
   const allowance = callAllowance(judgeCallCap(ctx.config));
   return async (claimCase, output) => {
-    const task = judgeTask(claimCase, output, scopeOf(ctx, where));
+    const task = withWorkType(
+      judgeTask(claimCase, output, scopeOf(ctx, where, settings)),
+      settings,
+    );
     const prior = priorJudgment(ctx.events.query, where, judgmentKey(task));
     if (prior) return judgedResult(prior.result, output, prior.agent);
     const picked = callable(ctx, where, agent(), allowance);
@@ -46,8 +57,9 @@ export function caseJudge(ctx: CommandContext, where: JudgeWhere, agentsFor: Age
   };
 }
 
-function scopeOf(ctx: CommandContext, where: JudgeWhere): JudgeScope {
-  const budget = taskBudget(ctx, 'judge-case', { repo: where.repo, work: judgeWork });
+function scopeOf(ctx: CommandContext, where: JudgeWhere, settings?: RecipeSettings): JudgeScope {
+  const called = taskBudget(ctx, 'judge-case', { repo: where.repo, work: judgeWork });
+  const budget = withinWork(called, settings?.budget ?? {});
   return { repository: where.repo, head: where.head, budget };
 }
 
@@ -96,9 +108,13 @@ function verdictOf(outcome: Judged, result: CaseResult): JudgmentVerdict {
   return { ok: false, outcome: 'skipped', reason: result.reason ?? 'not judged' };
 }
 
-function pickedAgent(ctx: CommandContext, agentsFor: AgentsFor): Agent | string {
+function pickedAgent(
+  ctx: CommandContext,
+  agentsFor: AgentsFor,
+  settings?: RecipeSettings,
+): Agent | string {
   try {
-    return agentsFor(ctx).reviewer;
+    return taskAgent(agentsFor(ctx), settings?.agents['judge-case']);
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

@@ -49,7 +49,10 @@ export function recipeSettings(ctx: { config: Config }, workType: string): Recip
 }
 
 /** The task with the work type's guidance as its work-type layer; guidance it has already wins. */
-export function withWorkType<T extends AgentTask>(task: T, settings: RecipeSettings): T {
+export function withWorkType<T extends AgentTask>(
+  task: T,
+  settings: Pick<RecipeSettings, 'guidance'> = {},
+): T {
   if (!settings.guidance) return task;
   return { ...task, guidance: { workType: settings.guidance, ...task.guidance } };
 }

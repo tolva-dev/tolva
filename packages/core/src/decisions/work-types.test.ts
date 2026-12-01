@@ -21,3 +21,10 @@ describe('workTypeAnswers', () => {
     expect(workTypeAnswers(workTypeDecision(7), [], options).override).toBeUndefined();
   });
 });
+
+describe('workTypeDecision', () => {
+  it('is about a planned issue, or a pull request', () => {
+    expect(workTypeDecision(7).subject).toEqual({ kind: 'issue', number: 7 });
+    expect(workTypeDecision(5, 'pull').subject).toEqual({ kind: 'pull', number: 5 });
+  });
+});

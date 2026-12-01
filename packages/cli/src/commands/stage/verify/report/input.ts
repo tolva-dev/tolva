@@ -1,5 +1,6 @@
 import type { Answers, DiffReport, ExternalCheck, Override, VerifyOutcome } from '@tolva/core';
 import type { ForgeSite } from '@tolva/forge';
+import type { TypedPull } from '../../../../runtime/report/work-type.ts';
 import type { ChangeSummary } from '../change-summary.ts';
 
 export interface ReportInput {
@@ -18,6 +19,8 @@ export interface ReportInput {
   overrides?: readonly Override[];
   /** `/tolva` commands that did not count, with why. */
   ignoredAnswers?: Answers['ignored'];
+  /** The work type the pull request was classified as; none when nothing typed it. */
+  typed?: TypedPull | undefined;
 }
 
 export type { Section, SectionStatus } from '../../../../runtime/report/markdown.ts';

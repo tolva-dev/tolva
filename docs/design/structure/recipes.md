@@ -20,7 +20,7 @@ task      ─1:N─ attempt      (retry, best-of-N, panel member)
 | Term          | What it is                                                                         | Today                                                                                   |
 | ------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Work          | One thing worth doing on one subject: a planned issue, a rule's findings, a bug    | A [work item](scheduler.md#work-item) (`improve`, `revise`, …) or a planned Build issue |
-| Work type     | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`      | [Classified](#classification) per planned issue; implied by the stage elsewhere         |
+| Work type     | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`      | [Classified](#classification) per planned issue and pull request; implied by Improve    |
 | Recipe        | The ordered steps that do a work type                                              | The call sequence inside a stage                                                        |
 | Child work    | Work a parent splits into, each with its own type and recipe                       | `plan-spec` items, one planned issue each                                               |
 | Task          | One step of a recipe as it runs on one work: an agent call or a deterministic step | One `runTask` or `runEdit` call, recorded as `agent/task` and `agent/report`            |
@@ -92,13 +92,13 @@ overridable by a person. `classifyWork` (`runtime/recipes/classify.ts`) takes th
 and the work types the caller can do (those with exactly one recipe whose agent steps the caller
 binds), and returns the first of:
 
-| Source     | What decides                                                                                                                |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `override` | The latest `/tolva type <work-type>` answer on the work's issue ([`work-type` decision](../interfaces/decisions.md#topics)) |
-| `rule`     | The work types' rules over the profile: the highest priority that matches; one type, or it is ambiguous                     |
-| `plan`     | The work type its plan gave it (a `plan-spec` item's `workType`)                                                            |
-| `judgment` | One bounded `classify-work` call among the candidates (the ambiguous types, else all), for free text only                   |
-| `default`  | The caller's fallback, which keeps what it did before classification: Build's `feature-slice`                               |
+| Source     | What decides                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `override` | The latest `/tolva type <work-type>` answer on the work's issue or pull request ([`work-type` decision](../interfaces/decisions.md#topics))             |
+| `rule`     | The work types' rules over the profile: the highest priority that matches; one type, or it is ambiguous                                                 |
+| `plan`     | The work type its plan gave it (a `plan-spec` item's `workType`; for a Build pull request, its planned issue's last type)                               |
+| `judgment` | One bounded `classify-work` call among the candidates (the ambiguous types, else all), for free text only                                               |
+| `default`  | The caller's fallback, which keeps what it did before classification: Build's `feature-slice`; a pull request not from Build has none and stays untyped |
 
 - **Rules are contributed.** A work type carries its own `rules`, pure predicates over the
   profile: the origin (`build`, `improve`, `dependency`, `human`), the Improve rule, a dependency's
@@ -112,8 +112,8 @@ binds), and returns the first of:
   issue text rather than asked again. It runs only when nothing deterministic decided and the work
   is free text, never on a work whose rules or plan typed it.
 - **Recorded as a fact.** Each classification is a `work/classified` event (type, source, reason,
-  recipe) on the work's issue, bound to its text, and the pull request body says the type, why, and
-  how to change it. A person's answer is a decision fact like any other: its `decision/answered`
+  recipe) on the work's issue, bound to its text (on a [pull request](#pull-requests), to its
+  head), and the pull request body says the type, why, and how to change it. A person's answer is a decision fact like any other: its `decision/answered`
   events are recorded, and it wins over every rule from the next implementation on.
 - **Classified, then configured.** The work type selects the recipe (`recipeFor`) and its
   [settings](#configuration) (`typeSettings`): the work-type prompt layer is the work type's own
@@ -123,6 +123,38 @@ binds), and returns the first of:
 `stage:build --implement` classifies every planned issue it takes up from its labels, the files its
 text names, its plan's type, and its text. Improve keeps choosing `improve-fix` by id: its work is
 always `signal-fix`.
+
+### Pull requests
+
+`stage:verify` and `stage:review` classify every pull request they judge with the same pipeline
+(`commands/stage/verify/work-type/`), over the work types that have exactly one recipe:
+
+- **Profile** (`pullProfile`): the [origin](../stages/verify/README.md) (`human`, `build`,
+  `improve`, `dependency`), the Improve rule its `tolva/improve/<rule>` branch names, the dependency
+  of the largest jump and the jump (`selectionChange` in `verify/selection-change.ts`: `major`,
+  `minor`, `patch`, else `other`), its labels, and the kind of every changed file. Only a person's
+  pull request carries its title and body as free text.
+- **Override**: the latest `/tolva type <work-type>` answer on the pull request (the `work-type`
+  decision with subject `pull`); its `decision/answered` events are recorded when it has any, and a
+  `/tolva type` comment is not listed among the verdict's answers that did not count.
+- **Plan**: a Build pull request (`Implements #N` in the body Build wrote) carries the type its
+  planned issue was last classified as; with none recorded it falls back to `feature-slice`.
+- **Judgment**: one `classify-work` call (stage `pull-classify`) only for a person's pull request
+  that no answer or rule typed, only where a model may run (never under `--ci`, and in Review only
+  when the review itself calls a model), and reused for the same title and body: the
+  `work/classified` event carries the `digest` of the text it judged.
+- **Recorded once per head**: `work/classified` on the pull request, bound to its head; a later run
+  on the same head with the same type and source records nothing new.
+
+The type then configures the judgment calls ([configuration](#configuration)):
+
+| Stage          | What the type's settings change                                                                                                                                                                                                                                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage:review` | `attempts.review` (else `attempts.refute`) as a `panel` makes the review a [panel](#attempts) of its members; `agents.review` (or `agents.dependency-review`) picks the reviewer and `agents.refute` the refuter; guidance is the `review`, `dependency-review`, and `refute` tasks' work-type layer; `budget.costUsd` caps each call and `budget` bounds the panel's extra rounds |
+| `stage:verify` | `agents.judge-case` picks the agent that judges claim cases; guidance is their work-type layer; `budget.costUsd` caps each call                                                                                                                                                                                                                                                    |
+
+Both reports say the type, why, and that `/tolva type <work-type>` on the pull request changes it
+(or sets one when nothing typed it), in one line under the head.
 
 ## Decomposition
 
@@ -201,8 +233,9 @@ records exactly what it did before attempts existed. A strategy returns one step
 - **Panels.** Review and refute run as judgment calls, not recipe steps (#316), so the panel is a
   review function a caller chooses (`ReviewRequest.panel`, the members as `AgentChoice`s, each
   resolved by the picker's `chosen`; members whose runner is not available are left out, and with
-  fewer than two the review runs as before). Which work type's `attempts.review` applies to a pull
-  request is not decided yet, so no caller sets it. Each member reviews; findings are merged by
+  fewer than two the review runs as before). `stage:review` sets it from the
+  [pull request's work type](#pull-requests): the members of its `attempts.review` panel, else of
+  its `attempts.refute` panel. Each member reviews; findings are merged by
   fingerprint; each finding is refuted by the members that did not report it, one round per
   member. Two or more members reporting a finding count as one confirmation. `panelVerdict`
   (`@tolva/core`) keeps a finding only when every member that answered confirms it (the
@@ -277,7 +310,8 @@ recipes:
 - **Attempts** run through `RecipeRun.attempt` ([attempts](#attempts)). One strategy per kind,
   named by its key: `retry: N` more tries, `bestOf: N` (at least 2), or `panel` (at least two
   runner ids or `{ agent, model }`). `stage:build --implement` and `stage:improve` apply their edit
-  kinds' `retry` and `bestOf`; `panel` is for judgment kinds and leaves an edit step at one attempt.
+  kinds' `retry` and `bestOf`; `panel` is for judgment kinds and leaves an edit step at one attempt,
+  and `stage:review` applies the `review` or `refute` kind's `panel`.
 - **Limits** (`budget`, `diffLines`) use the same rule as every other limit: each config can only
   lower the other's, never raise it. `budget` bounds one work of the type across its tasks and
   attempts, under the [daily budgets](llm.md#budgets); `diffLines` caps the diff budget a
@@ -289,7 +323,8 @@ work type's guidance, agent choices, attempt strategies (`{ strategy: 'retry', t
 `{ strategy: 'bestOf', n }`, `{ strategy: 'panel', members }`), budget, and diff limit, combined as
 above; `withWorkType(task, settings)` sets the work-type layer. `stage:build --implement` reads it
 for the classified work type of each planned issue (guidance, the agent of every agent step, and
-`diffLines`), and `stage:improve` for `signal-fix` (guidance and the agent of its one step). `repo:doctor` warns about a `recipes` entry naming a work type or a task kind no plugin
+`diffLines`), `stage:improve` for `signal-fix` (guidance and the agent of its one step), and
+`stage:verify` and `stage:review` for the [pull request's type](#pull-requests). `repo:doctor` warns about a `recipes` entry naming a work type or a task kind no plugin
 registers ([repo:doctor](../interfaces/cli/repo.md#repodoctor)).
 
 ## Built-in recipes
@@ -331,7 +366,8 @@ attaches the task's data, which stays in the user prompt.
 
 - [Layered prompts](#layered-prompts) (#316): prompts from task kinds and layers.
 - [Classification](#classification) (#318): a work type per work, deterministic first; it calls
-  `recipeFor`. Improve and Verify do not classify yet.
+  `recipeFor`. Verify and Review classify pull requests ([pull requests](#pull-requests), #331);
+  Improve does not classify.
 - [Attempts](#attempts) (#319): retry, best-of-N, and panels.
 - [Configuration](#configuration) (#320): guidance, agents, attempts, budgets, and diff limits per
   work type from the base branch and the owner config.

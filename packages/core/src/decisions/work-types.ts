@@ -2,9 +2,12 @@ import { answersTo, type Answer, type Answers, type Decision } from './decisions
 import type { DecisionComment } from './decisions.ts';
 import { workTypeTopic } from './topics.ts';
 
-/** The `work-type` decision on an issue: it has no version, so answers count whenever written. */
-export function workTypeDecision(number: number): Decision {
-  return { topic: workTypeTopic.id, subject: { kind: 'issue', number } };
+/**
+ * The `work-type` decision on a planned issue or a pull request: it has no version, so answers
+ * count whenever written.
+ */
+export function workTypeDecision(number: number, kind: 'issue' | 'pull' = 'issue'): Decision {
+  return { topic: workTypeTopic.id, subject: { kind, number } };
 }
 
 /** The answers on an issue, and the latest valid one that names a known work type. */
@@ -13,7 +16,7 @@ export interface WorkTypeAnswers {
   answers: Answers;
 }
 
-/** Pure: a person's choice of work type on an issue; the latest answer naming a known type wins. */
+/** Pure: a person's choice of work type on an issue or pull request; the latest answer naming a known type wins. */
 export function workTypeAnswers(
   decision: Decision,
   comments: readonly DecisionComment[],

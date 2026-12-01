@@ -11,6 +11,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { verifyCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { pullClassifyStage } from './work-type/judge.ts';
 
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>
@@ -425,9 +426,11 @@ describe('stage:verify overrides', () => {
   }
 
   it('passes a head a person with write access accepted, and records who did', async () => {
-    const { code, head, forge, result, events } = await verifyWithComments([
-      comment('/tolva accept'),
-    ]);
+    const verified = await verifyWithComments([comment('/tolva accept')]);
+    const { code, head, forge, result } = verified;
+    const events = verified.events.filter(
+      (event) => (event.payload as { stage?: string }).stage !== pullClassifyStage,
+    );
     expect(code).toBe(0);
     expect(result.overrides).toEqual([
       { head, action: 'accept', by: 'owner', at: '2026-11-30T11:00:00Z' },

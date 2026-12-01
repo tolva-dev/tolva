@@ -191,6 +191,9 @@ come from the PATH only, unless the owner config sets `tools.fetchInCi`. The bas
 (and the base) under `--ci`, and
 locally only when the owner config sets `runtime.local: true`; smoke and differential checks only
 for the [changes](../../stages/verify/runtime.md#selection-by-origin) they are selected for.
+The pull request is [classified](../../structure/recipes.md#pull-requests) into a work type first
+(no `classify-work` call under `--ci`), recorded as `work/classified` once per head, shown in the
+report under the head, and its settings pick the `judge-case` agent, guidance, and cost cap.
 
 ```jsonc
 {
@@ -236,6 +239,13 @@ nor resolved as findings, by their Critical, Major (high), Minor (medium), or Tr
 combines all reviewers; tolva posts a review only with its own findings, since CodeRabbit already
 commented. With `review.refuteExternal: true`, tolva's refuter checks external findings first and
 drops the ones it disproves; findings it cannot check stay.
+
+The pull request's [work type](../../structure/recipes.md#pull-requests), classified as Verify
+classifies it, configures the review: a `panel` in its `attempts.review` (else `attempts.refute`)
+reviews with those members, `agents.review` / `agents.dependency-review` and `agents.refute` pick
+the reviewer and refuter, its guidance is every review and refute task's work-type layer, and its
+`budget` caps each call's cost and the panel's extra rounds. The review body says the type and that
+`/tolva type <work-type>` on the pull request changes it.
 
 Dependabot and Renovate pull requests get a **dependency review** instead: the registered
 readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems, Packagist, NuGet, Maven

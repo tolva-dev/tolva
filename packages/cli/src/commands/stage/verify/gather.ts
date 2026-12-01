@@ -27,6 +27,9 @@ import { verifyRuntime } from './runtime/index.ts';
 import { caseJudge } from './runtime/judge.ts';
 import { selectionChange } from './selection-change.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
+import { classifyPull } from './work-type/classify.ts';
+import { countedIgnored } from './work-type/override.ts';
+import { pullProfile } from './work-type/profile.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -72,13 +75,18 @@ export async function gatherChange(
     revisions: { root, base, head },
     readers,
   });
+  const skipChecks = ctx.values.ci === true;
+  const typed = await classifyPull({
+    ...{ ctx, forge, registry, pull, head },
+    profile: pullProfile(pull, change, files, isTest),
+    ...(!skipChecks && { agentsFor: agents }),
+  });
   const runtime = await verifyRuntime(
     ctx,
     { policy: `origin/${pull.baseRef}`, head, base },
     change,
-    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents),
+    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
   );
-  const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
@@ -121,7 +129,8 @@ export async function gatherChange(
     files,
     summary,
     policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
-    ignoredAnswers: answers.ignored,
+    ignoredAnswers: countedIgnored(answers.ignored),
+    typed,
     decisionEvents: answers.events,
     runtimeResults: runtime.results,
     inputs: {
