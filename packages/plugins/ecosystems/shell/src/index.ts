@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { hashComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 
 /** A first line that runs the file with a POSIX-family shell, directly or through env. */
 export const shellShebang = /^#!.*[/\s](?:ba|z|da|k)?sh(?:\s|$)/;
@@ -9,6 +9,7 @@ export const shellShebang = /^#!.*[/\s](?:ba|z|da|k)?sh(?:\s|$)/;
  */
 export const shell: Ecosystem = {
   id: 'shell',
+  commentMarkers: [{ ...hashComments, extensions: ['sh', 'bash', 'zsh', 'fish'] }],
   markers: [
     { glob: '**/*.{sh,bash,zsh}', fact: 'languages', value: 'shell' },
     { glob: '**/!(*.*)', fact: 'languages', value: 'shell', firstLine: shellShebang },

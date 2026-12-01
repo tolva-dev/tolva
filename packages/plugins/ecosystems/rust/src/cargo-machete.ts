@@ -1,6 +1,5 @@
-import type { FileSystem, Provider, ToolRequirement } from '@tolva/plugin';
+import type { FileSystem, Provider, ToolRequirement, UnusedItem } from '@tolva/plugin';
 import { crateLine } from './cargo-manifest.ts';
-import type { UnusedItem } from './knip.ts';
 
 /**
  * cargo-machete at a pinned version over the checkout (`cargo install cargo-machete --version

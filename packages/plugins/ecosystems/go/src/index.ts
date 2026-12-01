@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { goCommands } from './commands.ts';
 import { goCoverProfile } from './cover-profile.ts';
 import { goCoverageCommand } from './coverage.ts';
@@ -9,6 +9,7 @@ import { goModUpdates } from './updates.ts';
 
 export const go: Ecosystem = {
   id: 'go',
+  commentMarkers: [{ ...cLikeComments, extensions: ['go'] }],
   sourceExtensions: ['go'],
   markers: [
     { file: 'go.mod', fact: 'languages', value: 'go' },

@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { javascriptCommands } from './commands.ts';
 import { jestCoverageCommand, vitestCoverageCommand } from './coverage.ts';
 import { npmPackages, pnpmPackages, yarnPackages } from './lockfiles.ts';
@@ -8,12 +8,18 @@ import { node } from './runtime.ts';
 import { eslintInPackageJson } from './linters.ts';
 import { npmUpdates } from './updates.ts';
 import { manifestRules } from './manifest-rules.ts';
+import { withoutDependency } from './manifest-edit.ts';
+import { unusedRules } from './knip/index.ts';
 import { typesRules, typescriptEscapes } from './types.ts';
 import { packageJsonHints } from './runtime-hints.ts';
 import { npmReleases } from './releases.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
+  commentMarkers: [
+    { ...cLikeComments, extensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'] },
+    { inline: ['<!--', '//', '/*'], leading: ['*'], extensions: ['vue', 'svelte'] },
+  ],
   sourceExtensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'],
   generatedSuffixes: ['.d.ts'],
   markers: [
@@ -49,10 +55,11 @@ export const javascript: Ecosystem = {
   updateEcosystems: { pnpm: 'npm', npm: 'npm', yarn: 'npm' },
   ciRecipes: [vitestRecipe],
   dependencyUpdates: [npmUpdates],
+  manifestEdits: [{ file: 'package.json', without: withoutDependency }],
   commands: javascriptCommands,
   coverage: [vitestCoverageCommand, jestCoverageCommand],
   typeEscapes: [typescriptEscapes],
-  moduleRules: [manifestRules, typesRules],
+  moduleRules: [manifestRules, typesRules, unusedRules],
   runtimeHints: [packageJsonHints],
 };
 

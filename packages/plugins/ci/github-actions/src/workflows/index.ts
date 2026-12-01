@@ -1,4 +1,4 @@
-import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/plugin';
+import { outputOf, signalOf, type Module, type Rule } from '@tolva/plugin';
 import { actionlint } from './actionlint.ts';
 import { actionlintIgnores, zizmorIgnores } from './ignores.ts';
 import { zizmor, type ZizmorFinding } from './zizmor.ts';
@@ -69,7 +69,3 @@ function zizmorSignal(finding: ZizmorFinding) {
   });
   return { ...signal, severity: finding.severity };
 }
-
-export const plugin: Plugin = { name: '@tolva/plugin-checks-workflows', modules: [workflows] };
-
-export default plugin;

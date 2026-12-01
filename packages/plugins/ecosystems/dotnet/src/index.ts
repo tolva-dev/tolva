@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { coverletCoverageCommand } from './coverage.ts';
 import { dotnetRecipe } from './recipe.ts';
 import { dotnet as dotnetRuntime } from './runtime.ts';
@@ -12,6 +12,7 @@ const projects = '**/*.{csproj,fsproj,sln}';
  */
 export const dotnet: Ecosystem = {
   id: 'dotnet',
+  commentMarkers: [{ ...cLikeComments, extensions: ['cs'] }],
   markers: [
     { glob: projects, fact: 'languages', value: 'csharp' },
     { glob: projects, fact: 'packageManagers', value: 'nuget' },

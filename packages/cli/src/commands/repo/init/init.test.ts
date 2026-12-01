@@ -53,7 +53,9 @@ describe('repo:init', () => {
     );
     const [input] = vi.mocked(forge.createPullRequest).mock.calls[0] ?? [];
     expect(input).toMatchObject({ head: 'tolva/init', base: 'main', title: 'chore: set up tolva' });
-    expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain('licenses, actions, ci\n');
+    expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
+      'licenses, actions, ci, workflows, container\n',
+    );
     expect(input?.body).toContain('| security | `actions/missing-permissions` | 1 |');
   });
 

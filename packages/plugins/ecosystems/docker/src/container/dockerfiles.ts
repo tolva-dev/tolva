@@ -1,4 +1,4 @@
-import type { Provider } from '@tolva/core';
+import type { Provider } from '@tolva/plugin';
 
 export interface Stage {
   image: string;

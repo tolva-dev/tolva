@@ -1,3 +1,5 @@
+import { cLikeComments, hashComments, type CommentMarkers, type Ecosystem } from '@tolva/plugin';
+
 export interface Note {
   keyword: string;
   text: string;
@@ -10,42 +12,41 @@ export interface Markers {
   leading: string[];
 }
 
-const cLike: Markers = { inline: ['//', '/*'], leading: ['*'] };
-const hash: Markers = { inline: ['#'], leading: [] };
-const dashes: Markers = { inline: ['--'], leading: [] };
-const semicolon: Markers = { inline: [';'], leading: [] };
-const percent: Markers = { inline: ['%'], leading: [] };
-const markup: Markers = { inline: ['<!--'], leading: [] };
 const quotes = new Set(['"', "'", '`']);
 
-const families: [Markers, string[]][] = [
-  [
-    cLike,
-    'ts tsx mts cts js jsx mjs cjs java kt kts scala groovy gradle go rs c h cc cpp hpp cs swift dart zig proto css scss less'.split(
-      ' ',
-    ),
-  ],
-  [{ ...cLike, inline: [...cLike.inline, '#'] }, ['php']],
-  [hash, 'py rb sh bash zsh fish pl pm r ex exs cr nim tf hcl yml yaml toml cmake'.split(' ')],
-  [dashes, ['sql', 'lua', 'hs', 'elm']],
-  [semicolon, ['clj', 'cljs', 'el', 'lisp', 'scm']],
-  [percent, ['erl', 'tex']],
-  [{ inline: ['<!--', '//', '/*'], leading: ['*'] }, ['vue', 'svelte']],
-  [markup, ['html', 'xml']],
+/** File formats, and languages without an ecosystem plugin; the ecosystems declare the rest. */
+const neutral: CommentMarkers[] = [
+  { ...cLikeComments, extensions: ['zig', 'proto', 'css', 'scss', 'less'] },
+  { ...hashComments, extensions: 'pl pm r cr nim tf hcl yml yaml toml'.split(' ') },
+  { ...hashComments, names: ['Makefile'] },
+  { inline: ['--'], extensions: ['sql', 'lua', 'hs', 'elm'] },
+  { inline: [';'], extensions: ['clj', 'cljs', 'el', 'lisp', 'scm'] },
+  { inline: ['%'], extensions: ['erl', 'tex'] },
+  { inline: ['<!--'], extensions: ['html', 'xml'] },
 ];
-const byExtension = new Map(families.flatMap(([markers, exts]) => exts.map((e) => [e, markers])));
-const byName = new Map([
-  ['Dockerfile', hash],
-  ['Makefile', hash],
-  ['Rakefile', hash],
-  ['Gemfile', hash],
-]);
 
 /** The comment markers of a file by its name, or undefined for a format without known comments. */
-export function markersOf(path: string): Markers | undefined {
-  const name = path.split('/').at(-1) ?? '';
-  const extension = name.includes('.') ? name.split('.').at(-1) : undefined;
-  return byName.get(name) ?? (extension ? byExtension.get(extension) : undefined);
+export type MarkersOf = (path: string) => Markers | undefined;
+
+/** Markers by file name, then by extension; the first ecosystem to name one wins. */
+export function markersOf(ecosystems: readonly Ecosystem[]): MarkersOf {
+  const specs = [...ecosystems.flatMap((each) => each.commentMarkers ?? []), ...neutral];
+  const byName = keyed(specs, (spec) => spec.names);
+  const byExtension = keyed(specs, (spec) => spec.extensions);
+  return (path) => {
+    const name = path.split('/').at(-1) ?? '';
+    const extension = name.includes('.') ? name.split('.').at(-1) : undefined;
+    return byName.get(name) ?? (extension ? byExtension.get(extension) : undefined);
+  };
+}
+
+function keyed(specs: CommentMarkers[], keys: (spec: CommentMarkers) => string[] | undefined) {
+  const entries = specs.flatMap((spec) =>
+    (keys(spec) ?? []).map(
+      (key) => [key, { inline: spec.inline, leading: spec.leading ?? [] }] as const,
+    ),
+  );
+  return new Map(entries.toReversed());
 }
 
 const keywords = 'TODO|FIXME|XXX|HACK';

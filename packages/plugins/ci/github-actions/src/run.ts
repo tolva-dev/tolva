@@ -1,8 +1,9 @@
 import { appendFile, readFile } from 'node:fs/promises';
 import type { CiEnv, CiEvent, FileSystem } from '@tolva/core';
+import { workflowGlob } from './workflows.ts';
 
 export async function detect(fs: FileSystem): Promise<boolean> {
-  return (await fs.glob('.github/workflows/*.{yml,yaml}')).length > 0;
+  return (await fs.glob(workflowGlob)).length > 0;
 }
 
 /** The pull request of the event that triggered the run, from `GITHUB_EVENT_PATH`. */

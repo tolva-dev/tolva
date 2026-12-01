@@ -1,14 +1,17 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { cargoCommands } from './commands.ts';
 import { llvmCovCoverageCommand } from './coverage.ts';
 import { cargoMetadata } from './licenses.ts';
 import { cargoPackages } from './lockfile.ts';
 import { rustRecipe } from './recipe.ts';
 import { cargoUpdates } from './updates.ts';
+import { withoutCrate } from './cargo-manifest.ts';
+import { unusedRules } from './unused.ts';
 import { cratesReleases } from './releases.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
+  commentMarkers: [{ ...cLikeComments, extensions: ['rs'] }],
   sourceExtensions: ['rs'],
   markers: [
     { file: 'Cargo.toml', fact: 'languages', value: 'rust' },
@@ -18,7 +21,9 @@ export const rust: Ecosystem = {
   updateEcosystems: { cargo: 'cargo' },
   ciRecipes: [rustRecipe],
   dependencyUpdates: [cargoUpdates],
+  manifestEdits: [{ file: 'Cargo.toml', without: (text, _, name) => withoutCrate(text, name) }],
   commands: [cargoCommands],
+  moduleRules: [unusedRules],
   coverage: [llvmCovCoverageCommand],
   /** Fetching crates runs none of their build scripts. */
   runtimeHints: [

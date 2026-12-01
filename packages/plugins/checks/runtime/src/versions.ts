@@ -1,4 +1,4 @@
-import type { Ecosystem, Provider, RuntimeSpec } from '@tolva/core';
+import type { Ecosystem, FileSystem, Provider, RuntimeSpec } from '@tolva/core';
 
 export interface RuntimeVersion {
   runtime: string;
@@ -15,12 +15,7 @@ export const runtimeVersions: Provider<RuntimeVersion[]> = {
     const versionFiles = specs.flatMap((spec) =>
       spec.files.map((file) => ({ ...file, runtime: spec.id })),
     );
-    const scanned = [
-      ...(await fs.glob('.github/workflows/*.{yml,yaml}')),
-      ...(await fs.glob('**/{Dockerfile,*.Dockerfile,Dockerfile.*}')),
-      '.circleci/config.yml',
-      '.tool-versions',
-    ];
+    const scanned = [...(await configPaths(fs, ecosystems)), '.tool-versions'];
     const [texts, fileTexts] = await Promise.all([
       Promise.all(scanned.map((path) => fs.read(path))),
       Promise.all(versionFiles.map((file) => fs.read(file.path))),
@@ -40,6 +35,13 @@ export const runtimeVersions: Provider<RuntimeVersion[]> = {
 /** Every runtime the ecosystems declare, in load order. */
 export function runtimeSpecsOf(ecosystems: readonly Ecosystem[]): RuntimeSpec[] {
   return ecosystems.flatMap((ecosystem) => ecosystem.runtimes ?? []);
+}
+
+/** The configuration files the ecosystems name as pinning runtimes, each once. */
+async function configPaths(fs: FileSystem, ecosystems: readonly Ecosystem[]): Promise<string[]> {
+  const globs = ecosystems.flatMap((ecosystem) => ecosystem.runtimeConfigs ?? []);
+  const found = await Promise.all(globs.map((glob) => fs.glob(glob)));
+  return [...new Set(found.flat())];
 }
 
 function linesOf(specs: RuntimeSpec[], path: string, text: string | undefined): RuntimeVersion[] {

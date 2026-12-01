@@ -1,5 +1,6 @@
 import { memoryFs, noFacts } from '@tolva/plugin/testing';
-import type { Module } from './contracts/module.ts';
+import { outputIfRan, type Module, type Rule } from './contracts/module.ts';
+import { signalOf } from './contracts/plugin.ts';
 import type { Ecosystem, UpdateBot } from './contracts/plugin.ts';
 import type { RepoFacts } from './facts/facts.ts';
 import { runCheck } from './signals/check.ts';
@@ -41,4 +42,33 @@ export async function signalsOf(
   return report.aspects.flatMap((aspect) =>
     aspect.indicators.flatMap((indicator) => indicator.signals),
   ) as Signal[];
+}
+
+/**
+ * A module with this id whose one rule, `rule`, reports each entry of what the ecosystem's providers
+ * fed to it return, joined with the ecosystem's module rules: for testing an ecosystem's feeding part.
+ */
+export function fedModule(id: string, rule: string, ecosystem: Ecosystem): Module {
+  const providers = (ecosystem.moduleRules ?? [])
+    .filter((addition) => addition.module === id && addition.feeds?.includes(rule))
+    .flatMap((addition) => addition.providers ?? []);
+  const listing: Rule = {
+    ...{ id: rule, summary: rule, aspect: 'maintainability', severity: 'low', uses: [] },
+    detect: (input) =>
+      providers.flatMap((provider) =>
+        ((outputIfRan(input, provider) as Record<string, unknown>[] | undefined) ?? []).map(
+          (entry, index) =>
+            signalOf(listing, id, {
+              target: { kind: 'entry', id: `${provider.id}#${index}` },
+              location: null,
+              message: provider.id,
+              value: entry,
+              key: [provider.id, String(index)],
+              fixable: 'none',
+            }),
+        ),
+      ),
+  };
+  const module = { id, summary: id, appliesTo: () => true, providers: [], rules: [listing] };
+  return withModuleRules([module], [ecosystem])[0] as Module;
 }

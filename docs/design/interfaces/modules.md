@@ -149,7 +149,9 @@ unmet does not run, the module runs its other providers and the rules that read 
 the check lists it under the module (`skippedProviders`). The module is skipped only when none of
 its applicable providers can run. Rules that read several such providers use `outputIfRan`, and
 `repo:ledger` leaves the issues of rules reading a skipped provider alone. `unused` is the example:
-knip (JavaScript) and cargo-machete (Rust) both feed `unused/dependency`.
+knip (JavaScript) and cargo-machete (Rust) both feed `unused/dependency`, each from its ecosystem
+plugin as a module rule with `feeds` ([ecosystem](providers.md#ecosystem)), so the check plugin
+names no tool.
 
 A provider whose tool can run in a mode that runs nothing from the repository uses that mode by
 default and reads its opt-in from `ProviderContext.config` instead of `requires.optIn`. knip is the

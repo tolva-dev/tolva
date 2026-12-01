@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { markersOf, noteIn } from './comments.ts';
+import { toyLanguages } from './comments.fixtures.ts';
 
+const known = markersOf(toyLanguages);
 const note = (path: string, line: string) =>
-  noteIn(line, markersOf(path) ?? { inline: [], leading: [] });
+  noteIn(line, known(path) ?? { inline: [], leading: [] });
 
 describe('noteIn', () => {
   it.each([
@@ -37,7 +39,14 @@ describe('markersOf', () => {
     ['lib/Makefile', true],
     ['notes.md', false],
     ['image.png', false],
-  ])('%s', (path, known) => {
-    expect(markersOf(path) !== undefined).toBe(known);
+  ])('%s', (path, expected) => {
+    expect(known(path) !== undefined).toBe(expected);
+  });
+
+  it('lets the first ecosystem that names a file win over the language-neutral formats', () => {
+    const yaml = { id: 'toy', commentMarkers: [{ inline: ['//'], extensions: ['yml'] }] };
+    expect(markersOf([yaml, ...toyLanguages])('a.yml')).toEqual({ inline: ['//'], leading: [] });
+    expect(markersOf([])('a.yml')).toEqual({ inline: ['#'], leading: [] });
+    expect(markersOf([])('a.ts')).toBeUndefined();
   });
 });

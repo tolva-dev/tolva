@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runCheck, type BlameLine, type FileSystem, type Signal } from '@tolva/core';
 import { memoryFs, noFacts } from '@tolva/core/testing';
+import { toyLanguages } from './comments.fixtures.ts';
 import { notes } from './index.ts';
 
 const now = Date.now() / 1000;
@@ -38,6 +39,7 @@ async function signals(config?: unknown, fs: FileSystem = blamed) {
     modules: [notes],
     fs,
     facts: noFacts,
+    ecosystems: toyLanguages,
     ...(config !== undefined && { config: { notes: config } }),
   });
   return report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals)) as Signal[];

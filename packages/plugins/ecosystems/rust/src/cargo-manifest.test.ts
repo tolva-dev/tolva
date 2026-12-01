@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recordedCargoManifests } from './cargo-machete.fixtures.ts';
-import { crateLine, withoutCrate } from './index.ts';
+import { crateLine, withoutCrate } from './cargo-manifest.ts';
 
 const app = recordedCargoManifests['crates/app/Cargo.toml'];
 
