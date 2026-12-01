@@ -84,7 +84,7 @@ describe('stage:build --implement', () => {
     expect(reports(events)).toMatchObject([{ stage: 'build-implement', checks: 'passed' }]);
   });
 
-  it('runs the agent and guidance the work type's recipe settings name', async () => {
+  it('runs the agent and guidance the recipe settings of the work type name', async () => {
     const agent = editingAgent([writesCsv]);
     const reviewer = editingAgent([]);
     const config = [
@@ -96,7 +96,9 @@ describe('stage:build --implement', () => {
     ].join('\n');
     const setup = {
       files: { '.tolva/config.yml': config, '.tolva/recipes/slice.md': 'Keep slices thin.' },
-      picked: { chosen: ({ agent: id }: { agent?: string }) => (id === 'codex' ? agent : undefined) },
+      picked: {
+        chosen: ({ agent: id }: { agent?: string }) => (id === 'codex' ? agent : undefined),
+      },
     };
     const { result } = await implement(forgeWith([planned(21)]), reviewer, [], [], setup);
     expect(result.implemented).toMatchObject([{ issue: 21, outcome: 'opened' }]);
