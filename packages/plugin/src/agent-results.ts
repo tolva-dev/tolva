@@ -14,6 +14,7 @@ export interface AgentResults {
   'build-round': BuildRoundResult;
   'draft-claim-cases': DraftClaimCasesResult;
   'investigate-setup': InvestigateSetupResult;
+  'judge-case': JudgeCaseResult;
   'plan-spec': PlanSpecResult;
   'implement-plan': ImplementPlanResult;
 }
@@ -135,6 +136,15 @@ export interface InvestigatedSmokeCheck {
   run: string;
   /** Text stdout must contain, or null when the exit code alone tells. */
   stdout: string | null;
+}
+
+/** Whether a claim case's recorded output meets the expectation no exact text could state. */
+export interface JudgeCaseResult {
+  verdict: 'pass' | 'fail';
+  /** One line for people: what in the output meets or misses the expectation. */
+  reason: string;
+  /** The exact text of stdout or stderr the verdict rests on, or null when an absence is the point. */
+  evidence: string | null;
 }
 
 /** An approved spec split into planned pull requests, each one issue; `dependsOn` names keys. */

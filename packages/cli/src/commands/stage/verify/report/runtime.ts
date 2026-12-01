@@ -45,7 +45,9 @@ function claimTable(links: Links, claims: readonly ClaimCheck[]): string[] {
 }
 
 function resultCell(result: CaseResult): string {
-  return result.status === 'pass' ? 'pass' : `fail: ${result.reason ?? ''}`;
+  const judged = result.judgedBy ? ` (judged by ${result.judgedBy})` : '';
+  if (result.status === 'pass') return `pass${judged}`;
+  return `${result.status}: ${result.reason ?? ''}${judged}`;
 }
 
 function runtimeResult(runtime: RuntimeOutcome, broken: number): string {
