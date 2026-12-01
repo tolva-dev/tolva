@@ -86,12 +86,13 @@ const repoConfig = z.strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
       /**
        * Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each
-       * method's alone or with the origins it runs for.
+       * method's alone or with the origins it runs for, and the `judge-case` calls one run makes.
        */
       runtime: z
         .strictObject({
           setup: z.string().min(1).optional(),
           timeoutSeconds: z.number().positive().optional(),
+          judgeCalls: z.number().int().nonnegative().optional(),
           smoke: runtimeMethodSchema(smokeChecksSchema).optional(),
           differential: runtimeMethodSchema(differentialChecksSchema).optional(),
         })
@@ -208,10 +209,15 @@ const ownerConfig = z.strictObject({
   /**
    * Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this
    * machine only when `runtime.local` is set. `record: false` vetoes a repository's
-   * `record.runtime`, so the daemon never runs merged code here.
+   * `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the
+   * `judge-case` calls of one `stage:verify` run; a repository may lower it.
    */
   runtime: z
-    .strictObject({ local: z.boolean().optional(), record: z.boolean().optional() })
+    .strictObject({
+      local: z.boolean().optional(),
+      record: z.boolean().optional(),
+      judgeCalls: z.number().int().nonnegative().optional(),
+    })
     .optional(),
   /** Settings per forge provider id, such as `forges.<id>.app`; each provider reads and checks its own. */
   forges: z.record(z.string(), z.unknown()).optional(),

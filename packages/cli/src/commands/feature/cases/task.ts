@@ -3,27 +3,48 @@ import type { Feature } from '@tolva/core';
 
 export interface CasesScope {
   repository: string;
-  /** The default branch commit the features were read at and the worktree is checked out at. */
+  /** The commit the worktree is checked out at: the default branch, or the pull request head. */
   head: string;
   budget: AgentTask['budget'];
+  /** The pull request whose change the cases are derived from, with its diff against the base. */
+  change?: { pull: number; diff: string };
 }
 
-/** The `draft-claim-cases` task for the features attached, read from the default branch. */
+/** The `draft-claim-cases` task for the uncovered claims attached, read from the default branch. */
 export function casesTask(features: readonly Feature[], scope: CasesScope) {
   return buildTask('draft-claim-cases', {
-    goal: 'Draft executable claim cases for the features that have none.',
-    instructions: casesPrompt(),
+    goal: 'Draft executable claim cases for the claims that have none.',
+    instructions: [casesPrompt(), ...(scope.change ? changePrompt : [])].join('\n'),
     context: {
       repository: scope.repository,
       head: scope.head,
-      attachments: features.map((feature) => ({
-        name: `Feature ${feature.id} (${feature.path})`,
-        text: [feature.title, '', ...feature.claims.map((claim) => `- ${claim}`)].join('\n'),
-      })),
+      attachments: [...features.map(featureAttachment), ...changeAttachment(scope.change)],
     },
     budget: scope.budget,
   });
 }
+
+function featureAttachment(feature: Feature) {
+  return {
+    name: `Feature ${feature.id} (${feature.path})`,
+    text: [feature.title, '', ...feature.claims.map((claim) => `- ${claim}`)].join('\n'),
+  };
+}
+
+function changeAttachment(change: CasesScope['change']) {
+  if (!change) return [];
+  const text = change.diff.length > maxDiff ? `${change.diff.slice(0, maxDiff)}\n…` : change.diff;
+  return [{ name: `Diff of pull request #${change.pull}`, text }];
+}
+
+const maxDiff = 40_000;
+
+const changePrompt = [
+  '',
+  'The current directory is the head of the pull request whose diff is attached. Prefer cases that',
+  'exercise what the change does, so they pass on its head; they are proposed to the default',
+  'branch and run against every later head once merged.',
+];
 
 function casesPrompt(): string {
   return [

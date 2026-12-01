@@ -11,8 +11,10 @@ import type { AgentsFor } from '../../../../runtime/agents.ts';
 import { intentRules } from '../../../../runtime/config/intents.ts';
 import { dailyBudgetLimit, taskBudget } from '../../../../runtime/limits/budget.ts';
 import { judgmentEvents, type JudgmentVerdict } from '../../../../runtime/stage/judgment-events.ts';
-import { judgeTask } from './judge-task.ts';
-import type { CaseJudge, JudgedCase } from './run.ts';
+import { callAllowance, judgeCallCap, type CallAllowance } from './judge-cap.ts';
+import { judgmentKey, priorJudgment } from './judge-reuse.ts';
+import { judgeTask, type JudgeScope } from './judge-task.ts';
+import type { CaseJudge } from './run.ts';
 
 /** The pull request whose cases are judged; each call is recorded on its head. */
 export interface JudgeWhere {
@@ -25,29 +27,48 @@ export const judgeWork = 'verify';
 
 /**
  * Judges case output with the owner's agent, picked on the first case that needs it, one
- * `judge-case` call per case. Under `--ci` no agent runs, so such cases are not judged.
+ * `judge-case` call per case, up to the run's cap. Input the pull request already had judged, byte
+ * for byte, reuses that verdict without a call. Under `--ci` no agent runs, so such cases are not
+ * judged.
  */
 export function caseJudge(ctx: CommandContext, where: JudgeWhere, agentsFor: AgentsFor): CaseJudge {
   if (ctx.values.ci === true)
     return () => Promise.resolve(unjudgedResult("agents judge on the owner's machine, not in CI"));
   const agent = once(() => pickedAgent(ctx, agentsFor));
+  const allowance = callAllowance(judgeCallCap(ctx.config));
   return async (claimCase, output) => {
-    const picked = agent();
+    const task = judgeTask(claimCase, output, scopeOf(ctx, where));
+    const prior = priorJudgment(ctx.events.query, where, judgmentKey(task));
+    if (prior) return judgedResult(prior.result, output, prior.agent);
+    const picked = callable(ctx, where, agent(), allowance);
     if (typeof picked === 'string') return unjudgedResult(picked);
-    const limited = dailyBudgetLimit(ctx, { repo: where.repo, work: judgeWork });
-    return limited ? unjudgedResult(limited) : judgeWith(ctx, picked, where, claimCase, output);
+    return judgeWith(ctx, picked, where, task, output);
   };
+}
+
+function scopeOf(ctx: CommandContext, where: JudgeWhere): JudgeScope {
+  const budget = taskBudget(ctx, 'judge-case', { repo: where.repo, work: judgeWork });
+  return { repository: where.repo, head: where.head, budget };
+}
+
+/** The agent to call, or why no call is made: no agent, the day's budget, or the run's cap. */
+function callable(
+  ctx: CommandContext,
+  where: JudgeWhere,
+  picked: Agent | string,
+  allowance: CallAllowance,
+): Agent | string {
+  if (typeof picked === 'string') return picked;
+  return dailyBudgetLimit(ctx, { repo: where.repo, work: judgeWork }) ?? allowance() ?? picked;
 }
 
 async function judgeWith(
   ctx: CommandContext,
   agent: Agent,
   where: JudgeWhere,
-  claimCase: JudgedCase,
+  task: JudgeCaseTask,
   output: ProcessOutput,
 ): Promise<CaseResult> {
-  const budget = taskBudget(ctx, 'judge-case', { repo: where.repo, work: judgeWork });
-  const task = judgeTask(claimCase, output, { repository: where.repo, head: where.head, budget });
   const outcome = await runTask(agent, task, { cwd: ctx.cwd });
   const result = resultOf(outcome, output, agent.name);
   const scope = { repo: where.repo, number: where.pull, subject: 'pull' as const };
@@ -67,6 +88,7 @@ function resultOf(outcome: Judged, output: ProcessOutput, name: string): CaseRes
 }
 
 type Judged = TaskOutcome<'judge-case'>;
+type JudgeCaseTask = ReturnType<typeof judgeTask>;
 
 function verdictOf(outcome: Judged, result: CaseResult): JudgmentVerdict {
   if (!outcome.ok) return { ok: false, outcome: 'failed', reason: outcome.reason };

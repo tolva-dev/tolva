@@ -15,17 +15,17 @@ wrong behavior that still compiles, passes lint, and passes the tests someone ha
 
 ## Status
 
-| Method                     | Status                                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Behavior verification      | First slice: [claim cases](#claim-cases) declared on the base branch                                                             |
-| Differential testing       | First slice: [differential checks](#differential-testing) declared on the base branch                                            |
-| Existing end-to-end suites | Through CI, as `ci/failed` findings                                                                                              |
-| Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                                                                  |
-| Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                                                              |
-| App setup, agent cases     | First slice: [suggested setup](#suggested-setup), [investigated setup](#investigated-setup), and [drafted cases](#drafted-cases) |
-| Agent judgment of cases    | First slice: [judged cases](#judged-cases), an expectation no exact text states                                                  |
-| Generated properties       | Not yet                                                                                                                          |
-| Preview deploy             | Not yet                                                                                                                          |
+| Method                     | Status                                                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Behavior verification      | First slice: [claim cases](#claim-cases) declared on the base branch                                                                                  |
+| Differential testing       | First slice: [differential checks](#differential-testing) declared on the base branch                                                                 |
+| Existing end-to-end suites | Through CI, as `ci/failed` findings                                                                                                                   |
+| Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                                                                                       |
+| Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                                                                                   |
+| App setup, agent cases     | First slice: [suggested](#suggested-setup), [investigated](#investigated-setup), and [updated setup](#updated-setup); [drafted cases](#drafted-cases) |
+| Agent judgment of cases    | First slice: [judged cases](#judged-cases), an expectation no exact text states                                                                       |
+| Generated properties       | Not yet                                                                                                                                               |
+| Preview deploy             | Not yet                                                                                                                                               |
 
 ## Claim cases
 
@@ -51,6 +51,7 @@ verify:
   runtime:
     setup: pnpm install --frozen-lockfile
     timeoutSeconds: 60
+    judgeCalls: 10 # judge-case calls per run, see judged cases
 ```
 
 1. Read the features and their cases from the base branch.
@@ -118,16 +119,41 @@ runner failure, a `blocked` or `declined` reply, the day's budget spent, no agen
 `agent/task` and `agent/report` events on the pull request head (stage `verify`), and the report
 marks each judged result with the agent that judged it.
 
+Calls are bounded per run as well as per day. One `stage:verify` run makes at most
+`verify.runtime.judgeCalls` `judge-case` calls (10 by default), read from the base branch like the
+rest of the policy; the owner config's `runtime.judgeCalls` caps it on that machine, and the lower
+of the two holds. A case beyond the cap is not judged (`error`, "the run already made its 10
+judge-case calls"). Before calling, the judge looks up the pull request's earlier calls in the
+[run log](../../structure/run-log.md): an `agent/task` of kind `judge-case` whose instructions and
+attachments have the same digests and sizes, so the case, its exit code, and the output the agent
+reads are byte-identical, with an `agent/report` that `ran`. Its verdict is reused, judged against
+this output by the same evidence rule, without a call, an event, or a slot of the cap: the base side
+across heads, a base and head that print the same, or a rerun of the same head. Reuse reads the run
+log only under the daemon; a plain run sees the calls it made itself.
+
 ### Drafted cases
 
-`feature:cases` ([feature commands](../../interfaces/cli/feature.md#featurecases)) drafts the cases
-file of each `goal` or `invariant` feature that has claims and none, with one `draft-claim-cases`
-[agent task](../../interfaces/agent-contract.md) in a worktree of the default branch. Code keeps a
-drafted case only when its claim is copied exactly from the feature and its command is one plain
-shell line that stays off the network: no line breaks or here-documents, no URLs, sockets, network
-clients, remote git commands, or `sudo`. The kept cases go into a pull request; its merge is the
+`feature:cases` ([feature commands](../../interfaces/cli/feature.md#featurecases)) drafts cases for
+the claims of `goal` and `invariant` features that no case names yet, with one `draft-claim-cases`
+[agent task](../../interfaces/agent-contract.md) in a worktree of the default branch. That covers a
+feature without a cases file and the acceptance claims a Build spec adds to one that has it. Code
+keeps a drafted case only when its claim is one of those uncovered claims, copied exactly, and its
+command is one plain shell line that stays off the network: no line breaks or here-documents, no
+URLs, sockets, network clients, remote git commands, or `sudo`. The kept cases go into a pull
+request, appended after the cases already in the file (a file that is not a plain YAML list is
+rewritten as one; one that does not parse is left alone and its feature skipped); its merge is the
 owner's approval, and since the cases are read from the base branch, none of them runs before it.
 Each dropped case is listed in the pull request with why.
+
+`feature:cases --pr <n>` derives them from a change: the agent works in a worktree of the pull
+request's head, with its diff against the merge base attached (the first 40,000 characters), and
+prefers cases that exercise what the change does. The features and their claims still come from the
+default branch, and the cases are proposed to it the same way, so a case derived from a head never
+runs as policy until the owner merges it; a `goal` case then shows the change's progress (failing on
+the base, passing on the head). Cases are kept as files rather than per head in the run log: a
+person reruns any of them from the cases file, and every later head reuses them through the base
+branch. A claim with a case is never drafted again, and nothing is drafted while the claim cases
+pull request is open.
 
 ### Selection by origin
 
@@ -240,6 +266,23 @@ the pull request lists them and each dropped command with why. A runner failure,
 reports itself `blocked` or `declined`, leaves the files' suggestion alone and prints why; the call
 is recorded as `agent/task` and `agent/report` events like the [draft](../../interfaces/cli/repo.md#repoinit-alias-init).
 
+### Updated setup
+
+`repo:init --update` refreshes the suggestion of a repository set up already, as a pull request from
+`tolva/init-update` through the writer. It reads `.tolva/config.yml` from the default branch,
+computes the suggestion again (with `--investigate`, the agent's too), and merges it into the
+commented-out block, which it finds by its first line and which runs to the next blank line:
+
+- What the owner uncommented anywhere in the config stays as it is, and a setup or smoke command it
+  enables is not suggested again; uncommented lines inside the block keep their place after it.
+- The block's comment lines are tolva's: they are rewritten from what they suggested before plus
+  the new setup (only when neither side has one) and the smoke checks whose command is new.
+- A config without the block gets one appended; a config that does not parse is left alone.
+
+Only new entries make a change: when nothing is new, nothing is proposed. A repository without
+`.tolva/config.yml` is refused (run `repo:init` first). The other files `repo:init` writes are not
+refreshed yet.
+
 ## Behavior verification
 
 1. Derive cases from the diff, plus the acceptance criteria for Build changes.
@@ -249,11 +292,11 @@ is recorded as `agent/task` and `agent/report` events like the [draft](../../int
 
 Steps 2 and 3 are scripts; an agent writes the cases and judges results that are not exact matches.
 Today people write the cases, or merge the ones `feature:cases` [drafts](#drafted-cases) from the
-claims; the judgment is exact ([claim cases](#claim-cases)), or an agent's for a case's `judge`
-expectation under the evidence rule ([judged cases](#judged-cases)). Not yet: cases derived from the
-diff and the acceptance criteria, kept for a person to rerun, and reused across heads.
-Cases and recordings are kept so a person can rerun any of them, and a later head can reuse the
-cases that still apply.
+claims, including the acceptance claims of Build changes and, with `--pr`, from a change's diff; the
+cases are files a person reruns and every later head reuses once merged. The judgment is exact
+([claim cases](#claim-cases)), or an agent's for a case's `judge` expectation under the evidence
+rule ([judged cases](#judged-cases)). Not yet: `stage:verify` drafting cases for a pull request on
+its own, cases for behavior no claim states, and recordings (screenshots) kept with the results.
 
 ## Differential testing
 
@@ -323,5 +366,6 @@ a refactoring or a machine without `runtime.local: true`; Verify runs them again
 
 Runtime methods need a way to start the application, which `tolva init` suggests from the
 repository's files ([suggested setup](#suggested-setup)), and with `--investigate` from an agent's
-reading of the code ([investigated setup](#investigated-setup)), for the owner to enable. Not yet:
-refreshing it with `init --update`, and a conformance signal for repositories without one.
+reading of the code ([investigated setup](#investigated-setup)), for the owner to enable, and
+refreshes with `init --update` ([updated setup](#updated-setup)). Not yet: a conformance signal for
+repositories without one.

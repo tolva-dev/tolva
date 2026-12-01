@@ -56,7 +56,7 @@ export function initBody(
 }
 
 /** A dropped reason quotes the agent's command, so it is shaped like any model line going out. */
-function investigationSection(investigation: InitInvestigation | undefined): string[] {
+export function investigationSection(investigation: InitInvestigation | undefined): string[] {
   if (!investigation || (investigation.added.length === 0 && investigation.rejected.length === 0))
     return [];
   const added = investigation.added.map((name) => `- \`${name}\``);
