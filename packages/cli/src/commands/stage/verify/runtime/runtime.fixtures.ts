@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { RunEvent } from '@tolva/core';
+import { matchesQuery, type EventReader, type RunEvent } from '@tolva/core';
 import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
@@ -30,17 +30,27 @@ export const noAgents: AgentPicker = () => {
   throw new Error('agents needed; none of these is on the PATH: claude');
 };
 
-/** Runs `stage:verify 5` with the given owner config: its exit code, output, and events. */
+/**
+ * Runs `stage:verify 5` with the given owner config: its exit code, output, and events. With a
+ * `log`, the run reads earlier events from it and appends its own, as under the daemon.
+ */
 export async function verify(
   root: string,
   head: string,
   owner = optedIn,
   headRef = 'feature',
   agentsFor: AgentPicker = noAgents,
+  log?: RunEvent[],
 ) {
   const env = { PATH: process.env.PATH };
   const events: RunEvent[] = [];
-  const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env, events: (e) => events.push(e) });
+  const sink = (event: RunEvent) => [events, ...(log ? [log] : [])].forEach((to) => to.push(event));
+  const history: EventReader | undefined =
+    log && ((query) => log.filter((event) => matchesQuery(event, query)));
+  const io = fakeIo(
+    { [ownerConfig]: owner },
+    { cwd: root, env, events: sink, ...(history && { history }) },
+  );
   const command = verifyCommand(builtinModules, async () => forgeFor(head, headRef), agentsFor);
   const code = await run(['verify', '5'], [command] as never, io);
   return { code, out: io.out.join('\n'), events };

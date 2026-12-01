@@ -95,7 +95,9 @@ recorded through `ctx.events` like any other; their `v` defaults to 1. An `agent
 `reports`, each validated against its kind's report schema.
 A `claim/result` folds the cases of one claim: `fail` when any failed (with the first failure's
 `reason`), `error` with the setup's reason when a failed setup kept the side from running, or with
-why when a case to [judge](../stages/verify/runtime.md#judged-cases) could not be judged. Runtime
+why when a case to [judge](../stages/verify/runtime.md#judged-cases) could not be judged, such as
+one beyond the run's cap of `judge-case` calls; a verdict reused from an earlier call with the same
+input digests records no new `agent/task` or `agent/report`. Runtime
 methods the owner did not allow on this machine record nothing.
 An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, goal, files,
 constraints, budget, rounds, and session, with the instructions and each attachment as `{ digest,

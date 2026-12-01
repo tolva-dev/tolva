@@ -99,4 +99,5 @@ Daily budgets are counted from today's (UTC) `agent/report` events of the reposi
 for the kind of work the event's `stage` names. Without a run log (a plain CLI run) a command only
 sees the events it recorded itself. An edit call (`runEdit`) asks a partial reply again only under
 what its budget has left after the earlier replies; a review's refutations share the review's
-timeout as one deadline.
+timeout as one deadline. Some work also caps its calls per run, such as `stage:verify`'s
+`judge-case` calls ([judged cases](../stages/verify/runtime.md#judged-cases)).
