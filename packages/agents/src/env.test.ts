@@ -43,4 +43,28 @@ describe('agentEnv', () => {
     const env = agentEnv(parent, ['AWS_SECRET_ACCESS_KEY', 'GH_TOKEN', 'TOLVA_APP_ID', 'UNSET']);
     expect(env).toEqual({ ...allowed, AWS_SECRET_ACCESS_KEY: 'aws' });
   });
+
+  it('drops the credential prefixes the loaded forges declare, even when named or owned', () => {
+    const forgeEnv = { ...parent, FORGE_TOKEN: 'forge', forge_host: 'h' };
+    const env = agentEnv(
+      forgeEnv,
+      ['FORGE_TOKEN'],
+      ['ANTHROPIC_', 'CLAUDE_', 'FORGE_'],
+      ['FORGE_'],
+    );
+    expect(env).toEqual({ ...allowed, ...auth });
+  });
+
+  it.each([
+    ['GH_TOKEN'],
+    ['GITHUB_TOKEN'],
+    ['GITLAB_TOKEN'],
+    ['GIT_ASKPASS'],
+    ['TOLVA_APP_ID'],
+    ['gh_token'],
+    ['SSH_AUTH_SOCK'],
+  ])('always drops %s, whatever the forges declare', (name) => {
+    const env = agentEnv({ [name]: 'x' }, [name], [name.slice(0, 3)], []);
+    expect(env).toEqual({});
+  });
 });

@@ -5,7 +5,8 @@ import type { GitAuthor } from '@tolva/forge';
 const run = promisify(execFile);
 const maxBuffer = 64 * 1024 * 1024;
 
-export const defaultAuthor: GitAuthor = { name: 'tolva', email: 'tolva@users.noreply.github.com' };
+/** The author when no forge names one, such as history recorded without a forge. */
+export const defaultAuthor: GitAuthor = { name: 'tolva', email: 'tolva@localhost' };
 
 /** Git environment that authors and commits as the given bot, tolva itself by default. */
 export function botIdentity(author: GitAuthor = defaultAuthor): Record<string, string> {

@@ -10,6 +10,7 @@ import type { Ecosystem } from './ecosystem.ts';
 import type { Notifier } from './notifiers.ts';
 import type { IgnoreFile } from './ignore-files.ts';
 import type { ReportSource } from './reports.ts';
+import type { ReleaseRegistry } from './release-registries.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
 import type { Topic } from './topics.ts';
 import type { Asker } from './asks.ts';
@@ -240,6 +241,8 @@ export interface Plugin {
   topics?: Topic[];
   /** Ask decisions of the plugin's own topics, or of built-in ones. */
   asks?: Asker[];
+  /** Where tools publish new versions, so tool pins can be kept current. */
+  releaseRegistries?: ReleaseRegistry[];
 }
 
 /**
@@ -268,4 +271,5 @@ export const pluginCategories = [
   'events',
   'topics',
   'asks',
+  'releaseRegistries',
 ] as const satisfies readonly PluginCategory[];

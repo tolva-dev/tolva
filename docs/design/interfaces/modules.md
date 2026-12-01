@@ -180,7 +180,7 @@ interface ToolRequirement {
   version: string; // an exact pin: "1.26.1"
   launcher: 'binary' | 'npx' | 'uvx'; // how a missing tool is fetched, when allowed
   package?: string; // the npm or PyPI package, when it differs from name
-  releases?: { registry: 'github' | 'npm' | 'pypi' | 'crates'; name: string }; // required for binary
+  releases?: { registry: string; name: string }; // a plugin's release registry id; required for binary
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   cwd?: 'root'; // start in the checkout instead of {output}; binary tools only
@@ -253,8 +253,10 @@ at their pinned versions instead.
 Test doubles: `toolsOf` in `@tolva/plugin/testing`.
 
 **Keeping pins current.** A pin is a constant in its plugin. `releases` names where new versions are
-published: a GitHub repository, or an npm, PyPI, or crates.io package; an `npx` or `uvx` tool
-defaults to the package its launcher fetches, and a `binary` tool must declare it. For tolva's own
+published: the id of a release registry a plugin contributes (`releaseRegistries`, such as the
+GitHub plugin's `github` or the ecosystems' `npm`, `pypi`, and `crates`) and the name there; an
+`npx` or `uvx` tool defaults to the package its launcher fetches in the registry that declares that
+launcher, and a `binary` tool must declare it. For tolva's own
 plugins, `node scripts/tool-pins.ts` lists every tool requirement with its pin, launcher, and the
 latest release each registry lists, and exits 1 when one is newer (2 when a lookup failed). The
 `Tool pins` workflow runs it weekly and opens or updates an issue, and a test requires every
@@ -365,7 +367,8 @@ override. Module settings and `false` to disable a module work for plugins as fo
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. The contract and its
 helpers (`definePlugin`, `signalOf`, `outputOf`, `fingerprint`, the `sourceFiles` provider, which
-reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated`, and `withFiles`,
+reads the ecosystems' `sourceExtensions`, with `isTestFile` and `isGenerated(path, ecosystems)`, which
+skips the ecosystems' `generatedSuffixes`, and `withFiles`,
 `anchored`, `reportedInCi`, and `byteEdit`/`byteEditsFix` for linters run as local tools) are the `@tolva/plugin` package, which has no dependencies;
 `@tolva/core` re-exports it and checks at compile time that its schemas match. Plugin tests use the
 test doubles in `@tolva/plugin/testing` (`signalsOf`, `memoryFs`, `reportsOf`, `toolsOf`,

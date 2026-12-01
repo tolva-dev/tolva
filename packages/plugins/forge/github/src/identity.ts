@@ -11,6 +11,9 @@ export interface CredentialOptions {
   auth: AppAuth;
 }
 
+/** Commits made with a user token are authored by tolva, at an address GitHub accepts without mail. */
+export const tolvaAuthor = { name: 'tolva', email: 'tolva@users.noreply.github.com' };
+
 /** Acts as the GitHub App when one is configured and installed, otherwise as the user token. */
 export async function resolveCredential(options: CredentialOptions): Promise<Credential> {
   const { app, auth, repo } = options;
@@ -28,6 +31,7 @@ export async function resolveCredential(options: CredentialOptions): Promise<Cre
     kind: 'user',
     source: user.source,
     ...(access && { uninstalledApp: access.slug }),
+    author: tolvaAuthor,
   };
   return described(repo, identity, async () => user.token);
 }

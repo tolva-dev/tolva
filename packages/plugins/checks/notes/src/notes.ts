@@ -1,4 +1,4 @@
-import type { BlameLine, FileSystem, Provider } from '@tolva/core';
+import type { BlameLine, Ecosystem, FileSystem, Provider } from '@tolva/core';
 import { isGenerated } from '@tolva/plugin';
 import { markersOf, noteIn, type Markers, type Note } from './comments.ts';
 
@@ -17,12 +17,12 @@ const vendored = /(?:^|\/)(?:third[_-]party|node_modules|vendors?)\//;
 export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNote[]> {
   return {
     id: 'aged-notes',
-    async run({ fs }) {
+    async run({ fs, ecosystems }) {
       if (!fs.blame) return [];
       const found = await Promise.all(
         ['**/*', '**/.*', '.*/**/*'].map((pattern) => fs.glob(pattern)),
       );
-      const paths = [...new Set(found.flat())].filter(scanned);
+      const paths = [...new Set(found.flat())].filter((path) => scanned(path, ecosystems));
       const notes = await Promise.all(paths.map((path) => agedIn(fs, path, now() / 1000)));
       return notes.flat();
     },
@@ -31,9 +31,12 @@ export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNo
 
 export const agedNotes = agedNotesProvider();
 
-function scanned(path: string): boolean {
+function scanned(path: string, ecosystems: readonly Ecosystem[]): boolean {
   return (
-    !isGenerated(path) && !vendored.test(path) && !docs.test(path) && markersOf(path) !== undefined
+    !isGenerated(path, ecosystems) &&
+    !vendored.test(path) &&
+    !docs.test(path) &&
+    markersOf(path) !== undefined
   );
 }
 

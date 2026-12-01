@@ -5,6 +5,7 @@ import { cargoMetadata } from './licenses.ts';
 import { cargoPackages } from './lockfile.ts';
 import { rustRecipe } from './recipe.ts';
 import { cargoUpdates } from './updates.ts';
+import { cratesReleases } from './releases.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
@@ -33,6 +34,7 @@ export const plugin: Plugin = {
   name: '@tolva/plugin-ecosystems-rust',
   ecosystems: [rust],
   reports: [cargoMetadata],
+  releaseRegistries: [cratesReleases],
 };
 
 export default plugin;

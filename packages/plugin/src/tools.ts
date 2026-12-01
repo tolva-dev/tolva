@@ -12,11 +12,11 @@ export interface ToolRequirement {
   /** An exact version, such as `1.26.1`; ranges are not accepted. */
   version: string;
   launcher: ToolLauncher;
-  /** The npm or PyPI package, when it differs from `name`. */
+  /** The package its launcher fetches, when it differs from `name`. */
   package?: string;
   /**
    * Where new versions are published, so the pin can be kept current: required for `binary` tools,
-   * the npm or PyPI package of an `npx` or `uvx` tool when omitted.
+   * the package in the registry of the tool's launcher when omitted.
    */
   releases?: ToolReleases;
   /**
@@ -46,18 +46,11 @@ export interface ToolRequirement {
   cacheTtlMs?: number;
 }
 
-/** A registry a tool's releases are listed in: a GitHub repository (`owner/name`) or a package. */
+/** Where a tool's releases are listed: a registry a plugin contributes, by id, and the name there. */
 export interface ToolReleases {
-  registry: 'github' | 'npm' | 'pypi' | 'crates';
+  /** The id of a `ReleaseRegistry`, such as `npm`. */
+  registry: string;
   name: string;
-}
-
-/** Where a tool's releases are listed: its own `releases`, or the package its launcher fetches. */
-export function releasesOf(tool: ToolRequirement): ToolReleases | undefined {
-  if (tool.releases) return tool.releases;
-  const name = tool.package ?? tool.name;
-  if (tool.launcher === 'npx') return { registry: 'npm', name };
-  return tool.launcher === 'uvx' ? { registry: 'pypi', name } : undefined;
 }
 
 /** What a tool printed and wrote; checkout paths are rewritten relative to the repository root. */

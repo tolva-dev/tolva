@@ -10,10 +10,12 @@ import { npmUpdates } from './updates.ts';
 import { manifestRules } from './manifest-rules.ts';
 import { typesRules, typescriptEscapes } from './types.ts';
 import { packageJsonHints } from './runtime-hints.ts';
+import { npmReleases } from './releases.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
   sourceExtensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'],
+  generatedSuffixes: ['.d.ts'],
   markers: [
     { file: 'package.json', fact: 'languages', value: 'javascript' },
     { file: 'tsconfig.json', fact: 'languages', value: 'typescript' },
@@ -58,6 +60,7 @@ export const plugin: Plugin = {
   name: '@tolva/plugin-ecosystems-javascript',
   ecosystems: [javascript],
   reports: [pnpmLicenses],
+  releaseRegistries: [npmReleases],
 };
 
 export default plugin;

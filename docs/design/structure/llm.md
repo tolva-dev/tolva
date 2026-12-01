@@ -41,7 +41,8 @@ a proposal, never an instruction.
 
 Agent CLIs run with an allowlisted environment: what they need to start and log in (`PATH`, `HOME`,
 locale, proxies, `XDG_*`, and the prefixes their runner declares, such as Claude's `ANTHROPIC_*`
-and `CLAUDE_*` or Codex's `OPENAI_*` and `CODEX_*`), never `GH_*`, `GITHUB_*`, `GIT_*`, or `TOLVA_*`. The owner config's `agents.env` names extra variables to
+and `CLAUDE_*` or Codex's `OPENAI_*` and `CODEX_*`), never `GH_*`, `GITHUB_*`, `GITLAB_*`, `GIT_*`, `TOLVA_*`, or the prefixes the loaded forge plugins declare
+(`credentialEnvPrefixes`). The owner config's `agents.env` names extra variables to
 pass, such as cloud credentials for a hosted model; forge credentials are dropped even when named.
 
 ## Before a call

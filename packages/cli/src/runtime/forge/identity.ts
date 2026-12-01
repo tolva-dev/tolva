@@ -5,6 +5,7 @@ import { CredentialError, type Credential, type RepoRef } from '@tolva/forge';
 import type { OwnerConfig } from '../config/config.ts';
 import { CliError } from '../cli/errors.ts';
 import type { Registry } from '../registry.ts';
+import { forgeSettings } from './settings.ts';
 
 export interface IdentitySources {
   env: Record<string, string | undefined>;
@@ -17,7 +18,7 @@ export type ForgeEntry = Registry['forges'][number];
 
 const run = promisify(execFile);
 
-/** The credential the forge resolves for a repository, from the environment and its owner config section. */
+/** The credential the forge resolves for a repository, from the environment and its `forges.<id>` settings. */
 export async function repoCredential(
   provider: ForgeEntry,
   repo: RepoRef,
@@ -49,7 +50,7 @@ export async function personCredential(
 
 function credentialSources(id: string, sources: IdentitySources): CredentialSources {
   const { env, home, owner, readFile } = sources;
-  const settings = (owner as Record<string, unknown> | undefined)?.[id];
+  const settings = forgeSettings(owner, id);
   const runCommand = async (command: string, args: string[]) => (await run(command, args)).stdout;
   return { env, home, settings, readFile, run: runCommand };
 }

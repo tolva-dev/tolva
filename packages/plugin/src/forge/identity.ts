@@ -6,7 +6,13 @@ export interface GitAuthor {
 /** Who tolva acts as on a repository; never carries the credential itself. */
 export type Identity =
   | { kind: 'app'; slug: string; installationId: number; bot: GitAuthor }
-  | { kind: 'user'; source: string; uninstalledApp?: string };
+  | {
+      kind: 'user';
+      source: string;
+      uninstalledApp?: string;
+      /** Who commits tolva makes with the person's credential are authored by, on this forge. */
+      author?: GitAuthor;
+    };
 
 export interface Credential {
   identity: Identity;
