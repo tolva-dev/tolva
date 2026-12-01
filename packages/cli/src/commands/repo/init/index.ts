@@ -5,7 +5,7 @@ import { git } from '../../../runtime/git/git.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
-import { initBody, type PlannedFile } from './body.ts';
+import { initBody } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
 import { renderInit, type InitResult } from './render.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';

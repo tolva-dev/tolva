@@ -1,12 +1,13 @@
+import { knowledgePath, maxGuidanceFile } from '../../../runtime/config/guidance.ts';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { factsLines, type KnowledgeFacts } from './knowledge-facts.ts';
 
 export type { KnowledgeFacts } from './knowledge-facts.ts';
 
-export const knowledgePath = '.tolva/knowledge.md';
+export { knowledgePath } from '../../../runtime/config/guidance.ts';
 
 /** What agents read of the file; the template stays well under it to leave room for the owner. */
-export const knowledgeLimit = 20_000;
+export const knowledgeLimit = maxGuidanceFile;
 
 /** The architecture notes and conventions an agent drafted, already shaped as agent text. */
 export interface KnowledgeDraft {
