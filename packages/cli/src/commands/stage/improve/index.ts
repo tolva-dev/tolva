@@ -36,7 +36,7 @@ export interface ImproveView {
 
 export type AgentFactory = (
   ctx: CommandContext,
-  runners?: AgentRunner<Agent>[],
+  runners: readonly AgentRunner<Agent>[],
 ) => Agent | undefined;
 
 export function improveCommand(

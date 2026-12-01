@@ -34,14 +34,15 @@ export async function writeInputs(tool: ToolRequirement, dir: string): Promise<v
 
 /** Stdout and the written files, with checkout paths made relative to the repository root. */
 export async function collectOutput(
-  printed: { exitCode: number; stdout: string },
+  printed: { exitCode: number; stdout: string; stderr?: string },
   dirs: ToolDirs,
 ): Promise<ToolOutput> {
   const paths = await filesUnder(dirs.output);
   const texts = await Promise.all(paths.map((path) => readFile(join(dirs.output, path), 'utf8')));
   const strip = (text: string) => withoutRoot(text, dirs.root);
   const files = new Map(paths.map((path, index) => [path, strip(texts[index] ?? '')]));
-  return { exitCode: printed.exitCode, stdout: strip(printed.stdout), files };
+  const logged = printed.stderr === undefined ? {} : { stderr: strip(printed.stderr) };
+  return { exitCode: printed.exitCode, stdout: strip(printed.stdout), ...logged, files };
 }
 
 export function withoutRoot(text: string, root: string): string {

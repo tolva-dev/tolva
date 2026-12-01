@@ -1,6 +1,6 @@
 import { testFiles } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { AgentsFor } from '../../../runtime/agents.ts';
 import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
@@ -13,7 +13,7 @@ import { lazy } from './lazy.ts';
  * `stage:build --implement`: implements the next planned issue ready for it, unless a
  * `tolva:hold` stops changes to code.
  */
-export async function implement(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
+export async function implement(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const run = await buildRun(ctx, tolva, agentsFor);
   const held = await heldBy(run.forge);
   const view = { base: run.base, ideas: [], implemented: [] as ImplementRound[] };

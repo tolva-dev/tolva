@@ -29,7 +29,9 @@ const scan: Scan = async ({ args }) => {
   return { stdout: `${root}/main.py\n`, exitCode: 1 };
 };
 
-function tools(options: { cache?: ToolCache; scan?: Scan; installed?: boolean } = {}) {
+function tools(
+  options: { cache?: ToolCache; scan?: Scan; installed?: boolean; fetch?: boolean } = {},
+) {
   const calls: ProcessInput[] = [];
   const run = async (input: ProcessInput): Promise<ProcessOutput> => {
     calls.push(input);
@@ -40,7 +42,17 @@ function tools(options: { cache?: ToolCache; scan?: Scan; installed?: boolean } 
   };
   const cache = options.cache ?? memoryToolCache();
   const env = { PATH: '/usr/bin' };
-  return { calls, source: localTools({ tree, cache, env, fetch: false, run, timeoutMs: 5_000 }) };
+  return {
+    calls,
+    source: localTools({
+      tree,
+      cache,
+      env,
+      fetch: options.fetch ?? false,
+      run,
+      timeoutMs: 5_000,
+    }),
+  };
 }
 
 describe('localTools', () => {
@@ -77,6 +89,37 @@ describe('localTools', () => {
     const [, root = '', , config = ''] =
       calls.find((input) => input.args[0] === 'scan')?.args ?? [];
     expect(config.startsWith(root)).toBe(false);
+  });
+
+  it('starts a binary tool in the checkout when it asks to', async () => {
+    const { calls, source } = tools();
+    await source.run({ ...toy, cwd: 'root' });
+    const call = calls.find((input) => input.args[0] === 'scan');
+    expect(call?.cwd).toBe(call?.args[1]);
+  });
+
+  it.each([
+    [false, { PATH: '/usr/bin', GOTOOLCHAIN: 'local', GOPROXY: 'off' }],
+    [true, { PATH: '/usr/bin', GOTOOLCHAIN: 'local' }],
+  ])('runs with the tool’s env, offline unless fetching is %s', async (fetch, expected) => {
+    const { calls, source } = tools({ fetch });
+    const go = { ...toy, env: { GOTOOLCHAIN: 'local' }, offlineEnv: { GOPROXY: 'off' } };
+    await source.run(go);
+    expect(calls.find((input) => input.args[0] === 'scan')?.env).toEqual(expected);
+  });
+
+  it('keeps what a failing tool logged, checkout paths relative, and only then', async () => {
+    const fails: Scan = async ({ args }) => ({ exitCode: 3, stderr: `${args[1]}/go.mod: too new` });
+    expect((await tools({ scan: fails }).source.run(toy)).stderr).toBe('go.mod: too new');
+    const passes: Scan = async () => ({ exitCode: 0, stderr: 'progress' });
+    expect((await tools({ scan: passes }).source.run(toy)).stderr).toBeUndefined();
+  });
+
+  it('refuses to start a launched tool in the checkout', async () => {
+    const { source } = tools();
+    await expect(source.run({ ...toy, launcher: 'uvx', cwd: 'root' })).rejects.toThrow(
+      'toy 1.0.0 cannot start in the checkout: only binary tools can',
+    );
   });
 
   it('names why a tool cannot run, and refuses to run it', async () => {

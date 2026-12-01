@@ -1,9 +1,15 @@
 import { ideaLabel, type Effect } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import {
+  boundAgents,
+  pickAgents,
+  type AgentPicker,
+  type AgentsFor,
+} from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
@@ -32,7 +38,8 @@ export function triageCommand(
     options: {},
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
-      return triage(await defaultPolicy(context, tolva), tolva, agentsFor);
+      const ctx = await defaultPolicy(context, tolva);
+      return triage(ctx, tolva, boundAgents(agentsFor, (await loadRegistry(ctx)).agents));
     },
     render: (view) =>
       view.answers.length + view.ideas.length === 0
@@ -42,7 +49,7 @@ export function triageCommand(
   return command;
 }
 
-async function triage(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
+async function triage(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
   const open = await forge.openIssues(ideaLabel);

@@ -77,15 +77,26 @@ ecosystem.
   compose files, and workflow `container:` and `services:`.
 - `notes/aging` reads comments in C-family, hash, SQL and Lua, Lisp, Erlang and TeX, and HTML and
   XML syntaxes, chosen by file extension, and dates them by blame, so it needs the git history.
-- Local analysis tools run at the pinned version from the PATH, or through `uvx` (zizmor) when the
-  owner sets `tools.fetch`; gitleaks, hadolint, actionlint, and shellcheck are release binaries.
+- Local analysis tools run at the pinned version from the PATH, or through `uvx` (zizmor, ruff,
+  Semgrep) when the owner sets `tools.fetch`; gitleaks, hadolint, actionlint, shellcheck, and
+  golangci-lint are release binaries.
   Findings a built-in rule already reports are left out: `secrets/gitleaks` drops a line
   `secrets/committed` reported, `container/hadolint` drops DL3002, DL3006, and DL3007, and
   `workflows/zizmor` (`unpinned-uses`, `template-injection`) and `workflows/actionlint` (untrusted
   input in scripts) drop what the `actions/*` rules report. Signals are keyed by the text of their
   line (zizmor: their place in the YAML), not its number. `shell/shellcheck` applies shellcheck's
   own fix when it edits only the finding's line and the line has no tabs; other findings go to an
-  agent.
+  agent. `lint/ruff` applies ruff's safe fixes, `lint/golangci-lint` a linter's one suggested fix,
+  and `patterns/*` a Semgrep rule's `fix`, wherever the lines they edit are now.
+- `lint/ruff` and `lint/golangci-lint` are fallbacks: each runs only when the `tolva-findings`
+  SARIF has no finding of its tool, and `patterns/*` likewise leaves Semgrep to `sarif/*` when CI
+  reports it. ruff reads the repository's configuration (TOML, no plugins); golangci-lint runs its
+  default linters (errcheck, govet, ineffassign, staticcheck, unused) without the repository's
+  configuration, which can load Go plugins, with the installed Go (`GOTOOLCHAIN=local`) and,
+  unless the owner sets `tools.fetch`, only modules already in the cache (`GOPROXY=off`); a newer
+  Go in go.mod, a missing module, or packages that do not type-check fail the provider. Semgrep runs only the
+  repository's own rules (`.semgrep.yml`, `.semgrep/**/*.yml`), offline, and the module applies
+  only where they exist.
 - A local tool that crashes, times out, or writes no report skips only its provider and the rules
   that read it, listed under the module's skipped providers; the module's other rules still run
   (gitleaks failing leaves `secrets/committed` in place).
@@ -135,7 +146,8 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`                     |
 | Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows              |
 | Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                         |
-| Local analysis tool | Semgrep                       | ⬜     | Through SARIF in `tolva-findings` today                                                                |
+| Local analysis tool | Semgrep                       | ✅     | `patterns/*` with the repository's own rules, offline, with the rules' fixes; else SARIF               |
+| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` when CI publishes no SARIF of them, with the tools' safe fixes       |
 
 ### Coverage re-measurement
 
@@ -189,6 +201,10 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | workflows       | `workflows/actionlint`                       | reliability            | A    | actionlint 1.7.12, GitHub Actions |
 | workflows       | `workflows/zizmor`                           | security               | A    | zizmor 1.33.1, GitHub Actions     |
 | shell           | `shell/shellcheck`                           | reliability            | D, A | shellcheck 0.11.0, shell scripts  |
+| lint            | `lint/ruff`                                  | maintainability        | D, A | ruff 0.17.6, Python               |
+| lint            | `lint/golangci-lint`                         | maintainability        | D, A | golangci-lint 2.15.0, Go          |
+| patterns        | `patterns/security`                          | security               | D, A | Semgrep 1.187.0, Semgrep rules    |
+| patterns        | `patterns/findings`                          | maintainability        | D, A | Semgrep 1.187.0, Semgrep rules    |
 | manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                      |
 | manifest        | `manifest/no-linter`                         | maintainability        | A    |                                   |
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
