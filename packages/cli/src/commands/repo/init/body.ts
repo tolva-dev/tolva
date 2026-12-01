@@ -43,6 +43,8 @@ export function initBody(
     'Feature files under `.tolva/features/` start as `proposed`: correct them, then mark each one',
     '`goal` or `invariant`, and annotate the tests that back an invariant with `@feature <id>`.',
     'The weights decide how much each quality may dip before tolva treats it as a breach.',
+    '`.tolva/knowledge.md` goes into every agent prompt: correct the architecture notes and',
+    'conventions, and add your own outside the `tolva:knowledge` markers, which only tolva rewrites.',
     '',
     '## Baseline',
     '',

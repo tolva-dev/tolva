@@ -41,9 +41,38 @@ describe('repo:init --update', () => {
   });
 
   it('proposes nothing when the recorded setup is up to date', async () => {
-    const { out, forge } = await update({ '.tolva/config.yml': config });
+    const files = { '.tolva/config.yml': config, '.tolva/knowledge.md': '# Mine\n' };
+    const { out, forge } = await update(files);
     expect(out).toContain('The recorded setup on main is up to date.');
     expect(forge.createPullRequest).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the marked facts of the knowledge and keeps the owner notes', async () => {
+    const stale = [
+      '# Mine',
+      '<!-- tolva:knowledge:begin facts -->',
+      'stale',
+      '<!-- tolva:knowledge:end facts -->',
+      'Owner notes.',
+      '',
+    ].join('\n');
+    const files = { '.tolva/config.yml': config, '.tolva/knowledge.md': stale };
+    const { out, forge, git } = await update(files);
+    expect(out).toContain('Refreshed in .tolva/knowledge.md: facts');
+    git('fetch', '-q', 'origin');
+    const next = git('show', 'origin/tolva/init-update:.tolva/knowledge.md');
+    expect(next).toMatch(/^# Mine\n<!-- tolva:knowledge:begin facts -->\n## Repository facts/);
+    expect(next).toContain('<!-- tolva:knowledge:end facts -->\nOwner notes.');
+    expect(next).not.toContain('stale');
+    const [input] = vi.mocked(forge.createPullRequest).mock.calls[0] ?? [];
+    expect(input?.body).toContain('text outside the markers is yours');
+  });
+
+  it('proposes the knowledge file to a repository set up before it existed', async () => {
+    const { out, git } = await update({ '.tolva/config.yml': config });
+    expect(out).toContain('Proposed .tolva/knowledge.md.');
+    git('fetch', '-q', 'origin');
+    expect(git('show', 'origin/tolva/init-update:.tolva/knowledge.md')).toContain('# Knowledge');
   });
 
   it('refuses a repository that was never set up', async () => {
