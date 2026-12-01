@@ -21,7 +21,7 @@ What tolva asks for. Built entirely by code.
   "kind": "repair-tests", // selects the instructions and the result schema
   "mode": "edit", // judgment: read-only | edit: may change files in the worktree
   "goal": "Make the failing tests pass without weakening them.",
-  "instructions": "…", // the kind layer of the prompt, written by code for this kind
+  "instructions": "…", // the kind layer: the same for every task of the kind, no task data
   "context": {
     "repository": "tolva-dev/tolva",
     "head": "9a1b2c3…",
@@ -51,6 +51,15 @@ or where to look ([LLM boundaries](../structure/llm.md#before-a-call)).
   change the contract. `promptLayers(task, schema?)` lists them, `systemPrompt(layers)` joins them.
 - **User prompt**: `taskPrompt(task)`, the goal, the revisions, the files, the attachments, and the
   constraints.
+
+Everything that comes from outside tolva's code (pull request titles, descriptions, and diffs,
+findings, test output, issues and comments, release notes, the purpose and features, model-written
+text) is task data: it goes into `context` (mostly `attachments`) and so into the user prompt, never
+into `instructions`, which are fixed per kind (`rank` per list use, `draft-claim-cases` per whether a
+pull request is attached). A test builds every kind's task through its command's builder with one
+marker string in every input and fails if the marker reaches the system prompt. An edit call's
+follow-up round (`runEdit`) keeps the instructions and adds what the checks left as a last
+`Continue` attachment.
 
 `guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which a work
 type's recipe fills. `repository` and `owner` come from the agent: `pickAgents` attaches the

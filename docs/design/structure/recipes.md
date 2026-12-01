@@ -142,11 +142,12 @@ task kind per agent kind, and four recipes:
 
 ## Layered prompts
 
-A task kind's system prompt is built from layers (#316): the contract layer (schema, safety,
-intents, evidence; never overridable), the task kind layer, then additions for the work type, the
-repository (from the base branch), and the owner. Until that lands, `TaskKind.prompt` is empty and
-each stage's existing prompt function (`implementTask`, `fixTask`) writes the instructions the
-binding sends.
+A task kind's system prompt is built from layers ([prompt layers](llm.md#prompt-layers)): the
+contract layer (schema, safety, intents, evidence; never overridable), the task kind layer, then
+guidance for the work type (`guidance.workType` on the task, which a recipe fills), the repository
+(from the base branch), and the owner. `TaskKind.prompt` is still empty: each kind's prompt function
+(`implementTask`, `fixTask`, `reproduceTask` in `runtime/recipes/`) writes fixed instructions and
+attaches the task's data, which stays in the user prompt.
 
 ## Related work
 

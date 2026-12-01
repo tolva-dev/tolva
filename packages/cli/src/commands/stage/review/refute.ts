@@ -8,7 +8,7 @@ import {
 } from '@tolva/agents';
 import { renderReport, type AgentCall, type ModelFinding } from '@tolva/core';
 import { withinDeadline, type TaskBudgets } from '../../../runtime/limits/budget.ts';
-import { refutePrompt, type PullContext } from './prompts.ts';
+import { findingAttachments, refutePrompt, type PullContext } from './prompts.ts';
 
 export interface RefuteInput {
   refuter: Agent;
@@ -39,8 +39,12 @@ export async function refute(finding: ModelFinding, input: RefuteInput): Promise
 export function refuteTask(finding: ModelFinding, { pull, deadline, budgets }: RefuteInput) {
   return buildTask('refute', {
     goal: 'Prove the reported finding wrong, or confirm it.',
-    instructions: refutePrompt(finding, pull),
-    context: { repository: pull.repository ?? '', head: pull.head ?? '' },
+    instructions: refutePrompt(),
+    context: {
+      repository: pull.repository ?? '',
+      head: pull.head ?? '',
+      attachments: findingAttachments(finding, pull),
+    },
     budget: withinDeadline(budgets?.('refute') ?? {}, deadline),
   });
 }

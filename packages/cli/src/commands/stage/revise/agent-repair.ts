@@ -4,7 +4,6 @@ import { parseUnifiedDiff, transitionFindings, type IsTestFile } from '@tolva/co
 import { git } from '../../../runtime/git/git.ts';
 
 const sh = promisify(execFile);
-const maxOutput = 30_000;
 
 export interface TestRun {
   ok: boolean;
@@ -39,28 +38,4 @@ export async function leftoverMarkers(path: string, files: string[]): Promise<st
     ),
   );
   return hits.filter((file): file is string => file !== undefined);
-}
-
-export function fixPrompt(output: string): string {
-  return [
-    'The tests of this repository (the current directory) fail. Fix the code so they pass.',
-    'Change the code under test, not the tests: do not remove assertions, skip tests, or loosen',
-    'expectations. Keep the change as small as possible. You cannot run commands; read the code.',
-    '',
-    'Test output:',
-    '```',
-    output.slice(-maxOutput),
-    '```',
-  ].join('\n');
-}
-
-export function conflictPrompt(files: string[]): string {
-  return [
-    'This repository (the current directory) is in the middle of merging its base branch, and these',
-    'files have conflicts marked with <<<<<<<, =======, and >>>>>>>:',
-    ...files.map((file) => `- ${file}`),
-    '',
-    'Resolve every conflict so that both sides keep working: keep the intent of the branch and the',
-    'changes from the base. Remove all conflict markers. Do not change other files.',
-  ].join('\n');
 }

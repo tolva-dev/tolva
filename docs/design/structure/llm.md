@@ -59,12 +59,14 @@ pass, such as cloud credentials for a hosted model; forge credentials are droppe
 ## Prompt layers
 
 Code writes every prompt, in layers. The stable ones form the system prompt, so runners can cache
-it; the task's goal, context, attachments, and constraints form the user prompt.
+it; the task's goal, context, attachments, and constraints form the user prompt. Text from outside
+tolva's code (pull requests, diffs, findings, test output, issues, model output) is only ever task
+data in the user prompt, so it never gains the authority of the system prompt.
 
 | Layer        | Source                                                                           | Overridable |
 | ------------ | -------------------------------------------------------------------------------- | ----------- |
 | `contract`   | `contractPrompt(kind)`: role, safety, the kind's intents, evidence, reply schema | Never       |
-| `kind`       | The task's `instructions`, written by the command for its kind                   | No          |
+| `kind`       | The task's `instructions`: fixed per kind, never carrying task data              | No          |
 | `work-type`  | `guidance.workType`, supplied by the work type's recipe; empty until recipes do  | Adds only   |
 | `repository` | `.tolva/knowledge.md` and `.tolva/prompts/<kind>.md` on the base branch          | Adds only   |
 | `owner`      | `agents.guidance` in the owner config                                            | Adds only   |
