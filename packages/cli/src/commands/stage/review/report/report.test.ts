@@ -61,6 +61,7 @@ describe('reviewReport', () => {
     const error = {
       status: 'error' as const,
       reviewer: 'coderabbit',
+      reviewerName: 'CodeRabbit',
       refuter: 'none',
       findings: [],
       refuted: 0,
@@ -68,6 +69,11 @@ describe('reviewReport', () => {
     };
     expect(reviewReport(sampleInput({ external: [error] })).body).toContain(
       'CodeRabbit</b> · did not review',
+    );
+    const unnamed = { ...error, reviewer: 'bugbot' };
+    delete (unnamed as { reviewerName?: string }).reviewerName;
+    expect(reviewReport(sampleInput({ external: [unnamed] })).body).toContain(
+      'bugbot</b> · did not review',
     );
   });
 

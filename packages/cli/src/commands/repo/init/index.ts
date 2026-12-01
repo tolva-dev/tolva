@@ -17,7 +17,7 @@ import { writeAccess } from '../../../runtime/writer/access.ts';
 import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { initBody, type PlannedFile } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
 import { renderInit, type InitResult } from './render.ts';
@@ -102,7 +102,7 @@ async function init(
   );
   const app = identity.kind === 'app';
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
-  const pick: AgentPicker = (ctx) => agentsFor(ctx, agents);
+  const pick = boundAgents(agentsFor, agents);
   const where = { root, base, repo: slugOf(forge.repo) };
   const declared = await suggestRuntime(fs, facts, ecosystems);
   const investigated = context.values.investigate

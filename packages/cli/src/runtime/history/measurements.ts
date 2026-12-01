@@ -29,7 +29,7 @@ export function recordMeasurement(
 /** The repository at HEAD, named by origin; none outside a repository with a known forge. */
 export async function repositoryScope(
   root: string,
-  forges?: Registry['forges'],
+  forges: Registry['forges'],
 ): Promise<MeasurementScope | undefined> {
   const origin = await originOf(root, forges).catch(() => undefined);
   if (!origin) return undefined;

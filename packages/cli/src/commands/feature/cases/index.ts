@@ -1,10 +1,16 @@
 import { writeEffect, type Effect } from '@tolva/core';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import {
+  boundAgents,
+  pickAgents,
+  type AgentPicker,
+  type AgentsFor,
+} from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -36,14 +42,15 @@ export function featureCasesCommand(
     options: {},
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
-      return cases(await defaultPolicy(context, tolva), tolva, agentsFor);
+      const ctx = await defaultPolicy(context, tolva);
+      return cases(ctx, tolva, boundAgents(agentsFor, (await loadRegistry(ctx)).agents));
     },
     render: renderCases,
   };
   return command;
 }
 
-async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
+async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const access = writeAccess(ctx, { tolva });
   const forge = access.view;
   const open = await forge.findOpenPullRequest(branch);

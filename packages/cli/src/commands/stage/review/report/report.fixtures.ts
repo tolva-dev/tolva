@@ -26,6 +26,7 @@ export const staleDocs: ModelFinding = {
 const coderabbit: ReviewOutcome = {
   status: 'ran',
   reviewer: 'coderabbit',
+  reviewerName: 'CodeRabbit',
   refuter: 'claude',
   findings: [{ ...offByOne, title: 'Off-by-one in range', reasoning: 'Uses < end.' }],
   refuted: 1,

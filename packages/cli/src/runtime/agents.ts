@@ -2,16 +2,21 @@ import { agentEnv, type Agent } from '@tolva/agents';
 import type { AgentRunner } from '@tolva/core';
 import type { CommandContext } from './cli/command.ts';
 import { CliError } from './cli/errors.ts';
-import { builtins } from './builtins/index.ts';
 
 export type AgentContext = Pick<CommandContext, 'config' | 'env' | 'system'>;
 export type AgentPicker = typeof pickAgents;
+/** A picker bound to the loaded registry's runners. */
+export type AgentsFor = (ctx: AgentContext) => PickedAgents;
+export interface PickedAgents {
+  reviewer: Agent;
+  refuter: Agent;
+}
 
 /** The first two registered agents in `agents.order` whose command is on the PATH, or one for both. */
 export function pickAgents(
   ctx: AgentContext,
-  runners: AgentRunner<Agent>[] = builtins.agents,
-): { reviewer: Agent; refuter: Agent } {
+  runners: readonly AgentRunner<Agent>[],
+): PickedAgents {
   const [reviewer, refuter = reviewer] = availableRunners(ctx, runners);
   if (!reviewer || !refuter) {
     const names = knownRunners(ctx, runners)
@@ -28,18 +33,26 @@ export function pickAgents(
 /** The ids of the runners `pickAgents` uses, reviewer first; empty when none is on the PATH. */
 export function pickedRunnerIds(
   ctx: AgentContext,
-  runners: AgentRunner<Agent>[] = builtins.agents,
+  runners: readonly AgentRunner<Agent>[],
 ): string[] {
   return availableRunners(ctx, runners)
     .slice(0, 2)
     .map((runner) => runner.id);
 }
 
-function availableRunners(ctx: AgentContext, runners: AgentRunner<Agent>[]) {
+function availableRunners(ctx: AgentContext, runners: readonly AgentRunner<Agent>[]) {
   return knownRunners(ctx, runners).filter((runner) => ctx.system.commandExists(runner.command));
 }
 
-function knownRunners(ctx: AgentContext, runners: AgentRunner<Agent>[]) {
+function knownRunners(ctx: AgentContext, runners: readonly AgentRunner<Agent>[]) {
   const { order = runners.map((runner) => runner.id) } = ctx.config.owner?.agents ?? {};
   return order.flatMap((id) => runners.filter((runner) => runner.id === id));
+}
+
+/** Binds a picker to the runners of the registry loaded for the context. */
+export function boundAgents(
+  agentsFor: AgentPicker,
+  runners: readonly AgentRunner<Agent>[],
+): AgentsFor {
+  return (ctx) => agentsFor(ctx, runners);
 }

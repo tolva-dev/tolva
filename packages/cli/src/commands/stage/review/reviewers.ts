@@ -1,7 +1,6 @@
 import type { ReviewOutcome } from '@tolva/core';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import type { Registry } from '../../../runtime/registry.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { refuteExternal } from './external/refute.ts';
 import { codeReview, type ReviewRequest } from './kinds.ts';
@@ -19,7 +18,7 @@ export async function codeReviews(
   request: ReviewRequest,
   number: number,
   reviewers: Reviewer[],
-  registered: Registry['reviewers'] = builtins.reviewers,
+  registered: Registry['reviewers'],
 ): Promise<CodeReviews | 'waiting'> {
   const external = await Promise.all(
     reviewers

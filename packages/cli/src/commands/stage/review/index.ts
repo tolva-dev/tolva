@@ -18,7 +18,7 @@ import {
   writeEffect,
 } from '@tolva/core';
 import { slugOf, type Forge, type ForgeView, type PullRequestDetails } from '@tolva/forge';
-import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtime/agents.ts';
+import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
@@ -168,7 +168,7 @@ async function reviewHead(
   if (!decision.run) return skip(decision.reason ?? '');
   const request = {
     ctx,
-    agentsFor: (context: AgentContext) => agentsFor(context, registry.agents),
+    agentsFor: boundAgents(agentsFor, registry.agents),
     forge,
     runner,
     fetcher,

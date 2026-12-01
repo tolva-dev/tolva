@@ -1,6 +1,6 @@
 import type { Agent } from '@tolva/agents';
 import { slugOf, type Forge } from '@tolva/forge';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -16,7 +16,7 @@ import { lazy, once } from './lazy.ts';
 export async function buildRun(
   ctx: CommandContext,
   tolva: Forge,
-  agentsFor: AgentPicker,
+  agentsFor: AgentsFor,
 ): Promise<IdeaRun & { base: string }> {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
