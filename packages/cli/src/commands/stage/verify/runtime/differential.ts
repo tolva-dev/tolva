@@ -19,7 +19,7 @@ export async function verifyDifferential(
   const policy = await gitFileSystem(ctx.cwd, revisions.policy);
   const checks = selectMethod(
     'differential',
-    origin,
+    { origin },
     ctx.config.repo?.verify?.runtime?.differential,
   );
   if (checks.declared.length === 0) return undefined;

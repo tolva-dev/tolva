@@ -80,6 +80,13 @@ const draftClaimCases = z.object({
     .max(40),
 });
 
+const investigateSetup = z.object({
+  setup: z.string().nullable(),
+  smoke: z
+    .array(z.object({ name: z.string(), run: z.string(), stdout: z.string().nullable() }))
+    .max(5),
+});
+
 const planKey = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*$/)
@@ -152,6 +159,7 @@ export const agentResults = {
   ),
   'build-round': versioned('build-round', buildRound),
   'draft-claim-cases': versioned('draft-claim-cases', draftClaimCases),
+  'investigate-setup': versioned('investigate-setup', investigateSetup),
   'plan-spec': versioned('plan-spec', planSpec),
   'implement-plan': versioned('implement-plan', implementPlan),
 } satisfies Record<AgentKind, z.ZodType>;

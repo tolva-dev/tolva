@@ -17,23 +17,21 @@ import { writeAccess } from '../../../runtime/writer/access.ts';
 import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import {
-  boundAgents,
-  pickAgents,
-  type AgentPicker,
-  type AgentsFor,
-} from '../../../runtime/agents.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { initBody, type PlannedFile } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
 import { renderInit, type InitResult } from './render.ts';
-import { draftModel, type Draft } from './draft.ts';
-import { draftEvents } from './draft-event.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';
-import { runtimeLines, suggestRuntime } from './runtime-hints.ts';
+import {
+  runtimeLines,
+  suggestRuntime,
+  withInvestigation,
+  type RuntimeSuggestion,
+} from './runtime-hints.ts';
+import { investigateWith, investigationOf } from './investigate-step.ts';
+import { draftWith, withDraft } from './draft-step.ts';
 import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
@@ -67,7 +65,7 @@ export function initCommand(
     aliases: ['init'],
     scope: 'forge',
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
-    options: { draft: { type: 'boolean' } },
+    options: { draft: { type: 'boolean' }, investigate: { type: 'boolean' } },
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
@@ -104,14 +102,15 @@ async function init(
   );
   const app = identity.kind === 'app';
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
-  const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);
-  const drafted = context.values.draft
-    ? await draftWith(context, boundAgents(agentsFor, agents), {
-        root,
-        base,
-        repo: slugOf(forge.repo),
-      })
+  const pick = boundAgents(agentsFor, agents);
+  const where = { root, base, repo: slugOf(forge.repo) };
+  const declared = await suggestRuntime(fs, facts, ecosystems);
+  const investigated = context.values.investigate
+    ? await investigateWith(context, pick, declared, where)
     : undefined;
+  const runtime = investigated ? withInvestigation(declared, investigated.found) : declared;
+  const templates = await proposedFiles(fs, modules, { facts, ecosystems, runtime }, workflow);
+  const drafted = context.values.draft ? await draftWith(context, pick, where) : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
   const changes = candidates.filter((_, index) => files[index]?.action === 'create');
@@ -123,6 +122,7 @@ async function init(
     ...(drafted.draft.error && { error: drafted.draft.error }),
     ...(drafted.draft.stopped && { stopped: drafted.draft.stopped }),
   };
+  const investigation = investigated && investigationOf(investigated, runtime);
   const result = {
     branch,
     base: defaultBranch,
@@ -131,11 +131,12 @@ async function init(
     identity,
     repo: slugOf(forge.repo),
     ...(draft && { draft }),
+    ...(investigation && { investigation }),
   };
   if (changes.length === 0) return done(result, []);
   if (context.dryRun) return done(result, [commitEffect(false), ...plannedProposal(branch)]);
   const commit = await commitFiles(root, base, changes, title, commitAuthor(forge.identity));
-  const body = initBody(files, report, identity, artifactSetupOf(facts, ci));
+  const body = initBody(files, report, identity, artifactSetupOf(facts, ci), investigation);
   const remote = await remoteBranch(root, branch);
   const proposal = { branch, commit, remote, base: defaultBranch, title, body };
   const records = await access.writer.write(proposalWrites(proposal, { command: 'repo:init' }));
@@ -145,37 +146,23 @@ async function init(
   return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
 }
 
-async function draftWith(
-  context: CommandContext,
-  agentsFor: AgentsFor,
-  { root, base, repo }: { root: string; base: string; repo: string },
-) {
-  const { reviewer } = agentsFor(context);
-  const subject = { repository: repo, head: base };
-  const budget = taskBudget(context, 'draft-model', { repo, work: 'init' });
-  const draft = await withWorktree(root, base, (cwd) => draftModel(reviewer, cwd, subject, budget));
-  draftEvents({ repo, base }, draft).forEach(context.events.record);
-  return { agent: reviewer.name, draft };
-}
-
-function withDraft(templates: FileChange[], draft: Draft): FileChange[] {
-  const files = templates.map((file) =>
-    file.path === '.tolva/purpose.md' && draft.purpose ? { ...file, content: draft.purpose } : file,
-  );
-  return [...files, ...draft.features];
+interface ProposedFrom {
+  facts: RepoFacts;
+  ecosystems: readonly Ecosystem[];
+  runtime: RuntimeSuggestion;
 }
 
 async function proposedFiles(
   fs: FileSystem,
   modules: Module[],
-  { facts, ecosystems }: { facts: RepoFacts; ecosystems: readonly Ecosystem[] },
+  { facts, ecosystems, runtime }: ProposedFrom,
   workflow: FileChange | undefined,
 ) {
   const [readmePath] = await fs.glob('README*');
   const readme = readmePath ? await fs.read(readmePath) : undefined;
-  const runtime = runtimeLines(await suggestRuntime(fs, facts, ecosystems));
+  const lines = runtimeLines(runtime);
   const files: FileChange[] = [
-    { path: '.tolva/config.yml', content: configTemplate(modules, facts, ecosystems, runtime) },
+    { path: '.tolva/config.yml', content: configTemplate(modules, facts, ecosystems, lines) },
     { path: '.tolva/purpose.md', content: purposeTemplate(readme) },
   ];
   return workflow ? [...files, workflow] : files;

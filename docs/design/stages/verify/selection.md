@@ -34,10 +34,12 @@ The model risk assessment adds a qualitative risk level and the parts it conside
 
 ### Status
 
-Runtime methods are selected by origin alone today: smoke and differential checks run for `improve`
-and `dependency` changes, and for `human` and `build` only when `verify.runtime.<method>.origins`
-lists them; claim cases run on every change ([runtime](runtime.md#selection-by-origin)). Telling
-unused-code removals from refactorings and patch updates from majors, and the static and model
+Runtime methods are selected by origin and Improve rule today: smoke checks run for `dependency`
+changes and the `improve` changes of `unused` rules (read from the `tolva/improve/<rule>` branch),
+differential checks for `improve` and `dependency` changes, and either for `human` and `build` only
+when `verify.runtime.<method>.origins` lists them, which also runs them for every change of a listed
+origin; claim cases run on every change ([runtime](runtime.md#selection-by-origin)). Telling
+refactorings from other Improve changes and patch updates from majors, and the static and model
 columns, are not selected per change yet.
 
 ## Policy

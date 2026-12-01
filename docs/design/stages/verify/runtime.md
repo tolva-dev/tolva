@@ -15,17 +15,17 @@ wrong behavior that still compiles, passes lint, and passes the tests someone ha
 
 ## Status
 
-| Method                     | Status                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| Behavior verification      | First slice: [claim cases](#claim-cases) declared on the base branch                  |
-| Differential testing       | First slice: [differential checks](#differential-testing) declared on the base branch |
-| Existing end-to-end suites | Through CI, as `ci/failed` findings                                                   |
-| Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                       |
-| Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                   |
-| App setup, agent cases     | First slice: [suggested setup](#suggested-setup) and [drafted cases](#drafted-cases)  |
-| Agent judgment of cases    | Not yet ([#266](https://github.com/tolva-dev/tolva/issues/266))                       |
-| Generated properties       | Not yet                                                                               |
-| Preview deploy             | Not yet                                                                               |
+| Method                     | Status                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Behavior verification      | First slice: [claim cases](#claim-cases) declared on the base branch                                                             |
+| Differential testing       | First slice: [differential checks](#differential-testing) declared on the base branch                                            |
+| Existing end-to-end suites | Through CI, as `ci/failed` findings                                                                                              |
+| Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                                                                  |
+| Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                                                              |
+| App setup, agent cases     | First slice: [suggested setup](#suggested-setup), [investigated setup](#investigated-setup), and [drafted cases](#drafted-cases) |
+| Agent judgment of cases    | Not yet ([#266](https://github.com/tolva-dev/tolva/issues/266))                                                                  |
+| Generated properties       | Not yet                                                                                                                          |
+| Preview deploy             | Not yet                                                                                                                          |
 
 ## Claim cases
 
@@ -111,12 +111,15 @@ Each dropped case is listed in the pull request with why.
 Claim cases run on every change. Smoke and differential checks run for the origins
 [selection](selection.md) picks them for, by default `improve` and `dependency`, the changes that
 must not alter behavior; people and Build change behavior on purpose and leave them out unless the
-method lists them. A method's config is its list of checks, or an object giving the origins too:
+method lists them. By default smoke checks run for the Improve changes that remove unused code
+only: those whose branch (`tolva/improve/<rule>`) names a rule of the `unused` module, such as
+`tolva/improve/unused-file`. A method's config is its list of checks, or an object giving the
+origins too, which run for every change of theirs:
 
 ```yaml
 verify:
   runtime:
-    smoke: # the list alone: improve and dependency changes
+    smoke: # the list alone: unused-code removals by Improve, and dependency changes
       - { name: cli help, run: node bin/cli.js --help }
     differential:
       origins: [improve, dependency, human] # replaces the default list
@@ -165,8 +168,8 @@ The report has a **Smoke checks** section with each check's result on the head, 
 for those the head failed. A failing setup or an opted-out machine skips the checks with that
 reason, as it does the claim cases.
 
-Smoke checks run for [selected origins](#selection-by-origin) only. Not yet: telling unused-code
-removals from other Improve changes ([selection](selection.md) runs smoke checks for the former).
+Smoke checks run for [selected changes](#selection-by-origin) only: by default dependency updates
+and the Improve changes removing unused code.
 
 ### Suggested setup
 
@@ -182,6 +185,20 @@ its [runtime hints](../../interfaces/providers.md#ecosystem); nothing is run to 
 | `start` script with a health probe | Start, then probe: only when a Dockerfile `HEALTHCHECK` probes a localhost URL |
 
 Without a detected setup or smoke check, the block carries a commented placeholder for each.
+
+### Investigated setup
+
+`repo:init --investigate` asks one `investigate-setup` [agent task](../../interfaces/agent-contract.md),
+in a worktree of the default branch, for what the files do not declare: the suggestion above is
+attached, and the agent reads the code, README, and CI for a setup command and up to five smoke
+checks, each with a short text stdout must contain. It runs nothing. Code keeps a command only under
+the rule [drafted cases](#drafted-cases) follow (one plain shell line that stays off the network),
+and a name or expected text only when it is one line of up to 80 characters. The files' setup wins
+over the agent's; its smoke checks are added after the files' ones, skipping a command already
+there. They go into the same commented-out block, with a line naming what came from the agent, and
+the pull request lists them and each dropped command with why. A runner failure, or an agent that
+reports itself `blocked` or `declined`, leaves the files' suggestion alone and prints why; the call
+is recorded as `agent/task` and `agent/report` events like the [draft](../../interfaces/cli/repo.md#repoinit-alias-init).
 
 ## Behavior verification
 
@@ -265,6 +282,6 @@ body says how many runs matched the base, or why the checks were skipped, such a
 ## Environment
 
 Runtime methods need a way to start the application, which `tolva init` suggests from the
-repository's files ([suggested setup](#suggested-setup)) for the owner to enable. Not yet: an agent
-investigation recording what files do not declare, refreshed by `init --update`, and a conformance
-signal for repositories without one.
+repository's files ([suggested setup](#suggested-setup)), and with `--investigate` from an agent's
+reading of the code ([investigated setup](#investigated-setup)), for the owner to enable. Not yet:
+refreshing it with `init --update`, and a conformance signal for repositories without one.
