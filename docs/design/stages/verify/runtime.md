@@ -111,12 +111,15 @@ Each dropped case is listed in the pull request with why.
 Claim cases run on every change. Smoke and differential checks run for the origins
 [selection](selection.md) picks them for, by default `improve` and `dependency`, the changes that
 must not alter behavior; people and Build change behavior on purpose and leave them out unless the
-method lists them. A method's config is its list of checks, or an object giving the origins too:
+method lists them. By default smoke checks run for the Improve changes that remove unused code
+only: those whose branch (`tolva/improve/<rule>`) names a rule of the `unused` module, such as
+`tolva/improve/unused-file`. A method's config is its list of checks, or an object giving the
+origins too, which run for every change of theirs:
 
 ```yaml
 verify:
   runtime:
-    smoke: # the list alone: improve and dependency changes
+    smoke: # the list alone: unused-code removals by Improve, and dependency changes
       - { name: cli help, run: node bin/cli.js --help }
     differential:
       origins: [improve, dependency, human] # replaces the default list
@@ -165,8 +168,8 @@ The report has a **Smoke checks** section with each check's result on the head, 
 for those the head failed. A failing setup or an opted-out machine skips the checks with that
 reason, as it does the claim cases.
 
-Smoke checks run for [selected origins](#selection-by-origin) only. Not yet: telling unused-code
-removals from other Improve changes ([selection](selection.md) runs smoke checks for the former).
+Smoke checks run for [selected changes](#selection-by-origin) only: by default dependency updates
+and the Improve changes removing unused code.
 
 ### Suggested setup
 
@@ -264,9 +267,17 @@ fails on the [head only](#setup-failing-on-the-head-only). Each run is recorded 
 
 Differential checks run for [selected origins](#selection-by-origin) only. Not yet: narrowing the
 selection to Improve refactorings and dependency majors ([selection](selection.md); today every
-Improve and dependency change runs them), filing an unexplained difference as a Build idea, running
-them as Improve's behavior guard before it opens a pull request, binary inputs and outputs
-(compared as UTF-8 text), and recorded requests or generated inputs.
+Improve and dependency change runs them), filing an unexplained difference as a Build idea, binary
+inputs and outputs (compared as UTF-8 text), and recorded requests or generated inputs.
+
+### Improve's behavior guard
+
+`stage:improve` runs the same checks before it opens a pull request: after the fix is committed, the
+differential checks selected for `improve` run on the base branch and that commit, with the base's
+inputs, setup, and normalizers, under the same [trust](#trust) rules. Any changed run refuses the fix
+(`refused`, naming each check, input, and summary) and nothing is pushed. Otherwise the pull request
+body says how many runs matched the base, or why the checks were skipped, such as a machine without
+`runtime.local: true`; Verify runs them again either way.
 
 ## Environment
 

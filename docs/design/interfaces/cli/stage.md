@@ -132,6 +132,10 @@ pull request body carries the agent's summary, its changes and where they differ
 and its proposed follow-ups; its `comment` intents go on the pull request. Without an agent on the
 PATH, such rules are skipped.
 
+Before pushing, the fixed commit faces the base branch's differential checks selected for `improve`
+([behavior guard](../../stages/verify/runtime.md#improves-behavior-guard)): an output that differs
+from the base refuses the fix, and the pull request body says whether they matched or were skipped.
+
 Selection skips rules with an open improvement branch and rules whose improvement was closed
 unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
 improvement pull requests are open, nor more than `improve.budgets.<module>` (default 1) for one
@@ -171,7 +175,7 @@ come from the PATH only, unless the owner config sets `tools.fetchInCi`. The bas
 [differential checks](../../stages/verify/runtime.md#differential-testing) run against the head
 (and the base) under `--ci`, and
 locally only when the owner config sets `runtime.local: true`; smoke and differential checks only
-for the [origins](../../stages/verify/runtime.md#selection-by-origin) they are selected for.
+for the [changes](../../stages/verify/runtime.md#selection-by-origin) they are selected for.
 
 ```jsonc
 {
