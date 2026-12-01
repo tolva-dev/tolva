@@ -21,7 +21,9 @@ import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts
 import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { draftEvents } from '../../repo/init/draft-event.ts';
-import { draftCases, featuresWithoutCases, type CasesDraft } from './draft.ts';
+import { uncoveredFeatures } from './coverage.ts';
+import { draftCases, type CasesDraft } from './draft.ts';
+import { draftedFrom, type DraftSource } from './source.ts';
 import { casesBody, renderCases, type CasesResult } from './render.ts';
 
 export type { CasesResult } from './render.ts';
@@ -38,8 +40,8 @@ export function featureCasesCommand(
     name: 'feature:cases',
     aliases: [],
     scope: 'forge',
-    summary: 'Draft claim cases for goal and invariant features without any, as a pull request',
-    options: {},
+    summary: 'Draft cases for goal and invariant claims without any, as a pull request',
+    options: { pr: { type: 'string' } },
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
@@ -59,15 +61,19 @@ async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
-  const features = await featuresWithoutCases(await gitFileSystem(ctx.cwd, head));
+  const features = await uncoveredFeatures(await gitFileSystem(ctx.cwd, head));
   if (features.length === 0) return done({ ...empty, base }, []);
+  const source = await draftedFrom(ctx, forge, head);
   const { reviewer: agent } = agentsFor(ctx);
   const repo = slugOf(forge.repo);
   const budget = taskBudget(ctx, 'draft-claim-cases', { repo, work: stage });
-  const scope = { repository: repo, head, budget };
-  const draft = await withWorktree(ctx.cwd, head, (cwd) => draftCases(agent, cwd, features, scope));
+  const scope = { repository: repo, head: source.head, budget, ...changeOf(source) };
+  const draft = await withWorktree(ctx.cwd, source.head, (cwd) =>
+    draftCases(agent, cwd, features, scope),
+  );
   draftEvents({ repo, base: head, stage }, draft).forEach(ctx.events.record);
-  const result = { ...empty, base, agent: agent.name, ...outcomeOf(draft) };
+  const pull = source.pull === undefined ? {} : { pull: source.pull };
+  const result = { ...empty, base, agent: agent.name, ...pull, ...outcomeOf(draft) };
   if (draft.files.length === 0) return done(result, []);
   if (ctx.dryRun) return done(result, [commitEffect(false), ...plannedProposal(branch)]);
   return propose(ctx, access, { head, base, draft, result });
@@ -85,12 +91,17 @@ async function propose(ctx: CommandContext, access: WriteAccess, proposing: Prop
   const author = commitAuthor(access.view.identity);
   const commit = await commitFiles(ctx.cwd, head, draft.files, title, author);
   const remote = await remoteBranch(ctx.cwd, branch);
-  const proposal = { branch, commit, remote, base, title, body: casesBody(draft.features) };
+  const body = casesBody(draft.features, result.pull);
+  const proposal = { branch, commit, remote, base, title, body };
   const records = await access.writer.write(proposalWrites(proposal, { command: 'feature:cases' }));
   const proposed = proposedBy(records);
   const effects = [commitEffect(true, commit), ...records.map(writeEffect)];
   if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
   return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
+}
+
+function changeOf({ pull, diff }: DraftSource) {
+  return pull === undefined ? {} : { change: { pull, diff } };
 }
 
 function outcomeOf({ features, error, stopped }: CasesDraft) {

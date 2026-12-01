@@ -6,16 +6,12 @@ import {
   type FileSystem,
   type Module,
   type RepoFacts,
-  writeEffect,
 } from '@tolva/core';
-import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
+import { slugOf, type Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
 import { git } from '../../../runtime/git/git.ts';
-import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
-import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
-import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { initBody, type PlannedFile } from './body.ts';
@@ -32,6 +28,8 @@ import {
 import { investigateWith, investigationOf } from './investigate-step.ts';
 import { draftWith, withDraft } from './draft-step.ts';
 import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
+import { proposeInit } from './propose.ts';
+import { updateBranch, updateSetup } from './update-step.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
@@ -65,7 +63,11 @@ export function initCommand(
     aliases: ['init'],
     scope: 'forge',
     summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
-    options: { draft: { type: 'boolean' }, investigate: { type: 'boolean' } },
+    options: {
+      draft: { type: 'boolean' },
+      investigate: { type: 'boolean' },
+      update: { type: 'boolean' },
+    },
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
@@ -88,8 +90,10 @@ async function init(
   const root = context.cwd;
   const access = writeAccess(context, { tolva: await forgeFor(root, context.env) });
   const forge = access.view;
-  const open = await forge.findOpenPullRequest(branch);
-  if (open) return done({ branch, base: '', files: [], pullRequest: open, alreadyOpen: true }, []);
+  const target = context.values.update ? updateBranch : branch;
+  const open = await forge.findOpenPullRequest(target);
+  if (open)
+    return done({ branch: target, base: '', files: [], pullRequest: open, alreadyOpen: true }, []);
   const defaultBranch = await forge.defaultBranch();
   await git(root, ['fetch', '--quiet', 'origin', defaultBranch]);
   const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
@@ -109,6 +113,15 @@ async function init(
     ? await investigateWith(context, pick, declared, where)
     : undefined;
   const runtime = investigated ? withInvestigation(declared, investigated.found) : declared;
+  const investigation = investigated && investigationOf(investigated, runtime);
+  if (context.values.update) {
+    const updating = { repo: where.repo, fs, base, defaultBranch, runtime };
+    const updated = await updateSetup(context, access, {
+      ...updating,
+      ...(investigation && { investigation }),
+    });
+    return done(updated.result, updated.effects);
+  }
   const templates = await proposedFiles(fs, modules, { facts, ecosystems, runtime }, workflow);
   const drafted = context.values.draft ? await draftWith(context, pick, where) : undefined;
   const candidates = drafted ? withDraft(templates, drafted.draft) : templates;
@@ -122,7 +135,6 @@ async function init(
     ...(drafted.draft.error && { error: drafted.draft.error }),
     ...(drafted.draft.stopped && { stopped: drafted.draft.stopped }),
   };
-  const investigation = investigated && investigationOf(investigated, runtime);
   const result = {
     branch,
     base: defaultBranch,
@@ -134,16 +146,10 @@ async function init(
     ...(investigation && { investigation }),
   };
   if (changes.length === 0) return done(result, []);
-  if (context.dryRun) return done(result, [commitEffect(false), ...plannedProposal(branch)]);
-  const commit = await commitFiles(root, base, changes, title, commitAuthor(forge.identity));
   const body = initBody(files, report, identity, artifactSetupOf(facts, ci), investigation);
-  const remote = await remoteBranch(root, branch);
-  const proposal = { branch, commit, remote, base: defaultBranch, title, body };
-  const records = await access.writer.write(proposalWrites(proposal, { command: 'repo:init' }));
-  const proposed = proposedBy(records);
-  const effects = [commitEffect(true, commit), ...records.map(writeEffect)];
-  if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
-  return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
+  const proposal = { base, defaultBranch, branch, title, body, changes };
+  const { pullRequest, effects } = await proposeInit(context, access, proposal);
+  return done({ ...result, ...(pullRequest && { pullRequest }) }, effects);
 }
 
 interface ProposedFrom {
@@ -173,10 +179,6 @@ async function planned(fs: FileSystem, file: FileChange): Promise<PlannedFile> {
     path: file.path,
     action: (await fs.read(file.path)) === undefined ? 'create' : 'exists',
   };
-}
-
-function commitEffect(applied: boolean, commit?: string): Effect {
-  return { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) };
 }
 
 function done(result: InitResult, effects: Effect[]) {

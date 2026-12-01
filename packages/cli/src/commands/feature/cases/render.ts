@@ -8,6 +8,8 @@ export interface CasesResult {
   features: FeatureCases[];
   alreadyOpen: boolean;
   agent?: string;
+  /** The pull request whose diff the cases were derived from, with `--pr`. */
+  pull?: number;
   error?: string;
   stopped?: string;
   pullRequest?: PullRequest;
@@ -17,7 +19,7 @@ export function renderCases(result: CasesResult): string {
   if (result.alreadyOpen)
     return `A claim cases pull request is already open: ${result.pullRequest?.url}`;
   if (result.features.length === 0 && !result.agent)
-    return `Every goal and invariant feature on ${result.base} has claim cases.`;
+    return `Every claim of the goal and invariant features on ${result.base} has a case.`;
   if (result.error) return `Drafting by ${result.agent} failed: ${result.error}`;
   if (result.stopped) return `Drafting by ${result.agent} ${result.stopped}`;
   const next = result.pullRequest
@@ -29,9 +31,10 @@ export function renderCases(result: CasesResult): string {
 }
 
 /** The pull request body: what was drafted, what was dropped, and what merging it means. */
-export function casesBody(features: readonly FeatureCases[]): string {
+export function casesBody(features: readonly FeatureCases[], pull?: number): string {
   return [
-    'Claim cases drafted for `goal` and `invariant` features that had none.',
+    'Cases drafted for the claims of `goal` and `invariant` features that had none.',
+    ...(pull === undefined ? [] : [`They are derived from the change in #${pull}.`]),
     '',
     ...features.flatMap(featureLines).map(bullet),
     '',
@@ -49,6 +52,6 @@ function bullet(line: string): string {
 }
 
 function featureLines({ feature, path, cases, rejected }: FeatureCases): string[] {
-  const kept = cases > 0 ? `${cases} case(s) in ${path}` : 'no usable case';
+  const kept = cases > 0 ? `${cases} new case(s) in ${path}` : 'no usable case';
   return [`${feature}: ${kept}`, ...rejected.map((reason) => `  dropped ${reason}`)];
 }

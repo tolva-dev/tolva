@@ -84,7 +84,7 @@ describe('feature:cases', () => {
     const agent = agentReplying({ cases: drafted });
     const { code, out, events } = await cases(root, fakeForge(), agent, '--dry-run');
     expect(code).toBe(0);
-    expect(out).toContain('order-cancel: 1 case(s) in .tolva/features/order-cancel.cases.yml');
+    expect(out).toContain('order-cancel: 1 new case(s) in .tolva/features/order-cancel.cases.yml');
     expect(out).toContain('  dropped "curl -fsS localhost:3000": runs a network client');
     expect(out).toContain('Would open a pull request from tolva/claim-cases');
     expect(out).not.toContain('order-export');
@@ -126,7 +126,7 @@ describe('feature:cases', () => {
     });
     const agent = agentReplying({ cases: [] });
     const { out } = await cases(root, fakeForge(), agent);
-    expect(out).toBe('Every goal and invariant feature on main has claim cases.');
+    expect(out).toBe('Every claim of the goal and invariant features on main has a case.');
     expect(agent.run).not.toHaveBeenCalled();
   });
 
