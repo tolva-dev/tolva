@@ -46,14 +46,18 @@ export function withInvestigation(
   };
 }
 
-/** The suggestion as commented-out config, with why it is not enabled and what to fill in. */
-export function runtimeLines({ setup, smoke, investigated }: RuntimeSuggestion): string[] {
+/**
+ * The suggestion as commented-out config, with why it is not enabled and what to fill in; a key in
+ * `enabled` is one the owner has uncommented already, so it gets no placeholder.
+ */
+export function runtimeLines(
+  { setup, smoke, investigated }: RuntimeSuggestion,
+  enabled: readonly ('setup' | 'smoke')[] = [],
+): string[] {
   const runtime = { ...(setup && { setup }), ...(smoke.length > 0 && { smoke }) };
   const body = stringify({ verify: { runtime } }).trimEnd().split('\n');
-  const guidance = [
-    ...(setup ? [] : ['#     # setup: a command installing dependencies, without their scripts']),
-    ...(smoke.length > 0 ? [] : ['#     # smoke: [{ name: cli help, run: <an entry point> }]']),
-  ];
+  const filled = new Set([...enabled, ...Object.keys(runtime)]);
+  const guidance = placeholders.filter(([key]) => !filled.has(key)).map(([, line]) => line);
   const lines = Object.keys(runtime).length > 0 ? body.map((line) => `# ${line}`) : emptyBody;
   return [...preamble, ...investigatedLines(investigated), ...lines, ...guidance];
 }
@@ -66,9 +70,18 @@ function investigatedLines(investigated: string[] | undefined): string[] {
   ];
 }
 
+/** The first line of the suggestion block, which `repo:init --update` finds it by. */
+export const runtimePreamble =
+  '# Runtime verification: commands `stage:verify` runs against every pull request head.';
+
+const placeholders = [
+  ['setup', '#     # setup: a command installing dependencies, without their scripts'],
+  ['smoke', '#     # smoke: [{ name: cli help, run: <an entry point> }]'],
+] as const;
+
 const preamble = [
   '',
-  '# Runtime verification: commands `stage:verify` runs against every pull request head.',
+  runtimePreamble,
   "# Suggested from the repository's files and left commented out on purpose: they execute the",
   "# repository's own code on the machine or CI that verifies. Read them before enabling them;",
   '# run locally, they also need `runtime.local: true` in the owner config.',

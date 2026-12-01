@@ -40,6 +40,14 @@ setup and smoke checks the files do not declare and adds the ones that pass the 
 rule to the commented-out suggestion, listing what it added and dropped
 ([investigated setup](../../stages/verify/runtime.md#investigated-setup)).
 
+`repo:init --update` refreshes the recorded setup of a repository set up already: the suggestion is
+computed again (with `--investigate`, the agent's too) and its new entries are merged into the
+commented-out `verify.runtime` block of `.tolva/config.yml`, never touching a line the owner
+uncommented nor suggesting what it enables, and opened as a pull request from `tolva/init-update`
+([updated setup](../../stages/verify/runtime.md#updated-setup)). Nothing new proposes nothing; the
+other files are not refreshed yet. `result` adds `update`: the names added, or why the config could
+not be read.
+
 `repo:init --draft` drafts the purpose and features with one `draft-model`
 [agent task](../agent-contract.md). A runner failure, or an agent that reports itself `blocked` or
 `declined`, falls back to the templates and prints why (the summary and blockers); a `partial`

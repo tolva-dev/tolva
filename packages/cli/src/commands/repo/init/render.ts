@@ -13,6 +13,13 @@ export interface InitResult {
   repo?: string;
   draft?: { agent: string; features: number; error?: string; stopped?: string };
   investigation?: InitInvestigation;
+  update?: InitUpdate;
+}
+
+/** What `--update` added to the commented-out runtime setup, or why it could not read it. */
+export interface InitUpdate {
+  added: string[];
+  unreadable?: string;
 }
 
 /** What `--investigate` added to the suggested runtime and what it dropped. */
@@ -27,6 +34,7 @@ export interface InitInvestigation {
 
 export function renderInit(result: InitResult): string {
   if (result.alreadyOpen) return `A setup pull request is already open: ${result.pullRequest?.url}`;
+  if (result.update) return renderUpdate(result, result.update);
   const files = result.files.map(
     (file) => `  ${file.action === 'create' ? 'create' : 'keep  '}  ${file.path}`,
   );
@@ -38,6 +46,21 @@ export function renderInit(result: InitResult): string {
     : `Would open a pull request from ${result.branch}`;
   const agents = [...investigationLines(result.investigation), ...draftLine(result.draft)];
   return [`Files against ${result.base}:`, ...files, '', ...identity, ...agents, next].join('\n');
+}
+
+function renderUpdate(result: InitResult, { added, unreadable }: InitUpdate): string {
+  const agents = investigationLines(result.investigation);
+  if (unreadable)
+    return [...agents, `.tolva/config.yml on ${result.base} is unreadable: ${unreadable}`].join(
+      '\n',
+    );
+  if (added.length === 0)
+    return [...agents, `The recorded setup on ${result.base} is up to date.`].join('\n');
+  const next = result.pullRequest
+    ? `Opened ${result.pullRequest.url}`
+    : `Would open a pull request from ${result.branch}`;
+  const lines = [`Suggested in .tolva/config.yml, commented out: ${added.join(', ')}`, next];
+  return [...agents, ...lines].join('\n');
 }
 
 function investigationLines(investigation: InitInvestigation | undefined): string[] {
