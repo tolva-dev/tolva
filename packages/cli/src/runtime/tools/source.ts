@@ -35,9 +35,18 @@ export function localTools(options: LocalToolsOptions): ToolSource {
       const resolved = await launch(tool);
       return typeof resolved === 'string' ? resolved : undefined;
     },
-    run: (tool) =>
-      memo(runs, invocationKey(tool), () => cachedRun(tool, launch, { ...options, run })),
+    run: (declared) => {
+      const tool = withEnv(declared, options.fetch);
+      return memo(runs, invocationKey(tool), () => cachedRun(tool, launch, { ...options, run }));
+    },
   };
+}
+
+/** The tool with the environment it runs with here: its `env`, and `offlineEnv` unless fetching. */
+export function withEnv(tool: ToolRequirement, fetch: boolean): ToolRequirement {
+  const { offlineEnv, ...rest } = tool;
+  const env = { ...tool.env, ...(fetch ? {} : offlineEnv) };
+  return Object.keys(env).length > 0 ? { ...rest, env } : rest;
 }
 
 type Resolved = (tool: ToolRequirement) => Promise<Launch | string>;
@@ -58,11 +67,11 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   const dirs = await prepare(tool, dir, options.tree);
   const timeoutMs = tool.timeoutMs ?? options.timeoutMs ?? toolTimeoutMs;
   const args = [...launch.prefix, ...argumentsFor(tool, dirs)];
-  const { env } = options;
+  const env = { ...options.env, ...tool.env };
   const result = await options.run({
     command: launch.command,
     args,
-    cwd: dirs.output,
+    cwd: startIn(tool, dirs),
     env,
     stdin: '',
     timeoutMs,
@@ -70,7 +79,16 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   if (result.timedOut) throw new Error(`${toolLabel(tool)} timed out after ${timeoutMs / 1000}s`);
   if (result.exitCode === null || result.exitCode < 0)
     throw new Error(`${toolLabel(tool)} could not start: ${result.stderr.trim()}`);
-  return collectOutput({ exitCode: result.exitCode, stdout: result.stdout }, dirs);
+  const { exitCode, stdout, stderr } = result;
+  return collectOutput({ exitCode, stdout, ...(exitCode !== 0 && { stderr }) }, dirs);
+}
+
+/** The output directory, or the checkout for a binary tool that asks for it (`cwd: 'root'`). */
+function startIn(tool: ToolRequirement, dirs: ToolDirs): string {
+  if (tool.cwd !== 'root') return dirs.output;
+  if (tool.launcher !== 'binary')
+    throw new Error(`${toolLabel(tool)} cannot start in the checkout: only binary tools can`);
+  return dirs.root;
 }
 
 /** The checkout, the output directory, and the tool's `files`, side by side in the scratch directory. */
