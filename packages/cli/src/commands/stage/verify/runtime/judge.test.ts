@@ -1,6 +1,5 @@
-import type { Agent } from '@tolva/agents';
 import { describe, expect, it } from 'vitest';
-import type { AgentPicker } from '../../../../runtime/agents.ts';
+import { judging } from './judge.fixtures.ts';
 import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
 const feature = '---\nid: greet\nstatus: invariant\n---\n\n# Greet\n\n## Claims\n\n- Greets.\n';
@@ -10,22 +9,6 @@ const base = {
   '.tolva/features/greet.md': feature,
   '.tolva/features/greet.cases.yml': cases,
 };
-
-function judging(result: unknown, status = 'done'): { picker: AgentPicker; prompts: string[] } {
-  const prompts: string[] = [];
-  const message = JSON.stringify({
-    ...{ status, summary: 'Judged.', result, changes: [], intents: [] },
-    blockers: status === 'done' ? [] : [{ kind: 'information', detail: 'too vague' }],
-  });
-  const agent: Agent = {
-    name: 'claude',
-    run: async (request) => {
-      prompts.push(request.prompt);
-      return { agent: 'claude', ok: true, message };
-    },
-  };
-  return { picker: () => ({ reviewer: agent, refuter: agent }), prompts };
-}
 
 describe('stage:verify judged claim cases', () => {
   it('blocks on a failing verdict that quotes the recorded output', async () => {
