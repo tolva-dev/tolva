@@ -253,9 +253,17 @@ fails on the [head only](#setup-failing-on-the-head-only). Each run is recorded 
 
 Differential checks run for [selected origins](#selection-by-origin) only. Not yet: narrowing the
 selection to Improve refactorings and dependency majors ([selection](selection.md); today every
-Improve and dependency change runs them), filing an unexplained difference as a Build idea, running
-them as Improve's behavior guard before it opens a pull request, binary inputs and outputs
-(compared as UTF-8 text), and recorded requests or generated inputs.
+Improve and dependency change runs them), filing an unexplained difference as a Build idea, binary
+inputs and outputs (compared as UTF-8 text), and recorded requests or generated inputs.
+
+### Improve's behavior guard
+
+`stage:improve` runs the same checks before it opens a pull request: after the fix is committed, the
+differential checks selected for `improve` run on the base branch and that commit, with the base's
+inputs, setup, and normalizers, under the same [trust](#trust) rules. Any changed run refuses the fix
+(`refused`, naming each check, input, and summary) and nothing is pushed. Otherwise the pull request
+body says how many runs matched the base, or why the checks were skipped, such as a machine without
+`runtime.local: true`; Verify runs them again either way.
 
 ## Environment
 

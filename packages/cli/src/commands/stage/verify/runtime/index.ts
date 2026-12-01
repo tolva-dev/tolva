@@ -10,7 +10,7 @@ import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
 import { readClaimCases } from './cases.ts';
 import { planDifferential, withScratch } from './differential-plan.ts';
-import { runOptions } from './options.ts';
+import { runOptions, trustReason } from './options.ts';
 import { claimOutcome, differentialOutcome, smokeOutcome, type Runs } from './outcomes.ts';
 import { runtimeResults } from './results.ts';
 import { runOnHeadAndBase, type Declared, type RuntimeRevisions } from './runs.ts';
@@ -80,9 +80,4 @@ async function runDeclared(
   return withScratch(policy, declared.differential, (scratch) =>
     runOnHeadAndBase(ctx.cwd, revisions, declared, { ...options, scratch }),
   );
-}
-
-function trustReason(ctx: CommandContext): string | undefined {
-  if (ctx.values.ci === true || ctx.config.owner?.runtime?.local === true) return undefined;
-  return 'running pull request code on this machine needs `runtime.local: true` in the owner config';
 }
