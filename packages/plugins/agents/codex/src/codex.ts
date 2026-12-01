@@ -16,6 +16,7 @@ export const codexEnvPrefixes = ['OPENAI_', 'CODEX_'];
 export function codexAgent(
   run: RunProcess = runProcess,
   env = agentEnv(process.env, [], codexEnvPrefixes),
+  model?: string,
 ): Agent {
   return {
     name: 'codex',
@@ -23,7 +24,8 @@ export function codexAgent(
     run: (prompt) =>
       withTempFile('schema.json', schemaText(prompt.schema), async (schemaFile) => {
         const sent = withSystem(prompt);
-        return parseCodex(await run(agentProcess('codex', codexArgs(sent, schemaFile), sent, env)));
+        const args = codexArgs(sent, schemaFile, model);
+        return parseCodex(await run(agentProcess('codex', args, sent, env)));
       }),
   };
 }
@@ -31,11 +33,12 @@ export function codexAgent(
 /** The largest system prompt passed as an argument; a longer one is prepended to the prompt. */
 export const maxDeveloperInstructions = 64 * 1024;
 
-export function codexArgs(prompt: AgentPrompt, schemaFile?: string): string[] {
+export function codexArgs(prompt: AgentPrompt, schemaFile?: string, model?: string): string[] {
   return [
     'exec',
     '--json',
     '--skip-git-repo-check',
+    ...(model ? ['--model', model] : []),
     '--cd',
     prompt.cwd,
     '--sandbox',

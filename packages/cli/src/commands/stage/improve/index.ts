@@ -7,7 +7,9 @@ import {
   type Module,
 } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import { pickAgents } from '../../../runtime/agents.ts';
+import { pickAgents, taskAgent, type AgentChoice } from '../../../runtime/agents.ts';
+import { recipeSettings } from '../../../runtime/recipes/settings.ts';
+import { fixType } from './agent-fix.ts';
 import {
   exitCodes,
   type Command,
@@ -44,6 +46,7 @@ export type AgentFactory = (
   ctx: CommandContext,
   runners: readonly AgentRunner<Agent>[],
   forges?: readonly ForgeProvider[],
+  choice?: AgentChoice,
 ) => Agent | undefined;
 
 export function improveCommand(
@@ -98,6 +101,7 @@ async function improve(
     };
   const inputs = await gatherInputs(ctx, forge);
   const agent = agentFor(ctx, agents, forges);
+  const fixer = agentFor(ctx, agents, forges, recipeSettings(ctx, fixType).agents['fix-signals']);
   const { effects = [], ...view } = await withWorktree(
     ctx.cwd,
     `origin/${inputs.base}`,
@@ -123,7 +127,7 @@ async function improve(
         forge,
         writer,
         base: inputs.base,
-        agent,
+        agent: fixer,
         isTest: testFiles(ecosystems),
         run,
       });
@@ -148,9 +152,9 @@ function describe(candidate: Candidate) {
   };
 }
 
-const defaultAgent: AgentFactory = (ctx, runners, forges) => {
+const defaultAgent: AgentFactory = (ctx, runners, forges, choice) => {
   try {
-    return pickAgents(ctx, runners, forges).reviewer;
+    return taskAgent(pickAgents(ctx, runners, forges), choice);
   } catch {
     return undefined;
   }

@@ -85,13 +85,14 @@ other kinds needs their reply checks and prompt layer to come from the task kind
 
 `packages/cli/src/runtime/recipes/` runs a recipe for a caller:
 
-| File          | Role                                                                                                      |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| `run.ts`      | `runRecipe(recipe, run)`: validates, then runs the steps in order and returns a typed `RecipeOutcome`     |
-| `agent.ts`    | `bindAgent(binding)`: one agent step as a `runEdit` call recorded with `editEvents`; `stepEdit` reads it  |
-| `validate.ts` | refuses repeated step ids, conditions on later steps, unknown or judgment kinds, missing bindings, probes |
-| `select.ts`   | `recipeOf(registry, id)` for an explicit choice; `recipeFor(registry, workType)`, exactly one recipe      |
-| `probes.ts`   | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                     |
+| File          | Role                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `run.ts`      | `runRecipe(recipe, run)`: validates, then runs the steps in order and returns a typed `RecipeOutcome`            |
+| `agent.ts`    | `bindAgent(binding)`: one agent step as a `runEdit` call recorded with `editEvents`; `stepEdit` reads it         |
+| `validate.ts` | refuses repeated step ids, conditions on later steps, unknown or judgment kinds, missing bindings, probes        |
+| `select.ts`   | `recipeOf(registry, id)` for an explicit choice; `recipeFor(registry, workType)`, exactly one recipe             |
+| `probes.ts`   | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                            |
+| `settings.ts` | `recipeSettings(ctx, workType)`: a work type's [configuration](#configuration); `withWorkType` sets its guidance |
 
 The outcome lists every step that ran or was skipped with its status, detail, evidence, and, for an
 agent step, its edit outcome; it is `passed`, or `failed` with the gate that stopped it. Each agent
@@ -115,10 +116,63 @@ principle applied inside the work: whoever wrote a change never grades it, so ev
 ## Base-branch policy
 
 A recipe works in a worktree of the default branch head, and the commit it starts from is the base
-its gates compare against. The configuration that selects and tunes recipes (#320) is read from the
-base branch through the same [policy](../../../packages/cli/src/runtime/config/policy.ts) as every
-other repository setting, so a pull request never changes the recipe or the gates that judge it. A
-recipe's test command is the base branch's `revise.test`.
+its gates compare against. The configuration that tunes recipes ([configuration](#configuration)) is
+read from the base branch through the same [policy](../../../packages/cli/src/runtime/config/policy.ts)
+as every other repository setting, so a pull request never changes the recipe, the agents, or the
+gates that judge it. A recipe's test command is the base branch's `revise.test`.
+
+## Configuration
+
+`recipes.<workType>` tunes one work type, in the repository's `.tolva/config.yml` (read from the base
+branch, never a pull request head) and in the owner config. The contract layer, the steps, and the
+gates are not configurable.
+
+```yaml
+# .tolva/config.yml on the default branch
+recipes:
+  bug-fix:
+    guidance: .tolva/recipes/bug-fix.md # added to the work-type prompt layer
+    agents:
+      reproduce-bug: { agent: codex } # a runner id from agents.order
+      implement-plan: { agent: claude, model: opus }
+    attempts:
+      implement-plan: { bestOf: 2 } # or retry: N, or panel: [claude, codex]
+    budget: { calls: 8, costUsd: 4 } # one work of the type, over all its calls
+    diffLines: 300 # changed product lines one work may produce
+```
+
+| Setting     | Repository                                      | Owner           | Combined                          |
+| ----------- | ----------------------------------------------- | --------------- | --------------------------------- |
+| `guidance`  | A file under `.tolva/`, read from the base      | The text itself | Repository file, then owner text  |
+| `agents`    | Per task kind: `agent` (runner id), `model`     | The same        | The owner's entry for a kind wins |
+| `attempts`  | Per task kind: `retry: N`, `bestOf: N`, `panel` | The same        | The owner's entry for a kind wins |
+| `budget`    | `calls`, `costUsd` for one work                 | The same        | Each the lower of the two         |
+| `diffLines` | Changed lines of product code for one work      | The same        | The lower of the two              |
+
+- **Guidance** is read with the config from the base branch commit (`guidanceAt`), cut at 20,000
+  characters like every guidance file, and becomes the task's `guidance.workType`, the `work-type`
+  [prompt layer](llm.md#prompt-layers), which only adds. A path outside `.tolva/` is refused, and a
+  file the base branch does not have is skipped. With the working tree's config there is no base
+  commit, so no file is read.
+- **Agents.** A kind's `agent` names a runner id; the picker (`taskAgent`) gives that runner, with the
+  `model` passed to it (`AgentRunner.create(env, { model })`), while it is known and on the PATH, and
+  falls back to the agent picked as before otherwise. A `model` alone applies to the picked runner.
+  The owner runs the agents, so the owner's choice for a kind wins.
+- **Attempts** are parsed and validated only; strategies run through `RecipeRun.attempt` (#319). One
+  strategy per kind, named by its key: `retry: N` more tries, `bestOf: N` (at least 2), or `panel`
+  (at least two runner ids or `{ agent, model }`).
+- **Limits** (`budget`, `diffLines`) use the same rule as every other limit: each config can only
+  lower the other's, never raise it. `budget` bounds one work of the type across its tasks and
+  attempts, under the [daily budgets](llm.md#budgets); `diffLines` is the diff budget a
+  work of the type plans against (#318).
+
+`recipeSettings(ctx, workType)` (`runtime/recipes/settings.ts`) is the one accessor: it returns the
+work type's guidance, agent choices, attempt strategies (`{ strategy: 'retry', times }`,
+`{ strategy: 'bestOf', n }`, `{ strategy: 'panel', members }`), budget, and diff limit, combined as
+above; `withWorkType(task, settings)` sets the work-type layer. `stage:build --implement`
+(`feature-slice`) and `stage:improve` (`signal-fix`) use its guidance and the agent for their one
+agent step. `repo:doctor` warns about a `recipes` entry naming a work type or a task kind no plugin
+registers ([repo:doctor](../interfaces/cli/repo.md#repodoctor)).
 
 ## Built-in recipes
 
@@ -144,8 +198,8 @@ task kind per agent kind, and four recipes:
 
 A task kind's system prompt is built from layers ([prompt layers](llm.md#prompt-layers)): the
 contract layer (schema, safety, intents, evidence; never overridable), the task kind layer, then
-guidance for the work type (`guidance.workType` on the task, which a recipe fills), the repository
-(from the base branch), and the owner. `TaskKind.prompt` is still empty: each kind's prompt function
+guidance for the work type (`guidance.workType` on the task, from `recipes.<workType>.guidance`,
+[configuration](#configuration)), the repository (from the base branch), and the owner. `TaskKind.prompt` is still empty: each kind's prompt function
 (`implementTask`, `fixTask`, `reproduceTask` in `runtime/recipes/`) writes fixed instructions and
 attaches the task's data, which stays in the user prompt.
 
@@ -154,4 +208,5 @@ attaches the task's data, which stays in the user prompt.
 - [Layered prompts](#layered-prompts) (#316): prompts from task kinds and layers.
 - Classification (#318): a work type per work, deterministic first; it calls `recipeFor`.
 - Attempts (#319): retry, best-of-N, and panels through `RecipeRun.attempt`.
-- Configuration (#320): recipes, agents, and budgets per work type from the base branch and owner.
+- [Configuration](#configuration) (#320): guidance, agents, attempts, budgets, and diff limits per
+  work type from the base branch and the owner config.
