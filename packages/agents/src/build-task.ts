@@ -10,6 +10,8 @@ export interface TaskFields {
   budget?: AgentTask['budget'];
   rounds?: number;
   session?: string;
+  /** Guidance appended after the instructions, such as the work type's from its recipe. */
+  guidance?: AgentTask['guidance'];
 }
 
 export const defaultTaskRounds = 2;
@@ -20,7 +22,8 @@ export function buildTask<K extends AgentKind>(
   fields: TaskFields,
   id: string = randomUUID(),
 ): AgentTask & { kind: K } {
-  const { context, constraints = [], budget = {}, rounds = defaultTaskRounds, session } = fields;
+  const { context, constraints = [], budget = {}, rounds = defaultTaskRounds } = fields;
+  const { session, guidance } = fields;
   return {
     schema: 'tolva.agent-task/v1',
     id,
@@ -33,5 +36,6 @@ export function buildTask<K extends AgentKind>(
     budget,
     rounds,
     ...(session && { session }),
+    ...(guidance && { guidance }),
   };
 }

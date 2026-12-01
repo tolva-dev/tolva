@@ -13,7 +13,7 @@ import { taskBudgets } from '../../../runtime/limits/budget.ts';
 import { withContents } from './dependency/contents.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import type { Fetcher } from './dependency/fetch.ts';
-import { dependencyPrompt, upstreamContext } from './dependency/prompt.ts';
+import { dependencyAttachments, upstreamContext } from './dependency/prompt.ts';
 import type { PullContext } from './prompts.ts';
 import { runReview, type ReviewInput } from './review.ts';
 
@@ -46,7 +46,7 @@ export async function dependencyReview(request: ReviewRequest): Promise<ReviewOu
   const context = { ...pull, diff: `${upstreamContext(facts)}\n\n${pull.diff}` };
   const extra = {
     kind: 'dependency-review' as const,
-    prompt: dependencyPrompt(facts, pull.body),
+    attachments: dependencyAttachments(facts, pull.body),
     confirmed: facts.flatMap((fact) => fact.findings),
   };
   const outcome = await reviewWith(request, context, extra);
@@ -70,7 +70,7 @@ function factsOf(
 async function reviewWith(
   { ctx, agentsFor, head }: ReviewRequest,
   pull: PullContext,
-  extra: Pick<ReviewInput, 'kind' | 'prompt' | 'confirmed'> = {},
+  extra: Pick<ReviewInput, 'kind' | 'attachments' | 'confirmed'> = {},
 ) {
   const agents = agentsFor(ctx);
   const budgets = taskBudgets(ctx, { repo: pull.repository ?? '', work: 'review' });

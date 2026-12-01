@@ -38,7 +38,7 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | --------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `command/run`         | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                        |
 | `signal/snapshot`     | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                  |
-| `agent/task`          | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, `outcome`, `checks`                                            |
+| `agent/task`          | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, digests per prompt layer, `outcome`, `checks`                  |
 | `agent/report`        | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`                                          |
 | `finding`             | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                       |
 | `verdict`             | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                   |
@@ -101,7 +101,9 @@ input digests records no new `agent/task` or `agent/report`. Runtime
 methods the owner did not allow on this machine record nothing.
 An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, goal, files,
 constraints, budget, rounds, and session, with the instructions and each attachment as `{ digest,
-size }`; its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
+size }`, and `layers`: each non-empty [prompt layer](llm.md#prompt-layers) (`contract`, `kind`,
+`work-type`, `repository`, `owner`) as `{ name, digest, size }`, so outcomes can be compared per
+prompt version (records from before layered prompts have none); its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
 the `checks` that followed. Its `agent/report` lists the task ids in `tasks`, and the reports echo
 them in `task.id`. An edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) records one
 `agent/report` per reply with that reply's report, the intents
