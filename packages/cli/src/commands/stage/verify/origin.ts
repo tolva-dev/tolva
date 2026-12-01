@@ -19,11 +19,17 @@ export function originOf(
   bots: readonly UpdateBot[],
 ): Origin {
   if (bots.some((bot) => bot.owns(pull))) return 'dependency';
-  if (pull.headRef.startsWith('tolva/improve/')) return 'improve';
+  if (pull.headRef.startsWith(improveBranch)) return 'improve';
   if (buildBranches.some((prefix) => pull.headRef.startsWith(prefix))) return 'build';
   return 'human';
 }
 
+/** The rule slug an Improve branch names, such as `unused-file`; `undefined` for other branches. */
+export function improveRuleOf(origin: Origin, headRef: string): string | undefined {
+  return origin === 'improve' ? headRef.slice(improveBranch.length) : undefined;
+}
+
+const improveBranch = 'tolva/improve/';
 const buildBranches = ['tolva/build/', 'tolva/features/'];
 
 export function budgetFor(

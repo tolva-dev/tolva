@@ -111,12 +111,15 @@ Each dropped case is listed in the pull request with why.
 Claim cases run on every change. Smoke and differential checks run for the origins
 [selection](selection.md) picks them for, by default `improve` and `dependency`, the changes that
 must not alter behavior; people and Build change behavior on purpose and leave them out unless the
-method lists them. A method's config is its list of checks, or an object giving the origins too:
+method lists them. By default smoke checks run for the Improve changes that remove unused code
+only: those whose branch (`tolva/improve/<rule>`) names a rule of the `unused` module, such as
+`tolva/improve/unused-file`. A method's config is its list of checks, or an object giving the
+origins too, which run for every change of theirs:
 
 ```yaml
 verify:
   runtime:
-    smoke: # the list alone: improve and dependency changes
+    smoke: # the list alone: unused-code removals by Improve, and dependency changes
       - { name: cli help, run: node bin/cli.js --help }
     differential:
       origins: [improve, dependency, human] # replaces the default list
@@ -165,8 +168,8 @@ The report has a **Smoke checks** section with each check's result on the head, 
 for those the head failed. A failing setup or an opted-out machine skips the checks with that
 reason, as it does the claim cases.
 
-Smoke checks run for [selected origins](#selection-by-origin) only. Not yet: telling unused-code
-removals from other Improve changes ([selection](selection.md) runs smoke checks for the former).
+Smoke checks run for [selected changes](#selection-by-origin) only: by default dependency updates
+and the Improve changes removing unused code.
 
 ### Suggested setup
 

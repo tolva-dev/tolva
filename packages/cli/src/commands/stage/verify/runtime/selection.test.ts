@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
-const improve = 'tolva/improve/change';
+const improve = 'tolva/improve/unused-file';
 const claimed = {
   'greeting.txt': 'hello\n',
   '.tolva/features/greet.md':
@@ -27,10 +27,27 @@ describe('stage:verify runtime selection', () => {
     expect(payloadsOf(skipped.events, 'claim/result')).toHaveLength(1);
     expect(payloadsOf(skipped.events, 'smoke/result')).toEqual([]);
     expect(skipped.out).toContain(
-      'Skipped: smoke checks run for improve and dependency changes; add `human` to `verify.runtime.smoke.origins` to run them here',
+      'Skipped: smoke checks run for improve (unused rules) and dependency changes; add `human` to `verify.runtime.smoke.origins` to run them here',
     );
     const listed = await pullRequest(runtime(smoke('human')), { 'o.txt': '' });
     const ran = await verify(listed.root, listed.head);
+    expect(payloadsOf(ran.events, 'smoke/result')).toHaveLength(2);
+  });
+
+  it('runs smoke checks for improve changes removing unused code unless every one is listed', async () => {
+    const { root, head } = await pullRequest(runtime(smoke()), { 'o.txt': '' });
+    const refactor = await verify(root, head, optedIn, 'tolva/improve/complexity-function');
+    expect(payloadsOf(refactor.events, 'smoke/result')).toEqual([]);
+    expect(refactor.out).toContain(
+      'Skipped: smoke checks run for improve (unused rules) and dependency changes; add `improve` to `verify.runtime.smoke.origins` to run them for every improve change',
+    );
+    const listed = await pullRequest(runtime(smoke('improve')), { 'o.txt': '' });
+    const ran = await verify(
+      listed.root,
+      listed.head,
+      optedIn,
+      'tolva/improve/complexity-function',
+    );
     expect(payloadsOf(ran.events, 'smoke/result')).toHaveLength(2);
   });
 

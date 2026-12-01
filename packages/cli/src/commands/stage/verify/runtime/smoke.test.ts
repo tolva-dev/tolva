@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
-const improve = 'tolva/improve/change';
+const improve = 'tolva/improve/unused-file';
 
 const smokeConfig = (checks: string) => ({
   '.tolva/config.yml': `verify:\n  runtime:\n    smoke:\n${checks}`,
