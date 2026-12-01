@@ -54,13 +54,14 @@ export function afterValue(
   return candidate.value - fixed.resolved.length;
 }
 
-/** The notes with how the fix was measured first, when it reads a CI artifact. */
+/** The notes after how the fix was measured, when it reads a CI artifact, and the behavior guard. */
 export function withMeasurement(
   fixed: { measurement?: Measurement | undefined },
   notes: string,
+  guard?: string,
 ): string {
   const line = fixed.measurement && measurementLine(fixed.measurement);
-  return [line, notes].filter(Boolean).join('\n\n');
+  return [line, guard, notes].filter(Boolean).join('\n\n');
 }
 
 function measurementLine(measurement: Measurement): string {

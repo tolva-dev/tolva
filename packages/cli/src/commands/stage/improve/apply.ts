@@ -9,6 +9,7 @@ import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
 import { fixByAgent, type FixOutcome } from './agent-fix.ts';
 import { changedFiles } from './fix-checks.ts';
+import { guardBehavior } from './guard.ts';
 import { afterValue, improveBody, improveTitle, withMeasurement } from './body.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
@@ -46,13 +47,19 @@ export async function applyCandidate(
   const notes = fixed.edit ? await agentNotes(path, fixed.edit, rules) : '';
   const title = improveTitle(candidate);
   const commit = await commitOn(path, branch, title, commitAuthor(context.forge.identity));
+  const guard = await guardBehavior(context.ctx, `origin/${context.base}`, commit);
+  if (!guard.ok) return { outcome: 'refused', detail: guard.detail };
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
   const improve = {
     rule: candidate.rule,
     fingerprints: candidate.signals.map((each) => each.fingerprint),
   };
   const after = afterValue(candidate, fixed);
-  const body = improveBody({ ...candidate, signals }, after, withMeasurement(fixed, notes));
+  const body = improveBody(
+    { ...candidate, signals },
+    after,
+    withMeasurement(fixed, notes, guard.note),
+  );
   const remote = await remoteBranch(path, branch);
   const proposal = { branch, commit, remote, base: context.base, title, body, improve };
   const records = await context.writer.write(

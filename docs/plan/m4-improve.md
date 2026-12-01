@@ -47,4 +47,5 @@ Turn signals into behavior-preserving pull requests without anyone choosing the 
 
 ## Out of scope
 
-Runtime differential testing as a guard (M5); until then the guard is static.
+Runtime differential testing as a guard (M5): the base branch's differential checks run before the
+pull request opens ([runtime](../design/stages/verify/runtime.md#improves-behavior-guard)).
