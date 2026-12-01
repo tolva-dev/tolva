@@ -44,9 +44,14 @@ describe('repo:init', () => {
       expect.arrayContaining([
         '.tolva/config.yml',
         '.tolva/purpose.md',
+        '.tolva/knowledge.md',
         '.github/workflows/tolva.yml',
       ]),
     );
+    const knowledge = git('show', 'origin/tolva/init:.tolva/knowledge.md');
+    expect(knowledge).toContain('<!-- tolva:knowledge:begin facts -->');
+    expect(knowledge).toContain('- CI: github-actions');
+    expect(knowledge).toContain('## Architecture\n\nHow the code is organised');
     expect(git('show', 'origin/tolva/init:.tolva/purpose.md')).toContain('A tiny demo for tests.');
     expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
       'apply to this repository: repository, features, coverage',
@@ -85,6 +90,7 @@ describe('repo:init', () => {
     const { root } = await repositoryWithRemote({
       '.tolva/purpose.md': '',
       '.tolva/config.yml': '',
+      '.tolva/knowledge.md': '',
     });
     expect((await init(root, forgeWith())).out).toContain('Already set up:');
     const open = await init(root, forgeWith({ number: 9, url: 'https://github.com/o/r/pull/9' }));

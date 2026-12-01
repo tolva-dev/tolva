@@ -48,6 +48,9 @@ const draftModel = z.object({
       }),
     )
     .max(40),
+  knowledge: z
+    .object({ architecture: z.string(), conventions: z.array(z.string()).max(10) })
+    .nullable(),
 });
 const buildRound = z.object({
   summary: z.string(),

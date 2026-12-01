@@ -621,9 +621,27 @@
                 "required": ["id", "title", "description", "claims"],
                 "additionalProperties": false
               }
+            },
+            "knowledge": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "architecture": { "type": "string" },
+                    "conventions": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["architecture", "conventions"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
             }
           },
-          "required": ["purpose", "features"],
+          "required": ["purpose", "features", "knowledge"],
           "additionalProperties": false,
           "title": "tolva.agent-result.draft-model/v1"
         }
@@ -2629,9 +2647,27 @@
                 "required": ["id", "title", "description", "claims"],
                 "additionalProperties": false
               }
+            },
+            "knowledge": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "architecture": { "type": "string" },
+                    "conventions": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["architecture", "conventions"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
             }
           },
-          "required": ["purpose", "features"],
+          "required": ["purpose", "features", "knowledge"],
           "additionalProperties": false,
           "title": "tolva.agent-result.draft-model/v1"
         },

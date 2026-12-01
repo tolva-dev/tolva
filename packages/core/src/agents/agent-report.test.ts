@@ -103,6 +103,7 @@ const valid: AgentResults = {
   'draft-model': {
     purpose: { summary: 's', users: 'u', qualities: weights('normal'), nonGoals: 'n' },
     features: [{ id: 'order-cancel', title: 't', description: 'd', claims: ['c'] }],
+    knowledge: { architecture: 'a', conventions: ['c'] },
   },
   'fix-signals': { resolved: ['3f9c'], remaining: [] },
   'repair-tests': { cause: 'rounding changed' },
