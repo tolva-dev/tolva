@@ -4,12 +4,16 @@ import type { Registry } from '../../../runtime/registry.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { refuteExternal } from './external/refute.ts';
 import { codeReview, type ReviewRequest } from './kinds.ts';
+import { panelCodeReview } from './panel-request.ts';
+import type { PanelReview } from './panel.ts';
 
 /** `tolva`, the own reviewer, or the id of a registered external reviewer. */
 export type Reviewer = string;
 
 export interface CodeReviews {
   own?: ReviewOutcome;
+  /** The panel behind `own`, when the code was reviewed by one. */
+  panel?: PanelReview;
   external: ReviewOutcome[];
 }
 
@@ -31,6 +35,8 @@ export async function codeReviews(
     ? await refuted(request, read)
     : read;
   if (!reviewers.includes('tolva')) return { external: outcomes };
+  const panel = request.panel === undefined ? undefined : await panelCodeReview(request);
+  if (panel) return { own: panel.outcome, panel, external: outcomes };
   return { own: await codeReview(request), external: outcomes };
 }
 

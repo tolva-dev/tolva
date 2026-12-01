@@ -5,6 +5,8 @@ import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
+import { withinWork, workSpend } from '../../../runtime/limits/work.ts';
+import { editAttempts } from '../../../runtime/recipes/attempts/edit-run.ts';
 import { worktreeProbes } from '../../../runtime/recipes/probes.ts';
 import { runRecipe, type RecipeOutcome } from '../../../runtime/recipes/run.ts';
 import { attemptVersion, implementWork } from './implement-attempts.ts';
@@ -50,14 +52,28 @@ export async function implementIn(
     stage: implementWork,
     rules: intentRules(run.ctx.config),
   };
-  const budget = (kind: 'implement-plan' | 'reproduce-bug') => taskBudget(run.ctx, kind, work);
+  const spend = workSpend(run.ctx, work, settings.budget);
+  const record = run.ctx.events.record;
+  const attempts = editAttempts({
+    path,
+    base: head,
+    settings,
+    scope,
+    record,
+    work: spend,
+    isTest: run.isTest,
+  });
+  const budget = (kind: 'implement-plan' | 'reproduce-bug') =>
+    withinWork(taskBudget(run.ctx, kind, work), spend.left());
   const agent = (kind: string) => run.agent(settings.agents[kind]);
   const revision = { repository: run.repo, head };
-  const binding = { agent, path, revision, budget, test, isTest: run.isTest, scope, settings };
+  const { cwd } = attempts;
+  const binding = { agent, cwd, revision, budget, test, isTest: run.isTest, scope, settings };
   const outcome = await runRecipe(recipe, {
     agents: bindSteps(recipe, context, binding),
     probes: worktreeProbes(path, { base: head, test, isTest: run.isTest }),
-    record: run.ctx.events.record,
+    record,
+    attempt: attempts.attempt,
   });
   return editOf(outcome);
 }

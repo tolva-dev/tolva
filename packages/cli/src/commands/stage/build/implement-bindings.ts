@@ -4,7 +4,7 @@ import type { IsTestFile, Recipe } from '@tolva/core';
 import type { EditScope } from '../../../runtime/edits/events.ts';
 import { bindAgent, type BoundAgent } from '../../../runtime/recipes/agent.ts';
 import { reproduceTask } from '../../../runtime/recipes/reproduce-task.ts';
-import type { RecipeRun } from '../../../runtime/recipes/run.ts';
+import type { Attempt, RecipeRun } from '../../../runtime/recipes/run.ts';
 import { withWorkType, type RecipeSettings } from '../../../runtime/recipes/settings.ts';
 import { checkImplementation, checkReproduction } from './implement-checks.ts';
 import type { ImplementContext } from './implement-context.ts';
@@ -23,7 +23,8 @@ export function canBuild(recipe: Recipe): boolean {
 export interface BindingRun {
   /** The agent of a task kind: the one the work type's settings name, else the picked one. */
   agent: (kind: string) => Agent;
-  path: string;
+  /** Where an attempt works: its own worktree under a strategy, else the work's. */
+  cwd: (attempt: Attempt | undefined) => Promise<string>;
   revision: { repository: string; head: string };
   budget: (kind: 'implement-plan' | 'reproduce-bug') => AgentTask['budget'];
   test: string | undefined;
@@ -40,12 +41,21 @@ export function bindSteps(
 ): RecipeRun['agents'] {
   const steps = recipe.steps.flatMap((step) => (step.type === 'agent' ? [step] : []));
   return Object.fromEntries(
-    steps.map((step) => [step.id, () => bindKind(step.taskKind, context, run)]),
+    steps.map((step) => [
+      step.id,
+      async (_steps: unknown, attempt?: Attempt) =>
+        bindKind(step.taskKind, context, run, await run.cwd(attempt)),
+    ]),
   );
 }
 
-function bindKind(kind: string, context: ImplementContext, run: BindingRun): BoundAgent {
-  const { path, scope, isTest } = run;
+function bindKind(
+  kind: string,
+  context: ImplementContext,
+  run: BindingRun,
+  path: string,
+): BoundAgent {
+  const { scope, isTest } = run;
   const agent = run.agent(kind);
   if (kind === 'reproduce-bug') {
     const task = withWorkType(

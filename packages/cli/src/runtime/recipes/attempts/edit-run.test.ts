@@ -1,0 +1,107 @@
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildTask } from '@tolva/agents';
+import { defaultIntentRules, type EventDraft, type Recipe } from '@tolva/core';
+import { describe, expect, it } from 'vitest';
+import { editingAgent, editReply } from '../../edits/edits.fixtures.ts';
+import { gitIn, writeFiles } from '../../git/git.fixtures.ts';
+import { workSpend, type WorkLimit } from '../../limits/work.ts';
+import { bindAgent } from '../agent.ts';
+import { runRecipe, type Attempt } from '../run.ts';
+import type { AttemptStrategy } from '../settings.ts';
+import { editAttempts } from './edit-run.ts';
+
+const scope = {
+  repo: 'o/r',
+  subject: { kind: 'issue' as const, number: 3 },
+  version: 'h',
+  stage: 'build-implement',
+  rules: defaultIntentRules,
+};
+const task = buildTask('implement-plan', {
+  goal: 'g',
+  instructions: 'i',
+  context: { repository: 'o/r', head: 'h' },
+});
+const step = (id: string) => ({
+  id,
+  type: 'agent' as const,
+  summary: id,
+  taskKind: 'implement-plan',
+});
+const recipeOf = (...ids: string[]): Recipe => ({
+  id: 'r',
+  summary: 'r',
+  workTypes: [],
+  steps: ids.map(step),
+});
+const ctx = {
+  config: { repo: undefined, owner: undefined, issues: [] },
+  events: { record: () => undefined, query: () => [] },
+};
+
+async function work() {
+  const root = await mkdtemp(join(tmpdir(), 'tolva-edit-attempts-'));
+  const git = gitIn(root);
+  git('init', '-q', '-b', 'main');
+  await writeFiles(root, { 'code.txt': 'a\n' });
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  return { root, base: git('rev-parse', 'HEAD') };
+}
+
+async function run(ids: string[], strategy: AttemptStrategy | undefined, limit: WorkLimit = {}) {
+  const { root, base } = await work();
+  const events: EventDraft[] = [];
+  const record = (event: EventDraft) => events.push(event);
+  const spend = workSpend(ctx as never, { repo: 'o/r', work: 'build-implement' }, limit);
+  const attempts = editAttempts({
+    path: root,
+    base,
+    settings: { attempts: strategy ? { 'implement-plan': strategy } : {} },
+    scope,
+    record,
+    work: spend,
+    isTest: () => false,
+  });
+  const cwds: string[] = [];
+  const bind = async (_steps: unknown, attempt?: Attempt) => {
+    const cwd = await attempts.cwd(attempt);
+    cwds.push(cwd);
+    const text = attempt?.index === 1 ? 'b\n' : 'b\nc\nd\n';
+    const agent = editingAgent([
+      { files: { 'code.txt': text }, reply: editReply('implement-plan') },
+    ]);
+    const check = async () => ({ ok: true as const, value: [] as string[] });
+    return bindAgent({ agent, task, cwd, check, scope });
+  };
+  const agents = Object.fromEntries(ids.map((id) => [id, bind]));
+  const outcome = await runRecipe(recipeOf(...ids), { agents, record, attempt: attempts.attempt });
+  return { root, outcome, events, cwds, spend };
+}
+
+describe('editAttempts', () => {
+  it('runs a step without a strategy once, in the work tree', async () => {
+    const { root, cwds, events } = await run(['a'], undefined);
+    expect(cwds).toEqual([root]);
+    expect(events.some((event) => event.kind === 'attempt/result')).toBe(false);
+  });
+
+  it('runs best-of-N in separate trees and makes the kept attempt the work', async () => {
+    const { root, outcome, cwds, events, spend } = await run(['a'], { strategy: 'bestOf', n: 2 });
+    expect(cwds).toHaveLength(2);
+    expect(cwds).not.toContain(root);
+    expect(outcome.steps[0]).toMatchObject({ status: 'passed', attempt: 1 });
+    expect(await readFile(join(root, 'code.txt'), 'utf8')).toBe('b\n');
+    expect(events.at(-1)).toMatchObject({ kind: 'attempt/result', payload: { chosen: 1 } });
+    expect(spend.spent().calls).toBe(2);
+  });
+
+  it('counts every step against the work budget and stops a step once it is spent', async () => {
+    const { outcome } = await run(['a', 'b'], { strategy: 'bestOf', n: 2 }, { calls: 1 });
+    expect(outcome.steps.map((each) => each.status)).toEqual(['passed', 'failed']);
+    expect(outcome.steps[0]?.attempt).toBe(0);
+    expect(outcome.steps[1]?.detail).toBe("the work's budget of 1 calls is spent");
+  });
+});

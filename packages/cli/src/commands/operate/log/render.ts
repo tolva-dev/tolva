@@ -42,6 +42,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${name} ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
   'differential/result': ({ name, input, result, reason }) =>
     `${name}${input ? ` on ${input}` : ''} ${result}${reason ? `: ${reason}` : ''}`,
+  'attempt/result': ({ stage, step, strategy, attempts, chosen, skipped }) =>
+    `${stage} ${step} ${strategy} ${attempts.length} attempts${chosen === undefined ? '' : ` kept ${chosen}`}${skipped ? `, ${skipped.attempts} skipped: ${skipped.reason}` : ''}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

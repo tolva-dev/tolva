@@ -10,6 +10,8 @@ export interface ReviewOutcome {
   reviewerName?: string;
   refuter: string;
   findings: ModelFinding[];
+  /** Findings a panel of refuters split on: they ask a person instead of blocking. */
+  disputed?: ModelFinding[];
   refuted: number;
   unverified?: number;
   usage?: ReviewUsage;

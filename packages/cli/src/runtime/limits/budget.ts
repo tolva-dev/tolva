@@ -8,6 +8,7 @@ import {
   spentQuery,
   spentToday,
   type BudgetConfig,
+  type Spent,
 } from '@tolva/core';
 import type { CommandContext } from '../cli/command.ts';
 import type { Config } from '../config/config.ts';
@@ -85,4 +86,19 @@ function repoBudget(config: Config): BudgetConfig | undefined {
   const review = budget?.kinds?.review;
   const timeoutMs = lowered(review?.timeoutMs, minutes * 60_000);
   return { ...budget, kinds: { ...budget?.kinds, review: { ...review, timeoutMs } } };
+}
+
+/**
+ * Why another attempt of a task, expected to cost `cost`, would take this work past today's
+ * budgets, or undefined while it fits; every attempt already ran is counted from the run log.
+ */
+export function attemptBudget(
+  ctx: BudgetContext,
+  scope: BudgetScope,
+  clock: () => Date = () => new Date(),
+) {
+  return (cost: Spent): string | undefined => {
+    const budgets = dailyBudgets(ctx.config, scope.work);
+    return overDailyBudget(spentOf(ctx, scope, clock()), budgets, scope.work, cost);
+  };
 }

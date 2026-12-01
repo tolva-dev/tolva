@@ -3,6 +3,7 @@ import { defaultIntentRules, type EventDraft } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { editingAgent, editReply } from '../edits/edits.fixtures.ts';
 import { bindAgent, stepEdit } from './agent.ts';
+import { bestOf } from './attempts/best-of.ts';
 import { runRecipe } from './run.ts';
 
 const scope = {
@@ -58,5 +59,37 @@ describe('bindAgent', () => {
   it('refuses to read the edit of a step that did not run', async () => {
     const { outcome } = await runWith(editReply('implement-plan'));
     expect(() => stepEdit(outcome, 'fix')).toThrow('did not run its step fix');
+  });
+});
+
+describe('bindAgent under best-of-N', () => {
+  it('binds each attempt on its own, records its calls with its index, and the selection', async () => {
+    const events: EventDraft[] = [];
+    const record = (e: EventDraft) => events.push(e);
+    const check = async () => ({ ok: true as const, value: [] as string[] });
+    const bindings: number[] = [];
+    const implement = (_steps: unknown, attempt?: { index: number }) => {
+      bindings.push(attempt?.index ?? -1);
+      const agent = editingAgent([{ reply: editReply('implement-plan') }]);
+      return bindAgent({ agent, task, cwd: `/w${attempt?.index}`, check, scope });
+    };
+    const measure = async (_run: unknown, index: number) => ({
+      newSignals: 0,
+      diffLines: 9 - index,
+    });
+    const attempt = bestOf({ attempts: 2, scope, record, measure });
+    const outcome = await runRecipe(recipe, { agents: { implement }, record, attempt });
+    expect(bindings).toEqual([0, 1]);
+    expect(outcome.steps[0]).toMatchObject({ status: 'passed', attempt: 1, agent: 'claude' });
+    const stamped = events
+      .filter((e) => e.kind.startsWith('agent/'))
+      .map((e) => (e.payload as { attempt?: number }).attempt);
+    expect(stamped).toEqual([0, 0, 1, 1]);
+    expect(events.at(-1)).toMatchObject({ kind: 'attempt/result', payload: { chosen: 1 } });
+  });
+
+  it('records no attempt index for the single attempt', async () => {
+    const { events } = await runWith(editReply('implement-plan'));
+    expect(events.map((event) => 'attempt' in (event.payload as object))).toEqual([false, false]);
   });
 });

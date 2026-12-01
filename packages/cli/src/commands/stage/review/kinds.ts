@@ -6,7 +6,7 @@ import {
   type ReviewOutcome,
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { AgentsFor } from '../../../runtime/agents.ts';
+import type { AgentChoice, AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudgets } from '../../../runtime/limits/budget.ts';
@@ -30,6 +30,8 @@ export interface ReviewRequest {
   files: DiffFile[];
   /** The registered readers of dependency updates, from ecosystems and CI providers. */
   readers: readonly DependencyUpdateReader[];
+  /** The agents that review the code as a panel; one reviewer and one refuter when omitted. */
+  panel?: AgentChoice[] | undefined;
 }
 
 export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {
@@ -68,15 +70,20 @@ function factsOf(
 }
 
 async function reviewWith(
-  { ctx, agentsFor, head }: ReviewRequest,
+  request: ReviewRequest,
   pull: PullContext,
   extra: Pick<ReviewInput, 'kind' | 'attachments' | 'confirmed'> = {},
 ) {
+  const { ctx, agentsFor, head } = request;
   const agents = agentsFor(ctx);
+  return withWorktree(ctx.cwd, head, (cwd) =>
+    runReview({ ...agents, cwd, pull, ...reviewLimits(request), ...extra }),
+  );
+}
+
+/** Each review call's budget, and the deadline the whole review shares. */
+export function reviewLimits({ ctx, pull }: ReviewRequest) {
   const budgets = taskBudgets(ctx, { repo: pull.repository ?? '', work: 'review' });
   const { timeoutMs } = budgets('review');
-  const deadline = timeoutMs === undefined ? {} : { deadline: Date.now() + timeoutMs };
-  return withWorktree(ctx.cwd, head, (cwd) =>
-    runReview({ ...agents, cwd, pull, budgets, ...deadline, ...extra }),
-  );
+  return { budgets, ...(timeoutMs !== undefined && { deadline: Date.now() + timeoutMs }) };
 }
