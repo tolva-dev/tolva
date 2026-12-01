@@ -26,8 +26,8 @@ function matches(url: string): RepoRef | undefined {
 async function credential(_repo: RepoRef, sources: CredentialSources): Promise<Credential> {
   const settings = (sources.settings ?? {}) as { token?: string };
   const token = settings.token ?? sources.env.EXAMPLE_FORGE_TOKEN;
-  if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or example-forge.token for ${host}`);
-  const source = settings.token ? 'example-forge.token' : 'EXAMPLE_FORGE_TOKEN';
+  if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or forges.example-forge.token for ${host}`);
+  const source = settings.token ? 'forges.example-forge.token' : 'EXAMPLE_FORGE_TOKEN';
   return { identity: { kind: 'user', source }, token: async () => token, description: source };
 }
 
@@ -58,6 +58,7 @@ export const exampleForge: ForgeProvider = {
   credential,
   open,
   cloneUrl: (slug) => `https://${host}/${slug}.git`,
+  credentialEnvPrefixes: ['EXAMPLE_FORGE_'],
 };
 
 export default definePlugin({ name: 'tolva-plugin-example-forge', forges: [exampleForge] });

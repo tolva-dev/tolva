@@ -1,5 +1,5 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
-import { isGenerated, isTestFile } from '@tolva/plugin';
+import { isGenerated, isTestFile, type Ecosystem } from '@tolva/plugin';
 import { lizard, lizardTool, type FunctionMetrics } from './lizard.ts';
 
 export { lizard, lizardTool, parseLizardCsv, type FunctionMetrics } from './lizard.ts';
@@ -17,7 +17,7 @@ export const complexFunction: Rule = {
     'Reduce the cyclomatic complexity of this function: extract well-named helpers, replace nested conditionals with early returns or lookup tables, and keep its behavior and signature unchanged.',
   detect: (input) => {
     const max = limitOf(input.config, 'maxCcn');
-    return measured(outputOf(input, lizard))
+    return measured(outputOf(input, lizard), input.ecosystems)
       .filter((fn) => fn.ccn > max)
       .map((fn) =>
         functionSignal(complexFunction, fn, `complexity ${fn.ccn}, over the budget of ${max}`, {
@@ -38,7 +38,7 @@ export const longFunction: Rule = {
     'Split this function into smaller functions along the steps it performs. Keep its behavior and signature unchanged.',
   detect: (input) => {
     const max = limitOf(input.config, 'maxLength');
-    return measured(outputOf(input, lizard))
+    return measured(outputOf(input, lizard), input.ecosystems)
       .filter((fn) => fn.nloc > max)
       .map((fn) =>
         functionSignal(longFunction, fn, `${fn.nloc} lines of code, over the budget of ${max}`, {
@@ -58,8 +58,11 @@ export const complexity: Module = {
   rules: [complexFunction, longFunction],
 };
 
-function measured(functions: readonly FunctionMetrics[]): FunctionMetrics[] {
-  return functions.filter((fn) => !isTestFile(fn.path) && !isGenerated(fn.path));
+function measured(
+  functions: readonly FunctionMetrics[],
+  ecosystems: readonly Ecosystem[],
+): FunctionMetrics[] {
+  return functions.filter((fn) => !isTestFile(fn.path) && !isGenerated(fn.path, ecosystems));
 }
 
 function functionSignal(rule: Rule, fn: FunctionMetrics, message: string, value: object) {

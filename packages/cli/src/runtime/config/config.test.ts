@@ -72,12 +72,20 @@ describe('loadConfig', () => {
     expect(invalid.issues).toHaveLength(1);
   });
 
-  it('reads the GitHub App from the owner layer alone', async () => {
-    const owner = 'github:\n  app:\n    id: 123\n    privateKeyPath: ~/tolva.pem\n';
+  it.each([
+    [
+      'forges.github',
+      'forges:\n  github:\n    app: { id: 123 }\n',
+      { forges: { github: { app: { id: 123 } } } },
+    ],
+    [
+      'the deprecated github section',
+      'github:\n  app: { id: 123 }\n',
+      { github: { app: { id: 123 } } },
+    ],
+  ])('reads %s from the owner layer alone', async (_, owner, expected) => {
     const io = fakeIo({ '/home/user/.config/tolva/config.yml': owner });
-    expect(await loadOwnerConfig(io)).toEqual({
-      github: { app: { id: 123, privateKeyPath: '~/tolva.pem' } },
-    });
+    expect(await loadOwnerConfig(io)).toEqual(expected);
     expect(await loadOwnerConfig(fakeIo())).toBeUndefined();
   });
 

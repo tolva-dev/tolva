@@ -12,6 +12,7 @@ import {
   type Notifier,
   type Plugin,
   type PluginCategory,
+  type ReleaseRegistry,
   type ReportFormat,
   type Topic,
   type UpdateBot,
@@ -33,6 +34,7 @@ export interface Registry {
   events: EventKindSpec[];
   topics: Topic[];
   asks: Asker[];
+  releaseRegistries: ReleaseRegistry[];
 }
 
 /**

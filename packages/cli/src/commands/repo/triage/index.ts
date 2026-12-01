@@ -39,7 +39,8 @@ export function triageCommand(
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
-      return triage(ctx, tolva, boundAgents(agentsFor, (await loadRegistry(ctx)).agents));
+      const { agents, forges } = await loadRegistry(ctx);
+      return triage(ctx, tolva, boundAgents(agentsFor, agents, forges));
     },
     render: (view) =>
       view.answers.length + view.ideas.length === 0

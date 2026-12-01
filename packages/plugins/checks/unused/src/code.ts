@@ -45,6 +45,6 @@ export const unusedExport: Rule = {
 
 function found(input: RuleInput, kinds: UnusedItem['kind'][]): UnusedItem[] {
   return outputOf(input, knip).filter(
-    (item) => kinds.includes(item.kind) && !isGenerated(item.path),
+    (item) => kinds.includes(item.kind) && !isGenerated(item.path, input.ecosystems),
   );
 }
