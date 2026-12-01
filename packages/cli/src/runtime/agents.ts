@@ -10,10 +10,13 @@ export type AgentsFor = (ctx: AgentContext) => PickedAgents;
 export interface PickedAgents {
   reviewer: Agent;
   refuter: Agent;
+  /** Every available agent in order, reviewer first: the members a panel can draw from. */
+  panel?: Agent[];
 }
 
 /**
- * The first two registered agents in `agents.order` whose command is on the PATH, or one for both;
+ * The first two registered agents in `agents.order` whose command is on the PATH, or one for both,
+ * and every available one as the panel;
  * their environments drop the credential variables the registered forges declare, and they carry
  * the base branch's and the owner's guidance into every task (`agentGuidance`).
  */
@@ -22,8 +25,8 @@ export function pickAgents(
   runners: readonly AgentRunner<Agent>[],
   forges: readonly Pick<ForgeProvider, 'credentialEnvPrefixes'>[] = [],
 ): PickedAgents {
-  const [reviewer, refuter = reviewer] = availableRunners(ctx, runners);
-  if (!reviewer || !refuter) {
+  const available = availableRunners(ctx, runners);
+  if (available.length === 0) {
     const names = knownRunners(ctx, runners)
       .map((runner) => runner.id)
       .join(', ');
@@ -36,7 +39,9 @@ export function pickAgents(
       runner.create(agentEnv(ctx.env, extra, runner.envPrefixes, denied)),
       agentGuidance(ctx),
     );
-  return { reviewer: create(reviewer), refuter: create(refuter) };
+  const panel = available.map(create);
+  const [reviewer, refuter = reviewer] = panel as [Agent, ...Agent[]];
+  return { reviewer, refuter, panel };
 }
 
 /** The guidance read from the base branch with the config, and the owner config's. */

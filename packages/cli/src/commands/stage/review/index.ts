@@ -35,7 +35,7 @@ import { defaultRunner, type Runner } from './dependency/facts.ts';
 import { defaultFetcher, type Fetcher } from './dependency/fetch.ts';
 import { dependencyReview } from './kinds.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
-import { agentReportEvents } from './events.ts';
+import { reviewEvents } from './panel-events.ts';
 import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
 import { reviewReport, type ReviewVerdict } from './report/index.ts';
@@ -189,7 +189,7 @@ async function reviewHead(
   const { overrides, events } = await readVerdictAnswers(forge, number, head);
   const scope = { repo: slugOf(forge.repo), pull: number, head };
   const rules = intentRules(ctx.config);
-  [...events, ...agentReportEvents(scope, all, rules)].forEach(ctx.events.record);
+  [...events, ...reviewEvents(scope, reviews, rules)].forEach(ctx.events.record);
   const judged = judgmentOf(all, ctx, { pull, files, overrides, origin });
   const result = {
     number,

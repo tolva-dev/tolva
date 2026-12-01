@@ -27,15 +27,37 @@ export interface ReviewInput extends ReviewTaskInput {
  * came, for the run log.
  */
 export async function runReview(input: ReviewInput): Promise<ReviewOutcome> {
+  const asked = await askReviewer(input);
+  return asked.ok ? reviewed(input, asked.report, asked.call) : asked.outcome;
+}
+
+/** The reviewer's report, or the outcome of a review that is unavailable. */
+export type Asked =
+  | { ok: true; report: AgentReport<ReviewKind>; call: AgentCall }
+  | { ok: false; outcome: ReviewOutcome };
+
+/** Runs the review task alone, without refuting what it found. */
+export async function askReviewer(input: ReviewInput): Promise<Asked> {
   const outcome = await runTask(input.reviewer, reviewTask(input), { cwd: input.cwd });
   const call = callOf(outcome);
-  if (!outcome.ok) return unavailable(input, outcome.reason, [outcome.run], { call, reports: [] });
+  if (!outcome.ok) {
+    const failed = unavailable(input, outcome.reason, [outcome.run], { call, reports: [] });
+    return { ok: false, outcome: failed };
+  }
   const { report } = outcome;
   if (report.status === 'blocked' || report.status === 'declined') {
     const reason = stoppedReason(renderReport(report));
-    return unavailable(input, reason, [report.run], { call, reports: [report] });
+    return {
+      ok: false,
+      outcome: unavailable(input, reason, [report.run], { call, reports: [report] }),
+    };
   }
-  return reviewed(input, report, call);
+  return { ok: true, report, call };
+}
+
+/** The findings of a report the refuter checks, at most ten. */
+export function candidatesOf(report: AgentReport<ReviewKind>): ModelFinding[] {
+  return renderReport(report).result.findings.slice(0, maxFindings).map(modelFinding);
 }
 
 function unavailable(
@@ -56,7 +78,7 @@ async function reviewed(
   call: AgentCall,
 ): Promise<ReviewOutcome> {
   const { summary, result } = renderReport(report);
-  const candidates = result.findings.slice(0, maxFindings).map(modelFinding);
+  const candidates = candidatesOf(report);
   const checked = await Promise.all(candidates.map((finding) => refute(finding, input)));
   return {
     status: 'ran',

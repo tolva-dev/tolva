@@ -26,6 +26,8 @@ export interface AgentBinding<K extends AgentKind, T> {
 /** An agent step ready to run; its types are erased so a recipe can hold steps of any kind. */
 export interface BoundAgent<K extends AgentKind = AgentKind, T = unknown> {
   kind: AgentKind;
+  /** The agent's name, as its reports give it. */
+  agent: string;
   run(record: (event: EventDraft) => void): Promise<AgentStepRun<K, T>>;
 }
 
@@ -37,6 +39,7 @@ export interface AgentStepRun<K extends AgentKind, T> extends Omit<StepRun, 'ste
 export function bindAgent<K extends AgentKind, T>(binding: AgentBinding<K, T>): BoundAgent<K, T> {
   return {
     kind: binding.task.kind,
+    agent: binding.agent.name,
     run: async (record) => {
       const { agent, task, cwd, check, scope } = binding;
       const edit = await runEdit(agent, task, { cwd, check });

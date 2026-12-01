@@ -26,7 +26,7 @@ task      ─1:N─ attempt      (retry, best-of-N, panel member)
 | Task          | One step of a recipe as it runs on one work: an agent call or a deterministic step | One `runTask` or `runEdit` call, recorded as `agent/task` and `agent/report`            |
 | Task kind     | What an agent task is: mode, result schema, prompt layer, allowed intents          | An [agent kind](../interfaces/agent-contract.md#result-schemas) in `agentKinds`         |
 | System prompt | The task kind's prompt, built from layers ([layered prompts](#layered-prompts))    | One prompt function per kind in its stage                                               |
-| Attempt       | One try of a task: a retry, one of best-of-N, one panel member                     | `runEdit`'s rounds in one session; no attempts yet                                      |
+| Attempt       | One try of a task: a retry, one of best-of-N, one panel member                     | An [attempt strategy](#attempts) around a step; one attempt unless the caller picks one |
 
 A work type maps to exactly one recipe; one recipe may do several work types. Which type a work has
 is decided by classification (#318); until then, a caller chooses its recipe explicitly by id.
@@ -101,8 +101,50 @@ writes nothing else; what the outcome means (a pull request, a comment, a hold) 
 stage.
 
 **Attempts.** Every step that runs goes through one function, `RecipeRun.attempt(step, execute)`,
-which runs it once when omitted. Attempts (#319) wrap a step there: retry it, run it N times and
-pick, or run a panel, and return one record.
+which runs it once when omitted ([attempts](#attempts)).
+
+## Attempts
+
+An attempt is one try of a task. The runner calls `execute(attempt?)`; an attempt strategy calls it
+once per attempt with `{ index }`, the binding of an agent step is built per attempt with that
+index (so each attempt can have its own worktree or agent), and every `agent/task` and
+`agent/report` of the attempt carries `attempt: <index>`. The single attempt passes no index and
+records exactly what it did before attempts existed. A strategy returns one step record, with the
+`attempt` it kept and the `agent` that ran it, and records one `attempt/result`
+([run log](run-log.md#kinds)).
+
+| Strategy | Where                                    | What it does                                                                                                                        |
+| -------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| single   | `attempts/strategy.ts` (`singleAttempt`) | Runs the step once; the default                                                                                                     |
+| `retry`  | `attempts/retry.ts`                      | Runs the step again while it fails, up to `attempts`; the last attempt is the record                                                |
+| `bestOf` | `attempts/best-of.ts`                    | Runs up to `attempts` edits one after another, each in its own worktree, and keeps one in code (below)                              |
+| panel    | `commands/stage/review/panel.ts`         | Judgment: several agents review, the findings are merged, and the members refute what they did not report; combined in code (below) |
+
+- **Best-of-N.** Each attempt is judged by the step's own gate (its checks and required evidence);
+  a passing one is measured by the caller's `measure` (new signals, product lines changed). The
+  kept attempt is the first by `pickAttempt` (`@tolva/core`): a passing gate, then the fewest new
+  signals, then the smallest product diff, then the earliest. `attemptTrees(path, base)` gives
+  attempt 0 the work's own worktree and every other a detached worktree of the base, `adopt(k)`
+  makes the kept attempt's changes the work's, and `productDiffLines` counts the product lines an
+  attempt changed (test files left out, new files included). The binding may give attempt `k`
+  another agent, so different agents compete.
+- **Panels.** Review and refute run as judgment calls, not recipe steps (#316), so the panel is a
+  review function a caller chooses (`ReviewRequest.panel`, the number of members, drawn in order
+  from the available agents, `PickedAgents.panel`). Each member reviews; findings are merged by
+  fingerprint; each finding is refuted by the members that did not report it, one round per
+  member. Two or more members reporting a finding count as one confirmation. `panelVerdict`
+  (`@tolva/core`) keeps a finding only when every member that answered confirms it (the
+  [evidence rule](../stages/verify/model.md#evidence-rules)); a unanimous refutation drops it, and a
+  split makes it `disputed`: a `review/disputed` finding whose default effect is `decide` when
+  high, so disagreement asks a person instead of blocking ([verdicts](../interfaces/verdicts.md)).
+- **Budgets.** Every attempt's calls are recorded as they end and count against the daily budgets
+  like any other call. Before every attempt after the first, the strategy asks its `budget` whether
+  another attempt as costly as the costliest so far still fits (`attemptBudget` in
+  `runtime/limits/`, from the day's spending and `agents.budget.daily`); when it does not, the
+  remaining attempts are skipped and `attempt/result` says how many and why. A panel asks the same
+  before each extra review and each refutation round after the first, counting what it spent so far.
+- **Choice.** The caller passes the strategy; with none, a step runs once, and with no `panel`, the
+  review runs one reviewer and one refuter as before. Configuring it per work type is #320.
 
 ## Evidence and gates
 
@@ -153,5 +195,5 @@ attaches the task's data, which stays in the user prompt.
 
 - [Layered prompts](#layered-prompts) (#316): prompts from task kinds and layers.
 - Classification (#318): a work type per work, deterministic first; it calls `recipeFor`.
-- Attempts (#319): retry, best-of-N, and panels through `RecipeRun.attempt`.
+- [Attempts](#attempts) (#319): retry, best-of-N, and panels.
 - Configuration (#320): recipes, agents, and budgets per work type from the base branch and owner.

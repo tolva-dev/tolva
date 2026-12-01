@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
+import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
@@ -92,10 +93,11 @@ const agentReport = z.object({
   dropped: z.array(z.object({ kind: z.string(), reason: z.string() })).optional(),
   /** The outcome of the checks that followed an edit reply; `not-run` for blocked and declined. */
   checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
+  attempt: attemptIndex,
 });
 
 /** One agent call: the task without its prompt and attachment text, how it ended, and its checks. */
-const agentTask = agentCall.extend({ stage: z.string() });
+const agentTask = agentCall.extend({ stage: z.string(), attempt: attemptIndex });
 
 /** A work item the scheduler did not admit, with the limit that stopped it; recorded on change. */
 const workLimited = z.object({ kind: z.string(), reason: z.string() });
@@ -133,6 +135,7 @@ export const eventPayloads = {
   'claim/result': claimResultPayload,
   'smoke/result': smokeResultPayload,
   'differential/result': differentialResultPayload,
+  'attempt/result': attemptResultPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -159,4 +162,5 @@ export const eventVersions: Record<EventKind, number> = {
   'claim/result': 1,
   'smoke/result': 1,
   'differential/result': 1,
+  'attempt/result': 1,
 };

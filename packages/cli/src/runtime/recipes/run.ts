@@ -1,17 +1,32 @@
 import type { EventDraft, RecipeStep, Recipe, StepContext, StepRecord } from '@tolva/core';
 import type { BoundAgent } from './agent.ts';
+import { stampAttempt } from './attempts/record.ts';
 import { assertRunnable, assertBound } from './validate.ts';
 
 /** What a deterministic step may probe; the runner adds the earlier steps. */
 export type StepProbes = Omit<StepContext, 'steps'>;
 
-/** Runs one step's execution, or wraps it: attempts (#319) retry or fan out here. */
-export type StepAttempt = (step: RecipeStep, execute: () => Promise<StepRun>) => Promise<StepRun>;
+/** Which try of a step an execution is; a single attempt has none and records no index. */
+export interface Attempt {
+  index: number;
+}
+
+/** One execution of a step: as the single attempt, or as the attempt it names. */
+export type StepExecute = (attempt?: Attempt) => Promise<StepRun>;
+
+/** Runs one step's execution, or wraps it: an attempt strategy retries or fans out here. */
+export type StepAttempt = (step: RecipeStep, execute: StepExecute) => Promise<StepRun>;
 
 export interface RecipeRun {
-  /** Each agent step's binding by step id, built from the earlier steps when the step starts. */
+  /**
+   * Each agent step's binding by step id, built from the earlier steps when each attempt starts;
+   * an attempt strategy names the attempt, so it may get its own worktree or agent.
+   */
   agents: Readonly<
-    Record<string, (steps: readonly StepRecord[]) => BoundAgent | Promise<BoundAgent>>
+    Record<
+      string,
+      (steps: readonly StepRecord[], attempt?: Attempt) => BoundAgent | Promise<BoundAgent>
+    >
   >;
   /** What deterministic steps probe; required when the recipe has one. */
   probes?: StepProbes;
@@ -21,9 +36,12 @@ export interface RecipeRun {
   attempt?: StepAttempt;
 }
 
-/** A step's record with what it produced: an agent step's edit outcome. */
+/** A step's record with what it produced: an agent step's agent and edit outcome. */
 export interface StepRun extends StepRecord {
   output?: unknown;
+  agent?: string;
+  /** The attempt this record is, when a strategy ran several. */
+  attempt?: number;
 }
 
 /** Every step that ran or was skipped, in order; `failed` names the gate that stopped the recipe. */
@@ -52,18 +70,26 @@ export async function runRecipe(recipe: Recipe, run: RecipeRun): Promise<RecipeO
 
 async function runStep(step: RecipeStep, steps: StepRun[], run: RecipeRun): Promise<StepRun> {
   if (!holds(step, steps)) return { step: step.id, status: 'skipped', evidence: [] };
-  const execute = async () => withEvidence(step, await executeStep(step, steps, run));
+  const execute: StepExecute = async (attempt) =>
+    withEvidence(step, await executeStep(step, steps, run, attempt));
   return (run.attempt ?? once)(step, execute);
 }
 
-async function executeStep(step: RecipeStep, steps: StepRun[], run: RecipeRun): Promise<StepRun> {
+async function executeStep(
+  step: RecipeStep,
+  steps: StepRun[],
+  run: RecipeRun,
+  attempt: Attempt | undefined,
+): Promise<StepRun> {
   if (step.type === 'deterministic') {
     const result = await step.run({ ...(run.probes as StepProbes), steps });
     return { step: step.id, ...result, evidence: result.evidence ?? [] };
   }
-  const bound = await (run.agents[step.id] as RecipeRun['agents'][string])(steps);
+  const bound = await (run.agents[step.id] as RecipeRun['agents'][string])(steps, attempt);
   assertBound(step, bound);
-  return { step: step.id, ...(await bound.run(run.record)) };
+  const record = attempt ? stampAttempt(run.record, attempt.index) : run.record;
+  const index = attempt ? { attempt: attempt.index } : {};
+  return { step: step.id, agent: bound.agent, ...index, ...(await bound.run(record)) };
 }
 
 function holds(step: RecipeStep, steps: readonly StepRecord[]): boolean {
@@ -84,6 +110,6 @@ function withEvidence(step: RecipeStep, record: StepRun): StepRun {
   };
 }
 
-function once(_step: RecipeStep, execute: () => Promise<StepRun>): Promise<StepRun> {
+function once(_step: RecipeStep, execute: StepExecute): Promise<StepRun> {
   return execute();
 }

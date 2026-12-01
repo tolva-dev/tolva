@@ -34,26 +34,27 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 
 ## Kinds
 
-| Kind                  | Subject, version        | Payload                                                                                                                                                    |
-| --------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command/run`         | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                        |
-| `signal/snapshot`     | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                  |
-| `agent/task`          | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, digests per prompt layer, `outcome`, `checks`                  |
-| `agent/report`        | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`                                          |
-| `finding`             | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                       |
-| `verdict`             | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                   |
-| `decision/asked`      | the decision's subject  | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                                                |
-| `decision/answered`   | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                                                   |
-| `decision/resolved`   | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                                                           |
-| `write`               | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, created `number`, rendered payload, source                                   |
-| `indicator/value`     | repository or pull, SHA | `indicator`, `value`, `status`, `base`, `baseStatus`                                                                                                       |
-| `work/limited`        | the item's subject      | `kind` of the work item and the `reason`: the hold, budget, or rate limit that held it back                                                                |
-| `rank/result`         | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result                                   |
-| `pull/outcome`        | pull, merge commit      | `outcome` (`merged`, `closed`, `reverted`), `origin`, Improve `rule`, forge time `at`, `commit`, reverting `by`                                            |
-| `notification`        | the item's subject      | `key`, `reason`, `channel`, `notifier`, `outcome` (`sent`, `failed`), `digest`, masked `error` ([notifications](../interfaces/decisions.md#notifications)) |
-| `claim/result`        | repository or pull, SHA | `feature`, `claim`, `side` (`head`, `base`), `result` (`pass`, `fail`, `error`), `reason`: one per claim and side                                          |
-| `smoke/result`        | repository or pull, SHA | `name`, `side`, `result`, `reason`: one per smoke check and side                                                                                           |
-| `differential/result` | pull, SHA               | `name`, `input`, `result` (`same`, `changed`, `error`), `reason`: one per differential check and input, comparing base and head                            |
+| Kind                  | Subject, version        | Payload                                                                                                                                                                        |
+| --------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `command/run`         | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                                            |
+| `signal/snapshot`     | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                                      |
+| `agent/task`          | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, digests per prompt layer, `outcome`, `checks`                                      |
+| `agent/report`        | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`                                                              |
+| `finding`             | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                                           |
+| `verdict`             | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                                       |
+| `decision/asked`      | the decision's subject  | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                                                                    |
+| `decision/answered`   | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                                                                       |
+| `decision/resolved`   | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                                                                               |
+| `write`               | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, created `number`, rendered payload, source                                                       |
+| `indicator/value`     | repository or pull, SHA | `indicator`, `value`, `status`, `base`, `baseStatus`                                                                                                                           |
+| `work/limited`        | the item's subject      | `kind` of the work item and the `reason`: the hold, budget, or rate limit that held it back                                                                                    |
+| `rank/result`         | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result                                                       |
+| `pull/outcome`        | pull, merge commit      | `outcome` (`merged`, `closed`, `reverted`), `origin`, Improve `rule`, forge time `at`, `commit`, reverting `by`                                                                |
+| `notification`        | the item's subject      | `key`, `reason`, `channel`, `notifier`, `outcome` (`sent`, `failed`), `digest`, masked `error` ([notifications](../interfaces/decisions.md#notifications))                     |
+| `claim/result`        | repository or pull, SHA | `feature`, `claim`, `side` (`head`, `base`), `result` (`pass`, `fail`, `error`), `reason`: one per claim and side                                                              |
+| `smoke/result`        | repository or pull, SHA | `name`, `side`, `result`, `reason`: one per smoke check and side                                                                                                               |
+| `differential/result` | pull, SHA               | `name`, `input`, `result` (`same`, `changed`, `error`), `reason`: one per differential check and input, comparing base and head                                                |
+| `attempt/result`      | the agent calls' scope  | `stage`, `step`, `strategy` (`retry`, `best-of`, `panel`), `attempts` (`index`, `agent`, `status`, `detail`, `newSignals`, `diffLines`), `chosen`, `skipped`, panel `findings` |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -85,6 +86,7 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `notification`                           | `operate:daemon`, after each pass, once per item it sent or failed to send to each owner channel                                                                                                                                                                 |
 | `claim/result`, `smoke/result`           | `stage:verify` (the pull request head, and the base where a case reran there), when runtime methods ran; `quality:record --runtime` (the recorded default-branch commit, head side only)                                                                         |
 | `differential/result`                    | `stage:verify` (the pull request head), when differential checks were selected and allowed to run                                                                                                                                                                |
+| `attempt/result`                         | A recipe step run with `retry` or `bestOf`, under its binding's scope; `stage:review` once per panel step (`review`, `refute`) when the code was reviewed by a panel                                                                                             |
 
 A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
 the digest differs from the last snapshot of the same repository and subject the command can read,
@@ -103,7 +105,9 @@ An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, g
 constraints, budget, rounds, and session, with the instructions and each attachment as `{ digest,
 size }`, and `layers`: each non-empty [prompt layer](llm.md#prompt-layers) (`contract`, `kind`,
 `work-type`, `repository`, `owner`) as `{ name, digest, size }`, so outcomes can be compared per
-prompt version (records from before layered prompts have none); its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
+prompt version (records from before layered prompts have none), and `attempt`, the index of the
+[attempt](recipes.md#attempts) it belongs to when a strategy ran several (none for a single
+attempt; its `agent/report` carries the same); its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
 the `checks` that followed. Its `agent/report` lists the task ids in `tasks`, and the reports echo
 them in `task.id`. An edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) records one
 `agent/report` per reply with that reply's report, the intents
@@ -194,21 +198,22 @@ Two kinds of id, never mixed:
   a ledger issue. They are `fingerprint(namespace, ...parts)` from `@tolva/plugin`: SHA-256 of the
   parts joined by NUL, first 16 hex characters.
 
-| Thing                    | Namespace           | Parts                                                |
-| ------------------------ | ------------------- | ---------------------------------------------------- |
-| Signal                   | rule id             | The rule's `key`: target id, path, symbol, ...       |
-| SARIF signal             | rule id             | tool, tool rule id, path, stable key or line         |
-| `signals/new` finding    | reuses the signal's |                                                      |
-| `ci/failed`              | finding kind        | check name                                           |
-| `indicators/breach`      | finding kind        | indicator id                                         |
-| `coverage/patch-below`   | finding kind        | path                                                 |
-| `transition/*`           | finding kind        | path, or none                                        |
-| `features/evidence-lost` | finding kind        | feature id, path                                     |
-| `features/change*`       | `features/change`   | feature id; both kinds share it on purpose           |
-| `review/finding`         | finding kind        | path, normalized title                               |
-| `review/unavailable`     | finding kind        | reviewer                                             |
-| Decision                 | `decision/<topic>`  | subject text (`pull/154`); one per topic and subject |
-| Ledger issue             | none; written as is | `ledger/rule/<rule id>` or `ledger/plan/<id>`        |
+| Thing                    | Namespace                 | Parts                                                |
+| ------------------------ | ------------------------- | ---------------------------------------------------- |
+| Signal                   | rule id                   | The rule's `key`: target id, path, symbol, ...       |
+| SARIF signal             | rule id                   | tool, tool rule id, path, stable key or line         |
+| `signals/new` finding    | reuses the signal's       |                                                      |
+| `ci/failed`              | finding kind              | check name                                           |
+| `indicators/breach`      | finding kind              | indicator id                                         |
+| `coverage/patch-below`   | finding kind              | path                                                 |
+| `transition/*`           | finding kind              | path, or none                                        |
+| `features/evidence-lost` | finding kind              | feature id, path                                     |
+| `features/change*`       | `features/change`         | feature id; both kinds share it on purpose           |
+| `review/finding`         | finding kind              | path, normalized title                               |
+| `review/disputed`        | reuses `review/finding`'s |                                                      |
+| `review/unavailable`     | finding kind              | reviewer                                             |
+| Decision                 | `decision/<topic>`        | subject text (`pull/154`); one per topic and subject |
+| Ledger issue             | none; written as is       | `ledger/rule/<rule id>` or `ledger/plan/<id>`        |
 
 A decision's subject text is `pull/154`, `issue/9`, `indicator/<id>`, or `repository`.
 
