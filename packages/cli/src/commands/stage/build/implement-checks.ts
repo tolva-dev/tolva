@@ -34,3 +34,31 @@ export async function checkImplementation(
     };
   return { ok: true, value: { files, tested: tests.ran } };
 }
+
+/** What the checks found in a passing reproduction: the test files it wrote. */
+export interface Reproduced {
+  tests: string[];
+}
+
+/**
+ * The checks after a reproduction: it wrote something, only test files, and weakened no test.
+ * Its tests are not run here: the recipe's gate runs them on the base, where they must fail.
+ */
+export async function checkReproduction(
+  path: string,
+  isTest: IsTestFile,
+): Promise<EditCheck<Reproduced>> {
+  const files = await changedFiles(path);
+  if (files.length === 0) return { ok: false, detail: 'the agent wrote no test' };
+  const outside = files.filter((file) => !isTest(file));
+  if (outside.length > 0)
+    return {
+      ok: false,
+      refused: true,
+      detail: `a reproduction changes tests only (${outside.join(', ')})`,
+    };
+  const weakened = await tampering(path, isTest);
+  if (weakened)
+    return { ok: false, refused: true, detail: `the change weakens tests (${weakened})` };
+  return { ok: true, value: { tests: files } };
+}

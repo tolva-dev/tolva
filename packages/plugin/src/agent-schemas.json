@@ -23,7 +23,8 @@
           "judge-case",
           "plan-spec",
           "implement-plan",
-          "reproduce-bug"
+          "reproduce-bug",
+          "classify-work"
         ]
       },
       "mode": { "type": "string", "enum": ["judgment", "edit"] },
@@ -1656,9 +1657,23 @@
                       "maxLength": 40,
                       "pattern": "^[a-z0-9][a-z0-9-]*$"
                     }
+                  },
+                  "workType": { "type": "string" },
+                  "diffBudget": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
-                "required": ["key", "title", "body", "featureClaims", "dependsOn"],
+                "required": [
+                  "key",
+                  "title",
+                  "body",
+                  "featureClaims",
+                  "dependsOn",
+                  "workType",
+                  "diffBudget"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1867,6 +1882,93 @@
           "required": ["tests", "cause"],
           "additionalProperties": false,
           "title": "tolva.agent-result.reproduce-bug/v1"
+        }
+      },
+      "required": ["status", "summary", "changes", "blockers", "intents", "result"],
+      "additionalProperties": false
+    },
+    "classify-work": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["done", "partial", "blocked", "declined"] },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+            "required": ["path", "why"],
+            "additionalProperties": false
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["decision", "information", "access", "environment", "scope", "capability"]
+              },
+              "detail": { "type": "string" }
+            },
+            "required": ["kind", "detail"],
+            "additionalProperties": false
+          }
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "comment" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "body"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "suppress" },
+                  "fingerprint": { "type": "string" },
+                  "reason": { "type": "string" }
+                },
+                "required": ["kind", "fingerprint", "reason"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "decision" },
+                  "question": { "type": "string" },
+                  "options": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["kind", "question", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "followup" },
+                  "title": { "type": "string" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "title", "body"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": { "workType": { "type": "string" }, "reason": { "type": "string" } },
+          "required": ["workType", "reason"],
+          "additionalProperties": false,
+          "title": "tolva.agent-result.classify-work/v1"
         }
       },
       "required": ["status", "summary", "changes", "blockers", "intents", "result"],
@@ -3983,9 +4085,23 @@
                       "maxLength": 40,
                       "pattern": "^[a-z0-9][a-z0-9-]*$"
                     }
+                  },
+                  "workType": { "type": "string" },
+                  "diffBudget": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
-                "required": ["key", "title", "body", "featureClaims", "dependsOn"],
+                "required": [
+                  "key",
+                  "title",
+                  "body",
+                  "featureClaims",
+                  "dependsOn",
+                  "workType",
+                  "diffBudget"
+                ],
                 "additionalProperties": false
               }
             }
@@ -4285,6 +4401,135 @@
           "properties": {
             "id": { "type": "string" },
             "kind": { "type": "string", "const": "reproduce-bug" }
+          },
+          "required": ["id", "kind"],
+          "additionalProperties": false
+        },
+        "run": {
+          "type": "object",
+          "properties": {
+            "agent": { "type": "string" },
+            "model": { "type": "string" },
+            "session": { "type": "string" },
+            "rounds": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "durationMs": { "type": "number", "minimum": 0 },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "costUsd": { "type": "number", "minimum": 0 }
+              },
+              "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["agent", "rounds", "durationMs", "usage"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "summary",
+        "changes",
+        "blockers",
+        "intents",
+        "result",
+        "schema",
+        "task",
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "classify-work": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["done", "partial", "blocked", "declined"] },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+            "required": ["path", "why"],
+            "additionalProperties": false
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["decision", "information", "access", "environment", "scope", "capability"]
+              },
+              "detail": { "type": "string" }
+            },
+            "required": ["kind", "detail"],
+            "additionalProperties": false
+          }
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "comment" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "body"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "suppress" },
+                  "fingerprint": { "type": "string" },
+                  "reason": { "type": "string" }
+                },
+                "required": ["kind", "fingerprint", "reason"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "decision" },
+                  "question": { "type": "string" },
+                  "options": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["kind", "question", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": { "type": "string", "const": "followup" },
+                  "title": { "type": "string" },
+                  "body": { "type": "string" }
+                },
+                "required": ["kind", "title", "body"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "result": {
+          "type": "object",
+          "properties": { "workType": { "type": "string" }, "reason": { "type": "string" } },
+          "required": ["workType", "reason"],
+          "additionalProperties": false,
+          "title": "tolva.agent-result.classify-work/v1"
+        },
+        "schema": { "type": "string", "const": "tolva.agent-report/v1" },
+        "task": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "kind": { "type": "string", "const": "classify-work" }
           },
           "required": ["id", "kind"],
           "additionalProperties": false

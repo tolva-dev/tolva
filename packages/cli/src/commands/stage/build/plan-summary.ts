@@ -1,7 +1,11 @@
 import type { AgentReport } from '@tolva/agents';
 import { revisionOf } from '@tolva/core';
 
-export type PlanItem = AgentReport<'plan-spec'>['result']['items'][number];
+type ReportedItem = AgentReport<'plan-spec'>['result']['items'][number];
+
+/** A plan item; a plan recorded before items had a work type and a diff budget lacks them. */
+export type PlanItem = Omit<ReportedItem, 'workType' | 'diffBudget'> &
+  Partial<Pick<ReportedItem, 'workType' | 'diffBudget'>>;
 
 /** Pure: the digest that names a plan, kept in the idea's discussion mark. */
 export function planRevision(items: readonly PlanItem[]): string {
@@ -14,9 +18,13 @@ export function withPlan(
   items: readonly PlanItem[],
   numbers: ReadonlyMap<string, number> = new Map(),
 ): string {
+  return [withoutPlan(summary), planSection(items, numbers)].filter(Boolean).join('\n\n');
+}
+
+/** Pure: the running summary without its plan section, so the idea is planned again. */
+export function withoutPlan(summary: string): string {
   const start = summary.search(headingPattern);
-  const before = (start < 0 ? summary : summary.slice(0, start)).trim();
-  return [before, planSection(items, numbers)].filter(Boolean).join('\n\n');
+  return (start < 0 ? summary : summary.slice(0, start)).trim();
 }
 
 /** Pure: the plan a running summary lists, as `withPlan` lays it out; issue numbers are not read. */
@@ -28,9 +36,14 @@ export function planIn(summary: string): PlanItem[] | undefined {
 }
 
 /** The item with its fields in one order, so a plan read back digests as the one written. */
-function canonical({ key, title, body, featureClaims, dependsOn }: PlanItem): PlanItem {
+function canonical(item: PlanItem): PlanItem {
+  const { key, title, body, featureClaims, dependsOn, workType, diffBudget } = item;
   const claims = featureClaims.map(({ feature, claim }) => ({ feature, claim }));
-  return { key, title, body, featureClaims: claims, dependsOn: [...dependsOn] };
+  return {
+    ...{ key, title, body, featureClaims: claims, dependsOn: [...dependsOn] },
+    ...(workType !== undefined && { workType }),
+    ...(diffBudget !== undefined && { diffBudget }),
+  };
 }
 
 const headingPattern = /^\*\*Plan\*\* · revision `[0-9a-f]+`$/m;
@@ -51,10 +64,16 @@ function itemLines(item: PlanItem, number: number | undefined): string {
   const body = item.body.split('\n').map((line) => `  >${line === '' ? '' : ` ${line}`}`);
   return [
     `- [ ] \`${item.key}\`: ${item.title}${issue}`,
+    ...typeLines(item),
     ...claims,
     ...(after === '' ? [] : [`  - Depends on: ${after}`]),
     ...body,
   ].join('\n');
+}
+
+function typeLines({ workType, diffBudget }: PlanItem): string[] {
+  if (workType === undefined || diffBudget === undefined) return [];
+  return [`  - Work type: \`${workType}\` · diff budget ${diffBudget} lines`];
 }
 
 interface ReadItem {
@@ -77,18 +96,33 @@ function readLine(items: ReadItem[] | undefined, line: string): ReadItem[] | und
   return line.trim() === '' ? items : undefined;
 }
 
-function readDetail({ item, body }: ReadItem, line: string): ReadItem | undefined {
-  const claim = /^ {2}- Makes pass: `([a-z0-9][a-z0-9-]*)`: (.+)$/.exec(line);
-  const featureClaims = [
-    ...item.featureClaims,
-    { feature: claim?.[1] ?? '', claim: claim?.[2] ?? '' },
-  ];
-  if (claim) return { item: { ...item, featureClaims }, body };
-  const after = /^ {2}- Depends on: (.+)$/.exec(line);
-  if (after) return { item: { ...item, dependsOn: keysIn(after[1] ?? '') }, body };
-  const quoted = /^ {2}>(?: (.*))?$/.exec(line);
-  return quoted ? { item, body: [...body, quoted[1] ?? ''] } : undefined;
+function readDetail(read: ReadItem, line: string): ReadItem | undefined {
+  return detailReaders.reduce<ReadItem | undefined>(
+    (found, reader) => found ?? reader(read, line) ?? undefined,
+    undefined,
+  );
 }
+
+const detailReaders: ((read: ReadItem, line: string) => ReadItem | null)[] = [
+  ({ item, body }, line) => {
+    const claim = /^ {2}- Makes pass: `([a-z0-9][a-z0-9-]*)`: (.+)$/.exec(line);
+    const added = { feature: claim?.[1] ?? '', claim: claim?.[2] ?? '' };
+    return claim && { item: { ...item, featureClaims: [...item.featureClaims, added] }, body };
+  },
+  ({ item, body }, line) => {
+    const typed = /^ {2}- Work type: `([a-z0-9][a-z0-9:-]*)` · diff budget (\d+) lines$/.exec(line);
+    const diffBudget = Number(typed?.[2]);
+    return typed && { item: { ...item, workType: typed[1] ?? '', diffBudget }, body };
+  },
+  ({ item, body }, line) => {
+    const after = /^ {2}- Depends on: (.+)$/.exec(line);
+    return after && { item: { ...item, dependsOn: keysIn(after[1] ?? '') }, body };
+  },
+  ({ item, body }, line) => {
+    const quoted = /^ {2}>(?: (.*))?$/.exec(line);
+    return quoted && { item, body: [...body, quoted[1] ?? ''] };
+  },
+];
 
 function newItem(key: string, title: string): PlanItem {
   return { key, title, body: '', featureClaims: [], dependsOn: [] };

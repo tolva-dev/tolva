@@ -56,8 +56,11 @@ Each open `tolva:features-goal` idea without `tolva:planned` is then planned
 
 - no plan in the running summary yet: the approved spec is read back as above, and one `plan-spec`
   call (under the same budgets) gets the spec, the goal features with their claims on the default
-  branch, and the files the discussion names. A plan that repeats a key, depends on a later item,
-  or names a claim the spec lacks is skipped; otherwise it is written into the running summary,
+  branch, the files the discussion names, the registered work types, and the earlier items of a
+  plan made before (merged, or over budget). Each item carries a work type and a diff budget. A
+  plan that repeats a key, depends on a later item or one outside it, names a claim the spec lacks
+  or leaves one of its claims to no item, names an unregistered work type, budgets over the cap,
+  or reuses an earlier item's key is skipped; otherwise it is written into the running summary,
   its digest in the discussion marker (`plan=`), before any issue is opened.
 - a plan recorded: read back only when it digests to the marker (an edited plan is skipped), with
   no model call.
@@ -66,7 +69,8 @@ Then each item, in plan order, gets its `tolva:planned` issue (fingerprint `plan
 body with the claims to make pass, the issues it depends on, and `Refs #<idea>`) through the
 writer: an open one is refreshed, a closed one is left alone, and a create past the writer's issue
 limit waits for a later run. The summary's plan then links each issue; once every item has one, the
-idea is labeled `tolva:planned` and a comment lists the issues.
+idea is labeled `tolva:planned`, a comment lists the issues, and an open issue of an earlier plan
+the new one dropped is commented on and closed.
 
 The daemon's `build` loop counts these steps along with the rounds due, and every goal idea not yet
 planned.
@@ -74,20 +78,29 @@ planned.
 With `--implement`, `stage:build` does only the implement step (the named idea's planned issues
 only, when one is named), and stops with 3 while the repository is held. An open `tolva:planned`
 issue is ready when every issue its **Depends on** list names is closed and its branch
-`tolva/build/<idea>-<key>` never had a pull request (one closed unmerged is not proposed again).
+`tolva/build/<idea>-<key>` never had a pull request (one closed unmerged is not proposed again),
+unless its idea has an open `tolva:replan` issue.
 While fewer than `build.wip` (default 1) pull requests from implementation branches are open, the
 oldest ready issue is taken up, one per run; one tried before at the same issue text and default
 branch head is skipped (a blocked or declined try, until the issue text changes), and a spent
-`agents.budget` daily budget (work `build-implement`) defers it. In a worktree of the default branch
-head, one `implement-plan` [edit](../agent-contract.md#enforcement) gets the issue's text and
+`agents.budget` daily budget (work `build-implement`) defers it. The issue is then
+[classified](../../structure/recipes.md#classification) (a `/tolva type` answer on it, the rules
+over its labels and named files, its plan's type, one `classify-work` call for its text, or
+`feature-slice`; recorded as `work/classified`), and its work type's recipe runs in a worktree of
+the default branch head with the work type's guidance in every task: for `implement`, one
+`implement-plan` [edit](../agent-contract.md#enforcement) gets the issue's text and
 claims, the idea's approved spec, the goal features its claims belong to with their claims on the
 default branch, and the files the issue names. After each `done` or `partial` reply the checks
 require a change, refuse one that weakens tests, and run `revise.test` when set; what is left goes
-back to the same session while rounds remain. Claim cases are not run locally: Verify runs them on
-the pull request. A passing change is committed on the branch as the forge's identity and the writer
+back to the same session while rounds remain; `bugfix` and `refactor` add their reproduction and
+gates ([recipes](../../structure/recipes.md#built-in-recipes)). Claim cases are not run locally:
+Verify runs them on the pull request. A passing change that changed more product lines than the
+issue's diff budget opens nothing: the issue is commented on and labeled `tolva:replan`, and the
+idea loses its plan and `tolva:planned`, so it is planned again. Otherwise it is committed on the branch as the forge's identity and the writer
 pushes it and opens a pull request (origin `build`) titled after the issue, whose body lists each
 claim with the agent's evidence and its claim case if one exists, how it was checked, the agent's
-notes (changes against the diff, follow-ups), and `Closes #<issue>` and `Refs #<idea>`; the agent's
+notes (changes against the diff, follow-ups), the work type with why and how to change it, and
+`Closes #<issue>` and `Refs #<idea>`; the agent's
 `comment` intents go on the pull request. A blocked agent's summary and blockers are commented on
 the planned issue; a declined, failed, or rejected call is only recorded (`agent/task` and
 `agent/report` on the issue, stage `build-implement`). On `--dry-run` the pull request is planned
@@ -106,10 +119,12 @@ plan that does not hold or was edited), or `failed`, and a `reason`. `effects`: 
 
 With `--implement`, `result` is `{ base, ideas: [], implemented[] }`, each planned issue with
 `issue`, `idea`, `key`, and `outcome` `opened` (with `pull` and `url`), `planned` (on `--dry-run`),
-`blocked`, `declined`, `rejected` (the checks failed), `refused` (the change weakens tests),
+`replan` (over the diff budget), `blocked`, `declined`, `rejected` (the checks or a gate failed), `refused` (the change weakens tests),
 `failed`, `held` or `stale` (the proposal's writes), `waiting` (WIP is full), `deferred` (one
-implementation per run, or the budget), or `skipped` (tried before), with a `reason`; `held` when
-the repository is. `effects`: the `push`, `pull-request`, and `comment` writes.
+implementation per run, or the budget), or `skipped` (tried before), with a `reason`, and the
+`workType` and `recipe` of an issue that was classified; `held` when the repository is. `effects`:
+the `push`, `pull-request`, and `comment` writes, or the replan's `comment`, `label`, and
+`discussion-summary` writes.
 
 ## `stage:improve` (alias `improve`)
 

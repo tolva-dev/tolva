@@ -6,7 +6,7 @@ import {
   type EditCall,
   type EditOutcome,
 } from '@tolva/agents';
-import type { EventDraft, Evidence } from '@tolva/core';
+import type { EventDraft, Evidence, WorkType } from '@tolva/core';
 import { editEvents, type EditScope } from '../edits/events.ts';
 import { blockedDetail, declinedDetail } from '../edits/notes.ts';
 import type { RecipeOutcome, StepRun } from './run.ts';
@@ -62,4 +62,13 @@ function editDetail(edit: EditOutcome<AgentKind, unknown>): string | undefined {
   if (edit.status === 'passed') return undefined;
   if (edit.status === 'rejected' || edit.status === 'failed') return edit.detail;
   return edit.status === 'blocked' ? blockedDetail(edit.report) : declinedDetail(edit.report);
+}
+
+/** The task with the work type's guidance as its work-type prompt layer; none leaves it as it is. */
+export function withWorkType<T extends AgentTask>(
+  task: T,
+  workType: Pick<WorkType, 'guidance'>,
+): T {
+  const guidance = workType.guidance?.trim();
+  return guidance ? { ...task, guidance: { ...task.guidance, workType: guidance } } : task;
 }

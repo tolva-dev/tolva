@@ -1,5 +1,5 @@
 import { runTask } from '@tolva/agents';
-import { renderWrite, type WriteOf } from '@tolva/core';
+import { plannedLabel, renderWrite, type WriteOf } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { dailyBudgetLimit, taskBudget } from '../../../runtime/limits/budget.ts';
@@ -7,7 +7,9 @@ import { judgmentEvents } from '../../../runtime/stage/judgment-events.ts';
 import type { Built } from './approved.ts';
 import { writeStep } from './approved.ts';
 import type { IdeaRun } from './idea.ts';
-import { planContext } from './plan-context.ts';
+import { defaultMaxDiffBudget } from './plan-checks.ts';
+import { planContext, type PlanContextBounds } from './plan-context.ts';
+import { earlierItems } from './plan-earlier.ts';
 import { planIn, type PlanItem } from './plan-summary.ts';
 import { planTask } from './plan-task.ts';
 import { planVerdict } from './plan-verdict.ts';
@@ -43,15 +45,29 @@ async function callPlan(idea: Issue, spec: { draft: SpecDraft; spec: string }, r
   const head = await run.head();
   const comments = await run.forge.issueComments(idea.number);
   const revision = { draft: spec.draft, revision: spec.spec };
-  const context = await planContext((await run.model()).fs, idea, revision, comments);
+  const bounds = await planBounds(idea, run);
+  const context = await planContext((await run.model()).fs, idea, revision, comments, bounds);
   const budget = taskBudget(run.ctx, 'plan-spec', scope);
   const task = planTask(context, { repository: run.repo, head, budget });
   const outcome = await runTask(run.agent(), task, { cwd: run.ctx.cwd });
-  const verdict = planVerdict(outcome, spec.draft);
+  const { workTypes, maxDiffBudget, earlier } = bounds;
+  const ids = workTypes.map(({ id }) => id);
+  const verdict = planVerdict(outcome, spec.draft, { workTypes: ids, maxDiffBudget, ...earlier });
   const where = { repo: run.repo, number: idea.number, version: head, stage: buildWork };
   const events = judgmentEvents(where, outcome, verdict, intentRules(run.ctx.config));
   events.forEach(run.ctx.events.record);
   return verdict;
+}
+
+/** The registered work types, the budget cap, and what an earlier plan of the idea left. */
+async function planBounds(idea: Issue, run: IdeaRun): Promise<PlanContextBounds> {
+  const [registry, labeled] = await Promise.all([
+    run.registry(),
+    run.forge.labeledIssues(plannedLabel),
+  ]);
+  const workTypes = registry.workTypes.map(({ id, summary }) => ({ id, summary }));
+  const earlier = earlierItems(idea.number, labeled);
+  return { workTypes, maxDiffBudget: defaultMaxDiffBudget, earlier };
 }
 
 /** Pure: the plan as it reads back once written: the writer renders the summary on its way out. */

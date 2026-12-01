@@ -2,7 +2,7 @@ import { buildTask } from '@tolva/agents';
 import { defaultIntentRules, type EventDraft } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { editingAgent, editReply } from '../edits/edits.fixtures.ts';
-import { bindAgent, stepEdit } from './agent.ts';
+import { bindAgent, stepEdit, withWorkType } from './agent.ts';
 import { runRecipe } from './run.ts';
 
 const scope = {
@@ -58,5 +58,17 @@ describe('bindAgent', () => {
   it('refuses to read the edit of a step that did not run', async () => {
     const { outcome } = await runWith(editReply('implement-plan'));
     expect(() => stepEdit(outcome, 'fix')).toThrow('did not run its step fix');
+  });
+});
+
+describe('withWorkType', () => {
+  it('fills the work-type layer from the work type’s guidance', () => {
+    expect(withWorkType(task, { guidance: 'Fix the bug.' }).guidance).toEqual({
+      workType: 'Fix the bug.',
+    });
+  });
+
+  it('leaves a task alone when the work type gives no guidance', () => {
+    expect(withWorkType(task, {})).toBe(task);
   });
 });

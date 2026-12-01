@@ -2,7 +2,6 @@ import { testFiles } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { AgentsFor } from '../../../runtime/agents.ts';
 import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { buildRun, ideaArgument } from './build-run.ts';
 import { buildImplementations } from './implement.ts';
@@ -18,7 +17,7 @@ export async function implement(ctx: CommandContext, tolva: Forge, agentsFor: Ag
   const held = await heldBy(run.forge);
   const view = { base: run.base, ideas: [], implemented: [] as ImplementRound[] };
   if (held) return { result: { ...view, held }, effects: [], exitCode: exitCodes.waiting };
-  const isTest = lazy(async () => testFiles((await loadRegistry(ctx)).ecosystems));
+  const isTest = lazy(async () => testFiles((await run.registry()).ecosystems));
   const done = await buildImplementations({ ...run, isTest }, ideaArgument(ctx));
   const result = { ...view, implemented: done.map(({ round }) => round) };
   return { result, effects: done.flatMap(({ effects }) => effects), exitCode: exitCodes.ok };

@@ -1,4 +1,4 @@
-import { plannedLabel } from '@tolva/core';
+import { plannedLabel, replanLabel } from '@tolva/core';
 import type { ClosedPullRequest, ForgeView, Issue, OpenPullRequest } from '@tolva/forge';
 import {
   implementBranch,
@@ -18,19 +18,23 @@ export interface Pulls {
 /**
  * Pure: the open planned issues ready to implement, oldest first (only an idea's when one is
  * named): every issue they depend on is closed, and their branch never had a pull request, so one
- * an owner closed unmerged is not proposed again.
+ * an owner closed unmerged is not proposed again. An idea going back to planning (one of its
+ * issues is `tolva:replan`) has none ready until its new plan is open.
  */
 export function readyIssues(
   labeled: readonly Issue[],
   pulls: Pulls,
   only?: number,
 ): PlannedIssue[] {
-  const closed = new Set(labeled.filter(isClosed).map(({ number }) => number));
+  const done = labeled.filter((issue) => isClosed(issue) && !isReplanned(issue));
+  const closed = new Set(done.map(({ number }) => number));
+  const replanning = replanningIdeas(labeled);
   const branches = new Set([...pulls.open, ...pulls.closed].map(({ headRef }) => headRef));
   return labeled
     .filter((issue) => !isClosed(issue))
     .flatMap((issue) => readPlanned(issue) ?? [])
     .filter((planned) => only === undefined || planned.idea === only)
+    .filter(({ idea }) => !replanning.has(idea))
     .filter(({ dependsOn }) => dependsOn.every((n) => n !== undefined && closed.has(n)))
     .filter(({ idea, key }) => !branches.has(implementBranch(idea, key)))
     .toSorted((a, b) => a.issue.number - b.issue.number);
@@ -53,6 +57,16 @@ export async function implementationsDue(
     forge.closedPullRequests(),
   ]);
   return readyIssues(labeled, { open, closed }).length;
+}
+
+/** Pure: the ideas with an open planned issue that went over its budget. */
+export function replanningIdeas(labeled: readonly Issue[]): Set<number> {
+  const over = labeled.filter((issue) => !isClosed(issue) && isReplanned(issue));
+  return new Set(over.flatMap((issue) => readPlanned(issue)?.idea ?? []));
+}
+
+function isReplanned(issue: Issue): boolean {
+  return issue.labels.includes(replanLabel);
 }
 
 function isClosed(issue: Issue): boolean {

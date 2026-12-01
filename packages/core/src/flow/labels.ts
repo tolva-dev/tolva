@@ -34,6 +34,8 @@ export const featuresProposedLabel = 'tolva:features-proposed';
 export const featuresGoalLabel = 'tolva:features-goal';
 /** On a goal idea once every planned issue is open, and on each planned issue itself. */
 export const plannedLabel = 'tolva:planned';
+/** On a planned issue whose implementation went over its diff budget: its idea is planned again. */
+export const replanLabel = 'tolva:replan';
 
 /** The label triage leaves on an idea, one per class; any of them marks the idea triaged. */
 export const triageLabels = {
@@ -65,6 +67,11 @@ export const labelDefinitions: readonly LabelDefinition[] = [
     name: plannedLabel,
     color: '5319e7',
     description: 'tolva: planned into one issue per pull request',
+  },
+  {
+    name: replanLabel,
+    color: 'e99695',
+    description: 'tolva: over its diff budget; the idea is planned again',
   },
 ];
 

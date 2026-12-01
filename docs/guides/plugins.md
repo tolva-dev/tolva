@@ -714,9 +714,31 @@ export const docsRecipe: Recipe = {
 };
 ```
 
-The stage that runs a recipe binds its agent steps to the tasks it builds, so a plugin recipe runs
-once a stage selects it by work type (classification, #318); today the runner runs edit-mode kinds of
-the agent contract.
+A work type may carry `guidance`, the work-type layer of every task's system prompt, and `rules`:
+pure predicates over the work's facts (origin, Improve rule, dependency jump, labels, and the kinds
+of the files it names or changes) that classify a work as that type. The highest-priority matching
+rule wins; rules of one priority that name different types leave the choice to a bounded judgment
+call ([classification](../design/structure/recipes.md#classification)).
+
+```ts
+export const docsFix: WorkType = {
+  id: 'docs-only:docs-fix',
+  summary: 'A change to documentation alone',
+  guidance: 'Change only documentation files; leave the code as it is.',
+  rules: [
+    {
+      id: 'docs-only:docs-files',
+      summary: 'Every file the work names or changes is documentation',
+      matches: (work) => work.files.length > 0 && work.files.every((file) => file.kind === 'docs'),
+    },
+  ],
+};
+```
+
+The stage that runs a recipe binds its agent steps to the tasks it builds. `stage:build --implement`
+selects the recipe of each planned issue's work type and binds `implement-plan` and `reproduce-bug`
+steps, so a plugin recipe made of those runs there once a work is classified as its type; a work
+type whose recipe names other agent kinds is passed over by Build.
 
 ## Testing
 

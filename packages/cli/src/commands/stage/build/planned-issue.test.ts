@@ -1,7 +1,7 @@
 import type { RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
-import { items } from './build.fixtures.ts';
+import { items, untyped } from './build.fixtures.ts';
 import { attemptedBefore, attemptVersion } from './implement-attempts.ts';
 import { openImplementations, readyIssues } from './implement-due.ts';
 import { planDraft } from './plan-issues.ts';
@@ -27,9 +27,15 @@ describe('readPlanned', () => {
         { feature: 'order-cancel', claim: 'emails the owner' },
       ],
       dependsOn: [21],
+      workType: 'feature-slice',
+      diffBudget: 300,
     });
     expect(readPlanned(planned(22, cancel))?.dependsOn).toEqual([undefined]);
     expect(readPlanned(planned(21))?.dependsOn).toEqual([]);
+  });
+
+  it('reads no work type from an issue planned before plans typed items', () => {
+    expect(readPlanned(planned(21, untyped(csv)))).not.toHaveProperty('workType');
   });
 
   it('reads nothing from an issue that is not a plan item', () => {
@@ -88,6 +94,11 @@ describe('readyIssues', () => {
     ],
   ])('takes %s', (_name, labeled, pulls, expected) => {
     expect(readyIssues(labeled, pulls).map(({ issue }) => issue.number)).toEqual(expected);
+  });
+
+  it('takes none of an idea going back to planning', () => {
+    const over = { ...planned(21), labels: [...planned(21).labels, 'tolva:replan'] };
+    expect(readyIssues([over, planned(23, { ...csv, key: 'other' })], none)).toEqual([]);
   });
 
   it('takes only the named idea’s issues', () => {

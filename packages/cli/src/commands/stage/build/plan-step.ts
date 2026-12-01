@@ -7,6 +7,7 @@ import { draftPlan } from './plan-draft.ts';
 import { openItems } from './plan-open.ts';
 import { planIn, planRevision, type PlanItem } from './plan-summary.ts';
 import { plannedWrites, planSummaryWrite } from './plan-writes.ts';
+import { replacedWrites } from './replan-writes.ts';
 
 /** Pure: the plan an idea's body records, none yet, or one edited since tolva wrote it. */
 export function recordedPlan(body: string): PlanItem[] | 'none' | 'edited' {
@@ -18,7 +19,8 @@ export function recordedPlan(body: string): PlanItem[] | 'none' | 'edited' {
 
 /**
  * One goal idea: draft and record its plan when it has none, then open the planned issues the
- * writer allows, show them in the plan, and label the idea once every one is open.
+ * writer allows, show them in the plan, and label the idea once every one is open; an open issue
+ * of an earlier plan the new one dropped is closed then.
  */
 export async function buildPlan(idea: Issue, run: IdeaRun): Promise<Built> {
   const recorded = recordedPlan(idea.body);
@@ -46,6 +48,7 @@ async function openPlan(
   const writes = [
     planSummaryWrite(fresh, items, opened.numbers),
     ...(complete ? plannedWrites(fresh, numbers) : []),
+    ...(complete ? replacedWrites(idea.number, items, existing) : []),
   ];
   const done = complete
     ? { outcome: 'plan-opened' as const, issues: numbers }

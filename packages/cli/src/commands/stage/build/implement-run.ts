@@ -1,6 +1,7 @@
 import type { Agent } from '@tolva/agents';
 import type { Effect, IsTestFile } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
+import type { Registry } from '../../../runtime/registry.ts';
 import type { Writer } from '../../../runtime/writer/writer.ts';
 import type { readModel } from './context.ts';
 import type { EditRun } from './implement-edit.ts';
@@ -14,6 +15,7 @@ export interface ImplementRound {
   outcome:
     | 'opened'
     | 'planned'
+    | 'replan'
     | 'blocked'
     | 'declined'
     | 'rejected'
@@ -26,6 +28,9 @@ export interface ImplementRound {
     | 'skipped';
   pull?: number;
   url?: string;
+  /** The work type the issue was classified as, and the recipe that did it. */
+  workType?: string;
+  recipe?: string;
   reason?: string;
 }
 
@@ -45,6 +50,8 @@ export interface ImplementRun {
   head(): Promise<string>;
   model(): Promise<Awaited<ReturnType<typeof readModel>>>;
   isTest(): Promise<IsTestFile>;
+  /** The registry loaded for the repository: the work types and recipes classification reads. */
+  registry(): Promise<Registry>;
 }
 
 /** Pure: the planned issue's numbers and key, as each round names them. */

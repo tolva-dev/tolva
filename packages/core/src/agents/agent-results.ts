@@ -106,6 +106,8 @@ const planSpec = z.object({
         body: z.string(),
         featureClaims: z.array(z.object({ feature: featureId, claim: z.string() })).max(20),
         dependsOn: z.array(planKey).max(8),
+        workType: z.string(),
+        diffBudget: z.int().positive(),
       }),
     )
     .min(1)
@@ -122,6 +124,8 @@ const reproduceBug = z.object({
   tests: z.array(z.object({ path: z.string(), name: z.string() })).max(20),
   cause: z.string(),
 });
+
+const classifyWork = z.object({ workType: z.string(), reason: z.string() });
 
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
@@ -175,6 +179,7 @@ export const agentResults = {
   'plan-spec': versioned('plan-spec', planSpec),
   'implement-plan': versioned('implement-plan', implementPlan),
   'reproduce-bug': versioned('reproduce-bug', reproduceBug),
+  'classify-work': versioned('classify-work', classifyWork),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

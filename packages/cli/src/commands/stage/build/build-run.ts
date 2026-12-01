@@ -4,6 +4,7 @@ import type { AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { git } from '../../../runtime/git/git.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { readModel } from './context.ts';
 import type { IdeaRun } from './idea.ts';
@@ -26,7 +27,8 @@ export async function buildRun(
   });
   const agent = once((): Agent => agentsFor(ctx).reviewer);
   const model = lazy(async () => readModel(ctx.cwd, await head()));
-  return { ctx, forge, writer, repo: slugOf(forge.repo), agent, head, model, base };
+  const registry = lazy(() => loadRegistry(ctx));
+  return { ctx, forge, writer, repo: slugOf(forge.repo), agent, head, model, registry, base };
 }
 
 /** The idea number the command names, or undefined when it names none. */

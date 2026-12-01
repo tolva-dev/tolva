@@ -1,5 +1,6 @@
 import { continues, writeEffect, type Effect } from '@tolva/core';
 import type { ForgeView, Issue } from '@tolva/forge';
+import type { Registry } from '../../../runtime/registry.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
 import { specAnswerWrites, specOutcomes, type SpecVerb } from './answer-writes.ts';
 import { specAnswers, type SpecAnswers } from './answers.ts';
@@ -38,6 +39,8 @@ export interface IdeaRound {
 export interface IdeaRun extends RoundRun {
   forge: ForgeView;
   model(): Promise<Awaited<ReturnType<typeof readModel>>>;
+  /** The registry loaded for the repository: its work types, recipes, and ecosystems. */
+  registry(): Promise<Registry>;
 }
 
 /**

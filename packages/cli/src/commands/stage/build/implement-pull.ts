@@ -1,4 +1,5 @@
 import type { AgentReport } from '@tolva/agents';
+import type { Classification } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { sameClaim, type ImplementContext } from './implement-context.ts';
 
@@ -10,6 +11,8 @@ export interface Checked {
   test: string | undefined;
   /** The agent's notes, rendered: summary, changes against the diff, follow-ups. */
   notes: string;
+  /** The work type the planned issue was classified as, and the recipe that did it. */
+  typed: { classification: Classification; recipe: string };
 }
 
 /** Pure: the implementation pull request's title, from the planned issue's. */
@@ -28,6 +31,7 @@ export function implementBody(
     `Implements #${issue.number} (\`${key}\`), planned from #${idea}: ${issue.title}.`,
     ['**Claims to make pass**', '', ...claimLines(context, evidence)].join('\n'),
     madeBy(checked.test),
+    typedBy(issue.number, checked.typed),
     checked.notes,
     `Closes #${issue.number}\nRefs #${idea}`,
   ]
@@ -57,4 +61,12 @@ function madeBy(test: string | undefined): string {
     `checked: no test was weakened and ${tests}. Claim cases are not run locally; Verify runs`,
     'them on this pull request. Review the change as you would a contributor’s.',
   ].join('\n');
+}
+
+function typedBy(issue: number, { classification, recipe }: Checked['typed']): string {
+  const { workType, source, reason } = classification;
+  return [
+    `**Work type** \`${workType}\` (${source}: ${reason}), done by the \`${recipe}\` recipe.`,
+    `\`/tolva type <work-type>\` on #${issue} changes it for a later implementation.`,
+  ].join(' ');
 }
