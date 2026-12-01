@@ -5,7 +5,7 @@ import { findingOf } from './findings.ts';
 /** Copilot submits its review as the reviewer app and writes its inline comments as `Copilot`. */
 const logins = ['copilot-pull-request-reviewer[bot]', 'Copilot'];
 const unreviewed = ["wasn't able to review", 'was unable to review'];
-const names = { reviewer: 'copilot', refuter: 'none', refuted: 0 };
+const names = { reviewer: 'copilot', reviewerName: 'Copilot', refuter: 'none', refuted: 0 };
 
 /** Reads Copilot's review of the head: its submitted review says it finished, its comments are the findings. */
 export async function copilotReview(

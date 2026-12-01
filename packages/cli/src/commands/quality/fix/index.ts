@@ -65,10 +65,10 @@ export async function fixIn(
       signal.fixable === 'deterministic' &&
       (!options.only?.length || options.only.includes(signal.fingerprint)),
   );
-  const resolveActionRef =
+  const resolveRef =
     options.forge &&
-    ((action: string, ref: string) =>
-      options.forge?.resolveRef(action, ref) ?? Promise.resolve(undefined));
+    ((slug: string, ref: string) =>
+      options.forge?.resolveRef(slug, ref) ?? Promise.resolve(undefined));
   const fs = nodeFileSystem(root);
   const { ecosystems, bots, ci } = await loadRegistry(ctx);
   const plan = await planFixes(modules, signals, {
@@ -76,7 +76,7 @@ export async function fixIn(
     facts: await detectFacts(fs, { ecosystems, ci }),
     bots,
     ecosystems,
-    ...(resolveActionRef && { resolveActionRef }),
+    ...(resolveRef && { resolveRef }),
   });
   const runner = options.runner ?? defaultRunner(ctx);
   const applied = await applyPlan(root, plan, { dryRun: ctx.dryRun, runner });

@@ -10,7 +10,6 @@ import type {
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
 import { pinActions } from './pins.ts';
 
 export interface WorkflowInputs {
@@ -27,7 +26,7 @@ export interface WorkflowInputs {
 export async function workflowFile(
   forge: ForgeView,
   inputs: WorkflowInputs,
-  providers: readonly CiProvider[] = builtins.ci,
+  providers: readonly CiProvider[],
 ): Promise<FileChange | undefined> {
   const workflow = workflowOf(inputs.facts, providers);
   if (!workflow) return undefined;
@@ -56,17 +55,14 @@ export async function renderWorkflow(
 }
 
 /** The secrets the workflow reads to post as the forge app; none when the CI cannot. */
-export function appSecrets(
-  facts: RepoFacts,
-  providers: readonly CiProvider[] = builtins.ci,
-): WorkflowSecret[] {
+export function appSecrets(facts: RepoFacts, providers: readonly CiProvider[]): WorkflowSecret[] {
   return workflowOf(facts, providers)?.app?.secrets ?? [];
 }
 
 /** How to publish the CI contract artifacts in the detected CI's own configuration, when it has no workflow. */
 export function artifactSetupOf(
   facts: RepoFacts,
-  providers: readonly CiProvider[] = builtins.ci,
+  providers: readonly CiProvider[],
 ): CiArtifactSetup | undefined {
   if (workflowOf(facts, providers)) return undefined;
   return providers.find((provider) => facts.ci.includes(provider.id) && provider.artifactSetup)

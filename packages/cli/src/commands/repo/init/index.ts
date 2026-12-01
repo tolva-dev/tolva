@@ -17,7 +17,12 @@ import { writeAccess } from '../../../runtime/writer/access.ts';
 import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import {
+  boundAgents,
+  pickAgents,
+  type AgentPicker,
+  type AgentsFor,
+} from '../../../runtime/agents.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { initBody, type PlannedFile } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
@@ -101,7 +106,7 @@ async function init(
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
   const templates = await proposedFiles(fs, modules, { facts, ecosystems }, workflow);
   const drafted = context.values.draft
-    ? await draftWith(context, (ctx) => agentsFor(ctx, agents), {
+    ? await draftWith(context, boundAgents(agentsFor, agents), {
         root,
         base,
         repo: slugOf(forge.repo),
@@ -142,7 +147,7 @@ async function init(
 
 async function draftWith(
   context: CommandContext,
-  agentsFor: AgentPicker,
+  agentsFor: AgentsFor,
   { root, base, repo }: { root: string; base: string; repo: string },
 ) {
   const { reviewer } = agentsFor(context);

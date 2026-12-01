@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import { testFiles, writeEffect, type AgentRunner, type Effect } from '@tolva/core';
+import { lockfileNames, testFiles, writeEffect, type AgentRunner, type Effect } from '@tolva/core';
 import { commitAuthor, slugOf, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
@@ -15,7 +15,7 @@ import { pushWrites } from './push-writes.ts';
 
 export type RepairAgent = (
   ctx: CommandContext,
-  runners?: AgentRunner<Agent>[],
+  runners: readonly AgentRunner<Agent>[],
 ) => Agent | undefined;
 
 export const defaultRepairAgent: RepairAgent = (ctx, runners) => {
@@ -45,6 +45,7 @@ export async function applyPush(
   const prepared = await pushRepair(ctx.cwd, pull, mode, {
     fix: settings.fix ?? [],
     lockfile: settings.lockfile,
+    lockfiles: lockfileNames(ecosystems),
     test: settings.test,
     agent: repairAgent(ctx, agents),
     author: commitAuthor(view.identity),

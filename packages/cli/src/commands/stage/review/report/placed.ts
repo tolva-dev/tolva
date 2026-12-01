@@ -1,4 +1,9 @@
-import { reviewFindingFingerprint, type FindingEffect, type ModelFinding } from '@tolva/core';
+import {
+  reviewFindingFingerprint,
+  type FindingEffect,
+  type ModelFinding,
+  type ReviewOutcome,
+} from '@tolva/core';
 import { at, type Links } from '../../../../runtime/report/links.ts';
 import type { ReviewReportInput } from './input.ts';
 
@@ -13,8 +18,6 @@ export interface Placed {
   reviewer?: string;
 }
 
-const names: Record<string, string> = { coderabbit: 'CodeRabbit' };
-
 export function placed(input: ReviewReportInput): Placed[] {
   const added = new Map(input.files.map((file) => [file.path, new Set(file.addedLines)]));
   const onAdded = ({ path, line }: ModelFinding) =>
@@ -27,13 +30,13 @@ export function externalPlaced(input: ReviewReportInput): Placed[] {
   return input.external.flatMap((outcome) =>
     outcome.findings.map((finding) => ({
       ...judged(input, finding, false),
-      reviewer: reviewerName(outcome.reviewer),
+      reviewer: reviewerName(outcome),
     })),
   );
 }
 
-export function reviewerName(reviewer: string): string {
-  return names[reviewer] ?? reviewer;
+export function reviewerName({ reviewer, reviewerName: name }: ReviewOutcome): string {
+  return name ?? reviewer;
 }
 
 export function fingerprintOf({ path, title }: ModelFinding): string {

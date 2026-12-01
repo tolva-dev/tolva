@@ -22,7 +22,7 @@ export function externalSections({ external, ...links }: ReviewReportInput): Sec
 }
 
 function section(links: Links, outcome: ReviewOutcome): Section {
-  const title = reviewerName(outcome.reviewer);
+  const title = reviewerName(outcome);
   if (outcome.status !== 'ran')
     return { status: 'fail', title, result: 'did not review', body: [outcome.error ?? ''] };
   const checked = outcome.checked;

@@ -26,7 +26,7 @@ async function fixed(
   const modules = [actions, ci];
   const report = await runCheck({ modules, fs, facts });
   const signals = report.aspects.flatMap((a) => a.indicators.flatMap((i) => i.signals)) as Signal[];
-  return planFixes(modules, signals, { fs, facts, resolveActionRef: resolve });
+  return planFixes(modules, signals, { fs, facts, resolveRef: resolve });
 }
 
 describe('deterministic fixes', () => {

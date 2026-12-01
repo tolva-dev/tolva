@@ -16,7 +16,7 @@ import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
-import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
+import { loadRegistry, ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
@@ -75,10 +75,14 @@ export function verifyCommand(
   return command;
 }
 
+/** With `--ci`, the pull request of the run, from the CI providers of the owner's registry. */
+async function ciPull(ctx: CommandContext): Promise<number | undefined> {
+  if (!ctx.values.ci) return undefined;
+  return pullFromEvent(ctx.env, (await ownerRegistry(ctx)).ci);
+}
+
 async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
-  const number = pullNumber(
-    ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
-  );
+  const number = pullNumber(ctx.positionals[0] ?? (await ciPull(ctx)));
   const tolva = await forgeFor(ctx.cwd, ctx.env);
   const judged = await basePolicy(ctx, (await tolva.pullRequest(number)).baseRef);
   const { view: forge, writer } = writeAccess(judged, { tolva });

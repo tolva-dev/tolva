@@ -201,8 +201,8 @@ export interface FixContext {
   bots?: readonly UpdateBot[];
   /** Every registered ecosystem, in load order; none when omitted. */
   ecosystems?: readonly Ecosystem[];
-  /** Resolves a GitHub Action reference such as a tag to its commit SHA, when tolva can reach GitHub. */
-  resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
+  /** Resolves a ref of a repository on the forge, such as a tag, to its commit SHA, when the forge is reachable. */
+  resolveRef?(slug: string, ref: string): Promise<string | undefined>;
 }
 
 export interface Metric {
