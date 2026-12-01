@@ -17,6 +17,7 @@ export interface AgentResults {
   'judge-case': JudgeCaseResult;
   'plan-spec': PlanSpecResult;
   'implement-plan': ImplementPlanResult;
+  'reproduce-bug': ReproduceBugResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -166,4 +167,10 @@ export interface PlannedItem {
 /** One planned issue implemented; each claim with the test or behavior that shows it passes. */
 export interface ImplementPlanResult {
   claims: { feature: string; claim: string; evidence: string }[];
+}
+
+/** The tests the model wrote to show the bug, and what it believes causes it. */
+export interface ReproduceBugResult {
+  tests: { path: string; name: string }[];
+  cause: string;
 }

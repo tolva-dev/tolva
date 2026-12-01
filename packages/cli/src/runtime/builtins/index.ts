@@ -6,6 +6,7 @@ import renovate from '@tolva/plugin-bots-renovate';
 import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import githubPlugin from '@tolva/plugin-forge-github';
+import recipes from '@tolva/plugin-recipes-builtin';
 import slack from '@tolva/plugin-notifiers-slack';
 import webhook from '@tolva/plugin-notifiers-webhook';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
@@ -32,6 +33,7 @@ const plugins: Plugin[] = [
   circleciPlugin,
   githubActionsPlugin,
   ...ecosystemPlugins,
+  recipes,
 ];
 
 /** The registry of built-ins alone, for call sites that do not load configured plugins yet. */

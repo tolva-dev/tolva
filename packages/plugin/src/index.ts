@@ -17,6 +17,7 @@ export * from './ignore-files.ts';
 export * from './license-text.ts';
 export * from './notifiers.ts';
 export * from './providers.ts';
+export type * from './recipes.ts';
 export * from './release-registries.ts';
 export * from './report-source.ts';
 export * from './reports.ts';

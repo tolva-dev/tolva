@@ -31,6 +31,10 @@ const results: ResultRenderers = {
   'draft-model': (result) => result,
   'fix-signals': (result) => result,
   'repair-tests': (result) => ({ cause: agentText(result.cause, 'paragraph') }),
+  'reproduce-bug': (result) => ({
+    tests: result.tests.map(({ path, name }) => ({ path, name: agentText(name, 'line') })),
+    cause: agentText(result.cause, 'paragraph'),
+  }),
   'resolve-conflicts': (result) => ({
     files: result.files.map((file) => ({ ...file, ...pathWhy(file) })),
   }),
