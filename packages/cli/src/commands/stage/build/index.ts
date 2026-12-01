@@ -44,7 +44,8 @@ export function buildCommand(
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
-      const agents = boundAgents(agentsFor, (await loadRegistry(ctx)).agents);
+      const registry = await loadRegistry(ctx);
+      const agents = boundAgents(agentsFor, registry.agents, registry.forges);
       return ctx.values.implement ? implement(ctx, tolva, agents) : build(ctx, tolva, agents);
     },
     render,

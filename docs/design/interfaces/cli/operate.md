@@ -264,8 +264,9 @@ the permissions tolva's writes need and no events, since tolva polls. The app be
 to the person signed in, and is named `--name`, else `tolva-<org or $USER>`. When the forge sends the
 browser back with a code, tolva exchanges it for the app's id and private key, writes the key next to
 the owner config as `<slug>.private-key.pem` with mode 0600, and sets the forge's section of the owner
-config (`github.app.id` and `github.app.privateKeyPath`), keeping the rest of the file and its
-comments. `--code` skips the page and exchanges a code obtained elsewhere. The key is never printed.
+config under `forges.<id>` (`forges.github.app.id` and `forges.github.app.privateKeyPath`), keeping the
+rest of the file and its comments, and moving those keys out of a deprecated top-level `github:`
+section. `--code` skips the page and exchanges a code obtained elsewhere. The key is never printed.
 
 `--dry-run` prints the manifest and writes nothing. `result`: the forge, the app's id and slug, the
 private key path, the owner config path, and the installation URL. `effects`: `register-app` and two

@@ -6,6 +6,7 @@ import { originProbe, type IdentityProbe } from './identity.ts';
 import { checkFixTools } from './tools.ts';
 import { checkModuleTools } from './module-tools.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { legacyForgeSections } from '../../../runtime/forge/settings.ts';
 
 export interface Check {
   id: string;
@@ -74,13 +75,25 @@ function checkGit({ system }: CommandContext): Check {
 }
 
 function checkConfig({ config }: CommandContext): Check[] {
-  if (config.issues.length === 0) return [{ id: 'config', status: 'ok', detail: 'valid' }];
-  return config.issues.map((issue) => ({
+  const deprecated = legacyForgeSections(config.owner).map(deprecatedSection);
+  if (config.issues.length === 0)
+    return [{ id: 'config', status: 'ok', detail: 'valid' }, ...deprecated];
+  const problems = config.issues.map((issue) => ({
     id: 'config',
-    status: 'problem',
+    status: 'problem' as const,
     detail: `${issue.path}: ${issue.message}`,
     fix: 'Correct the file or remove it',
   }));
+  return [...problems, ...deprecated];
+}
+
+function deprecatedSection(id: string): Check {
+  return {
+    id: 'config',
+    status: 'warning',
+    detail: `owner config: the top-level ${id}: section is deprecated`,
+    fix: `Move it under forges.${id}, or run operate:app again`,
+  };
 }
 
 async function checkPurpose({ cwd }: CommandContext): Promise<Check[]> {

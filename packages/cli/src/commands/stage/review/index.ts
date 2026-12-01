@@ -168,7 +168,7 @@ async function reviewHead(
   if (!decision.run) return skip(decision.reason ?? '');
   const request = {
     ctx,
-    agentsFor: boundAgents(agentsFor, registry.agents),
+    agentsFor: boundAgents(agentsFor, registry.agents, registry.forges),
     forge,
     runner,
     fetcher,

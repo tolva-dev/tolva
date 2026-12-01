@@ -14,7 +14,7 @@ export class MissingTokenError extends MissingCredentialError {
   constructor() {
     super(
       'no GitHub token: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`',
-      'Set GH_TOKEN, run `gh auth login`, or configure github.app in the owner config',
+      'Set GH_TOKEN, run `gh auth login`, or configure forges.github.app in the owner config',
       'no GitHub credentials; commands that reach GitHub will fail',
     );
   }

@@ -213,15 +213,10 @@ const ownerConfig = z.strictObject({
   runtime: z
     .strictObject({ local: z.boolean().optional(), record: z.boolean().optional() })
     .optional(),
-  github: z
-    .strictObject({
-      app: z.strictObject({
-        id: z.union([z.number().int().positive(), z.string().min(1)]),
-        privateKeyPath: z.string().min(1),
-      }),
-    })
-    .partial()
-    .optional(),
+  /** Settings per forge provider id, such as `forges.<id>.app`; each provider reads and checks its own. */
+  forges: z.record(z.string(), z.unknown()).optional(),
+  /** Deprecated: read as `forges.github` when that is absent; `repo:doctor` asks to move it. */
+  github: z.unknown().optional(),
 });
 
 export type OwnerConfig = z.infer<typeof ownerConfig>;

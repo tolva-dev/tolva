@@ -1,5 +1,5 @@
 import { agentEnv, type Agent } from '@tolva/agents';
-import type { AgentRunner } from '@tolva/core';
+import type { AgentRunner, ForgeProvider } from '@tolva/core';
 import type { CommandContext } from './cli/command.ts';
 import { CliError } from './cli/errors.ts';
 
@@ -12,10 +12,14 @@ export interface PickedAgents {
   refuter: Agent;
 }
 
-/** The first two registered agents in `agents.order` whose command is on the PATH, or one for both. */
+/**
+ * The first two registered agents in `agents.order` whose command is on the PATH, or one for both;
+ * their environments drop the credential variables the registered forges declare.
+ */
 export function pickAgents(
   ctx: AgentContext,
   runners: readonly AgentRunner<Agent>[],
+  forges: readonly Pick<ForgeProvider, 'credentialEnvPrefixes'>[] = [],
 ): PickedAgents {
   const [reviewer, refuter = reviewer] = availableRunners(ctx, runners);
   if (!reviewer || !refuter) {
@@ -25,8 +29,9 @@ export function pickAgents(
     throw new CliError(`agents needed; none of these is on the PATH: ${names}`);
   }
   const extra = ctx.config.owner?.agents?.env;
+  const denied = forges.flatMap((forge) => forge.credentialEnvPrefixes ?? []);
   const create = (runner: AgentRunner<Agent>) =>
-    runner.create(agentEnv(ctx.env, extra, runner.envPrefixes));
+    runner.create(agentEnv(ctx.env, extra, runner.envPrefixes, denied));
   return { reviewer: create(reviewer), refuter: create(refuter) };
 }
 
@@ -53,6 +58,7 @@ function knownRunners(ctx: AgentContext, runners: readonly AgentRunner<Agent>[])
 export function boundAgents(
   agentsFor: AgentPicker,
   runners: readonly AgentRunner<Agent>[],
+  forges: readonly Pick<ForgeProvider, 'credentialEnvPrefixes'>[] = [],
 ): AgentsFor {
-  return (ctx) => agentsFor(ctx, runners);
+  return (ctx) => agentsFor(ctx, runners, forges);
 }
