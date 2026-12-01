@@ -46,6 +46,22 @@ describe('repo:doctor', () => {
     expect(checks[2].detail).toContain('/work/.tolva/config.yml');
   });
 
+  it('warns about a deprecated top-level forge section without failing', async () => {
+    const owner = 'github:\n  app: { id: 1, privateKeyPath: /k.pem }\n';
+    const io = fakeIo(
+      { '/home/user/.config/tolva/config.yml': owner },
+      { system: { ...fakeIo().system, tools: () => everywhere } },
+    );
+    const { code, checks } = await doctor(io);
+    expect(code).toBe(0);
+    expect(checks[3]).toEqual({
+      id: 'config',
+      status: 'warning',
+      detail: 'owner config: the top-level github: section is deprecated',
+      fix: 'Move it under forges.github, or run operate:app again',
+    });
+  });
+
   it('renders one line per check', async () => {
     const io = equipped();
     await run(['repo:doctor'], commands, io);

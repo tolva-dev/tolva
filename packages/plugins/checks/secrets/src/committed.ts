@@ -21,7 +21,7 @@ export const committedSecrets: Provider<SecretHit[]> = {
     );
     const lockfile = lockfileOf(ecosystems);
     const paths = [...new Set(found.flat())].filter(
-      (path) => !binary.test(path) && !lockfile(path) && !isGenerated(path),
+      (path) => !binary.test(path) && !lockfile(path) && !isGenerated(path, ecosystems),
     );
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     return paths.flatMap((path, index) => hitsIn(path, texts[index]));

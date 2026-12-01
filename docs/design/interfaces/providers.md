@@ -33,6 +33,7 @@ interface ForgeProvider {
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
   cloneUrl?(slug: string): string; // where the daemon clones `owner/name` from
   appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
+  credentialEnvPrefixes?: string[]; // 'GH_', 'GITHUB_': variables no agent environment carries
 }
 
 interface AppSetup {
@@ -46,7 +47,7 @@ interface AppSetup {
 interface CredentialSources {
   env: Record<string, string | undefined>;
   home: string;
-  settings: unknown; // the owner config section named after the id, such as `github:`
+  settings: unknown; // the owner config's `forges.<id>`, or the deprecated top-level `<id>:`
   readFile(path: string): Promise<string>;
   run(command: string, args: string[]): Promise<string>;
 }
@@ -121,7 +122,7 @@ Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, a
 state to `blocked`; folds an `error` status into `failure`, and posts `neutral` and `skipped` as
 `success`; posts check runs only as an App installation granted `checks: write` (a pending run is
 `in_progress`; annotation levels are `failure`, `warning`, and `notice` by severity), updating the
-App's own latest run by name unless it already carries annotations; reads the App from `github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
+App's own latest run by name unless it already carries annotations; reads the App from `forges.github.app` or `TOLVA_APP_*`, falling back to `GH_TOKEN`,
 `GITHUB_TOKEN`, or `gh auth token` (the person credential reads only these), and reports an
 installation that lacks one of the app's permissions; registers the app through GitHub's manifest
 flow (`appSetup`, the only place the permission list lives); offers its REST API to CI plugins as
@@ -209,7 +210,10 @@ Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contr
 `AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime
 (the process runner, the environment allowlist, `runTask` from task to report);
 an `Agent` declares `capabilities.structuredOutput` when it takes the reply schema natively, and each runner
-gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless. `AgentName` becomes `string`, `agents.order` in the owner config
+gets the base allowlist plus its own `envPrefixes`, and forge credentials are dropped regardless:
+`@tolva/agents` always drops `GIT_`, `TOLVA_`, `GH_`, `GITHUB_`, `GITLAB_`, and `SSH_AUTH_SOCK`, and
+`pickAgents` adds the `credentialEnvPrefixes` of every registered forge, so a forge plugin can widen
+the deny list but never narrow it. `AgentName` becomes `string`, `agents.order` in the owner config
 names runner ids, and `pickAgents` filters the loaded registry's runners instead of a fixed map:
 every command that runs an agent (`stage:build`, `stage:review`, `stage:improve`, `stage:revise`,
 `feature:cases`, `repo:triage`, `repo:init --draft`) passes them, and nothing defaults to the built-ins. A runner implements
@@ -281,6 +285,7 @@ interface Ecosystem {
   commands?: PackageManagerCommands[]; // repair commands deterministic fixes run
   coverage?: CoverageCommand[]; // tests with coverage, to re-measure an agent's tests
   sourceExtensions?: string[]; // 'py': the files `sourceFiles` reads
+  generatedSuffixes?: string[]; // '.d.ts': files its tools generate, which `isGenerated` skips
   typeEscapes?: TypeEscapeSpec[]; // what `types/escapes` counts
   moduleRules?: ModuleRules[]; // rules joined to a check module under its id
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
@@ -386,6 +391,7 @@ interface UpstreamTools {
 | `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor`  | `javascript` (pnpm, npm), `rust` (cargo)                                       |
 | `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                         | every language ecosystem ([support](../../support.md#coverage-re-measurement)) |
 | `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                          | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                            |
+| `generatedSuffixes` | `isGenerated(path, ecosystems)`: source files, clones, notes, secrets       | `javascript` (`.d.ts`)                                                         |
 | `typeEscapes`       | `types/escapes`; the `types` module applies to their languages              | `javascript` (TypeScript), `python`                                            |
 | `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript` (`manifest`, `types`)                                             |
 
@@ -436,16 +442,30 @@ regenerates a conflicting file with `revise.lockfile` when its name is one of th
 
 Still naming a language or vendor outside the plugin that owns it:
 
-- `@tolva/plugin`: `ToolReleases.registry` (`github`, `npm`, `pypi`, `crates`), the release
-  sources `npx` and `uvx` tools come from, and `isGenerated`'s `.d.ts` declaration files.
-- `@tolva/agents`: the forge credential prefixes (`GH_`, `GITHUB_`, `GITLAB_`) every agent
-  environment drops, a deny list that must hold whichever forge plugins are loaded.
-- The cli: the owner config's `github:` section (kept for compatibility) and the fallback commit
-  author `tolva@users.noreply.github.com`.
+- `@tolva/plugin`: the launcher names `npx` and `uvx` (`ToolLauncher`), which the cli's tool runner
+  implements; the registries their packages come from are plugin `releaseRegistries`.
+- `@tolva/agents`: the default credential prefixes (`GH_`, `GITHUB_`, `GITLAB_`) every agent
+  environment drops, kept on purpose as a floor under the forges' `credentialEnvPrefixes`.
+- The cli: the deprecated top-level `github:` owner config section, still read as `forges.github`.
 - Check plugins with tool- or language-specific parts: `unused` (knip for JavaScript, cargo-machete
   for Rust), `workflows` (GitHub Actions), `container` (Dockerfiles), `runtime`'s workflow and
   Dockerfile globs, and the comment markers per file extension that `notes` reads, which cover file
   formats as well as languages.
+
+### ReleaseRegistry
+
+```ts
+interface ReleaseRegistry {
+  id: string; // 'npm': what `ToolReleases.registry` names
+  launcher?: ToolLauncher; // 'npx': tools it launches need no `releases`
+  latest(name: string, lookup: { fetch; env }): Promise<string>; // without a leading `v`
+}
+```
+
+Where tools publish new versions, for `scripts/tool-pins.ts`. Built in: `github` (the forge
+plugin, reading `GITHUB_TOKEN` or `GH_TOKEN` for the rate limit), `npm` (`javascript`, for `npx`),
+`pypi` (`python`, for `uvx`), and `crates` (`rust`). `jsonReleaseRegistry` builds one from a URL and
+the place of the version in the JSON answer.
 
 ### ReportFormat
 

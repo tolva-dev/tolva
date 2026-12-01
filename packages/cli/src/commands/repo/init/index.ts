@@ -106,7 +106,7 @@ async function init(
   );
   const app = identity.kind === 'app';
   const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
-  const pick = boundAgents(agentsFor, agents);
+  const pick = boundAgents(agentsFor, agents, forges);
   const where = { root, base, repo: slugOf(forge.repo) };
   const declared = await suggestRuntime(fs, facts, ecosystems);
   const investigated = context.values.investigate

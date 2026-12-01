@@ -3,6 +3,7 @@ import {
   isTestFile,
   outputOf,
   signalOf,
+  type Ecosystem,
   type Module,
   type Plugin,
   type Rule,
@@ -29,7 +30,7 @@ export const duplicateBlock: Rule = {
     };
     return outputOf(input, jscpd)
       .filter((clone) => clone.tokens >= min.minTokens && clone.lines >= min.minLines)
-      .filter(isReviewed)
+      .filter((clone) => isReviewed(clone, input.ecosystems))
       .map(cloneSignal);
   },
 };
@@ -60,10 +61,10 @@ const dataFormats = new Set(['json', 'yaml', 'toml', 'xml', 'markdown', 'csv', '
 const documentation = /\.(md|mdx|markdown|txt|rst|adoc)$/;
 
 /** Code clones outside generated files and documentation, and not only between tests. */
-function isReviewed({ format, first, second }: Clone): boolean {
+function isReviewed({ format, first, second }: Clone, ecosystems: readonly Ecosystem[]): boolean {
   const sides = [first.path, second.path];
   if (dataFormats.has(format) || sides.some((path) => documentation.test(path))) return false;
-  return !sides.some(isGenerated) && !sides.every(isTestFile);
+  return !sides.some((path) => isGenerated(path, ecosystems)) && !sides.every(isTestFile);
 }
 
 function place(side: BlockSide): string {

@@ -106,18 +106,22 @@ credential.
 
 tolva acts on GitHub as one of two identities, resolved per repository:
 
-| Identity              | Configured by                                                                         | Acts as                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| User token (default)  | `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`                                 | The token's user; commits tolva makes are authored by `tolva`                         |
-| GitHub App (when set) | `github.app` in the owner config, or `TOLVA_APP_ID` with `TOLVA_APP_PRIVATE_KEY_PATH` | The app; comments and statuses show as the app, commits are authored by `<slug>[bot]` |
+| Identity              | Configured by                                                                                | Acts as                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| User token (default)  | `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`                                        | The token's user; commits tolva makes are authored by `tolva`                         |
+| GitHub App (when set) | `forges.github.app` in the owner config, or `TOLVA_APP_ID` with `TOLVA_APP_PRIVATE_KEY_PATH` | The app; comments and statuses show as the app, commits are authored by `<slug>[bot]` |
 
 ```yaml
 # ~/.config/tolva/config.yml
-github:
-  app:
-    id: 123456
-    privateKeyPath: ~/.config/tolva/app.pem
+forges:
+  github:
+    app:
+      id: 123456
+      privateKeyPath: ~/.config/tolva/app.pem
 ```
+
+A top-level `github:` section, the form before `forges:`, is still read when `forges.github` is
+absent; it is deprecated, and `repo:doctor` warns until it moves (`operate:app` moves it).
 
 For the app, tolva signs a short-lived JWT with the private key, looks up the app's installation on
 the repository, and mints an installation token, which it reuses until shortly before it expires.

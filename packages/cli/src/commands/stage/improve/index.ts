@@ -1,5 +1,11 @@
 import type { Agent, RunProcess } from '@tolva/agents';
-import { testFiles, type AgentRunner, type Effect, type Module } from '@tolva/core';
+import {
+  testFiles,
+  type AgentRunner,
+  type Effect,
+  type ForgeProvider,
+  type Module,
+} from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import {
@@ -37,6 +43,7 @@ export interface ImproveView {
 export type AgentFactory = (
   ctx: CommandContext,
   runners: readonly AgentRunner<Agent>[],
+  forges?: readonly ForgeProvider[],
 ) => Agent | undefined;
 
 export function improveCommand(
@@ -78,7 +85,7 @@ async function onDefaultBranch(
 }
 
 async function improve(
-  { ctx, tolva, registry: { modules, agents, ecosystems } }: Prepared,
+  { ctx, tolva, registry: { modules, agents, ecosystems, forges } }: Prepared,
   { agentFor, run }: { agentFor: AgentFactory; run?: RunProcess | undefined },
 ) {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
@@ -90,7 +97,7 @@ async function improve(
       exitCode: exitCodes.waiting,
     };
   const inputs = await gatherInputs(ctx, forge);
-  const agent = agentFor(ctx, agents);
+  const agent = agentFor(ctx, agents, forges);
   const { effects = [], ...view } = await withWorktree(
     ctx.cwd,
     `origin/${inputs.base}`,
@@ -141,9 +148,9 @@ function describe(candidate: Candidate) {
   };
 }
 
-const defaultAgent: AgentFactory = (ctx, runners) => {
+const defaultAgent: AgentFactory = (ctx, runners, forges) => {
   try {
-    return pickAgents(ctx, runners).reviewer;
+    return pickAgents(ctx, runners, forges).reviewer;
   } catch {
     return undefined;
   }

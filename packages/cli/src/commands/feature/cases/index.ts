@@ -45,7 +45,8 @@ export function featureCasesCommand(
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
-      return cases(ctx, tolva, boundAgents(agentsFor, (await loadRegistry(ctx)).agents));
+      const { agents, forges } = await loadRegistry(ctx);
+      return cases(ctx, tolva, boundAgents(agentsFor, agents, forges));
     },
     render: renderCases,
   };

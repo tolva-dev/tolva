@@ -4,7 +4,7 @@ import { app, authorizationOf, fakeGitHub, repo, start } from './app.fixtures.ts
 import { githubForge } from './github.ts';
 import { appAuth, type AppAuth } from './github-app.ts';
 import { commitAuthor } from '@tolva/forge';
-import { describeIdentity, resolveCredential } from './identity.ts';
+import { describeIdentity, resolveCredential, tolvaAuthor } from './identity.ts';
 
 const bot = { name: 'tolva-bot[bot]', email: '99+tolva-bot[bot]@users.noreply.github.com' };
 const run = vi.fn(async () => 'from-gh\n');
@@ -50,6 +50,7 @@ describe('resolveCredential', () => {
       kind: 'user',
       source: 'GH_TOKEN',
       uninstalledApp: 'tolva-bot',
+      author: tolvaAuthor,
     });
     expect(await credential.token()).toBe('user');
   });
@@ -57,15 +58,23 @@ describe('resolveCredential', () => {
   it('uses the user token without reaching GitHub when no app is configured', async () => {
     const auth: AppAuth = { access: vi.fn() };
     const credential = await resolveCredential({ repo, env: {}, run, auth });
-    expect(credential.identity).toEqual({ kind: 'user', source: 'gh auth token' });
+    expect(credential.identity).toEqual({
+      kind: 'user',
+      source: 'gh auth token',
+      author: tolvaAuthor,
+    });
     expect(await credential.token()).toBe('from-gh');
     expect(auth.access).not.toHaveBeenCalled();
   });
 });
 
 describe('identity helpers', () => {
-  it('authors commits as the bot only when acting as an app', () => {
+  it('authors commits as the bot for an app, else as the forge names', () => {
     expect(commitAuthor({ kind: 'app', slug: 's', installationId: 1, bot })).toEqual(bot);
+    expect(commitAuthor({ kind: 'user', source: 'GH_TOKEN', author: tolvaAuthor })).toEqual({
+      name: 'tolva',
+      email: 'tolva@users.noreply.github.com',
+    });
     expect(commitAuthor({ kind: 'user', source: 'GH_TOKEN' })).toBeUndefined();
     expect(commitAuthor(undefined)).toBeUndefined();
   });
