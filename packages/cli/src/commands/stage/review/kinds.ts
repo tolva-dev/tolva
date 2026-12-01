@@ -6,7 +6,7 @@ import {
   type ReviewOutcome,
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudgets } from '../../../runtime/limits/budget.ts';
@@ -19,7 +19,7 @@ import { runReview, type ReviewInput } from './review.ts';
 
 export interface ReviewRequest {
   ctx: CommandContext;
-  agentsFor: AgentPicker;
+  agentsFor: AgentsFor;
   forge: ForgeView;
   runner: Runner;
   fetcher: Fetcher;

@@ -86,7 +86,7 @@ interface FixContext {
   facts: RepoFacts;
   bots?: readonly UpdateBot[];
   ecosystems?: readonly Ecosystem[]; // for commands the ecosystems declare
-  resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
+  resolveRef?(slug: string, ref: string): Promise<string | undefined>; // a tag of a repository on the forge → its commit
 }
 ```
 

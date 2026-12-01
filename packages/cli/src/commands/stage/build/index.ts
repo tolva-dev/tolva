@@ -1,9 +1,15 @@
 import { discussingLabel, featuresGoalLabel, specApprovedLabel } from '@tolva/core';
 import type { Forge, Issue } from '@tolva/forge';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import {
+  boundAgents,
+  pickAgents,
+  type AgentPicker,
+  type AgentsFor,
+} from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
+import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { buildApproved, type ApprovedRun, type Built } from './approved.ts';
 import { buildRun, ideaArgument } from './build-run.ts';
@@ -38,7 +44,8 @@ export function buildCommand(
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
-      return ctx.values.implement ? implement(ctx, tolva, agentsFor) : build(ctx, tolva, agentsFor);
+      const agents = boundAgents(agentsFor, (await loadRegistry(ctx)).agents);
+      return ctx.values.implement ? implement(ctx, tolva, agents) : build(ctx, tolva, agents);
     },
     render,
   };
@@ -56,7 +63,7 @@ function render(view: BuildView): string {
     : view.ideas.map(describe).join('\n');
 }
 
-async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentPicker) {
+async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const run = await buildRun(ctx, tolva, agentsFor);
   const { forge, base } = run;
   const only = ideaArgument(ctx);

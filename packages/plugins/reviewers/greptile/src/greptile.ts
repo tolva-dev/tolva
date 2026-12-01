@@ -5,7 +5,7 @@ import { findingOf } from './findings.ts';
 const author = 'greptile-apps[bot]';
 const checkName = 'Greptile Review';
 const summaryMarkers = ['<!-- greptile_comment -->', 'Greptile Summary', 'Greptile Overview'];
-const names = { reviewer: 'greptile', refuter: 'none', refuted: 0 };
+const names = { reviewer: 'greptile', reviewerName: 'Greptile', refuter: 'none', refuted: 0 };
 
 /**
  * Reads Greptile's review of the head. Its status check says whether it finished; without one, its

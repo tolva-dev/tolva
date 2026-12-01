@@ -1,17 +1,12 @@
 import { mkdir, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { cloneUrlOf } from '../../../runtime/forge/forge.ts';
 import { git } from '../../../runtime/git/git.ts';
 
 export function cloneRoot(env: Record<string, string | undefined>, home: string): string {
   return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'tolva', 'clones');
 }
 
-export async function ensureClone(
-  root: string,
-  slug: string,
-  url = cloneUrlOf(slug),
-): Promise<string> {
+export async function ensureClone(root: string, slug: string, url: string): Promise<string> {
   const path = join(root, slug);
   const exists = await stat(join(path, '.git')).then(
     () => true,

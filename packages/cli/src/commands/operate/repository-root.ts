@@ -4,6 +4,7 @@ import type { CommandContext } from '../../runtime/cli/command.ts';
 import { CliError } from '../../runtime/cli/errors.ts';
 import { gitOrUndefined } from '../../runtime/git/git.ts';
 import { repositoryScope } from '../../runtime/history/measurements.ts';
+import { ownerRegistry } from '../../runtime/plugins.ts';
 import { cloneRoot } from './daemon/clone.ts';
 
 export interface RepositoryRoot {
@@ -11,7 +12,7 @@ export interface RepositoryRoot {
   root: string;
 }
 
-type RootContext = Pick<CommandContext, 'env' | 'home' | 'cwd'>;
+type RootContext = Pick<CommandContext, 'env' | 'home' | 'cwd' | 'config'>;
 
 const slug = /^[\w.-]+\/[\w.-]+$/;
 
@@ -27,7 +28,7 @@ export async function repositoryRoot(
     throw new CliError(`--repo must be owner/name: ${repo}`);
   const clone = repo === undefined ? undefined : join(cloneRoot(ctx.env, ctx.home), repo);
   if (repo !== undefined && clone && (await isClone(clone))) return { repo, root: clone };
-  const here = (await repositoryScope(ctx.cwd))?.repo;
+  const here = (await repositoryScope(ctx.cwd, (await ownerRegistry(ctx)).forges))?.repo;
   return here && (repo === undefined || repo === here) ? { repo: here, root: ctx.cwd } : undefined;
 }
 

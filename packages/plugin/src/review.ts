@@ -6,6 +6,8 @@ export interface ReviewOutcome {
   summary?: string;
   risk?: RiskAssessment;
   reviewer: string;
+  /** The reviewer's name for people, as `CodeRabbit`; the report shows `reviewer` without it. */
+  reviewerName?: string;
   refuter: string;
   findings: ModelFinding[];
   refuted: number;

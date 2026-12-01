@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { noTools } from '@tolva/core';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
+import { builtins } from '../../../runtime/builtins/index.ts';
 import { refutePrompt, reviewPrompt } from './prompts.ts';
 import { runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
@@ -108,26 +109,24 @@ describe('pickAgents', () => {
 
   it('uses the first two available agents in order, or one for both roles', () => {
     expect(
-      Object.values(pickAgents(context(['claude', 'codex'], ['codex', 'claude']))).map(
-        (a) => a.name,
-      ),
+      Object.values(
+        pickAgents(context(['claude', 'codex'], ['codex', 'claude']), builtins.agents),
+      ).map((a) => a.name),
     ).toEqual(['codex', 'claude']);
-    expect(Object.values(pickAgents(context(['codex']))).map((a) => a.name)).toEqual([
-      'codex',
-      'codex',
-    ]);
+    expect(
+      Object.values(pickAgents(context(['codex']), builtins.agents)).map((a) => a.name),
+    ).toEqual(['codex', 'codex']);
   });
 
   it('names the runners it would pick, for the daemon to limit calls per runner', () => {
-    expect(pickedRunnerIds(context(['claude', 'codex'], ['codex', 'claude']))).toEqual([
-      'codex',
-      'claude',
-    ]);
-    expect(pickedRunnerIds(context([]))).toEqual([]);
+    expect(
+      pickedRunnerIds(context(['claude', 'codex'], ['codex', 'claude']), builtins.agents),
+    ).toEqual(['codex', 'claude']);
+    expect(pickedRunnerIds(context([]), builtins.agents)).toEqual([]);
   });
 
   it('explains when no agent is available', () => {
-    expect(() => pickAgents(context([], ['gemini', 'claude']))).toThrow(
+    expect(() => pickAgents(context([], ['gemini', 'claude']), builtins.agents)).toThrow(
       'none of these is on the PATH: claude',
     );
   });

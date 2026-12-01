@@ -7,6 +7,8 @@ import {
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { originOf, readUtf8, type Origin } from '../../../runtime/forge/forge.ts';
 import { repoCredential } from '../../../runtime/forge/identity.ts';
+import { ownerRegistry } from '../../../runtime/plugins.ts';
+import type { Registry } from '../../../runtime/registry.ts';
 import type { Check } from './index.ts';
 
 export interface IdentityReport {
@@ -20,11 +22,13 @@ const fallbackFix = 'Check the forge credentials in the owner config';
 
 /** Probes who tolva acts as on the origin repository, through the forge that matches it. */
 export function originProbe(
-  origin: (root: string) => Promise<Origin> = originOf,
+  origin: (root: string, forges: Registry['forges']) => Promise<Origin> = originOf,
   credentialOf: typeof repoCredential = repoCredential,
 ): IdentityProbe {
   return async ({ cwd, env, home, config }) => {
-    const matched = await origin(cwd).catch(() => undefined);
+    const matched = await ownerRegistry({ cwd, config })
+      .then(({ forges }) => origin(cwd, forges))
+      .catch(() => undefined);
     if (!matched)
       return { check: { id: 'identity', status: 'ok', detail: 'no origin on a known forge' } };
     const sources = { env, home, owner: config.owner, readFile: readUtf8 };

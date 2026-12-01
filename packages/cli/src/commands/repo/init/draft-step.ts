@@ -1,5 +1,5 @@
 import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { AgentsFor } from '../../../runtime/agents.ts';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
@@ -9,7 +9,7 @@ import { draftEvents } from './draft-event.ts';
 /** Drafts the purpose and features in a worktree of the default branch and records the call. */
 export async function draftWith(
   context: CommandContext,
-  agentsFor: AgentPicker,
+  agentsFor: AgentsFor,
   { root, base, repo }: { root: string; base: string; repo: string },
 ) {
   const { reviewer } = agentsFor(context);
