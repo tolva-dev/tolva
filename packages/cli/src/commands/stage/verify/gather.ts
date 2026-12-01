@@ -9,7 +9,8 @@ import {
   type EffectRule,
   type Module,
 } from '@tolva/core';
-import type { ForgeView, PullRequestDetails } from '@tolva/forge';
+import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
+import type { AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
 import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
@@ -23,6 +24,7 @@ import { measureChange } from './measure-change.ts';
 import { budgetFor, improveRuleOf, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
+import { caseJudge } from './runtime/judge.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -33,6 +35,7 @@ export async function gatherChange(
   forge: ForgeView,
   number: number,
   modules: Module[],
+  agentsFor?: AgentPicker,
 ) {
   const root = ctx.cwd;
   const pull = await forge.pullRequest(number);
@@ -64,6 +67,7 @@ export async function gatherChange(
     ctx,
     { policy: `origin/${pull.baseRef}`, head, base },
     { origin, improveRule: improveRuleOf(origin, pull.headRef) },
+    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agentsFor),
   );
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));

@@ -12,6 +12,7 @@ import { siteOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
+import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
 import { recordJudgment } from './record.ts';
@@ -58,6 +59,7 @@ const descriptions = {
 export function verifyCommand(
   modules: Module[] = builtinModules,
   forgeFor: ForgeFactory = originForge,
+  agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<VerifyResult> = {
     name: 'stage:verify',
@@ -69,20 +71,26 @@ export function verifyCommand(
       artifacts: { type: 'string' },
       wait: { type: 'string' },
     },
-    run: (ctx) => verify(ctx, modules, forgeFor),
+    run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),
     render: (result) => verifyReport(result),
   };
   return command;
 }
 
-async function verify(ctx: CommandContext, modules: Module[], forgeFor: ForgeFactory) {
+async function verify(
+  ctx: CommandContext,
+  modules: Module[],
+  forgeFor: ForgeFactory,
+  agentsFor: AgentPicker,
+) {
   const number = pullNumber(
     ctx.positionals[0] ?? (ctx.values.ci ? await pullFromEvent(ctx.env) : undefined),
   );
   const tolva = await forgeFor(ctx.cwd, ctx.env);
   const judged = await basePolicy(ctx, (await tolva.pullRequest(number)).baseRef);
   const { view: forge, writer } = writeAccess(judged, { tolva });
-  const change = await gatherChange(judged, forge, number, await resolveModules(judged, modules));
+  const resolved = await resolveModules(judged, modules);
+  const change = await gatherChange(judged, forge, number, resolved, agentsFor);
   const outcome = decideVerify(change.inputs);
   recordJudgment(ctx, forge, change, outcome);
   const result = resultOf(number, forge, change, outcome);

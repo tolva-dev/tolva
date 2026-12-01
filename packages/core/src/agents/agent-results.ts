@@ -87,6 +87,12 @@ const investigateSetup = z.object({
     .max(5),
 });
 
+const judgeCase = z.object({
+  verdict: z.enum(['pass', 'fail']),
+  reason: z.string(),
+  evidence: z.string().nullable(),
+});
+
 const planKey = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*$/)
@@ -160,6 +166,7 @@ export const agentResults = {
   'build-round': versioned('build-round', buildRound),
   'draft-claim-cases': versioned('draft-claim-cases', draftClaimCases),
   'investigate-setup': versioned('investigate-setup', investigateSetup),
+  'judge-case': versioned('judge-case', judgeCase),
   'plan-spec': versioned('plan-spec', planSpec),
   'implement-plan': versioned('implement-plan', implementPlan),
 } satisfies Record<AgentKind, z.ZodType>;

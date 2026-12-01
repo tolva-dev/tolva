@@ -23,7 +23,7 @@ wrong behavior that still compiles, passes lint, and passes the tests someone ha
 | Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                                                                  |
 | Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                                                              |
 | App setup, agent cases     | First slice: [suggested setup](#suggested-setup), [investigated setup](#investigated-setup), and [drafted cases](#drafted-cases) |
-| Agent judgment of cases    | Not yet ([#266](https://github.com/tolva-dev/tolva/issues/266))                                                                  |
+| Agent judgment of cases    | First slice: [judged cases](#judged-cases), an expectation no exact text states                                                  |
 | Generated properties       | Not yet                                                                                                                          |
 | Preview deploy             | Not yet                                                                                                                          |
 
@@ -38,6 +38,7 @@ The first runtime method `stage:verify` runs: executable cases for the claims of
   run: node bin/orders.js cancel nope # a shell command, run at the worktree root
   exit: 1 # expected exit code, 0 when left out
   stderr: not found # text the stream must contain; `stdout` likewise
+  judge: The error names the id it could not find. # judged by an agent, see below
   timeoutSeconds: 30 # per case; `verify.runtime.timeoutSeconds` (60) otherwise
 ```
 
@@ -94,6 +95,28 @@ what it runs and with what:
 
 [Smoke checks](#smoke-run) and [differential checks](#differential-testing) run by the same runner
 under the same rules.
+
+### Judged cases
+
+`judge` states what the output must show when no exact text can, such as an error message that
+names the input or a listing in a sensible order. The exact checks come first: a case whose exit code
+or expected text misses fails without asking anyone. When they hold, one `judge-case`
+[agent task](../../interfaces/agent-contract.md) per case and side gets the claim, the command, the
+expectation, the exit code, and the last 20,000 characters of stdout and stderr, and answers `pass` or
+`fail` with a one-line reason and `evidence`, the text of the output its verdict rests on (null when
+something missing is the point).
+
+The evidence rule holds because the case is the reproduction: its command is declared on the base
+branch, so anyone can rerun it, and its output is what the agent read. A `fail` counts as any
+failing case does, `block` for an `invariant` claim, and its finding is marked as a model's
+(`source: model`) with the cases file as evidence. Code refuses a verdict it cannot tie to the
+output: a `fail` quoting text that is not in stdout or stderr (whitespace aside) leaves the case not
+judged. Not judged is `error` on that side, with why, and never blocks or counts as progress: so is a
+runner failure, a `blocked` or `declined` reply, the day's budget spent, no agent on the machine, and
+`--ci`, where agents do not run ([principles](../../README.md#principles)). `quality:record
+--runtime` has no agent either, so its judged cases record `error`. Each call is recorded as
+`agent/task` and `agent/report` events on the pull request head (stage `verify`), and the report
+marks each judged result with the agent that judged it.
 
 ### Drafted cases
 
@@ -209,9 +232,9 @@ is recorded as `agent/task` and `agent/report` events like the [draft](../../int
 
 Steps 2 and 3 are scripts; an agent writes the cases and judges results that are not exact matches.
 Today people write the cases, or merge the ones `feature:cases` [drafts](#drafted-cases) from the
-claims, and the judgment is exact ([claim cases](#claim-cases)). Not yet: cases derived from the
-diff, an agent judging results that are not exact matches under the evidence rule (a finding without
-a reproducible case cannot block), and reusing cases across heads.
+claims; the judgment is exact ([claim cases](#claim-cases)), or an agent's for a case's `judge`
+expectation under the evidence rule ([judged cases](#judged-cases)). Not yet: cases derived from the
+diff and the acceptance criteria, kept for a person to rerun, and reused across heads.
 Cases and recordings are kept so a person can rerun any of them, and a later head can reuse the
 cases that still apply.
 

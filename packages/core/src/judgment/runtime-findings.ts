@@ -37,9 +37,9 @@ function isBroken(check: ClaimCheck): boolean {
 }
 
 function isProgress(check: ClaimCheck): boolean {
-  return (
-    check.status === 'goal' && check.base !== undefined && check.base.status !== check.head.status
-  );
+  const { base, head } = check;
+  const decided = base !== undefined && base.status !== 'error' && head.status !== 'error';
+  return check.status === 'goal' && decided && base.status !== head.status;
 }
 
 function brokenFinding(check: ClaimCheck): Finding {
@@ -50,6 +50,7 @@ function brokenFinding(check: ClaimCheck): Finding {
     subject: check.feature,
     message: `Claim of invariant \`${check.feature}\` fails: ${check.claim} (\`${check.run}\` ${check.head.reason ?? 'failed'})`,
     evidence: { path: check.path },
+    ...(check.head.judgedBy && { source: 'model' as const }),
     fingerprint: fingerprint('features/claim-broken', check.feature, check.claim),
   };
 }

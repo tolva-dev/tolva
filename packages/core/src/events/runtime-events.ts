@@ -91,8 +91,11 @@ function sidesOf(checks: readonly { base?: CaseResult }[]): RuntimeSide[] {
   return checks.some((check) => check.base) ? ['head', 'base'] : ['head'];
 }
 
+/** `fail` when any case failed, else `error` when any could not be judged, else `pass`. */
 function outcomeOf(results: readonly CaseResult[]): Outcome {
-  const failed = results.find((result) => result.status === 'fail');
-  if (!failed) return { result: 'pass' };
-  return { result: 'fail', ...(failed.reason !== undefined && { reason: failed.reason }) };
+  const worst =
+    results.find((result) => result.status === 'fail') ??
+    results.find((result) => result.status === 'error');
+  if (!worst) return { result: 'pass' };
+  return { result: worst.status, ...(worst.reason !== undefined && { reason: worst.reason }) };
 }
