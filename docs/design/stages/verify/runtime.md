@@ -51,6 +51,7 @@ verify:
   runtime:
     setup: pnpm install --frozen-lockfile
     timeoutSeconds: 60
+    judgeCalls: 10 # judge-case calls per run, see judged cases
 ```
 
 1. Read the features and their cases from the base branch.
@@ -117,6 +118,18 @@ runner failure, a `blocked` or `declined` reply, the day's budget spent, no agen
 --runtime` has no agent either, so its judged cases record `error`. Each call is recorded as
 `agent/task` and `agent/report` events on the pull request head (stage `verify`), and the report
 marks each judged result with the agent that judged it.
+
+Calls are bounded per run as well as per day. One `stage:verify` run makes at most
+`verify.runtime.judgeCalls` `judge-case` calls (10 by default), read from the base branch like the
+rest of the policy; the owner config's `runtime.judgeCalls` caps it on that machine, and the lower
+of the two holds. A case beyond the cap is not judged (`error`, "the run already made its 10
+judge-case calls"). Before calling, the judge looks up the pull request's earlier calls in the
+[run log](../../structure/run-log.md): an `agent/task` of kind `judge-case` whose instructions and
+attachments have the same digests and sizes, so the case, its exit code, and the output the agent
+reads are byte-identical, with an `agent/report` that `ran`. Its verdict is reused, judged against
+this output by the same evidence rule, without a call, an event, or a slot of the cap: the base side
+across heads, a base and head that print the same, or a rerun of the same head. Reuse reads the run
+log only under the daemon; a plain run sees the calls it made itself.
 
 ### Drafted cases
 
