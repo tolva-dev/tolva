@@ -6,7 +6,7 @@ import {
   type ReviewOutcome,
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { AgentsFor } from '../../../runtime/agents.ts';
+import type { AgentChoice, AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudgets } from '../../../runtime/limits/budget.ts';
@@ -30,8 +30,8 @@ export interface ReviewRequest {
   files: DiffFile[];
   /** The registered readers of dependency updates, from ecosystems and CI providers. */
   readers: readonly DependencyUpdateReader[];
-  /** How many agents review the code as a panel; one reviewer and one refuter when omitted. */
-  panel?: number | undefined;
+  /** The agents that review the code as a panel; one reviewer and one refuter when omitted. */
+  panel?: AgentChoice[] | undefined;
 }
 
 export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {

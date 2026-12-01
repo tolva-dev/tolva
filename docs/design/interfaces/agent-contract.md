@@ -61,8 +61,9 @@ marker string in every input and fails if the marker reaches the system prompt. 
 follow-up round (`runEdit`) keeps the instructions and adds what the checks left as a last
 `Continue` attachment.
 
-`guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which a work
-type's recipe fills. `repository` and `owner` come from the agent: `pickAgents` attaches the
+`guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which the
+stage running a work type's recipe fills from `recipes.<workType>.guidance`
+([recipe configuration](../structure/recipes.md#configuration)). `repository` and `owner` come from the agent: `pickAgents` attaches the
 guidance read with the config from the base branch commit (`.tolva/knowledge.md` and
 `.tolva/prompts/<kind>.md`) and the owner config's `agents.guidance` (`guidedAgent`), and `runTask`
 adds them for the task's kind (`withGuidance`); guidance the task already has wins.
@@ -128,24 +129,25 @@ check.
 
 Each kind owns a versioned result schema. Today's calls map to these kinds:
 
-| Kind                | Mode     | Called by                         | `result`                                                                                                                                                                               |
-| ------------------- | -------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion                                                   |
-| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                                                                       |
-| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                                                                            |
-| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[] }`; `qualities` has a weight for every aspect                                                                          |
-| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                                                                               |
-| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                                                                      |
-| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                                                                                |
-| `rank`              | judgment | `stage:improve` (`rank.improve`)  | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                                 |
-| `triage-idea`       | judgment | `repo:triage`                     | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                |
-| `build-round`       | judgment | `stage:build`                     | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions |
-| `draft-claim-cases` | judgment | `feature:cases` (`--pr`)          | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is an uncovered claim of `feature` and `run` one plain local shell line              |
-| `investigate-setup` | judgment | `repo:init --investigate`         | `{ setup, smoke[]: { name, run, stdout } }`; at most five checks; code keeps a command only when it is one plain local shell line, and writes it commented out                         |
-| `judge-case`        | judgment | `stage:verify`, judged cases      | `{ verdict: pass \| fail, reason, evidence }`; `evidence` is text of the recorded output or null; code discards a `fail` quoting text the output lacks                                 |
-| `plan-spec`         | judgment | `stage:build` (planning)          | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[] } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items              |
-| `implement-plan`    | edit     | `stage:build --implement`         | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                       |
-| `reproduce-bug`     | edit     | the `bugfix` recipe               | `{ tests[]: { path, name }, cause }`: the tests it wrote that fail because of the bug, and what it believes causes it                                                                  |
+| Kind                | Mode     | Called by                         | `result`                                                                                                                                                                                        |
+| ------------------- | -------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `review`            | judgment | `stage:review`                    | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion                                                            |
+| `dependency-review` | judgment | `stage:review` for bot updates    | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                                                                                |
+| `refute`            | judgment | `stage:review`, external findings | `{ verdict: confirmed \| refuted, reason }`                                                                                                                                                     |
+| `draft-model`       | judgment | `repo:init --draft`               | `{ purpose: { summary, users, qualities, nonGoals }, features[], knowledge: { architecture, conventions[] } \| null }`; `qualities` has a weight for every aspect                               |
+| `fix-signals`       | edit     | `stage:improve`                   | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                                                                                        |
+| `repair-tests`      | edit     | `stage:revise` (fix)              | `{ cause }`: why the tests failed                                                                                                                                                               |
+| `resolve-conflicts` | edit     | `stage:revise` (merge)            | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                                                                                         |
+| `rank`              | judgment | `stage:improve` (`rank.improve`)  | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                                          |
+| `triage-idea`       | judgment | `repo:triage`                     | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                         |
+| `build-round`       | judgment | `stage:build`                     | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions          |
+| `draft-claim-cases` | judgment | `feature:cases` (`--pr`)          | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is an uncovered claim of `feature` and `run` one plain local shell line                       |
+| `investigate-setup` | judgment | `repo:init --investigate`         | `{ setup, smoke[]: { name, run, stdout } }`; at most five checks; code keeps a command only when it is one plain local shell line, and writes it commented out                                  |
+| `judge-case`        | judgment | `stage:verify`, judged cases      | `{ verdict: pass \| fail, reason, evidence }`; `evidence` is text of the recorded output or null; code discards a `fail` quoting text the output lacks                                          |
+| `plan-spec`         | judgment | `stage:build` (planning)          | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[], workType, diffBudget } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items |
+| `implement-plan`    | edit     | `stage:build --implement`         | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                                |
+| `reproduce-bug`     | edit     | the `bugfix` recipe               | `{ tests[]: { path, name }, cause }`: the tests it wrote that fail because of the bug, and what it believes causes it                                                                           |
+| `classify-work`     | judgment | `stage:build --implement`         | `{ workType, reason }`: one of the work types it was given for a free-text work no rule and no plan typed; code keeps it only when it names one of them                                         |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -162,8 +164,11 @@ The planned kind `describe-change` follows the same pattern when its stage is bu
 `implement-plan` is the edit loop on one planned issue: its checks are the repository tests
 (`revise.test`) and the test-weakening refusal (claim cases are left to Verify on the pull
 request), and its `evidence` is shown in the pull request body, never trusted as a check. `plan-spec` allows no intents: `stage:build` refuses a plan whose keys repeat, whose
-dependencies point forward, or whose claims are not the approved spec's, and otherwise records it and
-opens its issues through the writer; a blocked or declined call leaves the idea for the next run. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
+dependencies point forward or outside the plan, whose claims are not the approved spec's or leave
+one of the spec's claims to no item, whose work type is not registered, whose diff budget is over
+the cap, or that reuses the key of an earlier item, and otherwise records it and
+opens its issues through the writer; `classify-work` allows none either, and a declined or failed
+call leaves the planned issue `feature-slice`; a blocked or declined call leaves the idea for the next run. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
 through the writer, and a blocked or declined round leaves the idea for the next run. `draft-claim-cases` allows none
 either: `feature:cases` writes the cases it keeps into a pull request, and a blocked or declined
 call proposes nothing. `investigate-setup` allows none: `repo:init` writes the commands it keeps,

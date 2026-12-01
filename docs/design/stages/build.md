@@ -73,19 +73,29 @@ pull request says its new claims are enforced once merged (claims have no status
 [lifecycle](../model/features.md#lifecycle)). The pull request renders the spec and links the idea;
 merging it is the owners' approval of those features, after which tolva says so on the idea. The
 next run plans it: one `plan-spec` call splits the spec into at most eight items, each one
-reviewable pull request with the acceptance claims it makes pass and the earlier items it depends
-on. Code checks the plan against the spec, records it in the running summary (bound to its digest)
+reviewable pull request with the acceptance claims it makes pass, the earlier items it depends
+on, its [work type](../structure/recipes.md#classification), and its diff budget. Code checks the
+plan against the spec (claim coverage, dependencies without cycles, registered work types, budgets
+under the cap; [decomposition](../structure/recipes.md#decomposition)), records it in the running summary (bound to its digest)
 before anything is opened, then opens one `tolva:planned` issue per item, fingerprinted
 `plan/<idea>/<key>`, as the writer's issue limit allows, so a plan may take several runs to open.
 The plan in the summary becomes a checklist of those issues, and once every item has one the idea
 is labeled `tolva:planned`. `stage:build --implement` then implements them, one agent per planned
 issue: an open planned issue whose dependencies' issues are closed and whose branch
-`tolva/build/<idea>-<key>` has no pull request yet gets one `implement-plan` edit in a worktree of
-the default branch, with the issue, its claims, the approved spec, the goal features, and the files
-it names. Done is proven by its acceptance claims, not by the agent: the checks run the repository
+`tolva/build/<idea>-<key>` has no pull request yet is first
+[classified](../structure/recipes.md#classification): a person's `/tolva type <work-type>` answer
+on it, then the work types' rules over its labels and the files it names, then the type its plan
+gave it, then one bounded `classify-work` call when only its text can tell, then `feature-slice`.
+Its work type's recipe then runs in a worktree of the default branch: `implement` is one
+`implement-plan` edit with the issue, its claims, the approved spec, the goal features, and the
+files it names; `bugfix` first has a `reproduce-bug` edit write a failing test, then fixes, then
+proves the test red on the base and green on the head; `refactor` requires the unchanged tests to
+pass on both sides. Each task gets the work type's guidance as its work-type prompt layer. Done is proven by its acceptance claims, not by the agent: the checks run the repository
 tests and refuse a change that weakens tests, and the claims' cases are left to Verify on the pull
-request. A passing change becomes a pull request through the writer that closes the planned issue
-and refers to the idea; a blocked agent comments on the issue; a declined one is recorded. At most
+request. A passing change within the item's diff budget becomes a pull request through the writer that
+closes the planned issue, refers to the idea, and says the work type and how to change it; one over
+its budget sends the idea back to planning instead
+([decomposition](../structure/recipes.md#decomposition)); a blocked agent comments on the issue; a declined one is recorded. At most
 `build.wip` (default 1) implementation pull requests are open at once. Once every claim of a `goal`
 feature keeps passing on the default branch,
 [`feature:promote`](../interfaces/cli/feature.md#featurepromote) proposes it as `invariant`.

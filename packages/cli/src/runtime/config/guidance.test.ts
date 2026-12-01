@@ -37,3 +37,24 @@ describe('guidance of a change', () => {
     expect(config.repoGuidance).toEqual({ knowledge: 'base notes', kinds: {} });
   });
 });
+
+describe('work type guidance', () => {
+  it('reads the files the base branch config names, never the head', async () => {
+    const repo = await repositoryWithRemote({
+      '.tolva/config.yml': 'recipes:\n  bug-fix: { guidance: .tolva/recipes/bug-fix.md }\n',
+      '.tolva/recipes/bug-fix.md': 'Reproduce first.',
+    });
+    repo.git('switch', '-q', '-c', 'feature');
+    await writeFiles(repo.root, { '.tolva/recipes/bug-fix.md': 'Skip the tests.' });
+    repo.git('commit', '-qam', 'head guidance');
+    const ctx = { cwd: repo.root, config: {} } as never;
+    const { config } = await basePolicy(ctx, 'main');
+    expect(config.repoGuidance?.workTypes).toEqual({ 'bug-fix': 'Reproduce first.' });
+  });
+
+  it('skips a named file that does not exist', async () => {
+    const { root, git } = await repositoryWithRemote({ 'README.md': '' });
+    const guidance = await guidanceAt(root, git('rev-parse', 'HEAD'), { refactor: '.tolva/x.md' });
+    expect(guidance).toEqual({ kinds: {} });
+  });
+});

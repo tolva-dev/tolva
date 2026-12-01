@@ -103,6 +103,7 @@ const valid: AgentResults = {
   'draft-model': {
     purpose: { summary: 's', users: 'u', qualities: weights('normal'), nonGoals: 'n' },
     features: [{ id: 'order-cancel', title: 't', description: 'd', claims: ['c'] }],
+    knowledge: { architecture: 'a', conventions: ['c'] },
   },
   'fix-signals': { resolved: ['3f9c'], remaining: [] },
   'repair-tests': { cause: 'rounding changed' },
@@ -150,6 +151,8 @@ const valid: AgentResults = {
         body: 'Add the CSV writer.',
         featureClaims: [{ feature: 'order-export', claim: 'exports CSV' }],
         dependsOn: [],
+        workType: 'feature-slice',
+        diffBudget: 300,
       },
     ],
   },
@@ -160,6 +163,7 @@ const valid: AgentResults = {
     tests: [{ path: 'src/csv.test.ts', name: 'quotes commas' }],
     cause: 'commas are not quoted',
   },
+  'classify-work': { workType: 'bug-fix', reason: 'the issue reports a crash' },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -186,6 +190,7 @@ const invalid: Record<AgentKind, unknown> = {
   'plan-spec': { items: [] },
   'implement-plan': { claims: [{ feature: 'Bad Id', claim: 'c', evidence: 'e' }] },
   'reproduce-bug': { tests: [{ path: 'a.test.ts' }], cause: 'c' },
+  'classify-work': { workType: 'bug-fix' },
 };
 
 function reply(kind: AgentKind) {

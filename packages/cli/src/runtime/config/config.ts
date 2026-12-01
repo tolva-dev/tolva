@@ -11,6 +11,7 @@ import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
+import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
 
@@ -109,6 +110,8 @@ const repoConfig = z.strictObject({
     })
     .optional(),
   agents: z.strictObject({ budget: budgetConfig }).optional(),
+  /** Per work type: guidance file, agents and attempts per task kind, budget, and diff limit. */
+  recipes: repoRecipesConfig,
   writes: writesConfig,
   review: z
     .strictObject({
@@ -186,6 +189,8 @@ const ownerConfig = z.strictObject({
     })
     .partial()
     .optional(),
+  /** Per work type, as in the repository config; limits only lower the repository's. */
+  recipes: ownerRecipesConfig,
   writes: writesConfig,
   land: landRules,
   /** The daemon's machine-wide limits: today, a daily model budget over every repository. */

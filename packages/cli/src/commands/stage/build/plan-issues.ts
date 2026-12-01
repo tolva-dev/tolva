@@ -34,12 +34,18 @@ export function planDraft(
     `Planned from #${idea} (plan revision \`${revision}\`): one pull request, which closes this ` +
       'issue once it merges.',
     item.body,
+    typeLine(item),
     ['**Claims to make pass**', '', ...(claims.length > 0 ? claims : ['_None._'])].join('\n'),
     ...(after.length > 0 ? [['**Depends on**', '', ...after].join('\n')] : []),
     `Refs #${idea}`,
   ].filter(Boolean);
   const fingerprint = planFingerprint(idea, item.key);
   return { fingerprint, title: item.title, body: body.join('\n\n'), labels: [plannedLabel] };
+}
+
+function typeLine({ workType, diffBudget }: PlanItem): string {
+  if (workType === undefined || diffBudget === undefined) return '';
+  return `**Work type:** \`${workType}\` · **Diff budget:** ${diffBudget} lines`;
 }
 
 function dependency(key: string, number: number | undefined): string {

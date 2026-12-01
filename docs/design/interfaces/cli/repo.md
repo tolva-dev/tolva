@@ -16,7 +16,7 @@ drifted.
 | Suggest runtime  | Deterministic | Commented-out `verify.runtime` setup and smoke checks read from files       |
 | Draft purpose    | Agent         | `.tolva/purpose.md` for the owner to correct                                |
 | Draft features   | Agent         | `.tolva/features/`, marked `invariant` only where claims already pass       |
-| Record knowledge | Agent         | `.tolva/knowledge.md`: architecture notes and conventions for agents        |
+| Record knowledge | Both          | `.tolva/knowledge.md`: architecture notes and conventions for agents        |
 | Labels           | Deterministic | Create the labels tolva uses                                                |
 | CI               | Deterministic | Add the reusable workflows, or map existing jobs to the CI contract         |
 | Baseline         | Deterministic | Run `quality:check`, record initial values as high-water marks              |
@@ -40,15 +40,35 @@ setup and smoke checks the files do not declare and adds the ones that pass the 
 rule to the commented-out suggestion, listing what it added and dropped
 ([investigated setup](../../stages/verify/runtime.md#investigated-setup)).
 
-`repo:init --update` refreshes the recorded setup of a repository set up already: the suggestion is
-computed again (with `--investigate`, the agent's too) and its new entries are merged into the
-commented-out `verify.runtime` block of `.tolva/config.yml`, never touching a line the owner
-uncommented nor suggesting what it enables, and opened as a pull request from `tolva/init-update`
-([updated setup](../../stages/verify/runtime.md#updated-setup)). Nothing new proposes nothing; the
-other files are not refreshed yet. `result` adds `update`: the names added, or why the config could
-not be read.
+`.tolva/knowledge.md` is what agents read of the repository with every task (the repository
+layer of the [prompt](../../structure/llm.md)), so `init` proposes it like the other files. tolva
+writes only between its markers, `<!-- tolva:knowledge:begin <section> -->` and
+`<!-- tolva:knowledge:end <section> -->`, each on a line of its own:
 
-`repo:init --draft` drafts the purpose and features with one `draft-model`
+| Section | Written from                                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `facts` | Deterministic facts: languages, package managers, test runners, CI, the suggested setup and smoke commands, and the layout       |
+| `draft` | With `--draft`, the `draft-model` report's `knowledge`: an architecture overview and up to ten conventions, shaped as agent text |
+
+The commands include what `--investigate` found, marked as found by an agent. Without a draft the
+file has placeholder Architecture and Conventions headings outside the markers, and a Notes heading
+always: those are the owner's. Agent text is data: it is shaped like any model text going out
+(comments removed, so no marker can be forged, and clipped), and every list is capped, so the
+largest file tolva writes stays under 16,000 characters, below the 20,000 agents read.
+
+`repo:init --update` refreshes the recorded setup of a repository set up already, as a pull request
+from `tolva/init-update`. The runtime suggestion is computed again (with `--investigate`, the
+agent's too) and its new entries are merged into the commented-out `verify.runtime` block of
+`.tolva/config.yml`, never touching a line the owner uncommented nor suggesting what it enables
+([updated setup](../../stages/verify/runtime.md#updated-setup)). `.tolva/knowledge.md` gets the
+`facts` section rewritten between its markers, and the `draft` section too with `--draft`; text
+outside the markers stays byte for byte, a section whose markers the owner removed is not added
+back, and markers that do not pair up leave the file alone. A repository without the file gets it.
+Nothing new proposes nothing; the purpose and features are not refreshed. `result` adds `update`:
+the names added, or why the config could not be read, and `knowledge` (`created`, `refreshed` with
+the sections, `unchanged`, or `unreadable` with the reason).
+
+`repo:init --draft` drafts the purpose, the features, and the knowledge with one `draft-model`
 [agent task](../agent-contract.md). A runner failure, or an agent that reports itself `blocked` or
 `declined`, falls back to the templates and prints why (the summary and blockers); a `partial`
 draft is used for what in it is valid. The report is recorded as an `agent/report` event.
@@ -84,6 +104,11 @@ Indicator values come from the history store; `repo:status` does not run checks.
 Scope `read`. Diagnoses everything tolva needs: tools for enabled modules, GitHub authentication
 and permissions, agent availability, CI contract artifacts on the latest default-branch run, and
 the history store. Each problem comes with the fix, and the conformance signal it maps to.
+
+A `recipes` check warns about each `recipes.<workType>` entry, in the repository or the owner
+config, that names a work type no plugin registers, and each task kind under its `agents` or
+`attempts` that no plugin registers; the entry is ignored by the work it was meant for
+([recipe configuration](../../structure/recipes.md#configuration)).
 
 A `fix-tool` check names the tool of each package manager in the repository whose ecosystem
 declares fix commands (`pnpm`, `cargo`); a missing one is a warning, since its fixes are skipped.

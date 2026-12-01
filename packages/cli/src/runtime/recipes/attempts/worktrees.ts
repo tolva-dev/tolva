@@ -1,13 +1,13 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { IsTestFile } from '@tolva/core';
 import { git } from '../../git/git.ts';
 
 /**
- * The worktrees of one step's attempts: the first works in the work's own worktree, every other
- * one in a detached worktree of the base made when it starts. `adopt` makes the kept attempt's
- * changes the work's own; `dispose` removes the extra worktrees.
+ * The worktrees of one step's attempts, each a detached worktree of the base with the work's
+ * changes so far (earlier steps' edits) applied. `adopt` makes the kept attempt's tree the work's;
+ * `dispose` removes them all.
  */
 export interface AttemptTrees {
   path(index: number): Promise<string>;
@@ -15,23 +15,24 @@ export interface AttemptTrees {
   dispose(): Promise<void>;
 }
 
-export function attemptTrees(main: string, base: string): AttemptTrees {
-  const extra = new Map<number, string>();
+export async function attemptTrees(main: string, base: string): Promise<AttemptTrees> {
+  const seed = await changesOf(main, base);
+  const trees = new Map<number, string>();
   const path = async (index: number) => {
-    if (index === 0) return main;
-    const known = extra.get(index);
+    const known = trees.get(index);
     if (known) return known;
     const tree = join(await mkdtemp(join(tmpdir(), 'tolva-attempt-')), 'tree');
     await git(main, ['worktree', 'add', '--detach', '--quiet', tree, base]);
-    extra.set(index, tree);
+    await applyTo(tree, seed);
+    trees.set(index, tree);
     return tree;
   };
   return {
     path,
-    adopt: async (index) => (index === 0 ? undefined : adopt(main, await path(index), base)),
+    adopt: async (index) => replaceWith(main, base, await changesOf(await path(index), base)),
     dispose: async () => {
-      await Promise.all([...extra.values()].map((tree) => remove(main, tree)));
-      extra.clear();
+      await Promise.all([...trees.values()].map((tree) => remove(main, tree)));
+      trees.clear();
     },
   };
 }
@@ -52,12 +53,24 @@ export async function productDiffLines(path: string, base: string, isTest: IsTes
   return [...tracked, ...created].reduce((sum, lines) => sum + lines, 0);
 }
 
-async function adopt(main: string, tree: string, base: string): Promise<void> {
-  await git(tree, ['add', '--all']);
-  const patch = await git(tree, ['diff', '--cached', '--binary', base]);
+/** Every change in the worktree since the base, new files included, read through a scratch index. */
+async function changesOf(path: string, base: string): Promise<string> {
+  const index = join(await mkdtemp(join(tmpdir(), 'tolva-index-')), 'index');
+  const env = { GIT_INDEX_FILE: index };
+  await git(path, ['add', '--all'], { env });
+  const patch = await git(path, ['diff', '--cached', '--binary', base], { env });
+  await rm(dirname(index), { recursive: true, force: true });
+  return patch;
+}
+
+async function replaceWith(main: string, base: string, patch: string): Promise<void> {
   await git(main, ['reset', '--quiet', '--hard', base]);
   await git(main, ['clean', '-fdq']);
-  if (patch.trim() !== '') await git(main, ['apply', '--binary', '-'], { input: patch });
+  await applyTo(main, patch);
+}
+
+async function applyTo(path: string, patch: string): Promise<void> {
+  if (patch.trim() !== '') await git(path, ['apply', '--binary', '-'], { input: patch });
 }
 
 async function remove(main: string, tree: string): Promise<void> {

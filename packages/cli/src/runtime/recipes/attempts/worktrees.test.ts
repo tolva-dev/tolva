@@ -19,20 +19,22 @@ async function work() {
 const isTest = (path: string) => path.endsWith('.test');
 
 describe('attemptTrees', () => {
-  it('works the first attempt in place and every other in its own worktree of the base', async () => {
+  it('gives each attempt a worktree with the work so far, and adopts the kept one', async () => {
     const { root, base } = await work();
-    const trees = attemptTrees(root, base);
-    expect(await trees.path(0)).toBe(root);
-    const other = await trees.path(1);
-    expect(other).not.toBe(root);
-    expect(await trees.path(1)).toBe(other);
-    await writeFile(join(root, 'code.txt'), 'first\n');
-    await writeFiles(other, { 'code.txt': 'second\n', 'new.txt': 'n\n' });
+    await writeFiles(root, { 'repro.test': 'red\n' });
+    const trees = await attemptTrees(root, base);
+    const [first, second] = [await trees.path(0), await trees.path(1)];
+    expect(new Set([root, first, second]).size).toBe(3);
+    expect(await trees.path(1)).toBe(second);
+    expect(await readFile(join(second, 'repro.test'), 'utf8')).toBe('red\n');
+    await writeFile(join(first, 'code.txt'), 'first\n');
+    await writeFiles(second, { 'code.txt': 'second\n', 'new.txt': 'n\n' });
     await trees.adopt(1);
     expect(await readFile(join(root, 'code.txt'), 'utf8')).toBe('second\n');
     expect(await readFile(join(root, 'new.txt'), 'utf8')).toBe('n\n');
+    expect(await readFile(join(root, 'repro.test'), 'utf8')).toBe('red\n');
     await trees.dispose();
-    await expect(stat(other)).rejects.toThrow();
+    await expect(stat(second)).rejects.toThrow();
   });
 });
 

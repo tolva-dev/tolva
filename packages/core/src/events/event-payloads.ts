@@ -102,6 +102,14 @@ const agentTask = agentCall.extend({ stage: z.string(), attempt: attemptIndex })
 /** A work item the scheduler did not admit, with the limit that stopped it; recorded on change. */
 const workLimited = z.object({ kind: z.string(), reason: z.string() });
 
+/** The work type a work was classified as for one attempt, how, and the recipe that does it. */
+const workClassified = z.object({
+  workType: z.string(),
+  source: z.enum(['override', 'rule', 'plan', 'judgment', 'default']),
+  reason: z.string(),
+  recipe: z.string(),
+});
+
 /** A recorded `rank` result: the order a model gave the candidates whose input has this digest. */
 const rankResult = z.object({
   use: z.string(),
@@ -129,6 +137,7 @@ export const eventPayloads = {
   write: writePayload,
   'indicator/value': indicatorValue,
   'work/limited': workLimited,
+  'work/classified': workClassified,
   'rank/result': rankResult,
   'pull/outcome': pullOutcomePayload,
   notification: notificationPayload,
@@ -156,6 +165,7 @@ export const eventVersions: Record<EventKind, number> = {
   write: 1,
   'indicator/value': 1,
   'work/limited': 1,
+  'work/classified': 1,
   'rank/result': 1,
   'pull/outcome': 1,
   notification: 1,

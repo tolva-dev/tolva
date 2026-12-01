@@ -18,6 +18,7 @@ export const agentKinds = {
   'plan-spec': { mode: 'judgment', intents: [] },
   'implement-plan': { mode: 'edit', intents: ['comment', 'decision', 'followup'] },
   'reproduce-bug': { mode: 'edit', intents: ['comment', 'decision', 'followup'] },
+  'classify-work': { mode: 'judgment', intents: [] },
 } as const satisfies Record<string, { mode: AgentMode; intents: readonly IntentKind[] }>;
 
 export const agentKindNames = Object.keys(agentKinds) as AgentKind[];

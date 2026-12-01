@@ -67,7 +67,7 @@ data in the user prompt, so it never gains the authority of the system prompt.
 | ------------ | -------------------------------------------------------------------------------- | ----------- |
 | `contract`   | `contractPrompt(kind)`: role, safety, the kind's intents, evidence, reply schema | Never       |
 | `kind`       | The task's `instructions`: fixed per kind, never carrying task data              | No          |
-| `work-type`  | `guidance.workType`, supplied by the work type's recipe; empty until recipes do  | Adds only   |
+| `work-type`  | `recipes.<workType>.guidance`: a base-branch file, then the owner's text         | Adds only   |
 | `repository` | `.tolva/knowledge.md` and `.tolva/prompts/<kind>.md` on the base branch          | Adds only   |
 | `owner`      | `agents.guidance` in the owner config                                            | Adds only   |
 

@@ -152,6 +152,39 @@ describe('stage:build on a goal idea', () => {
     expect(forge.createIssue).not.toHaveBeenCalled();
   });
 
+  it('plans an idea again around an item over its budget, then closes that item', async () => {
+    const over = { ...planned(21, 'csv-writer'), labels: ['tolva:planned', 'tolva:replan'] };
+    const forge = forgeWith(idea(), [over, planned(22, 'cancel-mail')]);
+    const read = vi.mocked(forge.issue).getMockImplementation();
+    vi.mocked(forge.issue).mockImplementation(async (number) =>
+      number === 21 ? { ...over, pull: false } : (read?.(number) as never),
+    );
+    const split = [
+      { ...items[0], key: 'csv-rows' },
+      { ...items[1], dependsOn: ['csv-rows'] },
+    ];
+    const agent = agentReplying({ items: split });
+    const { envelope } = await build(forge, agent);
+    expect(envelope.result.ideas[0]).toMatchObject({ outcome: 'plan-opened' });
+    const prompt = vi.mocked(agent.run).mock.calls[0]?.[0].prompt ?? '';
+    expect(prompt).toContain('- `csv-writer` (over its budget of ? lines): csv-writer');
+    expect(prompt).toContain(
+      '- feature-slice (at most 500 lines): One planned pull request of an approved spec',
+    );
+    expect(forge.updateIssue).toHaveBeenCalledWith(21, { state: 'closed' });
+    expect(vi.mocked(forge.comment).mock.calls.map(([number]) => number)).toContain(21);
+  });
+
+  it('refuses a new plan that reuses the key of an item over its budget', async () => {
+    const over = { ...planned(21, 'csv-writer'), labels: ['tolva:planned', 'tolva:replan'] };
+    const forge = forgeWith(idea(), [over]);
+    const { envelope } = await build(forge, agentReplying());
+    expect(envelope.result.ideas[0]).toMatchObject({
+      outcome: 'skipped',
+      reason: expect.stringContaining('is an earlier item'),
+    });
+  });
+
   it('plans without writing on --dry-run', async () => {
     const forge = forgeWith(idea());
     const { envelope } = await build(forge, agentReplying(), '--dry-run');

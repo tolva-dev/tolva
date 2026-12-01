@@ -1,0 +1,74 @@
+import type { AgentScope, EventDraft, IsTestFile, RecipeStep } from '@tolva/core';
+import type { WorkSpend } from '../../limits/work.ts';
+import type { Attempt, StepAttempt, StepExecute, StepRun } from '../run.ts';
+import type { RecipeSettings } from '../settings.ts';
+import { editAttempt } from './choose.ts';
+import { spentOf } from './strategy.ts';
+import { attemptTrees, productDiffLines, type AttemptTrees } from './worktrees.ts';
+
+export interface EditAttemptRun {
+  /** The work's worktree, where every step's kept changes end up. */
+  path: string;
+  /** The commit the work started from. */
+  base: string;
+  settings: Pick<RecipeSettings, 'attempts'>;
+  scope: AgentScope;
+  record(event: EventDraft): void;
+  /** What the work spent so far over all its steps, and its budget. */
+  work: WorkSpend;
+  isTest: IsTestFile;
+}
+
+/** The attempt hook of one work's recipe, and where an attempt's binding works. */
+export interface EditAttempts {
+  attempt: StepAttempt;
+  cwd(attempt: Attempt | undefined): Promise<string>;
+}
+
+/**
+ * Runs each agent step with its task kind's configured strategy, every attempt in its own worktree
+ * holding the work so far, and makes the kept attempt the work's before the next step. A step
+ * without a strategy runs once in the work's worktree. Every attempt of every step counts against
+ * the work's budget; a step that starts with the budget spent fails without a call.
+ */
+export function editAttempts(run: EditAttemptRun): EditAttempts {
+  let trees: AttemptTrees | undefined;
+  const attempt: StepAttempt = async (step, execute) => {
+    const spent = run.work.exhausted();
+    if (spent && step.type === 'agent')
+      return { step: step.id, status: 'failed', detail: spent, evidence: [] };
+    const counted: StepExecute = async (each) => counting(run.work, await execute(each));
+    const strategy = step.type === 'agent' ? run.settings.attempts[step.taskKind] : undefined;
+    if (!strategy || strategy.strategy === 'panel') return counted();
+    trees = await attemptTrees(run.path, run.base);
+    try {
+      return await inTrees(step, counted, trees, run);
+    } finally {
+      await trees.dispose();
+      trees = undefined;
+    }
+  };
+  return { attempt, cwd: async (each) => (each && trees ? trees.path(each.index) : run.path) };
+}
+
+async function inTrees(
+  step: RecipeStep,
+  execute: StepExecute,
+  trees: AttemptTrees,
+  run: EditAttemptRun,
+) {
+  const strategy = run.settings.attempts[(step as { taskKind: string }).taskKind];
+  const measure = async (_run: StepRun, index: number) => ({
+    newSignals: 0,
+    diffLines: await productDiffLines(await trees.path(index), run.base, run.isTest),
+  });
+  const budget = (next: { calls: number; costUsd: number }) => run.work.stop(next);
+  const kept = await editAttempt(strategy, { ...run, budget, measure })(step, execute);
+  await trees.adopt(kept.attempt ?? 0);
+  return kept;
+}
+
+function counting(work: WorkSpend, run: StepRun): StepRun {
+  work.add(spentOf(run));
+  return run;
+}

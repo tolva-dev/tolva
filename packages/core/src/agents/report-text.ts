@@ -65,6 +65,7 @@ const results: ResultRenderers = {
       })),
     })),
   }),
+  'classify-work': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
   'implement-plan': (result) => ({
     claims: result.claims.map(({ feature, claim, evidence }) => ({
       feature,

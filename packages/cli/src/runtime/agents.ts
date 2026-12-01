@@ -10,13 +10,23 @@ export type AgentsFor = (ctx: AgentContext) => PickedAgents;
 export interface PickedAgents {
   reviewer: Agent;
   refuter: Agent;
-  /** Every available agent in order, reviewer first: the members a panel can draw from. */
-  panel?: Agent[];
+  /** The agent a choice names, while its runner is known and on the PATH. */
+  chosen?(choice: AgentChoice): Agent | undefined;
+}
+
+/** A runner id from `agents.order` and a model, as a recipe names them for a task kind. */
+export interface AgentChoice {
+  agent?: string | undefined;
+  model?: string | undefined;
+}
+
+/** The agent a task kind's choice names, else the picked reviewer, as without a choice. */
+export function taskAgent(picked: PickedAgents, choice?: AgentChoice): Agent {
+  return (choice && picked.chosen?.(choice)) ?? picked.reviewer;
 }
 
 /**
- * The first two registered agents in `agents.order` whose command is on the PATH, or one for both,
- * and every available one as the panel;
+ * The first two registered agents in `agents.order` whose command is on the PATH, or one for both;
  * their environments drop the credential variables the registered forges declare, and they carry
  * the base branch's and the owner's guidance into every task (`agentGuidance`).
  */
@@ -26,7 +36,8 @@ export function pickAgents(
   forges: readonly Pick<ForgeProvider, 'credentialEnvPrefixes'>[] = [],
 ): PickedAgents {
   const available = availableRunners(ctx, runners);
-  if (available.length === 0) {
+  const [reviewer, refuter = reviewer] = available;
+  if (!reviewer || !refuter) {
     const names = knownRunners(ctx, runners)
       .map((runner) => runner.id)
       .join(', ');
@@ -34,19 +45,22 @@ export function pickAgents(
   }
   const extra = ctx.config.owner?.agents?.env;
   const denied = forges.flatMap((forge) => forge.credentialEnvPrefixes ?? []);
-  const create = (runner: AgentRunner<Agent>) =>
-    guidedAgent(
-      runner.create(agentEnv(ctx.env, extra, runner.envPrefixes, denied)),
-      agentGuidance(ctx),
-    );
-  const panel = available.map(create);
-  const [reviewer, refuter = reviewer] = panel as [Agent, ...Agent[]];
-  return { reviewer, refuter, panel };
+  const create = (runner: AgentRunner<Agent>, model?: string) => {
+    const env = agentEnv(ctx.env, extra, runner.envPrefixes, denied);
+    const agent = model ? runner.create(env, { model }) : runner.create(env);
+    return guidedAgent(agent, agentGuidance(ctx));
+  };
+  const chosen = (choice: AgentChoice) => {
+    const runner = choice.agent ? available.find(({ id }) => id === choice.agent) : reviewer;
+    return runner && (choice.agent || choice.model) ? create(runner, choice.model) : undefined;
+  };
+  return { reviewer: create(reviewer), refuter: create(refuter), chosen };
 }
 
 /** The guidance read from the base branch with the config, and the owner config's. */
 export function agentGuidance({ config }: AgentContext): AgentGuidance {
-  return { ...config.repoGuidance, owner: config.owner?.agents?.guidance };
+  const { knowledge, kinds } = config.repoGuidance ?? {};
+  return { knowledge, kinds, owner: config.owner?.agents?.guidance };
 }
 
 /** The ids of the runners `pickAgents` uses, reviewer first; empty when none is on the PATH. */

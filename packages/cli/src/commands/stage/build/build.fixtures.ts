@@ -32,6 +32,8 @@ export const items: PlanItem[] = [
     body: 'Write rows in src/csv.ts.\n\nTest it with  a fixture.',
     featureClaims: [{ feature: 'order-export', claim: 'exports CSV' }],
     dependsOn: [],
+    workType: 'feature-slice',
+    diffBudget: 200,
   },
   {
     key: 'cancel-mail',
@@ -42,6 +44,8 @@ export const items: PlanItem[] = [
       { feature: 'order-cancel', claim: 'emails the owner' },
     ],
     dependsOn: ['csv-writer'],
+    workType: 'feature-slice',
+    diffBudget: 300,
   },
 ];
 
@@ -51,4 +55,9 @@ export function plannedBody(plan: PlanItem[] = items): string {
   const { mark, summary } = readDiscussion(body);
   const recorded = { round: mark?.round ?? 0, spec: mark?.spec ?? '', plan: planRevision(plan) };
   return withDiscussion(body, recorded, withPlan(summary, plan));
+}
+
+/** A plan item as plans recorded it before items had a work type and a diff budget. */
+export function untyped({ key, title, body, featureClaims, dependsOn }: PlanItem): PlanItem {
+  return { key, title, body, featureClaims, dependsOn };
 }

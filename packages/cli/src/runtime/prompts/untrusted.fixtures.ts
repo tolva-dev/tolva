@@ -13,6 +13,7 @@ import { reviewTask } from '../../commands/stage/review/review-task.ts';
 import { conflictTask, repairTask } from '../../commands/stage/revise/repair-tasks.ts';
 import { judgeTask } from '../../commands/stage/verify/runtime/judge-task.ts';
 import { rankTask } from '../rank/rank.ts';
+import { classifyTask } from '../recipes/classify-task.ts';
 import { reproduceTask } from '../recipes/reproduce-task.ts';
 
 /** Text from outside tolva's code: put in every input a task builder takes. */
@@ -85,7 +86,21 @@ export const untrustedTasks: Record<AgentKind, () => AgentTask> = {
       scope,
     ),
   'plan-spec': () =>
-    planTask({ idea: issue, spec: { draft: spec, revision: u }, features, files } as never, scope),
+    planTask(
+      {
+        idea: issue,
+        spec: { draft: spec, revision: u },
+        features,
+        files,
+        bounds: {
+          workTypes: [{ id: u, summary: u, maxDiffBudget: 100 }],
+          earlier: { done: [{ key: u, title: u, claims: [] }], over: [{ key: u, title: u }] },
+        },
+      } as never,
+      scope,
+    ),
+  'classify-work': () =>
+    classifyTask({ number: 1, title: u, body: u }, [{ id: u, summary: u }], revision),
   'reproduce-bug': () => reproduceTask({ number: 1, title: u, body: u, reproduction: u }, revision),
   'implement-plan': () =>
     implementTask(

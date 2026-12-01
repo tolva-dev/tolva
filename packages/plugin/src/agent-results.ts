@@ -18,6 +18,7 @@ export interface AgentResults {
   'plan-spec': PlanSpecResult;
   'implement-plan': ImplementPlanResult;
   'reproduce-bug': ReproduceBugResult;
+  'classify-work': ClassifyWorkResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -58,6 +59,8 @@ export interface DraftModelResult {
     nonGoals: string;
   };
   features: { id: string; title: string; description: string; claims: string[] }[];
+  /** Architecture notes and conventions for agents, recorded in `.tolva/knowledge.md`. */
+  knowledge: { architecture: string; conventions: string[] } | null;
 }
 
 /** Signal fingerprints the model believes it fixed or left. */
@@ -162,6 +165,10 @@ export interface PlannedItem {
   featureClaims: { feature: string; claim: string }[];
   /** Keys of earlier items this one builds on. */
   dependsOn: string[];
+  /** The registered work type of the item, such as `feature-slice` or `refactor`. */
+  workType: string;
+  /** The most lines the pull request should add and remove together. */
+  diffBudget: number;
 }
 
 /** One planned issue implemented; each claim with the test or behavior that shows it passes. */
@@ -173,4 +180,10 @@ export interface ImplementPlanResult {
 export interface ReproduceBugResult {
   tests: { path: string; name: string }[];
   cause: string;
+}
+
+/** The work type the model picked among the candidates it was given, and why. */
+export interface ClassifyWorkResult {
+  workType: string;
+  reason: string;
 }

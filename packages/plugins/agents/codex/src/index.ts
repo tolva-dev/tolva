@@ -6,7 +6,7 @@ const codex: AgentRunner<Agent> = {
   id: 'codex',
   command: 'codex',
   envPrefixes: codexEnvPrefixes,
-  create: (env) => codexAgent(runProcess, env),
+  create: (env, options) => codexAgent(runProcess, env, options?.model),
 };
 
 export const codexPlugin: Plugin = { name: '@tolva/plugin-agents-codex', agents: [codex] };

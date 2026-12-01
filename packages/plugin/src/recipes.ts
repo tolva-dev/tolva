@@ -1,10 +1,6 @@
 import type { AgentMode, IntentKind, JsonSchema } from './agent-contract.ts';
 
-/** A kind of work, such as a bug fix or a feature slice; exactly one recipe names it. */
-export interface WorkType {
-  id: string;
-  summary: string;
-}
+export type * from './work-types.ts';
 
 /**
  * What one agent task is: the mode the runner gives it, the schema of its report's `result`, the
