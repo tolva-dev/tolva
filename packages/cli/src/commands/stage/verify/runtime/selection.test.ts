@@ -17,7 +17,8 @@ const smoke = (origins?: string) =>
 const both = (setup: string) =>
   runtime(
     `    setup: ${setup}\n    smoke:\n      - { name: start, run: 'true' }\n` +
-      '    differential:\n      - { name: hello, run: echo hi, compare: stdout }\n',
+      '    differential:\n      origins: [improve]\n      checks:\n' +
+      '        - { name: hello, run: echo hi, compare: stdout }\n',
   );
 
 describe('stage:verify runtime selection', () => {

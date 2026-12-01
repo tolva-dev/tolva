@@ -48,7 +48,8 @@ A change is not Improve, and is filed as a Build idea instead, when it:
 - changes user-visible output or configuration defaults.
 
 The [differential checks](../verify/runtime.md#improves-behavior-guard) declared on the base branch
-run on base and the fixed head before the pull request opens; a changed output refuses the fix.
+run on base and the fixed head before the pull request opens, by default for refactoring rules
+(`complexity`, `duplicates`, `metrics`); a changed output refuses the fix.
 
 ## Adoption order
 

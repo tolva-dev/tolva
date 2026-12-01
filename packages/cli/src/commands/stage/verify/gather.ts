@@ -20,9 +20,11 @@ import { loadRegistry } from '../../../runtime/plugins.ts';
 import { summarizeChange } from './change-summary.ts';
 import { ignoreFindings } from './ignores.ts';
 import { measureChange } from './measure-change.ts';
-import { budgetFor, improveRuleOf, originOf } from './origin.ts';
+import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
+import { selectionChange } from './selection-change.ts';
+import { updateReaders } from '../review/dependency/readers.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -60,10 +62,16 @@ export async function gatherChange(
     measured.headFs,
     threshold,
   );
+  const readers = updateReaders(registry);
+  const change = await selectionChange(origin, pull, {
+    files,
+    revisions: { root, base, head },
+    readers,
+  });
   const runtime = await verifyRuntime(
     ctx,
     { policy: `origin/${pull.baseRef}`, head, base },
-    { origin, improveRule: improveRuleOf(origin, pull.headRef) },
+    change,
   );
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));

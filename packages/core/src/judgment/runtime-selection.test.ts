@@ -13,15 +13,34 @@ const schema = runtimeMethodSchema(z.array(z.string()));
 
 describe('unselectedReason', () => {
   it.each<[string, Origin, RuntimeMethodConfig<string> | undefined, boolean]>([
-    ['improve by default', 'improve', ['a'], true],
-    ['dependency by default', 'dependency', undefined, true],
     ['not human by default', 'human', ['a'], false],
     ['not build by default', 'build', { checks: ['a'] }, false],
     ['human when listed', 'human', { origins: ['human'], checks: ['a'] }, true],
     ['not improve when left out', 'improve', { origins: ['human'], checks: ['a'] }, false],
     ['nothing for no origins', 'improve', { origins: [], checks: ['a'] }, false],
+    ['every improve change when listed', 'improve', { origins: ['improve'], checks: ['a'] }, true],
+    [
+      'every dependency change when listed',
+      'dependency',
+      { origins: ['dependency'], checks: ['a'] },
+      true,
+    ],
   ])('runs differential checks for %s', (_, origin, config, selected) => {
     expect(unselectedReason('differential', { origin }, config) === undefined).toBe(selected);
+  });
+
+  it.each<[string, SelectionChange, boolean]>([
+    ['complexity fixes', { origin: 'improve', improveRule: 'complexity-long-function' }, true],
+    ['duplicate code fixes', { origin: 'improve', improveRule: 'duplicates-block' }, true],
+    ['long file fixes', { origin: 'improve', improveRule: 'metrics-long-files' }, true],
+    ['not unused-code removals', { origin: 'improve', improveRule: 'unused-file' }, false],
+    ['not configuration fixes', { origin: 'improve', improveRule: 'types-strict-off' }, false],
+    ['not an unknown rule', { origin: 'improve' }, false],
+    ['major updates', { origin: 'dependency', dependencyJump: 'major' }, true],
+    ['not minor updates', { origin: 'dependency', dependencyJump: 'minor' }, false],
+    ['not unread updates', { origin: 'dependency' }, false],
+  ])('runs differential checks by default for %s', (_, change, selected) => {
+    expect(unselectedReason('differential', change, ['a']) === undefined).toBe(selected);
   });
 
   it.each<[string, SelectionChange, RuntimeMethodConfig<string> | undefined, boolean]>([
@@ -31,6 +50,7 @@ describe('unselectedReason', () => {
     ['not lookalike modules', { origin: 'improve', improveRule: 'unusedish-x' }, ['a'], false],
     ['not an unknown rule', { origin: 'improve' }, ['a'], false],
     ['dependency updates', { origin: 'dependency' }, ['a'], true],
+    ['patch updates', { origin: 'dependency', dependencyJump: 'patch' }, ['a'], true],
     [
       'every improve change when listed',
       { origin: 'improve', improveRule: 'complexity-function' },
@@ -43,7 +63,14 @@ describe('unselectedReason', () => {
 
   it('says which origins the method runs for and how to add one', () => {
     expect(unselectedReason('differential', { origin: 'human' }, undefined)).toBe(
-      'differential checks run for improve and dependency changes; add `human` to `verify.runtime.differential.origins` to run them here',
+      'differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `human` to `verify.runtime.differential.origins` to run them here',
+    );
+  });
+
+  it('says how to run differential checks for every dependency update', () => {
+    const change = { origin: 'dependency' as const, dependencyJump: 'minor' as const };
+    expect(unselectedReason('differential', change, ['a'])).toBe(
+      'differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `dependency` to `verify.runtime.differential.origins` to run them for every dependency change',
     );
   });
 

@@ -34,7 +34,12 @@ const severityRank = { high: 2, medium: 1, low: 0 } as const;
 const agentBatch = 5;
 
 export function branchFor(rule: string): string {
-  return `${branchPrefix}${rule.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  return `${branchPrefix}${ruleSlug(rule)}`;
+}
+
+/** The rule as its branch names it: `complexity/long-function` is `complexity-long-function`. */
+export function ruleSlug(rule: string): string {
+  return rule.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
 /**

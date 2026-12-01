@@ -61,6 +61,7 @@ export * from './judgment/transition.ts';
 export * from './judgment/verdicts.ts';
 export * from './judgment/verify-findings.ts';
 export * from './judgment/verify.ts';
+export * from './judgment/version-jump.ts';
 export * from './limits/budget.ts';
 export * from './limits/cost.ts';
 export * from './limits/lower.ts';
