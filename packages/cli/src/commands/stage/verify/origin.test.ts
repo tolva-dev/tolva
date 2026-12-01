@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetFor, originOf } from './origin.ts';
+import { budgetFor, improveRuleOf, originOf } from './origin.ts';
 
 describe('budgetFor', () => {
   it('limits only tolva and build changes by default', () => {
@@ -33,5 +33,15 @@ describe('originOf', () => {
 
   it('gives no pull request the dependency origin without a bot that owns it', () => {
     expect(originOf({ author: 'someone', headRef: 'snyk-fix-1' }, [])).toBe('human');
+  });
+});
+
+describe('improveRuleOf', () => {
+  it.each([
+    ['improve', 'tolva/improve/unused-file', 'unused-file'],
+    ['dependency', 'tolva/improve/unused-file', undefined],
+    ['human', 'feature', undefined],
+  ] as const)('reads the rule of a %s branch %s', (origin, headRef, expected) => {
+    expect(improveRuleOf(origin, headRef)).toBe(expected);
   });
 });

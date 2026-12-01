@@ -13,3 +13,9 @@ export function runOptions(ctx: CommandContext): RunOptions {
     timeoutSeconds: runtime?.timeoutSeconds ?? defaultCaseTimeoutSeconds,
   };
 }
+
+/** Why pull request code may not run here: only under `--ci` or with the owner's local opt-in. */
+export function trustReason(ctx: CommandContext): string | undefined {
+  if (ctx.values.ci === true || ctx.config.owner?.runtime?.local === true) return undefined;
+  return 'running pull request code on this machine needs `runtime.local: true` in the owner config';
+}

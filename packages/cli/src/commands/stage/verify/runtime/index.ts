@@ -1,16 +1,16 @@
 import type {
   DifferentialOutcome,
   FileSystem,
-  Origin,
   RuntimeResults,
   RuntimeOutcome,
+  SelectionChange,
   SmokeOutcome,
 } from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
 import { readClaimCases } from './cases.ts';
 import { planDifferential, withScratch } from './differential-plan.ts';
-import { runOptions } from './options.ts';
+import { runOptions, trustReason } from './options.ts';
 import { claimOutcome, differentialOutcome, smokeOutcome, type Runs } from './outcomes.ts';
 import { runtimeResults } from './results.ts';
 import { runOnHeadAndBase, type Declared, type RuntimeRevisions } from './runs.ts';
@@ -36,18 +36,18 @@ export interface RuntimeVerification {
 /**
  * Claim cases, smoke checks, and differential checks declared on the base branch, run against the
  * head, and against the base where a change between the two is what counts. Claim cases always run;
- * smoke and differential checks only for the origins they are selected for.
+ * smoke and differential checks only for the changes they are selected for.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
-  origin: Origin,
+  change: SelectionChange,
 ): Promise<RuntimeVerification> {
   const policy = await gitFileSystem(ctx.cwd, revisions.policy);
   const configured = ctx.config.repo?.verify?.runtime;
   const planned = await readClaimCases(policy);
-  const smoke = selectMethod('smoke', origin, configured?.smoke);
-  const checks = selectMethod('differential', origin, configured?.differential);
+  const smoke = selectMethod('smoke', change, configured?.smoke);
+  const checks = selectMethod('differential', change, configured?.differential);
   const differential = await planDifferential(policy, checks.run);
   const declared = { cases: planned.cases, smoke: smoke.run, differential: differential.runs };
   const runs = await runDeclared(ctx, revisions, declared, policy);
@@ -80,9 +80,4 @@ async function runDeclared(
   return withScratch(policy, declared.differential, (scratch) =>
     runOnHeadAndBase(ctx.cwd, revisions, declared, { ...options, scratch }),
   );
-}
-
-function trustReason(ctx: CommandContext): string | undefined {
-  if (ctx.values.ci === true || ctx.config.owner?.runtime?.local === true) return undefined;
-  return 'running pull request code on this machine needs `runtime.local: true` in the owner config';
 }

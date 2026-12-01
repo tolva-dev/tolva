@@ -20,7 +20,7 @@ import { loadRegistry } from '../../../runtime/plugins.ts';
 import { summarizeChange } from './change-summary.ts';
 import { ignoreFindings } from './ignores.ts';
 import { measureChange } from './measure-change.ts';
-import { budgetFor, originOf } from './origin.ts';
+import { budgetFor, improveRuleOf, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
 
@@ -63,7 +63,7 @@ export async function gatherChange(
   const runtime = await verifyRuntime(
     ctx,
     { policy: `origin/${pull.baseRef}`, head, base },
-    origin,
+    { origin, improveRule: improveRuleOf(origin, pull.headRef) },
   );
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));

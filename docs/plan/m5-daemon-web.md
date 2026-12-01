@@ -42,7 +42,7 @@ verification methods that need a long-running process.
 - [ ] App setup recorded by `tolva init` (agent investigation) and refreshed by `init --update`
 - [ ] Behavior verification, differential testing, smoke runs
       ([runtime.md](../design/stages/verify/runtime.md))
-- [ ] Differential testing as the Improve behavior guard
+- [x] Differential testing as the Improve behavior guard
 
 ### Integrations
 
