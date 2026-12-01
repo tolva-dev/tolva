@@ -20,6 +20,17 @@ export async function draftWith(
   return { agent: reviewer.name, draft };
 }
 
+/** The draft as `repo:init` reports it: who drafted, what, and why it fell back to templates. */
+export function draftSummary({ agent, draft }: { agent: string; draft: Draft }) {
+  return {
+    agent,
+    features: draft.features.length,
+    knowledge: draft.knowledge !== undefined,
+    ...(draft.error && { error: draft.error }),
+    ...(draft.stopped && { stopped: draft.stopped }),
+  };
+}
+
 /** The templates with the drafted purpose in place and the drafted features added. */
 export function withDraft(templates: FileChange[], draft: Draft): FileChange[] {
   const files = templates.map((file) =>

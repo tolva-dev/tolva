@@ -1,12 +1,15 @@
 import type { Effect, FileSystem } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
+import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import type { WriteAccess } from '../../../runtime/writer/access.ts';
+import { knowledgePath, type KnowledgeDraft, type KnowledgeFacts } from './knowledge.ts';
+import { updatedKnowledge, type KnowledgeRefresh } from './knowledge-update.ts';
 import { proposeInit } from './propose.ts';
-import type { InitInvestigation, InitResult, InitUpdate } from './render.ts';
+import type { InitInvestigation, InitResult, InitUpdate, KnowledgeOutcome } from './render.ts';
 import type { RuntimeSuggestion } from './runtime-hints.ts';
 import { updateBody } from './update-body.ts';
-import { refreshRuntime } from './update.ts';
+import { refreshRuntime, type RuntimeRefresh } from './update.ts';
 
 export const updateBranch = 'tolva/init-update';
 const title = 'chore: refresh the recorded tolva setup';
@@ -18,35 +21,57 @@ interface Updating {
   base: string;
   defaultBranch: string;
   runtime: RuntimeSuggestion;
+  knowledge: KnowledgeFacts;
+  draft?: KnowledgeDraft;
   investigation?: InitInvestigation;
 }
 
-/** Refreshes the commented-out runtime setup of a repository set up already, as a pull request. */
+/**
+ * Refreshes what tolva recorded in a repository set up already, as a pull request: the
+ * commented-out runtime setup and the marked sections of `.tolva/knowledge.md`.
+ */
 export async function updateSetup(
   context: CommandContext,
   access: WriteAccess,
   updating: Updating,
 ): Promise<{ result: InitResult; effects: Effect[] }> {
-  const { repo, fs, base, defaultBranch, runtime, investigation } = updating;
+  const { repo, fs, base, defaultBranch, investigation } = updating;
   const config = await fs.read(configPath);
   if (config === undefined)
     throw new CliError(`${configPath} is not on ${defaultBranch}; run repo:init first`);
-  const refresh = refreshRuntime(config, runtime);
+  const refresh = refreshRuntime(config, updating.runtime);
+  const knowledge = updatedKnowledge(
+    await fs.read(knowledgePath),
+    updating.knowledge,
+    updating.draft,
+  );
+  const update = updateOf(refresh, knowledge);
   const common = { branch: updateBranch, base: defaultBranch, files: [], alreadyOpen: false, repo };
-  const result = (update: InitUpdate) => ({
-    ...common,
-    update,
-    ...(investigation && { investigation }),
-  });
-  if (refresh.kind === 'unreadable')
-    return { result: result({ added: [], unreadable: refresh.reason }), effects: [] };
-  if (refresh.kind === 'unchanged') return { result: result({ added: [] }), effects: [] };
-  const changes = [{ path: configPath, content: refresh.content }];
-  const body = updateBody(refresh.added, investigation);
+  const result = { ...common, update, ...(investigation && { investigation }) };
+  const changes = changesOf(refresh, knowledge);
+  if (changes.length === 0) return { result, effects: [] };
+  const body = updateBody(update, investigation);
   const proposal = { base, defaultBranch, branch: updateBranch, title, body, changes };
   const { pullRequest, effects } = await proposeInit(context, access, proposal);
+  return { result: { ...result, ...(pullRequest && { pullRequest }) }, effects };
+}
+
+function updateOf(refresh: RuntimeRefresh, knowledge: KnowledgeRefresh): InitUpdate {
   return {
-    result: { ...result({ added: refresh.added }), ...(pullRequest && { pullRequest }) },
-    effects,
+    added: refresh.kind === 'refreshed' ? refresh.added : [],
+    ...(refresh.kind === 'unreadable' && { unreadable: refresh.reason }),
+    knowledge: outcomeOf(knowledge),
   };
+}
+
+function outcomeOf(knowledge: KnowledgeRefresh): KnowledgeOutcome {
+  if (knowledge.kind === 'refreshed') return { kind: 'refreshed', sections: knowledge.sections };
+  return knowledge.kind === 'created' ? { kind: 'created' } : knowledge;
+}
+
+function changesOf(refresh: RuntimeRefresh, knowledge: KnowledgeRefresh): FileChange[] {
+  const config =
+    refresh.kind === 'refreshed' ? [{ path: configPath, content: refresh.content }] : [];
+  const notes = 'content' in knowledge ? [{ path: knowledgePath, content: knowledge.content }] : [];
+  return [...config, ...notes];
 }

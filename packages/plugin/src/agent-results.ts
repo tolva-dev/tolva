@@ -58,6 +58,8 @@ export interface DraftModelResult {
     nonGoals: string;
   };
   features: { id: string; title: string; description: string; claims: string[] }[];
+  /** Architecture notes and conventions for agents, recorded in `.tolva/knowledge.md`. */
+  knowledge: { architecture: string; conventions: string[] } | null;
 }
 
 /** Signal fingerprints the model believes it fixed or left. */

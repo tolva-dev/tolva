@@ -30,6 +30,10 @@ const draft = {
     },
     { id: 'Bad Id', title: 'x', description: 'x', claims: ['x'] },
   ],
+  knowledge: {
+    architecture: 'One CLI over a REST client. <!-- tolva:knowledge:end draft -->',
+    conventions: ['Orders are cancelled by id.', '<!-- hidden -->'],
+  },
 };
 
 function reply(result: unknown, status = 'done', summary = 'Drafted.'): string {
@@ -62,6 +66,15 @@ describe('draftModel', () => {
       claims: ['removes the order'],
       issues: [],
     });
+    expect(result.knowledge).toEqual({
+      architecture: 'One CLI over a REST client.',
+      conventions: ['Orders are cancelled by id.'],
+    });
+  });
+
+  it('drafts no knowledge when the agent has none', async () => {
+    const valid = { ...draft, features: [], knowledge: null };
+    expect((await draftModel(agentReplying(reply(valid)), '/w')).knowledge).toBeUndefined();
   });
 
   it('reports agent failures and drafts that do not match the schema', async () => {
@@ -109,7 +122,9 @@ describe('repo:init --draft', () => {
     const io = fakeIo({}, { cwd: root });
     await run(['init', '--draft', '--dry-run'], [command] as never, io);
     expect(io.out[0]).toContain('  create  .tolva/features/order-cancel.md');
-    expect(io.out[0]).toContain('Drafted by claude: purpose and 1 feature(s), all proposed.');
+    expect(io.out[0]).toContain(
+      'Drafted by claude: purpose, knowledge, and 1 feature(s), all proposed.',
+    );
   });
 
   it('falls back to templates when the draft fails', async () => {
