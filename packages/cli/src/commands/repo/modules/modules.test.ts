@@ -40,6 +40,8 @@ describe('repo:modules', () => {
       ['container', true],
       ['workflows', false],
       ['shell', false],
+      ['lint', false],
+      ['patterns', false],
       ['manifest', true],
       ['lockfile', false],
       ['tests', true],

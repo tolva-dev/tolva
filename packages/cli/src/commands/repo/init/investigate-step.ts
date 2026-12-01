@@ -1,5 +1,5 @@
 import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { AgentsFor } from '../../../runtime/agents.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { draftEvents } from './draft-event.ts';
@@ -18,7 +18,7 @@ interface Where {
 /** Runs the investigation in a worktree of the default branch and records its task and report. */
 export async function investigateWith(
   context: CommandContext,
-  agentsFor: AgentPicker,
+  agentsFor: AgentsFor,
   declared: RuntimeSuggestion,
   { root, base, repo }: Where,
 ): Promise<InvestigateCall> {

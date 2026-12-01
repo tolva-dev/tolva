@@ -47,7 +47,8 @@ export async function applyCandidate(
   const notes = fixed.edit ? await agentNotes(path, fixed.edit, rules) : '';
   const title = improveTitle(candidate);
   const commit = await commitOn(path, branch, title, commitAuthor(context.forge.identity));
-  const guard = await guardBehavior(context.ctx, `origin/${context.base}`, commit);
+  const revisions = { base: `origin/${context.base}`, head: commit };
+  const guard = await guardBehavior(context.ctx, revisions, candidate.rule);
   if (!guard.ok) return { outcome: 'refused', detail: guard.detail };
   const signals = candidate.signals.filter((signal) => fixed.resolved.includes(signal.fingerprint));
   const improve = {

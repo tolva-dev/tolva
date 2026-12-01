@@ -1,19 +1,22 @@
 import type { DifferentialOutcome, DifferentialResult } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { verifyDifferential } from '../verify/runtime/differential.ts';
+import { ruleSlug } from './select.ts';
 
 export type Guarded = { ok: true; note?: string } | { ok: false; detail: string };
 
 /**
  * Improve's behavior guard: the base branch's differential checks run on `base` and the fixed
- * `head` before a pull request opens; any changed output keeps it from opening.
+ * `head` of `rule` before a pull request opens, when they are selected for the rule; any changed
+ * output keeps it from opening.
  */
 export async function guardBehavior(
   ctx: CommandContext,
-  base: string,
-  head: string,
+  { base, head }: { base: string; head: string },
+  rule: string,
 ): Promise<Guarded> {
-  const outcome = await verifyDifferential(ctx, { policy: base, base, head }, 'improve');
+  const change = { origin: 'improve' as const, improveRule: ruleSlug(rule) };
+  const outcome = await verifyDifferential(ctx, { policy: base, base, head }, change);
   return guarded(outcome);
 }
 

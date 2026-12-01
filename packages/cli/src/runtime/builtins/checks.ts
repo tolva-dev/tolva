@@ -7,10 +7,12 @@ import docs from '@tolva/plugin-checks-docs';
 import duplicates from '@tolva/plugin-checks-duplicates';
 import features from '@tolva/plugin-checks-features';
 import licenses from '@tolva/plugin-checks-licenses';
+import lint from '@tolva/plugin-checks-lint';
 import lockfile from '@tolva/plugin-checks-lockfile';
 import manifest from '@tolva/plugin-checks-manifest';
 import metrics from '@tolva/plugin-checks-metrics';
 import notes from '@tolva/plugin-checks-notes';
+import patterns from '@tolva/plugin-checks-patterns';
 import repository from '@tolva/plugin-checks-repository';
 import runtime from '@tolva/plugin-checks-runtime';
 import sarif from '@tolva/plugin-checks-sarif';
@@ -38,6 +40,8 @@ export const checkPlugins: Plugin[] = [
   container,
   workflows,
   shell,
+  lint,
+  patterns,
   manifest,
   lockfile,
   tests,

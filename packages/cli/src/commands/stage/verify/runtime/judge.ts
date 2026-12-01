@@ -7,7 +7,7 @@ import {
 } from '@tolva/agents';
 import { judgedResult, renderReport, unjudgedResult, type CaseResult } from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { pickAgents, type AgentPicker } from '../../../../runtime/agents.ts';
+import type { AgentsFor } from '../../../../runtime/agents.ts';
 import { intentRules } from '../../../../runtime/config/intents.ts';
 import { dailyBudgetLimit, taskBudget } from '../../../../runtime/limits/budget.ts';
 import { judgmentEvents, type JudgmentVerdict } from '../../../../runtime/stage/judgment-events.ts';
@@ -27,11 +27,7 @@ export const judgeWork = 'verify';
  * Judges case output with the owner's agent, picked on the first case that needs it, one
  * `judge-case` call per case. Under `--ci` no agent runs, so such cases are not judged.
  */
-export function caseJudge(
-  ctx: CommandContext,
-  where: JudgeWhere,
-  agentsFor: AgentPicker = pickAgents,
-): CaseJudge {
+export function caseJudge(ctx: CommandContext, where: JudgeWhere, agentsFor: AgentsFor): CaseJudge {
   if (ctx.values.ci === true)
     return () => Promise.resolve(unjudgedResult("agents judge on the owner's machine, not in CI"));
   const agent = once(() => pickedAgent(ctx, agentsFor));
@@ -78,7 +74,7 @@ function verdictOf(outcome: Judged, result: CaseResult): JudgmentVerdict {
   return { ok: false, outcome: 'skipped', reason: result.reason ?? 'not judged' };
 }
 
-function pickedAgent(ctx: CommandContext, agentsFor: AgentPicker): Agent | string {
+function pickedAgent(ctx: CommandContext, agentsFor: AgentsFor): Agent | string {
   try {
     return agentsFor(ctx).reviewer;
   } catch (error) {

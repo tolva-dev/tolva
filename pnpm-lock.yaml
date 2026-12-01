@@ -259,6 +259,9 @@ importers:
       '@tolva/plugin-checks-licenses':
         specifier: workspace:*
         version: link:../plugins/checks/licenses
+      '@tolva/plugin-checks-lint':
+        specifier: workspace:*
+        version: link:../plugins/checks/lint
       '@tolva/plugin-checks-lockfile':
         specifier: workspace:*
         version: link:../plugins/checks/lockfile
@@ -271,6 +274,9 @@ importers:
       '@tolva/plugin-checks-notes':
         specifier: workspace:*
         version: link:../plugins/checks/notes
+      '@tolva/plugin-checks-patterns':
+        specifier: workspace:*
+        version: link:../plugins/checks/patterns
       '@tolva/plugin-checks-repository':
         specifier: workspace:*
         version: link:../plugins/checks/repository
@@ -505,6 +511,15 @@ importers:
         specifier: workspace:*
         version: link:../../../core
 
+  packages/plugins/checks/lint:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/checks/lockfile:
     dependencies:
       '@tolva/core':
@@ -534,6 +549,18 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+
+  packages/plugins/checks/patterns:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/checks/repository:
     dependencies:

@@ -24,13 +24,15 @@ const upperForPeople = {
   ...config(`      origins: [human]\n      checks:\n${indented(upperCheck, '        ')}`),
 };
 
+const refactor = 'tolva/improve/complexity-long-function';
+
 describe('stage:verify differential checks', () => {
   it('asks for a decision when an improve change alters the output for an input', async () => {
     const { root, head } = await pullRequest(upper, {
       'upper.sh': 'tr a-y A-Y < "$1"\necho "took 1 ms"\n',
       'fixtures/b.txt': 'abc\n',
     });
-    const { code, out, events } = await verify(root, head, optedIn, 'tolva/improve/upper');
+    const { code, out, events } = await verify(root, head, optedIn, refactor);
     expect(code).toBe(3);
     expect(payloadsOf(events, 'differential/result')).toEqual([
       { name: 'upper', input: 'fixtures/a.txt', result: 'same' },
@@ -65,7 +67,7 @@ describe('stage:verify differential checks', () => {
       },
       { 'gen.sh': 'cp built "$1/report.txt"; echo extra >> "$1/report.txt"; echo made\n' },
     );
-    const { code, out } = await verify(root, head, optedIn, 'tolva/improve/gen');
+    const { code, out } = await verify(root, head, optedIn, refactor);
     expect(code).toBe(3);
     expect(out).toContain('| report | — | changed: files differ: `report.txt` |');
     expect(out).toContain('@@ report.txt @@\n@@ line 3 @@\n+ extra');
@@ -73,9 +75,19 @@ describe('stage:verify differential checks', () => {
 
   it('passes a head whose output matches the base', async () => {
     const { root, head } = await pullRequest(upper, { 'other.txt': '' });
-    const { code, out } = await verify(root, head, optedIn, 'tolva/improve/other');
+    const { code, out } = await verify(root, head, optedIn, refactor);
     expect(code).toBe(0);
     expect(out).toContain('<b>Differential checks</b> · 2 of 2 same as the base');
+  });
+
+  it('skips Improve changes that are not refactorings unless every one is listed', async () => {
+    const { root, head } = await pullRequest(upper, { 'upper.sh': 'cat "$1"\n' });
+    const { code, out, events } = await verify(root, head, optedIn, 'tolva/improve/unused-file');
+    expect(code).toBe(0);
+    expect(payloadsOf(events, 'differential/result')).toEqual([]);
+    expect(out).toContain(
+      'Skipped: differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `improve` to `verify.runtime.differential.origins` to run them for every improve change',
+    );
   });
 
   it('notes inputs that match no file and skips without the owner opting in', async () => {
@@ -83,7 +95,7 @@ describe('stage:verify differential checks', () => {
       "      - name: none\n        run: cat {input}\n        inputs: 'missing/*'\n        compare: stdout\n",
     );
     const { root, head } = await pullRequest(none, { 'other.txt': '' });
-    expect((await verify(root, head, optedIn, 'tolva/improve/none')).out).toContain(
+    expect((await verify(root, head, optedIn, refactor)).out).toContain(
       '- `none`: no file on the base branch matches `missing/*`',
     );
     const skipped = await pullRequest(upper, { 'upper.sh': 'cat "$1"\n' });

@@ -63,6 +63,15 @@ export interface ReportSource {
   read<Artifact extends ReportArtifact>(artifact: Artifact): Promise<ReportShapes[Artifact][]>;
 }
 
+/**
+ * Whether CI already reports the tool: a finding in the `tolva-findings` SARIF whose tool name
+ * contains `tool`, ignoring case. A local tool that is a fallback for CI runs only when it does not.
+ */
+export async function reportedInCi(reports: ReportSource, tool: string): Promise<boolean> {
+  const findings = await reports.read(reportArtifacts.findings);
+  return findings.some((finding) => finding.tool.toLowerCase().includes(tool.toLowerCase()));
+}
+
 export function testId(test: Pick<TestCase, 'classname' | 'name'>): string {
   return `${test.classname} > ${test.name}`;
 }

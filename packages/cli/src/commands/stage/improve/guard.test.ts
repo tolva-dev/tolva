@@ -9,14 +9,14 @@ import { improveCommand } from './index.ts';
 
 const script = { id: 'script', run: async ({ fs }: ProviderContext) => fs.read('upper.sh') };
 
-const rewriter = (content: string): Module => ({
-  id: 'scripts',
+const rewriter = (content: string, rule = 'complexity/long-function'): Module => ({
+  id: rule.split('/')[0] ?? rule,
   summary: 'Rewrites a script',
   appliesTo: () => true,
   providers: [script],
   rules: [
     {
-      id: 'scripts/rewrite',
+      id: rule,
       summary: 'Scripts to rewrite',
       aspect: 'maintainability',
       severity: 'low',
@@ -26,7 +26,7 @@ const rewriter = (content: string): Module => ({
           ? []
           : [
               {
-                ...{ rule: 'scripts/rewrite', module: 'scripts', severity: 'low' as const },
+                ...{ rule, module: rule.split('/')[0] ?? rule, severity: 'low' as const },
                 ...{ target: { kind: 'file' as const, id: 'upper.sh' }, location: null },
                 ...{ message: 'rewrite', value: {}, fingerprint: 'f1' },
                 fixable: 'deterministic' as const,
@@ -91,6 +91,15 @@ describe('stage:improve behavior guard', () => {
     expect(result.outcome).toBe('opened');
     const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body;
     expect(body).toContain('differential checks skipped: running pull request code');
+  });
+
+  it('opens with the guard skipped for a rule that is not a refactoring', async () => {
+    const { result, forge } = await improveWith(rewriter('cat "$1"\n', 'notes/aging'));
+    expect(result.outcome).toBe('opened');
+    const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body;
+    expect(body).toContain(
+      'differential checks skipped: differential checks run for improve (complexity, duplicates, metrics rules)',
+    );
   });
 });
 

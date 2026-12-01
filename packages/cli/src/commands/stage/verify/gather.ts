@@ -10,7 +10,7 @@ import {
   type Module,
 } from '@tolva/core';
 import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import { boundAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
 import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
@@ -21,10 +21,12 @@ import { loadRegistry } from '../../../runtime/plugins.ts';
 import { summarizeChange } from './change-summary.ts';
 import { ignoreFindings } from './ignores.ts';
 import { measureChange } from './measure-change.ts';
-import { budgetFor, improveRuleOf, originOf } from './origin.ts';
+import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
 import { caseJudge } from './runtime/judge.ts';
+import { selectionChange } from './selection-change.ts';
+import { updateReaders } from '../review/dependency/readers.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -35,12 +37,13 @@ export async function gatherChange(
   forge: ForgeView,
   number: number,
   modules: Module[],
-  agentsFor?: AgentPicker,
+  agentsFor: AgentPicker,
 ) {
   const root = ctx.cwd;
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const registry = await loadRegistry(ctx);
+  const agents = boundAgents(agentsFor, registry.agents);
   const origin = originOf(pull, registry.bots);
   const isTest = testFiles(registry.ecosystems);
   const local = ctx.values.artifacts;
@@ -63,11 +66,17 @@ export async function gatherChange(
     measured.headFs,
     threshold,
   );
+  const readers = updateReaders(registry);
+  const change = await selectionChange(origin, pull, {
+    files,
+    revisions: { root, base, head },
+    readers,
+  });
   const runtime = await verifyRuntime(
     ctx,
     { policy: `origin/${pull.baseRef}`, head, base },
-    { origin, improveRule: improveRuleOf(origin, pull.headRef) },
-    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agentsFor),
+    change,
+    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents),
   );
   const skipChecks = ctx.values.ci === true;
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));

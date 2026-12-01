@@ -134,24 +134,41 @@ Each dropped case is listed in the pull request with why.
 Claim cases run on every change. Smoke and differential checks run for the origins
 [selection](selection.md) picks them for, by default `improve` and `dependency`, the changes that
 must not alter behavior; people and Build change behavior on purpose and leave them out unless the
-method lists them. By default smoke checks run for the Improve changes that remove unused code
-only: those whose branch (`tolva/improve/<rule>`) names a rule of the `unused` module, such as
-`tolva/improve/unused-file`. A method's config is its list of checks, or an object giving the
-origins too, which run for every change of theirs:
+method lists them. The defaults narrow both origins further, by the Improve rule the branch
+(`tolva/improve/<rule>`) names and by the semver jump of a dependency update:
+
+| Method       | Improve changes                                               | Dependency updates |
+| ------------ | ------------------------------------------------------------- | ------------------ |
+| Smoke        | `unused` rules, such as `tolva/improve/unused-file`           | every update       |
+| Differential | refactorings: `complexity`, `duplicates`, and `metrics` rules | majors only        |
+
+Refactorings restructure code that must keep behaving the same, which is what comparing the base's
+and the head's outputs shows; other Improve rules delete code (`unused`), fix configuration or
+workflows, or change behavior on purpose (security findings, vulnerable versions), and are left to
+smoke checks and review. A dependency update's jump is the largest among the updates the
+[dependency update readers](../../interfaces/providers.md#ecosystem) find in the diff, the same
+readers `stage:review`'s dependency review uses, else the one the pull request title names
+(`from 1.2.3 to 2.0.0`). A change of the first version number is major, and below 1.0 so is a
+change of the second, where semver promises nothing; an update whose jump cannot be read is not
+major. A method's config is its list of checks, or an object giving the origins too, which run for
+every change of theirs, with no narrowing:
 
 ```yaml
 verify:
   runtime:
-    smoke: # the list alone: unused-code removals by Improve, and dependency changes
+    smoke: # the list alone: unused-code removals by Improve, and dependency updates
       - { name: cli help, run: node bin/cli.js --help }
     differential:
-      origins: [improve, dependency, human] # replaces the default list
+      origins: [improve, dependency, human] # every change of these origins
       checks:
         - { name: format, run: node bin/fmt.js {input}, inputs: 'fixtures/*.md', compare: stdout }
 ```
 
-An unselected method is listed in the report as skipped, with the origins it runs for and the key to
-add the change's origin to. `quality:record --runtime` has no origin and runs every smoke check.
+An unselected method is listed in the report as skipped, with what it runs for and how to opt in: a
+minor update reads "differential checks run for improve (complexity, duplicates, metrics rules) and
+dependency (major updates) changes; add `dependency` to `verify.runtime.differential.origins` to
+run them for every dependency change". `quality:record --runtime` has no origin and runs every
+smoke check.
 
 ### Setup failing on the head only
 
@@ -288,19 +305,19 @@ change. A failing setup or an opted-out machine skips the checks with that reaso
 fails on the [head only](#setup-failing-on-the-head-only). Each run is recorded as a
 `differential/result`: `same`, `changed` with the summary as its reason, or `error`.
 
-Differential checks run for [selected origins](#selection-by-origin) only. Not yet: narrowing the
-selection to Improve refactorings and dependency majors ([selection](selection.md); today every
-Improve and dependency change runs them), filing an unexplained difference as a Build idea, binary
-inputs and outputs (compared as UTF-8 text), and recorded requests or generated inputs.
+Differential checks run for [selected changes](#selection-by-origin) only: by default Improve
+refactorings and dependency majors. Not yet: filing an unexplained difference as a Build idea,
+binary inputs and outputs (compared as UTF-8 text), and recorded requests or generated inputs.
 
 ### Improve's behavior guard
 
 `stage:improve` runs the same checks before it opens a pull request: after the fix is committed, the
-differential checks selected for `improve` run on the base branch and that commit, with the base's
-inputs, setup, and normalizers, under the same [trust](#trust) rules. Any changed run refuses the fix
-(`refused`, naming each check, input, and summary) and nothing is pushed. Otherwise the pull request
-body says how many runs matched the base, or why the checks were skipped, such as a machine without
-`runtime.local: true`; Verify runs them again either way.
+differential checks selected for the fix's rule (by default a refactoring) run on the base branch
+and that commit, with the base's inputs, setup, and normalizers, under the same [trust](#trust)
+rules. Any changed run refuses the fix (`refused`, naming each check, input, and summary) and
+nothing is pushed. Otherwise the pull request
+body says how many runs matched the base, or why the checks were skipped, such as a rule that is not
+a refactoring or a machine without `runtime.local: true`; Verify runs them again either way.
 
 ## Environment
 
