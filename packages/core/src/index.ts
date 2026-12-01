@@ -69,6 +69,7 @@ export * from './limits/write-limits.ts';
 export * from './model/aspect.ts';
 export * from './model/claim-cases.ts';
 export * from './model/drafted-cases.ts';
+export * from './model/investigated-setup.ts';
 export * from './model/smoke-checks.ts';
 export * from './model/differential-checks.ts';
 export * from './model/differential-compare.ts';

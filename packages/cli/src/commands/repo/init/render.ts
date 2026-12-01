@@ -12,6 +12,17 @@ export interface InitResult {
   identity?: InitIdentity;
   repo?: string;
   draft?: { agent: string; features: number; error?: string; stopped?: string };
+  investigation?: InitInvestigation;
+}
+
+/** What `--investigate` added to the suggested runtime and what it dropped. */
+export interface InitInvestigation {
+  agent: string;
+  /** `setup` and the names of smoke checks the agent found that files did not declare. */
+  added: string[];
+  rejected: string[];
+  error?: string;
+  stopped?: string;
 }
 
 export function renderInit(result: InitResult): string {
@@ -25,8 +36,18 @@ export function renderInit(result: InitResult): string {
   const next = result.pullRequest
     ? `Opened ${result.pullRequest.url}`
     : `Would open a pull request from ${result.branch}`;
-  const drafted = draftLine(result.draft);
-  return [`Files against ${result.base}:`, ...files, '', ...identity, ...drafted, next].join('\n');
+  const agents = [...investigationLines(result.investigation), ...draftLine(result.draft)];
+  return [`Files against ${result.base}:`, ...files, '', ...identity, ...agents, next].join('\n');
+}
+
+function investigationLines(investigation: InitInvestigation | undefined): string[] {
+  if (!investigation) return [];
+  const { agent, error, stopped, added, rejected } = investigation;
+  if (error) return [`Investigation by ${agent} failed (${error}); files' suggestion used alone.`];
+  if (stopped) return [`Investigation by ${agent} ${stopped}; files' suggestion used alone.`];
+  const found = added.length > 0 ? added.join(', ') : 'nothing new';
+  const dropped = rejected.map((reason) => `  dropped ${reason}`);
+  return [`Investigated by ${agent}: ${found}, commented out in .tolva/config.yml.`, ...dropped];
 }
 
 function draftLine(draft: InitResult['draft']): string[] {
