@@ -5,6 +5,7 @@ import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fi
 import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../../runtime/cli/run.ts';
 import { builtinModules } from '../../../../runtime/builtins/index.ts';
+import type { AgentPicker } from '../../../../runtime/agents.ts';
 import { verifyCommand } from '../index.ts';
 
 const ownerConfig = '/home/user/.config/tolva/config.yml';
@@ -24,12 +25,23 @@ export async function pullRequest(base: Record<string, string>, change: Record<s
   return { ...repo, head };
 }
 
+/** No agent on this machine: a case to judge errors instead of calling a real runner. */
+export const noAgents: AgentPicker = () => {
+  throw new Error('agents needed; none of these is on the PATH: claude');
+};
+
 /** Runs `stage:verify 5` with the given owner config: its exit code, output, and events. */
-export async function verify(root: string, head: string, owner = optedIn, headRef = 'feature') {
+export async function verify(
+  root: string,
+  head: string,
+  owner = optedIn,
+  headRef = 'feature',
+  agentsFor: AgentPicker = noAgents,
+) {
   const env = { PATH: process.env.PATH };
   const events: RunEvent[] = [];
   const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env, events: (e) => events.push(e) });
-  const command = verifyCommand(builtinModules, async () => forgeFor(head, headRef));
+  const command = verifyCommand(builtinModules, async () => forgeFor(head, headRef), agentsFor);
   const code = await run(['verify', '5'], [command] as never, io);
   return { code, out: io.out.join('\n'), events };
 }

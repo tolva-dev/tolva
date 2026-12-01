@@ -91,6 +91,8 @@ A rule matches on `check`, `kind`, `severity`, `subject`, `origin` (human, depen
 build), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
 pull request ([reconcile](../structure/reconcile.md#snapshot)). A model finding (from a review) with no evidence
 is at most `decide`: a person can weigh an unexplained claim, but it cannot fail a change on its own.
+A claim an agent [judged](../stages/verify/runtime.md#judged-cases) broken is a model finding whose
+evidence is its cases file: the declared case reproduces it, so it keeps its effect.
 
 ## Verdict
 

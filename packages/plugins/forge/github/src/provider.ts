@@ -9,7 +9,7 @@ import { cloneUrl, parseRemote } from './remote.ts';
 import { appSettings } from './settings.ts';
 
 const credentialFix =
-  'Check github.app in the owner config, or set GH_TOKEN, or run `gh auth login`';
+  'Check forges.github.app in the owner config, or set GH_TOKEN, or run `gh auth login`';
 
 /** The `github` forge: github.com remotes, the GitHub App or a user token, and the REST API. */
 export function githubProvider(
@@ -24,6 +24,7 @@ export function githubProvider(
       githubForge({ repo, identity, token, ...(checkRuns && { checkRuns }) }),
     cloneUrl,
     appSetup: githubAppSetup(),
+    credentialEnvPrefixes: ['GH_', 'GITHUB_', 'TOLVA_APP_'],
   };
 }
 

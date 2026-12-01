@@ -1,10 +1,12 @@
 import { callOf, type AgentKind, type TaskOutcome } from '@tolva/agents';
 import { agentTaskEvents, screenIntents, type EventDraft, type IntentRules } from '@tolva/core';
 
-/** Where one judgment call on an issue ran: its repository, issue, version, and stage. */
+/** Where one judgment call ran: its repository, issue (or pull request), version, and stage. */
 export interface JudgmentWhere {
   repo: string;
   number: number;
+  /** What `number` names; an issue when left out. */
+  subject?: 'issue' | 'pull';
   /** The default branch commit the call judged at. */
   version: string;
   stage: string;
@@ -26,7 +28,7 @@ export function judgmentEvents<K extends AgentKind>(
 ): EventDraft[] {
   const scope = {
     repo: where.repo,
-    subject: { kind: 'issue' as const, number: where.number },
+    subject: { kind: where.subject ?? ('issue' as const), number: where.number },
     version: where.version,
   };
   const tasks = agentTaskEvents({ ...scope, stage: where.stage }, [callOf(outcome)]);

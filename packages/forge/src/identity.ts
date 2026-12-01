@@ -20,7 +20,7 @@ export class MissingCredentialError extends CredentialError {
   }
 }
 
-/** The author for commits tolva makes: the app's bot user, or undefined for the default. */
+/** The author for commits tolva makes: the app's bot user, the forge's author, or undefined for the default. */
 export function commitAuthor(identity: Identity | undefined): GitAuthor | undefined {
-  return identity?.kind === 'app' ? identity.bot : undefined;
+  return identity?.kind === 'app' ? identity.bot : identity?.author;
 }

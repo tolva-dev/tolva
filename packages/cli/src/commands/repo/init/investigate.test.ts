@@ -116,4 +116,14 @@ describe('repo:init --investigate', () => {
     expect(body).toContain('## Investigated setup');
     expect(body).toContain('- `setup`\n- Dropped smoke "x": why');
   });
+
+  it('keeps each dropped command on its bullet line', () => {
+    const report = { aspects: [] } as never;
+    const identity = { kind: 'user', actor: 'me' } as never;
+    const rejected = ['setup "make\n## Owned\n- x": not a single line'];
+    const investigation = { agent: 'claude', added: [], rejected };
+    const body = initBody([], report, identity, undefined, investigation);
+    expect(body).toContain('- Dropped setup "make ## Owned - x": not a single line\n');
+    expect(body).not.toContain('\n## Owned');
+  });
 });

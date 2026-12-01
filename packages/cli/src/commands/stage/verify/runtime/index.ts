@@ -14,6 +14,7 @@ import { runOptions, trustReason } from './options.ts';
 import { claimOutcome, differentialOutcome, smokeOutcome, type Runs } from './outcomes.ts';
 import { runtimeResults } from './results.ts';
 import { runOnHeadAndBase, type Declared, type RuntimeRevisions } from './runs.ts';
+import type { CaseJudge } from './run.ts';
 import { selectMethod, type MethodSelection } from './selection.ts';
 
 export type { RuntimeRevisions } from './runs.ts';
@@ -36,12 +37,14 @@ export interface RuntimeVerification {
 /**
  * Claim cases, smoke checks, and differential checks declared on the base branch, run against the
  * head, and against the base where a change between the two is what counts. Claim cases always run;
- * smoke and differential checks only for the changes they are selected for.
+ * smoke and differential checks only for the changes they are selected for. `judge` decides the
+ * cases whose expectation no exact text states.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
   change: SelectionChange,
+  judge?: CaseJudge,
 ): Promise<RuntimeVerification> {
   const policy = await gitFileSystem(ctx.cwd, revisions.policy);
   const configured = ctx.config.repo?.verify?.runtime;
@@ -50,7 +53,7 @@ export async function verifyRuntime(
   const checks = selectMethod('differential', change, configured?.differential);
   const differential = await planDifferential(policy, checks.run);
   const declared = { cases: planned.cases, smoke: smoke.run, differential: differential.runs };
-  const runs = await runDeclared(ctx, revisions, declared, policy);
+  const runs = await runDeclared(ctx, revisions, declared, policy, judge);
   const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
   const outcomes = {
     ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
@@ -71,10 +74,11 @@ async function runDeclared(
   revisions: RuntimeRevisions,
   declared: Declared,
   policy: FileSystem,
+  judge: CaseJudge | undefined,
 ): Promise<Runs> {
   const reason = trustReason(ctx);
   if (reason) return { status: 'skipped', reason };
-  const options = runOptions(ctx);
+  const options = { ...runOptions(ctx), ...(judge && { judge }) };
   if (declared.differential.length === 0)
     return runOnHeadAndBase(ctx.cwd, revisions, declared, options);
   return withScratch(policy, declared.differential, (scratch) =>

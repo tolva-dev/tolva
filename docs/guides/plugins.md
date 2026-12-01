@@ -36,6 +36,7 @@ interface Plugin {
   events?: EventKindSpec[];
   topics?: Topic[]; // decision topics
   asks?: Asker[]; // ask decisions of the plugin's topics
+  releaseRegistries?: ReleaseRegistry[]; // where tools publish new versions, for tool pins
 }
 ```
 
@@ -204,6 +205,7 @@ each part from every registered ecosystem in load order. Contract and readers:
 | `commands`          | lockfile-only repair commands that deterministic fixes run                                                                                                    |
 | `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                                                                                           |
 | `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)                                                                                        |
+| `generatedSuffixes` | name endings of files its tools generate (`.d.ts`), which `isGenerated` skips                                                                                 |
 | `typeEscapes`       | how code escapes the type checker, for `types/escapes`                                                                                                        |
 | `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules; with `feeds`, providers that feed rules the module has, as knip feeds `unused` |
 | `runtimeConfigs`    | files that pin runtimes in setup steps or image tags, for `runtime`                                                                                           |
@@ -303,8 +305,8 @@ have apps. Contract: [providers](../design/interfaces/providers.md#forgeprovider
 async function credential(_repo: RepoRef, sources: CredentialSources): Promise<Credential> {
   const settings = (sources.settings ?? {}) as { token?: string };
   const token = settings.token ?? sources.env.EXAMPLE_FORGE_TOKEN;
-  if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or example-forge.token for ${host}`);
-  const source = settings.token ? 'example-forge.token' : 'EXAMPLE_FORGE_TOKEN';
+  if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or forges.example-forge.token for ${host}`);
+  const source = settings.token ? 'forges.example-forge.token' : 'EXAMPLE_FORGE_TOKEN';
   return { identity: { kind: 'user', source }, token: async () => token, description: source };
 }
 
@@ -314,10 +316,14 @@ export const exampleForge: ForgeProvider = {
   credential,
   open,
   cloneUrl: (slug) => `https://${host}/${slug}.git`,
+  credentialEnvPrefixes: ['EXAMPLE_FORGE_'],
 };
 ```
 
-`sources.settings` is the owner config section named after the id (`example-forge:`), and
+`sources.settings` is the owner config's `forges.<id>` section (`forges.example-forge:`), which the
+provider checks itself. `credentialEnvPrefixes` names the variables its credentials come from
+(`EXAMPLE_FORGE_`), so no agent environment carries them; a user identity's `author` is who commits
+made with a person's token are authored by on this forge. And
 `sources.run` and `sources.readFile` let the host run a credential helper or read a key file. The
 `Forge` that `open` returns is normalized: mergeability is `clean`, `behind`, `conflict`,
 `blocked`, or `unknown`; checks and statuses are one list of gates. `RepoRef`, `Credential`, `Forge`,
@@ -650,7 +656,9 @@ Checkout paths in the output are already relative to the repository root. A tool
 depends on external data, such as an advisory database, sets `cacheTtlMs`; a tool that runs the
 repository's code (configuration files it loads) names a config key in `requires.optIn`, which the
 repository sets to `true`. A `binary` tool names where its releases are published in `releases`,
-so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
+so its pin can be checked for newer versions: `registry` is the id of a plugin's release registry
+(`github`, `npm`, `pypi`, `crates` are built in); an `npx` or `uvx` tool defaults to its package in
+the registry that declares its launcher.
 A `binary` tool that finds its project from the working directory sets `cwd: 'root'` to start in
 the checkout rather than the output directory. `env` sets environment variables on every run, and `offlineEnv`
 only when the owner has not allowed fetching, so the tool downloads nothing itself either. A tool that stands in for a CI report returns

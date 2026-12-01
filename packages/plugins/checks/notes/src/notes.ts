@@ -1,4 +1,4 @@
-import type { BlameLine, FileSystem, Provider } from '@tolva/core';
+import type { BlameLine, Ecosystem, FileSystem, Provider } from '@tolva/core';
 import { isGenerated } from '@tolva/plugin';
 import { markersOf, noteIn, type Markers, type MarkersOf, type Note } from './comments.ts';
 
@@ -23,7 +23,7 @@ export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNo
       const found = await Promise.all(
         ['**/*', '**/.*', '.*/**/*'].map((pattern) => fs.glob(pattern)),
       );
-      const paths = [...new Set(found.flat())].filter((path) => scanned(path, markers));
+      const paths = [...new Set(found.flat())].filter((path) => scanned(path, markers, ecosystems));
       const notes = await Promise.all(
         paths.map((path) => agedIn(fs, path, markers(path) as Markers, now() / 1000)),
       );
@@ -34,8 +34,10 @@ export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNo
 
 export const agedNotes = agedNotesProvider();
 
-function scanned(path: string, markers: MarkersOf): boolean {
-  return !isGenerated(path) && !vendored.test(path) && !docs.test(path) && !!markers(path);
+function scanned(path: string, markers: MarkersOf, ecosystems: readonly Ecosystem[]): boolean {
+  return (
+    !isGenerated(path, ecosystems) && !vendored.test(path) && !docs.test(path) && !!markers(path)
+  );
 }
 
 async function agedIn(

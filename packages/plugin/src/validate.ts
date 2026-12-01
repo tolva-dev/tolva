@@ -44,6 +44,7 @@ const shapes: Record<PluginCategory, Shape> = {
     members: { options: 'array', answeredBy: 'string', default: 'object' },
   },
   asks: { noun: 'asker', members: { topic: 'string', ask: 'function' } },
+  releaseRegistries: { noun: 'release registry', members: { latest: 'function' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {

@@ -165,6 +165,22 @@ describe('pickAgents', () => {
     expect(reviewer?.env).toEqual({ A_KEY: '1', PATH: '/bin' });
     expect(refuter?.env).toEqual({ B_KEY: '2', PATH: '/bin' });
   });
+
+  it('drops the credential prefixes the registered forges declare', () => {
+    const runner = {
+      id: 'a',
+      command: 'a',
+      envPrefixes: ['A_', 'FORGE_'],
+      create: (env: Record<string, string>) => ({ name: 'a', run: vi.fn(), env }),
+    };
+    const ctx = { ...context(['a'], ['a']), env: { A_KEY: '1', FORGE_TOKEN: 'f', PATH: '/bin' } };
+    const forges = [{ credentialEnvPrefixes: ['FORGE_'] }];
+    const { reviewer } = pickAgents(ctx, [runner], forges) as unknown as Record<
+      string,
+      { env: Record<string, string> }
+    >;
+    expect(reviewer?.env).toEqual({ A_KEY: '1', PATH: '/bin' });
+  });
 });
 
 describe('withWorktree', () => {

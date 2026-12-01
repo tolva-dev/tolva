@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { releasesOf, type ToolRequirement } from '../packages/plugin/src/index.ts';
 import { builtinPlugins } from '../packages/cli/src/runtime/builtins/index.ts';
 import { isExact } from '../packages/cli/src/runtime/tools/resolve.ts';
-import { exitCodeOf, pinStatuses, pinTable, toolPins } from './tool-pins.ts';
+import { exitCodeOf, pinStatuses, pinTable, releaseRegistries, toolPins } from './tool-pins.ts';
 import { latestRelease, type Fetch } from './tool-releases.ts';
 
-const pins = toolPins(builtinPlugins());
+const plugins = builtinPlugins();
+const pins = toolPins(plugins);
+const registries = releaseRegistries(plugins);
 
 const respond =
   (bodies: Record<string, unknown>): Fetch =>
@@ -36,7 +38,8 @@ describe('built-in tool pins', () => {
   it.each(pins.map((pin) => [pin.name, pin] as const))(
     '%s names where its releases are',
     (_, pin) => {
-      expect(releasesOf(pin)).toBeDefined();
+      const releases = releasesOf(pin, registries);
+      expect(registries.map((registry) => registry.id)).toContain(releases?.registry);
     },
   );
 });
@@ -50,14 +53,32 @@ describe('latestRelease', () => {
   ] as const)('reads the latest %s release', async (registry, url, body) => {
     const name = registry === 'github' ? 'o/t' : 't';
     await expect(
-      latestRelease({ registry, name }, { fetch: respond({ [url]: body }) }),
+      latestRelease({ registry, name }, registries, { fetch: respond({ [url]: body }) }),
     ).resolves.toBe('1.2.3');
   });
 
   it('fails on an error response', async () => {
     await expect(
-      latestRelease({ registry: 'npm', name: 'gone' }, { fetch: respond({}) }),
+      latestRelease({ registry: 'npm', name: 'gone' }, registries, { fetch: respond({}) }),
     ).rejects.toThrow('npm gone: HTTP 404');
+  });
+
+  it('fails on a registry no plugin contributes', async () => {
+    await expect(
+      latestRelease({ registry: 'nowhere', name: 't' }, registries, { fetch: respond({}) }),
+    ).rejects.toThrow('no plugin contributes the release registry nowhere');
+  });
+
+  it('sends a token only to the registry that reads one', async () => {
+    const seen: Record<string, string | undefined> = {};
+    const fetch: Fetch = async (url, init) => {
+      seen[url] = init?.headers.authorization;
+      return Response.json({ tag_name: 'v1', version: '1' });
+    };
+    const env = { GITHUB_TOKEN: 'secret' };
+    await latestRelease({ registry: 'github', name: 'o/t' }, registries, { fetch, env });
+    await latestRelease({ registry: 'npm', name: 't' }, registries, { fetch, env });
+    expect(Object.values(seen)).toEqual(['Bearer secret', undefined]);
   });
 });
 
@@ -68,7 +89,9 @@ describe('pinStatuses', () => {
   });
 
   it('marks newer releases first and exits 1', async () => {
-    const statuses = await pinStatuses([tool('new', '1.0.0'), tool('old', '1.0.0')], { fetch });
+    const statuses = await pinStatuses([tool('new', '1.0.0'), tool('old', '1.0.0')], registries, {
+      fetch,
+    });
     expect(pinTable(statuses).split('\n').slice(2)).toEqual([
       '| old | 1.0.0 | npx | npm:old | 2.0.0 | newer release |',
       '| new | 1.0.0 | npx | npm:new | 1.0.0 | current |',
@@ -77,7 +100,9 @@ describe('pinStatuses', () => {
   });
 
   it('exits 2 when a lookup fails and every other pin is current', async () => {
-    const statuses = await pinStatuses([tool('new', '1.0.0'), tool('gone', '1.0.0')], { fetch });
+    const statuses = await pinStatuses([tool('new', '1.0.0'), tool('gone', '1.0.0')], registries, {
+      fetch,
+    });
     expect(exitCodeOf(statuses)).toBe(2);
     expect(pinTable(statuses)).toContain(
       '| gone | 1.0.0 | npx | npm:gone | lookup failed: npm gone: HTTP 404 | unknown |',
@@ -85,6 +110,6 @@ describe('pinStatuses', () => {
   });
 
   it('exits 0 when every pin is current', async () => {
-    expect(exitCodeOf(await pinStatuses([tool('new', '1.0.0')], { fetch }))).toBe(0);
+    expect(exitCodeOf(await pinStatuses([tool('new', '1.0.0')], registries, { fetch }))).toBe(0);
   });
 });

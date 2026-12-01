@@ -1,5 +1,5 @@
 import { runProcess, type ProcessOutput, type RunProcess } from '@tolva/agents';
-import { judgeCase, type CaseResult, type RunnableCase } from '@tolva/core';
+import { judgeCase, unjudgedResult, type CaseResult, type RunnableCase } from '@tolva/core';
 import { withWorktree } from '../../../../runtime/git/worktree.ts';
 
 export interface RunOptions {
@@ -8,7 +8,15 @@ export interface RunOptions {
   setup?: string;
   timeoutSeconds: number;
   run?: RunProcess;
+  /** Judges the output of a case with a `judge` expectation; such cases error without one. */
+  judge?: CaseJudge;
 }
+
+/** A case as the runner sees it: claim cases carry their claim, smoke checks none. */
+export type JudgedCase = RunnableCase & { claim?: string };
+
+/** An agent's verdict on what a case printed, once its exact expectations held. */
+export type CaseJudge = (claimCase: JudgedCase, output: ProcessOutput) => Promise<CaseResult>;
 
 /** Runs a command at the worktree root, in its own process group, with the given timeout. */
 export type Shell = (command: string, seconds: number) => Promise<ProcessOutput>;
@@ -32,18 +40,33 @@ export function inWorktree<T>(
   });
 }
 
-/** Each case one after another, judged against what it must exit with and print. */
+/**
+ * Each case one after another, judged against what it must exit with and print, then by `judge`
+ * when the case has an expectation no exact text states.
+ */
 export function runCases(
-  cases: readonly RunnableCase[],
+  cases: readonly JudgedCase[],
   shell: Shell,
   timeout: number,
+  judge?: CaseJudge,
 ): Promise<CaseResult[]> {
   return cases.reduce(async (done, claimCase) => {
     const earlier = await done;
     const seconds = claimCase.timeoutSeconds ?? timeout;
     const output = await shell(claimCase.run, seconds);
-    return [...earlier, judgeCase(claimCase, output, seconds)];
+    return [...earlier, await resultOf(claimCase, output, seconds, judge)];
   }, Promise.resolve<CaseResult[]>([]));
+}
+
+async function resultOf(
+  claimCase: JudgedCase,
+  output: ProcessOutput,
+  seconds: number,
+  judge: CaseJudge | undefined,
+): Promise<CaseResult> {
+  const exact = judgeCase(claimCase, output, seconds);
+  if (exact.status === 'fail' || claimCase.judge === undefined) return exact;
+  return judge ? judge(claimCase, output) : unjudgedResult('no agent judges cases here');
 }
 
 function shellIn(tree: string, options: RunOptions): Shell {

@@ -5,6 +5,7 @@ import { pipInspect } from './licenses.ts';
 import { pytestRecipe } from './recipe.ts';
 import { python as pythonRuntime } from './runtime.ts';
 import { pipUpdates } from './updates.ts';
+import { pypiReleases } from './releases.ts';
 
 export const python: Ecosystem = {
   id: 'python',
@@ -49,6 +50,7 @@ export const plugin: Plugin = {
   name: '@tolva/plugin-ecosystems-python',
   ecosystems: [python],
   reports: [pipInspect],
+  releaseRegistries: [pypiReleases],
 };
 
 export default plugin;

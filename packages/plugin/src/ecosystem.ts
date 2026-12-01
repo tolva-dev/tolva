@@ -34,6 +34,8 @@ export interface Ecosystem {
   coverage?: CoverageCommand[];
   /** Extensions of source files people write in this language, without the dot, as `py`. */
   sourceExtensions?: string[];
+  /** Name endings of files this language's tools generate beside its sources, as `.d.ts`. */
+  generatedSuffixes?: string[];
   /** Type checker escapes the `types` module counts. */
   typeEscapes?: TypeEscapeSpec[];
   /** How comments start in its files, for the notes the `notes` module reads. */

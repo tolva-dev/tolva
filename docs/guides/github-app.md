@@ -7,7 +7,7 @@ creates the app with `tolva operate:app`, and installs it on repositories.
 
 |                       | User token                                            | GitHub App                                                     |
 | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
-| Configured by         | `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token` | `github.app` in the owner config, or `TOLVA_APP_*`             |
+| Configured by         | `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token` | `forges.github.app` in the owner config, or `TOLVA_APP_*`      |
 | Pull requests, merges | Show as the token's user                              | Show as `<slug>[bot]`                                          |
 | Commits               | Authored by `tolva`                                   | Authored by `<slug>[bot]`                                      |
 | Reach                 | Everything the user can reach                         | Only the repositories the app is installed on                  |
@@ -36,11 +36,15 @@ writes the key next to the owner config as `<slug>.private-key.pem`, readable on
 
 ```yaml
 # ~/.config/tolva/config.yml
-github:
-  app:
-    id: 123456
-    privateKeyPath: ~/.config/tolva/tolva-acme.private-key.pem
+forges:
+  github:
+    app:
+      id: 123456
+      privateKeyPath: ~/.config/tolva/tolva-acme.private-key.pem
 ```
+
+Older configs put this under a top-level `github:` section. tolva still reads it, but it is
+deprecated: `repo:doctor` warns about it, and running `operate:app` again moves it.
 
 It never prints the key. If the browser cannot reach the local page, finish the same flow elsewhere
 and pass the code from the address GitHub sent you to: `tolva operate:app --code <code>`. The code
@@ -119,7 +123,7 @@ back to the user token.
 | `GitHub App <slug> is not installed on <owner>/<name>`    | problem | Install the app on the repository                          |
 | `user token from GH_TOKEN` (or the other sources)         | ok      |                                                            |
 | No credentials at all                                     | warning | Set `GH_TOKEN`, `gh auth login`, or configure the app      |
-| The key cannot be read, or GitHub rejects the app         | problem | Check `github.app` in the owner config                     |
+| The key cannot be read, or GitHub rejects the app         | problem | Check `forges.github.app` in the owner config              |
 
 `result.identity` in `repo:doctor --json` carries the identity, never the key or a token.
 

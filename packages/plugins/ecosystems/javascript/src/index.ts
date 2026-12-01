@@ -12,6 +12,7 @@ import { withoutDependency } from './manifest-edit.ts';
 import { unusedRules } from './knip/index.ts';
 import { typesRules, typescriptEscapes } from './types.ts';
 import { packageJsonHints } from './runtime-hints.ts';
+import { npmReleases } from './releases.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
@@ -20,6 +21,7 @@ export const javascript: Ecosystem = {
     { inline: ['<!--', '//', '/*'], leading: ['*'], extensions: ['vue', 'svelte'] },
   ],
   sourceExtensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'],
+  generatedSuffixes: ['.d.ts'],
   markers: [
     { file: 'package.json', fact: 'languages', value: 'javascript' },
     { file: 'tsconfig.json', fact: 'languages', value: 'typescript' },
@@ -65,6 +67,7 @@ export const plugin: Plugin = {
   name: '@tolva/plugin-ecosystems-javascript',
   ecosystems: [javascript],
   reports: [pnpmLicenses],
+  releaseRegistries: [npmReleases],
 };
 
 export default plugin;

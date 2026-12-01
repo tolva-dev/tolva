@@ -21,13 +21,15 @@ export interface ForgeProvider<Repo = RepoRef, Credential = HostCredential, Clie
   cloneUrl?(slug: string): string;
   /** Registering tolva's app, for forges that act as an app when one is configured. */
   appSetup?: AppSetup;
+  /** Prefixes of the variables its credentials are read from, which no agent environment carries. */
+  credentialEnvPrefixes?: readonly string[];
 }
 
 /** What a forge reads its credential from; the host runs commands and reads files for it. */
 export interface CredentialSources {
   env: Record<string, string | undefined>;
   home: string;
-  /** The owner config's section named after the forge's id, such as `github:`, if any. */
+  /** The owner config's `forges.<id>` section, or the deprecated top-level section named after the id. */
   settings: unknown;
   readFile(path: string): Promise<string>;
   run(command: string, args: string[]): Promise<string>;
@@ -78,7 +80,7 @@ export interface CiArtifactContext {
 
 /** Authenticated GETs of the forge's own API, relative to the repository; never a write. */
 export interface ForgeApi {
-  /** The forge provider's id, such as `github`. */
+  /** The forge provider's id. */
   forge: string;
   json<T>(path: string): Promise<T>;
   bytes(path: string): Promise<Uint8Array>;

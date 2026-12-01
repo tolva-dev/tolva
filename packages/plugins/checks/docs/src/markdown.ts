@@ -20,9 +20,9 @@ const external = ['http:', 'https:', 'mailto:', 'tel:', 'data:', '#', '/', '<', 
 
 export const markdown: Provider<MarkdownFacts> = {
   id: 'markdown',
-  async run({ fs }) {
+  async run({ fs, ecosystems }) {
     const paths = (await fs.glob('**/*.md')).filter(
-      (path) => !isGenerated(path) && !path.endsWith('CHANGELOG.md'),
+      (path) => !isGenerated(path, ecosystems) && !path.endsWith('CHANGELOG.md'),
     );
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     const found = paths.flatMap((path, index) => linksIn(path, texts[index] ?? ''));

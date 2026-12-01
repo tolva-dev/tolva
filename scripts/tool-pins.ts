@@ -1,6 +1,12 @@
-import type { Module, Plugin, Provider, ToolRequirement } from '../packages/plugin/src/index.ts';
+import type {
+  Module,
+  Plugin,
+  Provider,
+  ReleaseRegistry,
+  ToolRequirement,
+} from '../packages/plugin/src/index.ts';
 import { releasesOf } from '../packages/plugin/src/index.ts';
-import { latestRelease, type Fetch } from './tool-releases.ts';
+import { latestRelease, type ReleaseOptions } from './tool-releases.ts';
 
 /** One pinned tool and the latest release its registry lists, or why it could not be looked up. */
 export interface PinStatus {
@@ -34,9 +40,15 @@ function addedProviders(plugin: Plugin): Provider[] {
 /** Each pin with the latest release of its tool. */
 export async function pinStatuses(
   tools: readonly ToolRequirement[],
-  options: { fetch?: Fetch; token?: string } = {},
+  registries: readonly ReleaseRegistry[],
+  options: ReleaseOptions = {},
 ): Promise<PinStatus[]> {
-  return Promise.all(tools.map((tool) => statusOf(tool, options)));
+  return Promise.all(tools.map((tool) => statusOf(tool, registries, options)));
+}
+
+/** Every release registry the plugins contribute. */
+export function releaseRegistries(plugins: readonly Plugin[]): ReleaseRegistry[] {
+  return plugins.flatMap((plugin) => plugin.releaseRegistries ?? []);
 }
 
 /** Whether a newer release than the pin exists. */
@@ -70,12 +82,13 @@ export function exitCodeOf(statuses: readonly PinStatus[]): number {
 
 async function statusOf(
   tool: ToolRequirement,
-  options: { fetch?: Fetch; token?: string },
+  registries: readonly ReleaseRegistry[],
+  options: ReleaseOptions,
 ): Promise<PinStatus> {
-  const releases = releasesOf(tool);
+  const releases = releasesOf(tool, registries);
   if (!releases) return { tool, source: '', error: 'no release source declared' };
   const source = `${releases.registry}:${releases.name}`;
-  return latestRelease(releases, options).then(
+  return latestRelease(releases, registries, options).then(
     (latest) => ({ tool, source, latest }),
     (error: unknown) => ({
       tool,
@@ -87,8 +100,10 @@ async function statusOf(
 
 if (import.meta.main) {
   const { builtinPlugins } = await import('../packages/cli/src/runtime/builtins/index.ts');
-  const token = process.env.GITHUB_TOKEN;
-  const statuses = await pinStatuses(toolPins(builtinPlugins()), token ? { token } : {});
+  const plugins = builtinPlugins();
+  const statuses = await pinStatuses(toolPins(plugins), releaseRegistries(plugins), {
+    env: process.env,
+  });
   console.log(pinTable(statuses));
   process.exitCode = exitCodeOf(statuses);
 }

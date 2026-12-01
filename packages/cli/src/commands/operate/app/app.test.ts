@@ -56,7 +56,7 @@ describe('operate:app', () => {
     expect(await readFile(keyPath, 'utf8')).toBe(privateKey);
     expect((await stat(keyPath)).mode & 0o777).toBe(0o600);
     expect(await readFile(config, 'utf8')).toBe(
-      `fake:\n  app:\n    id: 42\n    privateKeyPath: ${keyPath}\n`,
+      `forges:\n  fake:\n    app:\n      id: 42\n      privateKeyPath: ${keyPath}\n`,
     );
     expect(io.out.join('\n')).not.toContain('secret');
     const envelope = JSON.parse(io.out[0] ?? '');
@@ -74,13 +74,18 @@ describe('operate:app', () => {
   it('keeps the rest of an existing owner config', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tolva-app-'));
     const config = join(dir, 'config.yml');
-    await writeFile(config, '# mine\nrepositories: [o/r]\nfake:\n  app:\n    id: 1\n');
+    await writeFile(
+      config,
+      '# mine\nrepositories: [o/r]\nforges:\n  fake:\n    app:\n      id: 1\n',
+    );
     const forges = [{ id: 'fake', matches: () => undefined, open: vi.fn(), appSetup: fakeSetup() }];
     const io = fakeIo({}, { env: { TOLVA_CONFIG: config } });
     const command = appCommand(forges as unknown as Registry['forges']);
     await run(['operate:app', '--code', 'c'], [command] as never, io);
     const text = await readFile(config, 'utf8');
-    expect(text).toContain('# mine\nrepositories: [ o/r ]\nfake:\n  app:\n    id: 42\n');
+    expect(text).toContain(
+      '# mine\nrepositories: [ o/r ]\nforges:\n  fake:\n    app:\n      id: 42\n',
+    );
     expect(io.out[0]).toContain(
       'Install it on repositories: https://forge.test/apps/tolva-o/install',
     );

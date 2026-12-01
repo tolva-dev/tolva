@@ -44,5 +44,7 @@ export const unusedExport: Rule = {
 };
 
 function found(input: RuleInput, rule: Rule, kinds: UnusedItem['kind'][]): UnusedItem[] {
-  return fedItems(input, rule.id, kinds).filter((item) => !isGenerated(item.path));
+  return fedItems(input, rule.id, kinds).filter(
+    (item) => !isGenerated(item.path, input.ecosystems),
+  );
 }
