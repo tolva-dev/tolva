@@ -4,8 +4,11 @@ import type { StepAttempt, StepRun } from '../run.ts';
 /** The strategy every step runs with unless its caller chooses another: one attempt. */
 export const singleAttempt: StepAttempt = (_step, execute) => execute();
 
-/** Why another attempt expected to cost `cost` would exceed a budget, or undefined while it fits. */
-export type AttemptBudget = (cost: Spent) => string | undefined;
+/**
+ * Why another attempt expected to cost `next` would exceed a budget, after the step's attempts
+ * spent `spent`; undefined while it fits.
+ */
+export type AttemptBudget = (next: Spent, spent: Spent) => string | undefined;
 
 /** What every strategy of several attempts shares: where it records them, and the budget. */
 export interface AttemptOptions {
@@ -37,7 +40,7 @@ export function expectedCost(runs: readonly StepRun[]): Spent {
 
 /** Why the budget stops another attempt after `runs`, or undefined when it may run. */
 export function budgetStop(options: AttemptOptions, runs: readonly StepRun[]): string | undefined {
-  return options.budget?.(expectedCost(runs));
+  return options.budget?.(expectedCost(runs), totalOf(runs));
 }
 
 interface Usage {
@@ -60,4 +63,14 @@ export function spentOf(run: StepRun): Spent {
     calls: usages.length,
     costUsd: usages.reduce((sum, usage) => sum + (usage.costUsd ?? 0), 0),
   };
+}
+
+/** What the attempts so far spent together. */
+export function totalOf(runs: readonly StepRun[]): Spent {
+  return runs
+    .map(spentOf)
+    .reduce(
+      (sum, each) => ({ calls: sum.calls + each.calls, costUsd: sum.costUsd + each.costUsd }),
+      { calls: 0, costUsd: 0 },
+    );
 }
