@@ -111,6 +111,7 @@ Each kind owns a versioned result schema. Today's calls map to these kinds:
 | `judge-case`        | judgment | `stage:verify`, judged cases      | `{ verdict: pass \| fail, reason, evidence }`; `evidence` is text of the recorded output or null; code discards a `fail` quoting text the output lacks                                 |
 | `plan-spec`         | judgment | `stage:build` (planning)          | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[] } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items              |
 | `implement-plan`    | edit     | `stage:build --implement`         | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                       |
+| `reproduce-bug`     | edit     | the `bugfix` recipe               | `{ tests[]: { path, name }, cause }`: the tests it wrote that fail because of the bug, and what it believes causes it                                                                  |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -123,6 +124,7 @@ reports the review as unavailable (`review/unavailable`) with the summary and bl
 `refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
 The planned kind `describe-change` follows the same pattern when its stage is built.
+`reproduce-bug` writes a failing test and nothing else; the `bugfix` [recipe](../structure/recipes.md#built-in-recipes) proves it red on the base and green on the head in code, so the model-written `tests` only steer.
 `implement-plan` is the edit loop on one planned issue: its checks are the repository tests
 (`revise.test`) and the test-weakening refusal (claim cases are left to Verify on the pull
 request), and its `evidence` is shown in the pull request body, never trusted as a check. `plan-spec` allows no intents: `stage:build` refuses a plan whose keys repeat, whose

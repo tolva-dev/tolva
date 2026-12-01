@@ -21,6 +21,7 @@ const categories = [
   'event',
   'topic',
   'tool',
+  'recipe',
 ];
 
 const example = (category: string) =>
@@ -141,5 +142,18 @@ describe('example plugins', () => {
     expect(fetch.mock.calls[0]?.[1]?.body).toBe(
       'o/r repository daily budget spent\no/r repository: daily budget of 5 calls for the repository spent',
     );
+  });
+
+  it('gates a change outside the docs with the recipe example', async () => {
+    const step = (await example('recipe')).recipes?.[0]?.steps[1];
+    const context = (changed: string[]) => ({
+      steps: [],
+      changed: async () => changed,
+      isTest: () => false,
+      tests: async () => ({ ran: false, ok: true, output: '' }),
+    });
+    if (step?.type !== 'deterministic') throw new Error('the gate is missing');
+    expect(await step.run(context(['README.md']))).toEqual({ status: 'passed' });
+    expect(await step.run(context(['README.md', 'src/a.ts']))).toMatchObject({ status: 'failed' });
   });
 });

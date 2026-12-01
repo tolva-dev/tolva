@@ -60,6 +60,7 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
   - [LLM boundaries](structure/llm.md): judgment calls and bounded edits; models propose, code writes
   - [Reconcile](structure/reconcile.md): snapshot, pure decide, compare-and-set apply
   - [Scheduler](structure/scheduler.md): work items, priority, concurrency, merge train
+  - [Recipes](structure/recipes.md): work types, task kinds, and the steps and gates that do the work
   - [Writes](structure/writes.md): one writer for every outbound write
   - [Run log](structure/run-log.md): typed events and the id and fingerprint convention
   - [Issues](structure/issues.md): intake, discussion, decisions, and the ledger

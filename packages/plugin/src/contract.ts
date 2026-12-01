@@ -14,6 +14,7 @@ import type { ReleaseRegistry } from './release-registries.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
 import type { Topic } from './topics.ts';
 import type { Asker } from './asks.ts';
+import type { Recipe, TaskKind, WorkType } from './recipes.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -243,6 +244,12 @@ export interface Plugin {
   asks?: Asker[];
   /** Where tools publish new versions, so tool pins can be kept current. */
   releaseRegistries?: ReleaseRegistry[];
+  /** Kinds of work; each is done by the one recipe that names it. */
+  workTypes?: WorkType[];
+  /** Kinds of agent task the recipes' agent steps name. */
+  taskKinds?: TaskKind[];
+  /** Ordered steps, agent tasks and deterministic gates, that do work types. */
+  recipes?: Recipe[];
 }
 
 /**
@@ -272,4 +279,7 @@ export const pluginCategories = [
   'topics',
   'asks',
   'releaseRegistries',
+  'workTypes',
+  'taskKinds',
+  'recipes',
 ] as const satisfies readonly PluginCategory[];

@@ -118,6 +118,11 @@ const implementPlan = z.object({
     .max(20),
 });
 
+const reproduceBug = z.object({
+  tests: z.array(z.object({ path: z.string(), name: z.string() })).max(20),
+  cause: z.string(),
+});
+
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),
@@ -169,6 +174,7 @@ export const agentResults = {
   'judge-case': versioned('judge-case', judgeCase),
   'plan-spec': versioned('plan-spec', planSpec),
   'implement-plan': versioned('implement-plan', implementPlan),
+  'reproduce-bug': versioned('reproduce-bug', reproduceBug),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

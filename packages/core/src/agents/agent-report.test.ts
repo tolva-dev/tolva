@@ -156,6 +156,10 @@ const valid: AgentResults = {
   'implement-plan': {
     claims: [{ feature: 'order-export', claim: 'exports CSV', evidence: 'csv.test.ts' }],
   },
+  'reproduce-bug': {
+    tests: [{ path: 'src/csv.test.ts', name: 'quotes commas' }],
+    cause: 'commas are not quoted',
+  },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -181,6 +185,7 @@ const invalid: Record<AgentKind, unknown> = {
   'judge-case': { verdict: 'maybe', reason: 'r', evidence: null },
   'plan-spec': { items: [] },
   'implement-plan': { claims: [{ feature: 'Bad Id', claim: 'c', evidence: 'e' }] },
+  'reproduce-bug': { tests: [{ path: 'a.test.ts' }], cause: 'c' },
 };
 
 function reply(kind: AgentKind) {
