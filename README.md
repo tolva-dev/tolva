@@ -49,7 +49,7 @@ It works on GitHub with GitHub Actions, uses Claude Code or Codex as agents, and
 JavaScript/TypeScript, Python, Java/Kotlin, Go, Rust, and more. The full matrix, and what is not
 built yet, is in [docs/support.md](docs/support.md) (see [Status](docs/support.md#status)).
 
-## Usage
+## Quick start and usage
 
 You need Node.js 24 or later, git, and a GitHub credential. Agent work also needs
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) or [Codex](https://github.com/openai/codex)
