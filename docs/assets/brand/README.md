@@ -23,11 +23,12 @@ The light theme uses ink text on paper, amber-700 links, and the mark on light.
 ## Type
 
 - Headings and the wordmark: [Oxanium](https://fonts.google.com/specimen/Oxanium) 600 and 700. The
-  wordmark is "tolva" in lowercase, 700, letter spacing -0.01em.
+  wordmark is "tolva" in lowercase, 700, letter spacing -0.01em. The social preview also uses 800
+  for the headline and 500 for the sub line.
 - Body and UI: [Inter](https://fonts.google.com/specimen/Inter) 400, 500, and 600.
 - Code: [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) 500.
 
-The wordmark and the social preview tagline are outlined to paths in the SVG files, so they render
+The wordmark and all social preview text are outlined to paths in the SVG files, so they render
 the same without the fonts installed.
 
 ## Mark usage
@@ -44,23 +45,23 @@ the same without the fonts installed.
 
 ## Files
 
-| File                   | Contents                                                       |
-| ---------------------- | -------------------------------------------------------------- |
-| `mark-app.svg`         | app icon: mark on the rounded night tile                       |
-| `mark-dark.svg`        | mark for dark grounds                                          |
-| `mark-light.svg`       | mark for light grounds                                         |
-| `mark-mono.svg`        | single-colour mark in `currentColor`                           |
-| `lockup-dark.svg`      | mark and wordmark for dark grounds                             |
-| `lockup-light.svg`     | mark and wordmark for light grounds                            |
-| `favicon.svg`          | app icon tuned for 16px                                        |
-| `favicon.ico`          | 16, 32, and 48px, rendered from `favicon.svg`                  |
-| `apple-touch-icon.png` | 180px, full-bleed night square (iOS rounds the corners)        |
-| `icon-192.png`         | 192px, rendered from `mark-app.svg`                            |
-| `icon-512.png`         | 512px, rendered from `mark-app.svg`                            |
-| `avatar.svg`           | 500px full-bleed square for the org avatar and GitHub App logo |
-| `avatar.png`           | 500px, rendered from `avatar.svg`                              |
-| `og.svg`               | 1280×640 social preview: night skyline, lockup, tagline        |
-| `og.png`               | 1280×640, rendered from `og.svg`                               |
+| File                   | Contents                                                         |
+| ---------------------- | ---------------------------------------------------------------- |
+| `mark-app.svg`         | app icon: mark on the rounded night tile                         |
+| `mark-dark.svg`        | mark for dark grounds                                            |
+| `mark-light.svg`       | mark for light grounds                                           |
+| `mark-mono.svg`        | single-colour mark in `currentColor`                             |
+| `lockup-dark.svg`      | mark and wordmark for dark grounds                               |
+| `lockup-light.svg`     | mark and wordmark for light grounds                              |
+| `favicon.svg`          | app icon tuned for 16px                                          |
+| `favicon.ico`          | 16, 32, and 48px, rendered from `favicon.svg`                    |
+| `apple-touch-icon.png` | 180px, full-bleed night square (iOS rounds the corners)          |
+| `icon-192.png`         | 192px, rendered from `mark-app.svg`                              |
+| `icon-512.png`         | 512px, rendered from `mark-app.svg`                              |
+| `avatar.svg`           | 500px full-bleed square for the org avatar and GitHub App logo   |
+| `avatar.png`           | 500px, rendered from `avatar.svg`                                |
+| `og.svg`               | 1280×640 social preview: night plant, lockup, headline, sub line |
+| `og.png`               | 1280×640, rendered from `og.svg`                                 |
 
 The PNG and ICO files were rendered with rsvg-convert 2.61, packed with ImageMagick, and compressed
 with pngquant. Re-render them after changing an SVG.
