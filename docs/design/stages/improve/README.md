@@ -16,8 +16,9 @@ modules ──► signals ──► select ──► fix ──► checks ──
 `stage:improve` runs from the daemon's `improve` loop, or by hand. Each run checks the default
 branch with every enabled module in a worktree, drops the rules and fingerprints listed in
 `improve.ignore`, and groups each rule's signals into one candidate: its deterministically fixable
-signals when it has any, else up to the rule's batch (default 5) of `fixable: agent` signals when
-the rule has a brief. One run opens at most one pull request.
+signals when it has any, else the most valuable `fixable: agent` signals, up to the rule's
+`agentFix.batch` (default 5), when the rule has a brief. Without an agent on the PATH, rules with
+only agent signals are skipped. One run opens at most one pull request.
 
 ## Work it runs
 
@@ -33,24 +34,45 @@ Improve pull request when Verify classifies it.
 The agent fix follows the work type's [configuration](../../work/configuration.md):
 `recipes.signal-fix.agents.fix-signals` picks the agent, `recipes.signal-fix.attempts.fix-signals`
 runs it as a retry or best of N ([attempts](../../work/attempts.md)), and `recipes.signal-fix.budget`
-bounds every attempt together. A fix that resolves only part of the findings is asked again in the
-same session with the findings that are left while rounds remain.
+bounds every attempt together. A `partial` reply, or a `done` one the checks fail, is asked again
+in the same session with the findings that are left while rounds remain; a `blocked` or `declined`
+agent stops the run.
 
-The only judgment task is `rank`: with `scheduler.rank.improve` on, candidates tied on pressure at
-the top are reordered by one `rank` call; without it, or on any failure, Improve's own order stands.
+### Agent fix policy
+
+A rule shapes its agent fix with `agentFix` ([agent briefs](../../interfaces/modules.md#agent-briefs)):
+
+| Field       | Effect                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| `batch`     | How many signals one pull request takes, most valuable first; 5 when omitted               |
+| `changes`   | `tests`: the fix may change test files only, and any other change refuses it               |
+| `improved`  | Whether a signal still present after the fix counts as resolved because its value improved |
+| `remeasure` | The CI artifact the signals come from, re-measured in the fix worktree                     |
+
+A rule whose signals come from a CI artifact (such as coverage) cannot be re-detected from the
+worktree alone, so it is agent-fixed only with `remeasure`. Its signals come from the base head's
+artifact, and the re-check runs the ecosystem's coverage command in the worktree in place of
+`revise.test`. Without such a command, a test-only change is accepted on `revise.test` and the body
+says the artifact was not re-measured.
+
+The only judgment task is `rank`: with `scheduler.rank.improve` on, the candidates tied on pressure
+at the top (up to `scheduler.rank.max`) are reordered by a recorded `rank` result, asked for once
+per input ([bounded judgment](../../structure/scheduler.md#bounded-judgment)); without it, or on any
+failure, Improve's own order stands.
 
 ## Gates
 
-| Gate           | Rule                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| WIP limit      | No new pull request while the open `tolva/improve/*` pull requests reach `improve.wip` (default 2)                                    |
-| Module budgets | One module holds at most `improve.budgets.<module>` (default 1) of them, so a noisy module cannot starve the others                   |
-| Cool-down      | A rule whose pull request was closed unmerged within `improve.cooldownDays` (default 30) is skipped                                   |
-| Fix checks     | The fix changed something; a deterministic fix touched no test file; an agent fix weakened no test and stayed in what the rule allows |
-| Rule re-run    | `tolva check` runs again: at least one fingerprint must be gone; after an agent fix, the tests (`revise.test`) pass too               |
-| Behavior guard | The [differential checks](../verify/runtime.md#improves-behavior-guard) the base branch selects for the rule run on base and head     |
+| Gate           | Rule                                                                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WIP limit      | No new pull request while the open `tolva/improve/*` pull requests reach `improve.wip` (default 2)                                                              |
+| Module budgets | One module holds at most `improve.budgets.<module>` (default 1) of them, so a noisy module cannot starve the others                                             |
+| Cool-down      | A rule whose pull request was closed unmerged within `improve.cooldownDays` (default 30) is skipped                                                             |
+| Fix checks     | The fix changed something; a deterministic fix touched no test file; an agent fix weakened no test and stayed in what the rule allows                           |
+| Rule re-run    | `tolva check` runs again (or the artifact is re-measured): at least one signal must be gone or improved; after an agent fix, the tests (`revise.test`) pass too |
+| Behavior guard | The [differential checks](../verify/runtime.md#improves-behavior-guard) the base branch selects for the rule run on base and head                               |
 
-Candidates are ordered by indicator pressure (the indicator's status, then the aspect's
+Rules with an open improvement branch are skipped too. Candidates are ordered by indicator pressure
+(the indicator's status, breach, near, dip, then ok, then the aspect's
 [weight](../../model/quality.md)), then signal severity, then deterministic fixers before agents,
 then the number of signals. Improve buys the dip before anyone has to be asked.
 
