@@ -1,6 +1,7 @@
 import type { CheckReport } from './check.ts';
 import type { IndicatorStatus } from '../model/indicator.ts';
 import type { AspectReport, IndicatorReport } from './report.ts';
+import { partDeltas, type PartDelta } from './parts.ts';
 import type { Signal } from './signal.ts';
 
 export interface DiffReport extends CheckReport {
@@ -13,10 +14,12 @@ export interface DiffAspectReport extends Omit<AspectReport, 'indicators'> {
   indicators: DiffIndicatorReport[];
 }
 
-export interface DiffIndicatorReport extends Omit<IndicatorReport, 'signals'> {
+export interface DiffIndicatorReport extends Omit<IndicatorReport, 'signals' | 'parts'> {
   base: number | null;
   baseStatus: IndicatorStatus | null;
   signals: DiffSignal[];
+  /** The parts that changed, such as functions, when both revisions broke the value down. */
+  partDeltas?: PartDelta[];
 }
 
 /** `unknown` when the base could not measure the indicator, so new and unchanged cannot be told apart. */
@@ -53,7 +56,15 @@ function diffIndicator(
     return known.has(signal.fingerprint) ? ('unchanged' as const) : ('new' as const);
   };
   const signals = head.signals.map((signal) => ({ ...signal, diff: diffOf(signal) }));
-  return { ...head, base: base?.value ?? null, baseStatus: base?.status ?? null, signals };
+  const { parts, ...rest } = head;
+  const changed = parts && base?.parts && { partDeltas: partDeltas(base.parts, parts) };
+  return {
+    ...rest,
+    base: base?.value ?? null,
+    baseStatus: base?.status ?? null,
+    signals,
+    ...changed,
+  };
 }
 
 function indicatorsOf(report: CheckReport): IndicatorReport[] {

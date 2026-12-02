@@ -60,4 +60,18 @@ describe('diffReports', () => {
     expect(indicator).toMatchObject({ base: null, baseStatus: null });
     expect(indicator?.signals[0]?.diff).toBe('unknown');
   });
+
+  it('keeps the parts that changed when both revisions broke the value down', () => {
+    const withParts = (parts: Record<string, number>) => {
+      const each = report('r', []);
+      Object.assign(each.aspects[0]?.indicators[0] ?? {}, { parts });
+      return each;
+    };
+    const diff = diffReports(withParts({ a: 1, b: 2 }), withParts({ a: 1, b: 5 }), 'main');
+    const indicator = diff.aspects[0]?.indicators[0];
+    expect(indicator?.partDeltas).toEqual([{ key: 'b', base: 2, head: 5, delta: 3 }]);
+    expect(indicator).not.toHaveProperty('parts');
+    const unbroken = diffReports(report('r', []), withParts({ a: 1 }), 'main');
+    expect(unbroken.aspects[0]?.indicators[0]).not.toHaveProperty('partDeltas');
+  });
 });

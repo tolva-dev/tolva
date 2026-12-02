@@ -1,4 +1,13 @@
-import type { AgentFixPolicy, CheckReport, IndicatorStatus, Signal, Weight } from '@tolva/core';
+import {
+  ruleSlug,
+  type AgentFixPolicy,
+  type CheckReport,
+  type IndicatorStatus,
+  type Signal,
+  type Weight,
+} from '@tolva/core';
+
+export { ruleSlug } from '@tolva/core';
 
 export interface Candidate {
   rule: string;
@@ -35,11 +44,6 @@ const agentBatch = 5;
 
 export function branchFor(rule: string): string {
   return `${branchPrefix}${ruleSlug(rule)}`;
-}
-
-/** The rule as its branch names it: `complexity/long-function` is `complexity-long-function`. */
-export function ruleSlug(rule: string): string {
-  return rule.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
 /**
