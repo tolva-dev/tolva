@@ -1,6 +1,7 @@
 # Metrics engine
 
-`tolva-metrics` measures size and complexity of source files, and finds blocks repeated across them,
+`tolva-metrics` measures size, complexity, and documentation of source files, and finds blocks
+repeated across them,
 with tree-sitter, in one Rust crate at `crates/tolva-metrics`
 ([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
 parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
@@ -29,11 +30,13 @@ the node kinds of its grammar to roles:
 
 Two more roles serve [duplicate detection](#duplicates): `String`, a string, template, or regular
 expression literal, which is one token, and `Interpolation`, the code inside one, which is tokens of
-its own.
+its own. `Operand` and `Operator` override the [Halstead](#halstead) default for a leaf (Rust's
+anonymous `true` and `false` are operands).
 
 A table also lists the logical operators, anonymous tokens with a role (Java's `case`), whether a
-function needs a body, and how anonymous functions and methods are named (the variable an arrow
-function is assigned to, `Class::method` for Java, `self.method` for Ruby). Adding a language is a
+function needs a body, how anonymous functions and methods are named (the variable an arrow
+function is assigned to, `Class::method` for Java, `self.method` for Ruby), and which functions are
+exported and how they are documented ([documentation](#documentation)). Adding a language is a
 grammar crate in `Cargo.toml`, one table, one entry in `LANGUAGES`, and a golden fixture. The
 grammars are pinned exactly, since the tables name their node kinds.
 
@@ -49,6 +52,48 @@ Supported: JavaScript, TypeScript, TSX, Python, Go, Rust, Java, Ruby.
   `nloc` is the measure `complexity/long-function` reads: the function's first row plus every row
   whose first token is the function's own, so comments, blank lines, and the rows a nested function
   opens are left out. Nested functions are measured on their own and excluded from their parent.
+- **Nesting**: `nesting`, the deepest `If`, `Branch`, or `Structure` of the function, counting
+  itself, under the nesting cognitive complexity uses: an `else if` sits as deep as its `if`, and a
+  `Nest` (a Ruby block, a Python lambda) deepens what it holds. 0 without any.
+- **Halstead**: see [below](#halstead).
+- **Maintainability**: `maintainability`, the maintainability index normalized to 0–100 as Visual
+  Studio scales the SEI formula, higher is easier to maintain:
+  `max(0, (171 − 5.2 ln V − 0.23 G − 16.2 ln L) × 100 / 171)` with Halstead volume `V`, cyclomatic
+  complexity `G`, and `nloc` `L`; `ln` of a value under 1 counts as 0. It has no comment term.
+- **Documentation**: `exported` and `documented` per function, `commentDensity` per file (`comment`
+  over `comment + code`, in percent), and `exported` and `documented` (exported and documented)
+  functions in the totals; see [below](#documentation).
+
+Floating-point values are rounded to two decimals.
+
+### Halstead
+
+`halstead` holds the counts of a function's tokens, nested functions and comments excluded:
+`distinctOperators` (n1), `distinctOperands` (n2), `operators` (N1), `operands` (N2), and from them
+`vocabulary` (n = n1 + n2), `length` (N = N1 + N2), `volume` (N × log2 n), `difficulty`
+(n1 / 2 × N2 / n2, 0 without operands), and `effort` (difficulty × volume). Tokens are the leaves of
+the syntax tree, distinct by their text: a named leaf (an identifier, a number, `true`, `self`) is an
+operand, an anonymous leaf (a keyword, an operator, punctuation) an operator, and a `String` node is
+one operand, interpolations and all. Closing tokens (`)`, `]`, `}`, Ruby's `end`) are not
+counted, as their opening token already is. A table's `Operand` and `Operator` roles override the
+default. The counts are comparable within a language more than across languages, whose grammars
+split code into different leaves.
+
+### Documentation
+
+A function nested in another is never exported. Otherwise each table says:
+
+| Language                    | Exported                                                                                                                                                       | Documented by                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| JavaScript, TypeScript, TSX | inside an `export` statement, through declarators and class bodies, or a top-level declaration named in `export { … }`; not `private`, `protected`, or `#name` | a `/**` comment right before the declaration, past decorators |
+| Python                      | a name without a leading `_`                                                                                                                                   | a docstring                                                   |
+| Go                          | a capitalized name                                                                                                                                             | any comment right before it                                   |
+| Rust                        | `pub` (not `pub(crate)` or `pub(super)`)                                                                                                                       | a `///` or `/**` comment right before it, past attributes     |
+| Java                        | a `public` modifier                                                                                                                                            | a `/**` comment right before it                               |
+| Ruby                        | not after a bare `private` or `protected` in its body (until `public`), and not `private def`                                                                  | any comment right before it                                   |
+
+"Right before" means the comment ends on the line before the declaration or the attribute that opens
+it, with no blank line between.
 
 ## Duplicates
 
@@ -94,7 +139,7 @@ then name.
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "files": [
     {
       "path": "src/grade.py",
@@ -103,6 +148,7 @@ then name.
       "code": 31,
       "comment": 3,
       "blank": 11,
+      "commentDensity": 8.82,
       "functions": [
         {
           "name": "grade",
@@ -112,17 +158,43 @@ then name.
           "nloc": 7,
           "params": 2,
           "cyclomatic": 4,
-          "cognitive": 5
+          "cognitive": 5,
+          "nesting": 2,
+          "halstead": {
+            "distinctOperators": 10,
+            "distinctOperands": 10,
+            "operators": 18,
+            "operands": 13,
+            "vocabulary": 20,
+            "length": 31,
+            "volume": 133.98,
+            "difficulty": 6.5,
+            "effort": 870.87
+          },
+          "maintainability": 66.13,
+          "exported": true,
+          "documented": true
         }
       ]
     }
   ],
-  "totals": { "files": 1, "lines": 45, "code": 31, "comment": 3, "blank": 11, "functions": 1 }
+  "totals": {
+    "files": 1,
+    "lines": 45,
+    "code": 31,
+    "comment": 3,
+    "blank": 11,
+    "functions": 1,
+    "exported": 1,
+    "documented": 1
+  }
 }
 ```
 
-`schema` is bumped on any incompatible change; fields are only added otherwise. `language` is one of
-the table ids above.
+`schema` is bumped on any incompatible change; fields are only added otherwise. Schema 2 added
+`commentDensity`, `nesting`, `halstead`, `maintainability`, `exported`, and `documented`, and the
+totals `exported` and `documented`; every field of schema 1 is unchanged, and the provider reads
+only the schema of the pinned binary. `language` is one of the table ids above.
 
 `duplicates` reports with a `schema` of its own; groups are ordered by their locations:
 
@@ -221,7 +293,7 @@ binary with all grammars is about 11 MB.
 ## In tolva
 
 The engine is one provider, `tolva-metrics` (`codeMetrics` in `@tolva/plugin`, next to
-`sourceFiles`, since two check plugins read it and plugins never import each other). It runs the
+`sourceFiles`, since several check plugins read it and plugins never import each other; `rawValueRule` builds the raw values below over its non-test, non-generated files). It runs the
 binary as a [local tool](../interfaces/modules.md#local-tools), `tolva-metrics --root {root}` over
 the checkout of the commit, and returns the files of the report; an unknown `schema` fails the
 provider instead of reading as an empty repository.
@@ -233,6 +305,9 @@ provider instead of reading as an empty repository.
   fetched, only when the engine cannot run. The plugin's parity test runs the module over the
   slice 1 fixtures with each provider and expects the same functions, signals, and fingerprints,
   except the differences listed above.
+- **deep nesting**: `complexity/deep-nesting` reports functions whose `nesting` is over
+  `modules.complexity.maxNesting` (default 4), with the `[path, name]` fingerprint keys of the other
+  function rules. It reads the engine alone and has no fallback: without the binary it does not run.
 - **metrics**: `metrics/long-files` takes a file's `lines` from the engine where it measured the
   file and counts the rest itself (the counts agree; other languages keep working), same
   fingerprints.
@@ -249,15 +324,22 @@ provider instead of reading as an empty repository.
   switching providers never moves them. They are recorded and charted, never judged
   ([measurements](../interfaces/modules.md#measurements)).
 
-| Indicator                     | Value                                                      |
-| ----------------------------- | ---------------------------------------------------------- |
-| `complexity/cyclomatic-total` | Cyclomatic complexity summed over functions                |
-| `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one                   |
-| `complexity/cognitive-total`  | Cognitive complexity summed over functions                 |
-| `duplicates/lines`            | Lines inside a block `duplicates/block` reports, once each |
-| `duplicates/ratio`            | Those lines over every line, in percent                    |
-| `metrics/code-lines`          | Lines of code (`code`), without comments                   |
-| `metrics/files`               | Files the engine measured                                  |
+| Indicator                       | Value                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `complexity/cyclomatic-total`   | Cyclomatic complexity summed over functions                                 |
+| `complexity/cyclomatic-max`     | The highest cyclomatic complexity of one                                    |
+| `complexity/cognitive-total`    | Cognitive complexity summed over functions                                  |
+| `complexity/nesting-max`        | The highest `nesting` of one                                                |
+| `complexity/params-max`         | The most `params` of one                                                    |
+| `docs/comment-density`          | `comment` over `comment + code` of every file, in percent (up)              |
+| `docs/doc-coverage`             | `documented` among `exported` functions, in percent (up); none without any  |
+| `duplicates/lines`              | Lines inside a block `duplicates/block` reports, once each                  |
+| `duplicates/ratio`              | Those lines over every line, in percent                                     |
+| `metrics/code-lines`            | Lines of code (`code`), without comments                                    |
+| `metrics/files`                 | Files the engine measured                                                   |
+| `metrics/function-length-p90`   | The nearest-rank 90th percentile of `nloc` over functions; none without any |
+| `metrics/halstead-volume-total` | Halstead `volume` summed over functions                                     |
+| `metrics/maintainability-avg`   | The mean `maintainability` of functions (up); none without any              |
 
 ### Getting the binary
 
@@ -306,3 +388,6 @@ grammars are MIT.
 4. **Distribution**: a napi-rs addon published as per-platform optional npm packages (Linux x64 and
    arm64, macOS, Windows) and a WASM build as the universal fallback, so `npx tolva` needs no Rust
    toolchain. External tools stay as the fallback until the engine has shipped there.
+5. **Function and file metrics** (done, [#365](https://github.com/tolva-dev/tolva/issues/365)):
+   nesting, Halstead, the maintainability index, comment density, and doc coverage in schema 2,
+   their raw values, and `complexity/deep-nesting`.

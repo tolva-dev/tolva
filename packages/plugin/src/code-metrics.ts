@@ -10,6 +10,8 @@ export interface MeasuredFile {
   code: number;
   comment: number;
   blank: number;
+  /** Comment lines over comment and code lines, in percent. */
+  commentDensity: number;
   functions: MeasuredFunction[];
 }
 
@@ -25,9 +27,31 @@ export interface MeasuredFunction {
   params: number;
   cyclomatic: number;
   cognitive: number;
+  /** The deepest nesting of conditionals, loops, and switches; 0 without any. */
+  nesting: number;
+  halstead: Halstead;
+  /** The maintainability index, 0 to 100, higher is easier to maintain. */
+  maintainability: number;
+  /** Part of the file's public interface, as its language marks it. */
+  exported: boolean;
+  /** Preceded by a doc comment, or opened by a docstring. */
+  documented: boolean;
 }
 
-const schema = 1;
+/** Halstead's measures from the operator and operand tokens of one function. */
+export interface Halstead {
+  distinctOperators: number;
+  distinctOperands: number;
+  operators: number;
+  operands: number;
+  vocabulary: number;
+  length: number;
+  volume: number;
+  difficulty: number;
+  effort: number;
+}
+
+const schema = 2;
 
 /**
  * tolva-metrics, tolva's tree-sitter engine (`crates/tolva-metrics`), at the crate's version. It is
@@ -35,13 +59,13 @@ const schema = 1;
  */
 export const tolvaMetricsTool: ToolRequirement = {
   name: 'tolva-metrics',
-  version: '0.2.0',
+  version: '0.3.0',
   launcher: 'binary',
   builtFrom: 'crates/tolva-metrics',
   run: ['--root', '{root}'],
 };
 
-/** Size and complexity of every source file in the languages the engine supports. */
+/** Size, complexity, and documentation of every source file in the languages the engine supports. */
 export const codeMetrics: Provider<MeasuredFile[]> = {
   id: 'tolva-metrics',
   requires: { tools: [tolvaMetricsTool] },

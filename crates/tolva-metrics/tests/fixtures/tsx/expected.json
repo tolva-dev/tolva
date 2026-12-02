@@ -4,13 +4,29 @@
       "blank": 3,
       "code": 15,
       "comment": 1,
+      "commentDensity": 6.25,
       "functions": [
         {
           "cognitive": 1,
           "cyclomatic": 2,
+          "documented": false,
           "end": 17,
+          "exported": true,
+          "halstead": {
+            "difficulty": 9.0,
+            "distinctOperands": 8,
+            "distinctOperators": 12,
+            "effort": 1439.2,
+            "length": 37,
+            "operands": 12,
+            "operators": 25,
+            "vocabulary": 20,
+            "volume": 159.91
+          },
           "length": 12,
+          "maintainability": 62.49,
           "name": "List",
+          "nesting": 1,
           "nloc": 10,
           "params": 1,
           "start": 6
@@ -18,9 +34,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 2,
+          "documented": false,
           "end": 14,
+          "exported": false,
+          "halstead": {
+            "difficulty": 10.21,
+            "distinctOperands": 7,
+            "distinctOperators": 11,
+            "effort": 1277.78,
+            "length": 30,
+            "operands": 13,
+            "operators": 17,
+            "vocabulary": 18,
+            "volume": 125.1
+          },
           "length": 3,
+          "maintainability": 74.64,
           "name": "(anonymous)",
+          "nesting": 1,
           "nloc": 3,
           "params": 1,
           "start": 12
@@ -28,9 +59,24 @@
         {
           "cognitive": 0,
           "cyclomatic": 1,
+          "documented": false,
           "end": 19,
+          "exported": true,
+          "halstead": {
+            "difficulty": 3.75,
+            "distinctOperands": 2,
+            "distinctOperators": 5,
+            "effort": 94.75,
+            "length": 9,
+            "operands": 3,
+            "operators": 6,
+            "vocabulary": 7,
+            "volume": 25.27
+          },
           "length": 1,
+          "maintainability": 90.04,
           "name": "Empty",
+          "nesting": 0,
           "nloc": 1,
           "params": 0,
           "start": 19
@@ -41,11 +87,13 @@
       "path": "sample.tsx"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "totals": {
     "blank": 3,
     "code": 15,
     "comment": 1,
+    "documented": 0,
+    "exported": 2,
     "files": 1,
     "functions": 3,
     "lines": 19

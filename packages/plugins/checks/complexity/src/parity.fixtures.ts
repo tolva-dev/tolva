@@ -13,7 +13,7 @@ export function recorded(): { engine: string; lizard: string } {
   );
   const files = languages.flatMap(({ name }) => expectedFiles(name));
   return {
-    engine: JSON.stringify({ schema: 1, files }),
+    engine: JSON.stringify({ schema: 2, files }),
     lizard: readFileSync(new URL('lizard.csv', fixtures), 'utf8'),
   };
 }

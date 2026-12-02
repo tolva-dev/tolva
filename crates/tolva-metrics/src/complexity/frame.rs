@@ -61,6 +61,18 @@ impl<'t> Frame<'t> {
         of_conditional && wrapped_if(self.node, language).is_none()
     }
 
+    /// How deep a conditional, loop, or `switch` sits, counting itself; 0 for other nodes. An
+    /// `else if` sits as deep as its `if`.
+    pub fn depth(&self, language: &Compiled) -> u32 {
+        let role = language.role(self.node);
+        match role {
+            Some(Role::If | Role::Branch | Role::Structure) => {
+                self.nesting + u32::from(self.nests(role))
+            }
+            _ => 0,
+        }
+    }
+
     /// The (cyclomatic, cognitive) increments of this node alone.
     pub fn score(&self, language: &Compiled) -> (u32, u32) {
         let structural = 1 + self.nesting;

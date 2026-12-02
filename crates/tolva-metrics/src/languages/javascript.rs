@@ -1,4 +1,4 @@
-use crate::language::{Language, Naming, Role};
+use crate::language::{Docs, Exports, Language, Naming, Role};
 
 pub const NODES: &[(&str, Role)] = &[
     ("function_declaration", Role::Function),
@@ -45,6 +45,30 @@ pub const NAMING: Naming = Naming {
     receiver: None,
 };
 
+/// A `/**` comment before the declaration; exported through `export`, unless private.
+pub const DOCS: Docs = Docs {
+    wrappers: &[
+        "variable_declarator",
+        "lexical_declaration",
+        "variable_declaration",
+        "export_statement",
+    ],
+    skipped: &["decorator"],
+    prefixes: &["/**"],
+    docstring: false,
+    exports: Exports::Statement {
+        kind: "export_statement",
+        containers: &[
+            "class_body",
+            "class_declaration",
+            "class",
+            "abstract_class_declaration",
+        ],
+        modifier: "accessibility_modifier",
+        hidden: &["private", "protected"],
+    },
+};
+
 pub const JAVASCRIPT: Language = Language {
     id: "javascript",
     extensions: &["js", "jsx", "mjs", "cjs"],
@@ -54,4 +78,5 @@ pub const JAVASCRIPT: Language = Language {
     logical_operators: LOGICAL_OPERATORS,
     requires_body: false,
     naming: NAMING,
+    docs: DOCS,
 };

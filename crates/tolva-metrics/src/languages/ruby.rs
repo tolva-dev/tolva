@@ -1,4 +1,4 @@
-use crate::language::{Language, Naming, Role};
+use crate::language::{Docs, Exports, Language, Naming, Role};
 
 pub const RUBY: Language = Language {
     id: "ruby",
@@ -46,5 +46,15 @@ pub const RUBY: Language = Language {
         parents: &[],
         qualifiers: &[],
         receiver: Some("object"),
+    },
+    docs: Docs {
+        wrappers: &["argument_list", "call"],
+        skipped: &[],
+        prefixes: &[],
+        docstring: false,
+        exports: Exports::Sections {
+            hidden: &["private", "protected"],
+            shown: &["public"],
+        },
     },
 };

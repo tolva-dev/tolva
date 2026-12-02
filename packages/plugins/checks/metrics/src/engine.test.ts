@@ -15,7 +15,7 @@ const measured = (path: string, total: number, code: number) => ({
   functions: [],
 });
 const engine = JSON.stringify({
-  schema: 1,
+  schema: 2,
   files: [
     measured('src/a.ts', 450, 300),
     measured('src/b.ts', 20, 15),
@@ -56,6 +56,7 @@ describe('metrics module with tolva-metrics', () => {
     expect((await check(toolsOf({ 'tolva-metrics': engine }))).values).toEqual([
       ['metrics/code-lines', 315, 'lines'],
       ['metrics/files', 2, 'files'],
+      ['metrics/halstead-volume-total', 0, 'bits'],
     ]);
   });
 

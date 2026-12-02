@@ -1,4 +1,4 @@
-use crate::language::{Language, PLAIN_NAMING, Role};
+use crate::language::{Docs, Exports, Language, PLAIN_NAMING, Role};
 
 pub const PYTHON: Language = Language {
     id: "python",
@@ -28,4 +28,11 @@ pub const PYTHON: Language = Language {
     logical_operators: &["and", "or"],
     requires_body: false,
     naming: PLAIN_NAMING,
+    docs: Docs {
+        wrappers: &["decorated_definition"],
+        skipped: &[],
+        prefixes: &[],
+        docstring: true,
+        exports: Exports::Unprefixed,
+    },
 };

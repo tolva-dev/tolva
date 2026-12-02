@@ -4,13 +4,29 @@
       "blank": 7,
       "code": 47,
       "comment": 2,
+      "commentDensity": 4.08,
       "functions": [
         {
           "cognitive": 0,
           "cyclomatic": 1,
+          "documented": false,
           "end": 11,
+          "exported": true,
+          "halstead": {
+            "difficulty": 5.6,
+            "distinctOperands": 5,
+            "distinctOperators": 8,
+            "effort": 310.84,
+            "length": 15,
+            "operands": 7,
+            "operators": 8,
+            "vocabulary": 13,
+            "volume": 55.51
+          },
           "length": 3,
+          "maintainability": 77.24,
           "name": "Sample::Sample",
+          "nesting": 0,
           "nloc": 3,
           "params": 1,
           "start": 9
@@ -18,9 +34,24 @@
         {
           "cognitive": 5,
           "cyclomatic": 4,
+          "documented": false,
           "end": 22,
+          "exported": true,
+          "halstead": {
+            "difficulty": 7.64,
+            "distinctOperands": 11,
+            "distinctOperators": 12,
+            "effort": 1312.66,
+            "length": 38,
+            "operands": 14,
+            "operators": 24,
+            "vocabulary": 23,
+            "volume": 171.9
+          },
           "length": 9,
+          "maintainability": 62.99,
           "name": "Sample::grade",
+          "nesting": 2,
           "nloc": 9,
           "params": 2,
           "start": 14
@@ -28,9 +59,24 @@
         {
           "cognitive": 4,
           "cyclomatic": 4,
+          "documented": false,
           "end": 32,
+          "exported": true,
+          "halstead": {
+            "difficulty": 11.67,
+            "distinctOperands": 9,
+            "distinctOperators": 14,
+            "effort": 1952.67,
+            "length": 37,
+            "operands": 15,
+            "operators": 22,
+            "vocabulary": 23,
+            "volume": 167.37
+          },
           "length": 9,
+          "maintainability": 63.08,
           "name": "Sample::count",
+          "nesting": 2,
           "nloc": 9,
           "params": 1,
           "start": 24
@@ -38,9 +84,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 4,
+          "documented": false,
           "end": 44,
+          "exported": true,
+          "halstead": {
+            "difficulty": 5.56,
+            "distinctOperands": 9,
+            "distinctOperators": 10,
+            "effort": 731.59,
+            "length": 31,
+            "operands": 10,
+            "operators": 21,
+            "vocabulary": 19,
+            "volume": 131.69
+          },
           "length": 11,
+          "maintainability": 61.9,
           "name": "Sample::kind",
+          "nesting": 1,
           "nloc": 11,
           "params": 1,
           "start": 34
@@ -48,9 +109,24 @@
         {
           "cognitive": 3,
           "cyclomatic": 4,
+          "documented": false,
           "end": 55,
+          "exported": true,
+          "halstead": {
+            "difficulty": 8.8,
+            "distinctOperands": 10,
+            "distinctOperators": 11,
+            "effort": 1546.1,
+            "length": 40,
+            "operands": 16,
+            "operators": 24,
+            "vocabulary": 21,
+            "volume": 175.69
+          },
           "length": 10,
+          "maintainability": 61.93,
           "name": "Sample::read",
+          "nesting": 1,
           "nloc": 10,
           "params": 1,
           "start": 46
@@ -61,11 +137,13 @@
       "path": "Sample.java"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "totals": {
     "blank": 7,
     "code": 47,
     "comment": 2,
+    "documented": 0,
+    "exported": 5,
     "files": 1,
     "functions": 5,
     "lines": 56
