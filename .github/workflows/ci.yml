@@ -30,6 +30,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - run: pnpm build
+      - name: Generated docs reference is up to date
+        run: pnpm --filter site gen && git diff --exit-code -- site/src/content/docs/reference
+      - run: pnpm --filter site build
       - name: Smoke test the bundled CLI
         run: node packages/cli/dist/tolva.js repo:doctor
       - name: SBOM with licenses from the installed packages (CI contract)

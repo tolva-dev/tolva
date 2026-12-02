@@ -18,6 +18,16 @@ pnpm build         # bundle the CLI into packages/cli/dist/tolva.js
 node scripts/tool-pins.ts  # pinned analysis tools against their latest releases
 ```
 
+The user docs site lives in `site/` (Astro Starlight). Its reference pages are generated from the
+source; regenerate them after changing commands, configuration schemas, built-in rules, run log
+event kinds, or decision topics (CI fails when they are stale):
+
+```sh
+pnpm --filter site gen     # regenerate site/src/content/docs/reference/
+pnpm --filter site dev     # preview at http://localhost:4321/tolva/
+pnpm --filter site build   # build into site/dist
+```
+
 Run the CLI from source without building:
 
 ```sh
@@ -37,6 +47,7 @@ node packages/cli/src/main.ts repo:doctor
 | `examples`         | Example plugins, one per category, typechecked and tested                        |
 | `docs/design`      | What tolva is and why                                                            |
 | `docs/guides`      | How to set up the GitHub App and write plugins                                   |
+| `site`             | The user docs site; brand in `site/brand.ts` and `site/src/styles/brand.css`     |
 
 The full source tree is in [layout](docs/design/structure/layout.md).
 
