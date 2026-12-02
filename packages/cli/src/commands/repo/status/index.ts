@@ -67,7 +67,8 @@ function renderStatus({ purpose, features, quality }: StatusView): string {
       `  ${aspect.id} (${aspect.weight})`,
       ...aspect.indicators.map((i) => {
         const trend = i.trend ? ` trend ${i.trend.heading}` : '';
-        return `    ${i.id.padEnd(40)}${String(i.value).padStart(4)}  drawdown ${i.drawdown}/${i.tolerance ?? '∞'}${trend}  ${i.status}`;
+        const value = `${i.value} ${i.unit}`.padStart(16);
+        return `    ${i.id.padEnd(40)}${value}  drawdown ${i.drawdown}/${i.tolerance ?? '∞'}${trend}  ${i.status}`;
       }),
     ].join('\n'),
   );

@@ -1,6 +1,6 @@
-import type { Provider, ToolRequirement } from '@tolva/plugin';
+import { codeMetrics, type Provider, type ToolRequirement } from '@tolva/plugin';
 
-/** One function as lizard measured it; `path` is relative to the repository root. */
+/** One function as tolva-metrics or lizard measured it; `path` is relative to the repository root. */
 export interface FunctionMetrics {
   path: string;
   name: string;
@@ -20,9 +20,11 @@ export const lizardTool: ToolRequirement = {
   run: ['--csv', '{root}'],
 };
 
-/** Every function lizard finds in the commit, from its CSV output. */
+/** Every function lizard finds in the commit, from its CSV output, where tolva-metrics cannot run. */
 export const lizard: Provider<FunctionMetrics[]> = {
   id: 'lizard',
+  requires: { tools: [lizardTool] },
+  fallbackFor: codeMetrics.id,
   run: async ({ tools }) => parseLizardCsv((await tools.run(lizardTool)).stdout),
 };
 

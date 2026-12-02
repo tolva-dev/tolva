@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { releasesOf, type ToolRequirement } from '../packages/plugin/src/index.ts';
 import { builtinPlugins } from '../packages/cli/src/runtime/builtins/index.ts';
 import { isExact } from '../packages/cli/src/runtime/tools/resolve.ts';
-import { exitCodeOf, pinStatuses, pinTable, releaseRegistries, toolPins } from './tool-pins.ts';
+import {
+  builtStatus,
+  exitCodeOf,
+  outdated,
+  pinStatuses,
+  pinTable,
+  releaseRegistries,
+  toolPins,
+} from './tool-pins.ts';
 import { latestRelease, type Fetch } from './tool-releases.ts';
 
 const plugins = builtinPlugins();
@@ -35,13 +43,23 @@ describe('built-in tool pins', () => {
     },
   );
 
-  it.each(pins.map((pin) => [pin.name, pin] as const))(
+  it.each(pins.filter((pin) => !pin.builtFrom).map((pin) => [pin.name, pin] as const))(
     '%s names where its releases are',
     (_, pin) => {
       const releases = releasesOf(pin, registries);
       expect(registries.map((registry) => registry.id)).toContain(releases?.registry);
     },
   );
+});
+
+describe('builtStatus', () => {
+  it('compares a tool built here with the version of its crate', async () => {
+    const engine = pins.find((pin) => pin.builtFrom);
+    expect(engine?.builtFrom).toBe('crates/tolva-metrics');
+    const status = await builtStatus(engine as ToolRequirement, 'crates/tolva-metrics');
+    expect(status).toMatchObject({ source: 'repository:crates/tolva-metrics' });
+    expect(outdated(status)).toBe(false);
+  });
 });
 
 describe('latestRelease', () => {

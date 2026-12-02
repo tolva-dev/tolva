@@ -47,6 +47,14 @@ jobs:
           path: reports/sbom.cdx.json
       - name: Collect CI contract artifacts for tolva
         run: mkdir -p reports/artifacts/tolva-coverage && cp coverage/lcov.info reports/artifacts/tolva-coverage/
+      - name: Install the toolchain rust-toolchain.toml pins
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build tolva-metrics and put it on the PATH outside the checkout, so tolva measures itself with it
+        run: |
+          cargo build --locked --release -p tolva-metrics
+          install -D target/release/tolva-metrics "$RUNNER_TEMP/bin/tolva-metrics"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Check tolva with tolva (CI contract findings)
         run: node packages/cli/dist/tolva.js quality:check --format sarif --artifacts reports/artifacts > reports/tolva.sarif
       - name: Upload test results (CI contract)

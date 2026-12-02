@@ -3,6 +3,7 @@ import { runCheck, type ToolSource } from '@tolva/core';
 import { memoryFs, noFacts, toolsOf } from '@tolva/core/testing';
 import { complexity, parseLizardCsv } from './index.ts';
 import { csvFields } from './lizard.ts';
+import { engineReport } from './engine.fixtures.ts';
 
 const row = (nloc: number, ccn: number, path: string, name: string, start = 1) =>
   `${nloc},${ccn},20,2,${nloc + 2},"${name}@${start}-${start + nloc}@${path}","${path}","${name}","${name}( a , b )",${start},${start + nloc}`;
@@ -44,10 +45,28 @@ describe('complexity module', () => {
     ]);
   });
 
-  it('is skipped with the reason when lizard is missing', async () => {
+  it('notes the engine as skipped when lizard measures instead', async () => {
+    const report = await check(toolsOf({ lizard: csv }));
+    expect(report.modules[0]?.skippedProviders).toEqual([
+      { id: 'tolva-metrics', reason: 'tolva-metrics 0.1.0 is not installed' },
+    ]);
+  });
+
+  it('prefers the engine and leaves lizard out when both are installed', async () => {
+    const engine = engineReport('src/branchy.ts', { name: 'route', cyclomatic: 20, nloc: 5 });
+    const report = await check(toolsOf({ 'tolva-metrics': engine, lizard: csv }));
+    expect(report.modules).toEqual([{ id: 'complexity', status: 'ran' }]);
+    expect(messages(report)).toEqual(['route: complexity 20, over the budget of 15']);
+  });
+
+  it('is skipped with both reasons when neither tool is installed', async () => {
     const report = await check(toolsOf({}));
     expect(report.modules).toEqual([
-      { id: 'complexity', status: 'skipped', reason: 'lizard 1.26.1 is not installed' },
+      {
+        id: 'complexity',
+        status: 'skipped',
+        reason: 'tolva-metrics 0.1.0 is not installed; lizard 1.26.1 is not installed',
+      },
     ]);
   });
 
