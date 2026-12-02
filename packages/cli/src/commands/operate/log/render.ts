@@ -46,6 +46,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${stage} ${step} ${strategy} ${attempts.length} attempts${chosen === undefined ? '' : ` kept ${chosen}`}${skipped ? `, ${skipped.attempts} skipped: ${skipped.reason}` : ''}`,
   'recipe/result': ({ stage, recipe, steps }) =>
     `${stage} ${recipe}: ${steps.map((each) => `${each.step} ${each.status}`).join(', ')}`,
+  'tradeoff/result': ({ net, class: netClass, offsets, decision }) =>
+    `net ${net} ${netClass}, ${offsets.filter((each) => each.applied).length} offsets applied${decision ? ', asked' : ''}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

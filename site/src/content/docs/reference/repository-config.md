@@ -53,6 +53,18 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verify.budget.build` | `number \| null` | Changed lines of code; `null` removes the limit. |
 | `verify.budget.improve` | `number \| null` | Changed lines of code; `null` removes the limit. |
 | `verify.budget.dependency` | `number \| null` | Changed lines of code; `null` removes the limit. |
+| `verify.tradeoff` | `object` | Trade-off judgment: the net score of every indicator delta, and offsetting rules. |
+| `verify.tradeoff.neutral` | `number` | Half the width of the neutral band of the net score; 0.5 by default. |
+| `verify.tradeoff.scales` | `map of number` | The change of an indicator worth one point, per indicator id. |
+| `verify.tradeoff.offsets` | `object[]` | Rules that lower a finding when the trade-off justifies it; never raise one. |
+| `verify.tradeoff.offsets[].finding` | `string \| string[]` *required* | The finding kinds the rule may lower, such as `transition/over-budget`. |
+| `verify.tradeoff.offsets[].when` | `object` | What the change must meet; every condition given must hold. |
+| `verify.tradeoff.offsets[].when.improved` | `string \| string[]` | Indicator ids; at least one must improve by `min` of its scale. |
+| `verify.tradeoff.offsets[].when.min` | `number` | How many of its scales a listed indicator must improve by; 1 by default. |
+| `verify.tradeoff.offsets[].when.net` | `'improved' \| 'neutral'` | The least net class the rule needs; `neutral` (not worse) by default. |
+| `verify.tradeoff.offsets[].workType` | `string \| string[]` | The work types the rule is limited to. |
+| `verify.tradeoff.offsets[].effect` | `'decide' \| 'inform'` | The effect the finding is lowered to; one step lower by default. |
+| `verify.tradeoff.never` | `string[]` | Checks, finding kinds, indicators, or aspects never offset; a worse listed indicator cancels every offset. |
 | `agents` | `object` | — |
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
 | `agents.budget.timeoutMs` | `number` | — |

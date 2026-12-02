@@ -58,6 +58,7 @@ and its budget.
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
 | Transition | The change and its origin                                 | A diff over its budget, assertions removed or tests skipped, ignores added  |
+| Trade-off  | Every indicator's delta, weighed by the base's purpose    | The net change; lowers a finding an offsetting rule justifies               |
 | Review     | `stage:review`                                            | Findings that survived refutation                                           |
 
 Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
@@ -78,6 +79,15 @@ finding listing each new entry, `decide` by default.
 | Human   | The owner agrees, using the report to spend as little attention as possible   | —                                | [report.md](report.md)   |
 
 Which methods a change needs is decided by [selection.md](selection.md).
+
+### Trade-off
+
+The checks above judge one indicator each. The [trade-off](tradeoff.md) weighs them together: every
+delta base → head (informational metrics included) normalized by its scale and weighted by the base
+branch's purpose, summed to a net score classed `improved`, `neutral`, or `worse`. Offsetting rules
+in the base branch's `verify.tradeoff` may lower a finding's effect when the trade-off justifies it,
+never silently and never raising one; a neutral net that no rule settles asks the owner a `tradeoff`
+decision. No model takes part.
 
 ### Inputs
 
