@@ -1,6 +1,6 @@
 import type { InitIdentity } from './identity.ts';
 
-const guide = 'https://github.com/tolva-dev/tolva/blob/main/docs/guides/github-app.md';
+const guide = 'https://tolva-dev.github.io/tolva/getting-started/identity/';
 const ciToken =
   "the gate workflow posts the `tolva/verify` status and report with the CI's own token";
 

@@ -252,7 +252,7 @@ and a merged head's tree is not the merge commit's once the branch moved. The we
 ## `operate:app`
 
 Scope `forge`. Registers tolva's app on the forge, for forges that act as an app when one is
-configured, and points the owner config at it. The [app guide](../../../guides/github-app.md) walks
+configured, and points the owner config at it. The [app guide](https://tolva-dev.github.io/tolva/getting-started/identity/) walks
 through it for GitHub.
 
 ```
