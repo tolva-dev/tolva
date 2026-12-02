@@ -131,34 +131,68 @@ an external package ([#367](https://github.com/tolva-dev/tolva/issues/367)). A l
 `imports` entry lists the node kinds that import, how each names its target, and the resolver of
 its ecosystem:
 
-| Language                    | Imports read                                                                                | Resolved to a file of the repository                                                                                                                                                                                                                                                            | External, by                 |
-| --------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| JavaScript, TypeScript, TSX | `import … from`, `export … from`, `require('…')`, `import('…')`; type-only imports included | a relative path as written, with an extension, as the `.ts` behind a `.js`, or a directory's `index`; the `paths` of the nearest `tsconfig.json` (following `extends`); a workspace package by its `package.json` `name`, through `exports`, `types`, `module`, `main`, then `src/index`        | package name (`@scope/name`) |
-| Python                      | `import a.b`, `from m import a, b`                                                          | relative imports from the file's package; absolute ones by dotted name from the outermost package (directories with `__init__.py`), the root, or `src`; `from m import a` prefers the submodule `m.a`                                                                                           | top-level module             |
-| Go                          | import specs                                                                                | under the `module` path of a `go.mod`: every non-test file of the package directory                                                                                                                                                                                                             | import path                  |
-| Rust                        | `mod a;`, `use` paths with lists expanded                                                   | `mod a;` by the module file rules (`a.rs`, `a/mod.rs`); `use` through `crate`, `self`, `super` (an inline `mod tests { … }` is part of its file), a child module, or a workspace crate by its `Cargo.toml` name, to the longest prefix that is a module file; paths in expressions are not read | crate name                   |
-| Java                        | `import a.b.C`, `import a.b.*`, `import static`                                             | the file of a class by its `package` and file name (an outer class for a nested or static member); every file of a package for `*`                                                                                                                                                              | package                      |
-| Ruby                        | `require_relative`, `require`                                                               | `require_relative` from the file's directory; `require` of a file under a `lib` directory                                                                                                                                                                                                       | first path segment           |
+| Language                    | Imports read                                                                              | Resolved to a file of the repository                                                                                                                                                                                                                                                                                     | External, by                 |
+| --------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| JavaScript, TypeScript, TSX | `import … from`, `export … from`, `require('…')`, `import('…')`; type-only imports marked | a relative path as written, with an extension, as the `.ts` behind a `.js`, or a directory's `index`; the `paths` of the nearest `tsconfig.json` (following `extends`); a workspace package by its `package.json` `name`, through `exports`, `types`, `module`, `main`, then `src/index`                                 | package name (`@scope/name`) |
+| Python                      | `import a.b`, `from m import a, b`; under `if TYPE_CHECKING:` marked type-only            | relative imports from the file's package; absolute ones by dotted name from the outermost package (directories with `__init__.py`), the root, or `src`; `from m import a` prefers the submodule `m.a`                                                                                                                    | top-level module             |
+| Go                          | import specs                                                                              | under the `module` path of a `go.mod`: every non-test file of the package directory                                                                                                                                                                                                                                      | import path                  |
+| Rust                        | `mod a;`, `use` paths with lists expanded, `crate::`/`self::`/`super::` paths in code     | `mod a;` by the module file rules (`a.rs`, `a/mod.rs`); `use` through `crate`, `self`, `super` (an inline `mod tests { … }` is part of its file), a child module, or a workspace crate by its `Cargo.toml` name, to the longest prefix that is a module file; a path in code the same way, except to an enclosing module | crate name                   |
+| Java                        | `import a.b.C`, `import a.b.*`, `import static`, names of same-package classes in code    | the file of a class by its `package` and file name (an outer class for a nested or static member); every file of a package for `*`; a type or receiver name in code that is a class of the file's own package, unless a single-type import names another class by it                                                     | package                      |
+| Ruby                        | `require_relative`, `require`                                                             | `require_relative` from the file's directory; `require` of a file under a `lib` directory                                                                                                                                                                                                                                | first path segment           |
 
 Manifests (`package.json`, `tsconfig*.json`, `go.mod`, `Cargo.toml`) are read from the whole root,
 honoring `.gitignore` and skipping `node_modules`. A relative import that names no file the graph
 reads (a stylesheet, a JSON file, a missing file) is `unresolved`, neither an edge nor external. A
-file importing itself is no edge. Code without an import does not depend: Java classes of one
-package and Go files of one package reach each other without an edge.
+file importing itself is no edge. Go files of one package reach each other without an edge.
+
+Some dependencies are written in code rather than in an import
+([#379](https://github.com/tolva-dev/tolva/issues/379)). A Rust path through `crate`, `self`, or
+`super` (`crate::a::f()`, `super::x::T`), outermost only and outside `use` declarations and
+visibility (`pub(in crate::a)`), resolves like a `use` path; one that lands on an enclosing module
+of the file (the crate root, a parent `mod.rs`) is no edge, since that module declares the file
+and a child naming its parent's items is the module tree, not a dependency. In Java, every type
+name (`Price` in a declaration, `new Price()`, `extends Price`) and the plain receiver of a call
+or field access (`Price.of(…)`) that is a class of the file's own package is an edge. Neither is
+ever external or unresolved.
+
+**Type-only imports** need no module at run time: TypeScript's `import type`, `export type … from`,
+and an import or export whose every binding is marked `type` (`import { type A, type B }`; not
+`import A, { type B }` or a side-effect `import './a'`), and Python imports inside the
+consequence of `if TYPE_CHECKING:` or `if typing.TYPE_CHECKING:` (not its `else`). They stay
+edges, listed again in the file's `typeOnly`; a target that is also imported at run time is not
+type-only. The language table says how its imports are marked (`TypeOnly::Keyword`,
+`TypeOnly::Guard`).
 
 - **Per file**: `fanIn`, the files importing it (afferent coupling); `fanOut`, the files it imports
   (efferent coupling); `instability`, `fanOut / (fanIn + fanOut)` (0 without either); its
-  `imports` and `external` packages; and its exported API surface, `exportedCount` and the sorted
-  distinct names of its `exported` functions, as [documentation](#documentation) marks them.
+  `imports` and `external` packages; `typeOnly`, the imports it needs only for type checking;
+  and its exported API surface, `exportedCount` and the sorted distinct names of its `exported`
+  functions, as [documentation](#documentation) marks them. Coupling counts every edge.
 - **Per directory**, the files directly in it as one package: `afferent` (Ca), the files outside it
   importing one of its files; `efferent` (Ce), its files importing one outside it; `instability`,
   `Ce / (Ca + Ce)`; and `exportedCount`.
 - **Cycles**: every strongly connected set of two or more files (each reaches every other through
   imports), with its members sorted and an `id`, the FNV-1a hash of the members joined by newlines,
-  so the id is stable while the members are.
+  so the id is stable while the members are. `runtimeCycles` are the same over the edges without
+  the type-only ones: a cycle only type-only imports close is in `cycles` alone, and one that
+  remains has the same members and id in both.
 - **External**: each external package with the number of files importing it.
-
-Class-level CK metrics (WMC, DIT, NOC, LCOM) are not measured yet.
+- **Classes**: the CK metrics (Chidamber and Kemerer) of every named class of Java, JavaScript,
+  TypeScript, Python, and Ruby, as the language table's `classes` entry declares them:
+  - `methods`: the methods in its body outside nested methods and classes, constructors and
+    class methods included;
+  - `wmc`, weighted methods per class: their cyclomatic complexity summed, as the
+    [metrics](#metrics) measure each;
+  - `dit`, depth of inheritance: 0 without a superclass, else 1 plus the parent's `dit` when the
+    parent is a class of the repository (in the same file, else the only one by that name in the
+    ecosystem), and 1 for a parent from outside it or of an ambiguous name; only the first
+    superclass counts (Python's other bases, interfaces, and mixins do not);
+  - `noc`, number of children: the classes whose parent it is;
+  - `lcom4`: how many groups its methods fall into, two methods linked when they use one member,
+    a method's own name included, so a call links too. Members are used through the instance
+    (`this.x`, `self.m()`), as an instance variable (Ruby's `@x`), or by a bare name the class
+    declares as a method or field (Java's `x` for `this.x`, Ruby's call `m`). 1 is cohesive; 0
+    without methods. Inherited members are not seen.
 
 ## History
 
@@ -324,7 +358,8 @@ their members, and external packages by name:
       "fanIn": 3,
       "fanOut": 1,
       "instability": 0.25,
-      "imports": ["src/b.ts"],
+      "imports": ["src/b.ts", "src/types.ts"],
+      "typeOnly": ["src/types.ts"],
       "external": ["express"],
       "unresolved": 0,
       "exportedCount": 1,
@@ -342,21 +377,40 @@ their members, and external packages by name:
     }
   ],
   "cycles": [{ "id": "742cd7f79a23ca10", "size": 2, "members": ["src/a.ts", "src/b.ts"] }],
+  "runtimeCycles": [],
   "external": [{ "name": "express", "importers": 1 }],
+  "classes": [
+    {
+      "path": "src/view.ts",
+      "name": "View",
+      "line": 3,
+      "superclass": "Base",
+      "methods": 3,
+      "wmc": 4,
+      "dit": 1,
+      "noc": 1,
+      "lcom4": 2
+    }
+  ],
   "totals": {
     "files": 6,
     "edges": 8,
+    "typeOnlyEdges": 2,
     "external": 3,
     "unresolved": 1,
     "cycles": 1,
+    "runtimeCycles": 0,
     "filesInCycles": 2,
     "maxFanOut": 4,
-    "exported": 5
+    "exported": 5,
+    "classes": 1
   }
 }
 ```
 
-`edges` counts each importing and imported pair once. `tests/graph.rs` checks every directory of
+`edges` counts each importing and imported pair once, `typeOnlyEdges` those of them that are
+type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `runtimeCycles`,
+`classes`, and their totals were added in tolva-metrics 0.6.0 without a schema change. `tests/graph.rs` checks every directory of
 `tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
 repository does not read them as its own, and the test copies each fixture under their real names.
 
@@ -486,9 +540,14 @@ provider instead of reading as an empty repository.
   differences listed above.
 - **architecture**: the `tolva-metrics-graph` provider runs `tolva-metrics graph --root {root}` and
   keeps the graph among non-test, non-generated files: their imports of each other and the cycles
-  made of them alone. `architecture/dependency-cycle` reports each cycle, with the sorted member
-  paths as its fingerprint keys, so it keeps its fingerprint while the same files form it. It applies
-  where the repository has a language the engine reads imports of, and has no fallback.
+  made of them alone. Type-only imports are no edges there by default: the files lose them from
+  their `imports` and the cycles are the engine's `runtimeCycles`, so an `index.ts` and a
+  `render.ts` that import each other's types for signatures are no cycle, and the `graph/*` values
+  are over runtime edges. `modules.architecture.typeOnlyEdges: include` keeps them (every edge and
+  `cycles`). `architecture/dependency-cycle` reports each cycle, with the sorted member paths as
+  its fingerprint keys, so it keeps its fingerprint while the same files form it, whichever edges
+  count. It applies where the repository has a language the engine reads imports of, and has no
+  fallback. The class metrics are in the report and not read by tolva yet.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
   non-generated files of the languages it supports. Without the engine they have no value, so
   switching providers never moves them. They are recorded and charted, never judged
@@ -592,7 +651,9 @@ grammars are MIT.
    [Import graph](#import-graph)): imports resolved per ecosystem, coupling and instability per
    file and directory, cycles, and exported API surface, behind `architecture/dependency-cycle` and
    the `graph/*` and `api/exported-count` raw values, which the [trade-off](../stages/verify/tradeoff.md)
-   scores like every indicator. Class-level CK metrics (WMC, DIT, NOC, LCOM) are a follow-up.
+   scores like every indicator. Follow-ups ([#379](https://github.com/tolva-dev/tolva/issues/379)):
+   type-only edges and runtime cycles, Rust paths and Java same-package names in code, and the CK
+   metrics of classes (WMC, DIT, NOC, LCOM4).
 7. **History** (done, [#366](https://github.com/tolva-dev/tolva/issues/366),
    [History](#history)): churn, age, authors, change coupling, and hotspots with gitoxide; the raw
    values `metrics/churn-files` and `metrics/hotspot-top-score`, an Improve tie-breaker, and the

@@ -1,0 +1,204 @@
+{
+  "classes": [
+    {
+      "dit": 0,
+      "lcom4": 2,
+      "line": 3,
+      "methods": 3,
+      "name": "Shape",
+      "noc": 1,
+      "path": "java/shapes/Shape.java",
+      "superclass": null,
+      "wmc": 3
+    },
+    {
+      "dit": 1,
+      "lcom4": 1,
+      "line": 3,
+      "methods": 1,
+      "name": "Square",
+      "noc": 0,
+      "path": "java/shapes/Square.java",
+      "superclass": "Shape",
+      "wmc": 2
+    },
+    {
+      "dit": 0,
+      "lcom4": 2,
+      "line": 1,
+      "methods": 3,
+      "name": "Model",
+      "noc": 1,
+      "path": "py/models.py",
+      "superclass": null,
+      "wmc": 3
+    },
+    {
+      "dit": 1,
+      "lcom4": 1,
+      "line": 13,
+      "methods": 1,
+      "name": "User",
+      "noc": 0,
+      "path": "py/models.py",
+      "superclass": "Model",
+      "wmc": 2
+    },
+    {
+      "dit": 1,
+      "lcom4": 2,
+      "line": 1,
+      "methods": 4,
+      "name": "Cart",
+      "noc": 0,
+      "path": "rb/cart.rb",
+      "superclass": "Base",
+      "wmc": 4
+    },
+    {
+      "dit": 1,
+      "lcom4": 2,
+      "line": 3,
+      "methods": 3,
+      "name": "View",
+      "noc": 1,
+      "path": "ts/view.ts",
+      "superclass": "Base",
+      "wmc": 4
+    },
+    {
+      "dit": 2,
+      "lcom4": 0,
+      "line": 19,
+      "methods": 0,
+      "name": "Panel",
+      "noc": 0,
+      "path": "ts/view.ts",
+      "superclass": "View",
+      "wmc": 0
+    }
+  ],
+  "cycles": [],
+  "directories": [
+    {
+      "afferent": 0,
+      "efferent": 0,
+      "exportedCount": 0,
+      "files": 2,
+      "instability": 0.0,
+      "path": "java/shapes"
+    },
+    {
+      "afferent": 0,
+      "efferent": 0,
+      "exportedCount": 3,
+      "files": 1,
+      "instability": 0.0,
+      "path": "py"
+    },
+    {
+      "afferent": 0,
+      "efferent": 0,
+      "exportedCount": 4,
+      "files": 1,
+      "instability": 0.0,
+      "path": "rb"
+    },
+    {
+      "afferent": 0,
+      "efferent": 0,
+      "exportedCount": 3,
+      "files": 1,
+      "instability": 0.0,
+      "path": "ts"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "ui"
+    }
+  ],
+  "files": [
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "java",
+      "path": "java/shapes/Shape.java",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 1,
+      "imports": ["java/shapes/Shape.java"],
+      "instability": 1.0,
+      "language": "java",
+      "path": "java/shapes/Square.java",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["greet", "name", "value"],
+      "exportedCount": 3,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "python",
+      "path": "py/models.py",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["initialize", "self.build", "tax", "total"],
+      "exportedCount": 4,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "ruby",
+      "path": "rb/cart.rb",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["helper", "other", "render"],
+      "exportedCount": 3,
+      "external": ["ui"],
+      "fanIn": 0,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "typescript",
+      "path": "ts/view.ts",
+      "typeOnly": [],
+      "unresolved": 0
+    }
+  ],
+  "runtimeCycles": [],
+  "schema": 1,
+  "totals": {
+    "classes": 7,
+    "cycles": 0,
+    "edges": 1,
+    "exported": 10,
+    "external": 1,
+    "files": 5,
+    "filesInCycles": 0,
+    "maxFanOut": 1,
+    "runtimeCycles": 0,
+    "typeOnlyEdges": 0,
+    "unresolved": 0
+  }
+}

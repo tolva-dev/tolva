@@ -1,4 +1,4 @@
-use super::javascript::{DOCS, IMPORTS, LOGICAL_OPERATORS, NAMING, NODES};
+use super::javascript::{DOCS, IMPORTS, LOGICAL_OPERATORS, NAMING, NODES, TS_CLASSES};
 use crate::language::Language;
 
 pub const TYPESCRIPT: Language = Language {
@@ -19,4 +19,5 @@ pub const TSX: Language = Language {
     naming: NAMING,
     docs: DOCS,
     imports: IMPORTS,
+    classes: Some(TS_CLASSES),
 };
