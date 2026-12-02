@@ -5,7 +5,16 @@ import tseslint from 'typescript-eslint';
 import { forgeWriteMethods } from './packages/forge/src/forge.ts';
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/dist/', '/coverage/', '/reports/', '.claude/'] },
+  {
+    ignores: [
+      '**/node_modules/',
+      '**/dist/',
+      '/coverage/',
+      '/reports/',
+      '.claude/',
+      'site/.astro/',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   { languageOptions: { globals: globals.node } },

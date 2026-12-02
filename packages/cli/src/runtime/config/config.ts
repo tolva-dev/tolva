@@ -62,14 +62,18 @@ const verdictRules = z
   )
   .optional();
 
-/** Changed lines of code; `null` removes the limit. */
-const originBudget = z.number().int().positive().nullable().optional();
+const originBudget = z
+  .number()
+  .int()
+  .positive()
+  .nullable()
+  .optional()
+  .describe('Changed lines of code; `null` removes the limit.');
 
 const intentTrust = z.enum(['perform', 'record', 'drop']);
 
-const repoConfig = z.strictObject({
+export const repoConfig = z.strictObject({
   verdicts: verdictRules,
-  /** How far model intents are trusted per kind; lowers the default, never raises it. */
   intents: z
     .strictObject({
       comment: intentTrust,
@@ -78,7 +82,8 @@ const repoConfig = z.strictObject({
       followup: intentTrust,
     })
     .partial()
-    .optional(),
+    .optional()
+    .describe('How far model intents are trusted per kind; lowers the default, never raises it.'),
   plugins: z.array(z.string()).optional(),
   rules: z.array(localRule).optional(),
   modules: z.record(z.string(), z.unknown()).optional(),
@@ -86,10 +91,6 @@ const repoConfig = z.strictObject({
   verify: z
     .strictObject({
       patchCoverage: z.number().min(0).max(100).optional(),
-      /**
-       * Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each
-       * method's alone or with the origins it runs for, and the `judge-case` calls one run makes.
-       */
       runtime: z
         .strictObject({
           setup: z.string().min(1).optional(),
@@ -98,7 +99,10 @@ const repoConfig = z.strictObject({
           smoke: runtimeMethodSchema(smokeChecksSchema).optional(),
           differential: runtimeMethodSchema(differentialChecksSchema).optional(),
         })
-        .optional(),
+        .optional()
+        .describe(
+          "Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes.",
+        ),
       budget: z
         .strictObject({
           human: originBudget,
@@ -110,13 +114,17 @@ const repoConfig = z.strictObject({
     })
     .optional(),
   agents: z.strictObject({ budget: budgetConfig }).optional(),
-  /** Per work type: guidance file, agents and attempts per task kind, budget, and diff limit. */
-  recipes: repoRecipesConfig,
+  recipes: repoRecipesConfig.describe(
+    'Per work type: guidance file, agents and attempts per task kind, budget, and diff limit.',
+  ),
   writes: writesConfig,
   review: z
     .strictObject({
-      /** Deprecated: lowers `agents.budget.kinds.review.timeoutMs`. */
-      budgetMinutes: z.number().positive().optional(),
+      budgetMinutes: z
+        .number()
+        .positive()
+        .optional()
+        .describe('Deprecated: lowers `agents.budget.kinds.review.timeoutMs`.'),
       code: z.array(z.string().min(1)).min(1).optional(),
       refuteExternal: z.boolean().optional(),
     })
@@ -139,17 +147,28 @@ const repoConfig = z.strictObject({
         .optional(),
     })
     .optional(),
-  /** `stage:build --implement`: how many implementation pull requests may be open at once. */
-  build: z.strictObject({ wip: z.number().int().positive().optional() }).optional(),
-  /** `feature:promote`: passing default-branch records in a row each claim needs to promote. */
-  features: z.strictObject({ promoteAfter: z.number().int().positive().optional() }).optional(),
-  /**
-   * `quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke
-   * checks of the recorded default-branch commit. Read from the default branch only.
-   */
-  record: z.strictObject({ runtime: z.boolean().optional() }).optional(),
-  /** `repo:triage`: how many untriaged ideas one run asks the model about. */
-  triage: z.strictObject({ perRun: z.number().int().positive().optional() }).optional(),
+  build: z
+    .strictObject({ wip: z.number().int().positive().optional() })
+    .optional()
+    .describe(
+      '`stage:build --implement`: how many implementation pull requests may be open at once.',
+    ),
+  features: z
+    .strictObject({ promoteAfter: z.number().int().positive().optional() })
+    .optional()
+    .describe(
+      '`feature:promote`: passing default-branch records in a row each claim needs to promote.',
+    ),
+  record: z
+    .strictObject({ runtime: z.boolean().optional() })
+    .optional()
+    .describe(
+      '`quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only.',
+    ),
+  triage: z
+    .strictObject({ perRun: z.number().int().positive().optional() })
+    .optional()
+    .describe('`repo:triage`: how many untriaged ideas one run asks the model about.'),
   revise: z
     .strictObject({
       push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
@@ -176,7 +195,7 @@ const repoConfig = z.strictObject({
     .optional(),
 });
 
-const ownerConfig = z.strictObject({
+export const ownerConfig = z.strictObject({
   plugins: z.array(z.string()).optional(),
   repositories: z.array(z.string()).optional(),
   agents: z
@@ -184,53 +203,70 @@ const ownerConfig = z.strictObject({
       order: z.array(z.string()),
       env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)),
       budget: budgetConfig,
-      /** Guidance appended to every agent task's instructions; it cannot change the contract. */
-      guidance: z.string(),
+      guidance: z
+        .string()
+        .describe(
+          "Guidance appended to every agent task's instructions; it cannot change the contract.",
+        ),
     })
     .partial()
     .optional(),
-  /** Per work type, as in the repository config; limits only lower the repository's. */
-  recipes: ownerRecipesConfig,
+  recipes: ownerRecipesConfig.describe(
+    "Per work type, as in the repository config; limits only lower the repository's.",
+  ),
   writes: writesConfig,
   land: landRules,
-  /** The daemon's machine-wide limits: today, a daily model budget over every repository. */
-  scheduler: z.strictObject({ budget: dailyBudget }).partial().optional(),
+  scheduler: z
+    .strictObject({ budget: dailyBudget })
+    .partial()
+    .optional()
+    .describe(
+      "The daemon's machine-wide limits: today, a daily model budget over every repository.",
+    ),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
-  /**
-   * `operate:serve`: a fixed action `token` (else a random one per process), and `remoteActions`,
-   * which with a token allows owner actions while bound to a non-loopback host.
-   */
   serve: z
     .strictObject({ token: z.string().min(32).optional(), remoteActions: z.boolean().optional() })
-    .optional(),
-  /** Where the daemon tells the owner about decisions, and when. */
-  notifications: notificationsConfig,
-  /** Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. */
-  ci: z.record(z.string(), z.unknown()).optional(),
-  /**
-   * Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not
-   * installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only.
-   */
+    .optional()
+    .describe(
+      '`operate:serve`: a fixed action `token` (else a random one per process), and `remoteActions`, which with a token allows owner actions while bound to a non-loopback host.',
+    ),
+  notifications: notificationsConfig.describe(
+    'Where the daemon tells the owner about decisions, and when.',
+  ),
+  ci: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'Settings per CI provider id, such as `circleci: { token }`; each provider reads its own.',
+    ),
   tools: z
     .strictObject({ fetch: z.boolean().optional(), fetchInCi: z.boolean().optional() })
-    .optional(),
-  /**
-   * Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this
-   * machine only when `runtime.local` is set. `record: false` vetoes a repository's
-   * `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the
-   * `judge-case` calls of one `stage:verify` run; a repository may lower it.
-   */
+    .optional()
+    .describe(
+      'Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only.',
+    ),
   runtime: z
     .strictObject({
       local: z.boolean().optional(),
       record: z.boolean().optional(),
       judgeCalls: z.number().int().nonnegative().optional(),
     })
-    .optional(),
-  /** Settings per forge provider id, such as `forges.<id>.app`; each provider reads and checks its own. */
-  forges: z.record(z.string(), z.unknown()).optional(),
-  /** Deprecated: read as `forges.github` when that is absent; `repo:doctor` asks to move it. */
-  github: z.unknown().optional(),
+    .optional()
+    .describe(
+      "Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it.",
+    ),
+  forges: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'Settings per forge provider id, such as `forges.<id>.app`; each provider reads and checks its own.',
+    ),
+  github: z
+    .unknown()
+    .optional()
+    .describe(
+      'Deprecated: read as `forges.github` when that is absent; `repo:doctor` asks to move it.',
+    ),
 });
 
 export type OwnerConfig = z.infer<typeof ownerConfig>;

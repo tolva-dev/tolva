@@ -77,6 +77,9 @@ packages/
    ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
+site/                          the user docs site (Astro Starlight), published to GitHub Pages
+├─ scripts/                    the reference generator: commands, config keys, rules, events, verbs
+└─ src/content/docs/           getting-started/, concepts/, guides/, reference/ (generated)
 ```
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
