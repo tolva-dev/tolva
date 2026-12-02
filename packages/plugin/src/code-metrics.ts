@@ -13,6 +13,8 @@ export interface MeasuredFile {
   /** Comment lines over comment and code lines, in percent. */
   commentDensity: number;
   functions: MeasuredFunction[];
+  /** Assertions of test frameworks (`expect`, `assert`, `assert_eq!`); left out when none. */
+  assertions?: number;
 }
 
 /** One function; nested functions are measured on their own and left out of their parent. */
@@ -54,7 +56,7 @@ export interface Halstead {
 const schema = 2;
 
 /** The version of `crates/tolva-metrics` every run of the engine pins. */
-export const tolvaMetricsVersion = '0.5.0';
+export const tolvaMetricsVersion = '0.6.0';
 
 /**
  * tolva-metrics, tolva's tree-sitter engine (`crates/tolva-metrics`), at the crate's version. It is

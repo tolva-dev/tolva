@@ -1,8 +1,9 @@
-import type { ToolSource } from '@tolva/core';
+import type { PackageReleaseLookup, ToolSource } from '@tolva/core';
 import type { CommandContext } from '../cli/command.ts';
 import { gitTree } from '../git/tree.ts';
 import { fileToolCache, toolCacheDir } from './cache.ts';
 import { toolEnv } from './env.ts';
+import { packageReleaseLookup, releaseCacheDir } from './releases.ts';
 import { localTools } from './source.ts';
 
 /**
@@ -15,15 +16,27 @@ export function toolSource(context: CommandContext, root: string, revision?: str
 
 /**
  * Local tools at `root` (the machine's `System.tools`). Fetching a pinned package is the owner's
- * choice (`tools.fetch` in the owner config), never the repository's.
+ * choice (`tools.fetch` in the owner config), never the repository's. Registry release dates are
+ * metadata only: they are looked up through their own cache whatever `tools.fetch` says.
  */
 export function toolsAt(context: CommandContext, root: string, revision?: string): ToolSource {
-  return localTools({
+  const tools = localTools({
     tree: gitTree(root, revision),
     cache: fileToolCache(toolCacheDir(context.env, context.home)),
     env: toolEnv(context.env, [context.cwd, root]),
     fetch: fetchAllowed(context),
   });
+  return { ...tools, releases: releasesFor(context) };
+}
+
+const lookups = new Map<string, PackageReleaseLookup>();
+
+/** One release lookup per cache directory, so every tree a command measures shares its fetches. */
+function releasesFor(context: CommandContext): PackageReleaseLookup {
+  const dir = releaseCacheDir(context.env, context.home);
+  const lookup = lookups.get(dir) ?? packageReleaseLookup({ dir });
+  lookups.set(dir, lookup);
+  return lookup;
 }
 
 /** In CI (`--ci`) tools come from the PATH only, unless the owner config sets `tools.fetchInCi`. */
