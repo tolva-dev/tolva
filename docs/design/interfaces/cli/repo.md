@@ -168,7 +168,7 @@ the repository, and mints an installation token, which it reuses until shortly b
 The bot author is `<slug>[bot]` with the email `<bot user id>+<slug>[bot]@users.noreply.github.com`.
 Environment variables override the owner config. tolva never puts the private key or a token in a
 prompt ([llm.md](../../structure/llm.md)). [`operate:app`](operate.md#operateapp) creates the app,
-and the [app guide](../../../guides/github-app.md) covers the setup end to end.
+and the [app guide](https://tolva-dev.github.io/tolva/getting-started/identity/) covers the setup end to end.
 
 ## `repo:modules`
 

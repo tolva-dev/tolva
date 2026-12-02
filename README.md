@@ -63,7 +63,7 @@ tolva repo:doctor     # what tolva can see and use on this machine and repositor
 
 **Pick an identity.** tolva uses `GH_TOKEN`, `GITHUB_TOKEN`, or `gh auth token` by default and then
 acts as you. To have it act as a bot instead, create a GitHub App with `tolva operate:app` and
-install it; [the app guide](docs/guides/github-app.md) walks through it.
+install it; [the app guide](https://tolva-dev.github.io/tolva/getting-started/identity/) walks through it.
 
 **Set up a repository.** In a clone:
 
@@ -124,7 +124,7 @@ and notifications, live in `~/.config/tolva/config.yml`. See
 
 ## Learn more
 
-- Docs site: <https://tolva-dev.github.io/tolva/> (coming soon, [#346](https://github.com/tolva-dev/tolva/issues/346))
+- Docs site: <https://tolva-dev.github.io/tolva/>
 - [Design](docs/design/README.md) and [stages](docs/design/stages/README.md)
 - [CLI reference](docs/design/interfaces/cli/README.md)
 - [Writing plugins](docs/guides/plugins.md)
