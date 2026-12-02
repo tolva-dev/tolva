@@ -92,11 +92,13 @@ Documentation: broken relative links and README sections.
 
 ## duplicates
 
-Duplicated code in any language, found by jscpd.
+Duplicated code, found by tolva-metrics, or by jscpd without it and in other languages.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
 | `duplicates/block` | Blocks of code repeated in two places (modules.duplicates.minTokens, default 50, and minLines, default 5). | maintainability | low | agent |
+| `duplicates/lines` | Lines of non-test, non-generated sources inside a duplicated block (raw value). | maintainability | low | — |
+| `duplicates/ratio` | Share of the lines of non-test, non-generated sources inside a duplicated block (raw value). | maintainability | low | — |
 
 ## features
 

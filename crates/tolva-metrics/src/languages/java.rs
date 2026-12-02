@@ -20,6 +20,8 @@ pub const JAVA: Language = Language {
         ("lambda_expression", Role::Nest),
         ("line_comment", Role::Comment),
         ("block_comment", Role::Comment),
+        ("string_literal", Role::String),
+        ("string_interpolation", Role::Interpolation),
     ],
     tokens: &[("case", Role::Decision)],
     logical_operators: &["&&", "||"],

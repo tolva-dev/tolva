@@ -17,6 +17,8 @@ pub const RUST: Language = Language {
         ("closure_expression", Role::Nest),
         ("line_comment", Role::Comment),
         ("block_comment", Role::Comment),
+        ("string_literal", Role::String),
+        ("raw_string_literal", Role::String),
     ],
     tokens: &[],
     logical_operators: &["&&", "||"],

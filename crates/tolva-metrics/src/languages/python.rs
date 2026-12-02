@@ -21,6 +21,8 @@ pub const PYTHON: Language = Language {
         ("lambda", Role::Nest),
         ("comment", Role::Comment),
         ("expression_statement", Role::DocString),
+        ("string", Role::String),
+        ("interpolation", Role::Interpolation),
     ],
     tokens: &[],
     logical_operators: &["and", "or"],

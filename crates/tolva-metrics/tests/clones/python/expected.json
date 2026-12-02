@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 8,
+      "language": "python",
+      "lines": 13,
+      "path": "export.py",
+      "tokens": 112
+    },
+    {
+      "duplicated": 7,
+      "language": "python",
+      "lines": 12,
+      "path": "report.py",
+      "tokens": 104
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "def export(rows, path):\n    \"\"\"Writes the regional summary next to the CSV.\"\"\"\n    totals = {}\n    for row in rows:\n        key = row[\"region\"].strip().lower()\n        totals[key] = totals.get(key, 0) + row[\"amount\"]\n    ranked = sorted(totals.items(), key=lambda item: item[1], reverse=True)\n    lines = [f\"{region}: {amount:.2f}\" for region, amount in ranked]",
+      "language": "python",
+      "lines": 8,
+      "locations": [
+        {
+          "end": 11,
+          "path": "export.py",
+          "start": 4
+        },
+        {
+          "end": 7,
+          "path": "report.py",
+          "start": 1
+        }
+      ],
+      "tokens": 83
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 15,
+    "files": 2,
+    "groups": 1,
+    "lines": 25,
+    "percentage": 60.0,
+    "tokens": 216
+  }
+}

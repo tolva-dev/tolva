@@ -142,7 +142,7 @@ Polyglot tools (syft, osv-scanner, Semgrep, lizard, jscpd, gitleaks, actionlint)
 one provider then covers every repository. tolva does not bundle tools: they run in CI and arrive
 as contract artifacts, or run on the owner's machine as [local tools](#local-tools) at a pinned
 version. The exception is parsing and counting: the [metrics engine](../structure/metrics-engine.md)
-replaces lizard behind the same rules, and is to replace jscpd.
+replaces lizard and jscpd behind the same rules.
 
 ## Ways to get a signal
 
