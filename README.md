@@ -1,3 +1,9 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/lockup-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/lockup-light.svg">
+  <img alt="tolva" src="docs/assets/brand/lockup-light.svg" height="48">
+</picture>
+
 # tolva
 
 Keeps software repositories moving: deterministic checks find the work, deterministic tools do what
