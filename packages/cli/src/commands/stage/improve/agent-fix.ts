@@ -31,7 +31,12 @@ export type FixOutcome =
       edit?: FixEdit;
       evidence?: RecipeResult;
     }
-  | { ok: false; outcome: 'unfixed' | 'refused' | 'blocked' | 'declined'; detail: string };
+  | {
+      ok: false;
+      outcome: 'unfixed' | 'refused' | 'blocked' | 'declined';
+      detail: string;
+      evidence?: RecipeResult;
+    };
 
 export interface FixContext extends CheckContext {
   agent: Agent;
@@ -92,7 +97,7 @@ export async function fixByAgent(
 }
 
 function withEvidence(fixed: FixOutcome, evidence: RecipeResult): FixOutcome {
-  return fixed.ok ? { ...fixed, evidence } : fixed;
+  return { ...fixed, evidence };
 }
 
 function fixOutcome(edit: FixEdit): FixOutcome {

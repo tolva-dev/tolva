@@ -17,6 +17,8 @@ export interface Proposal {
   title: string;
   body: string;
   improve?: ImproveMarker;
+  /** The work type a Build pull request's recipe did, for the body's work-type marker. */
+  workType?: string;
 }
 
 export type Proposed =
@@ -25,9 +27,16 @@ export type Proposed =
 
 /** Pushes the commit with a lease on where the branch was, then opens its pull request. */
 export function proposalWrites(proposal: Proposal, source: WriteSource): Write[] {
-  const { branch, commit, remote, base, title, body, improve } = proposal;
+  const { branch, commit, remote, base, title, body, improve, workType } = proposal;
   const common = { subject: repositorySubject, as: 'tolva' as const, source };
-  const pull = { branch, base, title, body, ...(improve && { improve }) };
+  const pull = {
+    branch,
+    base,
+    title,
+    body,
+    ...(improve && { improve }),
+    ...(workType && { workType }),
+  };
   return [
     { ...common, kind: 'push', payload: { branch, commit }, expected: { ref: remote } },
     { ...common, kind: 'pull-open', payload: pull, expected: {} },

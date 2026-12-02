@@ -39,7 +39,19 @@ export function recipeResultEvent(
   result: RecipeResult,
 ): EventDraft {
   const subject = { kind: 'pull' as const, number: opened.pull };
-  return { repo, subject, version: opened.commit, kind: 'recipe/result', payload: result };
+  return recipeResultOn(repo, { subject, version: opened.commit }, result);
+}
+
+/**
+ * The `recipe/result` of a run that opened no pull request, on the work's own subject (the planned
+ * issue, or the repository for Improve) at the commit the recipe started from.
+ */
+export function recipeResultOn(
+  repo: string,
+  { subject, version }: Pick<EventDraft, 'subject' | 'version'>,
+  result: RecipeResult,
+): EventDraft {
+  return { repo, subject, version, kind: 'recipe/result', payload: result };
 }
 
 function stepOf({ step, status, detail, agent, attempt, evidence }: StepRun) {

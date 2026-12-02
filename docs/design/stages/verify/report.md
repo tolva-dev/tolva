@@ -51,7 +51,9 @@ The recipe evidence comes from the latest `recipe/result` the run log has on the
 `stage:improve` when it opened the pull request; only `build` and `improve` origins are read. It is
 the same lines as the pull request body's block, with paths linked into the commit tolva opened, and
 `tolva operate:log` commands for the recorded result and attempts. It is information only and never
-changes the verdict; later pushes are not covered, and the section says so.
+changes the verdict. The recipe is not run again on later pushes (Revise's, or a person's): when the
+head is no longer the commit tolva opened, the section is marked **stale** (`info`, never `pass`), and
+says which head it checked and that the commits after it were not checked.
 
 Links point into the head commit (`/blob/<head>/<path>#L3-L5`), so they stay valid after later
 pushes. Each section summary carries its result, so the closed comment reads as a checklist.

@@ -1,5 +1,6 @@
 import { decisionMarker, type DecisionMark } from '../outbound/decision-marker.ts';
-import { improveMarker } from '../outbound/improve-marker.ts';
+import { improveMarker, type ImproveMarker } from '../outbound/improve-marker.ts';
+import { workTypeMarker } from '../outbound/work-type-marker.ts';
 import {
   fingerprintMarker,
   ownMarker,
@@ -76,11 +77,12 @@ const renderers: Renderers = {
   }),
   'issue-close': (payload) => payload,
   'discussion-summary': ({ body, ...rest }) => ({ ...rest, body: bodyText(body) }),
-  'pull-open': ({ improve, ...payload }) => ({
+  'pull-open': ({ improve, workType, ...payload }) => ({
     ...payload,
     title: renderTitle(payload.title),
-    body: marked(bodyText(payload.body), improve ? improveMarker(improve) : ''),
+    body: marked(bodyText(payload.body), ...pullMarkers(improve, workType)),
     ...(improve && { improve }),
+    ...(workType && { workType }),
   }),
   'pull-body': ({ body, head, verbatim }) => ({
     body: marked(verbatim ? body : bodyText(body), reviseMarker(head)),
@@ -112,6 +114,10 @@ function renderReview({ marker, comments, ...rest }: WriteOf<'review'>['payload'
     comments: comments.map((comment) => ({ ...comment, body: marked(bodyText(comment.body)) })),
     ...(marker && { marker }),
   };
+}
+
+function pullMarkers(improve: ImproveMarker | undefined, workType: string | undefined): string[] {
+  return [improve ? improveMarker(improve) : '', workType ? workTypeMarker(workType) : ''];
 }
 
 function decisionMarkers(mark: DecisionMark | undefined): string[] {

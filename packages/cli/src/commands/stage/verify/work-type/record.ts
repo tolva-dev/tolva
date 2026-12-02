@@ -1,4 +1,9 @@
-import type { Classification, EventReader, RunEvent } from '@tolva/core';
+import {
+  readWorkTypeMarker,
+  type Classification,
+  type EventReader,
+  type RunEvent,
+} from '@tolva/core';
 import { slugOf } from '@tolva/forge';
 import { textDigest } from './judge.ts';
 import type { PullTypeInput } from './classify.ts';
@@ -24,8 +29,9 @@ export function recordOnce(input: PullTypeInput, classification: Classification,
 }
 
 /**
- * The work type the planned issue a Build pull request implements (`Implements #N` in the body
- * Build wrote) was last classified as; undefined for other origins.
+ * The work type a Build pull request was built as: the work-type marker the writer put in its
+ * body, else the type the planned issue it implements (`Implements #N`) was last classified as.
+ * Both are read only from tolva's own Build branches; undefined for other origins.
  */
 export function plannedOf(
   read: EventReader,
@@ -33,8 +39,12 @@ export function plannedOf(
   pull: { body: string },
   origin: string,
 ): string | undefined {
-  const issue = origin === 'build' ? /^Implements #(\d+)\b/m.exec(pull.body)?.[1] : undefined;
-  return issue && classifiedOn(read, repo, `issue/${issue}`)[0]?.payload.workType;
+  if (origin !== 'build') return undefined;
+  const issue = /^Implements #(\d+)\b/m.exec(pull.body)?.[1];
+  return (
+    readWorkTypeMarker(pull.body) ??
+    (issue && classifiedOn(read, repo, `issue/${issue}`)[0]?.payload.workType)
+  );
 }
 
 function classifiedOn(read: EventReader, repo: string, subject: string): Classified[] {

@@ -35,6 +35,14 @@ describe('evidenceLines', () => {
     expect(lines.join('\n')).toContain('[`src/a.test.ts`](');
   });
 
+  it('says when an attempt’s signals could not be measured', () => {
+    const unmeasured = { index: 0, agent: 'claude', status: 'passed' as const, diffLines: 7 };
+    const attempts = bugfix.attempts.map((each) => ({ ...each, attempts: [unmeasured] }));
+    expect(evidenceLines({ ...bugfix, attempts }).join('\n')).toContain(
+      '0 claude ✅, signals not measured, 7 lines',
+    );
+  });
+
   it('shows a failed attempt with why, and nothing for a single edit', () => {
     const failed = { index: 2, agent: 'claude', status: 'failed' as const, detail: 'tests fail' };
     const attempts = bugfix.attempts.map((each) => ({ ...each, attempts: [failed] }));

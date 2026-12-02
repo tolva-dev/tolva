@@ -101,6 +101,7 @@ export * from './outbound/discussion.ts';
 export * from './outbound/improve-marker.ts';
 export * from './outbound/ledger.ts';
 export * from './outbound/markers.ts';
+export * from './outbound/work-type-marker.ts';
 export * from './outbound/outbound.ts';
 export * from './outbound/steering.ts';
 export * from './signals/check.ts';

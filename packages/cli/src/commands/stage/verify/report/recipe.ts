@@ -11,19 +11,29 @@ export function recipeSection(input: ReportInput): Section | undefined {
   const recipe = input.recipe;
   if (!recipe || !showsEvidence(recipe.result)) return undefined;
   const { result, commit } = recipe;
-  const opened = `[\`${commit.slice(0, 7)}\`](${commitUrl(input.forge, commit)})`;
+  const stale = commit !== input.head;
   const pull = input.number === undefined ? '' : ` --pr ${input.number}`;
   return {
-    status: allPassed(result) ? 'pass' : 'info',
+    status: allPassed(result) && !stale ? 'pass' : 'info',
     title: 'Recipe evidence',
-    result: summaryOf(result),
+    result: `${summaryOf(result)}${stale ? ' · stale' : ''}`,
     body: [
-      `Recorded when tolva opened this pull request at ${opened}; later pushes are not covered.`,
+      recordedLine(input, commit, stale),
       '',
       ...evidenceLines(result, { forge: input.forge, head: commit }),
       `- Recorded evidence: \`tolva operate:log${pull} --kind recipe/result\``,
     ],
   };
+}
+
+function recordedLine(input: ReportInput, commit: string, stale: boolean): string {
+  const opened = `Recorded when tolva opened this pull request at ${commitLink(input, commit)}`;
+  if (!stale) return `${opened}, the head checked here.`;
+  return `${opened}. **Stale**: the head is now ${commitLink(input, input.head)}, and the recipe did not check the commits after ${commitLink(input, commit)}.`;
+}
+
+function commitLink(input: ReportInput, commit: string): string {
+  return `[\`${commit.slice(0, 7)}\`](${commitUrl(input.forge, commit)})`;
 }
 
 function ran(result: RecipeResult) {

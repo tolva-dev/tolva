@@ -78,6 +78,7 @@ describe('stage:build --implement by work type', () => {
     expect(classified(events)).toMatchObject([
       { workType: 'bug-fix', source: 'rule', recipe: 'bugfix' },
     ]);
+    expect(body).toContain('<!-- tolva:work-type bug-fix -->');
     expect(body).toContain('**Recipe evidence**');
     expect(body).toContain(
       '| `red-green` | ✅ passed | red-green: fails on the base, passes on the head (`src/quote.test.ts`) |',
@@ -92,11 +93,22 @@ describe('stage:build --implement by work type', () => {
   it('stops at the red-green gate when the reproduction passes on the base', async () => {
     const forge = forgeWith(planned(csv, ['bug']));
     const passing = { ...reproduces, files: { 'src/quote.test.ts': 'quotes commas\n' } };
-    const { result } = await implement(forge, editingAgent([passing, fixes]));
+    const { result, events } = await implement(forge, editingAgent([passing, fixes]));
     expect(result.implemented).toMatchObject([
       { outcome: 'rejected', reason: expect.stringContaining('bugfix stopped at red-green') },
     ]);
     expect(forge.createPullRequest).not.toHaveBeenCalled();
+    const recorded = events.find((event) => event.kind === 'recipe/result');
+    expect(recorded).toMatchObject({
+      subject: { kind: 'issue', number: 21 },
+      version: expect.stringMatching(/^[0-9a-f]{40}$/),
+      payload: {
+        recipe: 'bugfix',
+        steps: expect.arrayContaining([
+          expect.objectContaining({ step: 'red-green', status: 'failed' }),
+        ]),
+      },
+    });
   });
 
   it('takes a person’s /tolva type answer over the plan and runs that recipe', async () => {

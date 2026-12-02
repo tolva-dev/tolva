@@ -22,6 +22,16 @@ describe('built-in classification rules', () => {
       { origin: 'improve', rule: 'unused', labels: [], files: [] },
       ['signal-fix'],
     ],
+    [
+      'a dependency update, labeled or not',
+      {
+        origin: 'dependency',
+        dependency: { name: 'vite', jump: 'major' },
+        labels: ['bug'],
+        files: [],
+      },
+      ['bug-fix', 'dependency-update'],
+    ],
   ])('%s', (_name, work, expected) => {
     expect(matching(work)).toEqual(expected);
   });

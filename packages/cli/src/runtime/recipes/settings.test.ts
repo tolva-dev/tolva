@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Config } from '../config/config.ts';
-import { recipeSettings, withWorkType } from './settings.ts';
+import { configuresTypes, recipeSettings, withWorkType } from './settings.ts';
 
 const config = (fields: Partial<Config>): { config: Config } => ({
   config: { repo: undefined, owner: undefined, issues: [], ...fields },
@@ -118,5 +118,16 @@ describe('withWorkType', () => {
 
   it('leaves the task alone without guidance', () => {
     expect(withWorkType(task, recipeSettings(config({}), 'x'))).toBe(task);
+  });
+});
+
+describe('configuresTypes', () => {
+  it.each<[string, Partial<Config>, boolean]>([
+    ['no config', {}, false],
+    ['an empty recipes section', { repo: { recipes: {} } } as Partial<Config>, false],
+    ['a repository entry', { repo: { recipes: { refactor: {} } } } as Partial<Config>, true],
+    ['an owner entry', { owner: { recipes: { 'bug-fix': {} } } } as Partial<Config>, true],
+  ])('%s: %s', (_, fields, expected) => {
+    expect(configuresTypes(config(fields).config)).toBe(expected);
   });
 });

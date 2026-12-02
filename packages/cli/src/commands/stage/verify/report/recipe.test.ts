@@ -35,14 +35,27 @@ describe('recipeEvidenceOf', () => {
 
 describe('recipeSection', () => {
   it('shows the steps linked into the commit tolva opened, and the run log commands', () => {
-    const input = { ...sampleInput(), number: 5, recipe: { result: bugfix, commit } };
+    const input = { ...sampleInput(), head: commit, number: 5, recipe: { result: bugfix, commit } };
     const section = recipeSection(input);
     expect(section).toMatchObject({ status: 'pass', result: '`bugfix` · 3 of 3 steps passed' });
     const body = section?.body.join('\n') ?? '';
     expect(body).toContain('at [`a1b2c3d`](');
+    expect(body).not.toContain('Stale');
     expect(body).toContain(`/blob/${commit}/src/a.test.ts`);
     expect(body).toContain('`tolva operate:log --pr 5 --kind recipe/result`');
     expect(verifyReport(input)).toContain('<b>Recipe evidence</b>');
+  });
+
+  it('says the evidence is stale once the head moved past the commit tolva opened', () => {
+    const input = { ...sampleInput(), number: 5, recipe: { result: bugfix, commit } };
+    const section = recipeSection(input);
+    expect(section).toMatchObject({
+      status: 'info',
+      result: '`bugfix` · 3 of 3 steps passed · stale',
+    });
+    const body = section?.body.join('\n') ?? '';
+    expect(body).toContain('**Stale**: the head is now [`c3f8bb0`](');
+    expect(body).toContain(`/blob/${commit}/src/a.test.ts`);
   });
 
   it('is left out without evidence beyond the edit', () => {

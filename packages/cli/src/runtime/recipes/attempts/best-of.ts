@@ -5,7 +5,8 @@ import { attemptEntry, budgetStop, type AttemptOptions } from './strategy.ts';
 
 /** What best-of-N compares beyond the gate, measured in the attempt's own worktree. */
 export interface AttemptMeasure {
-  newSignals: number;
+  /** Undefined when the signals could not be measured; never counted as 0. */
+  newSignals: number | undefined;
   diffLines: number;
 }
 
@@ -86,9 +87,13 @@ function resultEvent(
     strategy: 'best-of',
     attempts: scored.map(({ run, score, measured }) => ({
       ...attemptEntry(run, score.index),
-      ...(measured && { newSignals: score.newSignals, diffLines: score.diffLines }),
+      ...(measured && measuredOf(score)),
     })),
     chosen,
     ...(skipped && { skipped: { attempts: options.attempts - scored.length, reason: skipped } }),
   });
+}
+
+function measuredOf({ newSignals, diffLines }: AttemptScore) {
+  return { ...(newSignals !== undefined && { newSignals }), diffLines };
 }

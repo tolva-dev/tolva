@@ -14,6 +14,16 @@ describe('pickAttempt', () => {
     ['nothing attempted', [], undefined],
     ['a passing gate first', [score(0, { passed: false, diffLines: 1 }), score(1)], 1],
     ['then the fewest new signals', [score(0, { newSignals: 2 }), score(1, { diffLines: 99 })], 1],
+    [
+      'a measured attempt over one whose signals are unknown',
+      [score(0, { newSignals: undefined, diffLines: 1 }), score(1, { newSignals: 3 })],
+      1,
+    ],
+    [
+      'the smaller diff when no signals are known',
+      [score(0, { newSignals: undefined, diffLines: 30 }), score(1, { newSignals: undefined })],
+      1,
+    ],
     ['then the smallest product diff', [score(0, { diffLines: 30 }), score(1)], 1],
     ['then the earliest', [score(1), score(0)], 0],
     [

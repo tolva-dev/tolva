@@ -18,6 +18,8 @@ export interface ReviewInput extends ReviewTaskInput {
   cwd: string;
   /** Findings established deterministically; they need no refutation. */
   confirmed?: ModelFinding[];
+  /** The most calls the review may make (`budget.calls` of its work type), the review's own first. */
+  maxCalls?: number | undefined;
 }
 
 /**
@@ -79,7 +81,10 @@ async function reviewed(
 ): Promise<ReviewOutcome> {
   const { summary, result } = renderReport(report);
   const candidates = candidatesOf(report);
-  const checked = await Promise.all(candidates.map((finding) => refute(finding, input)));
+  const room = refutable(input.maxCalls);
+  const checked = await Promise.all(
+    candidates.map((finding, index) => (index < room ? refute(finding, input) : overBudget)),
+  );
   return {
     status: 'ran',
     reviewer: input.reviewer.name,
@@ -94,6 +99,14 @@ async function reviewed(
     calls: [call, ...checked.flatMap((check) => check.calls)],
   };
 }
+
+/** Pure: how many findings the refuter may check within the calls left after the review's own. */
+export function refutable(maxCalls: number | undefined): number {
+  return maxCalls === undefined ? Number.POSITIVE_INFINITY : Math.max(0, maxCalls - 1);
+}
+
+/** A finding the work's call budget leaves no refutation for: unverified, so it does not count. */
+const overBudget: Refutation = { verdict: 'unverified', runs: [], calls: [] };
 
 function isConfirmed(check: Refutation | undefined): boolean {
   return check?.verdict === 'confirmed';
