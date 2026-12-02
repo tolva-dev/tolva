@@ -1,0 +1,73 @@
+{
+  "files": [
+    {
+      "blank": 7,
+      "code": 47,
+      "comment": 2,
+      "functions": [
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "end": 11,
+          "length": 3,
+          "name": "Sample::Sample",
+          "nloc": 3,
+          "params": 1,
+          "start": 9
+        },
+        {
+          "cognitive": 5,
+          "cyclomatic": 4,
+          "end": 22,
+          "length": 9,
+          "name": "Sample::grade",
+          "nloc": 9,
+          "params": 2,
+          "start": 14
+        },
+        {
+          "cognitive": 4,
+          "cyclomatic": 4,
+          "end": 32,
+          "length": 9,
+          "name": "Sample::count",
+          "nloc": 9,
+          "params": 1,
+          "start": 24
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 4,
+          "end": 44,
+          "length": 11,
+          "name": "Sample::kind",
+          "nloc": 11,
+          "params": 1,
+          "start": 34
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 4,
+          "end": 55,
+          "length": 10,
+          "name": "Sample::read",
+          "nloc": 10,
+          "params": 1,
+          "start": 46
+        }
+      ],
+      "language": "java",
+      "lines": 56,
+      "path": "Sample.java"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 7,
+    "code": 47,
+    "comment": 2,
+    "files": 1,
+    "functions": 5,
+    "lines": 56
+  }
+}

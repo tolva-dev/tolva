@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "blank": 3,
+      "code": 15,
+      "comment": 1,
+      "functions": [
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 17,
+          "length": 12,
+          "name": "List",
+          "nloc": 10,
+          "params": 1,
+          "start": 6
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 14,
+          "length": 3,
+          "name": "(anonymous)",
+          "nloc": 3,
+          "params": 1,
+          "start": 12
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "end": 19,
+          "length": 1,
+          "name": "Empty",
+          "nloc": 1,
+          "params": 0,
+          "start": 19
+        }
+      ],
+      "language": "tsx",
+      "lines": 19,
+      "path": "sample.tsx"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 3,
+    "code": 15,
+    "comment": 1,
+    "files": 1,
+    "functions": 3,
+    "lines": 19
+  }
+}

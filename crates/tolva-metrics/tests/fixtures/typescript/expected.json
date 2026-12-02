@@ -1,0 +1,63 @@
+{
+  "files": [
+    {
+      "blank": 6,
+      "code": 32,
+      "comment": 2,
+      "functions": [
+        {
+          "cognitive": 5,
+          "cyclomatic": 5,
+          "end": 16,
+          "length": 9,
+          "name": "total",
+          "nloc": 9,
+          "params": 2,
+          "start": 8
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 25,
+          "length": 5,
+          "name": "add",
+          "nloc": 5,
+          "params": 1,
+          "start": 21
+        },
+        {
+          "cognitive": 6,
+          "cyclomatic": 4,
+          "end": 37,
+          "length": 10,
+          "name": "find",
+          "nloc": 10,
+          "params": 1,
+          "start": 28
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 40,
+          "length": 1,
+          "name": "isCheap",
+          "nloc": 1,
+          "params": 1,
+          "start": 40
+        }
+      ],
+      "language": "typescript",
+      "lines": 40,
+      "path": "sample.ts"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 6,
+    "code": 32,
+    "comment": 2,
+    "files": 1,
+    "functions": 4,
+    "lines": 40
+  }
+}

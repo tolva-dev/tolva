@@ -13,3 +13,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      tree-sitter:
+        patterns: ['tree-sitter', 'tree-sitter-*']

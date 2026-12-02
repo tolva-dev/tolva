@@ -2,7 +2,8 @@
 modules:
   licenses:
     # The permissive defaults plus MPL-2.0: file-level copyleft that does not reach tolva's own
-    # files. lightningcss (through vite, a development dependency) is MPL-2.0.
+    # files. lightningcss (through vite, a development dependency) is MPL-2.0. Unicode-3.0 is
+    # permissive: unicode-ident (through the Rust metrics engine's proc macros) carries it.
     allow:
       - MIT
       - ISC
@@ -17,3 +18,4 @@ modules:
       - Python-2.0
       - CC-BY-4.0
       - MPL-2.0
+      - Unicode-3.0

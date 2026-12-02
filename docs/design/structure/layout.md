@@ -76,6 +76,7 @@ packages/
    ├─ notifiers/webhook/   notifiers/slack/
    ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
+crates/tolva-metrics/          the metrics engine in Rust: one table per language (src/languages/)
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
 site/                          the user docs site (Astro Starlight), published to GitHub Pages
 ├─ scripts/                    the reference generator: commands, config keys, rules, events, verbs

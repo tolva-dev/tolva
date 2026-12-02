@@ -76,6 +76,7 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
   - [Writes](structure/writes.md): one writer for every outbound write
   - [Run log](structure/run-log.md): typed events and the id and fingerprint convention
   - [Issues](structure/issues.md): intake, discussion, decisions, and the ledger
+  - [Metrics engine](structure/metrics-engine.md): size and complexity with tree-sitter, in Rust
 - **Interfaces**: what others implement or call
   - [Providers](interfaces/providers.md): forges, CI, agents, reviewers, bots, ecosystems, reports
   - [Modules](interfaces/modules.md): modules and rules, the unit of checks

@@ -1,0 +1,73 @@
+{
+  "files": [
+    {
+      "blank": 6,
+      "code": 49,
+      "comment": 3,
+      "functions": [
+        {
+          "cognitive": 4,
+          "cyclomatic": 4,
+          "end": 14,
+          "length": 11,
+          "name": "grade",
+          "nloc": 11,
+          "params": 2,
+          "start": 4
+        },
+        {
+          "cognitive": 4,
+          "cyclomatic": 4,
+          "end": 28,
+          "length": 8,
+          "name": "find",
+          "nloc": 8,
+          "params": 2,
+          "start": 21
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 5,
+          "end": 38,
+          "length": 8,
+          "name": "kind",
+          "nloc": 8,
+          "params": 2,
+          "start": 31
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 43,
+          "length": 3,
+          "name": "evens",
+          "nloc": 3,
+          "params": 1,
+          "start": 41
+        },
+        {
+          "cognitive": 4,
+          "cyclomatic": 3,
+          "end": 58,
+          "length": 14,
+          "name": "drain",
+          "nloc": 14,
+          "params": 1,
+          "start": 45
+        }
+      ],
+      "language": "rust",
+      "lines": 58,
+      "path": "sample.rs"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 6,
+    "code": 49,
+    "comment": 3,
+    "files": 1,
+    "functions": 5,
+    "lines": 58
+  }
+}

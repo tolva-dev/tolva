@@ -1,0 +1,73 @@
+{
+  "files": [
+    {
+      "blank": 11,
+      "code": 31,
+      "comment": 3,
+      "functions": [
+        {
+          "cognitive": 5,
+          "cyclomatic": 4,
+          "end": 13,
+          "length": 8,
+          "name": "grade",
+          "nloc": 7,
+          "params": 2,
+          "start": 6
+        },
+        {
+          "cognitive": 7,
+          "cyclomatic": 5,
+          "end": 24,
+          "length": 9,
+          "name": "walk",
+          "nloc": 8,
+          "params": 2,
+          "start": 16
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "end": 29,
+          "length": 2,
+          "name": "__init__",
+          "nloc": 2,
+          "params": 2,
+          "start": 28
+        },
+        {
+          "cognitive": 5,
+          "cyclomatic": 5,
+          "end": 39,
+          "length": 9,
+          "name": "read",
+          "nloc": 9,
+          "params": 2,
+          "start": 31
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 3,
+          "end": 42,
+          "length": 2,
+          "name": "keys",
+          "nloc": 2,
+          "params": 1,
+          "start": 41
+        }
+      ],
+      "language": "python",
+      "lines": 45,
+      "path": "sample.py"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 11,
+    "code": 31,
+    "comment": 3,
+    "files": 1,
+    "functions": 5,
+    "lines": 45
+  }
+}
