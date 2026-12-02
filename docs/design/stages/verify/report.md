@@ -41,9 +41,17 @@ Top to bottom, a person can stop reading as soon as they know what they need:
 | Transition        | yes       | Product code lines against the origin's budget, tests, documentation, and generated files apart, files and test files changed, transition findings                                                  |
 | Features          | yes       | Feature changes and invariant evidence removed                                                                                                                                                      |
 | Patch coverage    | yes       | Percentage against the threshold; per file, the uncovered added lines folded into linked ranges (`3-5`, `9`)                                                                                        |
+| Recipe evidence   | yes       | A pull request tolva opened from a recipe: each step's gate and evidence, how attempts were chosen, the commands (below)                                                                            |
 | For information   | yes       | `inform` findings, except new signals the signals section already lists                                                                                                                             |
 | Changed files     | yes       | Every file with lines added and removed, marked generated, test, or deleted; grouped by area when `areas:` is configured                                                                            |
 | Footer            | no        | tolva version, the base branch and commit the policy was read from, and the command to re-run                                                                                                       |
+
+The recipe evidence comes from the latest `recipe/result` the run log has on the pull request
+([recipes](../../structure/recipes.md#evidence-and-gates)), recorded by `stage:build --implement` or
+`stage:improve` when it opened the pull request; only `build` and `improve` origins are read. It is
+the same lines as the pull request body's block, with paths linked into the commit tolva opened, and
+`tolva operate:log` commands for the recorded result and attempts. It is information only and never
+changes the verdict; later pushes are not covered, and the section says so.
 
 Links point into the head commit (`/blob/<head>/<path>#L3-L5`), so they stay valid after later
 pushes. Each section summary carries its result, so the closed comment reads as a checklist.

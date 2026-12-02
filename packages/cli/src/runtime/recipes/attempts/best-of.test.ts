@@ -32,18 +32,24 @@ describe('bestOf', () => {
   });
 
   it('never measures a failing attempt and keeps a passing one over it', async () => {
-    const { execute } = executeOf([runOf('failed'), runOf('passed')]);
-    const measured: number[] = [];
-    const track = async (run: StepRun, index: number) => {
-      measured.push(index);
-      return measure(run, index);
-    };
-    const run = await bestOf({ attempts: 2, scope, record: () => 0, measure: track })(
+    const { execute } = executeOf([runOf('failed'), runOf('passed'), runOf('passed')]);
+    const { measured, track } = tracked();
+    const run = await bestOf({ attempts: 3, scope, record: () => 0, measure: track })(
       step,
       execute,
     );
-    expect(measured).toEqual([1]);
+    expect(measured).toEqual([1, 2]);
+    expect(run.attempt).toBe(2);
+  });
+
+  it('keeps a lone passing attempt without measuring it', async () => {
+    const { execute } = executeOf([runOf('failed'), runOf('passed')]);
+    const { measured, track } = tracked();
+    const { events, record } = recorder();
+    const run = await bestOf({ attempts: 2, scope, record, measure: track })(step, execute);
+    expect(measured).toEqual([]);
     expect(run.attempt).toBe(1);
+    expect(resultOf(events)?.attempts[1]).not.toHaveProperty('newSignals');
   });
 
   it('runs one attempt when the budget has no room for more', async () => {
@@ -56,3 +62,12 @@ describe('bestOf', () => {
     expect(resultOf(events)).toMatchObject({ chosen: 0, skipped: { attempts: 2 } });
   });
 });
+
+function tracked() {
+  const measured: number[] = [];
+  const track = async (run: StepRun, index: number) => {
+    measured.push(index);
+    return measure(run, index);
+  };
+  return { measured, track };
+}

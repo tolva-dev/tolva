@@ -4,7 +4,8 @@ import { plannedProposal } from '../../../runtime/writer/proposal.ts';
 import { budgetOf, overBudget, replan } from './implement-budget.ts';
 import { classifyPlanned, type Classified } from './implement-classify.ts';
 import { implementContext, type ImplementContext } from './implement-context.ts';
-import { implementIn, type ImplementEdit } from './implement-edit.ts';
+import { implementIn, type ImplementResult } from './implement-edit.ts';
+import { signalProbe } from '../improve/fix-checks.ts';
 import { blockedOn, proposeImplementation } from './implement-propose.ts';
 import { idsOf, type Implementation, type ImplementRun } from './implement-run.ts';
 import { implementBranch, type PlannedIssue } from './planned-issue.ts';
@@ -27,7 +28,14 @@ export async function implementIssue(
   const idea = await run.forge.issue(planned.idea);
   const context = await implementContext((await run.model()).fs, planned, idea);
   const classified = await classifyPlanned(context, run);
-  const edit = { ctx: run.ctx, repo: run.repo, agent: run.agent, isTest: await run.isTest() };
+  const signals = signalProbe(run.ctx, (await run.registry()).modules);
+  const edit = {
+    ctx: run.ctx,
+    repo: run.repo,
+    agent: run.agent,
+    isTest: await run.isTest(),
+    signals,
+  };
   const done = await withWorktree(run.ctx.cwd, await run.head(), async (path) => {
     const implemented = await implementIn(path, context, edit, classified);
     return settle(path, { context, classified }, implemented, run);
@@ -42,7 +50,7 @@ export async function implementIssue(
 async function settle(
   path: string,
   { context, classified }: { context: ImplementContext; classified: Classified },
-  edit: ImplementEdit,
+  { edit, evidence }: ImplementResult,
   run: ImplementRun,
 ): Promise<Implementation> {
   const ids = idsOf(context.planned);
@@ -54,7 +62,7 @@ async function settle(
       classification: classified.classification,
       recipe: classified.doable.recipe.id,
     };
-    return proposeImplementation(path, context, edit, run, typed);
+    return proposeImplementation(path, context, { edit, evidence }, run, typed);
   }
   if (edit.status === 'rejected') {
     const outcome = edit.refused ? 'refused' : 'rejected';

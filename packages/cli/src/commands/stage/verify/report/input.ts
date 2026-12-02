@@ -1,4 +1,11 @@
-import type { Answers, DiffReport, ExternalCheck, Override, VerifyOutcome } from '@tolva/core';
+import type {
+  Answers,
+  DiffReport,
+  ExternalCheck,
+  Override,
+  RecipeResult,
+  VerifyOutcome,
+} from '@tolva/core';
 import type { ForgeSite } from '@tolva/forge';
 import type { TypedPull } from '../../../../runtime/report/work-type.ts';
 import type { ChangeSummary } from '../change-summary.ts';
@@ -21,6 +28,14 @@ export interface ReportInput {
   ignoredAnswers?: Answers['ignored'];
   /** The work type the pull request was classified as; none when nothing typed it. */
   typed?: TypedPull | undefined;
+  /** The recipe tolva opened the pull request with, from the run log. */
+  recipe?: RecipeEvidence | undefined;
+}
+
+/** A recorded `recipe/result`, and the commit tolva opened the pull request at. */
+export interface RecipeEvidence {
+  result: RecipeResult;
+  commit: string;
 }
 
 export type { Section, SectionStatus } from '../../../../runtime/report/markdown.ts';

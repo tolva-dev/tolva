@@ -12,24 +12,27 @@ export interface AttemptMeasure {
 export interface BestOfOptions extends AttemptOptions {
   /** How many attempts at most. */
   attempts: number;
-  /** Measures a passing attempt; a failing one is never measured. */
+  /** Measures a passing attempt, while its worktree is there; a failing one is never measured. */
   measure(run: StepRun, index: number): Promise<AttemptMeasure>;
 }
 
 interface Scored {
   run: StepRun;
   score: AttemptScore;
+  measured: boolean;
 }
 
 /**
  * Runs the step up to `attempts` times, one after another so every attempt counts against the
  * budget before the next starts, and keeps one in code: a passing gate, then the fewest new
- * signals, then the smallest product diff, then the earliest. The binding gives each attempt its
- * own worktree, and may give it another agent; the record names the attempt kept.
+ * signals, then the smallest product diff, then the earliest. Passing attempts are measured once
+ * all have run, and only when two or more passed, since a lone one is kept anyway. The binding
+ * gives each attempt its own worktree, and may give it another agent; the record names the kept.
  */
 export function bestOf(options: BestOfOptions): StepAttempt {
   return async (step, execute) => {
-    const { scored, skipped } = await attemptAll(options, execute, []);
+    const { runs, skipped } = await attemptAll(options, execute, []);
+    const scored = await scoreAll(options, runs);
     const best = pickAttempt(scored.map((each) => each.score)) as AttemptScore;
     options.record(resultEvent(options, step, scored, best.index, skipped));
     return (scored[best.index] as Scored).run;
@@ -39,22 +42,36 @@ export function bestOf(options: BestOfOptions): StepAttempt {
 async function attemptAll(
   options: BestOfOptions,
   execute: StepExecute,
-  scored: Scored[],
-): Promise<{ scored: Scored[]; skipped?: string }> {
-  if (scored.length >= options.attempts) return { scored };
-  const runs = scored.map((each) => each.run);
+  runs: StepRun[],
+): Promise<{ runs: StepRun[]; skipped?: string }> {
+  if (runs.length >= options.attempts) return { runs };
   const stop = runs.length > 0 ? budgetStop(options, runs) : undefined;
-  if (stop) return { scored, skipped: stop };
-  const index = scored.length;
-  const run = await execute({ index });
-  return attemptAll(options, execute, [...scored, await scoreOf(options, run, index)]);
+  if (stop) return { runs, skipped: stop };
+  return attemptAll(options, execute, [...runs, await execute({ index: runs.length })]);
 }
 
-async function scoreOf(options: BestOfOptions, run: StepRun, index: number): Promise<Scored> {
-  if (run.status !== 'passed')
-    return { run, score: { index, passed: false, newSignals: 0, diffLines: 0 } };
+async function scoreAll(options: BestOfOptions, runs: readonly StepRun[]): Promise<Scored[]> {
+  const measured = runs.filter((run) => run.status === 'passed').length > 1;
+  return runs.reduce<Promise<Scored[]>>(
+    async (earlier, run, index) => [
+      ...(await earlier),
+      await scoreOf(options, run, index, measured),
+    ],
+    Promise.resolve([]),
+  );
+}
+
+async function scoreOf(
+  options: BestOfOptions,
+  run: StepRun,
+  index: number,
+  measured: boolean,
+): Promise<Scored> {
+  const passed = run.status === 'passed';
+  if (!passed || !measured)
+    return { run, score: { index, passed, newSignals: 0, diffLines: 0 }, measured: false };
   const measure = await options.measure(run, index);
-  return { run, score: { index, passed: true, ...measure } };
+  return { run, score: { index, passed: true, ...measure }, measured: true };
 }
 
 function resultEvent(
@@ -67,9 +84,9 @@ function resultEvent(
   return attemptResultEvent(options.scope, {
     step: step.id,
     strategy: 'best-of',
-    attempts: scored.map(({ run, score }) => ({
+    attempts: scored.map(({ run, score, measured }) => ({
       ...attemptEntry(run, score.index),
-      ...(score.passed && { newSignals: score.newSignals, diffLines: score.diffLines }),
+      ...(measured && { newSignals: score.newSignals, diffLines: score.diffLines }),
     })),
     chosen,
     ...(skipped && { skipped: { attempts: options.attempts - scored.length, reason: skipped } }),
