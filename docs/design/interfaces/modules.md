@@ -52,6 +52,8 @@ interface Rule {
   severity: 'low' | 'medium' | 'high';
   uses: string[]; // provider ids
   detect(input: RuleInput): Signal[]; // pure: provider output, facts, config
+  metric?: Metric; // a measured value as the indicator instead of the signal count
+  thresholds?: { key: string; default: number }[]; // module options whose limits decide what it counts
   fix?(signal: Signal, ctx: FixContext): Promise<FixStep[]>; // deterministic fix
   brief?: string; // narrow instructions for an agent, for signals marked fixable: agent
   agentFix?: AgentFixPolicy; // how Improve groups and checks an agent's fix (below)
@@ -110,8 +112,11 @@ A module written once both blocks regressions and burns down existing debt.
 
 ## Measurements
 
-A module can also measure an [indicator](../model/quality.md): a rule that counts violations, or a
-metric such as coverage or complexity. The indicator's high-water mark, drawdown tolerance, and
+Every rule is an [indicator](../model/quality.md): its signal count, or with `metric` a measured
+value such as line coverage (`coverage/lines`) or type escapes (`types/escapes`). A rule that counts
+what exceeds a limit, such as functions over a complexity budget, names the module options that set
+it in `thresholds`; the [indicator reference](../../../site/src/content/docs/reference/indicators.md)
+lists them. The indicator's high-water mark, drawdown tolerance, and
 trend are handled by tolva, not by the module, so a repository with years of debt can adopt a module
 on day one without a wall of failures. Each module declares which quality aspect its indicators
 belong to.

@@ -13,6 +13,7 @@ export const complexFunction: Rule = {
   aspect: 'maintainability',
   severity: 'low',
   uses: [lizard.id],
+  thresholds: [{ key: 'maxCcn', default: defaults.maxCcn }],
   brief:
     'Reduce the cyclomatic complexity of this function: extract well-named helpers, replace nested conditionals with early returns or lookup tables, and keep its behavior and signature unchanged.',
   detect: (input) => {
@@ -34,6 +35,7 @@ export const longFunction: Rule = {
   aspect: 'maintainability',
   severity: 'low',
   uses: [lizard.id],
+  thresholds: [{ key: 'maxLength', default: defaults.maxLength }],
   brief:
     'Split this function into smaller functions along the steps it performs. Keep its behavior and signature unchanged.',
   detect: (input) => {

@@ -12,7 +12,7 @@ export function verbsPage(): Page {
     file: 'tolva-commands.md',
     title: '/tolva commands',
     description: 'The verbs a person writes as /tolva lines in issue and pull request comments.',
-    order: 6,
+    order: 7,
     body: [
       'tolva asks for a decision in a comment; a person answers with a line `/tolva <verb> [argument]` in a reply. Each topic accepts its own verbs. A verb that *stops* wins over every other answer to the same question, since stopping is always safe.',
       '',

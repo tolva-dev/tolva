@@ -21,6 +21,10 @@ export const duplicateBlock: Rule = {
   aspect: 'maintainability',
   severity: 'low',
   uses: [jscpd.id],
+  thresholds: [
+    { key: 'minTokens', default: defaults.minTokens },
+    { key: 'minLines', default: defaults.minLines },
+  ],
   brief:
     'The same block of code appears in both locations. Extract it into one well-named function or module that both call, placed where both can import it. Keep behavior and public signatures unchanged.',
   detect: (input) => {
