@@ -1,12 +1,7 @@
 import type { RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolRequirement } from '@tolva/core';
+import type { Launch } from './launch.ts';
 import { prebuiltLaunch, type BuildKind, type PackageLookup } from './prebuilt.ts';
-
-/** The executable and leading arguments that start a tool; its own arguments follow. */
-export interface Launch {
-  command: string;
-  prefix: string[];
-}
 
 export interface ResolveOptions {
   run: RunProcess;

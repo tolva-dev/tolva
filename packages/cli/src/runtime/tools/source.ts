@@ -7,7 +7,8 @@ import type { GitTree } from '../git/tree.ts';
 import { invocationKey, type ToolCache } from './cache.ts';
 import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
-import { resolveTool, type Launch } from './resolve.ts';
+import type { Launch } from './launch.ts';
+import { resolveTool } from './resolve.ts';
 
 export interface LocalToolsOptions {
   tree: GitTree;

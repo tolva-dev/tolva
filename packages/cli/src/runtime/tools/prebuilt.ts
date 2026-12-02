@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, normalize } from 'node:path';
 import type { ToolRequirement } from '@tolva/core';
-import type { Launch } from './resolve.ts';
+import type { Launch } from './launch.ts';
 
 /** Where the npm packages of a tool's builds are installed: next to tolva itself. */
 export interface PackageLookup {
