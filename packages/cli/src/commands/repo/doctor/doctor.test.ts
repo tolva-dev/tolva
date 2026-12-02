@@ -103,8 +103,8 @@ describe('repo:doctor', () => {
         id: 'tool',
         status: 'warning',
         detail:
-          'tolva-metrics 0.1.0 is not installed; optional: metrics, complexity runs without it',
-        fix: 'Install tolva-metrics 0.1.0',
+          'tolva-metrics 0.2.0 is not installed; optional: metrics, complexity, duplicates runs without it',
+        fix: 'Install tolva-metrics 0.2.0',
       },
       {
         id: 'tool',
@@ -115,7 +115,7 @@ describe('repo:doctor', () => {
       {
         id: 'tool',
         status: 'warning',
-        detail: 'jscpd 5.4.3 is not installed; duplicates skipped',
+        detail: 'jscpd 5.4.3 is not installed; optional: duplicates runs without it',
         fix: 'Install jscpd 5.4.3',
       },
       {

@@ -1,0 +1,107 @@
+[
+  {
+    "format": "go",
+    "tokens": 75,
+    "lines": 10,
+    "first": {
+      "name": "go/admins.go",
+      "start": 5,
+      "end": 14
+    },
+    "second": {
+      "name": "go/users.go",
+      "start": 5,
+      "end": 14
+    }
+  },
+  {
+    "format": "java",
+    "tokens": 61,
+    "lines": 11,
+    "first": {
+      "name": "java/Cart.java",
+      "start": 10,
+      "end": 20
+    },
+    "second": {
+      "name": "java/Prices.java",
+      "start": 4,
+      "end": 14
+    }
+  },
+  {
+    "format": "javascript",
+    "tokens": 102,
+    "lines": 10,
+    "first": {
+      "name": "javascript/invoices.js",
+      "start": 2,
+      "end": 11
+    },
+    "second": {
+      "name": "javascript/orders.js",
+      "start": 1,
+      "end": 9
+    }
+  },
+  {
+    "format": "python",
+    "tokens": 77,
+    "lines": 6,
+    "first": {
+      "name": "python/export.py",
+      "start": 6,
+      "end": 11
+    },
+    "second": {
+      "name": "python/report.py",
+      "start": 2,
+      "end": 7
+    }
+  },
+  {
+    "format": "rust",
+    "tokens": 110,
+    "lines": 8,
+    "first": {
+      "name": "rust/config.rs",
+      "start": 2,
+      "end": 9
+    },
+    "second": {
+      "name": "rust/parse.rs",
+      "start": 1,
+      "end": 8
+    }
+  },
+  {
+    "format": "tsx",
+    "tokens": 78,
+    "lines": 14,
+    "first": {
+      "name": "tsx/card.tsx",
+      "start": 6,
+      "end": 19
+    },
+    "second": {
+      "name": "tsx/panel.tsx",
+      "start": 1,
+      "end": 14
+    }
+  },
+  {
+    "format": "typescript",
+    "tokens": 104,
+    "lines": 12,
+    "first": {
+      "name": "typescript/fetch.ts",
+      "start": 3,
+      "end": 14
+    },
+    "second": {
+      "name": "typescript/retry.ts",
+      "start": 6,
+      "end": 17
+    }
+  }
+]

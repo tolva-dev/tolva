@@ -23,6 +23,12 @@ pub const NODES: &[(&str, Role)] = &[
     ("object_assignment_pattern", Role::Default),
     ("required_parameter", Role::Default),
     ("comment", Role::Comment),
+    ("string", Role::String),
+    ("template_string", Role::String),
+    ("regex", Role::String),
+    ("template_literal_type", Role::String),
+    ("template_substitution", Role::Interpolation),
+    ("template_type", Role::Interpolation),
 ];
 
 pub const LOGICAL_OPERATORS: &[&str] = &["&&", "||", "??", "&&=", "||=", "??="];

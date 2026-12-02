@@ -1,9 +1,10 @@
 # Metrics engine
 
-`tolva-metrics` measures size and complexity of source files with tree-sitter, in one Rust crate at
-`crates/tolva-metrics` ([#354](https://github.com/tolva-dev/tolva/issues/354)). It is meant to replace
-the local tools whose only job is parsing and counting (lizard today, jscpd later), so these metrics
-run everywhere without Python, a network fetch, or a pinned tool on the machine. Rule ids and
+`tolva-metrics` measures size and complexity of source files, and finds blocks repeated across them,
+with tree-sitter, in one Rust crate at `crates/tolva-metrics`
+([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
+parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
+fetch, or a pinned tool on the machine. Rule ids and
 fingerprints stay as they are; the engine is one more provider behind the same rules.
 
 ## Language tables
@@ -26,6 +27,10 @@ the node kinds of its grammar to roles:
 | `Comment`   | comment                                                  |             |                                            |
 | `DocString` | statement holding only a string (Python)                 |             |                                            |
 
+Two more roles serve [duplicate detection](#duplicates): `String`, a string, template, or regular
+expression literal, which is one token, and `Interpolation`, the code inside one, which is tokens of
+its own.
+
 A table also lists the logical operators, anonymous tokens with a role (Java's `case`), whether a
 function needs a body, and how anonymous functions and methods are named (the variable an arrow
 function is assigned to, `Class::method` for Java, `self.method` for Ruby). Adding a language is a
@@ -45,10 +50,40 @@ Supported: JavaScript, TypeScript, TSX, Python, Go, Rust, Java, Ruby.
   whose first token is the function's own, so comments, blank lines, and the rows a nested function
   opens are left out. Nested functions are measured on their own and excluded from their parent.
 
+## Duplicates
+
+`tolva-metrics duplicates` finds blocks of equal tokens in two or more places of one language
+(TypeScript and TSX are compared apart, as jscpd does).
+
+- **Tokens**: the leaves of the syntax tree, without comments and docstrings. A string literal is
+  one token up to its first interpolation, between two, and after the last, as a JavaScript lexer
+  splits a template; the interpolations' code is tokens like any other. A token compares by its
+  text; with `--abstract-identifiers` every identifier compares alike (a leaf whose kind names an
+  identifier, or Ruby's `constant`), and with `--abstract-literals` every literal, so copies with
+  renamed variables or other strings and numbers match too. Both are off by default, as jscpd's
+  are.
+- **Winnowing**: a rolling hash over every `k` consecutive tokens, of which each run of `w`
+  consecutive hashes keeps its minimum, with `k + w - 1` = `--min-tokens` (half each). Every run of
+  that many tokens two places share then shares a kept hash. The kept hashes of all files of a
+  language go into one index.
+- **Pairs**: every place a kept hash occurs is paired with the first earlier place (files by path)
+  that shares a run of at least `--min-tokens` tokens with it, as jscpd pairs every copy with the
+  first it saw, and the run is extended in both directions as far as the tokens stay equal. A run
+  within one file ends where its copy begins.
+- **Groups**: runs with at least `--min-lines` lines at their first place (last line minus first plus
+  one) are grouped by that place and their length: the first location, then each copy.
+- **Duplicated lines**: a file's lines inside any location of a group; `percentage` is their sum over
+  the lines of every compared file.
+
+Tokenizing is parallel per file, fingerprinting per file, and extending per kept hash; the output is
+sorted, so it is the same on every run and any number of threads.
+
 ## Command and output
 
 ```
 tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [PATH...]
+tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstract-identifiers]
+                         [--abstract-literals] [--pretty] [PATH...]
 ```
 
 Paths are files or directories relative to `--root` (default `.`); directories are walked honoring
@@ -89,6 +124,45 @@ then name.
 `schema` is bumped on any incompatible change; fields are only added otherwise. `language` is one of
 the table ids above.
 
+`duplicates` reports with a `schema` of its own; groups are ordered by their locations:
+
+```json
+{
+  "schema": 1,
+  "minTokens": 50,
+  "minLines": 5,
+  "groups": [
+    {
+      "language": "python",
+      "tokens": 83,
+      "lines": 8,
+      "fragment": "def export(rows, path):\n    \"\"\"Writes the regional summary next to the CSV.\"\"\"\n…",
+      "locations": [
+        { "path": "export.py", "start": 4, "end": 11 },
+        { "path": "report.py", "start": 1, "end": 7 }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "export.py", "language": "python", "lines": 13, "tokens": 112, "duplicated": 8 },
+    { "path": "report.py", "language": "python", "lines": 12, "tokens": 104, "duplicated": 7 }
+  ],
+  "totals": {
+    "files": 2,
+    "lines": 25,
+    "tokens": 216,
+    "duplicated": 15,
+    "groups": 1,
+    "clones": 1,
+    "percentage": 60.0
+  }
+}
+```
+
+`tokens` is what the copies share, `lines` and `fragment` (the lines joined by `\n`, as jscpd's
+report has them) are of the first location, and `clones` counts the pairs of a first location and
+one copy.
+
 ## Parity with lizard
 
 `tests/golden.rs` checks every fixture against its `expected.json`; `tests/parity.rs` checks the
@@ -107,11 +181,42 @@ functions and `nloc` for 95.5% (99.9% within one line); the functions over the d
 - Anonymous functions are `(anonymous)` in every language; lizard names Go's `anonymous__0`, `__1`.
 - Getters are named by their property (`budget`); lizard prefixes `get `.
 
+## Parity with jscpd
+
+`tests/duplicates.rs` checks every directory of `tests/clones` against its `expected.json`;
+`tests/duplicates_parity.rs` checks the same fixtures against jscpd 5.4.3's recorded clones
+(`scripts/record-jscpd.sh`) at the module's defaults: the same blocks at the same lines in JavaScript,
+TypeScript, TSX, Go, Rust, and Java. Token counts differ (jscpd's lexers differ from tree-sitter's
+leaves), the lines do not. On this repository's `packages/` at 50 tokens and 5 lines, jscpd reports
+86 clones and tolva-metrics 97: 67 at the same lines, so with the same fingerprint, and 79 of jscpd's
+86 overlap one of tolva-metrics'. Through the duplicates module (both providers at the scan floor,
+then the defaults and the filters of `duplicates/block`), the engine reproduces every one of jscpd's
+18 signals on this repository with the same fingerprint and adds 10; with `minTokens: 25` and
+`minLines: 3`, 209 of jscpd's 238 signals keep their fingerprint and 221 overlap. The deliberate
+differences:
+
+- A block is maximal: it reaches back as far as the tokens stay equal. jscpd starts a block at the
+  first window it has not already paired with another file, so near a third copy its blocks start
+  later or split, and what it reports above a threshold depends on the floor it scanned at.
+- Copies of one block in many files pair with the first copy that shares the whole block; jscpd's
+  pairs follow the order it reads windows in, so among many similar files (the ecosystem recipe
+  tests here) the pairs differ.
+- Comments and docstrings are not tokens. jscpd's generic tokenizer (Python, Go, Rust, Java, Ruby)
+  counts a comment, and a docstring is a string to it, so its blocks stop there.
+- The code of a string's interpolations is tokens of its own (Python f-strings, Ruby `#{}`), where
+  jscpd's generic tokenizer reads the string as one token.
+- jscpd keeps a block when its last line minus its first is at least `--min-lines`; tolva-metrics
+  counts lines, so `--min-lines 5` is jscpd's 4.
+- `duplicated` counts each line once, over every location; jscpd's `duplicatedLines` sums the lines
+  of the first location of every clone.
+
 ## Performance
 
 On a 13th Gen Core i9-13900 (32 threads), measuring `packages/` (93k lines) takes 0.08 s, or 0.85 s
 on one thread; lizard 1.26.1 takes 5.0 s, or 0.86 s with `-t 32`. A two-file `--changed` run is
-under 10 ms. The release binary with all grammars is about 11 MB.
+under 10 ms. Finding the duplicates of `packages/` (730k tokens) at the scan floor of 25 tokens takes
+0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The release
+binary with all grammars is about 11 MB.
 
 ## In tolva
 
@@ -131,18 +236,28 @@ provider instead of reading as an empty repository.
 - **metrics**: `metrics/long-files` takes a file's `lines` from the engine where it measured the
   file and counts the rest itself (the counts agree; other languages keep working), same
   fingerprints.
+- **duplicates**: `duplicates/block` reads the engine's groups (`tolva-metrics duplicates` at the
+  scan floor jscpd runs at, 25 tokens and 3 lines), each the pairs of its first location with every
+  copy, with the same id, message, thresholds, filters, and `[first path, second path, fragment]`
+  fingerprint keys. jscpd is the fallback (`fallbackFor`), and the engine applies only where it has
+  a table for every language the repository has (shell and Semgrep rules aside), so a repository
+  in another language keeps jscpd. The plugin's parity test runs the module over the engine's
+  duplicate fixtures with each provider and expects the same signals and fingerprints, except the
+  differences listed above.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
   non-generated files of the languages it supports. Without the engine they have no value, so
   switching providers never moves them. They are recorded and charted, never judged
   ([measurements](../interfaces/modules.md#measurements)).
 
-| Indicator                     | Value                                       |
-| ----------------------------- | ------------------------------------------- |
-| `complexity/cyclomatic-total` | Cyclomatic complexity summed over functions |
-| `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one    |
-| `complexity/cognitive-total`  | Cognitive complexity summed over functions  |
-| `metrics/code-lines`          | Lines of code (`code`), without comments    |
-| `metrics/files`               | Files the engine measured                   |
+| Indicator                     | Value                                                      |
+| ----------------------------- | ---------------------------------------------------------- |
+| `complexity/cyclomatic-total` | Cyclomatic complexity summed over functions                |
+| `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one                   |
+| `complexity/cognitive-total`  | Cognitive complexity summed over functions                 |
+| `duplicates/lines`            | Lines inside a block `duplicates/block` reports, once each |
+| `duplicates/ratio`            | Those lines over every line, in percent                    |
+| `metrics/code-lines`          | Lines of code (`code`), without comments                   |
+| `metrics/files`               | Files the engine measured                                  |
 
 ### Getting the binary
 
@@ -185,8 +300,9 @@ grammars are MIT.
    cognitive complexity per function and file size, which lets `metrics/long-files` read `lines`
    instead of counting itself. Verify runs it over both trees in full rather than with `--changed`
    (see above).
-3. **Duplicates**: tree-sitter tokens with a rolling hash (winnowing), a token-count threshold, and
-   cross-file matches, behind the existing `duplicates/*` rules in place of jscpd.
+3. **Duplicates** (done, [Duplicates](#duplicates)): tree-sitter tokens with a rolling hash
+   (winnowing), token and line thresholds, and cross-file matches, behind `duplicates/block` in place
+   of jscpd, which stays the fallback, and the raw values `duplicates/lines` and `duplicates/ratio`.
 4. **Distribution**: a napi-rs addon published as per-platform optional npm packages (Linux x64 and
    arm64, macOS, Windows) and a WASM build as the universal fallback, so `npx tolva` needs no Rust
    toolchain. External tools stay as the fallback until the engine has shipped there.

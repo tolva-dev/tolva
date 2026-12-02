@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 10,
+      "language": "javascript",
+      "lines": 11,
+      "path": "invoices.js",
+      "tokens": 129
+    },
+    {
+      "duplicated": 9,
+      "language": "javascript",
+      "lines": 11,
+      "path": "orders.js",
+      "tokens": 123
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "export function invoiceTotals(orders) {\n  const paid = orders.filter((order) => order.status === 'paid');\n  const total = paid.reduce((sum, order) => sum + order.amount, 0);\n  // An empty list has no average.\n  const average = paid.length === 0 ? 0 : total / paid.length;\n  const largest = Math.max(0, ...paid.map((order) => order.amount));\n  return { count: paid.length, total, average, largest };\n}\n\nexport const overdue = (invoices, today) => invoices.filter((invoice) => invoice.due < today);",
+      "language": "javascript",
+      "lines": 10,
+      "locations": [
+        {
+          "end": 11,
+          "path": "invoices.js",
+          "start": 2
+        },
+        {
+          "end": 9,
+          "path": "orders.js",
+          "start": 1
+        }
+      ],
+      "tokens": 102
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 19,
+    "files": 2,
+    "groups": 1,
+    "lines": 22,
+    "percentage": 86.36,
+    "tokens": 252
+  }
+}

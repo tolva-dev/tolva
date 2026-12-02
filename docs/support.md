@@ -216,7 +216,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | complexity      | `complexity/cyclomatic-total`                | maintainability        | R    | tolva-metrics                     |
 | complexity      | `complexity/cyclomatic-max`                  | maintainability        | R    | tolva-metrics                     |
 | complexity      | `complexity/cognitive-total`                 | maintainability        | R    | tolva-metrics                     |
-| duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                             |
+| duplicates      | `duplicates/block`                           | maintainability        | A    | tolva-metrics or jscpd            |
+| duplicates      | `duplicates/lines`, `duplicates/ratio`       | maintainability        | R    | tolva-metrics                     |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
 | unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)         |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
@@ -271,6 +272,8 @@ languages it supports, and have no value where it is not installed:
 | `complexity/cyclomatic-total` | Cyclomatic complexity summed over every function          | cyclomatic |
 | `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one function         | cyclomatic |
 | `complexity/cognitive-total`  | Cognitive complexity summed over every function           | cognitive  |
+| `duplicates/lines`            | Lines inside a block `duplicates/block` reports           | lines      |
+| `duplicates/ratio`            | Those lines over every line, in percent                   | %          |
 | `metrics/code-lines`          | Lines of code: lines a token other than a comment touches | lines      |
 | `metrics/files`               | Source files measured                                     | files      |
 
@@ -290,9 +293,8 @@ indicators:
 | Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                   |
 | Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                    |
 
-Not measured yet: distributions such as complexity per function, duplicated lines with the engine
-([#354](https://github.com/tolva-dev/tolva/issues/354)), and a pull request's net change across
-indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
+Not measured yet: distributions such as complexity per function, and a pull request's net change
+across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
 
 ## Status
 

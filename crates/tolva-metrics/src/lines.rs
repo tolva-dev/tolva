@@ -114,7 +114,7 @@ pub fn continuation_rows(token: Node) -> impl Iterator<Item = usize> {
     rows.start() + 1..=*rows.end()
 }
 
-fn line_count(source: &[u8]) -> usize {
+pub fn line_count(source: &[u8]) -> usize {
     let segments = source.split(|byte| *byte == b'\n').count();
     segments - usize::from(source.is_empty() || source.ends_with(b"\n"))
 }

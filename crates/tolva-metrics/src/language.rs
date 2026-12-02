@@ -30,6 +30,11 @@ pub enum Role {
     Comment,
     /// An expression statement: a comment when it holds only a string (a docstring).
     DocString,
+    /// A string, template, or regular expression literal: one token to duplicate detection,
+    /// except for the code of its interpolations.
+    String,
+    /// An interpolation inside a string: the code between its first and last token.
+    Interpolation,
 }
 
 /// How functions are named: the `name` field first, then these fallbacks.

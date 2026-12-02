@@ -58,19 +58,21 @@ A count that compares against a limit counts what exceeds it, such as functions 
 
 | Indicator | Kind | Unit | Direction | Module | Needs | Threshold |
 | --- | --- | --- | --- | --- | --- | --- |
-| `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.1.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
-| `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.1.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
-| `complexity/cyclomatic-total` | raw value | cyclomatic | down | complexity | tolva-metrics 0.1.0 | — |
-| `complexity/cyclomatic-max` | raw value | cyclomatic | down | complexity | tolva-metrics 0.1.0 | — |
-| `complexity/cognitive-total` | raw value | cognitive | down | complexity | tolva-metrics 0.1.0 | — |
+| `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.2.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
+| `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.2.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
+| `complexity/cyclomatic-total` | raw value | cyclomatic | down | complexity | tolva-metrics 0.2.0 | — |
+| `complexity/cyclomatic-max` | raw value | cyclomatic | down | complexity | tolva-metrics 0.2.0 | — |
+| `complexity/cognitive-total` | raw value | cognitive | down | complexity | tolva-metrics 0.2.0 | — |
 | `coverage/lines` | value metric | % | up | coverage | `tolva-coverage` | — |
-| `duplicates/block` | signal count | signals | down | duplicates | jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
+| `duplicates/block` | signal count | signals | down | duplicates | tolva-metrics 0.2.0 or jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
+| `duplicates/lines` | raw value | lines | down | duplicates | tolva-metrics 0.2.0 | — |
+| `duplicates/ratio` | raw value | % | down | duplicates | tolva-metrics 0.2.0 | — |
 | `lint/ruff` | signal count | signals | down | lint | ruff 0.17.6 | — |
 | `lint/golangci-lint` | signal count | signals | down | lint | golangci-lint 2.15.0 | — |
 | `manifest/no-linter` | signal count | signals | down | manifest | — | — |
 | `metrics/long-files` | signal count | signals | down | metrics | — | `modules.metrics.maxLines` (default 400) |
-| `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.1.0 | — |
-| `metrics/files` | raw value | files | down | metrics | tolva-metrics 0.1.0 | — |
+| `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.2.0 | — |
+| `metrics/files` | raw value | files | down | metrics | tolva-metrics 0.2.0 | — |
 | `notes/aging` | signal count | signals | down | notes | — | `modules.notes.maxAgeDays` (default 365) |
 | `patterns/findings` | signal count | signals | down | patterns | semgrep 1.187.0 | — |
 | `repository/missing-license` | signal count | signals | down | repository | — | — |

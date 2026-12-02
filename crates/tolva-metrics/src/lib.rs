@@ -1,10 +1,12 @@
-//! tolva-metrics: size and complexity metrics of source files, measured with tree-sitter.
+//! tolva-metrics: size and complexity metrics of source files, and duplicated blocks across them,
+//! measured with tree-sitter.
 //!
 //! Each language is one table of node kinds ([`language::Language`]); the metrics themselves are
 //! language-neutral.
 
 mod collect;
 mod complexity;
+pub mod duplicates;
 mod functions;
 pub mod language;
 pub mod languages;
