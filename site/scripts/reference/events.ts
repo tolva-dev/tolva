@@ -9,7 +9,7 @@ export function eventsPage(): Page {
     file: 'run-log-events.md',
     title: 'Run log events',
     description: 'The event kinds tolva records in the run log and their payload fields.',
-    order: 5,
+    order: 6,
     body: [
       `Every event shares one envelope (schema ${code(runLogSchema)}): \`id\`, \`run\`, \`at\`, \`repo\`, \`subject\`, \`version\`, \`kind\`, \`v\`, and \`payload\`. A plugin registers its own kinds as \`<plugin>:<kind>\`. The payload fields of each built-in kind follow.`,
       '',

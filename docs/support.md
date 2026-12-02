@@ -241,6 +241,39 @@ Repositories add their own rules through [plugins and pattern rules](design/inte
 To support another language, CI service, forge, agent, reviewer, update bot, or report format, write
 a plugin: the [plugin guide](guides/plugins.md) has an example for each.
 
+## Measured values
+
+Every rule above is an indicator ([quality](design/model/quality.md#indicator)). For all but two,
+the value is the rule's signal count, lower is better, with the tolerance the aspect's weight gives
+(critical 0, high 1, normal 3, low none). Counts against a limit count what exceeds it:
+`complexity/complex-function` is the number of functions over `modules.complexity.maxCcn`, not a
+complexity total. Two rules measure a value instead:
+
+| Indicator        | Value                                                                            | Direction |
+| ---------------- | -------------------------------------------------------------------------------- | --------- |
+| `coverage/lines` | Percent of lines covered, from the `tolva-coverage` lcov                         | up        |
+| `types/escapes`  | Type escapes such as `any`, `@ts-ignore`, and `type: ignore` in non-test sources | down      |
+
+`quality:record` stores every indicator's value per default-branch commit in `indicators.jsonl` on
+the `tolva/history` branch. The [indicator reference](https://tolva-dev.github.io/tolva/reference/indicators/)
+([source](../site/src/content/docs/reference/indicators.md)) lists each indicator with its kind,
+unit, direction, the artifacts and tools it needs, and its threshold option.
+
+Verify also computes values per pull request that are judged on the change and not recorded as
+indicators:
+
+| Value                                                                      | Finding                                                                     | Limit                                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Patch coverage                                                             | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown     |
+| Changed lines outside tests, documentation, generated files, and lockfiles | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none |
+| Assertions and skips                                                       | `transition/tests-reduced`                                                  | Any net removal or new skip                                  |
+| Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                   |
+| Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                    |
+
+Not measured yet: the totals and distributions behind the counts, such as lines of code,
+complexity per function, or duplicated lines ([#354](https://github.com/tolva-dev/tolva/issues/354)),
+and a pull request's net change across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
+
 ## Status
 
 What each part of tolva does today, with the open issue that tracks what is left. The roadmap and
