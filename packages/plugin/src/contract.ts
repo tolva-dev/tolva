@@ -154,6 +154,8 @@ export interface Rule {
   detect(input: RuleInput): Signal[];
   /** Rules with a metric return signals most valuable first; others are sorted by location. */
   metric?: Metric;
+  /** Module options whose limits decide what this rule counts, such as a complexity budget. */
+  thresholds?: Threshold[];
   /** Narrow instructions an agent follows to repair signals marked `fixable: agent`. */
   brief?: string;
   /** Deterministic repair of one signal: files to write and commands to run, or none when it cannot be fixed. */
@@ -212,6 +214,12 @@ export interface Metric {
   unit: string;
   value(input: RuleInput): number | undefined;
   target?: number;
+}
+
+/** A numeric option in the rule's module section of `modules:` in .tolva/config.yml. */
+export interface Threshold {
+  key: string;
+  default: number;
 }
 
 export interface RuleInput {

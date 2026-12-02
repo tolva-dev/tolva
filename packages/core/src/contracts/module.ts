@@ -11,5 +11,6 @@ export type {
   ProviderContext,
   Rule,
   RuleInput,
+  Threshold,
 } from '@tolva/plugin';
 export { outputIfRan, outputOf } from '@tolva/plugin';
