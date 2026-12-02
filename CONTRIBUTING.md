@@ -1,7 +1,8 @@
 # Contributing
 
-tolva is in its early milestones; see the [design](docs/design/README.md) and the
-[plan](docs/plan/README.md) before proposing larger changes.
+tolva is not released yet; see the [design](docs/design/README.md), the
+[status](docs/support.md#status), and the [roadmap](https://github.com/tolva-dev/tolva/issues/125)
+before proposing larger changes.
 
 ## Development loop
 
@@ -25,18 +26,19 @@ node packages/cli/src/main.ts repo:doctor
 
 ## Layout
 
-| Path               | Contents                                                    |
-| ------------------ | ----------------------------------------------------------- |
-| `packages/core`    | Shared types and JSON schemas: Signal, Verdict, Change, ... |
-| `packages/cli`     | The `tolva` command, published to npm as one bundled file   |
-| `packages/plugins` | Built-in plugins; `checks/<concern>` holds each module      |
-| `packages/forge`   | GitHub access: repository, pull requests, tokens            |
-| `examples`         | Example plugins, one per category, typechecked and tested   |
-| `docs/design`      | What tolva is and why                                       |
-| `docs/plan`        | Milestones and their tasks                                  |
+| Path               | Contents                                                                         |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `packages/plugin`  | The public plugin contract, published as `@tolva/plugin`                         |
+| `packages/core`    | Contracts and pure logic without I/O: signals, verdicts, policy, run log events  |
+| `packages/forge`   | The forge abstraction and normalized pull request state                          |
+| `packages/agents`  | The agent-contract runtime: tasks, prompts, typed replies, processes             |
+| `packages/cli`     | The `tolva` command, published to npm as one bundled file                        |
+| `packages/plugins` | Built-in plugins: forges, CI, agents, reviewers, ecosystems, checks, and recipes |
+| `examples`         | Example plugins, one per category, typechecked and tested                        |
+| `docs/design`      | What tolva is and why                                                            |
+| `docs/guides`      | How to set up the GitHub App and write plugins                                   |
 
-Further packages from the [architecture](docs/design/structure/architecture.md) are added when a
-milestone needs them.
+The full source tree is in [layout](docs/design/structure/layout.md).
 
 ## Releasing
 

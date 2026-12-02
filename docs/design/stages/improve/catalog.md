@@ -5,9 +5,9 @@ says how a signal is resolved: **D** deterministic, **A** agent, **R** report on
 shipped (with the built-in rule), 🟡 partly shipped, or ⬜ not yet; [support.md](../../../support.md)
 summarizes what tolva supports by ecosystem and tool. Repositories add their own rules through
 [plugins and pattern rules](../../interfaces/modules.md#plugins), as in
-[the example plugin](../../../../examples/tolva-plugin-license-header/README.md). Which rows ship
-when, for which languages, and through which tools is planned in
-[modules-and-tools.md](../../../plan/modules-and-tools.md).
+[the example plugin](../../../../examples/tolva-plugin-license-header/README.md). Which languages
+are built in, and how each ecosystem produces CI artifacts, is in
+[support.md](../../../support.md#ci-artifacts).
 
 ## Hygiene
 

@@ -1,7 +1,7 @@
 # Support
 
-What tolva checks today, for which ecosystems, and which tools it works with. The plan for what
-comes next is in [modules-and-tools.md](plan/modules-and-tools.md); ideas not yet planned are in the
+What tolva checks today, for which ecosystems, and which tools it works with. What is not built
+yet is under [Status](#status); ideas not yet planned are in the
 [module catalog](design/stages/improve/catalog.md). How new forges, CI services, agents, and
 ecosystems plug in is in [providers.md](design/interfaces/providers.md).
 
@@ -243,26 +243,121 @@ a plugin: the [plugin guide](guides/plugins.md) has an example for each.
 
 ## Status
 
-What each part of tolva does today, with the issue that tracks what is left.
+What each part of tolva does today, with the open issue that tracks what is left. The roadmap and
+the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/issues/125).
 
 ### Stages and work types
 
-- [Layered prompts](design/work/tasks.md#prompt-layers) (#316): prompts from task kinds and layers.
-- [Classification](design/work/classification.md) (#318): a work type per work, deterministic first; it calls
-  `recipeFor`. Verify and Review classify pull requests ([pull requests](design/work/classification.md#pull-requests), #331);
-  Improve does not classify.
-- [Attempts](design/work/attempts.md) (#319): retry, best-of-N, and panels.
-- [Configuration](design/work/configuration.md) (#320): guidance, agents, attempts, budgets, and diff limits per
-  work type from the base branch and the owner config.
+| Stage                                      | Status                                                                                                                                                                | Left                                                                                                       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Verify](design/stages/verify/README.md)   | Static, transition, feature, patch coverage, runtime, and model checks on every pull request; [methods](#verify-methods)                                              | [#89](https://github.com/tolva-dev/tolva/issues/89)                                                        |
+| Review                                     | tolva's review with refutation and panels, dependency review for the registries in [Ecosystems](#ecosystems), and external reviewers                                  | [#91](https://github.com/tolva-dev/tolva/issues/91), [#235](https://github.com/tolva-dev/tolva/issues/235) |
+| [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` and `resolve-conflicts` repairs                                                                       |                                                                                                            |
+| [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                 | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
+| [Improve](design/stages/improve/README.md) | Deterministic fixes and the `improve-fix` recipe, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                      | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
+| Learn                                      | Ignore proposals for improvements closed unmerged                                                                                                                     |                                                                                                            |
+| [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes          | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
+| Release                                    | Not built                                                                                                                                                             | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
+| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, and `promote`; admission, budgets, notifications, and `operate:serve` | [#90](https://github.com/tolva-dev/tolva/issues/90)                                                        |
+
+The [work model](design/work/README.md) is built: [layered prompts](design/work/tasks.md#prompt-layers),
+[classification](design/work/classification.md) with a work type per work, deterministic first
+(Verify and Review classify [pull requests](design/work/classification.md#pull-requests); Improve
+does not classify), [attempts](design/work/attempts.md) (retry, best-of-N, and panels), and
+[configuration](design/work/configuration.md) of guidance, agents, attempts, budgets, and diff limits
+per work type. The built-in work types are `feature-slice`, `signal-fix`, `bug-fix`, `refactor`,
+and `dependency-update` ([recipes](design/work/recipes.md#built-in-recipes)).
 
 ### Verify methods
 
-Which Verify methods run today is listed here.
+| Method                     | Status                                                                                                                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Static                     | CI checks, new signals, patch coverage, tests reduced, the diff budget, and ignores added. Mutation testing, contract checks (API, schema, migration, architecture), size budgets, and benchmarks are not built ([#125](https://github.com/tolva-dev/tolva/issues/125))           |
+| Model                      | Code review, which also judges intent and test adequacy, with refutation and panels; dependency review; risk. The walkthrough (`describe-change`) is not built ([#125](https://github.com/tolva-dev/tolva/issues/125))                                                            |
+| Behavior verification      | First slice: [claim cases](design/stages/verify/runtime.md#claim-cases) declared on the base branch; the rest under [Not yet](#not-yet)                                                                                                                                           |
+| Differential testing       | First slice: [differential checks](design/stages/verify/runtime.md#differential-testing) declared on the base branch; the rest under [Not yet](#not-yet)                                                                                                                          |
+| Existing end-to-end suites | Through CI, as `ci/failed` findings                                                                                                                                                                                                                                               |
+| Visual comparison          | Not built ([#264](https://github.com/tolva-dev/tolva/issues/264))                                                                                                                                                                                                                 |
+| Smoke run                  | First slice: [smoke checks](design/stages/verify/runtime.md#smoke-run) declared on the base branch                                                                                                                                                                                |
+| App setup, agent cases     | First slice: [suggested](design/stages/verify/runtime.md#suggested-setup), [investigated](design/stages/verify/runtime.md#investigated-setup), and [updated setup](design/stages/verify/runtime.md#updated-setup); [drafted cases](design/stages/verify/runtime.md#drafted-cases) |
+| Agent judgment of cases    | First slice: [judged cases](design/stages/verify/runtime.md#judged-cases), an expectation no exact text states                                                                                                                                                                    |
+| Generated properties       | Not built ([#89](https://github.com/tolva-dev/tolva/issues/89))                                                                                                                                                                                                                   |
+| Preview deploy             | Not built ([#89](https://github.com/tolva-dev/tolva/issues/89))                                                                                                                                                                                                                   |
+
+Runtime methods are selected by origin, Improve rule, and semver jump: smoke checks run for
+`dependency` changes and the `improve` changes of `unused` rules (read from the
+`tolva/improve/<rule>` branch), differential checks for the `improve` changes of refactoring rules
+(`complexity`, `duplicates`, `metrics`) and dependency majors (the largest jump the dependency update
+readers find in the diff, else the one the title names), and either for `human` and `build` only
+when `verify.runtime.<method>.origins` lists them, which also runs them for every change of a listed
+origin; claim cases run on every change
+([selection by origin](design/stages/verify/runtime.md#selection-by-origin)). The static and model
+columns of [selection](design/stages/verify/selection.md) are not selected per change.
 
 ### Not yet
 
-What is designed but not built yet is listed here.
+- Release stage: accumulate, verify strictly, release on one approval ([#322](https://github.com/tolva-dev/tolva/issues/322)).
+- Visual comparison of affected screens on base and head ([#264](https://github.com/tolva-dev/tolva/issues/264)).
+- Generated properties and preview deploys as runtime methods ([#89](https://github.com/tolva-dev/tolva/issues/89)).
+- A conformance signal for repositories without an app setup ([#89](https://github.com/tolva-dev/tolva/issues/89)).
+- `stage:verify` drafting cases for a pull request on its own, cases for behavior no claim states,
+  and recordings (screenshots) kept with the results ([#314](https://github.com/tolva-dev/tolva/issues/314)).
+- Differential testing: filing an unexplained difference as a Build idea, binary inputs and outputs
+  (compared as UTF-8 text), and recorded requests or generated inputs ([#263](https://github.com/tolva-dev/tolva/issues/263)).
+- The walkthrough in the Verify report (`describe-change`) ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- Reporting a conformance signal that Improve can fix by adding the tool or the CI job
+  ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- Diff size as a scheduler fact ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- Performing the `suppress`, `decision`, and `followup` intents; they are recorded only ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- Trust levels (L0–L2) as a policy setting, and trust level proposals from `operate:rates`; trust is
+  set through land rules, verdict rules, and the intent policy ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- Copilot code review and Greptile confirmed on real pull requests ([#91](https://github.com/tolva-dev/tolva/issues/91)).
+- Container image for the daemon ([#90](https://github.com/tolva-dev/tolva/issues/90)).
+- ruff and golangci-lint fed from the Python and Go ecosystems ([#311](https://github.com/tolva-dev/tolva/issues/311)).
 
 ## CI artifacts
 
-Which CI artifacts each ecosystem produces is listed here.
+The [CI contract](design/interfaces/ci-contract.md) defines `tolva-coverage` (lcov), `tolva-tests`
+(JUnit), `tolva-findings` (SARIF), and `tolva-sbom`. Language support follows three principles:
+
+1. **Language-neutral first.** Modules over workflows, manifests, containers, documentation,
+   runtimes, and standard reports (SARIF, lcov, JUnit, CycloneDX) work for every language at once.
+2. **Polyglot tools before per-language tools.** One provider over OSV-Scanner, Semgrep, gitleaks,
+   lizard, or jscpd covers every ecosystem those tools support.
+3. **Ecosystems by reach.** Built-in per-language rules go to the most widely used open-source
+   ecosystems; everything else is a plugin, built on the same contract.
+
+| Group | Ecosystems                                     | Built in                                                                      |
+| ----- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| A     | JavaScript/TypeScript, Python, Java/Kotlin, Go | Per-language rules, runtime support data, and `init` CI steps                 |
+| B     | Rust, C#/.NET, PHP, Ruby                       | Runtime support data and `init` CI steps; rules where cheap                   |
+| C     | C/C++, Swift, Dart, Elixir, Scala, others      | Detection; `init` CI steps for Swift, Dart, and Elixir; rules come as plugins |
+
+Per-language rules sit behind providers, so adding an ecosystem to a rule (`unused/dependency` for
+Go, say) is a provider, not a new rule, and can ship in a plugin before it moves into the built-in
+set. Each ecosystem has a known way to produce the artifacts:
+
+| Ecosystem             | lcov or Cobertura                            | JUnit                         | SARIF                              |
+| --------------------- | -------------------------------------------- | ----------------------------- | ---------------------------------- |
+| JavaScript/TypeScript | vitest/jest coverage with lcov               | vitest/jest junit reporter    | ESLint SARIF formatter, CodeQL     |
+| Python                | coverage.py `lcov`                           | pytest `--junitxml`           | ruff, Bandit, CodeQL               |
+| Java/Kotlin           | JaCoCo or Kover XML → lcov (ReportGenerator) | Gradle test results, Surefire | SpotBugs, detekt, CodeQL           |
+| Go                    | `go test -coverprofile` → gcov2lcov          | gotestsum `--junitfile`       | golangci-lint SARIF, gosec, CodeQL |
+| Rust                  | cargo-llvm-cov `--lcov`                      | cargo-nextest junit           | clippy-sarif                       |
+| C#/.NET               | coverlet Cobertura                           | JunitXml.TestLogger           | Roslyn analyzers SARIF, CodeQL     |
+| PHP                   | PHPUnit `--coverage-cobertura`               | PHPUnit `--log-junit`         | PHPStan or Psalm SARIF             |
+| Ruby                  | simplecov-cobertura or simplecov-lcov        | rspec_junit_formatter         | RuboCop SARIF formatter, Brakeman  |
+| Swift                 | `swift test` llvm-cov lcov                   | `swift test` xUnit            |                                    |
+| Dart/Flutter          | `dart test`/`flutter test` lcov              | junitreport                   |                                    |
+| Elixir                | ExCoveralls lcov                             | junit_formatter               |                                    |
+
+The SBOM comes from one language-neutral step (syft through anchore/sbom-action, CycloneDX), except
+where syft reads no licenses: pnpm (`pnpm licenses list --json`), Cargo (`cargo metadata`), Python
+(`pip inspect`), Go (the license files of the modules `go mod download` fetched), and Bundler (the
+specifications in the cached `.gem` archives) write a listing the gate action converts to CycloneDX
+(`licenses` input).
+
+`tolva init` writes the coverage and test steps into the gate workflow for the ecosystems it
+detects. It writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit
+source filter, a gem); for a missing one the workflow carries a comment saying what to add. SARIF
+steps are the repository's to add.
