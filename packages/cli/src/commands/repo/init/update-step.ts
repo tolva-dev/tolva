@@ -5,6 +5,7 @@ import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import type { WriteAccess } from '../../../runtime/writer/access.ts';
 import { knowledgePath, type KnowledgeDraft, type KnowledgeFacts } from './knowledge.ts';
 import { updatedKnowledge, type KnowledgeRefresh } from './knowledge-update.ts';
+import { refreshedFiles } from './generated-update.ts';
 import { proposeInit } from './propose.ts';
 import type { InitInvestigation, InitResult, InitUpdate, KnowledgeOutcome } from './render.ts';
 import type { RuntimeSuggestion } from './runtime-hints.ts';
@@ -22,13 +23,16 @@ interface Updating {
   defaultBranch: string;
   runtime: RuntimeSuggestion;
   knowledge: KnowledgeFacts;
+  /** The purpose and workflow as tolva would write them now, unstamped. */
+  generated: FileChange[];
   draft?: KnowledgeDraft;
   investigation?: InitInvestigation;
 }
 
 /**
  * Refreshes what tolva recorded in a repository set up already, as a pull request: the
- * commented-out runtime setup and the marked sections of `.tolva/knowledge.md`.
+ * commented-out runtime setup, the marked sections of `.tolva/knowledge.md`, and the purpose and
+ * workflow while nobody edited them.
  */
 export async function updateSetup(
   context: CommandContext,
@@ -45,10 +49,11 @@ export async function updateSetup(
     updating.knowledge,
     updating.draft,
   );
-  const update = updateOf(refresh, knowledge);
+  const generated = await refreshedFiles(fs, updating.generated);
+  const update = { ...updateOf(refresh, knowledge), generated: generated.outcomes };
   const common = { branch: updateBranch, base: defaultBranch, files: [], alreadyOpen: false, repo };
   const result = { ...common, update, ...(investigation && { investigation }) };
-  const changes = changesOf(refresh, knowledge);
+  const changes = [...changesOf(refresh, knowledge), ...generated.changes];
   if (changes.length === 0) return { result, effects: [] };
   const body = updateBody(update, investigation);
   const proposal = { base, defaultBranch, branch: updateBranch, title, body, changes };

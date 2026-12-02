@@ -130,7 +130,7 @@ scheduler's admission count usage by it.
 | `stage:build`                        | `build`           | `build-round`, `plan-spec`                           | The idea's issue, base commit |
 | `stage:build --implement`            | `build-classify`  | `classify-work`                                      | The planned issue             |
 | `stage:build --implement`            | `build-implement` | `implement-plan`, `reproduce-bug`                    | The planned issue             |
-| `feature:cases`                      | `build`           | `draft-claim-cases`                                  | Repository, head              |
+| `feature:cases`                      | `cases`           | `draft-claim-cases`                                  | Repository, head              |
 | `repo:triage`                        | `triage`          | `triage-idea`                                        | The idea's issue, base commit |
 | `repo:triage`, `stage:improve`       | `rank`            | `rank`                                               | Repository, base commit       |
 | `repo:init --draft`, `--investigate` | `init`            | `draft-model`, `investigate-setup`                   | Repository, base commit       |

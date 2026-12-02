@@ -345,6 +345,27 @@ describe('runPass', () => {
     const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
     expect(argv).toEqual(runs ? ['stage:build --json --implement'] : []);
   });
+
+  const casesRun = (head: string) => commandRun('feature:cases', pull(1), 'T', { head });
+  const proposal = { number: 9, headSha: 'p', headRef: 'tolva/claim-cases-pr-1', draft: false };
+  const feature = { number: 1, headSha: 'a', headRef: 'x', draft: false };
+
+  it.each([
+    ['a pull request while claims have no case', 1, [], [feature], ['1']],
+    ['no uncovered claim', 0, [], [feature], []],
+    ['a head already checked', 1, [casesRun('a')], [feature], []],
+    ['a new head', 1, [casesRun('old')], [feature], ['1']],
+    ['an open proposal for it, never the proposal itself', 1, [], [feature, proposal], []],
+  ])('drafts claim cases for %s', async (_name, uncovered, events, open, pulls) => {
+    const forge = fakeForge({ openPullRequests: vi.fn(async () => open) });
+    const { deps: d } = deps({
+      ...{ loops: ['cases'], forgeFor: async () => forge, read: memoryReader(events) },
+      readUncovered: async () => uncovered,
+    });
+    await runPass(d);
+    const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+    expect(argv).toEqual(pulls.map((number) => `feature:cases --pr ${number} --json`));
+  });
 });
 
 function idea(number: number, labels: string[], body = '') {

@@ -109,13 +109,44 @@ describe('feature:cases for uncovered claims', () => {
     repo.git('switch', '-q', 'main');
     const forge = fakeForge({
       pullRequest: vi.fn(async () => pullDetails({ number: 5, headSha: head })),
+      changedFiles: vi.fn(async () => ['src/order_list.js']),
     });
     const agent = agentReplying(reply(empty));
     const { out } = await cases(repo.root, forge, agent, '--pr', '5', '--dry-run');
     expect(out).toContain('order-list: 1 new case(s)');
+    expect(out).toContain('Would open a pull request from tolva/claim-cases-pr-5');
     expect(promptOf(agent)).toContain('Diff of pull request #5');
     expect(promptOf(agent)).toContain('+console.log("--empty");');
     expect(sawChange.at(-1)).toBe(true);
+  });
+
+  it('calls no agent for a pull request that touches no uncovered feature', async () => {
+    const { root } = await repositoryWithRemote(repository);
+    const agent = agentReplying(reply(empty));
+    const forge = fakeForge({
+      pullRequest: vi.fn(async () => pullDetails({ number: 5, headSha: 'abc' })),
+      changedFiles: vi.fn(async () => ['README.md']),
+    });
+    const { out } = await cases(root, forge, agent, '--pr', '5', '--json');
+    expect(JSON.parse(out).result).toMatchObject({ pull: 5, head: 'abc', features: [] });
+    expect(agent.run).not.toHaveBeenCalled();
+  });
+
+  it('skips a feature an open claim cases pull request already proposes', async () => {
+    const { root } = await repositoryWithRemote(repository);
+    const agent = agentReplying(reply(empty));
+    const proposal = pullDetails({ number: 8, body: 'x\n<!-- tolva:claim-cases order-list -->' });
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => [
+        { number: 8, headSha: 'p', headRef: 'tolva/claim-cases-pr-4', draft: false },
+      ]),
+      pullRequest: vi.fn(async (number: number) =>
+        number === 8 ? proposal : pullDetails({ number, title: 'Fix order-list' }),
+      ),
+    });
+    const { out } = await cases(root, forge, agent, '--pr', '5');
+    expect(out).toContain('#5 touches no goal or invariant feature');
+    expect(agent.run).not.toHaveBeenCalled();
   });
 
   it('refuses a --pr that is not a number', async () => {

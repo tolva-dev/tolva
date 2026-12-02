@@ -53,7 +53,7 @@ The loops that open pull requests or issues, or call models on their own initiat
 listed:
 
 ```sh
-tolva operate:daemon --loops record,review,revise,land,improve,learn,decisions,triage,build,promote
+tolva operate:daemon --loops record,review,revise,land,improve,learn,decisions,triage,build,cases,promote
 ```
 
 | Loop        | What it does                                                                                   |
@@ -67,6 +67,7 @@ tolva operate:daemon --loops record,review,revise,land,improve,learn,decisions,t
 | `decisions` | `repo:decisions`: asks decisions that have no pull request to hang on, in issues               |
 | `triage`    | `repo:triage`: triages `tolva:idea` issues and applies your answers on them                    |
 | `build`     | `stage:build`: discussion rounds, planning, and implementation of approved ideas               |
+| `cases`     | `feature:cases --pr`: proposes claim cases for the features a pull request touches             |
 | `promote`   | `feature:promote`: proposes `goal` features whose claims keep passing as `invariant`           |
 
 Start with the defaults and add `improve` once the reviews and land rules look right. Build needs

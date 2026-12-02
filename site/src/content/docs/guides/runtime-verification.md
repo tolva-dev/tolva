@@ -60,8 +60,10 @@ for `goal` features it also runs the base, so the report shows progress. A faili
 claim blocks.
 
 `tolva feature:cases` drafts cases for claims that have none, and `tolva feature:cases --pr <n>`
-derives them from a pull request's diff. Both open a pull request: since cases are read from the
-base branch, none runs before you merge it.
+derives them from a pull request's diff, for the features it touches. Both open a pull request:
+since cases are read from the base branch, none runs before you merge it. The daemon's `cases` loop
+runs `feature:cases --pr` on each new pull request head while claims have no case, with at most one
+open proposal per feature.
 
 ### Judged cases
 

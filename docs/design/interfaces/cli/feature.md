@@ -31,20 +31,25 @@ there), and opens the result as a pull request from `tolva/claim-cases`. One `dr
 when it names an uncovered claim of its feature exactly and its command is one plain shell line off
 the network ([drafted cases](../../stages/verify/runtime.md#drafted-cases)). Merging the pull
 request is the owner's approval: verify runs cases from the base branch only. The call counts
-against Build's daily budget and is recorded as `agent/task` and `agent/report` events.
+against the `cases` work's daily budget (`agents.budget.daily.kinds.cases`) and is recorded as
+`agent/task` and `agent/report` events.
 
 ```
 tolva feature:cases [--pr <n>] [--dry-run]
 ```
 
 `--pr <n>` derives the cases from that pull request's change: the agent reads a worktree of its head
-with its diff attached, and the cases are still proposed to the default branch, where they run
-against later heads once merged.
+with its diff attached, only the features the change touches are drafted, and the cases are still
+proposed to the default branch, from `tolva/claim-cases-pr-<n>`, where they run against later heads
+once merged. The daemon's `cases` loop runs it for each new head of an open pull request
+([operate:daemon](operate.md#operatedaemon)).
 
-Nothing is drafted while the pull request is open. A runner failure, a blocked or declined call, or
-a draft with no usable case proposes nothing and says why.
+Nothing is drafted for a branch while its pull request is open, nor for a feature another open
+claim cases pull request marks in its body; each proposal marks the features it adds cases to. A
+runner failure, a blocked or declined call, or a draft with no usable case proposes nothing and says
+why.
 
-`result`: the default branch, the pull request the cases were derived from, per feature the cases
+`result`: the default branch, the pull request the cases were derived from and the head read, per feature the cases
 file, the cases kept, and why each dropped one was dropped; the agent, its error or stop reason, and
 the pull request. `effects`: commit, push, pull request; with `--dry-run` they are planned and
 nothing is written.
