@@ -86,7 +86,7 @@ site/                          the user docs site (Astro Starlight), published t
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
 lockfile parsers, linter configurations, CI steps (`ciRecipes`), dependency-update readers, comment
-markers, and the providers it feeds to check modules (knip to `unused`); `docker` also carries the
+markers, and the providers and rules it adds to check modules (knip to `unused`, ruff to `lint`); `docker` also carries the
 `container` module. Adding a language is adding one folder; removing one is deleting it. A CI plugin likewise holds what one CI
 service brings: detection, the run's event and job summary, the workflow `tolva init` writes, and the
 modules that check its configuration.

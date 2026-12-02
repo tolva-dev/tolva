@@ -118,7 +118,7 @@ Dependency licenses from the tolva-sbom CycloneDX artifact against an allow list
 
 ## lint
 
-Language linters run locally when CI publishes no SARIF for them: ruff, golangci-lint.
+Language linters the ecosystems add, run locally when CI publishes no SARIF for them.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
