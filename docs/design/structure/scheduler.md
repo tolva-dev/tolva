@@ -41,6 +41,7 @@ carries no write. Work items, the tier table, and the pure `order` are in core (
 | `triage`          | `triage` loop, while an idea waits              | `repo:triage`             | Agent call               |
 | `build-round`     | `build` loop, while a discussion is due a round | `stage:build`             | Agent call               |
 | `build-implement` | `build` loop, while a planned issue is untried  | `stage:build --implement` | Worktree, agent call     |
+| `cases`           | `cases` loop, per open pull request             | `feature:cases --pr <n>`  | Worktree, agent call     |
 | `promote`         | `promote` loop                                  | `feature:promote`         | Forge write              |
 
 The repository loops propose one item per repository, the pull request loops one per open pull
@@ -68,7 +69,12 @@ text and the clone's head, read from the run log
 while an idea is untriaged, or, to apply the owners' answers on triaged ideas, while a `/tolva`
 command on an issue is newer than the last `repo:triage` run there. Applying answers calls
 no model, but the item is admitted as agent work, so a spent `triage` budget delays the answers
-too. `cost` is the median of the same kind's recent runs in the repository (`limits/cost.ts`):
+too. A `cases` item is proposed for an open pull request only while the default branch has `goal`
+or `invariant` features with claims no case names, the pull request is not named like a claim cases
+proposal (`tolva/claim-cases*`), and the run log has no `feature:cases` run on it at its head (the
+result names the head it read, also when a proposal for it is open), so each head is checked once. The command then drafts only for the features the change touches that no open
+proposal covers ([drafted cases](../stages/verify/runtime.md#drafted-cases)), calling no model when
+there are none. `cost` is the median of the same kind's recent runs in the repository (`limits/cost.ts`):
 minutes from `command/run`, calls and cost from `agent/report` summed per run.
 
 ## One pass
@@ -103,13 +109,13 @@ Finish what is closest to done, then what others wait on, then new work.
 | 4 Decisions defaulting | A decision whose `deadline` falls within `defaultingWindowHours`           | time left                   |
 | 5 Revise               | Failing heads within the revise round limit                                | origin: external before own |
 | 6 Verify and review    | New heads, then reviews of heads that passed the gate                      | `risk`, then `score`        |
-| 7 Improve              | One Improve candidate per repository; `triage`, `build-implement`          | `score`, then `hotspot`     |
+| 7 Improve              | One Improve candidate per repository; `triage`, `build-implement`, `cases` | `score`, then `hotspot`     |
 | 8 Ledger               | Decisions, `record`, `learn`, and `promote`                                | none (age)                  |
 
 An item sits in the best-placed tier its kind or facts qualify it for: `blocks > 0` qualifies for
 tier 2, `waiting: person` for tier 3, a `deadline` within the window for tier 4. `escalate` belongs
-to tier 2, since it hands a stuck change to a person; `triage`, `build-round`, and `build-implement`
-to tier 7; a `decision` that is neither answered nor defaulting soon to tier 8.
+to tier 2, since it hands a stuck change to a person; `triage`, `build-round`, `build-implement`,
+and `cases` to tier 7; a `decision` that is neither answered nor defaulting soon to tier 8.
 
 Policy may move tiers up for its own repository: listed tiers come first, the rest keep the order
 above (keys are the names in kebab case, `verify-review` for tier 6). Within a tier, repositories
@@ -149,7 +155,7 @@ one pull request only waste work. Beyond that, each resource has a limit.
 
 An agent item claims the first runner [agent selection](llm.md) would use, and a review every runner
 its panel may use (reviewer and refuter), so agent items mostly run one at a time. Worktrees are
-used by `revise`, `improve`, `learn`, and `build-implement`; forge-only items are `record`,
+used by `revise`, `improve`, `learn`, `build-implement`, and `cases`; forge-only items are `record`,
 `decision`, and `promote`.
 
 Admission checks, in order: the hold, the subject lock, the resource limits, the budgets, and the
@@ -157,11 +163,12 @@ write rate counters (`commands/operate/daemon/admission.ts`):
 
 - **Hold.** Read once per repository per pass; it stops the kinds that change code, branches, or
   history (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
-  `build-implement`, `promote`).
+  `build-implement`, `cases`, `promote`).
 - **Budgets.** For items that call a model: the machine-wide daily budget, then the repository's
   and the kind's daily budgets, under the work its command's reports name as their `stage`: the
   item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
-  and `stage:build` count `agents.budget.daily.kinds.build`.
+  and `stage:build` count `agents.budget.daily.kinds.build`. A `cases` item and every
+  `feature:cases` run report as `cases`, so `agents.budget.daily.kinds.cases` limits them.
   What remains today, summed from `agent/report` usage in the run log, is compared with the item's
   `cost`: an item is held back once the day's budget is spent, or when its estimate does not fit in
   what is left; without an estimate only the first applies. The per-call budget

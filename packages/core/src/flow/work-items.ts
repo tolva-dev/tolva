@@ -17,6 +17,7 @@ export const workKinds = [
   'triage',
   'build-round',
   'build-implement',
+  'cases',
   'promote',
 ] as const;
 
@@ -75,6 +76,7 @@ export const heldKinds: readonly WorkKind[] = [
   'learn',
   'build-round',
   'build-implement',
+  'cases',
   'promote',
 ];
 

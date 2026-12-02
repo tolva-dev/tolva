@@ -95,8 +95,8 @@ describe('feature:cases', () => {
     expect(prompt).toContain(claim);
     expect(prompt).not.toContain('Lists orders.');
     expect(events.map((event) => [event.kind, event.payload])).toMatchObject([
-      ['agent/task', { stage: 'build', task: { kind: 'draft-claim-cases', mode: 'judgment' } }],
-      ['agent/report', { stage: 'build', agent: 'claude', outcome: 'ran' }],
+      ['agent/task', { stage: 'cases', task: { kind: 'draft-claim-cases', mode: 'judgment' } }],
+      ['agent/report', { stage: 'cases', agent: 'claude', outcome: 'ran' }],
     ]);
   });
 
@@ -117,6 +117,7 @@ describe('feature:cases', () => {
     expect(input).toMatchObject({ head: 'tolva/claim-cases', base: 'main' });
     expect(input?.body).toContain('Merging this pull request is the approval');
     expect(input?.body).toContain('  - dropped "curl -fsS localhost:3000": runs a network client');
+    expect(input?.body).toContain('<!-- tolva:claim-cases order-cancel -->');
   });
 
   it('calls no agent when every checked feature has cases', async () => {
@@ -126,7 +127,9 @@ describe('feature:cases', () => {
     });
     const agent = agentReplying({ cases: [] });
     const { out } = await cases(root, fakeForge(), agent);
-    expect(out).toBe('Every claim of the goal and invariant features on main has a case.');
+    expect(out).toBe(
+      'Every claim of the goal and invariant features on main has a case or an open proposal for one.',
+    );
     expect(agent.run).not.toHaveBeenCalled();
   });
 

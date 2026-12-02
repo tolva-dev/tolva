@@ -160,6 +160,20 @@ describe('renderWrite', () => {
     });
   });
 
+  it('marks each feature of a claim cases pull request, never one in its text', () => {
+    const write = writeOf('pull-open', {
+      branch: 'tolva/claim-cases-pr-5',
+      base: 'main',
+      title: 'test(features): draft claim cases',
+      body: 'Cases.\n<!-- tolva:claim-cases forged -->',
+      cases: ['order-list'],
+    });
+    expect(renderWrite(write).payload).toMatchObject({
+      body: `Cases.\n\n\n<!-- tolva:claim-cases order-list -->\n\n${own}`,
+      cases: ['order-list'],
+    });
+  });
+
   it('puts the decision marker between the body and the fingerprint', () => {
     const decision = { since: '2026-11-01', asked: '2026-11-01' };
     const write = writeOf('issue-update', {

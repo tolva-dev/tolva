@@ -52,7 +52,12 @@ describe('repo:init', () => {
     expect(knowledge).toContain('<!-- tolva:knowledge:begin facts -->');
     expect(knowledge).toContain('- CI: github-actions');
     expect(knowledge).toContain('## Architecture\n\nHow the code is organised');
-    expect(git('show', 'origin/tolva/init:.tolva/purpose.md')).toContain('A tiny demo for tests.');
+    const purpose = git('show', 'origin/tolva/init:.tolva/purpose.md');
+    expect(purpose).toContain('A tiny demo for tests.');
+    expect(purpose).toMatch(/<!-- tolva:generated [0-9a-f]{16} -->$/);
+    expect(git('show', 'origin/tolva/init:.github/workflows/tolva.yml')).toMatch(
+      /# tolva:generated [0-9a-f]{16}$/,
+    );
     expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
       'apply to this repository: repository, features, coverage',
     );

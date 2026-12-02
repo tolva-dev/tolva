@@ -8,6 +8,7 @@ export function updateBody(update: InitUpdate, investigation?: InitInvestigation
     '',
     ...runtimeSection(update.added),
     ...knowledgeSection(update.knowledge),
+    ...generatedSection(update.generated),
     ...investigationSection(investigation),
   ].join('\n');
 }
@@ -44,6 +45,20 @@ function knowledgeSection(knowledge: InitUpdate['knowledge']): string[] {
     knowledgeNote,
     `Only the ${sections} part(s) between the \`tolva:knowledge\` markers of \`.tolva/knowledge.md\``,
     'changed; text outside the markers is yours and stays as it was.',
+    '',
+  ];
+}
+
+function generatedSection(generated: InitUpdate['generated'] = []): string[] {
+  const refreshed = generated.filter((file) => file.kind === 'refreshed');
+  if (refreshed.length === 0) return [];
+  return [
+    '## Rewritten as tolva writes them now',
+    '',
+    ...refreshed.map((file) => `- \`${file.path}\``),
+    '',
+    'Each still held exactly what tolva wrote, as its last line (`tolva:generated`) records, so',
+    'nobody had edited it. A file you edit, or remove, is yours: tolva never rewrites it again.',
     '',
   ];
 }
