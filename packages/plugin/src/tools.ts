@@ -27,6 +27,11 @@ export interface ToolRequirement {
    */
   builtFrom?: string;
   /**
+   * Builds of a `binary` tool published as npm packages that tolva finds next to itself: one per
+   * platform, run before an executable on the PATH, and a WebAssembly build run after it.
+   */
+  prebuilt?: ToolPrebuilt;
+  /**
    * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
    * `{input}` a directory holding `files`. A tool that reads history takes `{repository}`, the
    * repository whose objects it reads, and `{revision}`, the commit; it gets no checkout, and its
@@ -53,6 +58,20 @@ export interface ToolRequirement {
   timeoutMs?: number;
   /** How long a cached run stays valid, for tools that read external data; cached runs never expire when omitted. */
   cacheTtlMs?: number;
+}
+
+/**
+ * The npm packages a tool's builds ship in. Each package's `package.json` has the tool's version and
+ * a `tolvaTool` entry naming its file and the file's SHA-256 (`{ "file": "bin/x", "sha256": "…" }`).
+ */
+export interface ToolPrebuilt {
+  /**
+   * The package of each platform, by `<platform>-<arch>`, with the C library on Linux:
+   * `linux-x64-gnu`, `linux-arm64-musl`, `darwin-arm64`, `win32-x64`.
+   */
+  platforms: Readonly<Record<string, string>>;
+  /** The package of a `wasm32-wasip1` build, run through `node:wasi` where no platform package is. */
+  wasm?: string;
 }
 
 /** Where a tool's releases are listed: a registry a plugin contributes, by id, and the name there. */

@@ -567,16 +567,87 @@ Hotspots are evidence for ordering, never a reason to act on their own:
 
 ### Getting the binary
 
-Until the npm packages of slice 4, the engine is an installed binary only: `launcher: 'binary'`,
-pinned to the crate's version (`builtFrom: crates/tolva-metrics`; a unit test and the weekly tool
-pins check compare them). tolva runs it when `tolva-metrics --version` on the PATH names that
-version, and never builds or fetches it, with or without `tools.fetch`; PATH entries inside the
-repository under review are dropped as for every tool, so a pull request cannot supply the binary.
-Install it with `cargo install --locked --path crates/tolva-metrics` from a tolva checkout. CI builds
-it (`cargo build --locked --release -p tolva-metrics`) and installs it to `$RUNNER_TEMP/bin` before
-`quality:check`, so tolva measures itself with it. The verify job runs the action, which does not
-have the binary yet, and measures complexity as before; a pinned GitHub release asset per platform
-is the next step, which the action and other repositories can install, before the npm packages.
+The engine is `launcher: 'binary'`, pinned to the crate's version (`builtFrom:
+crates/tolva-metrics`; a unit test and the weekly tool pins check compare them), and ships as npm
+packages ([Distribution](#distribution)) that tolva finds next to itself. tolva never builds or
+fetches it, with or without `tools.fetch`. It resolves, in order, the first that runs and names the
+pinned version:
+
+1. **This platform's package** (`@tolva/metrics-linux-x64-gnu`, …), installed with `@tolva/cli`
+   as an optional dependency: the package's `version` is the pin and its executable has the SHA-256
+   its `package.json` declares.
+2. **`tolva-metrics` on the PATH**, as for every tool: PATH entries inside the repository under
+   review are dropped, so a pull request cannot supply the binary. `cargo install --locked --path
+crates/tolva-metrics` from a tolva checkout installs it, and CI builds it (`cargo build --locked
+--release -p tolva-metrics`) and installs it to `$RUNNER_TEMP/bin` before `quality:check`, so
+   tolva measures itself with the engine of the commit.
+3. **`@tolva/metrics-wasm`**, verified the same way and run through `node:wasi` (below), on a
+   platform without a package (FreeBSD, Windows on Arm) or where npm skipped optional dependencies.
+4. Otherwise the engine is missing: `complexity` and `duplicates` fall back to lizard and jscpd
+   (`fallbackFor`), and what reads the engine alone (raw values, `complexity/deep-nesting`,
+   `architecture/dependency-cycle`) does not run.
+
+Packages are resolved from tolva's own location as Node.js resolves its dependencies
+(`createRequire(import.meta.url)`), never from the checkout a tool runs on, so they carry exactly
+the trust of the installed `@tolva/cli`; the checksum catches a corrupt or partial install, and the
+npm provenance of each package ties it to the workflow run that built it. The history subcommand
+has no WebAssembly build (gitoxide cannot read objects on WASI), so `tolvaHistoryTool` declares the
+platform packages only and resolves on its own.
+
+The gate action installs the packages of the pinned version next to its bundle
+(`packages/cli/dist/node_modules`, through `node scripts/engine-packages.ts manifest`, the same
+optional dependencies the CLI declares) and goes on without them when they are not published yet.
+
+### Distribution
+
+Decided in slice 4: prebuilt **executables per platform as optional npm packages**, esbuild-style,
+run by the tool runner, plus a **WASI build** as the universal fallback; not a napi-rs addon. The
+engine stays a tool: a process boundary, JSON over stdout, the runner's timeout and scratch
+directories, the output cache, and the same `--version` probe as every tool, so a crash or a hang
+in a grammar cannot take the CLI down and nothing about the engine needs a second code path. An
+addon would load native code into tolva's own process, need N-API builds per Node.js ABI, and give
+up the timeout; it would save one process start per run (milliseconds against a 0.1 s run).
+
+| Package                           | Build                                                            |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `@tolva/metrics-linux-x64-gnu`    | `x86_64-unknown-linux-gnu`, glibc 2.17 through cargo-zigbuild    |
+| `@tolva/metrics-linux-arm64-gnu`  | `aarch64-unknown-linux-gnu`, glibc 2.17 through cargo-zigbuild   |
+| `@tolva/metrics-linux-x64-musl`   | `x86_64-unknown-linux-musl`, static                              |
+| `@tolva/metrics-linux-arm64-musl` | `aarch64-unknown-linux-musl`, static                             |
+| `@tolva/metrics-darwin-x64`       | `x86_64-apple-darwin`                                            |
+| `@tolva/metrics-darwin-arm64`     | `aarch64-apple-darwin`                                           |
+| `@tolva/metrics-win32-x64-msvc`   | `x86_64-pc-windows-msvc`, static C runtime                       |
+| `@tolva/metrics-wasm`             | `wasm32-wasip1`, C grammars compiled with wasi-sdk; no `history` |
+
+Each platform package declares `os`, `cpu`, and on Linux `libc`, so npm installs only the one that
+fits, and holds `bin/tolva-metrics` and a `tolvaTool` entry (`{ "file", "sha256" }`) in its
+`package.json`; it has no `bin`, so it never shadows anything on the PATH. Every package is
+published at the crate's version, and `@tolva/cli` depends on all of them as optional dependencies
+at the version it pins (`tolvaMetricsTool.prebuilt`), so a CLI release always runs the engine its
+code was written against.
+
+**WASI.** `packages/cli/src/runtime/tools/wasi-run.ts` (bundled as `dist/wasi-run.js`) runs a
+`wasm32-wasip1` module as its own process: `node --no-warnings wasi-run.js [--dir <path>]...
+<module.wasm> [args]`. The module sees only the preopened directories (the parent of its working
+directory by default, which for a tool run is the scratch directory holding the checkout and the
+output), no environment variables, and no network; its exit code is the process's. The engine runs
+unchanged there: rayon falls back to the calling thread, and tree-sitter's `Language` is loaded
+per use instead of kept in the language table, since it is not `Send` on WebAssembly. The fallback
+measures this repository in about 1.4 s on one thread against 0.12 s natively on every core, with
+identical output.
+
+**Releasing.** `.github/workflows/engine-release.yml` runs on a `tolva-metrics-v<version>` tag that
+must name the crate's version, and as a dry run by hand. It builds every target (cargo-zigbuild for
+Linux on x64 and arm64 runners, macOS and Windows runners, wasi-sdk for WebAssembly, toolchains
+downloaded and checked by SHA-256 in `crates/tolva-metrics/scripts/install-toolchain.sh`), checks
+each build it can run against the golden fixtures (`scripts/engine-golden.ts`), lays out the
+packages and the release assets with `SHA256SUMS` (`scripts/engine-packages.ts pack`), dry-runs
+`npm publish`, and on a tag publishes each package not yet published with npm trusted publishing
+and provenance and creates the GitHub release with the builds and their checksums. The CLI release
+(`release.yml`) adds the optional dependencies only when the pinned version is on npm, so a CLI
+release before the first engine release still ships, without the engine. CI's `wasm` job builds
+the WebAssembly engine on every pull request and runs the golden fixtures through `wasi-run` and the
+crate's tests on WASI.
 
 ### Verify and `--changed`
 
@@ -609,9 +680,11 @@ grammars are MIT.
 3. **Duplicates** (done, [Duplicates](#duplicates)): tree-sitter tokens with a rolling hash
    (winnowing), token and line thresholds, and cross-file matches, behind `duplicates/block` in place
    of jscpd, which stays the fallback, and the raw values `duplicates/lines` and `duplicates/ratio`.
-4. **Distribution**: a napi-rs addon published as per-platform optional npm packages (Linux x64 and
-   arm64, macOS, Windows) and a WASM build as the universal fallback, so `npx tolva` needs no Rust
-   toolchain. External tools stay as the fallback until the engine has shipped there.
+4. **Distribution** ([Distribution](#distribution)): prebuilt executables as per-platform optional
+   npm packages of `@tolva/cli` and a WASI build as the universal fallback, run by the tool runner,
+   so `npx tolva` and the gate action need no Rust toolchain; the release workflow and the
+   resolution are done, and the packages are published from the first `tolva-metrics-v*` tag.
+   External tools stay as the fallback until the engine has shipped there.
 5. **Function and file metrics** (done, [#365](https://github.com/tolva-dev/tolva/issues/365)):
    nesting, Halstead, the maintainability index, comment density, and doc coverage in schema 2,
    their raw values, and `complexity/deep-nesting`.
