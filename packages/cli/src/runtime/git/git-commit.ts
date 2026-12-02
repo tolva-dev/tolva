@@ -35,3 +35,13 @@ export async function commitFiles(
     await rm(index, { force: true });
   }
 }
+
+/** Commits everything changed in the worktree on `branch` as the forge's identity; the commit. */
+export async function commitOn(path: string, branch: string, message: string, author?: GitAuthor) {
+  await git(path, ['checkout', '--quiet', '-B', branch]);
+  await git(path, ['add', '-A']);
+  await git(path, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', message], {
+    env: botIdentity(author),
+  });
+  return (await git(path, ['rev-parse', 'HEAD'])).trim();
+}
