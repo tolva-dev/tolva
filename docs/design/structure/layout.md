@@ -88,6 +88,7 @@ docs/design/
 ├─ README.md       principles and this map
 ├─ overview/       concepts, prior art, open questions
 ├─ model/          what a repository should be: purpose → features → quality → learning
+├─ work/           what a unit of work is: work → type → recipe → task → attempt
 ├─ stages/         what tolva does: stage → feature → detail
 ├─ structure/      how it is built: architecture → parts
 └─ interfaces/     what others implement or call: contract → examples
@@ -111,6 +112,6 @@ test doubles in `@tolva/plugin/testing` and `@tolva/core/testing`, so no check p
 The host types plugins implement (`Forge`, `Agent`, `ReviewOutcome`, `Topic`) are defined in
 `@tolva/plugin`, types only, and the private packages import them from there.
 The cli groups its commands by namespace, one folder per command, and its runtime by concern.
-Work types, task kinds, and [recipes](recipes.md) are a plugin category like any other: the
+Work types, task kinds, and [recipes](../work/README.md) are a plugin category like any other: the
 built-in ones are `packages/plugins/recipes/builtin/`, and the runner in `cli/src/runtime/recipes/`
 finds them through the registry.

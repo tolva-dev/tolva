@@ -32,7 +32,7 @@ Top to bottom, a person can stop reading as soon as they know what they need:
 | ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Headline          | no        | Verdict; what needs a person (`2 findings block the merge · 1 needs a decision`) and the answer commands of the [verdict](../../interfaces/decisions.md#topics) topic, or "Nothing needs a person." |
 | Identity          | no        | Head commit (linked), base, origin, files and lines changed                                                                                                                                         |
-| Work type         | no        | The pull request's [work type](../../structure/recipes.md#pull-requests), its source and reason, and that `/tolva type <work-type>` changes it (or sets one when nothing typed it)                  |
+| Work type         | no        | The pull request's [work type](../../work/classification.md#pull-requests), its source and reason, and that `/tolva type <work-type>` changes it (or sets one when nothing typed it)                |
 | Blocks / Decision | no        | One line per `block` or `decide` finding: severity badge, message, evidence link, and `/tolva accept <fingerprint>` ready to copy                                                                   |
 | Overrides         | no        | Answers that applied to this head, and answers that did not count with why (wrong verb, no write access, before the push)                                                                           |
 | CI                | yes       | Every check on the head with its conclusion and a link, failing first; in `--ci` the checks judge themselves                                                                                        |
@@ -47,7 +47,7 @@ Top to bottom, a person can stop reading as soon as they know what they need:
 | Footer            | no        | tolva version, the base branch and commit the policy was read from, and the command to re-run                                                                                                       |
 
 The recipe evidence comes from the latest `recipe/result` the run log has on the pull request
-([recipes](../../structure/recipes.md#evidence-and-gates)), recorded by `stage:build --implement` or
+([recipes](../../work/evidence.md)), recorded by `stage:build --implement` or
 `stage:improve` when it opened the pull request; only `build` and `improve` origins are read. It is
 the same lines as the pull request body's block, with paths linked into the commit tolva opened, and
 `tolva operate:log` commands for the recorded result and attempts. It is information only and never

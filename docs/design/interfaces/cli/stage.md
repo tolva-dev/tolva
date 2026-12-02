@@ -84,7 +84,7 @@ While fewer than `build.wip` (default 1) pull requests from implementation branc
 oldest ready issue is taken up, one per run; one tried before at the same issue text and default
 branch head is skipped (a blocked or declined try, until the issue text changes), and a spent
 `agents.budget` daily budget (work `build-implement`) defers it. The issue is then
-[classified](../../structure/recipes.md#classification) (a `/tolva type` answer on it, the rules
+[classified](../../work/classification.md) (a `/tolva type` answer on it, the rules
 over its labels and named files, its plan's type, one `classify-work` call for its text, or
 `feature-slice`; recorded as `work/classified`), and its work type's recipe runs in a worktree of
 the default branch head with the work type's guidance in every task: for `implement`, one
@@ -93,7 +93,7 @@ claims, the idea's approved spec, the goal features its claims belong to with th
 default branch, and the files the issue names. After each `done` or `partial` reply the checks
 require a change, refuse one that weakens tests, and run `revise.test` when set; what is left goes
 back to the same session while rounds remain; `bugfix` and `refactor` add their reproduction and
-gates ([recipes](../../structure/recipes.md#built-in-recipes)). Claim cases are not run locally:
+gates ([recipes](../../work/recipes.md#built-in-recipes)). Claim cases are not run locally:
 Verify runs them on the pull request. A passing change that changed more product lines than the
 issue's diff budget opens nothing: the issue is commented on and labeled `tolva:replan`, and the
 idea loses its plan and `tolva:planned`, so it is planned again. Otherwise it is committed on the branch as the forge's identity and the writer
@@ -191,7 +191,7 @@ come from the PATH only, unless the owner config sets `tools.fetchInCi`. The bas
 (and the base) under `--ci`, and
 locally only when the owner config sets `runtime.local: true`; smoke and differential checks only
 for the [changes](../../stages/verify/runtime.md#selection-by-origin) they are selected for.
-The pull request is [classified](../../structure/recipes.md#pull-requests) into a work type first
+The pull request is [classified](../../work/classification.md#pull-requests) into a work type first
 (no `classify-work` call under `--ci`), recorded as `work/classified` once per head, shown in the
 report under the head, and its settings pick the `judge-case` agent, guidance, and cost cap.
 
@@ -240,7 +240,7 @@ combines all reviewers; tolva posts a review only with its own findings, since C
 commented. With `review.refuteExternal: true`, tolva's refuter checks external findings first and
 drops the ones it disproves; findings it cannot check stay.
 
-The pull request's [work type](../../structure/recipes.md#pull-requests), classified as Verify
+The pull request's [work type](../../work/classification.md#pull-requests), classified as Verify
 classifies it, configures the review: a `panel` in its `attempts.review` (else `attempts.refute`)
 reviews with those members, `agents.review` / `agents.dependency-review` and `agents.refute` pick
 the reviewer and refuter, its guidance is every review and refute task's work-type layer, and its

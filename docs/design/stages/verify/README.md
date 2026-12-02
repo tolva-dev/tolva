@@ -41,7 +41,7 @@ Verify is split by the CI rule: **gates in CI, everything else local**.
   versions, and how this repository uses it. It runs only on heads the gate passed and posts a
   separate `tolva/review` status and a pull request review with line comments.
 
-Both classify the pull request into a [work type](../../structure/recipes.md#pull-requests),
+Both classify the pull request into a [work type](../../work/classification.md#pull-requests),
 deterministic first (a `/tolva type` answer on it, then the work types' rules over its origin,
 Improve rule, dependency jump, labels, and changed file kinds, so an update bot's pull request is a
 `dependency-update`; the work type marker of a Build pull request's body, else its planned issue's
@@ -90,10 +90,3 @@ A failing layer stops the later ones, so expensive methods never run on a change
   decision but never fail a change ([verdicts](../../interfaces/verdicts.md#effect)).
 - **Re-verification is scoped.** After a base-only update, methods whose inputs did not change may
   reuse their verdicts when policy allows it.
-
-## Revise
-
-Changes tolva did not produce fail back to Revise, a small producer that fixes failing checks,
-conflicts in source files, and accepted review findings, then hands the new head back to Verify.
-Changes from Build and Improve go back to their own stage. Policy decides whether Revise may push
-to a given author's branch.

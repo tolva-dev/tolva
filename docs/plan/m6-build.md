@@ -18,7 +18,7 @@ stay open in the design, so M6 starts by settling them.
 
 - [ ] Idea intake from labeled issues and the web UI; tolva proposals filed as ideas
 - [x] Discussion rounds: research, options, questions, spec drafts
-      ([build.md](../design/stages/build.md)): one `build-round` call per round
+      ([build.md](../design/stages/build/README.md)): one `build-round` call per round
 - [x] Running summary of decisions and open questions kept at the top of the thread
 - [x] Explicit discussion states: discussing, waiting for the owner, approved, parked, dropped
       (`tolva:discussing`, `tolva:spec-approved`, `tolva:parked`, closed; waiting is a round with

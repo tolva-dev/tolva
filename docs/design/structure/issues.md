@@ -38,7 +38,7 @@ could catch is a reason to write that rule.
 
 ## Discussion
 
-[Build](../stages/build.md) rounds happen in the idea's issue comments. The issue body holds the
+[Build](../stages/build/README.md) rounds happen in the idea's issue comments. The issue body holds the
 running summary (decisions made, questions open, current spec draft), rewritten by tolva each round.
 Planning creates one issue per planned pull request, linked from the spec issue and closed by its
 pull request.
@@ -66,7 +66,7 @@ discussion names, and returns at most eight items, each a key, a title, a body, 
 makes pass, the keys of earlier items it depends on, a work type, and a diff budget. Code refuses a
 plan that repeats a key, depends on a later item, names a claim the spec does not have or leaves
 one to no item, names an unregistered work type, or budgets over the cap
-([decomposition](recipes.md#decomposition)), and writes the plan into the
+([decomposition](../stages/build/planning.md#decomposition)), and writes the plan into the
 running summary with its digest in the discussion marker (`plan=`), so later runs open the same plan
 and an edited one stops planning. Each item becomes one issue labeled `tolva:planned`, fingerprinted
 `plan/<idea>/<key>`, whose body holds the item, its work type and diff budget, the claims it must
