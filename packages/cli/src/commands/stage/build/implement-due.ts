@@ -45,10 +45,14 @@ export function openImplementations(open: readonly OpenPullRequest[]): number {
   return open.filter(({ headRef }) => isImplementBranch(headRef)).length;
 }
 
-/** How many planned issues `stage:build --implement` would take up, none while WIP is full. */
+/**
+ * How many planned issues `stage:build --implement` would take up, none while WIP is full; an
+ * issue `tried` already says was attempted at its current text and head is not counted.
+ */
 export async function implementationsDue(
   forge: ForgeView,
   wip: number = defaultBuildWip,
+  tried: (issue: Issue) => boolean = () => false,
 ): Promise<number> {
   const open = await forge.openPullRequests();
   if (openImplementations(open) >= wip) return 0;
@@ -56,7 +60,7 @@ export async function implementationsDue(
     forge.labeledIssues(plannedLabel),
     forge.closedPullRequests(),
   ]);
-  return readyIssues(labeled, { open, closed }).length;
+  return readyIssues(labeled, { open, closed }).filter(({ issue }) => !tried(issue)).length;
 }
 
 /** Pure: the ideas with an open planned issue that went over its budget. */

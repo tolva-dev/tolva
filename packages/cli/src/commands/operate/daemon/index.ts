@@ -8,7 +8,7 @@ import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/r
 import { ownerRegistry } from '../../../runtime/plugins.ts';
 import { createAdmit } from './admit.ts';
 import { recordCommand } from './command-run.ts';
-import { cloneRoot, ensureClone } from './clone.ts';
+import { cloneHead, cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
 import { runLoop } from './loop.ts';
@@ -118,6 +118,7 @@ async function daemon(
     decisions: loops.includes('decisions'),
     triage: loops.includes('triage'),
     build: loops.includes('build'),
+    readHead: cloneHead,
     topics: registry.topics,
     read: runLog.query,
     runCommand: (argv: string[], cwd: string) =>
