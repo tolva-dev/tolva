@@ -209,7 +209,7 @@ interface AgentRunner {
 ```
 
 `options.model` is the model a recipe chose for a task kind (`recipes.<workType>.agents`,
-[recipe configuration](../structure/recipes.md#configuration)); a runner passes it to its command
+[recipe configuration](../work/configuration.md)); a runner passes it to its command
 (`claude --model`, `codex exec --model`) and uses the command's default without it.
 
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
@@ -661,7 +661,7 @@ schema, prompt layer, intents), and a recipe is the ordered agent and determinis
 conditions, gates, and evidence requirements, that do one or more work types. Each work type has
 exactly one recipe. A work type may also carry the guidance of the work-type prompt layer and the
 rules that classify a work as that type from its facts. The contracts, the runner, and the built-in recipes are in
-[recipes](../structure/recipes.md).
+[recipes](../work/README.md).
 
 ## Plugins and built-ins
 
@@ -680,24 +680,24 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin                      | Entries                                                              |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/`   |
-| `@tolva/plugin-forge-github`         | forge `github`                                                       |
-| `@tolva/plugin-agents-claude`        | agent `claude`                                                       |
-| `@tolva/plugin-agents-codex`         | agent `codex`                                                        |
-| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                                |
-| `@tolva/plugin-reviewers-copilot`    | reviewer `copilot`                                                   |
-| `@tolva/plugin-reviewers-greptile`   | reviewer `greptile`                                                  |
-| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                              |
-| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                                |
-| `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`    |
-| `@tolva/plugin-notifiers-webhook`    | notifier `webhook`                                                   |
-| `@tolva/plugin-notifiers-slack`      | notifier `slack`                                                     |
-| `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`          |
-| `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                         |
-| `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`             |
-| `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](../structure/recipes.md)) |
+| Built-in plugin                      | Entries                                                            |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/` |
+| `@tolva/plugin-forge-github`         | forge `github`                                                     |
+| `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
+| `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
+| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
+| `@tolva/plugin-reviewers-copilot`    | reviewer `copilot`                                                 |
+| `@tolva/plugin-reviewers-greptile`   | reviewer `greptile`                                                |
+| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                            |
+| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                              |
+| `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
+| `@tolva/plugin-notifiers-webhook`    | notifier `webhook`                                                 |
+| `@tolva/plugin-notifiers-slack`      | notifier `slack`                                                   |
+| `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
+| `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
+| `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
+| `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](../work/README.md))     |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
 `cli/src/runtime/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are

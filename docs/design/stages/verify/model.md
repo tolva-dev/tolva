@@ -21,8 +21,8 @@ reproducible, so they carry the strictest evidence rules.
 - **Panels.** When several agents review together, a finding counts only when every member that
   judged it confirms it (two members reporting it independently count as one confirmation); a
   split panel makes it disputed, which asks a person instead of blocking
-  ([attempts](../../structure/recipes.md#attempts)). The pull request's
-  [work type](../../structure/recipes.md#pull-requests) decides whether the review runs as a panel
+  ([attempts](../../work/attempts.md)). The pull request's
+  [work type](../../work/classification.md#pull-requests) decides whether the review runs as a panel
   and with which members (`recipes.<workType>.attempts.review` or `.refute`).
 - A finding that can be turned into a test is turned into one; the test, not the opinion, then
   decides.

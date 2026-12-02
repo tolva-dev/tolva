@@ -240,3 +240,29 @@ The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lo
 Repositories add their own rules through [plugins and pattern rules](design/interfaces/modules.md#plugins).
 To support another language, CI service, forge, agent, reviewer, update bot, or report format, write
 a plugin: the [plugin guide](guides/plugins.md) has an example for each.
+
+## Status
+
+What each part of tolva does today, with the issue that tracks what is left.
+
+### Stages and work types
+
+- [Layered prompts](design/work/tasks.md#prompt-layers) (#316): prompts from task kinds and layers.
+- [Classification](design/work/classification.md) (#318): a work type per work, deterministic first; it calls
+  `recipeFor`. Verify and Review classify pull requests ([pull requests](design/work/classification.md#pull-requests), #331);
+  Improve does not classify.
+- [Attempts](design/work/attempts.md) (#319): retry, best-of-N, and panels.
+- [Configuration](design/work/configuration.md) (#320): guidance, agents, attempts, budgets, and diff limits per
+  work type from the base branch and the owner config.
+
+### Verify methods
+
+Which Verify methods run today is listed here.
+
+### Not yet
+
+What is designed but not built yet is listed here.
+
+## CI artifacts
+
+Which CI artifacts each ecosystem produces is listed here.

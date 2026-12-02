@@ -703,7 +703,7 @@ way (`when`), stops the recipe when it fails unless it says `gate: false`, and m
 A deterministic step reads the earlier steps and probes the work's worktree through its context:
 the files changed against the base and test runs at the base or the head. Each work type has exactly
 one recipe; ids are namespaced like topics by convention. Contract:
-[recipes](../design/structure/recipes.md).
+[recipes](../design/work/README.md).
 
 [examples/plugins/recipe/index.ts](../../examples/plugins/recipe/index.ts):
 
@@ -728,7 +728,7 @@ A work type may carry `guidance`, the work-type layer of every task's system pro
 pure predicates over the work's facts (origin, Improve rule, dependency jump, labels, and the kinds
 of the files it names or changes) that classify a work as that type. The highest-priority matching
 rule wins; rules of one priority that name different types leave the choice to a bounded judgment
-call ([classification](../design/structure/recipes.md#classification)).
+call ([classification](../design/work/classification.md)).
 
 ```ts
 export const docsFix: WorkType = {

@@ -42,7 +42,7 @@ or where to look ([LLM boundaries](../structure/llm.md#before-a-call)).
 
 ## Prompt
 
-`runTask` turns a task into one prompt in [layers](../structure/llm.md#prompt-layers):
+`runTask` turns a task into one prompt in [layers](../work/tasks.md#prompt-layers):
 
 - **System prompt**: the `contract` layer (`contractPrompt(kind)` in `@tolva/agents`: role, safety,
   the kind's allowed intents, the evidence rule, and the reply schema for runners without native
@@ -63,7 +63,7 @@ follow-up round (`runEdit`) keeps the instructions and adds what the checks left
 
 `guidance.workType` comes from the task's builder (`buildTask(kind, { guidance })`), which the
 stage running a work type's recipe fills from `recipes.<workType>.guidance`
-([recipe configuration](../structure/recipes.md#configuration)). `repository` and `owner` come from the agent: `pickAgents` attaches the
+([recipe configuration](../work/configuration.md)). `repository` and `owner` come from the agent: `pickAgents` attaches the
 guidance read with the config from the base branch commit (`.tolva/knowledge.md` and
 `.tolva/prompts/<kind>.md`) and the owner config's `agents.guidance` (`guidedAgent`), and `runTask`
 adds them for the task's kind (`withGuidance`); guidance the task already has wins.
@@ -160,7 +160,7 @@ reports the review as unavailable (`review/unavailable`) with the summary and bl
 `refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
 The planned kind `describe-change` follows the same pattern when its stage is built.
-`reproduce-bug` writes a failing test and nothing else; the `bugfix` [recipe](../structure/recipes.md#built-in-recipes) proves it red on the base and green on the head in code, so the model-written `tests` only steer.
+`reproduce-bug` writes a failing test and nothing else; the `bugfix` [recipe](../work/recipes.md#built-in-recipes) proves it red on the base and green on the head in code, so the model-written `tests` only steer.
 `implement-plan` is the edit loop on one planned issue: its checks are the repository tests
 (`revise.test`) and the test-weakening refusal (claim cases are left to Verify on the pull
 request), and its `evidence` is shown in the pull request body, never trusted as a check. `plan-spec` allows no intents: `stage:build` refuses a plan whose keys repeat, whose

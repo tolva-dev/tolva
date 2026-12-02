@@ -63,8 +63,8 @@ and `/tolva discuss` resumes it), and `approve`, only while a draft exists, labe
 planned issues is the next Build slice. `choose <option>` (`1a`, `2b`: an option of a question in the
 last round) ends nothing: it is input to the next round, like a reply in free form. When several
 answers count, `drop` wins over `park`, and `park` over `approve`.
-`work-type` records how [classification](../structure/recipes.md#classification) typed a planned
-issue or a [pull request](../structure/recipes.md#pull-requests): it is never asked and never
+`work-type` records how [classification](../work/classification.md) typed a planned
+issue or a [pull request](../work/classification.md#pull-requests): it is never asked and never
 blocks, since the classification applies until someone answers. Anyone with write access answers it
 with `/tolva type <work-type>`; the latest answer naming a work type with a recipe (on an issue, one
 Build can do) wins over every rule, and an answer naming another one is ignored. On a planned issue

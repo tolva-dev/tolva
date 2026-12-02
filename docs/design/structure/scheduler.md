@@ -28,19 +28,19 @@ an item says what is worth doing, never how, and carries no write.
 | `cost`    | `{ agentCalls: 1, minutes: 6, usd: 0.4 }`   | Estimate: the run log median for this kind and repository         |
 | `source`  | `{ trigger: check-completed }` or the sweep | Why the subject was looked at                                     |
 
-| Kind                        | Proposed by                 | Uses                     |
-| --------------------------- | --------------------------- | ------------------------ |
-| `verify`                    | Verify loop                 | Worktree, CI             |
-| `review`                    | Review loop                 | Agent call               |
-| `revise`                    | Revise loop                 | Worktree, agent call     |
-| `update-base`, `regenerate` | Land loop                   | Merge train              |
-| `merge`, `escalate`         | Land loop                   | Merge train, forge write |
-| `decision`                  | Decision resolution         | Forge write              |
-| `improve`, `learn`          | Improve, Learn              | Worktree, agent call     |
-| `ledger`, `record`          | Issue ledger, record        | Forge write              |
-| `triage`, `build-round`     | [Issues](issues.md)         | Agent call               |
-| `build-implement`           | [Build](../stages/build.md) | Worktree, agent call     |
-| `promote`                   | Feature promotion           | Forge write              |
+| Kind                        | Proposed by                        | Uses                     |
+| --------------------------- | ---------------------------------- | ------------------------ |
+| `verify`                    | Verify loop                        | Worktree, CI             |
+| `review`                    | Review loop                        | Agent call               |
+| `revise`                    | Revise loop                        | Worktree, agent call     |
+| `update-base`, `regenerate` | Land loop                          | Merge train              |
+| `merge`, `escalate`         | Land loop                          | Merge train, forge write |
+| `decision`                  | Decision resolution                | Forge write              |
+| `improve`, `learn`          | Improve, Learn                     | Worktree, agent call     |
+| `ledger`, `record`          | Issue ledger, record               | Forge write              |
+| `triage`, `build-round`     | [Issues](issues.md)                | Agent call               |
+| `build-implement`           | [Build](../stages/build/README.md) | Worktree, agent call     |
+| `promote`                   | Feature promotion                  | Forge write              |
 
 `facts` are fixed fields: `since` (when the subject started waiting on tolva), `blocks` (items that
 cannot move until this one does), `waiting` (`person` when a person asked, answered, or authored the
