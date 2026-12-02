@@ -1,4 +1,4 @@
-import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { git } from './git.ts';
@@ -39,10 +39,17 @@ async function withIndex<T>(root: string, use: (env: Record<string, string>) => 
   const scratch = await mkdtemp(join(tmpdir(), 'tolva-index-'));
   const index = join(scratch, 'index');
   const real = resolve(root, (await git(root, ['rev-parse', '--git-path', 'index'])).trim());
-  await copyFile(real, index).catch(() => undefined);
+  await copyIndex(real, index).catch(() => undefined);
   try {
     return await use({ GIT_INDEX_FILE: index });
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
+}
+
+/** Keeps the index mtime so git still rehashes racily clean entries (written in the index's second). */
+async function copyIndex(from: string, to: string): Promise<void> {
+  const { atime, mtime } = await stat(from);
+  await copyFile(from, to);
+  await utimes(to, atime, mtime);
 }
