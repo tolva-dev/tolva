@@ -13,6 +13,7 @@ import {
   differentialResultPayload,
   smokeResultPayload,
 } from './runtime-payloads.ts';
+import { tradeoffResultPayload } from './tradeoff-payload.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -149,6 +150,7 @@ export const eventPayloads = {
   'differential/result': differentialResultPayload,
   'attempt/result': attemptResultPayload,
   'recipe/result': recipeResultPayload,
+  'tradeoff/result': tradeoffResultPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -178,4 +180,5 @@ export const eventVersions: Record<EventKind, number> = {
   'differential/result': 1,
   'attempt/result': 1,
   'recipe/result': 1,
+  'tradeoff/result': 1,
 };

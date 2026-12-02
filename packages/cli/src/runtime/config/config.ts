@@ -6,6 +6,7 @@ import {
   runtimeMethodSchema,
   smokeChecksSchema,
   tierNames,
+  tradeoffPolicySchema,
 } from '@tolva/core';
 import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
@@ -111,6 +112,7 @@ export const repoConfig = z.strictObject({
           dependency: originBudget,
         })
         .optional(),
+      tradeoff: tradeoffPolicySchema.optional(),
     })
     .optional(),
   agents: z.strictObject({ budget: budgetConfig }).optional(),

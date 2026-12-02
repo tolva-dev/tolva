@@ -178,7 +178,9 @@ its applicable providers can run. Rules that read several such providers use `ou
 `repo:ledger` leaves the issues of rules reading a skipped provider alone. `unused` is the example:
 knip (JavaScript) and cargo-machete (Rust) both feed `unused/dependency`, each from its ecosystem
 plugin as a module rule with `feeds` ([ecosystem](providers.md#ecosystem)), so the check plugin
-names no tool.
+names no tool. `lint` is the same with one rule per tool: the `python` and `go` plugins add ruff and
+golangci-lint with their rules (`lint/ruff`, `lint/golangci-lint`, built by the generic
+`lintRules`), and the module applies where one of the added providers does.
 
 A provider that stands in for another names it in `fallbackFor`: it runs only when that provider
 cannot run here, and is neither run nor listed while it can. `complexity` is the example: lizard is

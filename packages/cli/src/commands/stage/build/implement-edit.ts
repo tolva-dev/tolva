@@ -65,6 +65,7 @@ export async function implementIn(
     work: spend,
     isTest: run.isTest,
     signals: run.signals,
+    checkout: run.ctx.cwd,
   });
   const budget = (kind: 'implement-plan' | 'reproduce-bug') =>
     withinWork(taskBudget(run.ctx, kind, work), spend.left());

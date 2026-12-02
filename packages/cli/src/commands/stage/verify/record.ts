@@ -3,9 +3,15 @@ import {
   decisionId,
   judgmentEvents,
   runtimeResultEvents,
+  tradeoffDecision,
+  tradeoffEvent,
+  tradeoffTopic,
   verdictDecision,
   verdictTopic,
+  type Decision,
   type EventDraft,
+  type Topic,
+  type TradeoffOutcome,
   type VerifyOutcome,
 } from '@tolva/core';
 import { slugOf, type ForgeView } from '@tolva/forge';
@@ -14,12 +20,12 @@ import type { EventRecorder } from '../../../runtime/history/events.ts';
 import { recordMeasurement } from '../../../runtime/history/measurements.ts';
 import { statusContext, type Change } from './gather.ts';
 
-/** The head's measurement and runtime results, answers, findings, verdict, and any ask. */
+/** The head's measurement and runtime results, answers, findings, verdict, trade-off, and any ask. */
 export function recordJudgment(
   ctx: CommandContext,
   forge: ForgeView,
   change: Change,
-  { verdict, findings }: VerifyOutcome,
+  { verdict, findings, tradeoff }: VerifyOutcome,
 ): void {
   const repo = slugOf(forge.repo);
   const pull = change.pull.number;
@@ -28,24 +34,63 @@ export function recordJudgment(
   recordMeasurement(ctx.events, measured, change.inputs.quality);
   const runtime = change.runtimeResults ? runtimeResultEvents(measured, change.runtimeResults) : [];
   const scope = { repo, pull, head: change.head, status: statusContext, origin: change.origin };
-  const asked = verdict === 'needs-decision' ? askedOnce(ctx.events, repo, pull, change.head) : [];
-  const judged = judgmentEvents(scope, verdict, findings);
-  [...runtime, ...change.decisionEvents, ...judged, ...asked].forEach(ctx.events.record);
+  const ask = askOf(pull, change.head, tradeoff);
+  const asked = verdict === 'needs-decision' ? askedOnce(ctx.events, repo, ask) : [];
+  const judged = [
+    ...judgmentEvents(scope, verdict, findings),
+    ...(tradeoff ? [tradeoffEvent(scope, tradeoff)] : []),
+  ];
+  const answers = [...change.decisionEvents, ...mirrored(change.decisionEvents, ask.decision)];
+  [...runtime, ...answers, ...judged, ...asked].forEach(ctx.events.record);
 }
 
-const question =
+interface Ask {
+  decision: Decision;
+  topic: Topic;
+  question: string;
+  where: string;
+}
+
+const verdictQuestion =
   'The verdict needs a decision: accept the findings with `/tolva accept [fingerprint]`, or reject the head with `/tolva reject`.';
 
-/** `decision/asked` for the verdict on this head, unless the log already has it. */
-function askedOnce(events: EventRecorder, repo: string, pull: number, head: string): EventDraft[] {
-  const decision = verdictDecision(pull, head, undefined);
+/** The trade-off decision when the trade-off is neutral and unsettled, else the verdict's. */
+function askOf(pull: number, head: string, tradeoff: TradeoffOutcome | undefined): Ask {
+  const where = `pull/${pull}`;
+  if (!tradeoff?.decision)
+    return {
+      decision: verdictDecision(pull, head, undefined),
+      topic: verdictTopic,
+      question: verdictQuestion,
+      where,
+    };
+  const count = tradeoff.decision.findings.length;
+  const question = `The trade-off is neutral (net ${tradeoff.net}) and no offsetting rule settles ${count} finding(s): accept them with \`/tolva accept [fingerprint]\`, or reject the head with \`/tolva reject\`.`;
+  return { decision: tradeoffDecision(pull, head), topic: tradeoffTopic, question, where };
+}
+
+/** The verdict's resolution, again for the trade-off decision its answers also settle. */
+function mirrored(events: readonly EventDraft[], decision: Decision): EventDraft[] {
+  if (decision.topic !== tradeoffTopic.id) return [];
   const id = decisionId(decision);
+  return events.flatMap((event) =>
+    event.kind === 'decision/resolved'
+      ? [{ ...event, payload: { ...event.payload, id, topic: tradeoffTopic.id } }]
+      : [],
+  );
+}
+
+/** `decision/asked` for this head, unless the log already has it. */
+function askedOnce(events: EventRecorder, repo: string, ask: Ask): EventDraft[] {
+  const id = decisionId(ask.decision);
   const earlier = events
-    .query({ repo, kind: 'decision/asked', subject: `pull/${pull}` })
+    .query({ repo, kind: 'decision/asked', subject: ask.where })
     .some(
       (event) =>
-        event.kind === 'decision/asked' && event.version === head && event.payload.id === id,
+        event.kind === 'decision/asked' &&
+        event.version === ask.decision.version &&
+        event.payload.id === id,
     );
   if (earlier) return [];
-  return [askedEvent(repo, decision, verdictTopic, { question, where: `pull/${pull}` })];
+  return [askedEvent(repo, ask.decision, ask.topic, { question: ask.question, where: ask.where })];
 }

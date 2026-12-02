@@ -8,7 +8,8 @@ what Land does next, so a finding means the same thing wherever it comes from.
 checks ──► findings ──► effect(finding, policy, origin) ──► verdict
  CI, features,   normalized      block | decide | inform         pass | needs-decision | fail
  indicators,     observations    first matching rule wins,       (pending while checks run)
- signals,                        then overrides for this head
+ signals,                        then trade-off offsets,
+                                 then overrides for this head
  transition,
  coverage,
  review, ...
@@ -94,6 +95,16 @@ pull request ([reconcile](../structure/reconcile.md#snapshot)). A model finding 
 is at most `decide`: a person can weigh an unexplained claim, but it cannot fail a change on its own.
 A claim an agent [judged](../stages/verify/runtime.md#judged-cases) broken is a model finding whose
 evidence is its cases file: the declared case reproduces it, so it keeps its effect.
+
+## Offsets
+
+After the rules (and the evidence cap), the [trade-off](../stages/verify/tradeoff.md) may lower a
+finding: an offsetting rule in the base branch's `verify.tradeoff.offsets` that the change meets
+gives each finding of its kinds the rule's `effect`, or one step lower without one. An offset
+matches like an effect rule, never raises an effect, and records why in the finding's `because`
+(`decide → inform by trade-off offset 1: \`complexity/cyclomatic-total\` improved by 2× its scale (min 1)`),
+which the report shows. CI failures, features, runtime checks, reviews, coverage, security, and
+whatever `verify.tradeoff.never` lists are never offset. Overrides apply after offsets.
 
 ## Verdict
 

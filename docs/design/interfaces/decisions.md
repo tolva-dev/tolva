@@ -39,6 +39,7 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 | `idea`        | The idea's issue                                 | none            | `discuss`, `park`, `drop`                    | `wait`                 |
 | `spec`        | The discussion issue                             | Spec revision   | `approve`, `choose <option>`, `park`, `drop` | `wait`                 |
 | `work-type`   | A planned issue or a pull request                | none            | `type <work-type>`                           | `wait`                 |
+| `tradeoff`    | A pull request whose trade-off is unsettled      | Head SHA        | `accept [fingerprint]`, `reject [reason]`    | `wait`                 |
 
 A topic is registered in code with its options, the effect of each, and its default. A plugin adds
 topics through `topics:` ([providers](providers.md#topic)), named `<plugin>:<topic>` so they never
@@ -78,6 +79,12 @@ work type wins over every rule, and an answer naming another one is ignored.
 The Verify and Review reports say the type and how to change it. A `/tolva type` comment on a pull
 request is not a verdict answer, so the Verify report does not list it among the answers that did
 not count.
+
+`tradeoff` is asked by `stage:verify` in place of the `verdict` question when the pull request's
+[trade-off](../stages/verify/tradeoff.md) is neutral and a trade-off finding no offsetting rule
+settled still blocks or needs a decision. It takes the verdict's verbs and is answered by the same
+comments: an answer is an override of the verdict, and the verdict's resolution is recorded for the
+`tradeoff` decision too, so one comment settles both.
 
 ## Answer
 

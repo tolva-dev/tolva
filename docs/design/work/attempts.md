@@ -29,9 +29,18 @@ kind leaves the step at one attempt. Review applies the `panel` of the `review` 
   measuring costs a full quality check. Two numbers: the product lines changed (test files left
   out), and the new signals, the fingerprints the stage's own checks find in the attempt's tree that
   they do not find in the work's worktree, which is measured once per step.
-- **Missing is not zero.** A fresh worktree has no installed dependencies, so a check that needs
-  them can fail there. A measurement that fails is missing: `attempt/result` leaves `newSignals`
-  out, and the evidence says the signals were not measured.
+- **Installed dependencies, for measuring only.** Nothing is installed in a fresh worktree, so
+  the stage's own checks get the checkout's: each new-signal probe (of an attempt's tree and of
+  the work's) and Improve's re-check of a fix's signals. For that run alone, each ignored
+  `node_modules` of the checkout becomes a directory of links into it, removed as soon as the
+  check ends. Nothing else runs with the links present: not an agent, and not the repository's
+  tests (test probes and test re-runs), whose code an agent may have written, so neither can write
+  through them into the checkout. A link the checkout holds (a workspace package) is copied as it
+  is, so it resolves inside the worktree, and the directory stays ignored, so it is never
+  committed. A worktree that already has one is left alone.
+- **Missing is not zero.** A check can still fail in an attempt's worktree (the checkout has no
+  install, or the check needs more than `node_modules`). A measurement that fails is missing:
+  `attempt/result` leaves `newSignals` out, and the evidence says the signals were not measured.
 - **Selection order.** The kept attempt is the first by: a passing gate, then the fewest new
   signals, with a missing count after every measured one, then the smallest product diff, then the
   earliest. A retry keeps its last attempt.

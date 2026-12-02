@@ -2,17 +2,12 @@ import {
   anchored,
   reportedInCi,
   type AnchoredFinding,
-  type ByteEdit,
   type LineFinding,
+  type LintFinding,
   type Provider,
   type ToolRequirement,
 } from '@tolva/plugin';
 import { byteEditsAt, type RowColumnEdit } from './row-column.ts';
-
-export interface LintFinding extends LineFinding {
-  /** The tool's own fix, when it marks it safe to apply. */
-  edits?: ByteEdit[];
-}
 
 /**
  * ruff at a pinned version from PyPI. Its configuration (`pyproject.toml`, `ruff.toml`) is TOML

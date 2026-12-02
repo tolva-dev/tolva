@@ -148,7 +148,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows              |
 | Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                         |
 | Local analysis tool | Semgrep                       | ✅     | `patterns/*` with the repository's own rules, offline, with the rules' fixes; else SARIF               |
-| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` when CI publishes no SARIF of them, with the tools' safe fixes       |
+| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` from the Python and Go ecosystems when CI publishes no SARIF of them |
 
 ### Coverage re-measurement
 
@@ -368,7 +368,6 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
   set through land rules, verdict rules, and the intent policy ([#125](https://github.com/tolva-dev/tolva/issues/125)).
 - Copilot code review and Greptile confirmed on real pull requests ([#91](https://github.com/tolva-dev/tolva/issues/91)).
 - Container image for the daemon ([#90](https://github.com/tolva-dev/tolva/issues/90)).
-- ruff and golangci-lint fed from the Python and Go ecosystems ([#311](https://github.com/tolva-dev/tolva/issues/311)).
 
 ## CI artifacts
 

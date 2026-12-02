@@ -226,6 +226,22 @@ Version 1.
 | `result` | `'pass' \| 'fail' \| 'error'` | yes |
 | `reason` | `string` | no |
 
+## tradeoff/result
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `string` | yes |
+| `net` | `number` | yes |
+| `class` | `'improved' \| 'neutral' \| 'worse'` | yes |
+| `band` | `number` | yes |
+| `deltas` | `object[]` | yes |
+| `change` | `object[]` | yes |
+| `offsets` | `object[]` | yes |
+| `lowered` | `object[]` | yes |
+| `decision` | `string[]` | no |
+
 ## verdict
 
 Version 1.

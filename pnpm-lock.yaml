@@ -686,6 +686,10 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+    devDependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
 
   packages/plugins/ecosystems/javascript:
     dependencies:
