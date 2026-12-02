@@ -170,4 +170,27 @@ describe('createAdmit', () => {
     });
     expect(logged[0]).toMatchObject({ event: 'limited', kind: 'review' });
   });
+
+  const buildReport = (stage: string) =>
+    ({ ...report, payload: { ...report.payload, stage } }) as RunEvent;
+
+  it.each<[string, WorkKind, string, string | undefined]>([
+    [
+      'holds back a Build round once the build budget its reports count is spent',
+      'build-round',
+      'build',
+      'daily budget of 2 calls for build spent',
+    ],
+    ['admits a Build round while only other work spent', 'build-round', 'review', undefined],
+    [
+      'holds back an implementation once its budget is spent',
+      'build-implement',
+      'build-implement',
+      'daily budget of 2 calls for build-implement spent',
+    ],
+  ])('%s', (_, kind, stage, reason) => {
+    const kinds = { build: { calls: 2 }, 'build-implement': { calls: 2 } };
+    const owner = { budget: { daily: { kinds } } };
+    expect(admission(item(kind), {}, sources([buildReport(stage)], owner))).toBe(reason);
+  });
 });

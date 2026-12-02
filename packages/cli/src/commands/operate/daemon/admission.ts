@@ -19,7 +19,7 @@ import {
   type Write,
   type WriteLimits,
 } from '@tolva/core';
-import { usesAgent } from './limits.ts';
+import { budgetWorkOf, usesAgent } from './limits.ts';
 
 /** The limits a repository's own config sets; each only lowers the owner's. */
 export interface RepoLimits {
@@ -74,9 +74,10 @@ function machineLimit(item: WorkItem, sources: AdmissionSources) {
 
 function budgetLimit(item: WorkItem, repo: RepoLimits, sources: AdmissionSources) {
   if (!usesAgent(item.kind)) return undefined;
-  const spent = spentToday(sources.read(spentQuery(item.repo, sources.now())), item.kind);
-  const budgets = dailyBudgetsOf(item.kind, sources.budget, repo.budget);
-  return overDailyBudget(spent, budgets, item.kind, costSpent(item.cost));
+  const work = budgetWorkOf(item.kind);
+  const spent = spentToday(sources.read(spentQuery(item.repo, sources.now())), work);
+  const budgets = dailyBudgetsOf(work, sources.budget, repo.budget);
+  return overDailyBudget(spent, budgets, work, costSpent(item.cost));
 }
 
 /** The write an item of the kind would make first, where a rate limit can stop it in advance. */

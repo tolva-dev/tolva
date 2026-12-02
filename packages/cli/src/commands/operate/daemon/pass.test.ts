@@ -1,4 +1,6 @@
+import type { RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
+import { attemptVersion } from '../../stage/build/implement-attempts.ts';
 import { memoryReader } from '../../../runtime/history/events.ts';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { commandRun, pull } from './daemon.fixtures.ts';
@@ -310,6 +312,35 @@ describe('runPass', () => {
   ])('implements for %s', async (_name, labeled, runs) => {
     const forge = fakeForge({ labeledIssues: vi.fn(async () => labeled) });
     const { deps: d } = deps({ loops: ['build'], build: true, forgeFor: async () => forge });
+    await runPass(d);
+    const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+    expect(argv).toEqual(runs ? ['stage:build --json --implement'] : []);
+  });
+
+  const tried = (outcome: string, head: string) =>
+    ({
+      ...{ id: 'i', run: 'OLD', at: '2026-11-30T09:00:00.000Z', v: 1, repo: 'o/r' },
+      ...{ subject: { kind: 'issue', number: 21 }, kind: 'agent/task' },
+      version: attemptVersion(planned(), head),
+      payload: { stage: 'build-implement', outcome },
+    }) as RunEvent;
+  const branch = { number: 30, headSha: 'b', headRef: 'tolva/build/5-csv-writer', draft: false };
+  const wip = { buildWip: 2 };
+
+  it.each([
+    ['an issue tried at its text and the head', [tried('failed', 'h1')], [], false],
+    ['an issue tried on an older head', [tried('failed', 'h0')], [], true],
+    ['an issue blocked on an older head', [tried('blocked', 'h0')], [], false],
+    ['an issue with an open pull request', [], [branch], false],
+  ])('proposes no stale implementation for %s', async (_name, events, open, runs) => {
+    const forge = fakeForge({
+      labeledIssues: vi.fn(async () => [planned()]),
+      openPullRequests: vi.fn(async () => open),
+    });
+    const { deps: d } = deps({
+      ...{ loops: ['build'], build: true, forgeFor: async () => forge },
+      ...{ read: memoryReader(events), readHead: async () => 'h1', readLimits: async () => wip },
+    });
     await runPass(d);
     const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
     expect(argv).toEqual(runs ? ['stage:build --json --implement'] : []);

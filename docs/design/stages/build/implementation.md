@@ -14,7 +14,9 @@ While fewer than `build.wip` (default 1) pull requests from implementation branc
 oldest ready issue is taken up, one per run. An issue tried before at the same issue text and
 default branch head is skipped, so a blocked or declined try waits until the issue text changes,
 and a spent `agents.budget` daily budget (work `build-implement`) defers it. A held repository
-stops the run.
+stops the run. The daemon's sweep reads the same run log at its clone's head: it proposes
+`stage:build --implement` only while some ready issue was not tried there, so an issue skipped as
+tried, or one whose branch already has a pull request, does not bring the item back every pass.
 
 ## Classification
 
