@@ -1,4 +1,6 @@
 import type { WorkItem, WorkKind } from '@tolva/core';
+import { implementWork } from '../../stage/build/implement-attempts.ts';
+import { buildWork } from '../../stage/build/round.ts';
 
 /** How much of each resource may be in use at once on this machine. */
 export interface Limits {
@@ -47,6 +49,17 @@ export function claimsOf(item: WorkItem, runners: readonly string[]): string[] {
 /** Whether items of the kind call a model, so the model budgets apply to them. */
 export function usesAgent(kind: WorkKind): boolean {
   return uses[kind].includes('agent');
+}
+
+/** The `stage` the agent reports of an item's command name, where its own kind is not it. */
+const reportStages: Partial<Record<WorkKind, string>> = {
+  'build-round': buildWork,
+  'build-implement': implementWork,
+};
+
+/** The work an item's daily budgets count, as its command's `agent/report` events name it. */
+export function budgetWorkOf(kind: WorkKind): string {
+  return reportStages[kind] ?? kind;
 }
 
 /** Whether every claim fits under its limit given what is in use. */

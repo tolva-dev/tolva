@@ -40,7 +40,7 @@ carries no write. Work items, the tier table, and the pure `order` are in core (
 | `decision`        | `decisions` loop                                | `repo:decisions`          | Forge write              |
 | `triage`          | `triage` loop, while an idea waits              | `repo:triage`             | Agent call               |
 | `build-round`     | `build` loop, while a discussion is due a round | `stage:build`             | Agent call               |
-| `build-implement` | `build` loop, while a planned issue is ready    | `stage:build --implement` | Worktree, agent call     |
+| `build-implement` | `build` loop, while a planned issue is untried  | `stage:build --implement` | Worktree, agent call     |
 | `promote`         | `promote` loop                                  | `feature:promote`         | Forge write              |
 
 The repository loops propose one item per repository, the pull request loops one per open pull
@@ -60,9 +60,12 @@ repository's CI, and the ledger is `repo:ledger`.
 | `score`    | The loop's own score                       | Revise: 1 for others' pull requests, 0 for tolva's own; Improve: its score              |
 | `risk`     | A recorded review risk level               | The newest review report of the pull request                                            |
 
-A `build-round` item always has `waiting: person`, since a round answers an owner. A `triage` item
-runs while an idea is untriaged, or, to apply the owners' answers on triaged ideas, while a
-`/tolva` command on an issue is newer than the last `repo:triage` run there. Applying answers calls
+A `build-round` item always has `waiting: person`, since a round answers an owner. A
+`build-implement` item is proposed only while a ready planned issue was not already tried at its
+text and the clone's head, read from the run log
+([choosing an issue](../stages/build/implementation.md#choosing-an-issue)). A `triage` item runs
+while an idea is untriaged, or, to apply the owners' answers on triaged ideas, while a `/tolva`
+command on an issue is newer than the last `repo:triage` run there. Applying answers calls
 no model, but the item is admitted as agent work, so a spent `triage` budget delays the answers
 too. `cost` is the median of the same kind's recent runs in the repository (`limits/cost.ts`):
 minutes from `command/run`, calls and cost from `agent/report` summed per run.
@@ -155,7 +158,9 @@ write rate counters (`commands/operate/daemon/admission.ts`):
   history (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
   `build-implement`, `promote`).
 - **Budgets.** For items that call a model: the machine-wide daily budget, then the repository's
-  and the kind's daily budgets, counted by the item's kind against the `stage` its reports name.
+  and the kind's daily budgets, under the work its command's reports name as their `stage`: the
+  item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
+  and `stage:build` count `agents.budget.daily.kinds.build`.
   What remains today, summed from `agent/report` usage in the run log, is compared with the item's
   `cost`: an item is held back once the day's budget is spent, or when its estimate does not fit in
   what is left; without an estimate only the first applies. The per-call budget
