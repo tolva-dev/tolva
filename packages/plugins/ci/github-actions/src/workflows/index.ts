@@ -1,7 +1,7 @@
 import { outputOf, signalOf, type Module, type Rule } from '@tolva/plugin';
 import { actionlint } from './actionlint.ts';
 import { actionlintIgnores, zizmorIgnores } from './ignores.ts';
-import { zizmor, type ZizmorFinding } from './zizmor.ts';
+import { zizmor, type AnchoredZizmorFinding } from './zizmor.ts';
 
 export { actionlint, actionlintTool, parseActionlintJson } from './actionlint.ts';
 export { parseZizmorJson, zizmor, zizmorTool, type ZizmorFinding } from './zizmor.ts';
@@ -58,13 +58,13 @@ export const workflows: Module = {
   ignoreFiles: [actionlintIgnores, zizmorIgnores],
 };
 
-function zizmorSignal(finding: ZizmorFinding) {
+function zizmorSignal(finding: AnchoredZizmorFinding) {
   const signal = signalOf(zizmorFinding, 'workflows', {
     target: { kind: 'file', id: finding.path },
     location: { path: finding.path, startLine: finding.line },
     message: `${finding.code}: ${finding.message}`,
     value: { audit: finding.code, confidence: finding.confidence },
-    key: [finding.path, finding.code, finding.route],
+    key: [finding.path, finding.code, finding.anchor],
     fixable: 'agent',
   });
   return { ...signal, severity: finding.severity };

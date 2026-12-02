@@ -63,6 +63,41 @@ describe('workflows module', () => {
     expect(actionlintPrints(after)).toEqual(actionlintPrints(before));
   });
 
+  it('keys zizmor findings by job and step, so adding a step keeps fingerprints', async () => {
+    const before = await signalsOf(recorded);
+    const added = Object.fromEntries(
+      Object.entries(recordedWorkflows).map(([path, text]) => [
+        path,
+        text.replace('    steps:\n', '    steps:\n      - run: echo first\n'),
+      ]),
+    );
+    const shifted = zizmorOutput.replaceAll(
+      /"Index": (\d+)/g,
+      (_, n) => `"Index": ${Number(n) + 1}`,
+    );
+    const after = await signalsOf(
+      toolsOf({ actionlint: actionlintOutput, zizmor: shifted }),
+      added,
+    );
+    const zizmorPrints = (signals: typeof before) =>
+      signals.filter((s) => s.rule === 'workflows/zizmor').map((s) => s.fingerprint);
+    expect(zizmorPrints(after)).toEqual(zizmorPrints(before));
+  });
+
+  it('passes the zizmor.yml of the repository, which zizmor does not discover in the checkout', async () => {
+    const runs: string[][] = [];
+    const tools: ToolSource = {
+      ...recorded,
+      run: (tool) => (runs.push(tool.run), recorded.run(tool)),
+    };
+    await signalsOf(tools, { ...recordedWorkflows, '.github/zizmor.yml': 'rules: {}\n' });
+    expect(runs.find((run) => run.includes('--offline'))?.slice(-3)).toEqual([
+      '--config',
+      '{root}/.github/zizmor.yml',
+      '{root}',
+    ]);
+  });
+
   it('runs zizmor alone when actionlint is missing', async () => {
     const report = await check(toolsOf({ zizmor: zizmorOutput }));
     expect(report.modules[0]?.skippedProviders).toEqual([
