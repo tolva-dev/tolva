@@ -2,44 +2,59 @@
 
 Improve makes behavior-preserving changes that a rule asked for. It never picks work by reading
 the code and judging what looks valuable; it works off signals that [modules](../../interfaces/modules.md)
-emit. The pipeline is fixed and small; what Improve can do grows by adding modules.
-
-## Pipeline
+emit. What Improve can do grows by adding modules and recipes, not by changing the stage.
 
 ```
-modules ──► signals ──► select ──► fix ──► self-check ──► pull request ──► Verify ──► Land
-(detect)    (dedupe,    (WIP,      (script   (re-run
-            suppress)   budget,    first,    the rule)
-                        priority)  agent
-                                   for rest)
+modules ──► signals ──► select ──► fix ──► checks ──► guard ──► pull request ──► Verify ──► Land
+(detect)    (ignore,    (WIP,      (deterministic  (re-run   (differential
+            group)      budgets,   or improve-fix)  the rule) checks)
+                        cool-down)
 ```
 
-| Step       | Kind               | Notes                                                                                                              |
-| ---------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Detect     | Deterministic      | `tolva check` runs every enabled module and collects signals                                                       |
-| Dedupe     | Deterministic      | Drop fingerprints already covered by an open change or task                                                        |
-| Suppress   | Deterministic      | Drop fingerprints whose change was closed unmerged within the cool-down                                            |
-| Select     | Deterministic      | Highest-priority signal group within the repository WIP limit and module budgets                                   |
-| Fix        | Script, then agent | The rule's deterministic fix (edits, or an ecosystem command such as a dedupe); an agent only for `fixable: agent` |
-| Self-check | Deterministic      | Re-run the rule: the fingerprints must be gone or the values improved                                              |
-| Guard      | Deterministic      | Reject if behavior changed (see below), by differential checks when declared; Verify runs them again               |
-| Open       | Deterministic      | One pull request per signal group, with before and after in the body                                               |
+## Trigger
 
-## Selection
+`stage:improve` runs from the daemon's `improve` loop, or by hand. Each run checks the default
+branch with every enabled module in a worktree, drops the rules and fingerprints listed in
+`improve.ignore`, and groups each rule's signals into one candidate: its deterministically fixable
+signals when it has any, else up to the rule's batch (default 5) of `fixable: agent` signals when
+the rule has a brief. One run opens at most one pull request.
 
-Improve keeps [indicators](../../model/quality.md) trending up. Indicators closest to a breach,
-weighted by how much the purpose cares about their aspect, come first: Improve buys the dip before
-anyone has to be asked.
+## Work it runs
 
-- **WIP limit** per repository bounds open Improve pull requests in total.
-- **Budgets** per module bound how many of them one module may hold, so a noisy module cannot
-  starve the others.
-- **Grouping** lets a rule put related signals in one pull request (all unused exports in one
-  directory, every action pin in one workflow) when one per signal would be noise.
-- **Priority** ranks by indicator pressure (closeness to a breach × aspect weight), then rule
-  severity, then how often the target changes, then age.
+A candidate is one work of type `signal-fix`, chosen by Improve rather than
+[classified](../../work/classification.md); the `improve-rule` rule gives the same type to an
+Improve pull request when Verify classifies it.
 
-## Behavior guard
+| Fixer         | What runs                                                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deterministic | The rule's own fix (edits, or an ecosystem command such as a dedupe), with no model call                                                                                                                 |
+| Agent         | The `improve-fix` [recipe](../../work/recipes.md#built-in-recipes): one `fix-signals` edit with the findings and the rule's brief attached as data, and the `signal-fix` guidance as its work-type layer |
+
+The agent fix follows the work type's [configuration](../../work/configuration.md):
+`recipes.signal-fix.agents.fix-signals` picks the agent, `recipes.signal-fix.attempts.fix-signals`
+runs it as a retry or best of N ([attempts](../../work/attempts.md)), and `recipes.signal-fix.budget`
+bounds every attempt together. A fix that resolves only part of the findings is asked again in the
+same session with the findings that are left while rounds remain.
+
+The only judgment task is `rank`: with `scheduler.rank.improve` on, candidates tied on pressure at
+the top are reordered by one `rank` call; without it, or on any failure, Improve's own order stands.
+
+## Gates
+
+| Gate           | Rule                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| WIP limit      | No new pull request while the open `tolva/improve/*` pull requests reach `improve.wip` (default 2)                                    |
+| Module budgets | One module holds at most `improve.budgets.<module>` (default 1) of them, so a noisy module cannot starve the others                   |
+| Cool-down      | A rule whose pull request was closed unmerged within `improve.cooldownDays` (default 30) is skipped                                   |
+| Fix checks     | The fix changed something; a deterministic fix touched no test file; an agent fix weakened no test and stayed in what the rule allows |
+| Rule re-run    | `tolva check` runs again: at least one fingerprint must be gone; after an agent fix, the tests (`revise.test`) pass too               |
+| Behavior guard | The [differential checks](../verify/runtime.md#improves-behavior-guard) the base branch selects for the rule run on base and head     |
+
+Candidates are ordered by indicator pressure (the indicator's status, then the aspect's
+[weight](../../model/quality.md)), then signal severity, then deterministic fixers before agents,
+then the number of signals. Improve buys the dip before anyone has to be asked.
+
+### Behavior guard
 
 A change is not Improve, and is filed as a Build idea instead, when it:
 
@@ -47,21 +62,27 @@ A change is not Improve, and is filed as a Build idea instead, when it:
 - changes an exported API or CLI interface,
 - changes user-visible output or configuration defaults.
 
-The [differential checks](../verify/runtime.md#improves-behavior-guard) declared on the base branch
-run on base and the fixed head before the pull request opens, by default for refactoring rules
-(`complexity`, `duplicates`, `metrics`); a changed output refuses the fix.
+The differential checks declared on the base branch run on base and the fixed head before the pull
+request opens, by default for refactoring rules (`complexity`, `duplicates`, `metrics`); a changed
+output refuses the fix. Verify runs them again on the pull request.
 
-## Adoption order
+## Output
 
-Enable modules in order of how mechanical their verification is: hygiene and conformance first,
-then tests, security, and licenses, then metrics and refactoring, then performance. Tests come
-before refactoring: uncovered code yields a test signal, never a refactoring signal.
+One pull request per candidate on the branch `tolva/improve/<rule>`, titled as a conventional
+commit. Its body has the indicator before and after, every fixed signal with its fingerprint, how
+it was made and checked, the measurement and behavior guard notes, and the agent's notes. When the
+recipe proved more than one passing edit (several attempts), the body carries its
+[evidence block](../../work/evidence.md), which Verify's report repeats. An agent fix that opens no
+pull request still records its recipe result on the repository. Closing the pull request unmerged
+suppresses the rule for the cool-down.
 
-## Pull request contents
+## Boundaries
 
-Title as a conventional commit, and a body with the module, rule, fingerprints, signal values
-before and after, and the commands that verified it. Closing it unmerged suppresses the
-fingerprints.
+- **Improve never changes behavior.** A fix that fails the guard is refused, not weakened.
+- **Signals, not opinions.** Improve fixes only what a rule found; tests come before refactoring,
+  since uncovered code yields a test signal, never a refactoring signal.
+- **Enable modules in order of how mechanical their verification is:** hygiene and conformance
+  first, then tests, security, and licenses, then metrics and refactoring, then performance.
 
 ## Documents
 
