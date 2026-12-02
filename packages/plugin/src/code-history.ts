@@ -1,4 +1,4 @@
-import { tolvaMetricsVersion } from './code-metrics.ts';
+import { tolvaMetricsPackages, tolvaMetricsVersion } from './code-metrics.ts';
 import type { Provider } from './contract.ts';
 import type { ToolRequirement } from './tools.ts';
 
@@ -57,13 +57,15 @@ const schema = 1;
 
 /**
  * The engine's history subcommand: it reads the objects of the repository at the commit, with
- * gitoxide, and runs nothing from it; the window is anchored at the commit's time.
+ * gitoxide, and runs nothing from it; the window is anchored at the commit's time. It has no
+ * WebAssembly build, since gitoxide cannot read objects on WASI.
  */
 export const tolvaHistoryTool: ToolRequirement = {
   name: 'tolva-metrics',
   version: tolvaMetricsVersion,
   launcher: 'binary',
   builtFrom: 'crates/tolva-metrics',
+  prebuilt: { platforms: tolvaMetricsPackages.platforms },
   run: ['history', '--root', '{repository}', '--rev', '{revision}'],
 };
 
