@@ -126,27 +126,6 @@ A finding on an added line is also a line comment: badge and title, reasoning, t
 reproduction in `<details>`, and the accept command or fingerprint. The findings table is capped at
 25 rows and the riskiest places at 10; collapsed sections are added while they fit, as above.
 
-## Walkthrough (planned)
-
-A deterministic report says what the checks found, not what the change does. A walkthrough adds
-that from a model, without letting the model touch the verdict.
-
-- **Kind.** A new [agent-contract](../../interfaces/agent-contract.md) kind `describe-change`, judgment
-  mode and read-only: it gets the diff, the changed-files table with areas, and the pull request
-  title and body, and may not edit, comment, or propose intents.
-- **Result.** `{ walkthrough: { area, summary }[], diagram?: string }`: a few sentences per area
-  (the areas from `areas:`, or top-level directories without it), and an optional Mermaid sequence
-  or flow diagram when the change moves control flow across files.
-- **Placement.** A `Walkthrough` section right below the identity line, collapsed when anything
-  needs a person so the headline and findings stay first; the diagram in its own collapsed section.
-- **Config.** Off by default, behind `verify.walkthrough: true` in the base branch policy, and only
-  for pull requests over a size floor so small changes spend no model call. One call per head,
-  cached by head SHA, so re-running Verify does not call again.
-- **Never affects the verdict.** The walkthrough produces no findings; a failure or timeout drops
-  the section with a one-line note, and the verdict and status are posted without waiting on it.
-- **Budget.** Counts against the repository's model budget like `review`; over budget it is skipped,
-  and the footer says so.
-
 ## Feedback
 
 A person with write access overrides findings for one head with `/tolva accept` or `/tolva reject`

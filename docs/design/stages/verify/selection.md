@@ -32,30 +32,26 @@ The model risk assessment adds a qualitative risk level and the parts it conside
 | Human, external                 | All                         | Behavior verification                | Review, intent                            |
 | Touches contracts or migrations | Contract methods            | Preview deploy when available        | Review                                    |
 
-### Status
-
-Runtime methods are selected by origin, Improve rule, and semver jump today: smoke checks run for
-`dependency` changes and the `improve` changes of `unused` rules (read from the
-`tolva/improve/<rule>` branch), differential checks for the `improve` changes of refactoring rules
-(`complexity`, `duplicates`, `metrics`) and dependency majors (the largest jump the dependency update
-readers find in the diff, else the one the title names), and either for `human` and `build` only
-when `verify.runtime.<method>.origins` lists them, which also runs them for every change of a listed
-origin; claim cases run on every change ([runtime](runtime.md#selection-by-origin)). The static and
-model columns are not selected per change yet.
-
 ## Policy
 
-Repositories and owners extend or tighten the defaults:
+Repositories extend or tighten the defaults in `.tolva/config.yml` on the base branch. Runtime
+methods run for the origins a method lists, on every change of theirs
+([selection by origin](runtime.md#selection-by-origin)); the diff budget per origin bounds the
+changed lines of product code; and [verdict](../../interfaces/verdicts.md) rules decide what each
+finding does:
 
 ```yaml
 verify:
-  require:
-    - match: { areas: [payments] }
-      add: [behavior, review, human]
-    - match: { origin: improve, rule: 'unused/*' }
-      skip: [model]
+  runtime:
+    smoke:
+      origins: [dependency, human] # every change of these origins
+      checks:
+        - { name: cli help, run: node bin/cli.js --help }
   budget:
-    agentMinutes: 20 # per change; methods beyond it are reported as skipped
+    improve: 300 # changed lines of product code; null removes the limit
+verdicts:
+  - match: { area: payments }
+    effect: decide
 ```
 
 ## Escalation to a person
