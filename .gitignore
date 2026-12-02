@@ -13,3 +13,5 @@ dist/
 .claude/
 # Astro's generated types
 site/.astro/
+# Copied from docs/assets/brand by site/scripts/brand/assets.ts on every dev and build
+site/public/

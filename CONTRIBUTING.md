@@ -28,6 +28,9 @@ pnpm --filter site dev     # preview at http://localhost:4321/tolva/
 pnpm --filter site build   # build into site/dist
 ```
 
+The icons and the social preview are served from `docs/assets/brand`, the single source: `dev` and
+`build` copy them into the generated (ignored) `site/public/`.
+
 Run the CLI from source without building:
 
 ```sh
