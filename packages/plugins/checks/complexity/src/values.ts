@@ -1,64 +1,50 @@
-import type { Rule, RuleInput } from '@tolva/core';
-import { codeMetrics, type MeasuredFunction } from '@tolva/plugin';
-import { engineMeasured } from './functions.ts';
+import { rawValueRule, type MeasuredFunction } from '@tolva/plugin';
 
-export const cyclomaticTotal = valueRule({
+export const cyclomaticTotal = functionValue({
   id: 'complexity/cyclomatic-total',
   summary: 'Cyclomatic complexity summed over the functions of non-test sources (raw value)',
   unit: 'cyclomatic',
   of: (functions) => sum(functions.map((fn) => fn.cyclomatic)),
 });
 
-export const cyclomaticMax = valueRule({
+export const cyclomaticMax = functionValue({
   id: 'complexity/cyclomatic-max',
   summary: 'The highest cyclomatic complexity of a function in non-test sources (raw value)',
   unit: 'cyclomatic',
   of: (functions) => Math.max(0, ...functions.map((fn) => fn.cyclomatic)),
 });
 
-export const cognitiveTotal = valueRule({
+export const cognitiveTotal = functionValue({
   id: 'complexity/cognitive-total',
   summary: 'Cognitive complexity summed over the functions of non-test sources (raw value)',
   unit: 'cognitive',
   of: (functions) => sum(functions.map((fn) => fn.cognitive)),
 });
 
-export const nestingMax = valueRule({
+export const nestingMax = functionValue({
   id: 'complexity/nesting-max',
   summary: 'The deepest nesting of a function in non-test sources (raw value)',
   unit: 'depth',
   of: (functions) => Math.max(0, ...functions.map((fn) => fn.nesting)),
 });
 
-export const paramsMax = valueRule({
+export const paramsMax = functionValue({
   id: 'complexity/params-max',
   summary: 'The most parameters of a function in non-test sources (raw value)',
   unit: 'parameters',
   of: (functions) => Math.max(0, ...functions.map((fn) => fn.params)),
 });
 
-interface ValueSpec {
+interface FunctionValueSpec {
   id: string;
   summary: string;
   unit: string;
   of(functions: MeasuredFunction[]): number;
 }
 
-/** An informational value metric over the engine's functions; it has no signals. */
-function valueRule({ id, summary, unit, of }: ValueSpec): Rule {
-  const value = (input: RuleInput) => {
-    const functions = engineMeasured(input);
-    return functions && of(functions);
-  };
-  return {
-    id,
-    summary,
-    aspect: 'maintainability',
-    severity: 'low',
-    uses: [codeMetrics.id],
-    detect: () => [],
-    metric: { direction: 'down', unit, value, informational: true },
-  };
+/** A raw value over every function the engine measured outside tests and generated files. */
+function functionValue({ of, ...spec }: FunctionValueSpec) {
+  return rawValueRule({ ...spec, of: (files) => of(files.flatMap((file) => file.functions)) });
 }
 
 function sum(values: number[]): number {

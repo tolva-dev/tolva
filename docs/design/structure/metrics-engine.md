@@ -293,7 +293,7 @@ binary with all grammars is about 11 MB.
 ## In tolva
 
 The engine is one provider, `tolva-metrics` (`codeMetrics` in `@tolva/plugin`, next to
-`sourceFiles`, since several check plugins read it and plugins never import each other; `measuredProductFiles` gives the raw values their non-test, non-generated files). It runs the
+`sourceFiles`, since several check plugins read it and plugins never import each other; `rawValueRule` builds the raw values below over its non-test, non-generated files). It runs the
 binary as a [local tool](../interfaces/modules.md#local-tools), `tolva-metrics --root {root}` over
 the checkout of the commit, and returns the files of the report; an unknown `schema` fails the
 provider instead of reading as an empty repository.

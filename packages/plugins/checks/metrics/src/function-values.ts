@@ -1,7 +1,6 @@
-import type { Rule, RuleInput } from '@tolva/core';
-import { codeMetrics, measuredProductFiles, type MeasuredFunction } from '@tolva/plugin';
+import { rawValueRule, type MeasuredFunction } from '@tolva/plugin';
 
-export const functionLengthP90 = valueRule({
+export const functionLengthP90 = functionValue({
   id: 'metrics/function-length-p90',
   summary:
     'The 90th percentile of the lines of code of functions in non-test, non-generated sources (raw value)',
@@ -14,7 +13,7 @@ export const functionLengthP90 = valueRule({
     ),
 });
 
-export const halsteadVolumeTotal = valueRule({
+export const halsteadVolumeTotal = functionValue({
   id: 'metrics/halstead-volume-total',
   summary:
     'Halstead volume summed over the functions of non-test, non-generated sources (raw value)',
@@ -23,7 +22,7 @@ export const halsteadVolumeTotal = valueRule({
   of: (functions) => round(sum(functions.map((fn) => fn.halstead.volume))),
 });
 
-export const maintainabilityAvg = valueRule({
+export const maintainabilityAvg = functionValue({
   id: 'metrics/maintainability-avg',
   summary:
     'The mean maintainability index (0–100) of the functions of non-test, non-generated sources (raw value)',
@@ -35,7 +34,7 @@ export const maintainabilityAvg = valueRule({
       : round(sum(functions.map((fn) => fn.maintainability)) / functions.length),
 });
 
-interface ValueSpec {
+interface FunctionValueSpec {
   id: string;
   summary: string;
   unit: string;
@@ -43,21 +42,9 @@ interface ValueSpec {
   of(functions: MeasuredFunction[]): number | undefined;
 }
 
-/** An informational value metric over the engine's functions; it has no signals. */
-function valueRule({ id, summary, unit, direction, of }: ValueSpec): Rule {
-  const value = (input: RuleInput) => {
-    const functions = measuredProductFiles(input)?.flatMap((file) => file.functions);
-    return functions && of(functions);
-  };
-  return {
-    id,
-    summary,
-    aspect: 'maintainability',
-    severity: 'low',
-    uses: [codeMetrics.id],
-    detect: () => [],
-    metric: { direction, unit, value, informational: true },
-  };
+/** A raw value over every function the engine measured outside tests and generated files. */
+function functionValue({ of, ...spec }: FunctionValueSpec) {
+  return rawValueRule({ ...spec, of: (files) => of(files.flatMap((file) => file.functions)) });
 }
 
 /** The nearest-rank percentile `rank` (0 to 1) of `values`; none without values. */

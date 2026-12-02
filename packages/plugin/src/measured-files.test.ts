@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { codeMetrics } from './code-metrics.ts';
 import type { RuleInput } from './contract.ts';
-import { measuredProductFiles } from './measured-files.ts';
+import { measuredProductFiles, rawValueRule } from './measured-files.ts';
 
 const file = (path: string) => ({ path, functions: [] });
 const input = (outputs: Map<string, unknown>) =>
@@ -18,5 +18,17 @@ describe('measuredProductFiles', () => {
 
   it('is undefined where the engine did not run', () => {
     expect(measuredProductFiles(input(new Map()))).toBeUndefined();
+  });
+});
+
+describe('rawValueRule', () => {
+  it('is an informational maintainability metric, lower is better, unless given', () => {
+    const rule = rawValueRule({ id: 'x/y', summary: 's', unit: 'n', of: (files) => files.length });
+    expect(rule).toMatchObject({ aspect: 'maintainability', uses: [codeMetrics.id] });
+    expect(rule.metric).toMatchObject({ direction: 'down', unit: 'n', informational: true });
+    const files = [file('src/a.ts'), file('src/a.test.ts')];
+    expect(rule.metric?.value(input(new Map([[codeMetrics.id, files]])))).toBe(1);
+    expect(rule.metric?.value(input(new Map()))).toBeUndefined();
+    expect(rule.detect(input(new Map()))).toEqual([]);
   });
 });

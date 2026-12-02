@@ -1,7 +1,6 @@
-import type { Aspect, Rule, RuleInput } from '@tolva/core';
-import { codeMetrics, measuredProductFiles, type MeasuredFile } from '@tolva/plugin';
+import { rawValueRule, type MeasuredFile } from '@tolva/plugin';
 
-export const commentDensity = valueRule({
+export const commentDensity = percentValue({
   id: 'docs/comment-density',
   summary:
     'Comment lines over comment and code lines of non-test, non-generated sources, in percent (raw value)',
@@ -13,7 +12,7 @@ export const commentDensity = valueRule({
     ),
 });
 
-export const docCoverage = valueRule({
+export const docCoverage = percentValue({
   id: 'docs/doc-coverage',
   summary:
     'Exported functions of non-test, non-generated sources with a doc comment or docstring, in percent (raw value)',
@@ -24,28 +23,16 @@ export const docCoverage = valueRule({
   },
 });
 
-interface ValueSpec {
+interface PercentSpec {
   id: string;
   summary: string;
-  aspect: Aspect;
+  aspect: 'maintainability' | 'usability';
   of(files: MeasuredFile[]): number | undefined;
 }
 
-/** An informational percentage over the engine's files, higher is better; it has no signals. */
-function valueRule({ id, summary, aspect, of }: ValueSpec): Rule {
-  const value = (input: RuleInput) => {
-    const files = measuredProductFiles(input);
-    return files && of(files);
-  };
-  return {
-    id,
-    summary,
-    aspect,
-    severity: 'low',
-    uses: [codeMetrics.id],
-    detect: () => [],
-    metric: { direction: 'up', unit: '%', value, informational: true },
-  };
+/** A raw percentage over the engine's files, higher is better. */
+function percentValue(spec: PercentSpec) {
+  return rawValueRule({ ...spec, unit: '%', direction: 'up' });
 }
 
 /** `part` over `whole` in percent with two decimals; no value without a whole. */
