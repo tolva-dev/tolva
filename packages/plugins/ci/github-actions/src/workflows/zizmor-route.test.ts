@@ -18,6 +18,7 @@ const workflow = {
 
 describe('stepIdentity', () => {
   it.each([
+    [{ id: 'test', name: 'Check', run: 'npm test' }, 'id:test'],
     [{ name: 'Install', run: 'npm ci' }, 'name:Install'],
     [{ uses: 'actions/checkout@0123abc' }, 'uses:actions/checkout'],
     [{ run: 'npm test' }, 'run:328e123c6385'],

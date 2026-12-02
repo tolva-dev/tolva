@@ -132,8 +132,9 @@ A `tool` check names each local tool the applicable modules require (`requires.t
 pinned version, and whether it can run here: installed at that version, or fetchable when the
 owner set `tools.fetch`. A missing one is a warning naming the modules that are skipped. A tool
 only some providers of a module need, such as gitleaks for `secrets`, is marked optional: the
-module runs its other providers without it (`optional: secrets runs without it`). When every
-such tool of a module is missing, the module is skipped and the check says it needs one of them
+module runs its other providers without it (`optional: secrets runs without it`). When none of
+a module's providers can run with the tools installed, the module is skipped and the check names
+the tool set each provider needs
 (`complexity is skipped: it needs one of tolva-metrics 0.1.0, lizard 1.26.1`). Modules apply
 by the repository's facts, so shellcheck is named only where there are shell scripts.
 

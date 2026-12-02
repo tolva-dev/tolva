@@ -45,15 +45,14 @@ interface Need {
 function requiredTools(modules: readonly Module[], here: (module: Module) => ModuleSite): Need[] {
   const pairs = modules.flatMap((module) => {
     const site = here(module);
-    const alternatives = optionalTools(module, site).map(toolLabel);
+    const optional = optionalTools(module, site).map(toolLabel);
     const providers = providerTools(module, site).map((tools) => tools.map(toolLabel));
     return moduleTools(module, site).map((tool) => ({
       tool,
       user: {
         module: module.id,
-        optional: alternatives.includes(toolLabel(tool)),
+        optional: optional.includes(toolLabel(tool)),
         providers,
-        alternatives,
       },
     }));
   });

@@ -24,9 +24,9 @@ export async function anchoredRoutes<Finding extends { path: string; segments: R
 
 /**
  * The route as text, such as `jobs.test.steps[uses:actions/checkout#1].with`: an index into a
- * `steps` list names the step by its name, else its action without the ref, else a digest of its
- * script, with its occurrence among the job's steps of that identity. Without the document, or
- * for a step with none of them, the index stays.
+ * `steps` list names the step by its id, else its name, else its action without the ref, else a
+ * digest of its script, with its occurrence among the job's steps of that identity. Without the
+ * document, or for a step with none of them, the index stays.
  */
 export function routeText(segments: readonly RouteSegment[], document?: unknown): string {
   return segments
@@ -49,9 +49,10 @@ function occurrence(steps: readonly unknown[], index: number): string | undefine
   return `${identity}#${before.length + 1}`;
 }
 
-/** What a step is, independent of where it sits: its name, its action, or its script. */
+/** What a step is, independent of where it sits: its id, its name, its action, or its script. */
 export function stepIdentity(step: unknown): string | undefined {
-  const { name, uses, run } = (step ?? {}) as Record<string, unknown>;
+  const { id, name, uses, run } = (step ?? {}) as Record<string, unknown>;
+  if (typeof id === 'string') return `id:${id}`;
   if (typeof name === 'string') return `name:${name}`;
   if (typeof uses === 'string') return `uses:${uses.split('@')[0]}`;
   if (typeof run === 'string') return `run:${digest(run)}`;

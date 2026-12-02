@@ -3,15 +3,13 @@ export interface ToolUser {
   module: string;
   /** Whether the module runs other providers without the tool. */
   optional: boolean;
-  /** The tool labels of each provider the module would run. */
+  /** The tool labels of each provider the module would run; a provider needs all of its own. */
   providers: string[][];
-  /** The labels of the tools the module runs without, any one of which may keep it running. */
-  alternatives: string[];
 }
 
 /**
- * What a missing tool means for its modules: skipped, run without it, or skipped unless another
- * of its tools is installed, judged by the tools that are missing (`absent`).
+ * What a missing tool means for its modules: skipped, run without it, or skipped because none of
+ * its providers can run, judged by the tools that are missing (`absent`).
  */
 export function consequences(users: readonly ToolUser[], absent: ReadonlySet<string>): string[] {
   const stranded = (user: ToolUser) => user.optional && !runs(user, absent);
@@ -29,6 +27,8 @@ function runs(user: ToolUser, absent: ReadonlySet<string>): boolean {
   return user.providers.some((tools) => tools.every((tool) => !absent.has(tool)));
 }
 
+/** The tool sets that would each let the module run: one per provider, its tools joined by `+`. */
 function needsOne(user: ToolUser): string {
-  return `${user.module} is skipped: it needs one of ${user.alternatives.join(', ')}`;
+  const sets = user.providers.map((tools) => tools.join(' + '));
+  return `${user.module} is skipped: it needs one of ${sets.join(', ')}`;
 }
