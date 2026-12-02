@@ -5,7 +5,7 @@ import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { findingAttachments, pullAttachments, refutePrompt, reviewPrompt } from './prompts.ts';
-import { runReview } from './review.ts';
+import { refutable, runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReply } from './review.fixtures.ts';
@@ -257,5 +257,24 @@ describe('runReview usage and budget', () => {
       costUsd: 0.03,
     });
     expect(vi.mocked(refuter.run).mock.calls[0]?.[0].timeoutMs).toBeLessThanOrEqual(60_000);
+  });
+
+  it('refutes only the findings the work’s call budget has room for', async () => {
+    const findings = [finding, { ...finding, title: 'Second' }, { ...finding, title: 'Third' }];
+    const reviewer = agent('claude', () => reviewReply(findings));
+    const refuter = agent('codex', () => refuteReply('confirmed', 'r'));
+    const outcome = await runReview({ reviewer, refuter, cwd: '/w', pull, maxCalls: 2 });
+    expect(refuter.run).toHaveBeenCalledTimes(1);
+    expect(outcome).toMatchObject({ findings: [finding], unverified: 2 });
+    expect(outcome.calls).toHaveLength(2);
+  });
+
+  it.each([
+    [undefined, Number.POSITIVE_INFINITY],
+    [0, 0],
+    [1, 0],
+    [4, 3],
+  ])('leaves %s calls room for %s refutations', (maxCalls, room) => {
+    expect(refutable(maxCalls)).toBe(room);
   });
 });

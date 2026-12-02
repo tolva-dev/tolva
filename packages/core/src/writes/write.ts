@@ -79,6 +79,8 @@ export interface WritePayloads {
     title: string;
     body: string;
     improve?: ImproveMarker;
+    /** The work type a Build pull request's recipe did, kept in the body's work-type marker. */
+    workType?: string;
   };
   /** `head` binds the body to a head with the revise marker. */
   'pull-body': { body: string; head: string; verbatim?: boolean };

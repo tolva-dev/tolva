@@ -20,7 +20,7 @@ task      ─1:N─ attempt      (retry, best-of-N, panel member)
 | Term          | What it is                                                                         | Today                                                                                   |
 | ------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Work          | One thing worth doing on one subject: a planned issue, a rule's findings, a bug    | A [work item](scheduler.md#work-item) (`improve`, `revise`, …) or a planned Build issue |
-| Work type     | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`      | [Classified](#classification) per planned issue and pull request; implied by Improve    |
+| Work type     | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`, …   | [Classified](#classification) per planned issue and pull request; implied by Improve    |
 | Recipe        | The ordered steps that do a work type                                              | The call sequence inside a stage                                                        |
 | Child work    | Work a parent splits into, each with its own type and recipe                       | `plan-spec` items, one planned issue each                                               |
 | Task          | One step of a recipe as it runs on one work: an agent call or a deterministic step | One `runTask` or `runEdit` call, recorded as `agent/task` and `agent/report`            |
@@ -105,8 +105,9 @@ binds), and returns the first of:
   jump, the labels, and the kind of each file the work names or changes (`test` by the ecosystems'
   test patterns, `docs`, `code`). A rule that throws matches nothing. The built-in rules type an
   issue labeled `bug` (`type: bug`, `kind/bug`, `…:bug`) as `bug-fix`, one labeled `refactor` as
-  `refactor`, and Improve's work on a rule as `signal-fix`; `feature-slice` has none, since it is
-  Build's fallback.
+  `refactor`, Improve's work on a rule as `signal-fix`, and an update bot's pull request (origin
+  `dependency`, with the dependency and jump in its profile) as `dependency-update`, at a higher
+  priority than the labels; `feature-slice` has none, since it is Build's fallback.
 - **The model is bounded.** `classify-work` sees only the work's text and the candidate ids and
   summaries, its answer counts only when it names a candidate, and a result is reused for the same
   issue text rather than asked again. It runs only when nothing deterministic decided and the work
@@ -137,21 +138,28 @@ always `signal-fix`.
 - **Override**: the latest `/tolva type <work-type>` answer on the pull request (the `work-type`
   decision with subject `pull`); its `decision/answered` events are recorded when it has any, and a
   `/tolva type` comment is not listed among the verdict's answers that did not count.
-- **Plan**: a Build pull request (`Implements #N` in the body Build wrote) carries the type its
-  planned issue was last classified as; with none recorded it falls back to `feature-slice`.
+- **Plan**: a Build pull request carries the type Build ran it as: the work-type marker
+  (`<!-- tolva:work-type <id> -->`, `outbound/work-type-marker.ts`) the writer renders into the
+  body it opens (Build passes the type as the `pull-open` write's `workType`), so CI, which has no
+  local run log, reads it too. Without a marker (an older pull request) it is the type the planned
+  issue (`Implements #N`) was last classified as; with neither, `feature-slice`. Like the Improve
+  marker, it is read only on a pull request from tolva's own Build branches, and only the writer
+  can put it there: the writer removes every tolva marker from the text it is given.
 - **Judgment**: one `classify-work` call (stage `pull-classify`) only for a person's pull request
   that no answer or rule typed, only where a model may run (never under `--ci`, and in Review only
-  when the review itself calls a model), and reused for the same title and body: the
-  `work/classified` event carries the `digest` of the text it judged.
+  when the review itself calls a model), only when the repository or owner config has a `recipes`
+  entry (`configuresTypes`; without one no setting depends on the type, so an unlabeled person's
+  pull request costs no call), and reused for the same title and body: the `work/classified` event
+  carries the `digest` of the text it judged.
 - **Recorded once per head**: `work/classified` on the pull request, bound to its head; a later run
   on the same head with the same type and source records nothing new.
 
 The type then configures the judgment calls ([configuration](#configuration)):
 
-| Stage          | What the type's settings change                                                                                                                                                                                                                                                                                                                                                    |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stage:review` | `attempts.review` (else `attempts.refute`) as a `panel` makes the review a [panel](#attempts) of its members; `agents.review` (or `agents.dependency-review`) picks the reviewer and `agents.refute` the refuter; guidance is the `review`, `dependency-review`, and `refute` tasks' work-type layer; `budget.costUsd` caps each call and `budget` bounds the panel's extra rounds |
-| `stage:verify` | `agents.judge-case` picks the agent that judges claim cases; guidance is their work-type layer; `budget.costUsd` caps each call                                                                                                                                                                                                                                                    |
+| Stage          | What the type's settings change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage:review` | `attempts.review` (else `attempts.refute`) as a `panel` makes the review a [panel](#attempts) of its members; `agents.review` (or `agents.dependency-review`) picks the reviewer and `agents.refute` the refuter; guidance is the `review`, `dependency-review`, and `refute` tasks' work-type layer; `budget.costUsd` caps each call; `budget` bounds the panel's extra rounds, and `budget.calls` a single review's calls too (the review, then at most `calls - 1` refutations; findings past it stay unverified) |
+| `stage:verify` | `agents.judge-case` picks the agent that judges claim cases; guidance is their work-type layer; `budget.costUsd` caps each call                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Both reports say the type, why, and that `/tolva type <work-type>` on the pull request changes it
 (or sets one when nothing typed it), in one line under the head.
@@ -233,9 +241,12 @@ records exactly what it did before attempts existed. A strategy returns one step
   test files left out) and the new signals (`attempts/signals.ts`): the stage's own measurement
   (`signalProbe`, the repository's checks as `signalsIn` runs them, which Improve's checks already
   use) counts the signal fingerprints the attempt's tree has that the work's worktree (the base
-  plus earlier steps' kept edits) does not; the work's worktree is measured once per step, and a
-  measurement that fails counts 0. The kept attempt is the first by `pickAttempt` (`@tolva/core`):
-  a passing gate, then the fewest new signals, then the smallest product diff, then the earliest.
+  plus earlier steps' kept edits) does not; the work's worktree is measured once per step. A fresh
+  worktree has no installed dependencies, so a check that needs them can fail there: a measurement
+  that fails is **missing**, never 0 (`attempt/result` leaves `newSignals` out and the evidence
+  says "signals not measured"). The kept attempt is the first by `pickAttempt` (`@tolva/core`):
+  a passing gate, then the fewest new signals, a missing count after every measured one, then the
+  smallest product diff, then the earliest.
   A retry keeps its last attempt.
 - **Panels.** Review and refute run as judgment calls, not recipe steps (#316), so the panel is a
   review function a caller chooses (`ReviewRequest.panel`, the members as `AgentChoice`s, each
@@ -257,7 +268,9 @@ records exactly what it did before attempts existed. A strategy returns one step
   costliest so far still fits today's budgets and the work's; when it does not, the remaining
   attempts are skipped and `attempt/result` says how many and why. A panel asks the daily budget
   the same before each extra review and each refutation round after the first, counting what it
-  spent so far.
+  spent so far. A single review (no panel) holds to `budget.calls` too: its review call always
+  runs, as a panel's first review does, and it refutes at most `calls - 1` findings; the others
+  are left unverified, so they do not count.
 - **Choice.** With no strategy configured for a kind, a step runs once in the work's worktree and
   records what it did before; with no `panel`, the review runs one reviewer and one refuter.
 
@@ -285,11 +298,16 @@ meta)` turns the outcome into a `RecipeResult`: every step's status, detail, age
   `implement` and `improve-fix` edits show nothing new.
 - **Recorded on the pull request.** Once the pull request is open, the stage records the result
   as a `recipe/result` on `pull/<n>` at the commit it opened ([run log](run-log.md#kinds)), so
-  Verify reads it without parsing the body.
+  Verify reads it without parsing the body. A run that opens no pull request (a failed gate, a
+  blocked or declined agent, a replan over the diff budget, a held or stale proposal) records it
+  on the work's own subject instead, `issue/<n>` for Build and `repository` for Improve, at the
+  commit the recipe started from (`recipeResultOn`).
 - **In the Verify report.** For a pull request from `build` or `improve`, Verify reads the latest
   `recipe/result` of the pull request and renders the same lines as a collapsed **Recipe
   evidence** section, paths linked into the commit tolva opened ([report](../stages/verify/report.md#layout)).
-  It informs a person and never changes the verdict.
+  It informs a person and never changes the verdict. The evidence is for the commit tolva opened:
+  the recipe is not run again on heads pushed later (by Revise or a person), so once the head
+  moves the section is marked stale (`info`) and names both commits.
 
 ## Base-branch policy
 
@@ -359,14 +377,15 @@ registers ([repo:doctor](../interfaces/cli/repo.md#repodoctor)).
 ## Built-in recipes
 
 `packages/plugins/recipes/builtin/` (`@tolva/plugin-recipes-builtin`) registers the work types, one
-task kind per agent kind, and four recipes:
+task kind per agent kind, and five recipes:
 
-| Recipe        | Work type       | Steps                                                                                           | Caller                    |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
-| `implement`   | `feature-slice` | `implement` (`implement-plan`)                                                                  | `stage:build --implement` |
-| `improve-fix` | `signal-fix`    | `fix` (`fix-signals`)                                                                           | `stage:improve`           |
-| `bugfix`      | `bug-fix`       | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | `stage:build --implement` |
-| `refactor`    | `refactor`      | `refactor` (`implement-plan`) → `differential`                                                  | `stage:build --implement` |
+| Recipe              | Work type           | Steps                                                                                           | Caller                           |
+| ------------------- | ------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------- |
+| `implement`         | `feature-slice`     | `implement` (`implement-plan`)                                                                  | `stage:build --implement`        |
+| `improve-fix`       | `signal-fix`        | `fix` (`fix-signals`)                                                                           | `stage:improve`                  |
+| `bugfix`            | `bug-fix`           | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | `stage:build --implement`        |
+| `refactor`          | `refactor`          | `refactor` (`implement-plan`) → `differential`                                                  | `stage:build --implement`        |
+| `dependency-update` | `dependency-update` | `review` (`dependency-review`)                                                                  | `stage:review` (as its judgment) |
 
 - `implement` and `improve-fix` are the two edits that existed before recipes, with the same tasks,
   checks, rounds, and run log events; each stage binds its step and reads the edit outcome back.
@@ -380,6 +399,12 @@ task kind per agent kind, and four recipes:
   no test command it fails, since a bug fix without a runnable reproduction proves nothing.
 - `differential` fails when the refactor changed a test file, then requires the tests to pass at the
   base and at the head alike.
+- `dependency-update` is a recipe of its own rather than a reuse of `implement`: an update bot's
+  pull request is never built by tolva, and reusing an edit recipe would make the type one Build
+  could classify a planned issue as. Its one step names the judgment `stage:review` already makes
+  on the update (the `dependency-review` kind), so `recipes.dependency-update` sets that call's
+  agent (`agents.dependency-review`), guidance, and budget. The runner does not run judgment kinds
+  (#316), and Build binds only `implement-plan` and `reproduce-bug`, so no stage runs it as steps.
 
 ## Layered prompts
 

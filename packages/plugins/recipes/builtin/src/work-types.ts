@@ -43,6 +43,22 @@ export const workTypes: WorkType[] = [
       ),
     ],
   },
+  {
+    id: 'dependency-update',
+    summary: 'An update bot’s dependency update, judged by its upstream change',
+    guidance: [
+      'This work is a dependency update from an update bot. Judge the upstream change: how far it',
+      'jumps, what its release notes and diff break, and whether this repository uses what changed.',
+    ].join('\n'),
+    rules: [
+      {
+        id: 'dependency-origin',
+        summary: 'An update bot moves a dependency',
+        priority: 10,
+        matches: (work) => work.origin === 'dependency' && work.dependency !== undefined,
+      },
+    ],
+  },
 ];
 
 function labelRule(id: string, summary: string, pattern: RegExp) {

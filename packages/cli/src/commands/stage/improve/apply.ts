@@ -1,10 +1,16 @@
 import type { Agent, RunProcess } from '@tolva/agents';
-import { writeEffect, type Effect, type IsTestFile, type Module } from '@tolva/core';
+import {
+  repositorySubject,
+  writeEffect,
+  type Effect,
+  type IsTestFile,
+  type Module,
+} from '@tolva/core';
 import { commitAuthor, slugOf, type ForgeView, type GitAuthor } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
-import { recipeResultEvent } from '../../../runtime/recipes/evidence/collect.ts';
+import { recipeResultEvent, recipeResultOn } from '../../../runtime/recipes/evidence/collect.ts';
 import { proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import type { Writer } from '../../../runtime/writer/writer.ts';
 import { fixIn } from '../../quality/fix/index.ts';
@@ -36,12 +42,31 @@ export interface ApplyContext {
   run?: RunProcess | undefined;
 }
 
+/**
+ * Fixes the candidate and proposes the fix; the recipe's evidence of a fix that opened no pull
+ * request is recorded on the repository, at the commit the fix started from.
+ */
 export async function applyCandidate(
   path: string,
   candidate: Candidate,
   context: ApplyContext,
 ): Promise<Applied> {
+  const start = (await git(path, ['rev-parse', 'HEAD'])).trim();
   const fixed = await fixCandidate(path, candidate, context);
+  const applied = await proposeFix(path, candidate, context, fixed);
+  if (applied.outcome !== 'opened' && fixed.evidence) {
+    const at = { subject: repositorySubject, version: start };
+    context.ctx.events.record(recipeResultOn(slugOf(context.forge.repo), at, fixed.evidence));
+  }
+  return applied;
+}
+
+async function proposeFix(
+  path: string,
+  candidate: Candidate,
+  context: ApplyContext,
+  fixed: FixOutcome,
+): Promise<Applied> {
   if (!fixed.ok) return { outcome: fixed.outcome, detail: fixed.detail };
   const branch = branchFor(candidate.rule);
   const rules = intentRules(context.ctx.config);

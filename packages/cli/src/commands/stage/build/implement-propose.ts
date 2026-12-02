@@ -35,7 +35,8 @@ export async function proposeImplementation(
   const { title, body, message } = await pullOf(path, { context, typed, evidence }, edit, run);
   const commit = await commitOn(path, branch, message, commitAuthor(run.forge.identity));
   const remote = await remoteBranch(path, branch);
-  const proposal = { branch, commit, remote, base: run.base, title, body };
+  const workType = typed.classification.workType;
+  const proposal = { branch, commit, remote, base: run.base, title, body, workType };
   const records = await run.writer.write(proposalWrites(proposal, source));
   const proposed = proposedBy(records);
   const effects = records.map(writeEffect);

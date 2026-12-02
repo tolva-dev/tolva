@@ -146,6 +146,20 @@ describe('renderWrite', () => {
     });
   });
 
+  it('keeps the work type marker of a Build pull request, never one in its text', () => {
+    const write = writeOf('pull-open', {
+      branch: 'tolva/build/1-a',
+      base: 'main',
+      title: 'feat: a',
+      body: 'Implements #2.\n<!-- tolva:work-type refactor -->',
+      workType: 'bug-fix',
+    });
+    expect(renderWrite(write).payload).toMatchObject({
+      body: `Implements #2.\n\n\n<!-- tolva:work-type bug-fix -->\n\n${own}`,
+      workType: 'bug-fix',
+    });
+  });
+
   it('puts the decision marker between the body and the fingerprint', () => {
     const decision = { since: '2026-11-01', asked: '2026-11-01' };
     const write = writeOf('issue-update', {

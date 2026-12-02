@@ -8,7 +8,7 @@ import {
   typeSettings,
   type Doable,
 } from '../../../../runtime/recipes/classify.ts';
-import type { RecipeSettings } from '../../../../runtime/recipes/settings.ts';
+import { configuresTypes, type RecipeSettings } from '../../../../runtime/recipes/settings.ts';
 import type { Registry } from '../../../../runtime/registry.ts';
 import { judgePullType } from './judge.ts';
 import { overrideOnPull } from './override.ts';
@@ -35,7 +35,8 @@ export interface PullTypeInput {
 /**
  * Classifies a pull request, deterministic first: a `/tolva type` answer on it, the work types'
  * rules over its profile, the type of the planned issue a Build pull request implements, a
- * bounded `classify-work` call for a person's free text, then `feature-slice` for Build's own.
+ * bounded `classify-work` call for a person's free text (only when a `recipes` config could use
+ * the type), then `feature-slice` for Build's own.
  * Recorded as `work/classified` on the pull request once per head; undefined when nothing typed it.
  */
 export async function classifyPull(input: PullTypeInput): Promise<PullTyped | undefined> {
@@ -47,7 +48,9 @@ export async function classifyPull(input: PullTypeInput): Promise<PullTyped | un
     override: await overrideOnPull(input.forge, input.pull.number, known, ctx.events.record),
     planned: plannedOf(ctx.events.query, slugOf(input.forge.repo), input.pull, profile.origin),
     fallback: profile.origin === 'build' ? 'feature-slice' : '',
-    judge: (candidates) => judgePullType(textOf(input), candidates),
+    judge: configuresTypes(ctx.config)
+      ? (candidates) => judgePullType(textOf(input), candidates)
+      : undefined,
   });
   const chosen = doable.find(({ workType }) => workType.id === classification.workType);
   return chosen && typed(input, classification, chosen);

@@ -1,5 +1,6 @@
 import { declinedDetail } from '../../../runtime/edits/notes.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { recipeResultOn } from '../../../runtime/recipes/evidence/collect.ts';
 import { plannedProposal } from '../../../runtime/writer/proposal.ts';
 import { budgetOf, overBudget, replan } from './implement-budget.ts';
 import { classifyPlanned, type Classified } from './implement-classify.ts';
@@ -36,15 +37,29 @@ export async function implementIssue(
     isTest: await run.isTest(),
     signals,
   };
-  const done = await withWorktree(run.ctx.cwd, await run.head(), async (path) => {
+  const head = await run.head();
+  const done = await withWorktree(run.ctx.cwd, head, async (path) => {
     const implemented = await implementIn(path, context, edit, classified);
-    return settle(path, { context, classified }, implemented, run);
+    const settled = await settle(path, { context, classified }, implemented, run);
+    if (settled.round.outcome !== 'opened') recordUnopened(run, planned, head, implemented);
+    return settled;
   });
   const typed = {
     workType: classified.classification.workType,
     recipe: classified.doable.recipe.id,
   };
   return { ...done, round: { ...done.round, ...typed } };
+}
+
+/** The recipe's evidence of a run that opened no pull request, on the planned issue. */
+function recordUnopened(
+  run: ImplementRun,
+  planned: PlannedIssue,
+  head: string,
+  { evidence }: ImplementResult,
+) {
+  const subject = { kind: 'issue' as const, number: planned.issue.number };
+  run.ctx.events.record(recipeResultOn(run.repo, { subject, version: head }, evidence));
 }
 
 async function settle(

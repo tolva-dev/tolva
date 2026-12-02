@@ -43,8 +43,10 @@ Verify is split by the CI rule: **gates in CI, everything else local**.
 
 Both classify the pull request into a [work type](../../structure/recipes.md#pull-requests),
 deterministic first (a `/tolva type` answer on it, then the work types' rules over its origin,
-Improve rule, dependency jump, labels, and changed file kinds; a Build pull request's planned issue
-type; one bounded `classify-work` call only for a person's free text, never in CI), record it as
+Improve rule, dependency jump, labels, and changed file kinds, so an update bot's pull request is a
+`dependency-update`; the work type marker of a Build pull request's body, else its planned issue's
+type; one bounded `classify-work` call only for a person's free text, never in CI, and only when a
+`recipes` config could use the type), record it as
 `work/classified` once per head, and apply that type's settings: the review panel, the agents of
 the review, refute, and `judge-case` calls, the work type's guidance, and its budget.
 

@@ -18,8 +18,8 @@ describe('newSignalCounter', () => {
     ['same', 0],
     ['worse', 2],
     ['better', 0],
-    ['missing', 0],
-  ])('counts the new signals of %s as %d', async (tree, count) => {
+    ['missing', undefined],
+  ])('counts the new signals of %s as %s', async (tree, count) => {
     expect(await newSignalCounter(probe, 'work')(tree)).toBe(count);
   });
 
@@ -29,10 +29,10 @@ describe('newSignalCounter', () => {
     await count('same');
     await count('worse');
     expect(measured).toEqual(['work', 'same', 'worse']);
-    expect(await newSignalCounter(undefined, 'work')('worse')).toBe(0);
+    expect(await newSignalCounter(undefined, 'work')('worse')).toBeUndefined();
   });
 
-  it('counts 0 when the reference cannot be measured', async () => {
-    expect(await newSignalCounter(probe, 'missing')('worse')).toBe(0);
+  it('leaves the count missing, not 0, when the reference cannot be measured', async () => {
+    expect(await newSignalCounter(probe, 'missing')('worse')).toBeUndefined();
   });
 });

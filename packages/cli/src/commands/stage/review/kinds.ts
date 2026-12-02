@@ -80,8 +80,9 @@ async function reviewWith(
 ) {
   const { ctx, agentsFor, head } = request;
   const agents = agentsFor(ctx);
+  const maxCalls = request.settings?.budget.calls;
   return withWorktree(ctx.cwd, head, (cwd) =>
-    runReview({ ...agents, cwd, pull, ...reviewLimits(request), ...extra }),
+    runReview({ ...agents, cwd, pull, ...reviewLimits(request), ...extra, maxCalls }),
   );
 }
 

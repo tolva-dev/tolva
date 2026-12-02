@@ -25,6 +25,13 @@ export interface RecipeSettings {
   diffLines?: number | undefined;
 }
 
+/** Pure: whether the repository or owner config tunes any work type, so a setting depends on it. */
+export function configuresTypes(config: Config): boolean {
+  return [config.repo?.recipes, config.owner?.recipes].some(
+    (recipes) => Object.keys(recipes ?? {}).length > 0,
+  );
+}
+
 /**
  * The work type's recipe settings. The owner's agent and attempt choices win over the
  * repository's, since the owner runs the agents; limits are each the lower of the two.

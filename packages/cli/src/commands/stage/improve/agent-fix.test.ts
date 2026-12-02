@@ -184,6 +184,11 @@ describe('stage:improve with an agent', () => {
     expect(reports(events)).toMatchObject([
       { reports: [{ status: 'declined', intents }], dropped: [] },
     ]);
+    expect(events.find((event) => event.kind === 'recipe/result')).toMatchObject({
+      subject: { kind: 'repository' },
+      version: expect.stringMatching(/^[0-9a-f]{40}$/),
+      payload: { recipe: 'improve-fix', calls: 'repository' },
+    });
   });
 
   it('posts comment intents on the opened pull request and lists the others as follow-ups', async () => {

@@ -76,8 +76,11 @@ function attemptsLine({ step, strategy, attempts, chosen, skipped }: Attempts): 
 }
 
 function attemptText({ index, agent, status, detail, newSignals, diffLines }: Attempt): string {
-  const measured =
-    newSignals === undefined ? [] : [`${newSignals} new signals`, `${diffLines ?? 0} lines`];
+  const measured = diffLines === undefined ? [] : [signalsText(newSignals), `${diffLines} lines`];
   const failed = status === 'failed' && detail ? [detail] : [];
   return [`${index} ${agent} ${icons[status]}`, ...measured, ...failed].join(', ');
+}
+
+function signalsText(newSignals: number | undefined): string {
+  return newSignals === undefined ? 'signals not measured' : `${newSignals} new signals`;
 }

@@ -52,6 +52,19 @@ describe('bestOf', () => {
     expect(resultOf(events)?.attempts[1]).not.toHaveProperty('newSignals');
   });
 
+  it('records signals that could not be measured as missing and keeps a measured attempt', async () => {
+    const { execute } = executeOf([runOf('passed'), runOf('passed')]);
+    const { events, record } = recorder();
+    const unknown = async (_run: StepRun, index: number) =>
+      index === 0 ? { newSignals: undefined, diffLines: 1 } : { newSignals: 2, diffLines: 30 };
+    const run = await bestOf({ attempts: 2, scope, record, measure: unknown })(step, execute);
+    expect(run.attempt).toBe(1);
+    const [first, second] = resultOf(events)?.attempts ?? [];
+    expect(first).toMatchObject({ diffLines: 1 });
+    expect(first).not.toHaveProperty('newSignals');
+    expect(second).toMatchObject({ newSignals: 2, diffLines: 30 });
+  });
+
   it('runs one attempt when the budget has no room for more', async () => {
     const { execute, asked } = executeOf([runOf('passed'), runOf('passed')]);
     const { events, record } = recorder();
