@@ -138,8 +138,29 @@ default branch, and the cases are proposed to it the same way, so a case derived
 runs as policy until the owner merges it; a `goal` case then shows the change's progress (failing on
 the base, passing on the head). Cases are kept as files rather than per head in the run log: a
 person reruns any of them from the cases file, and every later head reuses them through the base
-branch. A claim with a case is never drafted again, and nothing is drafted while the claim cases
-pull request is open.
+branch. A claim with a case is never drafted again.
+
+With `--pr`, only the features the change touches are drafted: a feature's id (or its snake case
+form) appears as a whole word in a changed file's path, such as the feature file or a source file
+named after it, or in the pull request's title, body, or branch, as a Build implementation names
+the features of its claims. A change that touches none calls no model. Each pull request's cases are
+proposed from their own branch, `tolva/claim-cases-pr-<n>`, and those of the default branch from
+`tolva/claim-cases`; nothing is drafted for a branch while its pull request is open. Each
+proposal's `pull-open` write names the features it adds cases to (the writer also marks the body
+with one `<!-- tolva:claim-cases <feature> -->` line per feature, for people), and a later draft
+leaves those features to it while it is open, so a feature has at most one open proposal. Only a
+proposal tolva opened itself counts: an open pull request from a branch of this repository whose
+number an applied `pull-open` write of `feature:cases` in the run log recorded, with the features
+that write named (one recorded without them covers every feature). A branch named like a proposal,
+a fork, or a body carrying the markers suppresses nothing; a proposal opened from another machine's
+run log is not seen, which at worst proposes a feature twice. The calls count against the `cases` work's daily budget (`agents.budget.daily.kinds.cases`).
+
+The daemon's `cases` loop ([scheduler](../../structure/scheduler.md#work-item)) runs
+`feature:cases --pr <n>` once per head of each open pull request while the default branch has
+uncovered claims, never for a claim cases proposal itself. It widens no trust: it is the same
+command a person would run, its agent reads the head in a worktree as Verify's model methods read
+any pull request, and none of its cases runs before the owner merges the proposal. A head is not
+checked again when the default branch gains claims later; its next push is.
 
 ### Selection by origin
 

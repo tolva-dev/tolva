@@ -1,4 +1,4 @@
-import type { ForgeView } from '@tolva/forge';
+import type { PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { git } from '../../../runtime/git/git.ts';
@@ -11,19 +11,25 @@ export interface DraftSource {
   diff: string;
 }
 
-/** The default branch commit, or with `--pr <n>` the head of that pull request and its change. */
-export async function draftedFrom(
-  ctx: CommandContext,
-  forge: ForgeView,
-  defaultHead: string,
-): Promise<DraftSource> {
+/** The pull request `--pr <n>` names, or undefined without it. */
+export function pullOption(ctx: CommandContext): number | undefined {
   const value = ctx.values.pr;
-  if (value === undefined) return { head: defaultHead, diff: '' };
+  if (value === undefined) return undefined;
   const pull = Number(value);
   if (!Number.isInteger(pull) || pull <= 0)
     throw new CliError('--pr must be a pull request number');
-  const details = await forge.pullRequest(pull);
-  const { head, base } = await fetchRevisions(ctx.cwd, pull, details.baseRef, details.headSha);
+  return pull;
+}
+
+/** The default branch commit, or the head of the pull request and its change. */
+export async function draftedFrom(
+  ctx: CommandContext,
+  defaultHead: string,
+  details: PullRequestDetails | undefined,
+): Promise<DraftSource> {
+  if (details === undefined) return { head: defaultHead, diff: '' };
+  const { number, baseRef, headSha } = details;
+  const { head, base } = await fetchRevisions(ctx.cwd, number, baseRef, headSha);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
-  return { head, pull, diff };
+  return { head, pull: number, diff };
 }

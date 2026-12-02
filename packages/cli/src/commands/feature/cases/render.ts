@@ -10,6 +10,8 @@ export interface CasesResult {
   agent?: string;
   /** The pull request whose diff the cases were derived from, with `--pr`. */
   pull?: number;
+  /** That pull request's head as it was read: the daemon checks each head once. */
+  head?: string;
   error?: string;
   stopped?: string;
   pullRequest?: PullRequest;
@@ -18,8 +20,7 @@ export interface CasesResult {
 export function renderCases(result: CasesResult): string {
   if (result.alreadyOpen)
     return `A claim cases pull request is already open: ${result.pullRequest?.url}`;
-  if (result.features.length === 0 && !result.agent)
-    return `Every claim of the goal and invariant features on ${result.base} has a case.`;
+  if (result.features.length === 0 && !result.agent) return nothingToDraft(result);
   if (result.error) return `Drafting by ${result.agent} failed: ${result.error}`;
   if (result.stopped) return `Drafting by ${result.agent} ${result.stopped}`;
   const next = result.pullRequest
@@ -28,6 +29,12 @@ export function renderCases(result: CasesResult): string {
       ? `Would open a pull request from ${result.branch}`
       : 'No case was usable; nothing to propose.';
   return [...result.features.flatMap(featureLines), next].join('\n');
+}
+
+function nothingToDraft({ base, pull }: CasesResult): string {
+  return pull === undefined
+    ? `Every claim of the goal and invariant features on ${base} has a case or an open proposal for one.`
+    : `#${pull} touches no goal or invariant feature of ${base} with a claim that has no case and no open proposal.`;
 }
 
 /** The pull request body: what was drafted, what was dropped, and what merging it means. */
