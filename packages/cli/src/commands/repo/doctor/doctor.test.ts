@@ -103,13 +103,14 @@ describe('repo:doctor', () => {
         id: 'tool',
         status: 'warning',
         detail:
-          'tolva-metrics 0.1.0 is not installed; optional: metrics, complexity runs without it',
+          'tolva-metrics 0.1.0 is not installed; optional: metrics runs without it; complexity is skipped: it needs one of tolva-metrics 0.1.0, lizard 1.26.1',
         fix: 'Install tolva-metrics 0.1.0',
       },
       {
         id: 'tool',
         status: 'warning',
-        detail: 'lizard 1.26.1 is not installed; optional: complexity runs without it',
+        detail:
+          'lizard 1.26.1 is not installed; complexity is skipped: it needs one of tolva-metrics 0.1.0, lizard 1.26.1',
         fix: 'Install lizard 1.26.1',
       },
       {

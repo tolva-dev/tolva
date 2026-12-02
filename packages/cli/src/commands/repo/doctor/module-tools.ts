@@ -2,6 +2,7 @@ import {
   detectFacts,
   moduleTools,
   optionalTools,
+  providerTools,
   toolLabel,
   type Module,
   type ModuleSite,
@@ -11,6 +12,7 @@ import {
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
+import { consequences, type ToolUser } from './consequences.ts';
 import type { Check } from './index.ts';
 
 /**
@@ -29,25 +31,30 @@ export async function checkModuleTools(
   const config = context.config.repo?.modules ?? {};
   const applicable = modules.filter((module) => module.appliesTo(facts, ecosystems));
   const here = (module: Module) => ({ facts, ecosystems, config: config[module.id] });
-  return Promise.all(requiredTools(applicable, here).map((need) => toolCheck(need, tools)));
-}
-
-interface User {
-  module: string;
-  optional: boolean;
+  const needs = requiredTools(applicable, here);
+  const missing = await Promise.all(needs.map((need) => tools.missing(need.tool)));
+  const absent = new Set(needs.filter((_, i) => missing[i]).map((need) => toolLabel(need.tool)));
+  return needs.map((need, i) => toolCheck(need, missing[i], absent));
 }
 
 interface Need {
   tool: ToolRequirement;
-  users: User[];
+  users: ToolUser[];
 }
 
 function requiredTools(modules: readonly Module[], here: (module: Module) => ModuleSite): Need[] {
   const pairs = modules.flatMap((module) => {
-    const optional = new Set(optionalTools(module, here(module)).map(toolLabel));
-    return moduleTools(module, here(module)).map((tool) => ({
+    const site = here(module);
+    const alternatives = optionalTools(module, site).map(toolLabel);
+    const providers = providerTools(module, site).map((tools) => tools.map(toolLabel));
+    return moduleTools(module, site).map((tool) => ({
       tool,
-      user: { module: module.id, optional: optional.has(toolLabel(tool)) },
+      user: {
+        module: module.id,
+        optional: alternatives.includes(toolLabel(tool)),
+        providers,
+        alternatives,
+      },
     }));
   });
   const byLabel = pairs.reduce((needs, { tool, user }) => {
@@ -58,20 +65,13 @@ function requiredTools(modules: readonly Module[], here: (module: Module) => Mod
   return [...byLabel.values()];
 }
 
-async function toolCheck({ tool, users }: Need, tools: ToolSource): Promise<Check> {
-  const missing = await tools.missing(tool);
+function toolCheck(
+  { tool, users }: Need,
+  missing: string | undefined,
+  absent: ReadonlySet<string>,
+): Check {
   const names = users.map((user) => user.module).join(', ');
   if (!missing) return { id: 'tool', status: 'ok', detail: `${toolLabel(tool)} for ${names}` };
-  const detail = [missing, ...consequences(users)].join('; ');
+  const detail = [missing, ...consequences(users, absent)].join('; ');
   return { id: 'tool', status: 'warning', detail, fix: `Install ${toolLabel(tool)}` };
-}
-
-function consequences(users: readonly User[]): string[] {
-  const modules = (optional: boolean) =>
-    users.filter((user) => user.optional === optional).map((user) => user.module);
-  const [skipped, without] = [modules(false), modules(true)];
-  return [
-    ...(skipped.length > 0 ? [`${skipped.join(', ')} skipped`] : []),
-    ...(without.length > 0 ? [`optional: ${without.join(', ')} runs without it`] : []),
-  ];
 }

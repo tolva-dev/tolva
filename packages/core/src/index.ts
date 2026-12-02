@@ -112,7 +112,13 @@ export * from './signals/fix.ts';
 export * from './signals/fix-commands.ts';
 export * from './signals/module-rules.ts';
 export * from './signals/report.ts';
-export { moduleTools, optedIn, optionalTools, type ModuleSite } from './signals/requirements.ts';
+export {
+  moduleTools,
+  optedIn,
+  optionalTools,
+  providerTools,
+  type ModuleSite,
+} from './signals/requirements.ts';
 export * from './signals/signal.ts';
 export * from './trust/observations.ts';
 export * from './trust/outcomes.ts';
