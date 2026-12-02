@@ -1,4 +1,4 @@
-import type { FileSystem } from '@tolva/core';
+import type { EventReader, FileSystem } from '@tolva/core';
 import type { ForgeView, PullRequestDetails } from '@tolva/forge';
 import { uncoveredFeatures, type UncoveredFeature } from './coverage.ts';
 import { isProposed, proposedFeatures } from './proposed.ts';
@@ -10,12 +10,12 @@ import { touchedBy } from './touched.ts';
  */
 export async function featuresToDraft(
   forge: ForgeView,
-  fs: FileSystem,
+  where: { fs: FileSystem; read: EventReader; repo: string },
   details: PullRequestDetails | undefined,
 ): Promise<UncoveredFeature[]> {
-  const uncovered = await uncoveredFeatures(fs);
+  const uncovered = await uncoveredFeatures(where.fs);
   if (uncovered.length === 0) return [];
-  const proposed = await proposedFeatures(forge);
+  const proposed = await proposedFeatures(forge, where.read, where.repo);
   const open = uncovered.filter(({ feature }) => !isProposed(proposed, feature.id));
   if (details === undefined || open.length === 0) return open;
   const files = await forge.changedFiles(details.number);

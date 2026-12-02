@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { claimCasesMarker, readClaimCasesMarkers } from './claim-cases-marker.ts';
+import { claimCasesMarker } from './claim-cases-marker.ts';
 
-describe('claim cases markers', () => {
+describe('claimCasesMarker', () => {
   it.each([
-    [
-      'one marker per line',
-      `x\n\n${claimCasesMarker('order-list')}\n\n${claimCasesMarker('a.b')}`,
-      ['order-list', 'a.b'],
-    ],
-    ['no marker', 'Cases drafted.', []],
-    ['a marker inside a line', `see ${claimCasesMarker('order-list')}`, []],
-  ])('reads %s', (_name, body, features) => {
-    expect(readClaimCasesMarkers(body)).toEqual(features);
+    ['order-list', '<!-- tolva:claim-cases order-list -->'],
+    ['a.b_c', '<!-- tolva:claim-cases a.b_c -->'],
+  ])('marks %s', (feature, marker) => {
+    expect(claimCasesMarker(feature)).toBe(marker);
   });
 
   it('refuses an id that could close the comment', () => {

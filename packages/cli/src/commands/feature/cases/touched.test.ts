@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCasesBranch, markedFeatures } from './proposed.ts';
+import { isCasesBranch } from './proposed.ts';
 import { touchedBy, type Change } from './touched.ts';
 
 const featureOf = (id: string) => ({
@@ -28,15 +28,6 @@ describe('touchedBy', () => {
   ])('finds a feature through %s', (_name, overrides, ids) => {
     const touched = touchedBy(features, change(overrides));
     expect(touched.map(({ feature: { id } }) => id)).toEqual(ids);
-  });
-});
-
-describe('markedFeatures', () => {
-  it.each([
-    ['its markers', 'x\n<!-- tolva:claim-cases order-list -->', new Set(['order-list'])],
-    ['no marker, as older proposals', 'Cases drafted.', 'all'],
-  ])('reads %s', (_name, body, proposed) => {
-    expect(markedFeatures(body)).toEqual(proposed);
   });
 });
 

@@ -355,7 +355,7 @@ describe('runPass', () => {
     ['no uncovered claim', 0, [], [feature], []],
     ['a head already checked', 1, [casesRun('a')], [feature], []],
     ['a new head', 1, [casesRun('old')], [feature], ['1']],
-    ['an open proposal for it, never the proposal itself', 1, [], [feature, proposal], []],
+    ['it, never a branch named like a proposal', 1, [], [feature, proposal], ['1']],
   ])('drafts claim cases for %s', async (_name, uncovered, events, open, pulls) => {
     const forge = fakeForge({ openPullRequests: vi.fn(async () => open) });
     const { deps: d } = deps({

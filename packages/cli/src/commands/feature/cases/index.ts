@@ -60,26 +60,27 @@ async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const forge = access.view;
   const number = pullOption(ctx);
   const branch = casesBranch(number);
+  const details = number === undefined ? undefined : await forge.pullRequest(number);
+  const checked = details ? { pull: details.number, head: details.headSha } : {};
   const open = await forge.findOpenPullRequest(branch);
-  const empty = { branch, base: '', features: [], alreadyOpen: false };
+  const empty = { branch, base: '', features: [], alreadyOpen: false, ...checked };
   if (open) return done({ ...empty, alreadyOpen: true, pullRequest: open }, []);
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
-  const details = number === undefined ? undefined : await forge.pullRequest(number);
-  const checked = details ? { pull: details.number, head: details.headSha } : {};
-  const features = await featuresToDraft(forge, await gitFileSystem(ctx.cwd, head), details);
-  if (features.length === 0) return done({ ...empty, base, ...checked }, []);
+  const repo = slugOf(forge.repo);
+  const where = { fs: await gitFileSystem(ctx.cwd, head), read: ctx.events.query, repo };
+  const features = await featuresToDraft(forge, where, details);
+  if (features.length === 0) return done({ ...empty, base }, []);
   const source = await draftedFrom(ctx, head, details);
   const { reviewer: agent } = agentsFor(ctx);
-  const repo = slugOf(forge.repo);
   const budget = taskBudget(ctx, 'draft-claim-cases', { repo, work: stage });
   const scope = { repository: repo, head: source.head, budget, ...changeOf(source) };
   const draft = await withWorktree(ctx.cwd, source.head, (cwd) =>
     draftCases(agent, cwd, features, scope),
   );
   draftEvents({ repo, base: head, stage }, draft).forEach(ctx.events.record);
-  const result = { ...empty, base, ...checked, agent: agent.name, ...outcomeOf(draft) };
+  const result = { ...empty, base, agent: agent.name, ...outcomeOf(draft) };
   if (draft.files.length === 0) return done(result, []);
   if (ctx.dryRun) return done(result, [commitEffect(branch, false), ...plannedProposal(branch)]);
   return propose(ctx, access, { head, base, draft, result });

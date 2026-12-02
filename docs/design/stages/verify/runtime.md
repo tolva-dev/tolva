@@ -145,11 +145,15 @@ form) appears as a whole word in a changed file's path, such as the feature file
 named after it, or in the pull request's title, body, or branch, as a Build implementation names
 the features of its claims. A change that touches none calls no model. Each pull request's cases are
 proposed from their own branch, `tolva/claim-cases-pr-<n>`, and those of the default branch from
-`tolva/claim-cases`; nothing is drafted for a branch while its pull request is open. The writer
-marks each proposal's body with one `<!-- tolva:claim-cases <feature> -->` line per feature it adds
-cases to, and a later draft leaves a feature an open proposal marks to it, so a feature has at most
-one open proposal (an open proposal without markers, from before them, covers every feature). The
-calls count against the `cases` work's daily budget (`agents.budget.daily.kinds.cases`).
+`tolva/claim-cases`; nothing is drafted for a branch while its pull request is open. Each
+proposal's `pull-open` write names the features it adds cases to (the writer also marks the body
+with one `<!-- tolva:claim-cases <feature> -->` line per feature, for people), and a later draft
+leaves those features to it while it is open, so a feature has at most one open proposal. Only a
+proposal tolva opened itself counts: an open pull request from a branch of this repository whose
+number an applied `pull-open` write of `feature:cases` in the run log recorded, with the features
+that write named (one recorded without them covers every feature). A branch named like a proposal,
+a fork, or a body carrying the markers suppresses nothing; a proposal opened from another machine's
+run log is not seen, which at worst proposes a feature twice. The calls count against the `cases` work's daily budget (`agents.budget.daily.kinds.cases`).
 
 The daemon's `cases` loop ([scheduler](../../structure/scheduler.md#work-item)) runs
 `feature:cases --pr <n>` once per head of each open pull request while the default branch has

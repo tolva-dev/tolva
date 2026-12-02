@@ -45,7 +45,9 @@ once merged. The daemon's `cases` loop runs it for each new head of an open pull
 ([operate:daemon](operate.md#operatedaemon)).
 
 Nothing is drafted for a branch while its pull request is open, nor for a feature another open
-claim cases pull request marks in its body; each proposal marks the features it adds cases to. A
+claim cases pull request tolva opened already covers: the run log's record of its `pull-open` write
+names the features, and a pull request tolva did not open (or one from a fork) counts for nothing,
+whatever its branch or body says. A
 runner failure, a blocked or declined call, or a draft with no usable case proposes nothing and says
 why.
 
