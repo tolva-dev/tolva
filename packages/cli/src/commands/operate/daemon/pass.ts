@@ -1,4 +1,4 @@
-import { order, type EventReader, type WorkItem } from '@tolva/core';
+import { order, type WorkItem } from '@tolva/core';
 import type { ChangeTrigger } from '@tolva/forge';
 import type { Admit } from './admit.ts';
 import { withFacts } from './facts.ts';
@@ -22,8 +22,6 @@ export interface PassDependencies extends SweepDependencies {
   runCommand(argv: string[], cwd: string): Promise<Ran>;
   /** Budgets, write rates, and the hold; every item is admitted without it. */
   admit?: Admit;
-  /** The run log, for the facts and cost estimates of items; none without it. */
-  read?: EventReader;
   /** The comments the watch saw per repository, for `waiting: person`. */
   comments?(slug: string): readonly ChangeTrigger[];
 }
