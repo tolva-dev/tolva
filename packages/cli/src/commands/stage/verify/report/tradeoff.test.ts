@@ -61,4 +61,32 @@ describe('the trade-off section', () => {
     expect(report).toContain('No offsetting rule in `verify.tradeoff.offsets`.');
     expect(report).toContain('The trade-off is neutral and no rule settles 1 finding');
   });
+
+  it('shows the functions that changed, the work type requirements, and the intent check', () => {
+    const cyclomatic = {
+      ...raw('complexity/cyclomatic-total', 'cyclomatic', 120, 125),
+      partDeltas: [{ key: 'src/a.ts#parse', base: 10, head: 15, delta: 5 }],
+    };
+    const measured = quality([cyclomatic, raw('complexity/cognitive-total', 'cognitive', 50, 52)]);
+    const outcome = decideVerify({
+      ...{ quality: measured, checks: [], transition: [] },
+      verdicts: { context: { origin: 'human', areas: [] }, head },
+      tradeoff: { policy: {}, weights: {}, change: [], workType: 'refactor' },
+    });
+    const intent = { justified: 'yes' as const, reason: 'splits the parser', agent: 'claude' };
+    const judged = {
+      ...outcome,
+      ...(outcome.tradeoff && { tradeoff: { ...outcome.tradeoff, intent } }),
+    };
+    const report = verifyReport({ ...sampleInput(), outcome: judged, quality: measured });
+    expect(outcome.verdict).toBe('needs-decision');
+    expect(report).toContain('- `complexity/cyclomatic-total`: `src/a.ts#parse` 10 → 15 (+5)');
+    expect(report).toContain(
+      '- Requirement 1 (refactor: `complexity/cognitive-total` not worse): not met, 50 → 52 cognitive',
+    );
+    expect(report).toContain('(refactor: `graph/cycles` not worse): not checked, not measured');
+    expect(report).toContain(
+      '**Intent check** (claude, evidence only): justified yes. splits the parser',
+    );
+  });
 });

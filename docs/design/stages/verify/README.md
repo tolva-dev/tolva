@@ -39,13 +39,14 @@ and its budget.
 
 ### Judgment tasks
 
-| Task kind           | Command        | What it judges                                                                                     |
-| ------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
-| `review`            | `stage:review` | A code review of a change by a person, Build, or Improve                                           |
-| `dependency-review` | `stage:review` | An update bot's change, with the release notes, the upstream diff, and how this repository uses it |
-| `refute`            | `stage:review` | Each finding, before it counts; alone or as a [panel](model.md#evidence-rules)                     |
-| `judge-case`        | `stage:verify` | The output of a claim case that needs judgment; never under `--ci`                                 |
-| `classify-work`     | both           | A person's pull request that nothing else typed                                                    |
+| Task kind           | Command        | What it judges                                                                                                  |
+| ------------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `review`            | `stage:review` | A code review of a change by a person, Build, or Improve                                                        |
+| `dependency-review` | `stage:review` | An update bot's change, with the release notes, the upstream diff, and how this repository uses it              |
+| `refute`            | `stage:review` | Each finding, before it counts; alone or as a [panel](model.md#evidence-rules)                                  |
+| `judge-case`        | `stage:verify` | The output of a claim case that needs judgment; never under `--ci`                                              |
+| `classify-work`     | both           | A person's pull request that nothing else typed                                                                 |
+| `judge-tradeoff`    | `stage:verify` | Whether the stated intent justifies a neutral [trade-off](tradeoff.md#intent-check); opt-in, never under `--ci` |
 
 ## Gates
 

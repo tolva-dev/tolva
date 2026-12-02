@@ -224,6 +224,11 @@ export interface Metric {
    * so it is never near or in breach, whatever the aspect's weight.
    */
   informational?: boolean;
+  /**
+   * The value's breakdown by part, such as each function's complexity keyed `path#name`, for finer
+   * deltas between two revisions; never judged.
+   */
+  parts?(input: RuleInput): Record<string, number> | undefined;
 }
 
 /** A numeric option in the rule's module section of `modules:` in .tolva/config.yml. */

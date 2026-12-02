@@ -22,7 +22,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
-| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work'` | — |
+| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff'` | — |
 | `agents.budget.kinds.<kind>` | `object` | — |
 | `agents.budget.kinds.<kind>.timeoutMs` | `number` | — |
 | `agents.budget.kinds.<kind>.maxCostUsd` | `number` | — |

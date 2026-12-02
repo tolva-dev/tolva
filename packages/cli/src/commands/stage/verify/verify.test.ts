@@ -12,6 +12,7 @@ import { run } from '../../../runtime/cli/run.ts';
 import { verifyCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { pullClassifyStage } from './work-type/judge.ts';
+import { judging } from './runtime/judge.fixtures.ts';
 
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>
@@ -347,6 +348,30 @@ describe('stage:verify patch coverage and policy', () => {
       class: 'neutral',
       decision: [expect.any(String)],
     });
+  });
+
+  it('shows a bounded intent check beside a neutral trade-off, once per head, as evidence only', async () => {
+    const { root, head } = await pullRequest({
+      'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+    });
+    const config = 'verify:\n  budget: { human: 1 }\n  tradeoff: { judge: true }\n';
+    await commitOnMain(root, { '.tolva/config.yml': config });
+    const { picker, prompts } = judging({ justified: 'yes', reason: 'adds two constants' });
+    const command = verifyCommand(builtinModules, async () => forgeFor(head), picker);
+    const events: RunEvent[] = [];
+    const history = (query: { kind?: string | undefined }) =>
+      events.filter((event) => !query.kind || event.kind === query.kind).toReversed();
+    const runOnce = async () => {
+      const io = fakeIo({}, { cwd: root, events: (event) => events.push(event), history });
+      return { code: await run(['verify', '5'], [command] as never, io), out: io.out.join('\n') };
+    };
+    const { code, out } = await runOnce();
+    expect(code).toBe(3);
+    expect(out).toContain('**Intent check** (claude, evidence only): justified yes.');
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('"judge-tradeoff" task');
+    expect((await runOnce()).out).toContain('justified yes');
+    expect(prompts).toHaveLength(1);
   });
 
   it('lowers the over-budget finding by a base-branch offsetting rule, and says so', async () => {

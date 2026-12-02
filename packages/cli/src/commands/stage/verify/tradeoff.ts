@@ -11,14 +11,17 @@ export interface TradeoffSources {
   policy: TradeoffPolicy | undefined;
   weights: Partial<Record<Aspect, Weight>>;
   workType: string | undefined;
+  /** The Improve rule the pull request's branch names. */
+  rule: string | undefined;
   summary: ChangeSummary;
   patch: PatchCoverageOutcome | undefined;
 }
 
 /** The trade-off's inputs: the base branch's policy and weights, the work type, the change's values. */
 export function tradeoffInput(sources: TradeoffSources): TradeoffInput {
-  const { policy = {}, weights, workType, summary, patch } = sources;
-  return { policy, weights, workType, change: [productLines(summary), patchCoverage(patch)] };
+  const { policy = {}, weights, workType, rule, summary, patch } = sources;
+  const change = [productLines(summary), patchCoverage(patch)];
+  return { policy, weights, workType, ...(rule && { rule }), change };
 }
 
 function productLines({ files, budget }: ChangeSummary) {

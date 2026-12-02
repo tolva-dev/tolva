@@ -15,6 +15,7 @@ import { originForge } from '../../../runtime/forge/forge.ts';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
+import { withIntent, type IntentSources } from './intent/judge.ts';
 import { recipeEvidenceOf } from './recipe-evidence.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
@@ -96,7 +97,11 @@ async function verify(
   const { view: forge, writer } = writeAccess(judged, { tolva });
   const resolved = await resolveModules(judged, modules);
   const change = await gatherChange(judged, forge, number, resolved, agentsFor);
-  const outcome = decideVerify(change.inputs);
+  const outcome = await withIntent(
+    judged,
+    decideVerify(change.inputs),
+    intentSources(change, forge),
+  );
   recordJudgment(ctx, forge, change, outcome);
   const pull = { repo: slugOf(forge.repo), number, origin: change.origin };
   const recipe = recipeEvidenceOf(ctx.events.query, pull);
@@ -107,6 +112,16 @@ async function verify(
   const exitCode =
     ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];
   return { result, effects: await publishIn(ctx, writer, result), exitCode };
+}
+
+function intentSources(change: Change, forge: ForgeView): IntentSources {
+  const { pull, head, agents, typed } = change;
+  return {
+    where: { repo: slugOf(forge.repo), pull: pull.number, head },
+    pull: { number: pull.number, title: pull.title, body: pull.body },
+    agentsFor: agents,
+    settings: typed?.settings,
+  };
 }
 
 function resultOf(number: number, forge: ForgeView, change: Change, outcome: VerifyOutcome) {

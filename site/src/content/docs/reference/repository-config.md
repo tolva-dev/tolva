@@ -65,11 +65,17 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verify.tradeoff.offsets[].workType` | `string \| string[]` | The work types the rule is limited to. |
 | `verify.tradeoff.offsets[].effect` | `'decide' \| 'inform'` | The effect the finding is lowered to; one step lower by default. |
 | `verify.tradeoff.never` | `string[]` | Checks, finding kinds, indicators, or aspects never offset; a worse listed indicator cancels every offset. |
+| `verify.tradeoff.require` | `object[]` | What each work type must meet, raising a finding when it does not; replaces the built-in requirements, `[]` turns them off. |
+| `verify.tradeoff.require[].workType` | `string \| string[]` *required* | The work types the requirement holds for. |
+| `verify.tradeoff.require[].notWorse` | `string \| string[]` | Indicator ids or groups that must not get worse by more than `slack` scales. |
+| `verify.tradeoff.require[].improves` | `string \| string[]` | Indicator ids that must improve; `rule` names the indicator of the Improve rule the pull request fixes. |
+| `verify.tradeoff.require[].slack` | `number` | How many of its scales a `notWorse` indicator may get worse by; 0 by default. |
+| `verify.tradeoff.judge` | `boolean` | Ask a bounded `judge-tradeoff` call whether the intent justifies a neutral trade-off; off by default. |
 | `agents` | `object` | — |
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
-| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work'` | — |
+| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff'` | — |
 | `agents.budget.kinds.<kind>` | `object` | — |
 | `agents.budget.kinds.<kind>.timeoutMs` | `number` | — |
 | `agents.budget.kinds.<kind>.maxCostUsd` | `number` | — |

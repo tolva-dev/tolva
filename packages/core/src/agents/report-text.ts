@@ -66,6 +66,8 @@ const results: ResultRenderers = {
     })),
   }),
   'classify-work': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  // Shown in the report beside the owner's trade-off decision, as one line of evidence.
+  'judge-tradeoff': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
   'implement-plan': (result) => ({
     claims: result.claims.map(({ feature, claim, evidence }) => ({
       feature,

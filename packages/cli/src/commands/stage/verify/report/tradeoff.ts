@@ -1,6 +1,7 @@
 import type { ChangeValue, OffsetOutcome, TradeoffDelta, TradeoffOutcome } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { more, plural, table } from '../../../../runtime/report/markdown.ts';
+import { intentLines, partLines, requirementLines } from './tradeoff-details.ts';
 
 const maxRows = 30;
 
@@ -19,6 +20,7 @@ export function tradeoffSection({ outcome }: ReportInput): Section | undefined {
         [...moved.slice(0, maxRows).map(deltaRow), ...tradeoff.change.map(changeRow)],
       ),
       ...more(moved.length - maxRows, 'indicators'),
+      ...partLines(moved.slice(0, maxRows)),
       '',
       ...summary(tradeoff, moved),
     ],
@@ -53,8 +55,10 @@ function summary(tradeoff: TradeoffOutcome, moved: readonly TradeoffDelta[]): st
     `**Up:** ${better.join(', ') || 'nothing'}. **Down:** ${worse.join(', ') || 'nothing'}. **Net:** ${signed(tradeoff.net)}, ${tradeoff.class} (neutral within ±${tradeoff.band}).`,
     ...(moved.length === 0 ? ['', 'No indicator moved.'] : []),
     ...offsetLines(tradeoff.offsets),
+    ...requirementLines(tradeoff.requirements),
     ...loweredLines(tradeoff),
     ...decisionLines(tradeoff),
+    ...intentLines(tradeoff.intent),
   ];
 }
 

@@ -14,6 +14,17 @@ const delta = z.object({
   weight: z.enum(['critical', 'high', 'normal', 'low']),
   score: z.number().nullable(),
   informational: z.literal(true).optional(),
+  /** The parts, such as functions, that changed most. */
+  parts: z
+    .array(
+      z.object({
+        key: z.string(),
+        base: z.number().nullable(),
+        head: z.number().nullable(),
+        delta: z.number(),
+      }),
+    )
+    .optional(),
 });
 
 /** One offsetting rule of the base branch's policy, and whether the change met it. */
@@ -23,6 +34,23 @@ const offset = z.object({
   effect: z.enum(['decide', 'inform']).optional(),
   applied: z.boolean(),
   reason: z.string(),
+});
+
+/** One indicator a work type's requirement names; `met` is null when it could not be told. */
+const requirement = z.object({
+  requirement: z.int().positive(),
+  workType: z.string(),
+  check: z.enum(['not-worse', 'improves']),
+  indicator: z.string(),
+  met: z.boolean().nullable(),
+  reason: z.string(),
+});
+
+/** What a bounded `judge-tradeoff` call said of a neutral trade-off; evidence, never a number. */
+const intent = z.object({
+  justified: z.enum(['yes', 'no', 'unclear']),
+  reason: z.string(),
+  agent: z.string(),
 });
 
 /**
@@ -44,9 +72,11 @@ export const tradeoffResultPayload = z.object({
     }),
   ),
   offsets: z.array(offset),
+  requirements: z.array(requirement).optional(),
   lowered: z.array(
     z.object({ fingerprint: z.string(), kind: z.string(), effect, because: z.string() }),
   ),
   /** Fingerprints of the findings a `tradeoff` decision asks about; none when it was not asked. */
   decision: z.array(z.string()).optional(),
+  intent: intent.optional(),
 });

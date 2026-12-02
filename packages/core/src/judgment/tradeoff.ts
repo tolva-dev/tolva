@@ -11,11 +11,18 @@ import {
   type OffsetOutcome,
 } from './tradeoff-offsets.ts';
 import { defaultNeutralBand, type TradeoffPolicy } from './tradeoff-policy.ts';
+import {
+  evaluateRequirements,
+  requirementFindings,
+  type RequirementOutcome,
+} from './tradeoff-requirements.ts';
 import { judge, type Finding, type Judged, type Judgment } from './verdicts.ts';
 
 export type { ChangeValue, TradeoffDelta } from './tradeoff-deltas.ts';
 export type { NetClass, OffsetOutcome } from './tradeoff-offsets.ts';
 export * from './tradeoff-policy.ts';
+export * from './tradeoff-requirement-policy.ts';
+export { requirementKind, ruleSlug, type RequirementOutcome } from './tradeoff-requirements.ts';
 
 export interface TradeoffInput {
   /** `verify.tradeoff` of the base branch's config. */
@@ -23,6 +30,8 @@ export interface TradeoffInput {
   /** The aspect weights of the base branch's purpose. */
   weights: Partial<Record<Aspect, Weight>>;
   workType?: string | undefined;
+  /** The Improve rule the pull request fixes, as its branch names it. */
+  rule?: string | undefined;
   /** Values of the change itself: product lines against the budget, patch coverage. */
   change: ChangeValue[];
 }
@@ -34,24 +43,37 @@ export interface TradeoffOutcome {
   deltas: TradeoffDelta[];
   change: ChangeValue[];
   offsets: OffsetOutcome[];
+  /** The work type's requirements, each indicator met or not. */
+  requirements: RequirementOutcome[];
   /** Findings an offset lowered, with the effect they got. */
   lowered: { fingerprint: string; kind: string; effect: Judged['effect']; because: string }[];
   /** Neutral, and trade-off findings still ask for a decision or block: the owner weighs it. */
   decision?: { findings: string[] };
+  /** What a bounded `judge-tradeoff` call said of a neutral trade-off; evidence only. */
+  intent?: IntentJudgment;
+}
+
+/** Whether the stated intent justifies a neutral trade-off; never changes a number or an effect. */
+export interface IntentJudgment {
+  justified: 'yes' | 'no' | 'unclear';
+  reason: string;
+  agent: string;
 }
 
 type JudgeOptions = Parameters<typeof judge>[1];
 
 /** The verdict with the trade-off's offsets applied, and the trade-off it rests on. */
 export function judgeTradeoff(
-  findings: readonly Finding[],
+  checked: readonly Finding[],
   options: JudgeOptions,
   quality: DiffReport,
   input: TradeoffInput,
 ): { judgment: Judgment; tradeoff: TradeoffOutcome } {
-  const { policy } = input;
+  const { policy, workType, rule } = input;
   const deltas = tradeoffDeltas(quality, input.weights, policy);
   const { net, netClass, band } = netOf(deltas, policy);
+  const requirements = evaluateRequirements(policy.require, { deltas, workType, rule });
+  const findings = [...checked, ...requirementFindings(requirements)];
   const offsets = evaluateOffsets(policy, { deltas, net: netClass, workType: input.workType });
   const withOffsets = { ...options, offsets: effectOffsets(offsets, findings, policy, deltas) };
   const unanswered = judge(findings, { ...withOffsets, overrides: [] }).findings;
@@ -60,7 +82,7 @@ export function judgeTradeoff(
   return {
     judgment: judge(findings, withOffsets),
     tradeoff: {
-      ...{ net, class: netClass, band, deltas, change: input.change, offsets },
+      ...{ net, class: netClass, band, deltas, change: input.change, offsets, requirements },
       lowered: unanswered.flatMap(loweredOf),
       ...decision,
     },
