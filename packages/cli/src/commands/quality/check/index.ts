@@ -1,5 +1,6 @@
 import {
   diffReports,
+  withoutParts,
   newSignals,
   seriesOf,
   type CheckReport,
@@ -79,7 +80,7 @@ export function checkCommand(
       const head = await measure(workingTree, { ...options, artifacts, tools: tools() });
       const baseFs = base && (await sources.revision(context.cwd, base));
       const baseReport = baseFs && (await measure(baseFs, { ...options, tools: tools(base) }));
-      const report = base && baseReport ? diffReports(baseReport, head, base) : head;
+      const report = base && baseReport ? diffReports(baseReport, head, base) : withoutParts(head);
       const scope = await sources.scope?.(context.cwd, (await ownerRegistry(context)).forges);
       if (scope) recordMeasurement(context.events, scope, report);
       const exitCode = failed(report, threshold) ? exitCodes.negative : exitCodes.ok;

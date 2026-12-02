@@ -109,6 +109,7 @@ export * from './outbound/outbound.ts';
 export * from './outbound/steering.ts';
 export * from './signals/check.ts';
 export * from './signals/diff.ts';
+export * from './signals/parts.ts';
 export * from './signals/fingerprint.ts';
 export * from './signals/fix.ts';
 export * from './signals/fix-commands.ts';

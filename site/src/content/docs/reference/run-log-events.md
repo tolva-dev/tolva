@@ -239,8 +239,10 @@ Version 1.
 | `deltas` | `object[]` | yes |
 | `change` | `object[]` | yes |
 | `offsets` | `object[]` | yes |
+| `requirements` | `object[]` | no |
 | `lowered` | `object[]` | yes |
 | `decision` | `string[]` | no |
+| `intent` | `object` | no |
 
 ## verdict
 
