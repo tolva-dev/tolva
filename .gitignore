@@ -6,5 +6,8 @@ dist/
 
 # Global ignore files often list "coverage"; the coverage module lives here.
 !packages/plugins/checks/coverage/
+# Global ignore files often list "build"; the Build stage lives here.
+!packages/cli/src/commands/stage/build/
+!docs/design/stages/build/
 # Claude Code worktrees for parallel agents
 .claude/

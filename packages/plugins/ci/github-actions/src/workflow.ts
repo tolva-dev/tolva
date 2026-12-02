@@ -33,7 +33,7 @@ export function workflowTemplate({ defaultBranch, pins, recipe, app }: WorkflowI
     '',
     reports
       ? `# The tolva gate: tests with JUnit and coverage (${recipe?.id}), an SBOM, then tolva's checks.`
-      : '# The tolva gate. To include test results and coverage, add the steps for your ecosystem from\n# https://github.com/tolva-dev/tolva/blob/main/docs/plan/modules-and-tools.md#ci-artifacts',
+      : '# The tolva gate. To include test results and coverage, add the steps for your ecosystem from\n# https://github.com/tolva-dev/tolva/blob/main/docs/support.md#ci-artifacts',
     '# If your CI already runs the tests, you can instead add the tolva step at the end of that job.',
     ...trigger(defaultBranch),
     ...job(pin),
