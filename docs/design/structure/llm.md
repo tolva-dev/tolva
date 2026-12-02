@@ -7,15 +7,14 @@ and performs every write that leaves the machine.
 
 ## Two kinds of calls
 
-|          | Judgment                                                                         | Bounded edit                                                                        |
-| -------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Input    | Context assembled by code                                                        | A brief: the signal or plan item, files, constraints, a command                     |
-| Tools    | Read-only                                                                        | Read and edit files in one worktree, run allowed commands                           |
-| Output   | A report with a typed result ([agent contract](../interfaces/agent-contract.md)) | A working-tree diff and a report of what it changed and why                         |
-| Never    | Edits files                                                                      | Commits, pushes, or calls the forge                                                 |
-| Examples | Reviews, refutation, issue triage, Build rounds, report prose                    | `fixable: agent` signals, Revise fixes, one planned Build issue, `repo:init` drafts |
+Every call is a task of one [task kind](../work/tasks.md#task-kinds), in one of two modes, and
+returns a report in the format of the [agent contract](../interfaces/agent-contract.md):
 
-Both kinds take a task and return a report in one shared format, the [agent contract](../interfaces/agent-contract.md).
+- **Judgment** reads context code assembled and returns a typed result: reviews, refutation, issue
+  triage, Build rounds, classification. It never edits files.
+- **Bounded edit** reads and edits files in one worktree and runs allowed commands, from a brief:
+  the signals, the planned issue, or the failing tests. It never commits, pushes, or calls the
+  forge.
 
 A judgment call that would need edits to answer is a bounded edit. A bounded edit that would need
 judgment beyond its brief stops and reports `blocked` with what it needs; it does not widen its own scope.
@@ -34,10 +33,9 @@ Every write outside the worktree is performed by code from an intent the call re
 | Merge                                     | `stage:land` only, from a reconcile decision                |
 
 Each of these is a [write](writes.md) performed by one writer, which owns identity, markers, the
-hold, compare-and-set, and rate limits. A model never holds the forge token. An intent it returns is validated in one place, `screenIntents`
-(schema, allowed kinds for this stage, the trust the repository's policy grants, rate limits), and
-may be dropped with the reason recorded ([intents](../interfaces/agent-contract.md#intents)); it is
-a proposal, never an instruction.
+hold, compare-and-set, and rate limits. A model never holds the forge token. An intent it returns is
+a proposal, never an instruction: code screens it in one place and may drop it with the reason
+recorded ([intents](../interfaces/agent-contract.md#intents)).
 
 Agent CLIs run with an allowlisted environment: what they need to start and log in (`PATH`, `HOME`,
 locale, proxies, `XDG_*`, and the prefixes their runner declares, such as Claude's `ANTHROPIC_*`
@@ -81,7 +79,7 @@ agents:
   budget:
     timeoutMs: 1200000 # per call; twenty minutes by default
     maxCostUsd: 2 # per call; none by default
-    kinds: { review: { timeoutMs: 600000 } } # per agent kind, over the general budget
+    kinds: { review: { timeoutMs: 600000 } } # per task kind, over the general budget
     daily: { calls: 200, costUsd: 20, kinds: { review: { costUsd: 5 } } } # per repository and day
 ```
 
@@ -101,4 +99,6 @@ for the kind of work the event's `stage` names. Without a run log (a plain CLI r
 sees the events it recorded itself. An edit call (`runEdit`) asks a partial reply again only under
 what its budget has left after the earlier replies; a review's refutations share the review's
 timeout as one deadline. Some work also caps its calls per run, such as `stage:verify`'s
-`judge-case` calls ([judged cases](../stages/verify/runtime.md#judged-cases)).
+`judge-case` calls ([judged cases](../stages/verify/runtime.md#judged-cases)), and one work of a
+work type may have a budget of its own over all its calls and attempts
+([per-work budgets](../work/attempts.md#budgets)).
