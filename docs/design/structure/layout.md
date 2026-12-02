@@ -45,16 +45,22 @@ packages/
 │  ├─ main.ts         the entry point
 │  ├─ registry.ts     the command list
 │  ├─ commands/<namespace>/<command>/   repo/, purpose/, feature/, quality/, stage/, operate/
-│  └─ runtime/        the plugin registry, its loader and built-ins, agent selection
+│  └─ runtime/        the plugin registry, its loader, agent selection, local rules, reports
+│     ├─ builtins/    the default plugin set: the only place outside plugins/ that imports a plugin
 │     ├─ cli/         command contract, argument dispatch, output, help, errors
-│     ├─ config/      configuration, the base-branch policy, the purpose file
+│     ├─ config/      configuration, the base-branch policy, the purpose file, guidance, intents
 │     ├─ git/         git, commits, worktrees, file systems
 │     ├─ forge/       the origin forge, credentials, artifacts
-│     ├─ stage/       holds, overrides, and the reconcile pass the stage commands share
+│     ├─ plugin-revision/  a repository plugin as it is at one revision, for loading it from there
+│     ├─ stage/       holds, overrides, answers, judgment events, and the reconcile pass
 │     ├─ issues/      report issues and their plan
 │     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
-│     ├─ limits/      the budget helper commands build agent tasks with, from the config and run log
+│     ├─ edits/       edit-mode agent calls: changed files, intents, notes, outcomes, events
+│     ├─ limits/      the budgets of agent tasks and of one work, from the config and run log
 │     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
+│     ├─ rank/        the bounded `rank` call the scheduler's uses share
+│     ├─ tools/       local tools: resolving, running, and caching pinned executables
+│     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
 │     └─ report/      markdown helpers for comments and reports
@@ -74,44 +80,28 @@ examples/plugins/<category>/   one example plugin per category, typechecked agai
 ```
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
-lockfile parsers, linter configurations, CI recipe steps, dependency-update readers, comment
+lockfile parsers, linter configurations, CI steps (`ciRecipes`), dependency-update readers, comment
 markers, and the providers it feeds to check modules (knip to `unused`); `docker` also carries the
-`container` module. Adding a
-language is adding one folder; removing one is deleting it. A CI plugin likewise holds what one CI
+`container` module. Adding a language is adding one folder; removing one is deleting it. A CI plugin likewise holds what one CI
 service brings: detection, the run's event and job summary, the workflow `tolva init` writes, and the
 modules that check its configuration.
 
 ## Documents
 
 ```
-docs/design/
-├─ README.md       principles and this map
-├─ overview/       concepts, prior art, open questions
-├─ model/          what a repository should be: purpose → features → quality → learning
-├─ work/           what a unit of work is: work → type → recipe → task → attempt
-├─ stages/         what tolva does: stage → feature → detail
-├─ structure/      how it is built: architecture → parts
-└─ interfaces/     what others implement or call: contract → examples
+docs/
+├─ support.md          what works, the status of each part, and the CI artifacts per ecosystem
+├─ guides/             how to set up the forge app and write plugins
+└─ design/
+   ├─ README.md        principles and this map
+   ├─ overview/        concepts, prior art, open questions
+   ├─ model/           what a repository should be: purpose → features → quality → learning
+   ├─ work/            what a unit of work is: work → type → recipe → task → attempt
+   ├─ stages/          what tolva does: stage → feature → detail
+   ├─ structure/       how it is built: architecture → parts
+   └─ interfaces/      what others implement or call: contract → examples
 ```
 
 An interface document gives its contract, then examples; a stage document goes from the stage to its
 features to their details. Concrete platforms and tools appear only as examples under an interface
 or in [support](../../support.md), never as the subject of a branch.
-
-## Migration
-
-The source moves in small pull requests that only rename and fix imports, then plugins are
-extracted one category at a time, smallest first: agents, reviewers, update bots, ecosystems,
-reports, CI, forge, then checks. The order and progress are tracked in the restructure issue (#181).
-The agent runners are extracted to `packages/plugins/agents/`, and GitHub to
-`packages/plugins/forge/github/`.
-The fourteen ecosystems live in `packages/plugins/ecosystems/`; what still names a language outside
-them is listed under [Ecosystem](../interfaces/providers.md#ecosystem). The built-in modules are one
-plugin each in `packages/plugins/checks/`; their shared helpers are in `@tolva/plugin` and their
-test doubles in `@tolva/plugin/testing` and `@tolva/core/testing`, so no check plugin imports another.
-The host types plugins implement (`Forge`, `Agent`, `ReviewOutcome`, `Topic`) are defined in
-`@tolva/plugin`, types only, and the private packages import them from there.
-The cli groups its commands by namespace, one folder per command, and its runtime by concern.
-Work types, task kinds, and [recipes](../work/README.md) are a plugin category like any other: the
-built-in ones are `packages/plugins/recipes/builtin/`, and the runner in `cli/src/runtime/recipes/`
-finds them through the registry.

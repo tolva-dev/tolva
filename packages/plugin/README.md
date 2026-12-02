@@ -55,7 +55,9 @@ export default definePlugin({ name: 'tolva-plugin-todos', modules: [module] });
 ```
 
 List the plugin under `plugins:` in `.tolva/config.yml`. The contract is described in
-[Plugins](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/modules.md#plugins).
+[Plugins](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/modules.md#plugins),
+and the [plugin guide](https://github.com/tolva-dev/tolva/blob/main/docs/guides/plugins.md) walks
+through every category.
 
 ## Host types
 
@@ -63,7 +65,9 @@ The types a plugin implements or returns are exported here too, types only: the 
 and its values (`ForgeView`, `Credential`, `Identity`, `RepoRef`, `PullRequestDetails`, `Gate`, …)
 for forge plugins, `Agent`, `AgentPrompt`, and `AgentResult` for agent runners, `ReviewOutcome` and
 `ModelFinding` for external reviewers, and `Topic` and the `Asker` types for decision topics. `ForgeProvider`,
-`AgentRunner`, and `ExternalReviewer` default their type parameters to them.
+`AgentRunner`, and `ExternalReviewer` default their type parameters to them. `WorkType`, `TaskKind`, `Recipe`,
+and the step types (`StepContext`, `StepResult`, `Evidence`, …) are the types of work types and the
+recipes that do them, and `ReleaseRegistry` the type of a registry tools publish new versions to.
 
 ## Testing
 
@@ -85,6 +89,6 @@ archives.
 The package also carries the
 [agent contract](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/agent-contract.md)
 tolva uses for every model call, so another runner can implement it without depending on tolva: the
-`AgentTask`, `AgentReport`, and per-kind result types, `agentKinds` with each kind's mode and allowed
-intents, and `agentSchemas`, the JSON Schemas of the task, of the fields the model writes (`reply`),
-and of the whole report (`report`) for each kind.
+`AgentTask`, `AgentReport`, and the result type of each task kind, `agentKinds` with each task
+kind's mode and allowed intents, and `agentSchemas`, the JSON Schemas of the task, of the fields the
+model writes (`reply`), and of the whole report (`report`) for each task kind.

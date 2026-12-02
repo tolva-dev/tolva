@@ -7,7 +7,47 @@ attention goes, so it is the core of tolva.
 No single method is enough. Verify combines many methods of different cost and strength, chosen
 per change by risk, and stacks them so cheap deterministic evidence comes first.
 
-## What Verify checks
+## Trigger
+
+Every new pull request head, whatever produced it. Verify is split by the CI rule: **gates in CI,
+everything else local**.
+
+- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, and the
+  [claim cases](runtime.md#claim-cases), [smoke checks](runtime.md#smoke-run), and
+  [differential checks](runtime.md#differential-testing) the base branch declares, all
+  deterministic. It runs in CI with `--ci`, or locally (where runtime methods need the owner's
+  opt-in).
+- `stage:review` is the model layer, run locally like an external reviewer: the daemon's `review`
+  loop proposes it for every open pull request head, and it runs only on heads the gate passed.
+
+## Work it runs
+
+Verify runs no edit work: it never changes the pull request, so no recipe runs as steps here.
+
+### Work types of pull requests
+
+Both commands [classify](../../work/classification.md#pull-requests) the pull request into a work
+type only to choose the settings of their judgment calls. Classification is deterministic first: a
+`/tolva type` answer on the pull request, then the work types' rules over its origin, Improve rule,
+dependency jump, labels, and changed file kinds (an update bot's pull request is a
+`dependency-update`, an Improve one a `signal-fix`), then the work-type marker a Build pull request
+carries. One bounded `classify-work` call types a person's pull request only when nothing else
+did, never in CI, and only when a `recipes` config could use the type. The type is recorded as
+`work/classified` once per head, and its [configuration](../../work/configuration.md) applies: the
+review panel, the agents of the review, refute, and `judge-case` calls, the work type's guidance,
+and its budget.
+
+### Judgment tasks
+
+| Task kind           | Command        | What it judges                                                                                     |
+| ------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `review`            | `stage:review` | A code review of a change by a person, Build, or Improve                                           |
+| `dependency-review` | `stage:review` | An update bot's change, with the release notes, the upstream diff, and how this repository uses it |
+| `refute`            | `stage:review` | Each finding, before it counts; alone or as a [panel](model.md#evidence-rules)                     |
+| `judge-case`        | `stage:verify` | The output of a claim case that needs judgment; never under `--ci`                                 |
+| `classify-work`     | both           | A person's pull request that nothing else typed                                                    |
+
+## Gates
 
 | Check      | Source                                                    | Finds                                                                       |
 | ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -18,6 +58,7 @@ per change by risk, and stacks them so cheap deterministic evidence comes first.
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
 | Transition | The change and its origin                                 | A diff over its budget, assertions removed or tests skipped, ignores added  |
+| Review     | `stage:review`                                            | Findings that survived refutation                                           |
 
 Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
 for information is decided by policy, the same way for every check and for reviews
@@ -27,30 +68,7 @@ found needs a person: a change that adds or widens an entry in an ignore file a 
 (`ignoreFiles`, such as an advisory in `osv-scanner.toml`) is a `transition/ignores-added`
 finding listing each new entry, `decide` by default.
 
-## Where it runs
-
-Verify is split by the CI rule: **gates in CI, everything else local**.
-
-- `stage:verify` is the gate: static, transition, feature, and patch coverage checks, and the
-  [claim cases](runtime.md#claim-cases), [smoke checks](runtime.md#smoke-run), and
-  [differential checks](runtime.md#differential-testing) the base branch declares, all deterministic. It runs in CI with `--ci`, or locally (where runtime methods need
-  the owner's opt-in).
-- `stage:review` is the model layer, run locally like an external reviewer (compare CodeRabbit):
-  a **code review** for changes by people, Build, and Improve, and a **dependency review** for
-  Dependabot and Renovate that reads the dependency's release notes, the diff between the published
-  versions, and how this repository uses it. It runs only on heads the gate passed and posts a
-  separate `tolva/review` status and a pull request review with line comments.
-
-Both classify the pull request into a [work type](../../work/classification.md#pull-requests),
-deterministic first (a `/tolva type` answer on it, then the work types' rules over its origin,
-Improve rule, dependency jump, labels, and changed file kinds, so an update bot's pull request is a
-`dependency-update`; the work type marker of a Build pull request's body, else its planned issue's
-type; one bounded `classify-work` call only for a person's free text, never in CI, and only when a
-`recipes` config could use the type), record it as
-`work/classified` once per head, and apply that type's settings: the review panel, the agents of
-the review, refute, and `judge-case` calls, the work type's guidance, and its budget.
-
-## Methods
+### Methods
 
 | Family  | What it proves                                                                | Runs in                          | Document                 |
 | ------- | ----------------------------------------------------------------------------- | -------------------------------- | ------------------------ |
@@ -61,7 +79,7 @@ the review, refute, and `judge-case` calls, the work type's guidance, and its bu
 
 Which methods a change needs is decided by [selection.md](selection.md).
 
-## Inputs
+### Inputs
 
 | Input                        | Always                       | From                                                |
 | ---------------------------- | ---------------------------- | --------------------------------------------------- |
@@ -72,7 +90,7 @@ Which methods a change needs is decided by [selection.md](selection.md).
 | The signal and its rule      | Improve changes              | The signal fingerprint                              |
 | The base commit              | Yes                          | For differential methods that compare base and head |
 
-## Order
+### Order
 
 ```
 static (CI) ──► runtime ──► model ──► report ──► human (when policy requires)
@@ -82,7 +100,14 @@ static (CI) ──► runtime ──► model ──► report ──► human (
 
 A failing layer stops the later ones, so expensive methods never run on a change that does not build.
 
-## Invariants
+## Output
+
+A verdict on the exact head, posted as the `tolva/verify` status by the gate and the `tolva/review`
+status by the review, each with a [report](report.md): one comment for Verify, and a pull request
+review with line comments for the review. Land reads both. A failed change goes back to the stage
+that produced it, or to [Revise](../revise.md).
+
+## Boundaries
 
 - **Verdicts are bound to a commit.** A new head invalidates every verdict on the old one.
 - **Verify never writes code**, so it never grades its own work.

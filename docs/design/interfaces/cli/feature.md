@@ -6,6 +6,10 @@ Commands about [features](../../model/features.md) and their claims.
 
 Scope `read`. Features by status. `--status goal|invariant|proposed|retired` filters.
 
+```
+tolva feature:list [--status goal|invariant|proposed|retired]
+```
+
 `result`: for each feature, id, title, status, and claims passing out of total from the latest
 evidence on the default branch.
 
@@ -13,6 +17,10 @@ evidence on the default branch.
 
 Scope `read`. One feature with each claim, the evidence linked to it, and the latest result of that
 evidence.
+
+```
+tolva feature:show <id>
+```
 
 ## `feature:cases`
 

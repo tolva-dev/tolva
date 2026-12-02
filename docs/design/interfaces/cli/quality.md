@@ -115,7 +115,7 @@ The daemon's record loop passes `--runtime` when the repository's default-branch
 ([`operate:daemon`](operate.md#operatedaemon)).
 
 ```
-tolva quality:record [--local] [--runtime] [--dry-run]
+tolva quality:record [--local] [--artifacts <dir>] [--runtime] [--dry-run]
 ```
 
 `result`: the commit, whether it was recorded, the recorded values, and with `--runtime`
@@ -138,15 +138,17 @@ tolva quality:sbom <listing> > sbom.cdx.json
 
 ## `quality:fix` (alias `fix`)
 
-Scope `worktree`. Fixes signals in a working tree: the rule's deterministic fix first, then an
-agent for `fixable: agent` signals when `--agent` is given. It re-runs the affected rules afterwards.
+Scope `worktree`. Applies the rules' deterministic fixes to the `fixable: deterministic` signals
+of the working tree (only the fingerprints given, when any are), then measures again to see which
+are gone. Signals that need an agent are left to [`stage:improve`](stage.md#stageimprove-alias-improve).
 
 ```
-tolva fix [fingerprint..] [--input <check.json|->] [--agent] [--dry-run]
+tolva fix [fingerprint..] [--dry-run]
 ```
 
-`result`: per signal, `fixed` (deterministic or agent), `unchanged`, or `failed` with the reason,
-and the re-check outcome. It never commits or pushes; `stage:improve` does that.
+`result`: `results`, per signal its `rule`, `fingerprint`, `status` (`fixed`, `unfixable`, or
+`failed`, with a `detail`), and `resolved` (fixed and gone on the re-check); the `files` edited; and
+the `commands` run. Exit code 0. It never commits or pushes; `stage:improve` does that.
 
 A deterministic fix may ask for an ecosystem command (`pnpm dedupe`, `pnpm update`, `cargo update --precise`) as
 well as file edits. The edits are written first, then each distinct command runs once at the root,

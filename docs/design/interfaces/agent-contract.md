@@ -2,7 +2,7 @@
 
 Every model call in tolva goes through one interface: tolva sends a **task**, a runner returns a
 **report**. A runner is anything that can do the work: the Claude Code and Codex CLIs on the owner's
-machine today, a hosted model API, a sandboxed remote runner, or an external service whose output an
+machine, a hosted model API, a sandboxed remote runner, or an external service whose output an
 adapter normalizes. Everything specific to one runner stays in its adapter; stages only see tasks and
 reports.
 
@@ -18,7 +18,7 @@ What tolva asks for. Built entirely by code.
 {
   "schema": "tolva.agent-task/v1",
   "id": "01JD…", // unique per call, echoed in the report
-  "kind": "repair-tests", // selects the instructions and the result schema
+  "kind": "repair-tests", // the task kind: selects the instructions and the result schema
   "mode": "edit", // judgment: read-only | edit: may change files in the worktree
   "goal": "Make the failing tests pass without weakening them.",
   "instructions": "…", // the kind layer: the same for every task of the kind, no task data
@@ -112,7 +112,7 @@ What comes back. The model writes the first group of fields; the runner adds the
 | `blockers` | Why it is not done: `decision`, `information`, `access`, `environment`, `scope`, or `capability`.  |
 | `intents`  | Proposed writes beyond the worktree (below). Code may drop any of them.                            |
 
-### Status
+### Report status
 
 | Status     | Means                                                          | What tolva does                                                                                    |
 | ---------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -127,27 +127,28 @@ check.
 
 ## Result schemas
 
-Each kind owns a versioned result schema. Today's calls map to these kinds:
+Each task kind owns a versioned result schema. Which stage or recipe uses each kind is listed in
+[tasks](../work/tasks.md#task-kinds).
 
-| Kind                | Mode     | Called by                                                 | `result`                                                                                                                                                                                                |
-| ------------------- | -------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | `stage:review`                                            | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion                                                                    |
-| `dependency-review` | judgment | `stage:review` for bot updates                            | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                                                                                        |
-| `refute`            | judgment | `stage:review`, external findings                         | `{ verdict: confirmed \| refuted, reason }`                                                                                                                                                             |
-| `draft-model`       | judgment | `repo:init --draft`                                       | `{ purpose: { summary, users, qualities, nonGoals }, features[], knowledge: { architecture, conventions[] } \| null }`; `qualities` has a weight for every aspect                                       |
-| `fix-signals`       | edit     | `stage:improve`                                           | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                                                                                                |
-| `repair-tests`      | edit     | `stage:revise` (fix)                                      | `{ cause }`: why the tests failed                                                                                                                                                                       |
-| `resolve-conflicts` | edit     | `stage:revise` (merge)                                    | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                                                                                                 |
-| `rank`              | judgment | `stage:improve` (`rank.improve`)                          | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                                                  |
-| `triage-idea`       | judgment | `repo:triage`                                             | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                                 |
-| `build-round`       | judgment | `stage:build`                                             | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions                  |
-| `draft-claim-cases` | judgment | `feature:cases` (`--pr`)                                  | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is an uncovered claim of `feature` and `run` one plain local shell line                               |
-| `investigate-setup` | judgment | `repo:init --investigate`                                 | `{ setup, smoke[]: { name, run, stdout } }`; at most five checks; code keeps a command only when it is one plain local shell line, and writes it commented out                                          |
-| `judge-case`        | judgment | `stage:verify`, judged cases                              | `{ verdict: pass \| fail, reason, evidence }`; `evidence` is text of the recorded output or null; code discards a `fail` quoting text the output lacks                                                  |
-| `plan-spec`         | judgment | `stage:build` (planning)                                  | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[], workType, diffBudget } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items         |
-| `implement-plan`    | edit     | `stage:build --implement`                                 | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                                        |
-| `reproduce-bug`     | edit     | the `bugfix` recipe                                       | `{ tests[]: { path, name }, cause }`: the tests it wrote that fail because of the bug, and what it believes causes it                                                                                   |
-| `classify-work`     | judgment | `stage:build --implement`, `stage:verify`, `stage:review` | `{ workType, reason }`: one of the work types it was given for a free-text work (a planned issue, a person's pull request) no answer, rule, or plan typed; code keeps it only when it names one of them |
+| Task kind           | Mode     | `result`                                                                                                                                                                                                |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `review`            | judgment | `{ risk: { level, riskiest[] } \| null, findings[] }`; a finding is path, line, severity, title, reasoning, reproduction, suggestion                                                                    |
+| `dependency-review` | judgment | Same as `review`, plus `upstream: { changes, touchesUsage }`: what changed upstream and whether it touches usage                                                                                        |
+| `refute`            | judgment | `{ verdict: confirmed \| refuted, reason }`                                                                                                                                                             |
+| `draft-model`       | judgment | `{ purpose: { summary, users, qualities, nonGoals }, features[], knowledge: { architecture, conventions[] } \| null }`; `qualities` has a weight for every aspect                                       |
+| `fix-signals`       | edit     | `{ resolved[], remaining[] }`: fingerprints it believes it fixed or left                                                                                                                                |
+| `repair-tests`      | edit     | `{ cause }`: why the tests failed                                                                                                                                                                       |
+| `resolve-conflicts` | edit     | `{ files[]: { path, kept: ours \| theirs \| both \| rewritten, why } }`                                                                                                                                 |
+| `rank`              | judgment | `{ order: id[], reasons[]: { id, reason } }`: the candidate ids reordered, each with a one-line reason                                                                                                  |
+| `triage-idea`       | judgment | `{ classification: in-scope \| non-goal \| duplicate \| bug, duplicateOf, reproduction, rationale }`; `duplicateOf` only for a duplicate, `reproduction` only for a bug                                 |
+| `build-round`       | judgment | `{ summary, questions[]: { id, text, options[] }, specDraft: { goal, scope, nonGoals, acceptanceClaims[]: { feature, claim } } \| null, decisionsRecorded[] }`; at most five questions                  |
+| `draft-claim-cases` | judgment | `{ cases[]: { feature, claim, run, exit, stdout, stderr } }`; code keeps a case only when `claim` is an uncovered claim of `feature` and `run` one plain local shell line                               |
+| `investigate-setup` | judgment | `{ setup, smoke[]: { name, run, stdout } }`; at most five checks; code keeps a command only when it is one plain local shell line, and writes it commented out                                          |
+| `judge-case`        | judgment | `{ verdict: pass \| fail, reason, evidence }`; `evidence` is text of the recorded output or null; code discards a `fail` quoting text the output lacks                                                  |
+| `plan-spec`         | judgment | `{ items[]: { key, title, body, featureClaims[]: { feature, claim }, dependsOn[], workType, diffBudget } }`; one to eight items, each one pull request; `dependsOn` names keys of earlier items         |
+| `implement-plan`    | edit     | `{ claims[]: { feature, claim, evidence } }`: each acceptance claim of the planned issue with the test or behavior that shows it                                                                        |
+| `reproduce-bug`     | edit     | `{ tests[]: { path, name }, cause }`: the tests it wrote that fail because of the bug, and what it believes causes it                                                                                   |
+| `classify-work`     | judgment | `{ workType, reason }`: one of the work types it was given for a free-text work (a planned issue, a person's pull request) no answer, rule, or plan typed; code keeps it only when it names one of them |
 
 Reply schemas stay within strict structured output (Codex `--output-schema` sends them with
 `strict: true`): every property is required and every object closed, so a value the model may leave
@@ -159,30 +160,24 @@ would a `done` one. `blocked` and `declined` mean the result is not an answer: `
 reports the review as unavailable (`review/unavailable`) with the summary and blockers, a blocked
 `refute` leaves the finding unverified, and `repo:init --draft` keeps its templates and prints why.
 
-The planned kind `describe-change` follows the same pattern when its stage is built.
-`reproduce-bug` writes a failing test and nothing else; the `bugfix` [recipe](../work/recipes.md#built-in-recipes) proves it red on the base and green on the head in code, so the model-written `tests` only steer.
-`implement-plan` is the edit loop on one planned issue: its checks are the repository tests
-(`revise.test`) and the test-weakening refusal (claim cases are left to Verify on the pull
-request), and its `evidence` is shown in the pull request body, never trusted as a check. `plan-spec` allows no intents: `stage:build` refuses a plan whose keys repeat, whose
-dependencies point forward or outside the plan, whose claims are not the approved spec's or leave
-one of the spec's claims to no item, whose work type is not registered, whose diff budget is over
-the cap, or that reuses the key of an earlier item, and otherwise records it and
-opens its issues through the writer; `classify-work` allows none either, and a declined or failed
-call leaves the planned issue `feature-slice`; a blocked or declined call leaves the idea for the next run. `build-round` allows no intents: its questions and spec draft are written by `stage:build`
-through the writer, and a blocked or declined round leaves the idea for the next run. `draft-claim-cases` allows none
-either: `feature:cases` writes the cases it keeps into a pull request, and a blocked or declined
-call proposes nothing. `investigate-setup` allows none: `repo:init` writes the commands it keeps,
-commented out, into the configuration it proposes, and a blocked or declined call adds nothing.
-`judge-case` allows none: `stage:verify` turns its verdict into the case's result, and a failed,
-blocked, or declined call leaves the case not judged (`error`), which never blocks. `rank` ([bounded judgment](../structure/scheduler.md#bounded-judgment))
-reorders a bounded list of candidate ids code produced; `order` must be exactly the input ids, or
-the call fails (like a `blocked` one) and the deterministic order stands.
-`describe-change` is read-only and feeds only the verify report's
-[walkthrough](../stages/verify/report.md#walkthrough-planned), never a verdict.
+How code uses each result beyond the status rules above:
+
+| Task kind           | Intents                           | What code does with the result                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reproduce-bug`     | `comment`, `decision`, `followup` | Writes failing tests and nothing else; the `bugfix` [recipe](../work/recipes.md#built-in-recipes) proves them red on the base and green on the head in code, so the model-written `tests` only steer                                                                                                                                                                                               |
+| `implement-plan`    | `comment`, `decision`, `followup` | The edit loop on one planned issue: its checks are the repository tests (`revise.test`) and the test-weakening refusal (claim cases are left to Verify); its `evidence` is shown in the pull request body, never trusted as a check                                                                                                                                                                |
+| `plan-spec`         | None                              | `stage:build` refuses a plan whose keys repeat or reuse an earlier item's, whose dependencies point forward or outside the plan, whose claims are not the approved spec's or leave one of them to no item, whose work type is not registered, or whose diff budget is over the cap; it records a plan that holds and opens its issues through the writer. A blocked or declined call plans nothing |
+| `build-round`       | None                              | `stage:build` writes its questions and spec draft through the writer; a blocked or declined round leaves the idea for the next run                                                                                                                                                                                                                                                                 |
+| `triage-idea`       | None                              | `repo:triage` acts on the classification; a blocked or declined call, or a duplicate of an issue that is not an open idea, triages nothing                                                                                                                                                                                                                                                         |
+| `classify-work`     | None                              | Kept only when it names a candidate; a failed, blocked, or declined call leaves the work to the caller's default ([classification](../work/classification.md))                                                                                                                                                                                                                                     |
+| `draft-claim-cases` | None                              | `feature:cases` writes the cases it keeps into a pull request; a blocked or declined call proposes nothing                                                                                                                                                                                                                                                                                         |
+| `investigate-setup` | None                              | `repo:init` writes the commands it keeps, commented out, into the configuration it proposes; a blocked or declined call adds nothing                                                                                                                                                                                                                                                               |
+| `judge-case`        | None                              | `stage:verify` turns its verdict into the case's result; a failed, blocked, or declined call leaves the case not judged (`error`), which never blocks                                                                                                                                                                                                                                              |
+| `rank`              | None                              | Reorders a bounded list of candidate ids code produced ([bounded judgment](../structure/scheduler.md#bounded-judgment)); `order` must be exactly the input ids, or the call fails like a `blocked` one and the deterministic order stands                                                                                                                                                          |
 
 ## Enforcement
 
-- **Schemas from code.** The report schema for a kind (envelope plus its `result`) is defined once
+- **Schemas from code.** The report schema for a task kind (envelope plus its `result`) is defined once
   with zod in `@tolva/core` and exported as JSON Schema: `agentReplySchema(kind)` covers only the
   fields the model writes and is what runners constrain their output to; `agentReportSchema(kind)`
   is the whole report, the task echo and `run` included.
@@ -210,14 +205,14 @@ the call fails (like a `blocked` one) and the deterministic order stands.
 
 ## Intents
 
-| Intent     | Fields                  | Allowed for            | Performed by                                                               |
-| ---------- | ----------------------- | ---------------------- | -------------------------------------------------------------------------- |
-| `comment`  | `body`                  | edit kinds, reviews    | The stage, on the pull request, with its marker                            |
-| `suppress` | `fingerprint`, `reason` | `fix-signals`, reviews | `stage:learn`, as a proposal to `.tolva/` (planned)                        |
-| `decision` | `question`, `options[]` | edit kinds             | The [issues](../structure/issues.md) ledger, as a decision issue (planned) |
-| `followup` | `title`, `body`         | edit kinds             | Not performed yet; recorded in the run log                                 |
+| Intent     | Fields                  | Allowed for            | Performed by                                                                         |
+| ---------- | ----------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| `comment`  | `body`                  | edit kinds, reviews    | The stage, on the pull request, with its marker                                      |
+| `suppress` | `fingerprint`, `reason` | `fix-signals`, reviews | Recorded; meant for `stage:learn`, as a proposal to `.tolva/`                        |
+| `decision` | `question`, `options[]` | edit kinds             | Recorded; meant for the [issues](../structure/issues.md) ledger, as a decision issue |
+| `followup` | `title`, `body`         | edit kinds             | Recorded in the run log                                                              |
 
-Reviews are `review` and `dependency-review`; `agentKinds` in `@tolva/plugin` lists each kind's mode
+Reviews are `review` and `dependency-review`; `agentKinds` in `@tolva/plugin` lists each task kind's mode
 and allowed intents. `screenIntents` in `@tolva/core` is the one place intents are judged, in this
 order, and sorts each into `perform`, `record`, or `dropped` with the reason
 ([LLM boundaries](../structure/llm.md#intents-not-actions)):
@@ -230,12 +225,12 @@ order, and sorts each into `perform`, `record`, or `dropped` with the reason
 | Limit  | The report already has the most of that kind: one `comment`, ten `suppress`, one `decision`, five `followup` |
 
 Trust is per intent kind: `perform`, `record`, or `drop`. The default, which is also the ceiling, is
-`comment: perform` and `record` for the rest, since nothing performs them yet; `intents:` in
+`comment: perform` and `record` for the rest, since no stage performs them; `intents:` in
 `.tolva/config.yml` may lower a kind (`comment: record` keeps comments in the run log only) and never
 raise it. `intentRules` in the CLI's config runtime builds the rules: a report's comments share one
 subject, head, and source, so their cap is also the shared `comment` write limit (`writes.limits`,
 [rate limits](../structure/writes.md#rate-limits)); the kinds that are only recorded keep their
-per-report caps. Today the edit stages perform `comment`
+per-report caps. The edit stages perform `comment`
 through the [writer](../structure/writes.md) on the pull request (Improve on the one it just opened)
 and list the recorded `suppress`, `decision`, and `followup` as follow-ups in the pull request body
 or the revise comment. `stage:review` posts one review and performs no intent; it screens its
@@ -280,7 +275,7 @@ reports feed suppression proposals and `blocked` ones feed decisions.
 
 ## Versioning
 
-`schema` names the contract version and each kind's result schema carries its own version as the
+`schema` names the contract version and each task kind's result schema carries its own version as the
 title of its JSON Schema, such as `tolva.agent-result.review/v1`.
 Additions that old readers can ignore stay within a version; anything else is a new version, and
 adapters translate between versions so runners and stages can move separately. The JSON Schemas ship
