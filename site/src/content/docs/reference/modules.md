@@ -53,7 +53,7 @@ Community health files open-source repositories are expected to have.
 
 ## complexity
 
-Function complexity and length, measured by tolva-metrics, or lizard without it.
+Function complexity, length, and nesting, measured by tolva-metrics, or lizard without it.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
@@ -61,7 +61,10 @@ Function complexity and length, measured by tolva-metrics, or lizard without it.
 | `complexity/complex-function` | Functions above the cyclomatic complexity budget (modules.complexity.maxCcn, default 15). | maintainability | low | agent |
 | `complexity/cyclomatic-max` | The highest cyclomatic complexity of a function in non-test sources (raw value). | maintainability | low | — |
 | `complexity/cyclomatic-total` | Cyclomatic complexity summed over the functions of non-test sources (raw value). | maintainability | low | — |
+| `complexity/deep-nesting` | Functions nested deeper than the budget (modules.complexity.maxNesting, default 4), measured by tolva-metrics. | maintainability | low | agent |
 | `complexity/long-function` | Functions longer than the line budget (modules.complexity.maxLength, default 80). | maintainability | low | agent |
+| `complexity/nesting-max` | The deepest nesting of a function in non-test sources (raw value). | maintainability | low | — |
+| `complexity/params-max` | The most parameters of a function in non-test sources (raw value). | maintainability | low | — |
 
 ## container
 
@@ -83,11 +86,13 @@ Test coverage from the tolva-coverage CI artifact (lcov or Cobertura).
 
 ## docs
 
-Documentation: broken relative links and README sections.
+Documentation: broken relative links, README sections, and comment density and doc coverage measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
 | `docs/broken-link` | Relative links in Markdown that point to files that do not exist. | usability | low | agent |
+| `docs/comment-density` | Comment lines over comment and code lines of non-test, non-generated sources, in percent (raw value). | maintainability | low | — |
+| `docs/doc-coverage` | Exported functions of non-test, non-generated sources with a doc comment or docstring, in percent (raw value). | usability | low | — |
 | `docs/readme-sections` | READMEs without installation or usage sections. | usability | low | agent |
 
 ## duplicates
@@ -147,13 +152,16 @@ Manifests and conventions: package license fields, linters, and test scripts.
 
 ## metrics
 
-Code metrics: file length, and code size measured by tolva-metrics.
+Code metrics: file length, and code size, function length, Halstead volume, and maintainability measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
 | `metrics/code-lines` | Lines of code in non-test, non-generated sources, without comments and blanks (raw value). | maintainability | low | — |
 | `metrics/files` | Non-test, non-generated source files the metrics engine measures (raw value). | maintainability | low | — |
+| `metrics/function-length-p90` | The 90th percentile of the lines of code of functions in non-test, non-generated sources (raw value). | maintainability | low | — |
+| `metrics/halstead-volume-total` | Halstead volume summed over the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
 | `metrics/long-files` | Non-test source files longer than the line budget (modules.metrics.maxLines, default 400). | maintainability | low | agent |
+| `metrics/maintainability-avg` | The mean maintainability index (0–100) of the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
 
 ## notes
 

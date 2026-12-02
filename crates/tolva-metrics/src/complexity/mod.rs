@@ -1,4 +1,4 @@
-//! Cyclomatic and cognitive complexity and lines of code of one function.
+//! Cyclomatic and cognitive complexity, nesting depth, and lines of code of one function.
 
 mod frame;
 
@@ -14,6 +14,8 @@ use tree_sitter::Node;
 pub struct Measure {
     pub cyclomatic: u32,
     pub cognitive: u32,
+    /// The deepest nesting of a conditional, loop, or `switch`.
+    pub nesting: u32,
     /// Rows holding code of this function, relative to its first row.
     code_rows: Vec<bool>,
 }
@@ -30,6 +32,7 @@ impl Measure {
         let initial = Self {
             cyclomatic: 1,
             cognitive: 0,
+            nesting: 0,
             code_rows,
         };
         let first = function.start_position().row;
@@ -48,6 +51,7 @@ impl Measure {
         let (cyclomatic, cognitive) = frame.score(language);
         self.cyclomatic += cyclomatic;
         self.cognitive += cognitive;
+        self.nesting = self.nesting.max(frame.depth(language));
         if matches!(leaf_kind(frame.node, language), Some(Leaf::Code)) {
             self.mark_code(frame.node, first, map);
         } else if language.role(frame.node) == Some(Role::Function) {

@@ -1,5 +1,9 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
+import { codeMetrics } from '@tolva/plugin';
 import { markdown } from './markdown.ts';
+import { commentDensity, docCoverage } from './measured.ts';
+
+export { commentDensity, docCoverage } from './measured.ts';
 
 const sections = [
   {
@@ -63,10 +67,11 @@ export const readmeSections: Rule = {
 
 export const docs: Module = {
   id: 'docs',
-  summary: 'Documentation: broken relative links and README sections',
+  summary:
+    'Documentation: broken relative links, README sections, and comment density and doc coverage measured by tolva-metrics',
   appliesTo: () => true,
-  providers: [markdown],
-  rules: [brokenLink, readmeSections],
+  providers: [markdown, codeMetrics],
+  rules: [brokenLink, readmeSections, commentDensity, docCoverage],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-docs', modules: [docs] };

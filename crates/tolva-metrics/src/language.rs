@@ -35,6 +35,11 @@ pub enum Role {
     String,
     /// An interpolation inside a string: the code between its first and last token.
     Interpolation,
+    /// A leaf that is a Halstead operand although the default would make it an operator, such as
+    /// Rust's anonymous `true`.
+    Operand,
+    /// A leaf that is a Halstead operator although the default would make it an operand.
+    Operator,
 }
 
 /// How functions are named: the `name` field first, then these fallbacks.
@@ -62,6 +67,51 @@ pub struct Language {
     /// Functions without a `body` field (abstract or interface methods) are skipped.
     pub requires_body: bool,
     pub naming: Naming,
+    pub docs: Docs,
+}
+
+/// Which functions are exported and how they are documented.
+pub struct Docs {
+    /// Kinds that wrap a function into its declaration (`export const f = () => …`): a doc comment
+    /// precedes the outermost.
+    pub wrappers: &'static [&'static str],
+    /// Sibling kinds that may stand between a doc comment and the declaration (decorators,
+    /// attributes).
+    pub skipped: &'static [&'static str],
+    /// Prefixes of a doc comment (`/**`, `///`); empty when any adjacent comment documents.
+    pub prefixes: &'static [&'static str],
+    /// Whether a string as the first statement of the body documents the function (docstrings).
+    pub docstring: bool,
+    pub exports: Exports,
+}
+
+/// How a language marks a function as part of its public interface. A function nested in another
+/// is never exported.
+pub enum Exports {
+    /// Inside an export statement of this kind, reached through the wrappers and these containers
+    /// (class bodies), unless a child of kind `modifier` reads one of `hidden` or the name starts
+    /// with `#`.
+    Statement {
+        kind: &'static str,
+        containers: &'static [&'static str],
+        modifier: &'static str,
+        hidden: &'static [&'static str],
+    },
+    /// A child of kind `modifier` whose text holds the word `word` (`pub`, `public`).
+    Modifier {
+        modifier: &'static str,
+        word: &'static str,
+    },
+    /// A name that starts with an uppercase letter (Go).
+    Capitalized,
+    /// A name that does not start with an underscore (Python).
+    Unprefixed,
+    /// Unless the last bare `private` or `protected` call before it in its body says otherwise
+    /// (Ruby).
+    Sections {
+        hidden: &'static [&'static str],
+        shown: &'static [&'static str],
+    },
 }
 
 /// No naming fallbacks: functions are named by their `name` field alone.

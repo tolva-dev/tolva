@@ -12,15 +12,15 @@ describe('tolvaMetricsTool', () => {
 });
 
 describe('parseCodeMetrics', () => {
-  it('reads the files of a schema 1 report', () => {
+  it('reads the files of a schema 2 report', () => {
     const file = { path: 'a.py', language: 'python', lines: 3, code: 2, comment: 0, blank: 1 };
-    const text = JSON.stringify({ schema: 1, files: [{ ...file, functions: [] }], totals: {} });
+    const text = JSON.stringify({ schema: 2, files: [{ ...file, functions: [] }], totals: {} });
     expect(parseCodeMetrics(text)).toEqual([{ ...file, functions: [] }]);
   });
 
   it('rejects another schema', () => {
-    expect(() => parseCodeMetrics('{"schema":2,"files":[]}')).toThrow(
-      'tolva-metrics output schema 2 is not 1',
+    expect(() => parseCodeMetrics('{"schema":1,"files":[]}')).toThrow(
+      'tolva-metrics output schema 1 is not 2',
     );
   });
 });

@@ -1,5 +1,5 @@
-import { outputIfRan, type Rule, type RuleInput } from '@tolva/core';
-import { codeMetrics, isGenerated, isTestFile, type MeasuredFile } from '@tolva/plugin';
+import type { Rule, RuleInput } from '@tolva/core';
+import { codeMetrics, measuredProductFiles, type MeasuredFile } from '@tolva/plugin';
 
 export const codeLines = valueRule({
   id: 'metrics/code-lines',
@@ -26,8 +26,8 @@ interface ValueSpec {
 /** An informational value metric over the engine's files; it has no signals. */
 function valueRule({ id, summary, unit, of }: ValueSpec): Rule {
   const value = (input: RuleInput) => {
-    const files = outputIfRan(input, codeMetrics);
-    return files && of(files.filter((file) => isProduct(file.path, input)));
+    const files = measuredProductFiles(input);
+    return files && of(files);
   };
   return {
     id,
@@ -38,8 +38,4 @@ function valueRule({ id, summary, unit, of }: ValueSpec): Rule {
     detect: () => [],
     metric: { direction: 'down', unit, value, informational: true },
   };
-}
-
-function isProduct(path: string, { ecosystems }: RuleInput): boolean {
-  return !isTestFile(path) && !isGenerated(path, ecosystems);
 }

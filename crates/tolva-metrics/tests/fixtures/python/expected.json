@@ -4,13 +4,29 @@
       "blank": 11,
       "code": 31,
       "comment": 3,
+      "commentDensity": 8.82,
       "functions": [
         {
           "cognitive": 5,
           "cyclomatic": 4,
+          "documented": true,
           "end": 13,
+          "exported": true,
+          "halstead": {
+            "difficulty": 6.5,
+            "distinctOperands": 10,
+            "distinctOperators": 10,
+            "effort": 870.87,
+            "length": 31,
+            "operands": 13,
+            "operators": 18,
+            "vocabulary": 20,
+            "volume": 133.98
+          },
           "length": 8,
+          "maintainability": 66.13,
           "name": "grade",
+          "nesting": 2,
           "nloc": 7,
           "params": 2,
           "start": 6
@@ -18,9 +34,24 @@
         {
           "cognitive": 7,
           "cyclomatic": 5,
+          "documented": false,
           "end": 24,
+          "exported": true,
+          "halstead": {
+            "difficulty": 12.5,
+            "distinctOperands": 14,
+            "distinctOperators": 14,
+            "effort": 3365.15,
+            "length": 56,
+            "operands": 25,
+            "operators": 31,
+            "vocabulary": 28,
+            "volume": 269.21
+          },
           "length": 9,
+          "maintainability": 62.61,
           "name": "walk",
+          "nesting": 3,
           "nloc": 8,
           "params": 2,
           "start": 16
@@ -28,9 +59,24 @@
         {
           "cognitive": 0,
           "cyclomatic": 1,
+          "documented": false,
           "end": 29,
+          "exported": false,
+          "halstead": {
+            "difficulty": 6.0,
+            "distinctOperands": 3,
+            "distinctOperators": 6,
+            "effort": 228.23,
+            "length": 12,
+            "operands": 6,
+            "operators": 6,
+            "vocabulary": 9,
+            "volume": 38.04
+          },
           "length": 2,
+          "maintainability": 82.23,
           "name": "__init__",
+          "nesting": 0,
           "nloc": 2,
           "params": 2,
           "start": 28
@@ -38,9 +84,24 @@
         {
           "cognitive": 5,
           "cyclomatic": 5,
+          "documented": false,
           "end": 39,
+          "exported": true,
+          "halstead": {
+            "difficulty": 11.25,
+            "distinctOperands": 12,
+            "distinctOperators": 15,
+            "effort": 2353.67,
+            "length": 44,
+            "operands": 18,
+            "operators": 26,
+            "vocabulary": 27,
+            "volume": 209.22
+          },
           "length": 9,
+          "maintainability": 62.26,
           "name": "read",
+          "nesting": 2,
           "nloc": 9,
           "params": 2,
           "start": 31
@@ -48,9 +109,24 @@
         {
           "cognitive": 0,
           "cyclomatic": 3,
+          "documented": false,
           "end": 42,
+          "exported": true,
+          "halstead": {
+            "difficulty": 7.2,
+            "distinctOperands": 5,
+            "distinctOperators": 9,
+            "effort": 493.43,
+            "length": 18,
+            "operands": 8,
+            "operators": 10,
+            "vocabulary": 14,
+            "volume": 68.53
+          },
           "length": 2,
+          "maintainability": 80.17,
           "name": "keys",
+          "nesting": 0,
           "nloc": 2,
           "params": 1,
           "start": 41
@@ -61,11 +137,13 @@
       "path": "sample.py"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "totals": {
     "blank": 11,
     "code": 31,
     "comment": 3,
+    "documented": 1,
+    "exported": 4,
     "files": 1,
     "functions": 5,
     "lines": 45

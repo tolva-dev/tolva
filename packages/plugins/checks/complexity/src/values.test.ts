@@ -3,35 +3,36 @@ import { runCheck, type ToolSource } from '@tolva/core';
 import { memoryFs, noFacts, toolsOf } from '@tolva/core/testing';
 import { complexity } from './index.ts';
 
-const file = (path: string, functions: [number, number][]) => ({
+const file = (path: string, functions: [number, number, number?, number?][]) => ({
   path,
   language: 'typescript',
   lines: 10,
   code: 8,
   comment: 0,
   blank: 2,
-  functions: functions.map(([cyclomatic, cognitive], index) => ({
+  functions: functions.map(([cyclomatic, cognitive, nesting = 0, params = 0], index) => ({
     name: `f${index}`,
     start: index + 1,
     end: index + 1,
     length: 1,
     nloc: 1,
-    params: 0,
+    params,
     cyclomatic,
     cognitive,
+    nesting,
   })),
 });
 
 const engine = JSON.stringify({
-  schema: 1,
+  schema: 2,
   files: [
     file('src/a.ts', [
-      [3, 4],
-      [7, 9],
+      [3, 4, 2, 1],
+      [7, 9, 3, 4],
     ]),
     file('src/b.ts', [[2, 1]]),
-    file('src/a.test.ts', [[40, 50]]),
-    file('dist/bundle.ts', [[90, 90]]),
+    file('src/a.test.ts', [[40, 50, 9, 9]]),
+    file('dist/bundle.ts', [[90, 90, 9, 9]]),
   ],
 });
 
@@ -56,6 +57,8 @@ describe('complexity raw values', () => {
       'complexity/cyclomatic-total': [12, 'cyclomatic', 'ok'],
       'complexity/cyclomatic-max': [7, 'cyclomatic', 'ok'],
       'complexity/cognitive-total': [14, 'cognitive', 'ok'],
+      'complexity/nesting-max': [3, 'depth', 'ok'],
+      'complexity/params-max': [4, 'parameters', 'ok'],
     });
   });
 

@@ -23,6 +23,20 @@ export const cognitiveTotal = valueRule({
   of: (functions) => sum(functions.map((fn) => fn.cognitive)),
 });
 
+export const nestingMax = valueRule({
+  id: 'complexity/nesting-max',
+  summary: 'The deepest nesting of a function in non-test sources (raw value)',
+  unit: 'depth',
+  of: (functions) => Math.max(0, ...functions.map((fn) => fn.nesting)),
+});
+
+export const paramsMax = valueRule({
+  id: 'complexity/params-max',
+  summary: 'The most parameters of a function in non-test sources (raw value)',
+  unit: 'parameters',
+  of: (functions) => Math.max(0, ...functions.map((fn) => fn.params)),
+});
+
 interface ValueSpec {
   id: string;
   summary: string;

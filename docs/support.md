@@ -193,9 +193,14 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | types           | `types/strict-off`                           | maintainability        | A    | TypeScript                        |
 | metrics         | `metrics/long-files`                         | maintainability        | A    |                                   |
 | metrics         | `metrics/code-lines`, `metrics/files`        | maintainability        | R    | tolva-metrics                     |
+| metrics         | `metrics/function-length-p90`                | maintainability        | R    | tolva-metrics                     |
+| metrics         | `metrics/halstead-volume-total`              | maintainability        | R    | tolva-metrics                     |
+| metrics         | `metrics/maintainability-avg`                | maintainability        | R    | tolva-metrics                     |
 | notes           | `notes/aging`                                | maintainability        | R, A | git history                       |
 | docs            | `docs/broken-link`                           | usability              | A    |                                   |
 | docs            | `docs/readme-sections`                       | usability              | A    |                                   |
+| docs            | `docs/comment-density`                       | maintainability        | R    | tolva-metrics                     |
+| docs            | `docs/doc-coverage`                          | usability              | R    | tolva-metrics                     |
 | runtime         | `runtime/end-of-life`                        | security               | A    |                                   |
 | container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                        |
 | container       | `container/root-user`                        | security               | A    | Dockerfile                        |
@@ -213,9 +218,12 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)        |
 | complexity      | `complexity/complex-function`                | maintainability        | A    | tolva-metrics or lizard           |
 | complexity      | `complexity/long-function`                   | maintainability        | A    | tolva-metrics or lizard           |
+| complexity      | `complexity/deep-nesting`                    | maintainability        | A    | tolva-metrics                     |
 | complexity      | `complexity/cyclomatic-total`                | maintainability        | R    | tolva-metrics                     |
 | complexity      | `complexity/cyclomatic-max`                  | maintainability        | R    | tolva-metrics                     |
 | complexity      | `complexity/cognitive-total`                 | maintainability        | R    | tolva-metrics                     |
+| complexity      | `complexity/nesting-max`                     | maintainability        | R    | tolva-metrics                     |
+| complexity      | `complexity/params-max`                      | maintainability        | R    | tolva-metrics                     |
 | duplicates      | `duplicates/block`                           | maintainability        | A    | tolva-metrics or jscpd            |
 | duplicates      | `duplicates/lines`, `duplicates/ratio`       | maintainability        | R    | tolva-metrics                     |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
@@ -255,7 +263,8 @@ Every rule above is an indicator ([quality](design/model/quality.md#indicator)).
 value is the rule's signal count, lower is better, with the tolerance the aspect's weight gives
 (critical 0, high 1, normal 3, low none). Counts against a limit count what exceeds it:
 `complexity/complex-function` is the number of functions over `modules.complexity.maxCcn`, not a
-complexity total. Two rules measure a judged value instead, in their own direction and unit:
+complexity total, and `complexity/deep-nesting` the functions nested deeper than
+`modules.complexity.maxNesting` (default 4). Two rules measure a judged value instead, in their own direction and unit:
 
 | Indicator        | Value                                                                            | Direction |
 | ---------------- | -------------------------------------------------------------------------------- | --------- |
@@ -267,15 +276,25 @@ tolerance, are never near or in breach, and never fail Verify. They are measured
 [tolva-metrics](design/structure/metrics-engine.md) over non-test, non-generated files of the
 languages it supports, and have no value where it is not installed:
 
-| Indicator                     | Value                                                     | Unit       |
-| ----------------------------- | --------------------------------------------------------- | ---------- |
-| `complexity/cyclomatic-total` | Cyclomatic complexity summed over every function          | cyclomatic |
-| `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one function         | cyclomatic |
-| `complexity/cognitive-total`  | Cognitive complexity summed over every function           | cognitive  |
-| `duplicates/lines`            | Lines inside a block `duplicates/block` reports           | lines      |
-| `duplicates/ratio`            | Those lines over every line, in percent                   | %          |
-| `metrics/code-lines`          | Lines of code: lines a token other than a comment touches | lines      |
-| `metrics/files`               | Source files measured                                     | files      |
+| Indicator                       | Value                                                          | Unit       | Direction |
+| ------------------------------- | -------------------------------------------------------------- | ---------- | --------- |
+| `complexity/cyclomatic-total`   | Cyclomatic complexity summed over every function               | cyclomatic | down      |
+| `complexity/cyclomatic-max`     | The highest cyclomatic complexity of one function              | cyclomatic | down      |
+| `complexity/cognitive-total`    | Cognitive complexity summed over every function                | cognitive  | down      |
+| `complexity/nesting-max`        | The deepest nesting of conditionals and loops in one function  | depth      | down      |
+| `complexity/params-max`         | The most parameters of one function                            | parameters | down      |
+| `docs/comment-density`          | Comment lines over comment and code lines, in percent          | %          | up        |
+| `docs/doc-coverage`             | Exported functions with a doc comment or docstring, in percent | %          | up        |
+| `duplicates/lines`              | Lines inside a block `duplicates/block` reports                | lines      | down      |
+| `duplicates/ratio`              | Those lines over every line, in percent                        | %          | down      |
+| `metrics/code-lines`            | Lines of code: lines a token other than a comment touches      | lines      | down      |
+| `metrics/files`                 | Source files measured                                          | files      | down      |
+| `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines      | down      |
+| `metrics/halstead-volume-total` | Halstead volume summed over every function                     | bits       | down      |
+| `metrics/maintainability-avg`   | The mean maintainability index (0 to 100) of functions         | index      | up        |
+
+The engine's [metrics](design/structure/metrics-engine.md#metrics) define nesting, Halstead volume,
+the maintainability index, and what each language counts as exported and as documentation.
 
 `quality:record` stores every indicator's value per default-branch commit in `indicators.jsonl` on
 the `tolva/history` branch. The [indicator reference](https://tolva-dev.github.io/tolva/reference/indicators/)

@@ -1,4 +1,4 @@
-use crate::language::{Language, PLAIN_NAMING, Role};
+use crate::language::{Docs, Exports, Language, PLAIN_NAMING, Role};
 
 pub const GO: Language = Language {
     id: "go",
@@ -25,4 +25,11 @@ pub const GO: Language = Language {
     logical_operators: &["&&", "||"],
     requires_body: true,
     naming: PLAIN_NAMING,
+    docs: Docs {
+        wrappers: &[],
+        skipped: &[],
+        prefixes: &[],
+        docstring: false,
+        exports: Exports::Capitalized,
+    },
 };

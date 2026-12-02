@@ -1,4 +1,4 @@
-use crate::language::{Language, PLAIN_NAMING, Role};
+use crate::language::{Docs, Exports, Language, PLAIN_NAMING, Role};
 
 pub const RUST: Language = Language {
     id: "rust",
@@ -20,8 +20,18 @@ pub const RUST: Language = Language {
         ("string_literal", Role::String),
         ("raw_string_literal", Role::String),
     ],
-    tokens: &[],
+    tokens: &[("true", Role::Operand), ("false", Role::Operand)],
     logical_operators: &["&&", "||"],
     requires_body: true,
     naming: PLAIN_NAMING,
+    docs: Docs {
+        wrappers: &[],
+        skipped: &["attribute_item"],
+        prefixes: &["///", "/**"],
+        docstring: false,
+        exports: Exports::Modifier {
+            modifier: "visibility_modifier",
+            word: "pub",
+        },
+    },
 };

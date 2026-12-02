@@ -1,4 +1,4 @@
-use crate::language::{Language, Naming, Role};
+use crate::language::{Docs, Exports, Language, Naming, Role};
 
 pub const JAVA: Language = Language {
     id: "java",
@@ -35,5 +35,15 @@ pub const JAVA: Language = Language {
             "record_declaration",
         ],
         receiver: None,
+    },
+    docs: Docs {
+        wrappers: &[],
+        skipped: &[],
+        prefixes: &["/**"],
+        docstring: false,
+        exports: Exports::Modifier {
+            modifier: "modifiers",
+            word: "public",
+        },
     },
 };

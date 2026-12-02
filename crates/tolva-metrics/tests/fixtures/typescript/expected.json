@@ -4,13 +4,29 @@
       "blank": 6,
       "code": 32,
       "comment": 2,
+      "commentDensity": 5.88,
       "functions": [
         {
           "cognitive": 5,
           "cyclomatic": 5,
+          "documented": false,
           "end": 16,
+          "exported": true,
+          "halstead": {
+            "difficulty": 23.0,
+            "distinctOperands": 11,
+            "distinctOperators": 23,
+            "effort": 6903.69,
+            "length": 59,
+            "operands": 22,
+            "operators": 37,
+            "vocabulary": 34,
+            "volume": 300.16
+          },
           "length": 9,
+          "maintainability": 61.17,
           "name": "total",
+          "nesting": 2,
           "nloc": 9,
           "params": 2,
           "start": 8
@@ -18,9 +34,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 2,
+          "documented": false,
           "end": 25,
+          "exported": true,
+          "halstead": {
+            "difficulty": 6.29,
+            "distinctOperands": 7,
+            "distinctOperators": 8,
+            "effort": 663.06,
+            "length": 27,
+            "operands": 11,
+            "operators": 16,
+            "vocabulary": 15,
+            "volume": 105.49
+          },
           "length": 5,
+          "maintainability": 70.32,
           "name": "add",
+          "nesting": 1,
           "nloc": 5,
           "params": 1,
           "start": 21
@@ -28,9 +59,24 @@
         {
           "cognitive": 6,
           "cyclomatic": 4,
+          "documented": false,
           "end": 37,
+          "exported": true,
+          "halstead": {
+            "difficulty": 23.75,
+            "distinctOperands": 10,
+            "distinctOperators": 19,
+            "effort": 7499.51,
+            "length": 65,
+            "operands": 25,
+            "operators": 40,
+            "vocabulary": 29,
+            "volume": 315.77
+          },
           "length": 10,
+          "maintainability": 60.15,
           "name": "find",
+          "nesting": 3,
           "nloc": 10,
           "params": 1,
           "start": 28
@@ -38,9 +84,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 2,
+          "documented": false,
           "end": 40,
+          "exported": true,
+          "halstead": {
+            "difficulty": 6.4,
+            "distinctOperands": 5,
+            "distinctOperators": 8,
+            "effort": 426.29,
+            "length": 18,
+            "operands": 8,
+            "operators": 10,
+            "vocabulary": 13,
+            "volume": 66.61
+          },
           "length": 1,
+          "maintainability": 86.96,
           "name": "isCheap",
+          "nesting": 0,
           "nloc": 1,
           "params": 1,
           "start": 40
@@ -51,11 +112,13 @@
       "path": "sample.ts"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "totals": {
     "blank": 6,
     "code": 32,
     "comment": 2,
+    "documented": 0,
+    "exported": 4,
     "files": 1,
     "functions": 4,
     "lines": 40
