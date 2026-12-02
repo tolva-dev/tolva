@@ -1,3 +1,9 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/lockup-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/lockup-light.svg">
+  <img alt="tolva" src="docs/assets/brand/lockup-light.svg" height="48">
+</picture>
+
 # tolva
 
 [![CI](https://github.com/tolva-dev/tolva/actions/workflows/ci.yml/badge.svg)](https://github.com/tolva-dev/tolva/actions/workflows/ci.yml)
