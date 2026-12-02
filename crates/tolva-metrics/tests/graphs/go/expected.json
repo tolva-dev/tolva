@@ -1,0 +1,116 @@
+{
+  "cycles": [],
+  "directories": [
+    {
+      "afferent": 0,
+      "efferent": 1,
+      "exportedCount": 0,
+      "files": 1,
+      "instability": 1.0,
+      "path": ""
+    },
+    {
+      "afferent": 1,
+      "efferent": 1,
+      "exportedCount": 1,
+      "files": 1,
+      "instability": 0.5,
+      "path": "internal/cart"
+    },
+    {
+      "afferent": 1,
+      "efferent": 0,
+      "exportedCount": 3,
+      "files": 3,
+      "instability": 0.0,
+      "path": "internal/price"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "fmt"
+    },
+    {
+      "importers": 1,
+      "name": "github.com/acme/log"
+    },
+    {
+      "importers": 1,
+      "name": "testing"
+    }
+  ],
+  "files": [
+    {
+      "exported": ["Total"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 2,
+      "imports": ["internal/price/price.go", "internal/price/tax.go"],
+      "instability": 0.67,
+      "language": "go",
+      "path": "internal/cart/cart.go",
+      "unresolved": 0
+    },
+    {
+      "exported": ["Amount"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "go",
+      "path": "internal/price/price.go",
+      "unresolved": 0
+    },
+    {
+      "exported": ["TestAmount"],
+      "exportedCount": 1,
+      "external": ["testing"],
+      "fanIn": 0,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "go",
+      "path": "internal/price/price_test.go",
+      "unresolved": 0
+    },
+    {
+      "exported": ["Tax"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "go",
+      "path": "internal/price/tax.go",
+      "unresolved": 0
+    },
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": ["fmt", "github.com/acme/log"],
+      "fanIn": 0,
+      "fanOut": 1,
+      "imports": ["internal/cart/cart.go"],
+      "instability": 1.0,
+      "language": "go",
+      "path": "main.go",
+      "unresolved": 0
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "cycles": 0,
+    "edges": 3,
+    "exported": 4,
+    "external": 3,
+    "files": 5,
+    "filesInCycles": 0,
+    "maxFanOut": 2,
+    "unresolved": 0
+  }
+}

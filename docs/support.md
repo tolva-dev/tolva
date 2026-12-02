@@ -139,7 +139,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
-| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine, on the PATH only (`complexity`, `metrics`); see the metrics engine design          |
+| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine, on the PATH only (`complexity`, `metrics`, `architecture`); see its design         |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
 | Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |
@@ -226,6 +226,10 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | complexity      | `complexity/params-max`                      | maintainability        | R    | tolva-metrics                     |
 | duplicates      | `duplicates/block`                           | maintainability        | A    | tolva-metrics or jscpd            |
 | duplicates      | `duplicates/lines`, `duplicates/ratio`       | maintainability        | R    | tolva-metrics                     |
+| architecture    | `architecture/dependency-cycle`              | maintainability        | A    | tolva-metrics                     |
+| architecture    | `graph/cycles`, `graph/max-fan-out`          | maintainability        | R    | tolva-metrics                     |
+| architecture    | `graph/avg-instability`                      | maintainability        | R    | tolva-metrics                     |
+| architecture    | `api/exported-count`                         | maintainability        | R    | tolva-metrics                     |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
 | unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)         |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo              |
@@ -287,6 +291,10 @@ languages it supports, and have no value where it is not installed:
 | `docs/doc-coverage`             | Exported functions with a doc comment or docstring, in percent | %          | up        |
 | `duplicates/lines`              | Lines inside a block `duplicates/block` reports                | lines      | down      |
 | `duplicates/ratio`              | Those lines over every line, in percent                        | %          | down      |
+| `graph/cycles`                  | Import cycles: files that reach each other through imports     | cycles     | down      |
+| `graph/max-fan-out`             | The most source files one source file imports                  | files      | down      |
+| `graph/avg-instability`         | The mean instability (Ce / (Ca + Ce)) of directories           | ratio      | down      |
+| `api/exported-count`            | Exported functions: the public API surface                     | functions  | down      |
 | `metrics/code-lines`            | Lines of code: lines a token other than a comment touches      | lines      | down      |
 | `metrics/files`                 | Source files measured                                          | files      | down      |
 | `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines      | down      |
@@ -294,7 +302,9 @@ languages it supports, and have no value where it is not installed:
 | `metrics/maintainability-avg`   | The mean maintainability index (0 to 100) of functions         | index      | up        |
 
 The engine's [metrics](design/structure/metrics-engine.md#metrics) define nesting, Halstead volume,
-the maintainability index, and what each language counts as exported and as documentation.
+the maintainability index, and what each language counts as exported and as documentation; its
+[import graph](design/structure/metrics-engine.md#import-graph) defines how imports resolve per
+ecosystem, coupling, and cycles.
 
 `quality:record` stores every indicator's value per default-branch commit in `indicators.jsonl` on
 the `tolva/history` branch. The [indicator reference](https://tolva-dev.github.io/tolva/reference/indicators/)

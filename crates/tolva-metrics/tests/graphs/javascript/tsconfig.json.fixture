@@ -1,0 +1,7 @@
+{
+  // paths from the root
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@app/*": ["src/*"] },
+  },
+}

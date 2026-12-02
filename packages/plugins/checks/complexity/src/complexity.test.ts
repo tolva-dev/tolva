@@ -48,7 +48,7 @@ describe('complexity module', () => {
   it('notes the engine as skipped when lizard measures instead', async () => {
     const report = await check(toolsOf({ lizard: csv }));
     expect(report.modules[0]?.skippedProviders).toEqual([
-      { id: 'tolva-metrics', reason: 'tolva-metrics 0.3.0 is not installed' },
+      { id: 'tolva-metrics', reason: 'tolva-metrics 0.4.0 is not installed' },
     ]);
   });
 
@@ -65,7 +65,7 @@ describe('complexity module', () => {
       {
         id: 'complexity',
         status: 'skipped',
-        reason: 'tolva-metrics 0.3.0 is not installed; lizard 1.26.1 is not installed',
+        reason: 'tolva-metrics 0.4.0 is not installed; lizard 1.26.1 is not installed',
       },
     ]);
   });

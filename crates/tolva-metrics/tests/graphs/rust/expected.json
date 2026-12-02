@@ -1,0 +1,130 @@
+{
+  "cycles": [
+    {
+      "id": "17dee31866ca4de2",
+      "members": ["src/cart.rs", "src/price/mod.rs", "src/price/tax.rs"],
+      "size": 3
+    }
+  ],
+  "directories": [
+    {
+      "afferent": 3,
+      "efferent": 2,
+      "exportedCount": 2,
+      "files": 3,
+      "instability": 0.4,
+      "path": "src"
+    },
+    {
+      "afferent": 2,
+      "efferent": 2,
+      "exportedCount": 2,
+      "files": 2,
+      "instability": 0.5,
+      "path": "src/price"
+    },
+    {
+      "afferent": 0,
+      "efferent": 1,
+      "exportedCount": 0,
+      "files": 1,
+      "instability": 1.0,
+      "path": "tests"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "serde"
+    },
+    {
+      "importers": 1,
+      "name": "std"
+    }
+  ],
+  "files": [
+    {
+      "exported": ["sum"],
+      "exportedCount": 1,
+      "external": ["serde", "std"],
+      "fanIn": 5,
+      "fanOut": 1,
+      "imports": ["src/price/mod.rs"],
+      "instability": 0.17,
+      "language": "rust",
+      "path": "src/cart.rs",
+      "unresolved": 0
+    },
+    {
+      "exported": ["total"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 2,
+      "imports": ["src/cart.rs", "src/price/mod.rs"],
+      "instability": 0.67,
+      "language": "rust",
+      "path": "src/lib.rs",
+      "unresolved": 0
+    },
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 2,
+      "imports": ["src/cart.rs", "src/lib.rs"],
+      "instability": 1.0,
+      "language": "rust",
+      "path": "src/main.rs",
+      "unresolved": 0
+    },
+    {
+      "exported": ["of"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 2,
+      "fanOut": 2,
+      "imports": ["src/cart.rs", "src/price/tax.rs"],
+      "instability": 0.5,
+      "language": "rust",
+      "path": "src/price/mod.rs",
+      "unresolved": 0
+    },
+    {
+      "exported": ["rate"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 1,
+      "imports": ["src/cart.rs"],
+      "instability": 0.5,
+      "language": "rust",
+      "path": "src/price/tax.rs",
+      "unresolved": 0
+    },
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 1,
+      "imports": ["src/cart.rs"],
+      "instability": 1.0,
+      "language": "rust",
+      "path": "tests/cart.rs",
+      "unresolved": 0
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "cycles": 1,
+    "edges": 9,
+    "exported": 4,
+    "external": 2,
+    "files": 6,
+    "filesInCycles": 3,
+    "maxFanOut": 2,
+    "unresolved": 0
+  }
+}

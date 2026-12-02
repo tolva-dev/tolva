@@ -1,4 +1,4 @@
-use crate::language::{Docs, Exports, Language, Naming, Role};
+use crate::language::{Docs, Exports, Import, Imports, Language, Naming, Resolver, Role};
 
 pub const JAVA: Language = Language {
     id: "java",
@@ -45,5 +45,10 @@ pub const JAVA: Language = Language {
             modifier: "modifiers",
             word: "public",
         },
+    },
+    imports: Imports {
+        nodes: &[("import_declaration", Import::Path(None))],
+        package: Some("package_declaration"),
+        resolver: Resolver::Java,
     },
 };

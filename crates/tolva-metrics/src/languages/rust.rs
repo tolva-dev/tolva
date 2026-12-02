@@ -1,4 +1,4 @@
-use crate::language::{Docs, Exports, Language, PLAIN_NAMING, Role};
+use crate::language::{Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role};
 
 pub const RUST: Language = Language {
     id: "rust",
@@ -33,5 +33,13 @@ pub const RUST: Language = Language {
             modifier: "visibility_modifier",
             word: "pub",
         },
+    },
+    imports: Imports {
+        nodes: &[
+            ("mod_item", Import::Module),
+            ("use_declaration", Import::Path(Some("argument"))),
+        ],
+        package: None,
+        resolver: Resolver::Rust,
     },
 };
