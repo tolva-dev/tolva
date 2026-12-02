@@ -1,6 +1,6 @@
 # Contributing
 
-tolva is not released yet; see the [design](docs/design/README.md), the
+tolva is early (v0); see the [design](docs/design/README.md), the
 [status](docs/support.md#status), and the [roadmap](https://github.com/tolva-dev/tolva/issues/125)
 before proposing larger changes.
 
