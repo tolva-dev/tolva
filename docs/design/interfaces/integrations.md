@@ -18,16 +18,18 @@ into the same contract.
 ```yaml
 # .tolva/config.yml
 review:
-  code: [coderabbit] # reviewers for changes by people, Build, and Improve
-  dependency: [tolva] # reviewers for Dependabot and Renovate
+  code: [tolva, coderabbit] # reviewers of every change but dependency updates; default [tolva]
+  refuteExternal: true # run tolva's refutation pass over the external reviewers' findings
 ```
 
 - An adapter per reviewer reads its output, for example CodeRabbit's pull request review on the
-  head, and reports whether it finished, its findings with severities, and its summary.
+  head, and reports whether it finished, its findings with severities, and its summary. A reviewer
+  that has not finished keeps the review waiting.
+- Dependency updates always get tolva's own dependency review; `review.code` does not apply to them.
 - `tolva/review` stays one status that combines the configured reviewers, so land rules keep
   checking a single context.
-- External findings can go through tolva's refutation pass, so noise from any reviewer is reduced
-  the same way; this is a per-repository setting because it costs agent time.
+- With `review.refuteExternal`, external findings go through tolva's refutation pass, so noise from
+  any reviewer is reduced the same way; it is off by default because it costs agent time.
 
 ## CodeRabbit
 
@@ -71,9 +73,3 @@ recorded, and the adapter should be checked against a real pull request:
 - Its findings are inline review comments by `greptile-apps[bot]`. Current comments carry a P0 to
   P3 badge (P0 and P1: high, P2: medium, P3: low) and a bold title; older ones start with a bold
   `logic:` (medium), `syntax:` (high), or `style:` (low).
-
-## Open points
-
-- The Copilot code review and Greptile adapters were written from public formats and fabricated
-  payloads; confirm the bot logins, completion markers, and severities on real pull requests.
-- Whether external findings should be refuted by default; today it is opt-in.

@@ -9,8 +9,8 @@ packages/
   forge    The forge abstraction and normalized state
   agents   The agent-contract runtime behind one interface
   cli      Commands and the runtime that wires plugins together; the daemon and web server run in it
-  plugins  Every concrete platform, CI, agent, reviewer, bot, ecosystem, report format, and check
-actions/   Reusable GitHub Actions workflows for the CI contract
+  plugins  Every concrete platform, CI, agent, reviewer, bot, ecosystem, report format, check, and recipe
+action.yml The gate action of the CI contract
 ```
 
 Dependencies point up the tree: `cli` depends on `core` and the abstractions; `core` depends on
@@ -19,27 +19,39 @@ plugin. The full tree and its rules are in [layout](layout.md).
 
 ## Daemon
 
-The daemon owns no logic of its own. It runs these loops:
+The daemon owns no logic of its own. Each of its loops proposes [work items](scheduler.md#work-item)
+that one command does; the [scheduler](scheduler.md) orders and admits them.
 
-| Loop      | Trigger                                      | Calls                                                                    |
-| --------- | -------------------------------------------- | ------------------------------------------------------------------------ |
-| Detect    | Schedule per repository, and after merges    | `quality:check`, then `stage:improve` while below WIP                    |
-| Verify    | New pull request heads (polling)             | `stage:verify` on each new head                                          |
-| Reconcile | Verdicts, check events, and a periodic sweep | `stage:land` on verified changes, `stage:revise` on failed external ones |
-| Build     | Replies in planning discussions              | `stage:build` to take the next discussion round                          |
+| Loop        | Proposes                         | Calls                                             |
+| ----------- | -------------------------------- | ------------------------------------------------- |
+| `record`    | `record`, per repository         | `quality:record`                                  |
+| `learn`     | `learn`, per repository          | `stage:learn`                                     |
+| `improve`   | `improve`, per repository        | `stage:improve`                                   |
+| `decisions` | `decision`, per repository       | `repo:decisions`                                  |
+| `triage`    | `triage`, per repository         | `repo:triage`                                     |
+| `build`     | `build-round`, `build-implement` | `stage:build` (a discussion round; `--implement`) |
+| `promote`   | `promote`, per repository        | `feature:promote`                                 |
+| `review`    | `review`, per open pull request  | `stage:review`                                    |
+| `revise`    | `revise`, per open pull request  | `stage:revise`                                    |
+| `land`      | `merge`, per open pull request   | `stage:land`, which updates, merges, or escalates |
 
-Verify, Reconcile, and Build follow the [reconcile](reconcile.md) shape: read a snapshot, decide one
-action with a pure function in `core`, and apply it only if the snapshot still holds.
+`--loops` picks the loops; `record`, `review`, `revise`, and `land` run by default. Verify is not a
+loop: `stage:verify --ci` runs in the repository's CI ([CI contract](../interfaces/ci-contract.md)),
+and the loops read its `tolva/verify` status. Every item runs as one [reconcile](reconcile.md) pass:
+read a snapshot, decide one action with a pure function in `core`, and apply it only if the
+snapshot still holds.
 
-It polls GitHub instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
-serialized per repository where invariants require it (merges) and bounded globally by a job limit.
+It polls the forge instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
+serialized per subject, and per repository where invariants require it (merges), and bounded by the
+scheduler's [resource limits](scheduler.md#concurrency-and-admission).
 
 ## Execution
 
-Agents and behavior verification run in isolated worktrees on the owner's machine. Agents never
-hold the forge token; `forge` writes only from stage code ([LLM boundaries](llm.md)). Heavy or
-environment-specific work can be routed to a self-hosted runner later without changing commands,
-because every step is a CLI operation with JSON input and output.
+Agents run in isolated worktrees on the owner's machine. Runtime methods, which run the pull
+request's code, run in CI, and on the owner's machine only when the owner config sets
+`runtime.local`. Agents never hold the forge token; `forge` writes only from stage code
+([LLM boundaries](llm.md)). Every step is a CLI operation with JSON input and output, so heavy or
+environment-specific work can move to a self-hosted runner without changing commands.
 
 ## State
 
@@ -53,7 +65,7 @@ because every step is a CLI operation with JSON input and output.
 | Purpose, features, config, knowledge | `.tolva/` in the repository                        | Versioned with the code, reviewed like code                |
 
 The local database is SQLite by default; it is a cache plus a log, and losing it loses history but
-not correctness, because the current stage can be rebuilt from GitHub.
+not correctness, because the current stage can be rebuilt from the forge.
 
 ## Web server
 

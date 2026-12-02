@@ -48,7 +48,7 @@ topics or built-in ones, and may give the effect of an option as writes. The ver
 request is always the built-in `verdict` topic. Repository policy may change a default and its
 deadline, never who may answer.
 
-The built-in topics today are `verdict`, `breach`, `suppression`, `idea`, `spec`, and `work-type`. `idea` is asked in the triage
+`idea` is asked in the triage
 comment [`repo:triage`](cli/repo.md#repotriage) leaves on the idea's issue, which carries no
 fingerprint: a `tolva:idea` issue with a triage label and without `tolva:discussing` asks it.
 `repo:triage` applies its answers (`discuss` labels the issue `tolva:discussing`, `park` labels it
@@ -59,18 +59,23 @@ round and, with a draft, the spec revision the decision is bound to); its answer
 after tolva's latest comment there. `stage:build` applies them before taking a round: `drop` closes
 the idea, `park` swaps `tolva:discussing` for `tolva:parked` (so the `idea` decision is asked again
 and `/tolva discuss` resumes it), and `approve`, only while a draft exists, labels the idea
-`tolva:spec-approved` and records the approval; turning the approved spec into `goal` features and
-planned issues is the next Build slice. `choose <option>` (`1a`, `2b`: an option of a question in the
+`tolva:spec-approved` and records the approval; later runs turn the approved spec into `goal`
+features and then planned issues ([discussion](../structure/issues.md#discussion)). `choose <option>` (`1a`, `2b`: an option of a question in the
 last round) ends nothing: it is input to the next round, like a reply in free form. When several
 answers count, `drop` wins over `park`, and `park` over `approve`.
-`work-type` records how [classification](../work/classification.md) typed a planned
-issue or a [pull request](../work/classification.md#pull-requests): it is never asked and never
-blocks, since the classification applies until someone answers. Anyone with write access answers it
-with `/tolva type <work-type>`; the latest answer naming a work type with a recipe (on an issue, one
-Build can do) wins over every rule, and an answer naming another one is ignored. On a planned issue
-it applies to the next implementation; one whose pull request is open keeps its type. On a pull
-request it applies from the next `stage:verify` or `stage:review` run on it, whatever its head, and
-the Verify and Review reports say the type and how to change it. A `/tolva type` comment on a pull
+
+`work-type` records how [classification](../work/classification.md) typed a planned issue or a
+[pull request](../work/classification.md#pull-requests). It is never asked and never blocks: the
+classification applies until someone answers. Anyone with write access answers it with
+`/tolva type <work-type>`, at any time, since it has no version; the latest answer naming a known
+work type wins over every rule, and an answer naming another one is ignored.
+
+| Subject       | Known work types                         | Effect of an answer                                                                                       |
+| ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Planned issue | Those with a recipe Build can run        | The type of its next implementation; once its pull request is open, the type it was implemented as stays  |
+| Pull request  | Every registered work type with a recipe | The settings (`recipes.<workType>`) of the next `stage:verify` and `stage:review` runs, whatever the head |
+
+The Verify and Review reports say the type and how to change it. A `/tolva type` comment on a pull
 request is not a verdict answer, so the Verify report does not list it among the answers that did
 not count.
 
@@ -96,8 +101,8 @@ An answer counts only when all of these hold:
 | Current   | Written after the version it answers existed (for a head: after its committer date)     |
 | Open      | The decision is still asked: its version is current and it has not been answered        |
 
-No policy names owners yet, so a topic answered by `owners` (`idea`, `spec`) takes everyone with write
-access today. An `idea` has no version; its answers count once written after tolva's latest comment on the
+No configuration names owners, so a topic answered by `owners` (`idea`, `spec`) takes everyone with
+write access. An `idea` has no version; its answers count once written after tolva's latest comment on the
 issue (the triage comment, or the one saying which answer it applied).
 
 Valid answers on one version add up: `accept` answers for different fingerprints each count. Any

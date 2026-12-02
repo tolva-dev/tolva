@@ -96,12 +96,12 @@ with its default look.
 
 ## Identity
 
-| `as`     | Credential                                                    | Used for                   |
-| -------- | ------------------------------------------------------------- | -------------------------- |
-| `tolva`  | The GitHub App installation token, else the user token (#155) | Every kind except `answer` |
-| `person` | The owner's own token (`gh auth`, `GH_TOKEN`); never the App  | `answer` only              |
+| `as`     | Credential                                                   | Used for                   |
+| -------- | ------------------------------------------------------------ | -------------------------- |
+| `tolva`  | The GitHub App installation token, else the user token       | Every kind except `answer` |
+| `person` | The owner's own token (`gh auth`, `GH_TOKEN`); never the App | `answer` only              |
 
-Pushes use the same credential as API writes, so the App is the pusher and the author (#158). The
+Pushes use the same credential as API writes, so the App is the pusher and the author. The
 forge supplies a `pushTarget`: the repository's URL with no credential in it, and the username and
 token for the resolved identity (the App installation token when acting as the App, the user token
 otherwise). The writer's push passes the token only in the environment of that one `git push`, to a
@@ -173,7 +173,7 @@ model or a person.
 An open `tolva:hold` issue stops the kinds marked "Stopped": every write that changes code, branches,
 or history. Reports, labels, and the ledger continue, as in [reconcile](reconcile.md#hold). `decide`
 still turns held actions into `none`; the writer's check is the backstop for commands that are not
-reconcile loops yet, and it is read once per batch. A held write is recorded as `held`.
+reconcile loops, and it is read once per batch. A held write is recorded as `held`.
 
 ## Rate limits
 
@@ -215,7 +215,7 @@ stops at whichever write is limited.
 
 With `--dry-run` the writer runs render, hold, limit, and compare against the real forge, and skips
 only perform. Each write ends as `dry-run` with its rendered payload, and `effects` shows it with
-`applied: false`. Commands stop branching on `dryRun` themselves: a reconcile pass on `--dry-run`
+`applied: false`. Commands do not branch on `dryRun` themselves: a reconcile pass on `--dry-run`
 still re-reads and applies its action against a writer that performs nothing, and reports the pass as
 `planned`. Local work that only prepares a write is not run: Revise does not build its repair in a
 temporary worktree on a dry run, so its `push` is shown as planned without a commit, and
@@ -237,9 +237,9 @@ the message and neither sends nor records.
 Each write produces one `write` event in the [run log](run-log.md): subject, kind, `as` and the
 resolved identity, expected and observed facts, the outcome, the forge reference (URL or SHA), the
 rendered payload, and its source. The command envelope's `effects` are built from these events, so
-the output and the log cannot disagree; they keep the kinds commands reported before the writer
-(`summary-comment` shows as `comment`, `pull-body` as `body`, `pull-open` as `pull-request`, the
-issue kinds as `open-issue`, `edit-issue` (also `discussion-summary`), and `close-issue`; `repo:init` reported `open-pr` before). Tokens and thrown errors never reach an event; a command that fails
+the output and the log cannot disagree. Effects name the write kinds as commands report them:
+`summary-comment` shows as `comment`, `pull-body` as `body`, `pull-open` as `pull-request`, the
+issue kinds as `open-issue`, `edit-issue` (also `discussion-summary`), and `close-issue`. Tokens and thrown errors never reach an event; a command that fails
 when a write fails rethrows the error from the record.
 
 | Outcome     | Means                                                                  |
@@ -291,31 +291,3 @@ the write methods, so a direct call fails to type-check. A command opens its for
 still holds before it calls `writeAccess` (`quality:fix`, `quality:record`, and the daemon read
 through them): outside `runtime/writer/`, a call to any method in `forgeWriteMethods` or a
 `git(…, ['push', …])` fails `pnpm lint`.
-
-## Migration
-
-| Call site                        | Today                                                     | Becomes                                       | Status                              |
-| -------------------------------- | --------------------------------------------------------- | --------------------------------------------- | ----------------------------------- |
-| `verify/index.ts` `publish`      | `setStatus`, `upsertComment`, own `dryRun` branch         | `check-run`, `summary-comment` (head)         | Done                                |
-| `review/index.ts` `finish`       | `setStatus`, `createReview` with `withMarker`, own dedup  | `check-run`, `review` (head, no review on it) | Done; the dedup stays in its reader |
-| `decide/index.ts` `post`         | `comment` through the person's forge, own `dryRun` branch | `answer` as `person`                          | Done                                |
-| `land/index.ts` `act`            | `updateBranch`, `addLabels` + `upsertComment`, `merge`    | `update-branch`, escalate batch, `merge`      | Done                                |
-| `revise/index.ts` `apply`        | `comment`, `updateBody` with a head marker                | `comment`, `pull-body` (expected head)        | Done                                |
-| `revise/push.ts` `pushRepair`    | push after a local head check                             | `push` with a lease on the head               | Done                                |
-| `revise/pushed.ts`               | `comment`, `escalate` (`addLabels` + `upsertComment`)     | `comment`, escalate batch                     | Done                                |
-| `issues.ts` `upsertIssues`       | `outboundText`, `markOwn`, fingerprint, `maxNew` guard    | `issue-create` / `issue-update`; limit table  | Done for `repo:ledger`; guard kept  |
-| `decisions/apply.ts`             | `createIssue`, `updateIssue`, `comment`, `addLabels`      | issue writes, `comment`, `label`              | Done; marker-only `issue-update`    |
-| `improve`, `learn`, `init`       | push, `createPullRequest`                                 | `push`, `pull-open`                           | Done                                |
-| `quality:record`                 | push of `tolva/history`                                   | `push`                                        | Done; needs a forge credential      |
-| `hold.ts` `heldBy`               | Read by each snapshot                                     | Snapshots still read it; writer checks too    | Done                                |
-| `identity.ts`, `forge.ts`        | One credential per command, origin remote for pushes      | Resolved per write by `as`; pushes use it too | Done                                |
-| `core/outbound.ts`, `markers.ts` | Called by each command                                    | Called by the writer; readers keep `isOwn`    | Done for the migrated commands      |
-
-Order: the writer and the read-only view with verify and review first, then land and revise, then
-the issue ledger, then the push sites with #158 and decision issues with the marker-only
-`issue-update`. Every write a command makes now goes through the writer.
-
-## Open questions
-
-- Whether plain `comment` should stay: revise's per-pass notes could fold into one summary comment
-  per pull request, leaving `answer` as the only write that adds a comment each time.
