@@ -1,5 +1,6 @@
 import { workItem, type WorkItem, type WorkKind } from '@tolva/core';
 import type { OpenPullRequest } from '@tolva/forge';
+import { casesDue } from './cases-due.ts';
 
 export type Loop =
   | 'record'
@@ -11,6 +12,7 @@ export type Loop =
   | 'decisions'
   | 'triage'
   | 'build'
+  | 'cases'
   | 'promote';
 
 /** The repository's open ideas as the sweep counted them, when the triage loop runs. */
@@ -32,6 +34,8 @@ export interface Swept {
   implementations?: number | undefined;
   /** Whether the record item passes `--runtime`: the default branch opts in, the owner allows. */
   recordRuntime?: boolean | undefined;
+  /** Features on the default branch with claims no case names, when the cases loop runs. */
+  uncovered?: number | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
@@ -45,6 +49,7 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   decisions: 'decision',
   triage: 'triage',
   build: 'build-round',
+  cases: 'cases',
   promote: 'promote',
 };
 
@@ -60,6 +65,7 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   triage: 'repo:triage',
   'build-round': 'stage:build',
   'build-implement': 'stage:build',
+  cases: 'feature:cases',
   promote: 'feature:promote',
 };
 
@@ -81,7 +87,9 @@ export function propose(swept: Swept, loops: readonly Loop[]): WorkItem[] {
     .filter((loop) => repositoryLoops.includes(loop))
     .flatMap((loop) => kindsDue(swept, loop).map((kind) => repositoryItem(swept.slug, kind)));
   const pulls = swept.pulls.flatMap((pull) =>
-    pullLoops.map((loop) => pullItem(swept.slug, pull, loop)),
+    pullLoops
+      .filter((loop) => loop !== 'cases' || casesDue(pull, swept))
+      .map((loop) => pullItem(swept.slug, pull, loop)),
   );
   return [...repository, ...pulls];
 }

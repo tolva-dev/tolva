@@ -36,6 +36,12 @@ describe('commandArgs', () => {
       { dryRun: true },
       ['--json', '--implement', '--dry-run'],
     ],
+    [
+      'claim cases for a pull request',
+      item('cases', { kind: 'pull', number: 7 }),
+      { dryRun: false },
+      ['--pr', '7', '--json'],
+    ],
   ])('gives %s', (_name, given, options, args) => {
     expect(commandArgs(given, options)).toEqual(args);
   });

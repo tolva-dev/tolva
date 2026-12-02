@@ -8,15 +8,16 @@ Scope `process`. Runs the loops from [architecture.md](../../structure/architect
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
 
 ```
-tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,promote]
+tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,cases,promote]
                      [--jobs <n>]
                      [--interval <s>] [--poll <s>] [--health <port>] [--once]
 ```
 
 Loops are `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`,
-and `promote`; `learn` and `improve` open pull requests, `decisions` opens decision issues, `triage`
-asks a model about ideas and applies the owners' answers on them, `build` takes Build discussion
-rounds, and `promote` proposes `goal` features whose claims keep passing as `invariant`
+`cases`, and `promote`; `learn` and `improve` open pull requests, `decisions` opens decision issues,
+`triage` asks a model about ideas and applies the owners' answers on them, `build` takes Build
+discussion rounds, `cases` proposes drafted claim cases for the features each pull request touches
+([`feature:cases --pr`](feature.md#featurecases)), and `promote` proposes `goal` features whose claims keep passing as `invariant`
 ([`feature:promote`](feature.md#featurepromote)), so they run only when listed; without `--loops`
 the daemon runs `record`, `review`, `revise`, and `land`.
 Each pass sweeps every repository (refreshes its clone, lists its open pull requests, and reads its
@@ -24,7 +25,8 @@ hold), lets the loops propose work items (`quality:record`, `stage:learn`, `stag
 `repo:decisions` once per repository, `repo:triage` once per repository while an idea is untriaged or
 a person's `/tolva` command on an issue waits, `stage:build` once per repository while an idea in
 discussion is due a round, `feature:promote` once per repository and after each merge; review,
-revise, and land per open pull request), fills in
+revise, and land per open pull request, and `feature:cases --pr` once per head while claims have no
+case), fills in
 their facts and cost estimates from the run log, orders them with the
 [scheduler](../../structure/scheduler.md)'s order, admits them, and runs them; `stage:improve` opens
 nothing while the repository is at its WIP limit. The sweep runs every `--interval` seconds (default
@@ -33,7 +35,7 @@ nothing while the repository is at its WIP limit. The sweep runs every `--interv
 requests, and runs a pass over only the subjects they name. One item runs per subject at
 a time, and items of one subject keep the loop order (review, revise, land; record, learn, improve).
 Land runs serially per repository; agent calls are limited to two per machine and one per agent
-runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn, Build implementation) in use at once and
+runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn, Build implementation, claim cases) in use at once and
 of repositories swept at once; forge-only items are not limited. On each pass the clone drops
 worktrees a killed run left behind, so work restarts from GitHub state.
 

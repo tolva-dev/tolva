@@ -7,6 +7,7 @@ import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/his
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
 import { ownerRegistry } from '../../../runtime/plugins.ts';
 import { createAdmit } from './admit.ts';
+import { uncoveredCount } from './cases-due.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneHead, cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
@@ -32,6 +33,7 @@ const knownLoops: Loop[] = [
   'decisions',
   'triage',
   'build',
+  'cases',
   'promote',
 ];
 const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
@@ -118,6 +120,7 @@ async function daemon(
     decisions: loops.includes('decisions'),
     triage: loops.includes('triage'),
     build: loops.includes('build'),
+    ...(loops.includes('cases') && { readUncovered: uncoveredCount }),
     readHead: cloneHead,
     topics: registry.topics,
     read: runLog.query,

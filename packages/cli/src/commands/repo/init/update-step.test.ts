@@ -4,6 +4,7 @@ import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { stampGenerated } from './generated.ts';
 import { initCommand } from './index.ts';
 
 const manifest = JSON.stringify({ name: 'orders', bin: './bin/orders.js' });
@@ -73,6 +74,33 @@ describe('repo:init --update', () => {
     expect(out).toContain('Proposed .tolva/knowledge.md.');
     git('fetch', '-q', 'origin');
     expect(git('show', 'origin/tolva/init-update:.tolva/knowledge.md')).toContain('# Knowledge');
+  });
+
+  const ci = { '.github/workflows/ci.yml': 'on: push\njobs:\n  a:\n    steps: []\n' };
+  const workflowPath = '.github/workflows/tolva.yml';
+
+  it('rewrites the workflow tolva wrote while nobody edited it', async () => {
+    const stale = stampGenerated({ path: workflowPath, content: 'name: old\n' }).content;
+    const files = { '.tolva/config.yml': config, '.tolva/knowledge.md': '# Mine\n', ...ci };
+    const { out, forge, git } = await update({ ...files, [workflowPath]: stale });
+    expect(out).toContain(`Refreshed, nobody had edited them: ${workflowPath}`);
+    git('fetch', '-q', 'origin');
+    const next = git('show', `origin/tolva/init-update:${workflowPath}`);
+    expect(next).not.toContain('name: old');
+    expect(next).toMatch(/# tolva:generated [0-9a-f]{16}$/);
+    const [input] = vi.mocked(forge.createPullRequest).mock.calls[0] ?? [];
+    expect(input?.body).toContain('nobody had edited it');
+  });
+
+  it('leaves a workflow the owner edited, and one they removed, alone', async () => {
+    const files = { '.tolva/config.yml': config, '.tolva/knowledge.md': '# Mine\n', ...ci };
+    const edited = await update({ ...files, [workflowPath]: 'name: mine\n' });
+    expect(edited.out).toContain(
+      `Left to their owner, edited since tolva wrote them: ${workflowPath}`,
+    );
+    expect(edited.forge.createPullRequest).not.toHaveBeenCalled();
+    const removed = await update(files);
+    expect(removed.out).toContain('The recorded setup on main is up to date.');
   });
 
   it('refuses a repository that was never set up', async () => {

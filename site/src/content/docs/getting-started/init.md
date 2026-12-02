@@ -55,7 +55,9 @@ to add. Which ecosystems are covered is in
   shell line that stays off the network. They land in the same commented-out block, marked as found
   by an agent.
 - `--update` merges new suggestions into the commented-out `verify.runtime` block, never touches a
-  line you uncommented, and rewrites only tolva's sections of `.tolva/knowledge.md`. The purpose and
+  line you uncommented, and rewrites only tolva's sections of `.tolva/knowledge.md`. The workflow,
+  and with `--draft` the purpose, are rewritten only while their last line (`tolva:generated`)
+  shows nobody edited them since tolva wrote them; once you edit or remove one, it is yours. The
   features are not refreshed. With nothing new, it proposes nothing.
 
 ## After merging
