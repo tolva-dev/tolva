@@ -333,6 +333,41 @@ describe('stage:verify patch coverage and policy', () => {
     );
   });
 
+  it('asks the trade-off decision when a change over its budget nets out neutral', async () => {
+    const { root, head } = await pullRequest({
+      'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+    });
+    await commitOnMain(root, { '.tolva/config.yml': 'verify:\n  budget: { human: 1 }\n' });
+    const { code, out, events } = await verify(root, forgeFor(head), '5');
+    expect(code).toBe(3);
+    expect(out).toContain('<b>Trade-off</b> · neutral');
+    const asked = events.filter((event) => event.kind === 'decision/asked');
+    expect(asked).toMatchObject([{ payload: { topic: 'tradeoff', where: 'pull/5' } }]);
+    expect(events.find((event) => event.kind === 'tradeoff/result')?.payload).toMatchObject({
+      class: 'neutral',
+      decision: [expect.any(String)],
+    });
+  });
+
+  it('lowers the over-budget finding by a base-branch offsetting rule, and says so', async () => {
+    const { root, head } = await pullRequest({
+      'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+    });
+    const config = [
+      'verify:',
+      '  budget: { human: 1 }',
+      '  tradeoff:',
+      '    offsets:',
+      '      - { finding: transition/over-budget, effect: inform }',
+    ].join('\n');
+    await commitOnMain(root, { '.tolva/config.yml': `${config}\n` });
+    const { code, out } = await verify(root, forgeFor(head), '5');
+    expect(code).toBe(0);
+    expect(out).toContain(
+      '- Offset 1 (`transition/over-budget` → inform): applied, the net is neutral',
+    );
+  });
+
   it('says when there is no coverage artifact', async () => {
     const { root, head } = await pullRequest({ 'src/a.ts': 'export const a = 1;\n' });
     expect((await verify(root, forgeFor(head), '5')).out).toContain(
@@ -449,6 +484,7 @@ describe('stage:verify overrides', () => {
       'decision/resolved',
       'finding',
       'verdict',
+      'tradeoff/result',
       'write',
       'write',
     ]);
@@ -457,7 +493,7 @@ describe('stage:verify overrides', () => {
       { kind: 'status', outcome: 'applied', as: 'tolva', expected: { head } },
       { kind: 'summary-comment', outcome: 'applied', payload: { marker: 'verify' } },
     ]);
-    expect(events.at(-3)).toMatchObject({
+    expect(events.at(-4)).toMatchObject({
       repo: 'o/r',
       subject: { kind: 'pull', number: 5 },
       version: head,

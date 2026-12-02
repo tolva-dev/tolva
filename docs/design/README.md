@@ -63,6 +63,7 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
     - Methods: [static](stages/verify/static.md), [runtime](stages/verify/runtime.md),
       [model](stages/verify/model.md)
     - [Selection](stages/verify/selection.md): choosing methods per change
+    - [Trade-off](stages/verify/tradeoff.md): the net change across indicators, and offsetting rules
     - [Report](stages/verify/report.md): the comment and review a person reads
   - [Revise](stages/revise.md): fixing pull requests tolva did not produce
   - [Land](stages/land.md): keeping verified changes mergeable and merging them serially

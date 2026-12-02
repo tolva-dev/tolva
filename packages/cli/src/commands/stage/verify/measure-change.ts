@@ -38,7 +38,7 @@ export async function measureChange(
     gitFileSystem(root, head),
     gitFileSystem(root, base),
   ]);
-  const weights = (await loadPurpose(headFs))?.weights ?? {};
+  const [weights, baseWeights] = await Promise.all([weightsAt(headFs), weightsAt(baseFs)]);
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([
     measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head) }),
@@ -50,9 +50,14 @@ export async function measureChange(
   ]);
   return {
     headFs,
+    baseWeights,
     quality: diffReports(before, after, base),
     features: compareFeatures(baseFeatures, headFeatures, origin),
   };
+}
+
+async function weightsAt(fs: FileSystem) {
+  return (await loadPurpose(fs))?.weights ?? {};
 }
 
 async function featureState(fs: FileSystem, isTest: IsTestFile) {
