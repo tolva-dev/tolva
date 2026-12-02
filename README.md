@@ -4,7 +4,8 @@
 [![npm](https://img.shields.io/npm/v/@tolva/cli)](https://www.npmjs.com/package/@tolva/cli)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](LICENSE)
 
-tolva keeps a software repository healthy and moving with little of your attention.
+**The night shift for your repo.** tolva keeps a software repository healthy and moving with
+little of your attention.
 
 Changes come from two stages: Build turns ideas you approve into feature pull requests, and Improve
 fixes what deterministic checks find on the default branch. Every pull request, whether from tolva,
