@@ -131,6 +131,20 @@ one provider then covers every repository. tolva does not bundle tools: they run
 as contract artifacts, or run on the owner's machine as [local tools](#local-tools) at a pinned
 version.
 
+## Ways to get a signal
+
+| Route        | How                                                                  | Needs                                     | Good for                                    |
+| ------------ | -------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| In-process   | The module reads files with its own parser                           | Nothing                                   | Config, manifests, workflows, simple scans  |
+| CI artifacts | The repository's CI runs the tool and uploads the contract artifacts | The CI contract (`tolva init` sets it up) | Coverage, tests, linters, security scanners |
+| Local tool   | tolva runs a pinned tool in a worktree of the commit                 | The tool on the machine, `requires.tools` | Whole-repo analysis CI does not run         |
+
+Prefer the first route, then the second. CI artifacts keep the gate and local checks on the same
+evidence and put the tool's version under the repository's control; which steps produce them per
+ecosystem is in [support](../../support.md#ci-artifacts). A local tool is the fallback when nothing
+in CI produces the evidence. Any route can live in a [plugin](#plugins), and a repository can add
+its own pattern rules without one ([repository rules](#repository-rules)).
+
 ## Requirements
 
 A module declares what it needs: CI artifacts (`requires.artifacts`) and local tools
@@ -175,6 +189,14 @@ its reason (`gitleaks failed: …`). Since a failed provider is a skipped provid
 leaves the issues of the rules that read it open.
 
 ### Local tools
+
+A module declares `requires.tools` (name, exact version, arguments, launcher). tolva runs the tool
+in a checkout of the commit's tree with a timeout and the agent environment, caches the output by
+tool, version, and tree hash, and skips the module with a reason when the tool is missing;
+`repo:doctor` lists what is missing. A tool is used when it is already installed at the pinned
+version; fetching it on demand is opt-in through the owner config (`tools.fetch`, and
+`tools.fetchInCi` under `stage:verify --ci`). Nothing ever runs from the repository under review,
+so a pull request cannot change what tolva executes. The contract and the rules:
 
 ```ts
 interface ToolRequirement {

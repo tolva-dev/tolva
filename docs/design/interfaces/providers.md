@@ -1,20 +1,9 @@
 # Providers
 
-Modules and coding agents sit behind contracts, but most other things tolva talks to do not: they
-are an interface with one implementation plus vendor checks in the stages, and a plugin can add only
-modules. Adding GitLab, a CI service, a reviewer, an update bot, or a language should be one
-registered implementation, from tolva or from a plugin, and no stage should change.
-
-| Category       | Today                           | Where the vendor leaks                                                                  |
-| -------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
-| Forge          | `ForgeProvider`, one plugin     | none: stages see `Mergeability` and gates; credentials come from the provider           |
-| CI             | `CiProvider`, two plugins       | ecosystem recipes are Actions steps                                                     |
-| Agents         | `Agent` and a factory map       | closed `'claude' \| 'codex'` union                                                      |
-| Reviewers      | none                            | `'tolva' \| 'coderabbit'` union and config enum                                         |
-| Update bots    | none                            | author regex in `originOf`; rebase requests in `repairFor`; only `dependabot.yml` fixes |
-| Ecosystems     | `Ecosystem` registry, 9 plugins | none: check rules read the ecosystems' parts (below)                                    |
-| Report formats | `ReportFormat` registry         | none: modules and Verify read parsed reports from the registry                          |
-| Notifiers      | `Notifier` registry, 2 plugins  | none: the daemon builds the notification; each plugin formats and posts it              |
+Everything concrete tolva talks to sits behind a contract: forges, CI services, coding agents,
+external reviewers, update bots, ecosystems, report formats, notifiers, and the checks themselves
+([modules](modules.md)). Adding GitLab, a CI service, a reviewer, an update bot, or a language is one
+registered implementation, from tolva or from a plugin, and no stage changes.
 
 ## Registries
 
@@ -176,7 +165,7 @@ interface CiWorkflow {
 `detectFacts` lists the providers that detect themselves (`quality:check`, `quality:fix`, and
 `repo:modules` pass the loaded registry's); `verify --ci` takes the pull request from the first
 provider with an event and hands the report to every `summary`; `init` writes the workflow
-of the first detected provider that has one, around the steps of the ecosystem's recipe. Example:
+of the first detected provider that has one, around the ecosystem's CI steps (`ciRecipes`). Example:
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
 `.circleci/config.yml`. With `app`, `github-actions` adds an
@@ -432,7 +421,7 @@ Modules read the registered ecosystems as `ecosystems` in their provider context
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
 `detectFacts` (with the CI providers), `runCheck`, `generatedPaths`, and the `init` workflow. Load order is the precedence:
 the built-ins are `javascript`, `python`, `ruby`, `go`, `jvm`, `php`, `rust`, `dotnet`, `docker`, `shell`, so fact
-values list in that order and the first applicable CI recipe wins. Example: `ruby` declares
+values list in that order and the first applicable CI steps (`ciRecipes`) win. Example: `ruby` declares
 `Gemfile` and `Gemfile.lock` markers, the Ruby runtime spec, `.rubocop.yml` and `.standard.yml`
 linter configs, `Gemfile.lock` by name, and `bundler` → `bundler`.
 
@@ -656,12 +645,8 @@ adds no second check.
 
 ### WorkType, TaskKind, Recipe
 
-A work type is a kind of work (`bug-fix`), a task kind is what one agent task is (mode, result
-schema, prompt layer, intents), and a recipe is the ordered agent and deterministic steps, with
-conditions, gates, and evidence requirements, that do one or more work types. Each work type has
-exactly one recipe. A work type may also carry the guidance of the work-type prompt layer and the
-rules that classify a work as that type from its facts. The contracts, the runner, and the built-in recipes are in
-[recipes](../work/README.md).
+Work types, task kinds, and recipes are plugin entries like the ones above; their contract is in
+[recipes](recipes.md).
 
 ## Plugins and built-ins
 
@@ -697,14 +682,14 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
 | `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
 | `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
-| `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](../work/README.md))     |
+| `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](recipes.md))            |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
 `cli/src/runtime/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
 reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for
-  modules today; there is no silent override.
+  modules; there is no silent override.
 - **Precedence.** Where several entries could answer (two forges match a remote, two CI providers
   detect), the first in load order wins: built-ins, then owner plugins, then repository plugins.
 - **Owner registry.** What runs before a repository's base config is read, or spans repositories,
@@ -713,8 +698,7 @@ reached through the registry.
   `quality:check`'s measurements are recorded for. `stage:verify --ci` finds its pull request
   through the owner registry's CI providers, since the head's own plugins must not run.
 - **Runtimes.** A plugin adds a runtime as `ecosystems: [{ id, runtimes: [spec] }]`. The single
-  `runtime` module reads every registered spec; `runtimeModule(extra)` and its duplicate module id
-  are gone.
+  `runtime` module reads every registered spec.
 
 ## Trust
 
@@ -728,27 +712,3 @@ normalized values and intents; every write still goes through the [writer](../st
 Providers convert mergeability, gate states, check names, bot authors, rebase syntax, and event
 payloads on the way in and out; stages, verdict rules, and the run log see only normalized values
 and registry ids. `dirty`, `dependabot[bot]`, or `GITHUB_STEP_SUMMARY` outside a provider is a bug.
-
-## Migration
-
-Smallest first; each step is one pull request that moves the bypasses behind the registry and keeps
-behavior.
-
-| Step | Category    | Bypass sites to remove                                                                                                                                                                                                            |
-| ---- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Plugin      | `Plugin` and `pluginIssues` accept every category; one registry in the cli loads built-ins first (done)                                                                                                                           |
-| 2    | Agents      | `AgentName` union, `factories` and `defaultOrder` in `cli/src/agents.ts` (done); runners in `packages/plugins/agents/` (done)                                                                                                     |
-| 3    | Reviewers   | `Reviewer` union and `name === 'coderabbit'` in `review/reviewers.ts`, config enum (done; CodeRabbit is `plugins/reviewers/coderabbit`)                                                                                           |
-| 4    | Update bots | `plugins/bots/*` own authors and rebase requests; every stage asks the loaded registry (done). Their configurations (`dependabot.yml` coverage and fix, Renovate files) are `config` parts read by the `repository` module (done) |
-| 5    | Ecosystems  | facts markers, `RuntimeSpec` list and `runtimeModule`, lockfile parsers, linter configs, `ecosystemsByFact`, CI recipes, test file patterns, dependency update readers (done)                                                     |
-| 6    | Reports     | artifact parsers imported by `verify/patch.ts` and `record.ts` (done: `plugins/reports/*`; modules read `ProviderContext.reports`)                                                                                                |
-| 7    | CI          | `verify/ci.ts`, recipe rendering in `init/workflow.ts`, CI facts markers, CI modules, artifacts (done; `CiProvider.artifacts`)                                                                                                    |
-| 8    | Forge       | `mergeableState` in land and revise, `CommitState`, `daemon/clone.ts` URLs, token sources (done; GitHub is `plugins/forge/github`)                                                                                                |
-| 9    | Checks      | `@tolva/modules` split into `plugins/checks/<concern>`, one module each; `shared/` helpers moved to `@tolva/plugin` and `@tolva/core/testing`; `local` rules to the cli runtime (done)                                            |
-
-The history store is left out: it is tolva's own storage, not an external component.
-
-## Open questions
-
-- `Forge` has about forty methods, and issues, labels, and the hold switch may not map one to one
-  on GitLab or Bitbucket; whether to split it is decided with the second forge, not before.
