@@ -75,7 +75,7 @@ export async function implementIn(
   const binding = { agent, cwd, revision, budget, test, isTest: run.isTest, scope, settings };
   const outcome = await runRecipe(recipe, {
     agents: bindSteps(recipe, context, binding),
-    probes: worktreeProbes(path, { base: head, test, isTest: run.isTest, checkout: run.ctx.cwd }),
+    probes: worktreeProbes(path, { base: head, test, isTest: run.isTest }),
     record,
     attempt: attempts.attempt,
   });

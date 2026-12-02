@@ -71,15 +71,8 @@ async function rerunCheck(
   candidate: Candidate,
   context: CheckContext,
 ): Promise<Checked> {
-  return withDependencies(context.ctx.cwd, path, () => measuredCheck(path, candidate, context));
-}
-
-async function measuredCheck(
-  path: string,
-  candidate: Candidate,
-  context: CheckContext,
-): Promise<Checked> {
-  const found = await signalsIn(path, context.ctx, context.modules);
+  const { ctx, modules } = context;
+  const found = await withDependencies(ctx.cwd, path, () => signalsIn(path, ctx, modules));
   const { resolved, left } = settle(candidate, found);
   if (resolved.length === 0)
     return { ok: false, detail: 'no signal was resolved by the agent', left };

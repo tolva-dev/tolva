@@ -4,12 +4,12 @@ import { basename, join } from 'node:path';
 import { git } from './git.ts';
 
 /**
- * Runs `use` (one of tolva's own measurements, never an agent) with the installed dependencies of
- * `checkout` linked into the worktree `tree`, and unlinks them afterwards, so checks resolve
- * packages without an install and no agent ever sees links into the checkout. Each ignored
- * `node_modules` of the checkout becomes a real directory in the tree (still ignored) of links
- * into the checkout's; a link the checkout holds (a workspace package) is copied as it is, so it
- * resolves inside the tree. Best effort: a tree already holding one, or a failure, links nothing.
+ * Runs `use` (one of tolva's own checks, never an agent or the repository's tests) with the
+ * installed dependencies of `checkout` linked into the worktree `tree`, and unlinks them
+ * afterwards, so checks resolve packages without an install. Each ignored `node_modules` of the
+ * checkout becomes a real directory in the tree (still ignored) of links into the checkout's; a
+ * link the checkout holds (a workspace package) is copied as it is, so it resolves inside the
+ * tree. Best effort: a tree already holding one, or a failure, links nothing.
  */
 export async function withDependencies<T>(
   checkout: string,
