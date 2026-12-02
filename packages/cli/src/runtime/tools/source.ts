@@ -5,6 +5,7 @@ import { runProcess, type RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
 import type { GitTree } from '../git/tree.ts';
 import { invocationKey, type ToolCache } from './cache.ts';
+import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, writeInputs, type ToolDirs } from './output.ts';
 import { resolveTool, type Launch } from './resolve.ts';
 
@@ -14,6 +15,8 @@ export interface LocalToolsOptions {
   /** The tool environment (`toolEnv`): no forge credentials, no PATH entries in the repository. */
   env: Record<string, string>;
   fetch: boolean;
+  /** Where the packages of tools' `prebuilt` builds are installed. */
+  packages?: PackageLookup;
   run?: RunProcess;
   timeoutMs?: number;
 }
