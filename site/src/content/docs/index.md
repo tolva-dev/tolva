@@ -1,5 +1,5 @@
 ---
-title: tolva
+title: The night shift for your repo.
 description: Deterministic checks find the work, agents handle only the rest, and every pull request is verified and landed through one gate.
 template: splash
 hero:

@@ -2,6 +2,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig, passthroughImageService } from 'astro/config';
 import { brand } from './brand.ts';
 import { brandAssets } from './scripts/brand/assets.ts';
+import { pageLinks } from './scripts/links/links.ts';
 
 const repository = 'https://github.com/tolva-dev/tolva';
 
@@ -14,6 +15,7 @@ export default defineConfig({
   base,
   // sharp is not installed (pnpm-workspace.yaml), so images are served as they are.
   image: { service: passthroughImageService() },
+  markdown: { remarkPlugins: [pageLinks(base)] },
   integrations: [
     brandAssets(),
     starlight({
