@@ -7,13 +7,27 @@ import { git } from './git.ts';
 export interface GitTree {
   hash(): Promise<string>;
   checkout(dir: string): Promise<void>;
+  /** The repository the tree is in, for tools that read its history. */
+  repository: string;
+  /** The commit: the revision's, or HEAD's for the working tree. */
+  commit(): Promise<string>;
 }
 
 /** The tree of a revision, or of the working tree at `root` (untracked files included) without one. */
 export function gitTree(root: string, revision?: string): GitTree {
   let hash: Promise<string> | undefined;
+  let commit: Promise<string> | undefined;
   const tree = () => (hash ??= revision ? revisionTree(root, revision) : workingTree(root));
-  return { hash: tree, checkout: async (dir) => checkoutTree(root, await tree(), dir) };
+  return {
+    hash: tree,
+    checkout: async (dir) => checkoutTree(root, await tree(), dir),
+    repository: root,
+    commit: () => (commit ??= commitOf(root, revision ?? 'HEAD')),
+  };
+}
+
+async function commitOf(root: string, revision: string): Promise<string> {
+  return (await git(root, ['rev-parse', '--verify', `${revision}^{commit}`])).trim();
 }
 
 async function revisionTree(root: string, revision: string): Promise<string> {

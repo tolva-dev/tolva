@@ -78,6 +78,17 @@ describe('repo:status', () => {
     );
   });
 
+  it('lists the hottest files after the quality', async () => {
+    const hotspots = async () => [
+      { rank: 1, path: 'src/review.ts', complexity: 74, commits: 17, score: 48.03 },
+    ];
+    const root = await inRepo({ '.tolva/purpose.md': purpose });
+    const status = statusCommand(builtinModules, history, hotspots);
+    const { out } = await output(['status'], root, [status] as never);
+    expect(out).toContain('Hotspots (complexity × churn, last 180 days):');
+    expect(out).toMatch(/ 1\. src\/review\.ts\s+score {2}48\.03 {2}complexity 74, 17 commits/);
+  });
+
   it('reports a missing purpose, purpose issues, and missing history', async () => {
     const empty = statusCommand(builtinModules, async () => []);
     const { out } = await output(['status'], await inRepo({}), [empty] as never);

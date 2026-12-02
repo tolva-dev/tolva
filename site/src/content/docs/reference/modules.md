@@ -164,14 +164,16 @@ Manifests and conventions: package license fields, linters, and test scripts.
 
 ## metrics
 
-Code metrics: file length, and code size, function length, Halstead volume, and maintainability measured by tolva-metrics.
+Code metrics: file length, and code size, function length, Halstead volume, maintainability, churn, and hotspots measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `metrics/churn-files` | Non-test, non-generated files changed in the last 180 days of history (raw value). | maintainability | low | — |
 | `metrics/code-lines` | Lines of code in non-test, non-generated sources, without comments and blanks (raw value). | maintainability | low | — |
 | `metrics/files` | Non-test, non-generated source files the metrics engine measures (raw value). | maintainability | low | — |
 | `metrics/function-length-p90` | The 90th percentile of the lines of code of functions in non-test, non-generated sources (raw value). | maintainability | low | — |
 | `metrics/halstead-volume-total` | Halstead volume summed over the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
+| `metrics/hotspot-top-score` | The score (0–100) of the hottest non-test, non-generated file: complexity × churn over the last 180 days (raw value). | maintainability | low | — |
 | `metrics/long-files` | Non-test source files longer than the line budget (modules.metrics.maxLines, default 400). | maintainability | low | agent |
 | `metrics/maintainability-avg` | The mean maintainability index (0–100) of the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
 

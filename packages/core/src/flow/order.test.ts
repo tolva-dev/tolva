@@ -101,6 +101,15 @@ describe('order', () => {
     expect(labels({}, ...items).map((label) => label.slice(4))).toEqual(expected);
   });
 
+  it('orders Improve items by score, then by the hotspot score', () => {
+    const items = [
+      item('improve', 0, { score: 2, hotspot: 10 }, 'o/b'),
+      item('improve', 0, { score: 2, hotspot: 90 }, 'o/c'),
+      item('improve', 0, { score: 3 }, 'o/d'),
+    ];
+    expect(labels({}, ...items).map((label) => label.slice(0, 3))).toEqual(['o/d', 'o/c', 'o/b']);
+  });
+
   it('applies each repository its own tier policy', () => {
     const policy = { 'o/b': { tiers: ['revise'] as const } };
     expect(labels(policy, item('merge', 1, {}, 'o/a'), item('revise', 2, {}, 'o/b'))).toEqual([

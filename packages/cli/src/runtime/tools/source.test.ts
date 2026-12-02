@@ -17,6 +17,8 @@ const toy: ToolRequirement = {
 const tree: GitTree = {
   hash: async () => 'tree-1',
   checkout: async (dir) => writeFile(join(dir, 'main.py'), 'print(1)\n'),
+  repository: '/repo',
+  commit: async () => 'commit-1',
 };
 
 type Scan = (input: ProcessInput) => Promise<Partial<ProcessOutput>>;

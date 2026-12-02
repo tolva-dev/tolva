@@ -9,16 +9,26 @@ export interface ToolDirs {
   output: string;
   /** Where tolva writes the tool's `files` before the run. */
   input: string;
+  /** The repository and the commit, for a tool that reads history (`{repository}`, `{revision}`). */
+  repository?: string;
+  revision?: string;
 }
 
-/** The tool's arguments with `{root}`, `{output}`, and `{input}` replaced by the directories of this run. */
+/** The tool's arguments with `{root}`, `{output}`, `{input}`, `{repository}`, and `{revision}` replaced. */
 export function argumentsFor(tool: ToolRequirement, dirs: ToolDirs): string[] {
   return tool.run.map((arg) =>
     arg
       .replaceAll('{root}', dirs.root)
       .replaceAll('{output}', dirs.output)
-      .replaceAll('{input}', dirs.input),
+      .replaceAll('{input}', dirs.input)
+      .replaceAll('{repository}', dirs.repository ?? '')
+      .replaceAll('{revision}', dirs.revision ?? ''),
   );
+}
+
+/** Whether the tool reads the history of a commit: its runs are cached by the commit, not the tree. */
+export function readsHistory(tool: ToolRequirement): boolean {
+  return tool.run.some((arg) => arg.includes('{revision}'));
 }
 
 /** Writes the tool's `files` under `dir`, by path relative to it. */

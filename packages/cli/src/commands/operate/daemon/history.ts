@@ -17,6 +17,8 @@ export interface RepoHistory {
   lastRun: ReadonlyMap<string, string>;
   /** Improve's score of the candidate its latest run chose. */
   improveScore?: number;
+  /** The hotspot score of that candidate, when its signals are in a hotspot. */
+  improveHotspot?: number;
 }
 
 /** The recent events of one repository, newest first, read once per pass. */
@@ -28,24 +30,31 @@ export function readHistory(read: EventReader | undefined, repo: string): RepoHi
 /** Pure: the facts the events give, each from the newest event that has it. */
 export function historyOf(events: RunEvent[]): RepoHistory {
   const improve = latestScore(events, 'stage:improve');
+  const hotspot = latestScore(events, 'stage:improve', 'hotspot');
   return {
     events,
     risk: risks(events),
     behind: trainBehind(events),
     lastRun: lastRuns(events),
     ...(improve !== undefined && { improveScore: improve }),
+    ...(hotspot !== undefined && { improveHotspot: hotspot }),
   };
 }
 
-/** The `score` in the result of the newest run of the command that chose something. */
-function latestScore(events: readonly RunEvent[], command: string): number | undefined {
-  return events
-    .map((event) =>
-      event.kind === 'command/run' && event.payload.command === command
-        ? (event.payload.envelope as { result?: { score?: unknown } } | null)?.result?.score
-        : undefined,
-    )
-    .find((score): score is number => typeof score === 'number');
+/** The `score` (or another number) in the result of the newest run of the command that chose something. */
+function latestScore(
+  events: readonly RunEvent[],
+  command: string,
+  key: 'score' | 'hotspot' = 'score',
+): number | undefined {
+  const runs = events.filter(
+    (event) => event.kind === 'command/run' && event.payload.command === command,
+  );
+  const result = (event: RunEvent) =>
+    (event.payload as { envelope?: { result?: Record<string, unknown> } | null }).envelope?.result;
+  const chose = runs.find((event) => typeof result(event)?.score === 'number');
+  const value = chose && result(chose)?.[key];
+  return typeof value === 'number' ? value : undefined;
 }
 
 export function runKey(command: string, subject: string): string {
