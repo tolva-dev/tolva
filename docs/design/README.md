@@ -24,8 +24,9 @@ verifies and lands every pull request through one gate, whoever opened it.
    deterministic jobs and publishes machine-readable artifacts in standard formats.
 7. **The CLI is the product.** The daemon schedules CLI operations and the web UI shows their
    state. Nothing is possible only through the daemon.
-8. **Trust is declared and earned.** Each kind of work has an explicit trust level, raised only
-   when its recorded merge and revert rates justify it.
+8. **Trust is declared and earned.** Policy declares how far tolva may act on each origin and
+   Improve rule, through land rules, verdict rules, and the intent policy, and widens it only when
+   the recorded merge and revert rates justify it.
 9. **People own the what, machines own the how.** The owner decides the purpose and the features;
    tolva owns the evidence, the measurements, and the code. People review feature changes, not diffs.
 10. **Trending up beats perfect.** Quality indicators are proxies; a dip is fine while the trend
@@ -53,7 +54,9 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
   - [Configuration](work/configuration.md): base-branch policy and settings per work type
 - **Stages**: what tolva does ([overview](stages/README.md))
   - [Build](stages/build/README.md): new features, from an idea through planning rounds to a spec
+    - [Discussion](stages/build/discussion.md): rounds with the owner, from an idea to an approved spec
     - [Planning](stages/build/planning.md): decomposition of a spec into child work
+    - [Implementation](stages/build/implementation.md): planned issues implemented, one agent each
   - [Improve](stages/improve/README.md): behavior-preserving changes that start from signals
     - [Catalog](stages/improve/catalog.md): modules by concern
   - [Verify](stages/verify/README.md): judging any pull request head, with evidence

@@ -4,8 +4,9 @@ Keeps software repositories moving: deterministic checks find the work, determin
 they can, coding agents handle only the rest, and every pull request is verified and landed through
 one gate.
 
-Status: in development and not released yet; the design is in [docs/design](docs/design/README.md)
-and the roadmap with each milestone's state in [docs/plan](docs/plan/README.md).
+Status: in development and not released yet; the design is in [docs/design](docs/design/README.md),
+what works and what is left in [docs/support.md](docs/support.md#status), and the roadmap in
+[#125](https://github.com/tolva-dev/tolva/issues/125).
 
 ## Installation
 
