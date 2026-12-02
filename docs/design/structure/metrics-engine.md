@@ -1,7 +1,7 @@
 # Metrics engine
 
-`tolva-metrics` measures size, complexity, and documentation of source files, and finds blocks
-repeated across them,
+`tolva-metrics` measures size, complexity, and documentation of source files, finds blocks
+repeated across them, and builds the import graph between them,
 with tree-sitter, in one Rust crate at `crates/tolva-metrics`
 ([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
 parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
@@ -36,7 +36,8 @@ anonymous `true` and `false` are operands).
 A table also lists the logical operators, anonymous tokens with a role (Java's `case`), whether a
 function needs a body, how anonymous functions and methods are named (the variable an arrow
 function is assigned to, `Class::method` for Java, `self.method` for Ruby), and which functions are
-exported and how they are documented ([documentation](#documentation)). Adding a language is a
+exported and how they are documented ([documentation](#documentation)), and how it imports
+([import graph](#import-graph)). Adding a language is a
 grammar crate in `Cargo.toml`, one table, one entry in `LANGUAGES`, and a golden fixture. The
 grammars are pinned exactly, since the tables name their node kinds.
 
@@ -123,12 +124,49 @@ it, with no blank line between.
 Tokenizing is parallel per file, fingerprinting per file, and extending per kept hash; the output is
 sorted, so it is the same on every run and any number of threads.
 
+## Import graph
+
+`tolva-metrics graph` reads what each file imports and resolves it to a file of the repository or
+an external package ([#367](https://github.com/tolva-dev/tolva/issues/367)). A language table's
+`imports` entry lists the node kinds that import, how each names its target, and the resolver of
+its ecosystem:
+
+| Language                    | Imports read                                                                                | Resolved to a file of the repository                                                                                                                                                                                                                                                            | External, by                 |
+| --------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| JavaScript, TypeScript, TSX | `import … from`, `export … from`, `require('…')`, `import('…')`; type-only imports included | a relative path as written, with an extension, as the `.ts` behind a `.js`, or a directory's `index`; the `paths` of the nearest `tsconfig.json` (following `extends`); a workspace package by its `package.json` `name`, through `exports`, `types`, `module`, `main`, then `src/index`        | package name (`@scope/name`) |
+| Python                      | `import a.b`, `from m import a, b`                                                          | relative imports from the file's package; absolute ones by dotted name from the outermost package (directories with `__init__.py`), the root, or `src`; `from m import a` prefers the submodule `m.a`                                                                                           | top-level module             |
+| Go                          | import specs                                                                                | under the `module` path of a `go.mod`: every non-test file of the package directory                                                                                                                                                                                                             | import path                  |
+| Rust                        | `mod a;`, `use` paths with lists expanded                                                   | `mod a;` by the module file rules (`a.rs`, `a/mod.rs`); `use` through `crate`, `self`, `super` (an inline `mod tests { … }` is part of its file), a child module, or a workspace crate by its `Cargo.toml` name, to the longest prefix that is a module file; paths in expressions are not read | crate name                   |
+| Java                        | `import a.b.C`, `import a.b.*`, `import static`                                             | the file of a class by its `package` and file name (an outer class for a nested or static member); every file of a package for `*`                                                                                                                                                              | package                      |
+| Ruby                        | `require_relative`, `require`                                                               | `require_relative` from the file's directory; `require` of a file under a `lib` directory                                                                                                                                                                                                       | first path segment           |
+
+Manifests (`package.json`, `tsconfig*.json`, `go.mod`, `Cargo.toml`) are read from the whole root,
+honoring `.gitignore` and skipping `node_modules`. A relative import that names no file the graph
+reads (a stylesheet, a JSON file, a missing file) is `unresolved`, neither an edge nor external. A
+file importing itself is no edge. Code without an import does not depend: Java classes of one
+package and Go files of one package reach each other without an edge.
+
+- **Per file**: `fanIn`, the files importing it (afferent coupling); `fanOut`, the files it imports
+  (efferent coupling); `instability`, `fanOut / (fanIn + fanOut)` (0 without either); its
+  `imports` and `external` packages; and its exported API surface, `exportedCount` and the sorted
+  distinct names of its `exported` functions, as [documentation](#documentation) marks them.
+- **Per directory**, the files directly in it as one package: `afferent` (Ca), the files outside it
+  importing one of its files; `efferent` (Ce), its files importing one outside it; `instability`,
+  `Ce / (Ca + Ce)`; and `exportedCount`.
+- **Cycles**: every strongly connected set of two or more files (each reaches every other through
+  imports), with its members sorted and an `id`, the FNV-1a hash of the members joined by newlines,
+  so the id is stable while the members are.
+- **External**: each external package with the number of files importing it.
+
+Class-level CK metrics (WMC, DIT, NOC, LCOM) are not measured yet.
+
 ## Command and output
 
 ```
 tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [PATH...]
 tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstract-identifiers]
                          [--abstract-literals] [--pretty] [PATH...]
+tolva-metrics graph [--root DIR] [--pretty] [PATH...]
 ```
 
 Paths are files or directories relative to `--root` (default `.`); directories are walked honoring
@@ -235,6 +273,55 @@ only the schema of the pinned binary. `language` is one of the table ids above.
 report has them) are of the first location, and `clones` counts the pairs of a first location and
 one copy.
 
+`graph` reports with a `schema` of its own; files and directories are ordered by path, cycles by
+their members, and external packages by name:
+
+```json
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "src/a.ts",
+      "language": "typescript",
+      "fanIn": 3,
+      "fanOut": 1,
+      "instability": 0.25,
+      "imports": ["src/b.ts"],
+      "external": ["express"],
+      "unresolved": 0,
+      "exportedCount": 1,
+      "exported": ["a"]
+    }
+  ],
+  "directories": [
+    {
+      "path": "src",
+      "files": 3,
+      "afferent": 1,
+      "efferent": 1,
+      "instability": 0.5,
+      "exportedCount": 3
+    }
+  ],
+  "cycles": [{ "id": "742cd7f79a23ca10", "size": 2, "members": ["src/a.ts", "src/b.ts"] }],
+  "external": [{ "name": "express", "importers": 1 }],
+  "totals": {
+    "files": 6,
+    "edges": 8,
+    "external": 3,
+    "unresolved": 1,
+    "cycles": 1,
+    "filesInCycles": 2,
+    "maxFanOut": 4,
+    "exported": 5
+  }
+}
+```
+
+`edges` counts each importing and imported pair once. `tests/graph.rs` checks every directory of
+`tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
+repository does not read them as its own, and the test copies each fixture under their real names.
+
 ## Parity with lizard
 
 `tests/golden.rs` checks every fixture against its `expected.json`; `tests/parity.rs` checks the
@@ -287,7 +374,8 @@ differences:
 On a 13th Gen Core i9-13900 (32 threads), measuring `packages/` (93k lines) takes 0.08 s, or 0.85 s
 on one thread; lizard 1.26.1 takes 5.0 s, or 0.86 s with `-t 32`. A two-file `--changed` run is
 under 10 ms. Finding the duplicates of `packages/` (730k tokens) at the scan floor of 25 tokens takes
-0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The release
+0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The import graph of
+the whole repository (1,600 files) takes 0.5 s, most of it the exported functions. The release
 binary with all grammars is about 11 MB.
 
 ## In tolva
@@ -319,6 +407,11 @@ provider instead of reading as an empty repository.
   in another language keeps jscpd. The plugin's parity test runs the module over the engine's
   duplicate fixtures with each provider and expects the same signals and fingerprints, except the
   differences listed above.
+- **architecture**: the `tolva-metrics-graph` provider runs `tolva-metrics graph --root {root}` and
+  keeps the graph among non-test, non-generated files: their imports of each other and the cycles
+  made of them alone. `architecture/dependency-cycle` reports each cycle, with the sorted member
+  paths as its fingerprint keys, so it keeps its fingerprint while the same files form it. It applies
+  where the repository has a language the engine reads imports of, and has no fallback.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
   non-generated files of the languages it supports. Without the engine they have no value, so
   switching providers never moves them. They are recorded and charted, never judged
@@ -335,6 +428,10 @@ provider instead of reading as an empty repository.
 | `docs/doc-coverage`             | `documented` among `exported` functions, in percent (up); none without any  |
 | `duplicates/lines`              | Lines inside a block `duplicates/block` reports, once each                  |
 | `duplicates/ratio`              | Those lines over every line, in percent                                     |
+| `graph/cycles`                  | Cycles `architecture/dependency-cycle` reports                              |
+| `graph/max-fan-out`             | The most product files one product file imports                             |
+| `graph/avg-instability`         | The mean `Ce / (Ca + Ce)` of directories with an import across their border |
+| `api/exported-count`            | Exported functions summed over files: the public API surface                |
 | `metrics/code-lines`            | Lines of code (`code`), without comments                                    |
 | `metrics/files`                 | Files the engine measured                                                   |
 | `metrics/function-length-p90`   | The nearest-rank 90th percentile of `nloc` over functions; none without any |
@@ -391,3 +488,8 @@ grammars are MIT.
 5. **Function and file metrics** (done, [#365](https://github.com/tolva-dev/tolva/issues/365)):
    nesting, Halstead, the maintainability index, comment density, and doc coverage in schema 2,
    their raw values, and `complexity/deep-nesting`.
+6. **Import graph** (done, [#367](https://github.com/tolva-dev/tolva/issues/367),
+   [Import graph](#import-graph)): imports resolved per ecosystem, coupling and instability per
+   file and directory, cycles, and exported API surface, behind `architecture/dependency-cycle` and
+   the `graph/*` and `api/exported-count` raw values, which the [trade-off](../stages/verify/tradeoff.md)
+   scores like every indicator. Class-level CK metrics (WMC, DIT, NOC, LCOM) are a follow-up.

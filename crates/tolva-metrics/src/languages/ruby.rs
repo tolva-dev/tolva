@@ -1,4 +1,4 @@
-use crate::language::{Docs, Exports, Language, Naming, Role};
+use crate::language::{Docs, Exports, Import, Imports, Language, Naming, Resolver, Role};
 
 pub const RUBY: Language = Language {
     id: "ruby",
@@ -56,5 +56,10 @@ pub const RUBY: Language = Language {
             hidden: &["private", "protected"],
             shown: &["public"],
         },
+    },
+    imports: Imports {
+        nodes: &[("call", Import::Call(&["require", "require_relative"]))],
+        package: None,
+        resolver: Resolver::Ruby,
     },
 };

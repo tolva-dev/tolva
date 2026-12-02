@@ -59,7 +59,7 @@ const schema = 2;
  */
 export const tolvaMetricsTool: ToolRequirement = {
   name: 'tolva-metrics',
-  version: '0.3.0',
+  version: '0.4.0',
   launcher: 'binary',
   builtFrom: 'crates/tolva-metrics',
   run: ['--root', '{root}'],

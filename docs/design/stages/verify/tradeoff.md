@@ -17,7 +17,8 @@ neutral, and a trade-off finding still open ────────────
 
 For every indicator measured on the head, including [informational](../../model/quality.md)
 ones such as `metrics/code-lines`, `complexity/cyclomatic-total`, `complexity/cyclomatic-max`,
-`complexity/cognitive-total`, and `metrics/files`: the base value, the head value, and the delta.
+`complexity/cognitive-total`, `metrics/files`, and the coupling and API surface of the import graph
+(`graph/cycles`, `graph/max-fan-out`, `graph/avg-instability`, `api/exported-count`): the base value, the head value, and the delta.
 An indicator the base did not measure has no delta and no score.
 
 Beside them, the values of the change itself, shown but never scored, since each already raises its

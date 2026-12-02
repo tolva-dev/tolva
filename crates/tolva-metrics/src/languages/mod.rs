@@ -43,6 +43,13 @@ impl Compiled {
     pub fn is_logical_operator(&self, kind: &str) -> bool {
         self.language.logical_operators.contains(&kind)
     }
+
+    /// The syntax tree of `source` in this language.
+    pub fn parse(&self, source: &[u8]) -> Option<tree_sitter::Tree> {
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&self.grammar).ok()?;
+        parser.parse(source, None)
+    }
 }
 
 /// The language of a file, by its extension.

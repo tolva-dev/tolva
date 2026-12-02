@@ -1,4 +1,4 @@
-use crate::language::{Docs, Exports, Language, PLAIN_NAMING, Role};
+use crate::language::{Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role};
 
 pub const PYTHON: Language = Language {
     id: "python",
@@ -34,5 +34,19 @@ pub const PYTHON: Language = Language {
         prefixes: &[],
         docstring: true,
         exports: Exports::Unprefixed,
+    },
+    imports: Imports {
+        nodes: &[
+            ("import_statement", Import::Path(Some("name"))),
+            (
+                "import_from_statement",
+                Import::From {
+                    module: "module_name",
+                    names: "name",
+                },
+            ),
+        ],
+        package: None,
+        resolver: Resolver::Python,
     },
 };

@@ -242,6 +242,9 @@ importers:
       '@tolva/plugin-bots-renovate':
         specifier: workspace:*
         version: link:../plugins/bots/renovate
+      '@tolva/plugin-checks-architecture':
+        specifier: workspace:*
+        version: link:../plugins/checks/architecture
       '@tolva/plugin-checks-community':
         specifier: workspace:*
         version: link:../plugins/checks/community
@@ -448,6 +451,15 @@ importers:
 
   packages/plugins/bots/renovate:
     dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/architecture:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

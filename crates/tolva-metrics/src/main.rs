@@ -5,7 +5,8 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use tolva_metrics::duplicates::{Abstraction, Options};
 
-/// Size and complexity metrics of source files, or their duplicated blocks, as JSON on stdout.
+/// Size and complexity metrics of source files, their duplicated blocks, or their import graph, as
+/// JSON on stdout.
 #[derive(Parser)]
 #[command(version, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -19,6 +20,8 @@ struct Cli {
 enum Command {
     /// Blocks of code repeated across files, grouped by the block.
     Duplicates(Duplicates),
+    /// The import graph: coupling per file and directory, cycles, and exported API surface.
+    Graph(Graph),
 }
 
 #[derive(Args)]
@@ -60,12 +63,28 @@ struct Duplicates {
     pretty: bool,
 }
 
+#[derive(Args)]
+struct Graph {
+    /// Files or directories to read, relative to the root; the root when none are given.
+    paths: Vec<PathBuf>,
+    /// The directory paths are resolved against and reported relative to.
+    #[arg(long, default_value = ".")]
+    root: PathBuf,
+    /// Indent the JSON.
+    #[arg(long)]
+    pretty: bool,
+}
+
 fn main() -> Result<()> {
     match Cli::parse() {
         Cli {
             command: Some(Command::Duplicates(args)),
             ..
         } => duplicates(&args),
+        Cli {
+            command: Some(Command::Graph(args)),
+            ..
+        } => graph(&args),
         Cli { metrics, .. } => metrics_of(&metrics),
     }
 }
@@ -90,6 +109,14 @@ fn duplicates(args: &Duplicates) -> Result<()> {
     let files = tolva_metrics::discover(&args.root, &args.paths);
     let report = tolva_metrics::duplicates::duplicates(&args.root, &files, &options);
     print(&report, args.pretty)
+}
+
+fn graph(args: &Graph) -> Result<()> {
+    let files = tolva_metrics::discover(&args.root, &args.paths);
+    print(
+        &tolva_metrics::graph::graph(&args.root, &files),
+        args.pretty,
+    )
 }
 
 fn print(report: &impl Serialize, pretty: bool) -> Result<()> {

@@ -1,4 +1,4 @@
-use crate::language::{Docs, Exports, Language, Naming, Role};
+use crate::language::{Docs, Exports, Import, Imports, Language, Naming, Resolver, Role};
 
 pub const NODES: &[(&str, Role)] = &[
     ("function_declaration", Role::Function),
@@ -69,6 +69,17 @@ pub const DOCS: Docs = Docs {
     },
 };
 
+/// ES modules, re-exports, `require`, and dynamic `import()`.
+pub const IMPORTS: Imports = Imports {
+    nodes: &[
+        ("import_statement", Import::Source("source")),
+        ("export_statement", Import::Source("source")),
+        ("call_expression", Import::Call(&["require", "import"])),
+    ],
+    package: None,
+    resolver: Resolver::JavaScript,
+};
+
 pub const JAVASCRIPT: Language = Language {
     id: "javascript",
     extensions: &["js", "jsx", "mjs", "cjs"],
@@ -79,4 +90,5 @@ pub const JAVASCRIPT: Language = Language {
     requires_body: false,
     naming: NAMING,
     docs: DOCS,
+    imports: IMPORTS,
 };
