@@ -22,6 +22,11 @@ export async function ensureClone(root: string, slug: string, url: string): Prom
   return path;
 }
 
+/** The commit the refreshed clone is at: its default branch head. */
+export async function cloneHead(path: string): Promise<string> {
+  return (await git(path, ['rev-parse', 'HEAD'])).trim();
+}
+
 /** Worktrees left by a run that was killed; the next pass starts from the forge's state instead. */
 async function removeStaleWorktrees(path: string) {
   const listing = await git(path, ['worktree', 'list', '--porcelain']);

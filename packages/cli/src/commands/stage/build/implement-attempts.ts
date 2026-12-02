@@ -1,4 +1,4 @@
-import { revisionOf, type RunEvent } from '@tolva/core';
+import { revisionOf, type EventReader, type RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import type { BudgetContext } from '../../../runtime/limits/budget.ts';
 
@@ -36,6 +36,16 @@ export function earlierAttempt(
   issue: Issue,
   head: string,
 ): string | undefined {
+  return attemptIn(ctx.events.query, repo, issue, head);
+}
+
+/** The same from any run log reader, such as the daemon's sweep before it proposes the work. */
+export function attemptIn(
+  read: EventReader,
+  repo: string,
+  issue: Issue,
+  head: string,
+): string | undefined {
   const query = { repo, kind: 'agent/task' as const, subject: `issue/${issue.number}`, limit: 100 };
-  return attemptedBefore(ctx.events.query(query), attemptVersion(issue, head));
+  return attemptedBefore(read(query), attemptVersion(issue, head));
 }
