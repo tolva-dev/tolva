@@ -11,3 +11,5 @@ dist/
 !docs/design/stages/build/
 # Claude Code worktrees for parallel agents
 .claude/
+# Astro's generated types
+site/.astro/

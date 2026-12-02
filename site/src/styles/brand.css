@@ -1,0 +1,75 @@
+/*
+ * The tolva brand over Starlight's defaults: night grounds, sodium accent, and ice links on dark
+ * (the default); paper, ink, and amber on light. The fonts are loaded in brand.ts.
+ */
+:root {
+  --tolva-night: #070b14;
+  --tolva-card: #0d1526;
+  --tolva-pipe: #18233a;
+  --tolva-sodium: #ffb547;
+  --tolva-ice: #a8e6ff;
+  --tolva-steam: #e6eef7;
+  --tolva-muted: #8c9bb4;
+  --tolva-ink: #0b1220;
+  --tolva-amber-700: #b45309;
+  --tolva-paper: #f7f7f5;
+
+  --sl-font: 'Inter', system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --tolva-font-heading: 'Oxanium', var(--sl-font);
+}
+
+:root,
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #3a2a10;
+  --sl-color-accent: var(--tolva-sodium);
+  --sl-color-accent-high: #ffd9a0;
+  --sl-color-text-accent: var(--tolva-ice);
+  --sl-color-text-invert: #03060c;
+  --sl-color-white: var(--tolva-steam);
+  --sl-color-gray-1: #cbd5e3;
+  --sl-color-gray-2: #a9b6ca;
+  --sl-color-gray-3: var(--tolva-muted);
+  --sl-color-gray-4: #5b6a84;
+  --sl-color-gray-5: var(--tolva-pipe);
+  --sl-color-gray-6: var(--tolva-card);
+  --sl-color-black: var(--tolva-night);
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fde9c8;
+  --sl-color-accent: var(--tolva-amber-700);
+  --sl-color-accent-high: #7a3906;
+  --sl-color-text-accent: var(--tolva-amber-700);
+  --sl-color-text-invert: var(--tolva-paper);
+  --sl-color-white: var(--tolva-ink);
+  --sl-color-gray-1: #1f2a3c;
+  --sl-color-gray-2: #3a4659;
+  --sl-color-gray-3: #5b6779;
+  --sl-color-gray-4: #8c95a3;
+  --sl-color-gray-5: #d9dce1;
+  --sl-color-gray-6: #ededea;
+  --sl-color-gray-7: #f2f2ef;
+  --sl-color-black: var(--tolva-paper);
+}
+
+:focus-visible {
+  outline-color: var(--tolva-ice);
+}
+
+:root[data-theme='light'] :focus-visible {
+  outline-color: var(--tolva-amber-700);
+}
+
+h1,
+h2,
+h3,
+h4,
+.site-title {
+  font-family: var(--tolva-font-heading);
+}
+
+.site-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}

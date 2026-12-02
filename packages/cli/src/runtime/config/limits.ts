@@ -15,19 +15,19 @@ export const dailyBudget = z
   })
   .partial();
 
-/** `agents.budget`: per call, per agent kind, and per repository and day, by kind of work. */
 export const budgetConfig = callBudget
   .extend({
     kinds: z.partialRecord(z.enum(agentKindNames), callBudget),
     daily: dailyBudget.extend({ kinds: z.record(z.string(), dailyBudget).optional() }),
   })
   .partial()
-  .optional();
+  .optional()
+  .describe('Per call, per agent kind, and per repository and day, by kind of work.');
 
-/** `writes`: rate limits per kind of write, by the limit's name. */
 export const writesConfig = z
   .strictObject({
     limits: z.partialRecord(z.enum(writeLimitNames), z.number().int().nonnegative()),
   })
   .partial()
-  .optional();
+  .optional()
+  .describe("Rate limits per kind of write, by the limit's name.");
