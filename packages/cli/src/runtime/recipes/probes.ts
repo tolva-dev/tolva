@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, normalize } from 'node:path';
 import { promisify } from 'node:util';
 import type { IsTestFile, TestRun } from '@tolva/core';
 import { git } from '../git/git.ts';
+import { withDependencies } from '../git/dependencies.ts';
 import { withWorktree } from '../git/worktree.ts';
 import type { StepProbes } from './run.ts';
 
@@ -13,6 +14,8 @@ export interface ProbeSetup {
   /** The repository's test command (`revise.test`), if any. */
   test: string | undefined;
   isTest: IsTestFile;
+  /** The checkout whose installed dependencies the test runs get, linked for the run only. */
+  checkout?: string | undefined;
 }
 
 const sh = promisify(execFile);
@@ -25,7 +28,7 @@ export function worktreeProbes(path: string, setup: ProbeSetup): StepProbes {
     changed: () => changedSince(path, setup.base),
     isTest: setup.isTest,
     tests: (at, overlay = []) =>
-      at === 'head' ? testsIn(path, setup.test) : testsOnBase(path, setup, overlay),
+      at === 'head' ? testsWith(path, setup) : testsOnBase(path, setup, overlay),
   };
 }
 
@@ -38,15 +41,15 @@ async function changedSince(path: string, base: string): Promise<string[]> {
 
 async function testsOnBase(path: string, setup: ProbeSetup, overlay: readonly string[]) {
   if (!setup.test) return notRun;
-  return withWorktree(
-    path,
-    setup.base,
-    async (tree) => {
-      await Promise.all(overlay.filter(inside).map((file) => copyInto(path, tree, file)));
-      return testsIn(tree, setup.test);
-    },
-    { dependencies: true },
-  );
+  return withWorktree(path, setup.base, async (tree) => {
+    await Promise.all(overlay.filter(inside).map((file) => copyInto(path, tree, file)));
+    return testsWith(tree, setup);
+  });
+}
+
+function testsWith(path: string, setup: ProbeSetup): Promise<TestRun> {
+  if (!setup.checkout) return testsIn(path, setup.test);
+  return withDependencies(setup.checkout, path, () => testsIn(path, setup.test));
 }
 
 async function testsIn(path: string, test: string | undefined): Promise<TestRun> {

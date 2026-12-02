@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { gitIn, writeFiles } from '../../git/git.fixtures.ts';
 import { attemptTrees, productDiffLines } from './worktrees.ts';
 
-async function work(files: Record<string, string> = {}) {
+async function work() {
   const root = await mkdtemp(join(tmpdir(), 'tolva-attempts-'));
   const git = gitIn(root);
   git('init', '-q', '-b', 'main');
-  await writeFiles(root, { 'code.txt': 'a\nb\n', ...files });
+  await writeFiles(root, { 'code.txt': 'a\nb\n' });
   git('add', '.');
   git('commit', '-qm', 'base');
   return { root, base: git('rev-parse', 'HEAD') };
@@ -35,18 +35,6 @@ describe('attemptTrees', () => {
     expect(await readFile(join(root, 'repro.test'), 'utf8')).toBe('red\n');
     await trees.dispose();
     await expect(stat(second)).rejects.toThrow();
-  });
-
-  it("links the work's installed dependencies into each attempt and leaves them out of the edits", async () => {
-    const { root, base } = await work({ '.gitignore': 'node_modules/\n' });
-    await writeFiles(root, { 'node_modules/dep/index.js': 'dep\n' });
-    const trees = await attemptTrees(root, base);
-    const tree = await trees.path(0);
-    expect(await readFile(join(tree, 'node_modules/dep/index.js'), 'utf8')).toBe('dep\n');
-    await trees.adopt(0);
-    await trees.dispose();
-    expect(gitIn(root)('status', '--porcelain')).toBe('');
-    expect(await readFile(join(root, 'node_modules/dep/index.js'), 'utf8')).toBe('dep\n');
   });
 });
 

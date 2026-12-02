@@ -2,12 +2,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { IsTestFile } from '@tolva/core';
-import { linkDependencies } from '../../git/dependencies.ts';
 import { git } from '../../git/git.ts';
 
 /**
  * The worktrees of one step's attempts, each a detached worktree of the base with the work's
- * changes so far (earlier steps' edits) applied and the work's installed dependencies linked. `adopt` makes the kept attempt's tree the work's;
+ * changes so far (earlier steps' edits) applied. `adopt` makes the kept attempt's tree the work's;
  * `dispose` removes them all.
  */
 export interface AttemptTrees {
@@ -24,7 +23,6 @@ export async function attemptTrees(main: string, base: string): Promise<AttemptT
     if (known) return known;
     const tree = join(await mkdtemp(join(tmpdir(), 'tolva-attempt-')), 'tree');
     await git(main, ['worktree', 'add', '--detach', '--quiet', tree, base]);
-    await linkDependencies(main, tree);
     await applyTo(tree, seed);
     trees.set(index, tree);
     return tree;

@@ -38,17 +38,12 @@ export async function implementIssue(
     signals,
   };
   const head = await run.head();
-  const done = await withWorktree(
-    run.ctx.cwd,
-    head,
-    async (path) => {
-      const implemented = await implementIn(path, context, edit, classified);
-      const settled = await settle(path, { context, classified }, implemented, run);
-      if (settled.round.outcome !== 'opened') recordUnopened(run, planned, head, implemented);
-      return settled;
-    },
-    { dependencies: true },
-  );
+  const done = await withWorktree(run.ctx.cwd, head, async (path) => {
+    const implemented = await implementIn(path, context, edit, classified);
+    const settled = await settle(path, { context, classified }, implemented, run);
+    if (settled.round.outcome !== 'opened') recordUnopened(run, planned, head, implemented);
+    return settled;
+  });
   const typed = {
     workType: classified.classification.workType,
     recipe: classified.doable.recipe.id,

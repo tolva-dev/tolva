@@ -29,12 +29,14 @@ kind leaves the step at one attempt. Review applies the `panel` of the `review` 
   measuring costs a full quality check. Two numbers: the product lines changed (test files left
   out), and the new signals, the fingerprints the stage's own checks find in the attempt's tree that
   they do not find in the work's worktree, which is measured once per step.
-- **Installed dependencies linked in.** Nothing is installed in a fresh worktree, so the work's
-  worktree (Build, Improve, and the base side of a test probe) and every attempt's get the
-  checkout's: each ignored `node_modules` of the checkout becomes a directory of links into it. A
-  link the checkout holds (a workspace package) is copied as it is, so it resolves inside the
-  worktree, and the directory stays ignored, so it is never committed or carried between trees.
-  Linking runs no repository code; a worktree that already has one is left alone.
+- **Installed dependencies, for measuring only.** Nothing is installed in a fresh worktree, so
+  tolva's own measurements get the checkout's: each new-signal probe (of an attempt's tree and of
+  the work's), Improve's re-check of a fix, and each test probe (head and base). For that run
+  alone, each ignored `node_modules` of the checkout becomes a directory of links into it, removed
+  as soon as the measurement ends. An agent never runs with the links present, so an edit cannot
+  write through them into the checkout. A link the checkout holds (a workspace package) is copied
+  as it is, so it resolves inside the worktree, and the directory stays ignored, so it is never
+  committed. Linking runs no repository code; a worktree that already has one is left alone.
 - **Missing is not zero.** A check can still fail in an attempt's worktree (the checkout has no
   install, or the check needs more than `node_modules`). A measurement that fails is missing:
   `attempt/result` leaves `newSignals` out, and the evidence says the signals were not measured.

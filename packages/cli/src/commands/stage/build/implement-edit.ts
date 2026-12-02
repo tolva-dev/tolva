@@ -65,6 +65,7 @@ export async function implementIn(
     work: spend,
     isTest: run.isTest,
     signals: run.signals,
+    checkout: run.ctx.cwd,
   });
   const budget = (kind: 'implement-plan' | 'reproduce-bug') =>
     withinWork(taskBudget(run.ctx, kind, work), spend.left());
@@ -74,7 +75,7 @@ export async function implementIn(
   const binding = { agent, cwd, revision, budget, test, isTest: run.isTest, scope, settings };
   const outcome = await runRecipe(recipe, {
     agents: bindSteps(recipe, context, binding),
-    probes: worktreeProbes(path, { base: head, test, isTest: run.isTest }),
+    probes: worktreeProbes(path, { base: head, test, isTest: run.isTest, checkout: run.ctx.cwd }),
     record,
     attempt: attempts.attempt,
   });

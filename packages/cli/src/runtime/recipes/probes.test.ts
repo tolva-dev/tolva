@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +36,19 @@ describe('worktreeProbes', () => {
       ran: true,
       ok: false,
     });
+  });
+
+  it("runs the tests with the checkout's dependencies linked in for the run only", async () => {
+    const { root, base } = await work();
+    const checkout = await mkdtemp(join(tmpdir(), 'tolva-checkout-'));
+    gitIn(checkout)('init', '-q', '-b', 'main');
+    await writeFiles(checkout, { '.gitignore': 'node_modules/\n', 'node_modules/dep/x': 'd\n' });
+    await writeFiles(root, { '.gitignore': 'node_modules/\n' });
+    const linked = 'test -f node_modules/dep/x';
+    const probes = worktreeProbes(root, { base, test: linked, isTest: () => false, checkout });
+    expect(await probes.tests('head')).toMatchObject({ ran: true, ok: true });
+    expect(await probes.tests('base', ['.gitignore'])).toMatchObject({ ran: true, ok: true });
+    expect(existsSync(join(root, 'node_modules'))).toBe(false);
   });
 
   it('reports tests as not run without a test command', async () => {

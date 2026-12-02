@@ -3,15 +3,14 @@ import { mkdir, readFile, readlink, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitIn, repositoryWithRemote, writeFiles } from './git.fixtures.ts';
+import { withDependencies } from './dependencies.ts';
 import { withWorktree } from './worktree.ts';
 
-describe('withWorktree dependencies', () => {
-  it('links the checkout installed dependencies without committing or removing them', async () => {
+describe('withDependencies', () => {
+  it('links the checkout installed dependencies while it runs, then unlinks them', async () => {
     const { root } = await installedRepository();
-    const status = await withWorktree(
-      root,
-      'HEAD',
-      async (tree) => {
+    await withWorktree(root, 'HEAD', async (tree) => {
+      const status = await withDependencies(root, tree, async () => {
         expect(await readFile(join(tree, 'node_modules/dep/index.js'), 'utf8')).toBe('dep\n');
         expect(await readFile(join(tree, 'node_modules/@s/pkg/index.js'), 'utf8')).toBe('s\n');
         expect(await readlink(join(tree, 'node_modules/ws'))).toBe('../packages/ws');
@@ -19,19 +18,19 @@ describe('withWorktree dependencies', () => {
           '../../../node_modules/dep',
         );
         return gitIn(tree)('status', '--porcelain');
-      },
-      { dependencies: true },
-    );
-    expect(status).toBe('');
+      });
+      expect(status).toBe('');
+      expect(existsSync(join(tree, 'node_modules'))).toBe(false);
+      expect(existsSync(join(tree, 'packages/ws/node_modules'))).toBe(false);
+    });
     expect(await readFile(join(root, 'node_modules/dep/index.js'), 'utf8')).toBe('dep\n');
   });
 
-  it('links nothing unless asked', async () => {
+  it('leaves a node_modules the tree already has alone', async () => {
     const { root } = await installedRepository();
-    const linked = await withWorktree(root, 'HEAD', async (tree) =>
-      existsSync(join(tree, 'node_modules')),
-    );
-    expect(linked).toBe(false);
+    const ran = await withDependencies(root, root, async () => 'ran');
+    expect(ran).toBe('ran');
+    expect(await readFile(join(root, 'node_modules/dep/index.js'), 'utf8')).toBe('dep\n');
   });
 });
 

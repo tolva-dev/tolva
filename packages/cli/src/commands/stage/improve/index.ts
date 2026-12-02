@@ -133,7 +133,6 @@ async function improve(
       });
       return { ...chosen, ...applied };
     },
-    { dependencies: true },
   );
   return { result: view, effects, exitCode: exitCodeOf(view.outcome) };
 }

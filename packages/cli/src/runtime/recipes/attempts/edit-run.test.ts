@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,7 +47,7 @@ async function work() {
   const root = await mkdtemp(join(tmpdir(), 'tolva-edit-attempts-'));
   const git = gitIn(root);
   git('init', '-q', '-b', 'main');
-  await writeFiles(root, { 'code.txt': 'a\n' });
+  await writeFiles(root, { 'code.txt': 'a\n', '.gitignore': 'node_modules/\n' });
   git('add', '.');
   git('commit', '-qm', 'base');
   return { root, base: git('rev-parse', 'HEAD') };
@@ -57,6 +58,7 @@ async function run(
   strategy: AttemptStrategy | undefined,
   limit: WorkLimit = {},
   signals?: SignalProbe,
+  checkout?: string,
 ) {
   const { root, base } = await work();
   const events: EventDraft[] = [];
@@ -71,11 +73,14 @@ async function run(
     work: spend,
     isTest: () => false,
     signals,
+    checkout,
   });
   const cwds: string[] = [];
+  const linkedForAgent: boolean[] = [];
   const bind = async (_steps: unknown, attempt?: Attempt) => {
     const cwd = await attempts.cwd(attempt);
     cwds.push(cwd);
+    linkedForAgent.push(existsSync(join(cwd, 'node_modules')));
     const text = attempt?.index === 1 ? 'b\n' : 'b\nc\nd\n';
     const agent = editingAgent([
       { files: { 'code.txt': text }, reply: editReply('implement-plan') },
@@ -85,7 +90,7 @@ async function run(
   };
   const agents = Object.fromEntries(ids.map((id) => [id, bind]));
   const outcome = await runRecipe(recipeOf(...ids), { agents, record, attempt: attempts.attempt });
-  return { root, outcome, events, cwds, spend };
+  return { root, outcome, events, cwds, spend, linkedForAgent };
 }
 
 describe('editAttempts', () => {
@@ -117,6 +122,21 @@ describe('editAttempts', () => {
     });
   });
 
+  it("links the checkout's dependencies only while measuring, never for an agent", async () => {
+    const checkout = await installedCheckout();
+    const linked: boolean[] = [];
+    const probe = async (path: string) => {
+      linked.push(existsSync(join(path, 'node_modules/dep/index.js')));
+      return [];
+    };
+    const strategy = { strategy: 'bestOf' as const, n: 2 };
+    const { root, cwds, linkedForAgent } = await run(['a', 'b'], strategy, {}, probe, checkout);
+    expect(linkedForAgent).toEqual([false, false, false, false]);
+    expect(linked).toEqual([true, true, true, true, true, true]);
+    expect([root, ...cwds].some((cwd) => existsSync(join(cwd, 'node_modules')))).toBe(false);
+    expect(existsSync(join(checkout, 'node_modules/dep/index.js'))).toBe(true);
+  });
+
   it('counts every step against the work budget and stops a step once it is spent', async () => {
     const { outcome } = await run(['a', 'b'], { strategy: 'bestOf', n: 2 }, { calls: 1 });
     expect(outcome.steps.map((each) => each.status)).toEqual(['passed', 'failed']);
@@ -124,3 +144,10 @@ describe('editAttempts', () => {
     expect(outcome.steps[1]?.detail).toBe("the work's budget of 1 calls is spent");
   });
 });
+
+async function installedCheckout() {
+  const root = await mkdtemp(join(tmpdir(), 'tolva-checkout-'));
+  gitIn(root)('init', '-q', '-b', 'main');
+  await writeFiles(root, { '.gitignore': 'node_modules/\n', 'node_modules/dep/index.js': 'd\n' });
+  return root;
+}
