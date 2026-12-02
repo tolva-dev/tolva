@@ -1,0 +1,16 @@
+---
+// Starlight's ThemeProvider with dark as the default: a visitor who never chose a theme gets dark,
+// not the system preference. Inlined, as Starlight's own, to avoid a flash of the other theme.
+---
+
+<script is:inline>
+  (() => {
+    const key = 'starlight-theme';
+    const storage = typeof localStorage !== 'undefined' ? localStorage : undefined;
+    if (storage && storage.getItem(key) === null) storage.setItem(key, 'dark');
+    const stored = storage ? storage.getItem(key) : 'dark';
+    const preferred = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    const theme = stored || preferred;
+    document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+  })();
+</script>

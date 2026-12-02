@@ -1,0 +1,22 @@
+{
+  "name": "site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "gen": "node scripts/reference.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.14"
+  },
+  "devDependencies": {
+    "@tolva/core": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

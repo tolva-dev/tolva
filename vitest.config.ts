@@ -6,6 +6,7 @@ export default defineConfig({
       'packages/!(plugins)',
       'packages/plugins/*/*',
       { test: { name: 'scripts', include: ['scripts/**/*.test.ts'] } },
+      { test: { name: 'site', include: ['site/scripts/**/*.test.ts'] } },
     ],
     passWithNoTests: true,
     coverage: {

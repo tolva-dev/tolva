@@ -1,24 +1,28 @@
 import { z } from 'zod';
 
-/** A runner id from `agents.order`, optionally with a model the runner passes on. */
-const agentChoice = z.strictObject({
-  agent: z.string().min(1).optional(),
-  model: z.string().min(1).optional(),
-});
+const agentChoice = z
+  .strictObject({
+    agent: z.string().min(1).optional(),
+    model: z.string().min(1).optional(),
+  })
+  .describe('A runner id from `agents.order`, optionally with a model the runner passes on.');
 
 const panelMember = z.union([z.string().min(1), agentChoice]);
 
-/** One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`. */
-const attemptsConfig = z.union([
-  z.strictObject({ retry: z.number().int().positive() }),
-  z.strictObject({ bestOf: z.number().int().min(2) }),
-  z.strictObject({ panel: z.array(panelMember).min(2) }),
-]);
+const attemptsConfig = z
+  .union([
+    z.strictObject({ retry: z.number().int().positive() }),
+    z.strictObject({ bestOf: z.number().int().min(2) }),
+    z.strictObject({ panel: z.array(panelMember).min(2) }),
+  ])
+  .describe(
+    'One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`.',
+  );
 
-/** What one work of the type may spend on model calls, over all its tasks and attempts. */
 const workBudget = z
   .strictObject({ calls: z.number().int().nonnegative(), costUsd: z.number().nonnegative() })
-  .partial();
+  .partial()
+  .describe('What one work of the type may spend on model calls, over all its tasks and attempts.');
 
 /** A file under `.tolva/`, read from the base branch commit the config was read from. */
 const guidancePath = z
@@ -30,8 +34,11 @@ const recipeSettings = {
   agents: z.record(z.string(), agentChoice),
   attempts: z.record(z.string(), attemptsConfig),
   budget: workBudget,
-  /** Changed lines of product code one work of the type may produce. */
-  diffLines: z.number().int().positive(),
+  diffLines: z
+    .number()
+    .int()
+    .positive()
+    .describe('Changed lines of product code one work of the type may produce.'),
 };
 
 /** `recipes.<workType>` in `.tolva/config.yml`; `guidance` is a file path. */
