@@ -22,8 +22,8 @@ The light theme uses ink text on paper, amber-700 links, and the mark on light.
 
 ## Type
 
-- Headings and the wordmark: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) 500
-  and 700. The wordmark is "tolva" in lowercase, 700, letter spacing -0.02em.
+- Headings and the wordmark: [Oxanium](https://fonts.google.com/specimen/Oxanium) 600 and 700. The
+  wordmark is "tolva" in lowercase, 700, letter spacing -0.01em.
 - Body and UI: [Inter](https://fonts.google.com/specimen/Inter) 400, 500, and 600.
 - Code: [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) 500.
 
@@ -34,7 +34,8 @@ the same without the fonts installed.
 
 - Clear space around the mark and the lockup is at least 1/4 of the mark height.
 - Minimum size is 16px; below 32px use `favicon.svg`, which has strokes aligned to a 16px grid.
-- The lockup is the mark, a gap of 0.28em, and the wordmark, vertically centred on the mark.
+- The lockup is the mark, a gap of 0.28em, and the wordmark, vertically centred on the mark;
+  the wordmark font size is 3/4 of the mark height.
 - Do not recolour, rotate, stretch, or add effects to the mark. Use only these variants:
   - app icon: night tile, sodium strokes, ice dot
   - on dark: sodium strokes, ice dot, no tile
