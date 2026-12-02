@@ -1,6 +1,5 @@
-//! tolva-metrics: size and complexity metrics of source files, duplicated blocks across them, and
-//! hotspots from git history,
-//! measured with tree-sitter.
+//! tolva-metrics: size and complexity metrics of source files, duplicated blocks across them, the
+//! import graph between them, measured with tree-sitter, and hotspots from git history.
 //!
 //! Each language is one table of node kinds ([`language::Language`]); the metrics themselves are
 //! language-neutral.
@@ -10,6 +9,7 @@ mod complexity;
 mod docs;
 pub mod duplicates;
 mod functions;
+pub mod graph;
 mod halstead;
 pub mod history;
 pub mod language;

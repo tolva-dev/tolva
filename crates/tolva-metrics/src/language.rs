@@ -68,6 +68,47 @@ pub struct Language {
     pub requires_body: bool,
     pub naming: Naming,
     pub docs: Docs,
+    pub imports: Imports,
+}
+
+/// How a language imports other modules: the nodes the import graph reads and how their targets
+/// resolve.
+pub struct Imports {
+    /// Node kinds that import, and how each names its target.
+    pub nodes: &'static [(&'static str, Import)],
+    /// The kind of the node that declares the file's package (Java's `package_declaration`).
+    pub package: Option<&'static str>,
+    pub resolver: Resolver,
+}
+
+/// How an import node names what it imports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Import {
+    /// The string in this field (`import … from './a'`, Go's import spec).
+    Source(&'static str),
+    /// A call to one of these functions with a string as its first argument (`require('a')`).
+    Call(&'static [&'static str]),
+    /// Each path in this field, or the first named child without one, with use lists expanded
+    /// (`import a.b`, `use crate::{a, b}`, `import a.b.*`).
+    Path(Option<&'static str>),
+    /// The path in `module`, importing the names in `names` from it (`from m import a, b`).
+    From {
+        module: &'static str,
+        names: &'static str,
+    },
+    /// A module declared without a body, by its `name` (Rust's `mod a;`).
+    Module,
+}
+
+/// The ecosystem rules that turn an import into a file of the repository or an external package.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Resolver {
+    JavaScript,
+    Python,
+    Go,
+    Rust,
+    Java,
+    Ruby,
 }
 
 /// Which functions are exported and how they are documented.

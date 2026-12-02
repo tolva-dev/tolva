@@ -1,6 +1,7 @@
 //! Hotspots: files both complex at the head and often changed in the window.
 
 use super::report::{FileHistory, Hotspot};
+use super::workers::thread_local;
 use crate::report::round;
 use anyhow::Result;
 use gix::hash::ObjectId;
@@ -20,7 +21,7 @@ pub fn hotspots(
         .par_iter()
         .filter(|file| crate::languages::for_path(Path::new(&file.path)).is_some())
         .map_init(
-            || super::thread_local(&shared),
+            || thread_local(&shared),
             |repo, file| Ok((file, complexity(repo, &file.path, head[&file.path])?)),
         )
         .collect::<Result<Vec<_>>>()?;

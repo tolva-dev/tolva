@@ -31,6 +31,7 @@
     "@tolva/plugin-agents-codex": "workspace:*",
     "@tolva/plugin-bots-dependabot": "workspace:*",
     "@tolva/plugin-bots-renovate": "workspace:*",
+    "@tolva/plugin-checks-architecture": "workspace:*",
     "@tolva/plugin-checks-community": "workspace:*",
     "@tolva/plugin-checks-complexity": "workspace:*",
     "@tolva/plugin-checks-coverage": "workspace:*",

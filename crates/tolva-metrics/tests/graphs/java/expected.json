@@ -1,0 +1,109 @@
+{
+  "cycles": [
+    {
+      "id": "4c3ba0d05b70eb07",
+      "members": [
+        "src/main/java/com/shop/cart/Cart.java",
+        "src/main/java/com/shop/price/Price.java"
+      ],
+      "size": 2
+    }
+  ],
+  "directories": [
+    {
+      "afferent": 0,
+      "efferent": 1,
+      "exportedCount": 1,
+      "files": 1,
+      "instability": 1.0,
+      "path": "src/main/java/com/shop"
+    },
+    {
+      "afferent": 2,
+      "efferent": 1,
+      "exportedCount": 1,
+      "files": 1,
+      "instability": 0.33,
+      "path": "src/main/java/com/shop/cart"
+    },
+    {
+      "afferent": 2,
+      "efferent": 1,
+      "exportedCount": 2,
+      "files": 2,
+      "instability": 0.33,
+      "path": "src/main/java/com/shop/price"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "java.util"
+    }
+  ],
+  "files": [
+    {
+      "exported": ["App::main"],
+      "exportedCount": 1,
+      "external": ["java.util"],
+      "fanIn": 0,
+      "fanOut": 3,
+      "imports": [
+        "src/main/java/com/shop/cart/Cart.java",
+        "src/main/java/com/shop/price/Price.java",
+        "src/main/java/com/shop/price/Tax.java"
+      ],
+      "instability": 1.0,
+      "language": "java",
+      "path": "src/main/java/com/shop/App.java",
+      "unresolved": 0
+    },
+    {
+      "exported": ["Cart::total"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 2,
+      "fanOut": 1,
+      "imports": ["src/main/java/com/shop/price/Price.java"],
+      "instability": 0.33,
+      "language": "java",
+      "path": "src/main/java/com/shop/cart/Cart.java",
+      "unresolved": 0
+    },
+    {
+      "exported": ["Price::amount"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 2,
+      "fanOut": 1,
+      "imports": ["src/main/java/com/shop/cart/Cart.java"],
+      "instability": 0.33,
+      "language": "java",
+      "path": "src/main/java/com/shop/price/Price.java",
+      "unresolved": 0
+    },
+    {
+      "exported": ["Tax::rate"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "java",
+      "path": "src/main/java/com/shop/price/Tax.java",
+      "unresolved": 0
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "cycles": 1,
+    "edges": 5,
+    "exported": 4,
+    "external": 1,
+    "files": 4,
+    "filesInCycles": 2,
+    "maxFanOut": 3,
+    "unresolved": 0
+  }
+}

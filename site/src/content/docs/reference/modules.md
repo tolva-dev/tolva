@@ -22,6 +22,18 @@ Hardening of GitHub Actions workflows.
 | `actions/pull-request-target-checkout` | pull_request_target workflows that check out untrusted pull request code. | security | high | agent |
 | `actions/unpinned-action` | Actions referenced by a tag or branch instead of a commit SHA. | security | medium | deterministic |
 
+## architecture
+
+Module structure: import cycles, coupling, and exported API surface from the import graph tolva-metrics builds.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `api/exported-count` | Exported functions of non-test, non-generated sources: the public API surface (raw value). | maintainability | low | — |
+| `architecture/dependency-cycle` | Source files that import each other in a cycle, measured by tolva-metrics. | maintainability | low | agent |
+| `graph/avg-instability` | The mean instability, outgoing over all imports across its border, of directories of non-test, non-generated sources (raw value). | maintainability | low | — |
+| `graph/cycles` | Import cycles among non-test, non-generated sources (raw value). | maintainability | low | — |
+| `graph/max-fan-out` | The most sources one non-test, non-generated source imports (raw value). | maintainability | low | — |
+
 ## ci
 
 CI configuration that no longer runs or soon will not.

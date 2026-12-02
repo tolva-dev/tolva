@@ -1,0 +1,122 @@
+{
+  "cycles": [
+    {
+      "id": "cbfcc349e69d4353",
+      "members": ["app/models.py", "app/services/billing.py"],
+      "size": 2
+    }
+  ],
+  "directories": [
+    {
+      "afferent": 1,
+      "efferent": 2,
+      "exportedCount": 3,
+      "files": 4,
+      "instability": 0.67,
+      "path": "app"
+    },
+    {
+      "afferent": 2,
+      "efferent": 1,
+      "exportedCount": 1,
+      "files": 2,
+      "instability": 0.33,
+      "path": "app/services"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "os"
+    },
+    {
+      "importers": 1,
+      "name": "requests"
+    }
+  ],
+  "files": [
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "python",
+      "path": "app/__init__.py",
+      "unresolved": 0
+    },
+    {
+      "exported": ["run"],
+      "exportedCount": 1,
+      "external": ["os", "requests"],
+      "fanIn": 0,
+      "fanOut": 3,
+      "imports": ["app/models.py", "app/services/billing.py", "app/util.py"],
+      "instability": 1.0,
+      "language": "python",
+      "path": "app/main.py",
+      "unresolved": 0
+    },
+    {
+      "exported": ["save"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 2,
+      "fanOut": 1,
+      "imports": ["app/services/billing.py"],
+      "instability": 0.33,
+      "language": "python",
+      "path": "app/models.py",
+      "unresolved": 0
+    },
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "python",
+      "path": "app/services/__init__.py",
+      "unresolved": 0
+    },
+    {
+      "exported": ["charge"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 2,
+      "fanOut": 1,
+      "imports": ["app/models.py"],
+      "instability": 0.33,
+      "language": "python",
+      "path": "app/services/billing.py",
+      "unresolved": 0
+    },
+    {
+      "exported": ["helper"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "python",
+      "path": "app/util.py",
+      "unresolved": 0
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "cycles": 1,
+    "edges": 5,
+    "exported": 4,
+    "external": 2,
+    "files": 6,
+    "filesInCycles": 2,
+    "maxFanOut": 3,
+    "unresolved": 0
+  }
+}

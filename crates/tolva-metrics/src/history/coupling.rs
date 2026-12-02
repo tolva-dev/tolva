@@ -1,16 +1,21 @@
 //! Change coupling: pairs of files the same commits change, how often, and how strongly.
 
-use super::Options;
 use super::files::{Changeset, percent};
 use super::report::{Coupling, FileHistory};
 use std::collections::{BTreeMap, HashMap};
+
+/// How many commits a reported pair shares, and the most files a counted commit changes.
+pub struct Thresholds {
+    pub min_coupling: usize,
+    pub max_changeset: usize,
+}
 
 /// Pairs changed together at least `min_coupling` times by commits that change no more than
 /// `max_changeset` files, most often first, then by paths.
 pub fn couplings(
     changesets: &[Changeset<'_>],
     files: &[FileHistory],
-    options: &Options,
+    options: &Thresholds,
     commits: usize,
 ) -> Vec<Coupling> {
     let changed: HashMap<&str, usize> =

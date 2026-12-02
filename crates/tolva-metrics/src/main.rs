@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use tolva_metrics::duplicates::{Abstraction, Options};
 use tolva_metrics::history::Options as HistoryOptions;
 
-/// Size and complexity metrics of source files, their duplicated blocks, or hotspots from git
-/// history, as JSON on stdout.
+/// Size and complexity metrics of source files, their duplicated blocks, their import graph, or
+/// hotspots from git history, as JSON on stdout.
 #[derive(Parser)]
 #[command(version, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -21,6 +21,8 @@ struct Cli {
 enum Command {
     /// Blocks of code repeated across files, grouped by the block.
     Duplicates(Duplicates),
+    /// The import graph: coupling per file and directory, cycles, and exported API surface.
+    Graph(Graph),
     /// Churn, age, authors, change coupling, and hotspots from the git history.
     History(History),
 }
@@ -86,6 +88,18 @@ struct History {
     pretty: bool,
 }
 
+#[derive(Args)]
+struct Graph {
+    /// Files or directories to read, relative to the root; the root when none are given.
+    paths: Vec<PathBuf>,
+    /// The directory paths are resolved against and reported relative to.
+    #[arg(long, default_value = ".")]
+    root: PathBuf,
+    /// Indent the JSON.
+    #[arg(long)]
+    pretty: bool,
+}
+
 fn main() -> Result<()> {
     match Cli::parse() {
         Cli {
@@ -96,6 +110,10 @@ fn main() -> Result<()> {
             command: Some(Command::History(args)),
             ..
         } => history(&args),
+        Cli {
+            command: Some(Command::Graph(args)),
+            ..
+        } => graph(&args),
         Cli { metrics, .. } => metrics_of(&metrics),
     }
 }
@@ -131,6 +149,14 @@ fn history(args: &History) -> Result<()> {
     };
     print(
         &tolva_metrics::history::history(&args.root, &options)?,
+        args.pretty,
+    )
+}
+
+fn graph(args: &Graph) -> Result<()> {
+    let files = tolva_metrics::discover(&args.root, &args.paths);
+    print(
+        &tolva_metrics::graph::graph(&args.root, &files),
         args.pretty,
     )
 }

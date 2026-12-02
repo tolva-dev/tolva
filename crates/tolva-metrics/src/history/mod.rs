@@ -7,6 +7,7 @@ mod files;
 mod hotspots;
 pub mod report;
 mod walk;
+mod workers;
 
 pub use report::{Coupling, FileHistory, HISTORY_SCHEMA_VERSION, HistoryReport, Hotspot};
 
@@ -16,9 +17,6 @@ use gix::hash::ObjectId;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::Path;
-
-/// Bytes of decoded objects each thread keeps, so deltas against recent blobs resolve once.
-const OBJECT_CACHE: usize = 64 * 1024 * 1024;
 
 /// The window and the thresholds of a history report.
 #[derive(Clone, Debug)]
@@ -56,7 +54,11 @@ pub fn history(root: &Path, options: &Options) -> Result<HistoryReport> {
     let head = head_files(&repo, window.head)?;
     let changesets = changesets(&repo, &window.commits, &head)?;
     let files = files::files(&changesets);
-    let couplings = coupling::couplings(&changesets, &files, options, window.commits.len());
+    let thresholds = coupling::Thresholds {
+        min_coupling: options.min_coupling,
+        max_changeset: options.max_changeset,
+    };
+    let couplings = coupling::couplings(&changesets, &files, &thresholds, window.commits.len());
     Ok(HistoryReport {
         schema: HISTORY_SCHEMA_VERSION,
         head: window.head.to_string(),
@@ -96,7 +98,7 @@ fn changesets<'a>(
     commits
         .par_iter()
         .map_init(
-            || thread_local(&shared),
+            || workers::thread_local(&shared),
             |repo, commit| {
                 let mut files = changes::changes(repo, commit.id)?;
                 files.retain(|change| head.contains_key(&change.path));
@@ -104,13 +106,6 @@ fn changesets<'a>(
             },
         )
         .collect()
-}
-
-/// The repository for one worker thread, caching the objects it decodes.
-fn thread_local(shared: &gix::ThreadSafeRepository) -> gix::Repository {
-    let mut repo = shared.to_thread_local();
-    repo.object_cache_size_if_unset(OBJECT_CACHE);
-    repo
 }
 
 fn distinct_authors(commits: &[walk::Commit]) -> usize {
