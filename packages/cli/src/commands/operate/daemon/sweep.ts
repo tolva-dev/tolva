@@ -1,11 +1,10 @@
 import { asksIdeaDecision, ideaLabel, type SchedulerPolicy, type Topic } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { RepoLimits } from './admission.ts';
+import { buildCounts, type BuildSources } from './build-counts.ts';
 import { decisionDeadline } from './deadline.ts';
 import type { IdeaCounts, Swept } from './propose.ts';
 import { untriagedIdeas } from '../../repo/triage/ideas.ts';
-import { discussionsDue } from '../../stage/build/due.ts';
-import { implementationsDue } from '../../stage/build/implement-due.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 
 export interface SweptRepository extends Swept {
@@ -17,7 +16,7 @@ export interface SweptRepository extends Swept {
   deadline?: string | undefined;
 }
 
-export interface SweepDependencies {
+export interface SweepDependencies extends BuildSources {
   repositories: string[];
   jobs: number;
   clone(slug: string): Promise<string>;
@@ -76,10 +75,10 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const held = await heldBy(forge);
   const deadline = deps.decisions ? await decisionDeadline(forge, deps.topics) : undefined;
   const ideas = deps.triage ? await ideaCounts(forge) : undefined;
-  const discussions = deps.build ? await discussionsDue(forge) : undefined;
-  const implementations = deps.build ? await implementationsDue(forge, limits.buildWip) : undefined;
+  const wip = limits.buildWip;
+  const build = deps.build ? await buildCounts({ slug, path, wip }, forge, deps) : {};
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  const counts = { ideas, discussions, implementations, recordRuntime };
+  const counts = { ideas, ...build, recordRuntime };
   return { slug, path, pulls, policy, limits, held, deadline, ...counts };
 }
 
