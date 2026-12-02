@@ -59,6 +59,7 @@ repository's CI, and the ledger is `repo:ledger`.
 | `deadline` | When a decision defaults                   | The earliest default deadline (topic `afterDays` after `since`) of open decision issues |
 | `score`    | The loop's own score                       | Revise: 1 for others' pull requests, 0 for tolva's own; Improve: its score              |
 | `risk`     | A recorded review risk level               | The newest review report of the pull request                                            |
+| `hotspot`  | Improve: how hot the chosen candidate is   | The `hotspot` of the newest `stage:improve` result that has a `score`                   |
 
 A `build-round` item always has `waiting: person`, since a round answers an owner. A
 `build-implement` item is proposed only while a ready planned issue was not already tried at its
@@ -102,7 +103,7 @@ Finish what is closest to done, then what others wait on, then new work.
 | 4 Decisions defaulting | A decision whose `deadline` falls within `defaultingWindowHours`           | time left                   |
 | 5 Revise               | Failing heads within the revise round limit                                | origin: external before own |
 | 6 Verify and review    | New heads, then reviews of heads that passed the gate                      | `risk`, then `score`        |
-| 7 Improve              | One Improve candidate per repository; `triage`, `build-implement`          | the loop's `score`          |
+| 7 Improve              | One Improve candidate per repository; `triage`, `build-implement`          | `score`, then `hotspot`     |
 | 8 Ledger               | Decisions, `record`, `learn`, and `promote`                                | none (age)                  |
 
 An item sits in the best-placed tier its kind or facts qualify it for: `blocks > 0` qualifies for
@@ -230,16 +231,22 @@ this product's purpose. A read-only task kind `rank` may reorder a list code bui
 - **Policy.** Each use is off until `scheduler.rank.<use>` enables it, and runs under its own budget:
   the task kind `rank` in `agents.budget` (`kinds.rank` per call, `daily.kinds.rank` per day).
 
-| Use       | Candidates                                            | Facts given                                  |
-| --------- | ----------------------------------------------------- | -------------------------------------------- |
-| `improve` | Top Improve candidates with tied pressure             | Purpose qualities, indicator, signal summary |
-| `triage`  | Untriaged issues and ideas waiting for a first look   | Purpose, titles, bodies, labels              |
-| `methods` | Optional model methods beyond what selection requires | The review's `risk`, change facts            |
+| Use       | Candidates                                            | Facts given                                           |
+| --------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| `improve` | Top Improve candidates with tied pressure             | Purpose qualities, indicator, signal summary, hotspot |
+| `triage`  | Untriaged issues and ideas waiting for a first look   | Purpose, titles, bodies, labels                       |
+| `methods` | Optional model methods beyond what selection requires | The review's `risk`, change facts                     |
 
 `stage:improve` sends the eligible candidates tied on pressure (status and weight) at the top, up
 to `max`. Its own choice (`commands/stage/improve/select.ts`) is its score: status, weight,
 severity, deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and
-module budgets. `repo:triage` sends the untriaged ideas, oldest first, up to `max`, by title,
+module budgets. **Hotspots** only break ties: between candidates with the same score, the one whose
+signals are in the hotter file goes first. A candidate's `hotspot` is the highest
+[hotspot score](metrics-engine.md#history) (0 to 100, complexity × churn over the last 180 days at
+the base) among the files its signals are in, over non-test, non-generated files, read only when an
+active module reads the history (`metrics`) and absent without the engine. It never lifts a
+candidate over a better score, never makes one eligible, and is recorded in the `stage:improve`
+result, so the daemon orders Improve items of equal `score` across repositories by it. `repo:triage` sends the untriaged ideas, oldest first, up to `max`, by title,
 labels, and the start of the body; it then triages the first `triage.perRun` (default five) of that
 order. The rank call itself is `runtime/rank/`. For `methods`,
 [selection](../stages/verify/selection.md) still decides what is required; `rank` would only order

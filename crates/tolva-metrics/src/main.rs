@@ -4,8 +4,10 @@ use serde::Serialize;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use tolva_metrics::duplicates::{Abstraction, Options};
+use tolva_metrics::history::Options as HistoryOptions;
 
-/// Size and complexity metrics of source files, or their duplicated blocks, as JSON on stdout.
+/// Size and complexity metrics of source files, their duplicated blocks, or hotspots from git
+/// history, as JSON on stdout.
 #[derive(Parser)]
 #[command(version, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -19,6 +21,8 @@ struct Cli {
 enum Command {
     /// Blocks of code repeated across files, grouped by the block.
     Duplicates(Duplicates),
+    /// Churn, age, authors, change coupling, and hotspots from the git history.
+    History(History),
 }
 
 #[derive(Args)]
@@ -60,12 +64,38 @@ struct Duplicates {
     pretty: bool,
 }
 
+#[derive(Args)]
+struct History {
+    /// The repository.
+    #[arg(long, default_value = ".")]
+    root: PathBuf,
+    /// The commit the window ends at.
+    #[arg(long, default_value = "HEAD")]
+    rev: String,
+    /// The window: days before the commit's time.
+    #[arg(long, value_name = "DAYS", default_value_t = 180)]
+    since: u32,
+    /// The fewest commits a reported pair of files shares.
+    #[arg(long, default_value_t = 3)]
+    min_coupling: usize,
+    /// Commits changing more files than this are left out of coupling.
+    #[arg(long, default_value_t = 30)]
+    max_changeset: usize,
+    /// Indent the JSON.
+    #[arg(long)]
+    pretty: bool,
+}
+
 fn main() -> Result<()> {
     match Cli::parse() {
         Cli {
             command: Some(Command::Duplicates(args)),
             ..
         } => duplicates(&args),
+        Cli {
+            command: Some(Command::History(args)),
+            ..
+        } => history(&args),
         Cli { metrics, .. } => metrics_of(&metrics),
     }
 }
@@ -90,6 +120,19 @@ fn duplicates(args: &Duplicates) -> Result<()> {
     let files = tolva_metrics::discover(&args.root, &args.paths);
     let report = tolva_metrics::duplicates::duplicates(&args.root, &files, &options);
     print(&report, args.pretty)
+}
+
+fn history(args: &History) -> Result<()> {
+    let options = HistoryOptions {
+        rev: args.rev.clone(),
+        days: args.since,
+        min_coupling: args.min_coupling,
+        max_changeset: args.max_changeset,
+    };
+    print(
+        &tolva_metrics::history::history(&args.root, &options)?,
+        args.pretty,
+    )
 }
 
 fn print(report: &impl Serialize, pretty: bool) -> Result<()> {

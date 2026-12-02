@@ -45,7 +45,7 @@ interface Need {
 function requiredTools(modules: readonly Module[], here: (module: Module) => ModuleSite): Need[] {
   const pairs = modules.flatMap((module) => {
     const optional = new Set(optionalTools(module, here(module)).map(toolLabel));
-    return moduleTools(module, here(module)).map((tool) => ({
+    return distinct(moduleTools(module, here(module))).map((tool) => ({
       tool,
       user: { module: module.id, optional: optional.has(toolLabel(tool)) },
     }));
@@ -56,6 +56,11 @@ function requiredTools(modules: readonly Module[], here: (module: Module) => Mod
     return needs.set(label, { tool, users: [...users, user] });
   }, new Map<string, Need>());
   return [...byLabel.values()];
+}
+
+/** One requirement per tool label: two providers of a module may run the same tool. */
+function distinct(tools: readonly ToolRequirement[]): ToolRequirement[] {
+  return [...new Map(tools.map((tool) => [toolLabel(tool), tool])).values()];
 }
 
 async function toolCheck({ tool, users }: Need, tools: ToolSource): Promise<Check> {

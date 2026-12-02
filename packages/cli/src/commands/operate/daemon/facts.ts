@@ -66,11 +66,15 @@ function pullFacts(item: WorkItem, { history }: FactInputs): WorkFacts {
 function kindFacts(item: WorkItem, inputs: FactInputs): WorkFacts {
   if (item.kind === 'decision' && inputs.deadline) return { deadline: inputs.deadline };
   if (item.kind === 'improve' && inputs.history.improveScore !== undefined)
-    return { score: inputs.history.improveScore };
+    return improveFacts(inputs.history.improveScore, inputs.history.improveHotspot);
   if (item.kind !== 'revise' || item.subject.kind !== 'pull') return {};
   const { number } = item.subject;
   const pull = inputs.pulls.find((each) => each.number === number);
   return { score: pull && isOwn(pull) ? 0 : 1 };
+}
+
+function improveFacts(score: number, hotspot: number | undefined): WorkFacts {
+  return { score, ...(hotspot !== undefined && { hotspot }) };
 }
 
 /** tolva's own pull requests come from its branches; everyone else's are external. */

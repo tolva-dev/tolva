@@ -1,19 +1,21 @@
 import type { Module, Plugin } from '@tolva/core';
-import { codeMetrics, sourceFiles } from '@tolva/plugin';
+import { codeHistory, codeMetrics, sourceFiles } from '@tolva/plugin';
 import { functionLengthP90, halsteadVolumeTotal, maintainabilityAvg } from './function-values.ts';
+import { churnFiles, hotspotTopScore } from './history-values.ts';
 import { longFiles } from './long-files.ts';
 import { codeLines, fileCount } from './values.ts';
 
 export { functionLengthP90, halsteadVolumeTotal, maintainabilityAvg } from './function-values.ts';
+export { churnFiles, hotspotTopScore } from './history-values.ts';
 export { longFiles } from './long-files.ts';
 export { codeLines, fileCount } from './values.ts';
 
 export const metrics: Module = {
   id: 'metrics',
   summary:
-    'Code metrics: file length, and code size, function length, Halstead volume, and maintainability measured by tolva-metrics',
+    'Code metrics: file length, and code size, function length, Halstead volume, maintainability, churn, and hotspots measured by tolva-metrics',
   appliesTo: () => true,
-  providers: [sourceFiles, codeMetrics],
+  providers: [sourceFiles, codeMetrics, codeHistory],
   rules: [
     longFiles,
     codeLines,
@@ -21,6 +23,8 @@ export const metrics: Module = {
     functionLengthP90,
     halsteadVolumeTotal,
     maintainabilityAvg,
+    churnFiles,
+    hotspotTopScore,
   ],
 };
 

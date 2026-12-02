@@ -53,13 +53,16 @@ export interface Halstead {
 
 const schema = 2;
 
+/** The version of `crates/tolva-metrics` every run of the engine pins. */
+export const tolvaMetricsVersion = '0.4.0';
+
 /**
  * tolva-metrics, tolva's tree-sitter engine (`crates/tolva-metrics`), at the crate's version. It is
  * an installed binary on the PATH only: it reads the files of the checkout and runs nothing from it.
  */
 export const tolvaMetricsTool: ToolRequirement = {
   name: 'tolva-metrics',
-  version: '0.3.0',
+  version: tolvaMetricsVersion,
   launcher: 'binary',
   builtFrom: 'crates/tolva-metrics',
   run: ['--root', '{root}'],

@@ -27,6 +27,7 @@ export type {
   EventKindSpec,
   ExternalReviewer,
   FileCoverage,
+  Hotspot,
   IgnoreFile,
   ForgeApi,
   ForgeProvider,
@@ -94,8 +95,10 @@ export type {
 export {
   agentKindNames,
   agentKinds,
+  codeHistory,
   definePlugin,
   failedTestIds,
+  hotspotsAt,
   noReports,
   noTools,
   notificationReasons,

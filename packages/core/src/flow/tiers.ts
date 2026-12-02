@@ -82,6 +82,7 @@ export function scoreOf(item: WorkItem, tier: TierName, now: Date): number[] {
   if (tier === 'decisions-defaulting')
     return [deadline === undefined ? -Number.MAX_VALUE : now.getTime() - Date.parse(deadline)];
   if (tier === 'verify-review') return [risk ? risks[risk] : 0, score];
-  if (tier === 'revise' || tier === 'improve') return [score];
+  if (tier === 'improve') return [score, item.facts.hotspot ?? 0];
+  if (tier === 'revise') return [score];
   return [];
 }

@@ -37,6 +37,8 @@ export interface ImproveView {
   signals?: string[];
   /** Improve's score of the chosen candidate; the daemon reads it as the item's `score`. */
   score?: number;
+  /** The chosen candidate's hotspot score; the daemon reads it as the item's `hotspot`. */
+  hotspot?: number;
   outcome: Applied['outcome'] | 'planned' | 'idle';
   detail: string;
   url?: string;
@@ -106,14 +108,18 @@ async function improve(
     ctx.cwd,
     `origin/${inputs.base}`,
     async (path): Promise<ImproveView & { effects?: Effect[] }> => {
-      const { candidate, score, reason } = await planIn(path, inputs, {
+      const { candidate, score, hotspot, reason } = await planIn(path, inputs, {
         ctx,
         modules,
         agent,
         repo: slugOf(forge.repo),
       });
       if (!candidate) return { outcome: 'idle', detail: reason ?? 'nothing to improve' };
-      const chosen = { ...describe(candidate), ...(score !== undefined && { score }) };
+      const chosen = {
+        ...describe(candidate),
+        ...(score !== undefined && { score }),
+        ...(hotspot !== undefined && { hotspot }),
+      };
       if (ctx.dryRun)
         return {
           ...chosen,
