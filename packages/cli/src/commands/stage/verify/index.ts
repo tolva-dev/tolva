@@ -110,13 +110,14 @@ async function verify(
 }
 
 function resultOf(number: number, forge: ForgeView, change: Change, outcome: VerifyOutcome) {
-  const { head, base, origin, summary, policy, ignoredAnswers } = change;
+  const { head, base, origin, summary, policy, ignoredAnswers, typed } = change;
   const { quality, checks, verdicts } = change.inputs;
   return {
     ...{ number, repo: forge.repo, forge: siteOf(forge), head, base, origin, outcome, quality },
     ...{ checks, policy },
     ...{ change: summary, overrides: verdicts.overrides },
     ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
+    ...(typed && { typed: { classification: typed.classification, recipe: typed.recipe } }),
   };
 }
 

@@ -2,6 +2,7 @@ import type { ReportInput } from './input.ts';
 import { attentionSummary } from '../../../../runtime/report/attention.ts';
 import { commitUrl } from '../../../../runtime/report/links.ts';
 import { plural } from '../../../../runtime/report/markdown.ts';
+import { workTypeLine } from '../../../../runtime/report/work-type.ts';
 
 const icons = { pass: '✅', fail: '❌', pending: '⏳', 'needs-decision': '🟡' } as const;
 const verdicts = {
@@ -11,7 +12,7 @@ const verdicts = {
   'needs-decision': 'needs a decision',
 } as const;
 
-/** The verdict, what needs a person and how to answer, then which head was judged. */
+/** The verdict, what needs a person and how to answer, which head was judged, and its work type. */
 export function headline(input: ReportInput): string[] {
   const { verdict } = input.outcome;
   return [
@@ -20,6 +21,8 @@ export function headline(input: ReportInput): string[] {
     attentionLine(input),
     '',
     identity(input),
+    '',
+    workTypeLine(input.typed),
     '',
   ];
 }

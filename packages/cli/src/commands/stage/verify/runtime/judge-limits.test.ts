@@ -1,7 +1,7 @@
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { judging } from './judge.fixtures.ts';
-import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
+import { judgeReports, optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
 const claims = '## Claims\n\n- Greets.\n- Waves.\n';
 const feature = (status: string) =>
@@ -46,7 +46,7 @@ describe('stage:verify judge-case limits', () => {
     expect(prompts).toHaveLength(2);
     const results = payloadsOf(events, 'claim/result') as { result: string }[];
     expect(results.map((each) => each.result)).toEqual(['pass', 'pass', 'pass', 'pass']);
-    expect(payloadsOf(events, 'agent/report')).toHaveLength(2);
+    expect(judgeReports(events)).toHaveLength(2);
   });
 
   it('reuses judgments an earlier run recorded in the run log', async () => {

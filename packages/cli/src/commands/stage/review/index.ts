@@ -40,6 +40,8 @@ import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
 import { reviewReport, type ReviewVerdict } from './report/index.ts';
 import { codeReviews, type CodeReviews } from './reviewers.ts';
+import { panelOf, typeReview, typedAgents } from './typed.ts';
+import type { TypedPull } from '../../../runtime/report/work-type.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
@@ -59,6 +61,8 @@ export interface ReviewResult {
   patchId?: string;
   /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
   overrides?: Override[];
+  /** The work type the pull request was classified as, whose settings the review ran with. */
+  typed?: TypedPull;
 }
 
 export type ForgeFactory = (
@@ -166,9 +170,16 @@ async function reviewHead(
   const origin = originOf(pull, registry.bots);
   const decision = selectReview({ files });
   if (!decision.run) return skip(decision.reason ?? '');
+  const bound = boundAgents(agentsFor, registry.agents, registry.forges);
+  const revisions = { base, head };
+  const typing = { ctx, forge, registry, pull, origin, revisions, files, agentsFor: bound };
+  const typed = await typeReview(typing);
+  const kind = origin === 'dependency' ? 'dependency-review' : 'review';
   const request = {
     ctx,
-    agentsFor: boundAgents(agentsFor, registry.agents, registry.forges),
+    agentsFor: typedAgents(bound, typed?.settings, kind),
+    panel: panelOf(typed?.settings),
+    settings: typed?.settings,
     forge,
     runner,
     fetcher,
@@ -197,6 +208,7 @@ async function reviewHead(
     verdict: judged.verdict === 'pending' ? ('waiting' as const) : judged.verdict,
     patchId,
     ...(overrides.length > 0 && { overrides }),
+    ...(typed && { typed: { classification: typed.classification, recipe: typed.recipe } }),
     ...(reviews.own && { outcome: reviews.own }),
     ...(reviews.external.length > 0 && { external: reviews.external }),
     ...(error && { reason: error }),
@@ -324,8 +336,8 @@ function reportOf(
   outcome: ReviewOutcome,
   rest: { files: DiffFile[]; judged: Judged[] },
 ) {
-  const { number, head, verdict, external = [], overrides } = result;
-  const base = { forge, head, number, verdict, outcome, external };
+  const { number, head, verdict, external = [], overrides, typed } = result;
+  const base = { forge, head, number, verdict, outcome, external, typed };
   return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 

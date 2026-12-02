@@ -61,6 +61,13 @@ export function payloadsOf(events: readonly RunEvent[], kind: RunEvent['kind']) 
   return events.flatMap((event) => (event.kind === kind ? [event.payload] : []));
 }
 
+/** The `agent/report` payloads of `judge-case` calls, without the pull request's classification. */
+export function judgeReports(events: readonly RunEvent[]) {
+  return events.flatMap((event) =>
+    event.kind === 'agent/report' && event.payload.stage === 'verify' ? [event.payload] : [],
+  );
+}
+
 function forgeFor(head: string, headRef: string) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({

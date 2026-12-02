@@ -109,6 +109,8 @@ const workClassified = z.object({
   source: z.enum(['override', 'rule', 'plan', 'judgment', 'default']),
   reason: z.string(),
   recipe: z.string(),
+  /** The digest of the free text a judgment read, so the same text is not judged again. */
+  digest: z.string().optional(),
 });
 
 /** A recorded `rank` result: the order a model gave the candidates whose input has this digest. */

@@ -38,7 +38,7 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 | `breach`      | A decision issue                                 | Indicator value | `accept` (raise tolerance), `hold`, `wait`   | `wait`                 |
 | `idea`        | The idea's issue                                 | none            | `discuss`, `park`, `drop`                    | `wait`                 |
 | `spec`        | The discussion issue                             | Spec revision   | `approve`, `choose <option>`, `park`, `drop` | `wait`                 |
-| `work-type`   | A planned issue                                  | none            | `type <work-type>`                           | `wait`                 |
+| `work-type`   | A planned issue or a pull request                | none            | `type <work-type>`                           | `wait`                 |
 
 A topic is registered in code with its options, the effect of each, and its default. A plugin adds
 topics through `topics:` ([providers](providers.md#topic)), named `<plugin>:<topic>` so they never
@@ -64,10 +64,15 @@ planned issues is the next Build slice. `choose <option>` (`1a`, `2b`: an option
 last round) ends nothing: it is input to the next round, like a reply in free form. When several
 answers count, `drop` wins over `park`, and `park` over `approve`.
 `work-type` records how [classification](../structure/recipes.md#classification) typed a planned
-issue: it is never asked and never blocks, since the classification applies until someone answers.
-Anyone with write access answers it on the issue with `/tolva type <work-type>`; the latest answer
-naming a work type Build can do wins over every rule, and an answer naming another one is ignored.
-It applies to the next implementation of the issue; one whose pull request is open keeps its type.
+issue or a [pull request](../structure/recipes.md#pull-requests): it is never asked and never
+blocks, since the classification applies until someone answers. Anyone with write access answers it
+with `/tolva type <work-type>`; the latest answer naming a work type with a recipe (on an issue, one
+Build can do) wins over every rule, and an answer naming another one is ignored. On a planned issue
+it applies to the next implementation; one whose pull request is open keeps its type. On a pull
+request it applies from the next `stage:verify` or `stage:review` run on it, whatever its head, and
+the Verify and Review reports say the type and how to change it. A `/tolva type` comment on a pull
+request is not a verdict answer, so the Verify report does not list it among the answers that did
+not count.
 
 ## Answer
 

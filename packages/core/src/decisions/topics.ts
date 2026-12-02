@@ -66,7 +66,8 @@ export const workTypeTopic: Topic = {
     {
       verb: 'type',
       argument: 'optional',
-      summary: 'set the work type (`/tolva type bug-fix`); its recipe does the next implementation',
+      summary:
+        'set the work type (`/tolva type bug-fix`): of an issue for its next implementation, of a pull request for its review',
     },
   ],
   answeredBy: 'writers',

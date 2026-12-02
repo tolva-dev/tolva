@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
-import { dependencyJumpOf, selectionChange } from './selection-change.ts';
+import { dependencyJumpOf, dependencyOf, selectionChange } from './selection-change.ts';
 
 const manifest = (removed: string[], added: string[]): DiffFile => ({
   path: 'package.json',
@@ -37,6 +37,16 @@ describe('dependencyJumpOf', () => {
   });
 });
 
+describe('dependencyOf', () => {
+  it.each<[string, DiffFile[], string, string]>([
+    ['the largest jump', [bump('a', '1.0.0', '1.0.1'), bump('b', '2.1.0', '3.0.0')], '', 'b'],
+    ['the title', [], 'chore(deps): bump vite from 7.4.1 to 8.0.0', 'vite'],
+    ['nothing', [], 'Weekly updates', ''],
+  ])('names %s', async (_, files, title, expected) => {
+    expect((await dependencyOf(await diffOf(files), title)).name).toBe(expected);
+  });
+});
+
 describe('selectionChange', () => {
   it('names the rule of an Improve branch and nothing else for people', async () => {
     const diff = await diffOf([bump('vite', '7.4.1', '8.0.0')]);
@@ -49,6 +59,7 @@ describe('selectionChange', () => {
     expect(await selectionChange('dependency', pull, diff)).toEqual({
       origin: 'dependency',
       dependencyJump: 'major',
+      dependency: 'vite',
     });
   });
 });

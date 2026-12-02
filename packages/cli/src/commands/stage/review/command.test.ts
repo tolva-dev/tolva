@@ -10,6 +10,7 @@ import {
 } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
+import { pullClassifyStage } from '../verify/work-type/judge.ts';
 import { reviewCommand } from './index.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReply } from './review.fixtures.ts';
@@ -62,13 +63,18 @@ async function review(
   ...args: string[]
 ) {
   const events: RunEvent[] = [];
-  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
+  const io = fakeIo({}, { cwd: root, events: (event) => typing(event) || events.push(event) });
   const command = reviewCommand(
     async () => forge,
     () => ({ reviewer, refuter: reviewer }),
   );
   const code = await run(['review', '5', ...args], [command] as never, io);
   return { code, out: io.out.join('\n'), events };
+}
+
+/** The pull request's classification, which `typed.test.ts` covers. */
+function typing(event: RunEvent): boolean {
+  return (event.payload as { stage?: string }).stage === pullClassifyStage;
 }
 
 type AgentCallEvent = { task: { id: string; kind: string }; outcome: string };

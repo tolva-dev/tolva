@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judging } from './judge.fixtures.ts';
-import { optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
+import { judgeReports, optedIn, payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
 const feature = '---\nid: greet\nstatus: invariant\n---\n\n# Greet\n\n## Claims\n\n- Greets.\n';
 const cases = '- claim: Greets.\n  run: cat greeting.txt\n  judge: A friendly greeting.\n';
@@ -25,7 +25,7 @@ describe('stage:verify judged claim cases', () => {
         reason: 'it is hostile ("go away")',
       },
     ]);
-    expect(payloadsOf(events, 'agent/report')).toMatchObject([{ stage: 'verify', outcome: 'ran' }]);
+    expect(judgeReports(events)).toMatchObject([{ stage: 'verify', outcome: 'ran' }]);
     expect(out).toContain('fail: it is hostile ("go away") (judged by claude)');
   });
 
