@@ -38,10 +38,15 @@ async function changedSince(path: string, base: string): Promise<string[]> {
 
 async function testsOnBase(path: string, setup: ProbeSetup, overlay: readonly string[]) {
   if (!setup.test) return notRun;
-  return withWorktree(path, setup.base, async (tree) => {
-    await Promise.all(overlay.filter(inside).map((file) => copyInto(path, tree, file)));
-    return testsIn(tree, setup.test);
-  });
+  return withWorktree(
+    path,
+    setup.base,
+    async (tree) => {
+      await Promise.all(overlay.filter(inside).map((file) => copyInto(path, tree, file)));
+      return testsIn(tree, setup.test);
+    },
+    { dependencies: true },
+  );
 }
 
 async function testsIn(path: string, test: string | undefined): Promise<TestRun> {
