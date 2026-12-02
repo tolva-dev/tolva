@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +25,20 @@ describe('gitTree', () => {
     const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
     await tree.checkout(dir);
     expect((await readdir(dir)).toSorted()).toEqual(['a.py', 'new.py']);
+    expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 2\n');
+  });
+
+  it('rehashes a racily clean file rewritten with the same size and mtime', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.py': 'x = 1\n' });
+    const racy = new Date('2020-01-01T00:00:00Z');
+    git('config', 'core.trustctime', 'false');
+    await utimes(join(root, 'a.py'), racy, racy);
+    git('add', 'a.py');
+    await utimes(join(root, '.git', 'index'), racy, racy);
+    await writeFile(join(root, 'a.py'), 'x = 2\n');
+    await utimes(join(root, 'a.py'), racy, racy);
+    const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
+    await gitTree(root).checkout(dir);
     expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 2\n');
   });
 });

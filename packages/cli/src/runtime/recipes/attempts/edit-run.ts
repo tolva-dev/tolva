@@ -1,4 +1,5 @@
 import type { AgentScope, EventDraft, IsTestFile, RecipeStep } from '@tolva/core';
+import { withDependencies } from '../../git/dependencies.ts';
 import type { WorkSpend } from '../../limits/work.ts';
 import type { Attempt, StepAttempt, StepExecute, StepRun } from '../run.ts';
 import type { RecipeSettings } from '../settings.ts';
@@ -20,6 +21,8 @@ export interface EditAttemptRun {
   isTest: IsTestFile;
   /** The stage's signal measurement, which best-of-N counts each attempt's new signals with. */
   signals?: SignalProbe | undefined;
+  /** The checkout whose installed dependencies each measurement gets, linked for it alone. */
+  checkout?: string | undefined;
 }
 
 /** The attempt hook of one work's recipe, and where an attempt's binding works. */
@@ -62,7 +65,7 @@ async function inTrees(
   run: EditAttemptRun,
 ) {
   const strategy = run.settings.attempts[(step as { taskKind: string }).taskKind];
-  const newSignals = newSignalCounter(run.signals, run.path);
+  const newSignals = newSignalCounter(linkedProbe(run), run.path);
   const measure = async (_run: StepRun, index: number) => {
     const tree = await trees.path(index);
     return {
@@ -74,6 +77,12 @@ async function inTrees(
   const kept = await editAttempt(strategy, { ...run, budget, measure })(step, execute);
   await trees.adopt(kept.attempt ?? 0);
   return kept;
+}
+
+/** The stage's probe, run with the checkout's dependencies linked in only while it measures. */
+function linkedProbe({ signals, checkout }: EditAttemptRun): SignalProbe | undefined {
+  if (!signals || !checkout) return signals;
+  return (tree) => withDependencies(checkout, tree, () => signals(tree));
 }
 
 function counting(work: WorkSpend, run: StepRun): StepRun {

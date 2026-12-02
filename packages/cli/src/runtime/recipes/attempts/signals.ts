@@ -4,8 +4,8 @@ export type SignalProbe = (path: string) => Promise<readonly string[]>;
 /**
  * Counts the signals an attempt's tree has that the reference tree (the work so far) does not,
  * measuring the reference once, the first time an attempt is counted. Without a probe, or when a
- * measurement fails (a fresh attempt worktree has no installed dependencies, so a check that needs
- * them fails there), the count is missing: undefined, never 0, so it cannot pass for the best.
+ * measurement fails (a check that needs more than the linked dependencies fails there), the count
+ * is missing: undefined, never 0, so it cannot pass for the best.
  */
 export function newSignalCounter(
   probe: SignalProbe | undefined,

@@ -73,6 +73,7 @@ export async function fixByAgent(
     work: spend,
     isTest,
     signals,
+    checkout: context.ctx.cwd,
   });
   const fix = async (_steps: unknown, attempt?: Attempt) => {
     const cwd = await attempts.cwd(attempt);
