@@ -18,155 +18,85 @@ An open issue or pull request labeled `tolva:hold` stops the commands that chang
 
 ## `stage:build [idea]` (alias `build`)
 
-Takes the next round of the planning discussion on each open `tolva:discussing` idea (or only the
-one named) that is neither parked nor approved, at most three rounds per run, one idea at a time
-([issues](../../structure/issues.md#discussion)). For each idea it first applies the owners'
-[`spec`](../decisions.md#topics) answers written since tolva's latest comment: `drop` closes the
-idea, `park` swaps `tolva:discussing` for `tolva:parked`, and `approve` (only while the body records
-a spec draft) labels it `tolva:spec-approved`; each then comments who chose what. Otherwise, when a
-round is due (none yet, or someone with write access commented since tolva's latest comment), it
-assembles the context from the default branch and the issue, makes one `build-round` call under the
-`agents.budget` budgets (work `build`; a spent daily budget defers the idea), writes the running
-summary into the issue body (decisions made, open questions, the spec draft and its revision), and
-posts one round comment with the questions, `/tolva choose <n><letter>` per option, and the `spec`
-commands. Every write goes through the writer; on `--dry-run` they are planned with
-`applied: false`.
+Runs [Build](../../stages/build/README.md) on the open ideas, or on the one named.
 
-Each open `tolva:spec-approved` idea without `tolva:features-goal` then takes its next feature
-step, read from the pull requests of its branch `tolva/build/features-<idea>`:
+```
+tolva build [idea] [--implement] [--dry-run]
+```
 
-- none yet: the spec draft is read back from the running summary, and only when it digests to the
-  approved revision, a commit on the default branch (as the forge's identity) adds its acceptance
-  claims to `.tolva/features/*`: a new feature id becomes `<id>.md` with status `goal`, an existing
-  feature gains the claims it lacks. A `goal` or `invariant` one keeps its status (one that already
-  has them all is left alone), and for an `invariant` one the body says the new claims are enforced
-  once merged, since claims have no status of their own; a `proposed` or `retired` one becomes
-  `goal`. The writer pushes the branch and opens a pull request whose
-  body renders the spec and the features it touches and ends with `Refs #<idea>`; the idea is then
-  labeled `tolva:features-proposed`. Merging the pull request is the owners' approval of those
-  features ([`feature:propose`](feature.md#featurepropose-id) describes the same approval).
-- open: it is labeled when the label is missing, and otherwise waits.
-- merged: the label becomes `tolva:features-goal`, and a comment on the idea says the goal features
-  are in and planning comes next.
-- closed unmerged: it waits while the idea is labeled; removing `tolva:features-proposed` proposes
-  again.
+Without `--implement`, each idea takes its next step, one idea at a time:
 
-Each open `tolva:features-goal` idea without `tolva:planned` is then planned
-([issues](../../structure/issues.md#discussion)):
+| Idea labeled          | Step                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tolva:discussing`    | Applies the owners' [`spec`](../decisions.md#topics) answers, then takes the discussion round due (one `build-round` call; at most three per run) |
+| `tolva:spec-approved` | Proposes the approved spec's claims as `goal` features in one pull request, or follows that pull request                                          |
+| `tolva:features-goal` | Plans the idea (one `plan-spec` call, checked by code) and opens one `tolva:planned` issue per item                                               |
 
-- no plan in the running summary yet: the approved spec is read back as above, and one `plan-spec`
-  call (under the same budgets) gets the spec, the goal features with their claims on the default
-  branch, the files the discussion names, the registered work types, and the earlier items of a
-  plan made before (merged, or over budget). Each item carries a work type and a diff budget. A
-  plan that repeats a key, depends on a later item or one outside it, names a claim the spec lacks
-  or leaves one of its claims to no item, names an unregistered work type, budgets over the cap,
-  or reuses an earlier item's key is skipped; otherwise it is written into the running summary,
-  its digest in the discussion marker (`plan=`), before any issue is opened.
-- a plan recorded: read back only when it digests to the marker (an edited plan is skipped), with
-  no model call.
+The discussion, labels, and issue bodies are described in
+[issues](../../structure/issues.md#discussion). Model calls run under the `agents.budget` budgets
+([budgets](../../structure/llm.md#budgets)); a spent daily budget defers the idea.
 
-Then each item, in plan order, gets its `tolva:planned` issue (fingerprint `plan/<idea>/<key>`,
-body with the claims to make pass, the issues it depends on, and `Refs #<idea>`) through the
-writer: an open one is refreshed, a closed one is left alone, and a create past the writer's issue
-limit waits for a later run. The summary's plan then links each issue; once every item has one, the
-idea is labeled `tolva:planned`, a comment lists the issues, and an open issue of an earlier plan
-the new one dropped is commented on and closed.
-
-The daemon's `build` loop counts these steps along with the rounds due, and every goal idea not yet
-planned.
-
-With `--implement`, `stage:build` does only the implement step (the named idea's planned issues
-only, when one is named), and stops with 3 while the repository is held. An open `tolva:planned`
-issue is ready when every issue its **Depends on** list names is closed and its branch
-`tolva/build/<idea>-<key>` never had a pull request (one closed unmerged is not proposed again),
-unless its idea has an open `tolva:replan` issue.
-While fewer than `build.wip` (default 1) pull requests from implementation branches are open, the
-oldest ready issue is taken up, one per run; one tried before at the same issue text and default
-branch head is skipped (a blocked or declined try, until the issue text changes), and a spent
-`agents.budget` daily budget (work `build-implement`) defers it. The issue is then
-[classified](../../work/classification.md) (a `/tolva type` answer on it, the rules
-over its labels and named files, its plan's type, one `classify-work` call for its text, or
-`feature-slice`; recorded as `work/classified`), and its work type's recipe runs in a worktree of
-the default branch head with the work type's guidance in every task: for `implement`, one
-`implement-plan` [edit](../agent-contract.md#enforcement) gets the issue's text and
-claims, the idea's approved spec, the goal features its claims belong to with their claims on the
-default branch, and the files the issue names. After each `done` or `partial` reply the checks
-require a change, refuse one that weakens tests, and run `revise.test` when set; what is left goes
-back to the same session while rounds remain; `bugfix` and `refactor` add their reproduction and
-gates ([recipes](../../work/recipes.md#built-in-recipes)). Claim cases are not run locally:
-Verify runs them on the pull request. A passing change that changed more product lines than the
-issue's diff budget opens nothing: the issue is commented on and labeled `tolva:replan`, and the
-idea loses its plan and `tolva:planned`, so it is planned again. Otherwise it is committed on the branch as the forge's identity and the writer
-pushes it and opens a pull request (origin `build`) titled after the issue, whose body lists each
-claim with the agent's evidence and its claim case if one exists, how it was checked, the agent's
-notes (changes against the diff, follow-ups), the work type with why and how to change it, and
-`Closes #<issue>` and `Refs #<idea>`; the agent's
-`comment` intents go on the pull request. A blocked agent's summary and blockers are commented on
-the planned issue; a declined, failed, or rejected call is only recorded (`agent/task` and
-`agent/report` on the issue, stage `build-implement`). On `--dry-run` the pull request is planned
-without calling the agent.
+With `--implement`, it implements the oldest ready `tolva:planned` issue (only the named idea's,
+when one is named), one per run, while fewer than `build.wip` (default 1) implementation pull
+requests are open. The issue is [classified](../../work/classification.md) into a work type, its
+recipe runs in a worktree of the default branch head ([built-in recipes](../../work/recipes.md#built-in-recipes)),
+and a passing change within the issue's diff budget becomes a pull request with origin `build`.
+Build binds only the `implement-plan` and `reproduce-bug` task kinds, so a work type whose recipe
+names another agent task kind is passed over. The recipe's [evidence](../../work/evidence.md) goes
+into the pull request body and is recorded as `recipe/result`. Claim cases are not run locally:
+Verify runs them on the pull request. On `--dry-run` the pull request is planned without calling the
+agent.
 
 `result`: `{ base, ideas[] }`, each idea with `outcome` `round` (with `round`, `questions`, and the
 `spec` revision drafted), `approved`, `parked`, or `dropped` (with `by` and `spec`),
 `features-proposed` or `features-merged` (with `pull`), `plan-opened` or `plan-partial` (with the
-`issues` open so far), `planned` (on `--dry-run`), `waiting` (no
-round due, or a feature pull request open or declined), `deferred`, `skipped` (a blocked or
-declined round or plan, an approved draft that no longer matches its revision or adds nothing, or a
-plan that does not hold or was edited), or `failed`, and a `reason`. `effects`: the `discussion-summary` and `comment` writes, the answer's
-`label` or `issue-close` and `comment`, the feature step's `push`, `pull-request`, `label`, and
-`comment`, or the plan's `discussion-summary`, `issue-create` and `issue-update`, `label`, and
+`issues` open so far), `planned` (on `--dry-run`), `waiting` (no round due, or a feature pull
+request open or declined), `deferred`, `skipped` (a blocked or declined round or plan, an approved
+draft that no longer matches its revision or adds nothing, or a plan that does not hold or was
+edited), or `failed`, and a `reason`. `effects`: the `discussion-summary` and `comment` writes, the
+answer's `label` or `issue-close` and `comment`, the feature step's `push`, `pull-request`, `label`,
+and `comment`, or the plan's `discussion-summary`, `issue-create` and `issue-update`, `label`, and
 `comment`.
 
 With `--implement`, `result` is `{ base, ideas: [], implemented[] }`, each planned issue with
 `issue`, `idea`, `key`, and `outcome` `opened` (with `pull` and `url`), `planned` (on `--dry-run`),
-`replan` (over the diff budget), `blocked`, `declined`, `rejected` (the checks or a gate failed), `refused` (the change weakens tests),
-`failed`, `held` or `stale` (the proposal's writes), `waiting` (WIP is full), `deferred` (one
-implementation per run, or the budget), or `skipped` (tried before), with a `reason`, and the
-`workType` and `recipe` of an issue that was classified; `held` when the repository is. `effects`:
-the `push`, `pull-request`, and `comment` writes, or the replan's `comment`, `label`, and
-`discussion-summary` writes.
+`replan` (over the diff budget), `blocked`, `declined`, `rejected` (the checks or a gate failed),
+`refused` (the change weakens tests), `failed`, `held` or `stale` (the proposal's writes),
+`waiting` (WIP is full), `deferred` (one implementation per run, or the budget), or `skipped`
+(tried before), with a `reason`, and the `workType` and `recipe` of an issue that was classified.
+`effects`: the `push`, `pull-request`, and `comment` writes, or the replan's `comment`, `label`, and
+`discussion-summary` writes. The classification is recorded as `work/classified`, and the agent
+calls as `agent/task` and `agent/report` on the issue.
+
+Exit codes: 0; with `--implement`, 3 while the repository is held.
 
 ## `stage:improve` (alias `improve`)
 
-Runs one Improve pass on a worktree of the default branch: `quality:check`, pick one rule's
-signals, fix them, re-check that they are gone, then push `tolva/improve/<rule>` and open a pull
-request.
+Runs one [Improve](../../stages/improve/README.md) pass on a worktree of the default branch: pick
+one rule's signals, fix them, re-check that they are gone, guard behavior, then push
+`tolva/improve/<rule>` and open a pull request.
 
-Deterministic signals are fixed with `quality:fix`, and changes to test files are refused. A rule
-with only `fixable: agent` signals is handed to an agent in write mode, up to five signals at a time
-(or the rule's `agentFix.batch`), with the rule's `brief`, as a `fix-signals`
-[task](../agent-contract.md#task); its change is refused when it weakens tests or, for a rule with
-`agentFix.changes: tests`, touches anything but test files, and kept only when at least one signal
-is gone (or improved, per the rule) and `revise.test`, if set, passes. A rule that reads a CI
-artifact is agent-fixed only when it can re-measure it ([agent briefs](../modules.md#agent-briefs)):
-the base head's artifact gives the signals, and the re-check runs the ecosystem's coverage command in
-the worktree in place of `revise.test`, or, without one, accepts a test-only change on `revise.test`
-and says in the body that coverage was not re-measured. A `partial` reply, or a `done` one the checks fail, is asked again in the same session with
-the findings that are left while rounds remain. A `blocked` or `declined` agent stops the pass. The
-pull request body carries the agent's summary, its changes and where they differ from the diff,
-and its proposed follow-ups; its `comment` intents go on the pull request. Without an agent on the
-PATH, such rules are skipped.
+```
+tolva improve [--dry-run]
+```
 
-Before pushing, the fixed commit faces the base branch's differential checks selected for `improve`
-([behavior guard](../../stages/verify/runtime.md#improves-behavior-guard)): an output that differs
-from the base refuses the fix, and the pull request body says whether they matched or were skipped.
+Deterministic signals are fixed as `quality:fix` fixes them. A rule with only `fixable: agent`
+signals runs the built-in `improve-fix` recipe of the `signal-fix` work type (one `fix-signals`
+[task](../agent-contract.md#task)), with that work type's settings
+([`recipes.signal-fix`](../../work/configuration.md): agent, guidance, attempts, budget); without an
+agent such rules are skipped. Selection reads `improve.wip` (default 2), `improve.budgets.<module>`
+(default 1), `improve.cooldownDays` (default 30), `improve.ignore`, and `scheduler.rank.improve`
+([bounded judgment](../../structure/scheduler.md#bounded-judgment)). The recipe's
+[evidence](../../work/evidence.md) goes into the pull request body when it proved more than the
+edit, and is recorded as `recipe/result`.
 
-Selection skips rules with an open improvement branch and rules whose improvement was closed
-unmerged within `improve.cooldownDays` (default 30), and opens nothing once `improve.wip` (default 2)
-improvement pull requests are open, nor more than `improve.budgets.<module>` (default 1) for one
-module. Among the rest it prefers indicator status (breach, near, dip,
-ok), then the aspect weight, then signal severity, deterministic over agent fixes, and count. With
-`scheduler.rank.improve`, the candidates tied on status and weight at the top (up to
-`scheduler.rank.max`) are ordered by a recorded `rank` result, asked for once per input
-([bounded judgment](../../structure/scheduler.md#bounded-judgment)).
+`result`: the `rule`, `branch`, `fixer`, `signals` (fingerprints), and Improve's `score` of the
+chosen candidate, with `outcome` `opened` (and the pull request `url`), `planned` (on `--dry-run`),
+`idle`, `unfixed`, `refused`, `blocked`, `declined`, `held`, or `stale` (the branch moved before the
+push), and a `detail`. `effects`: the `push` and `pull-request` [writes](../../structure/writes.md),
+made as the forge credential.
 
-`result`: the rule, branch, fingerprints, and Improve's `score` of the chosen candidate, with `outcome` `opened` (and the pull request URL),
-`planned` (on `--dry-run`), `idle` (and why), `unfixed`, `refused`, `blocked` (with the agent's
-summary and blockers), `declined` (with its reason), or, exiting 3, `held` or `stale` (the branch
-moved before the push). `effects`: the `push` and `pull-request`
-[writes](../../structure/writes.md), made as the forge credential.
-
-Rules and fingerprints listed under `improve.ignore` in `.tolva/config.yml` are never selected.
+Exit codes: 0 for `opened`, `planned`, and `idle`; 3 for `held` and `stale`; 1 otherwise.
 
 ## `stage:learn`
 
@@ -175,8 +105,13 @@ Compiles improvement pull requests closed without merging, since the last learn 
 declined twice. It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
 keeping the file's comments, and waits while that pull request is open.
 
-`result`: `outcome` `opened`, `planned`, `idle`, or, exiting 3, `held` or `stale`, the entries, and
-the pull request URL. `effects`: the `push` and `pull-request` writes.
+```
+tolva stage:learn [--dry-run]
+```
+
+`result`: `outcome` `opened`, `planned`, `idle`, or, exiting 3, `held`, `stale`, or `refused` (the
+writer's), a `detail`, the `entries`, and the pull request `url`. `effects`: the `push` and
+`pull-request` writes.
 
 ## `stage:verify <pr>` (alias `verify`)
 
@@ -195,29 +130,25 @@ The pull request is [classified](../../work/classification.md#pull-requests) int
 (no `classify-work` call under `--ci`), recorded as `work/classified` once per head, shown in the
 report under the head, and its settings pick the `judge-case` agent, guidance, and cost cap.
 
-```jsonc
-{
-  "head": "9a1b2c3",
-  "verdict": "fail", // pass | fail | needs-human
-  "checks": {
-    "features": { "status": "pass", "goals": [{ "id": "order-cancel", "passing": 2, "total": 3 }] },
-    "indicators": {
-      "status": "fail",
-      "breaches": [{ "id": "security/vulnerable-dependencies", "from": "ok", "to": "breach" }],
-    },
-    "transition": { "status": "pass", "findings": [] },
-  },
-  "methods": [
-    { "id": "static/ci", "status": "pass" },
-    { "id": "model/review", "status": "pass", "findings": [] },
-    { "id": "runtime/behavior", "status": "skipped", "reason": "no app setup" },
-  ],
-  "lookHere": [{ "path": "Gemfile.lock", "line": 88, "why": "faraday 2.7.0 has a known CVE" }],
-  "route": "revise", // on fail: build | improve | revise
-}
+```
+tolva verify <pr> [--artifacts <dir>] [--wait <s>] [--dry-run]
+tolva verify --ci [--artifacts <dir>]
 ```
 
-`effects`: check runs bound to the head, the report comment.
+Without `--artifacts`, the head's CI artifacts are downloaded from the forge. `--wait <s>` waits up to that many seconds (default 0), polling every 15, for the head's other
+checks to finish before judging.
+
+`result`: the pull request `number`, `repo`, `head`, `base`, `origin`, the `policy` branch it was
+judged by, `outcome` (the `verdict` `pass`, `fail`, `pending`, or `needs-decision`, every finding
+with its effect, the CI checks, and the indicators), `quality` (the `quality:check --diff` report),
+`checks`, `change`, the `overrides` that applied, the `ignoredAnswers`, `typed` (the work type's
+classification and its `recipe`), and `recipe` (the latest recorded `recipe/result` of a pull
+request tolva opened, and its commit; [evidence](../../work/evidence.md)). `effects`: the
+`tolva/verify` check run bound to the head and the report comment; under `--ci` a write that fails
+is reported in its effect instead of failing the command.
+
+Exit codes: 0 for `pass`, 1 for `fail`, 3 for `pending` and `needs-decision` (0 for
+`needs-decision` under `--ci`: the pending status carries the decision).
 
 ## `stage:review <pr>` (alias `review`)
 
@@ -259,26 +190,53 @@ breaks that usage or adds anything suspicious (the `dependency-review` task, who
 scripts, native extensions, Composer plugins, MSBuild targets, analyzers, and annotation processors
 are findings without refutation.
 
+```
+tolva review <pr> [--force] [--dry-run]
+```
+
+`result`: the pull request `number`, `head`, `verdict` (`pass`, `fail`, `skipped`, `waiting`, or
+`needs-decision`), a `reason` and `detail`, tolva's own review `outcome` and the `external`
+reviewers' outcomes, the posted review's `url`, the `patchId`, the `overrides` that applied, and
+`typed` (the work type and its recipe). `effects`: the `tolva/review` check run or status, and the
+pull request review.
+
+Exit codes: 0 for `pass` and `skipped`, 1 for `fail`, 3 for `waiting` and `needs-decision`.
+
 ## `stage:revise <pr>`
 
-Repairs a pull request tolva did not produce after it failed Verify: deterministic repairs first,
-then an agent, within the attempt limit. Failing tests go to the agent as a `repair-tests` task and
-source conflicts as `resolve-conflicts`; the tests, the test-weakening check, and leftover conflict
-markers decide, and what they leave goes back to the same session while rounds remain. The revise
-comment carries the agent's summary, changes, where they differ from the diff, and its proposed
-follow-ups; its `comment` intents are posted as comments. A `blocked` agent labels the pull request
-`tolva:needs-human` and comments with its blockers under a blocked marker, which stops Revise on that
-head without counting as an attempt; a `declined` one stops with its reason.
+Repairs a pull request tolva did not produce after it failed Verify, as [Revise](../../stages/revise.md)
+describes: where `revise.push` lets tolva push to the branch, deterministic repairs (`revise.fix`)
+and then an agent (`repair-tests` for failing tests, `resolve-conflicts` for source conflicts)
+within `revise.attempts`; elsewhere it asks the update bot that owns a conflicting pull request to
+rebase. Past the attempt limit it escalates. A `blocked` agent labels the pull request
+`tolva:needs-human` and comments with its blockers, which stops Revise on that head without counting
+as an attempt; a `declined` one stops with its reason.
 
-`result`: failure causes, repairs made, attempt count. `effects`: pushes or a replacement pull
-request, a comment.
+```
+tolva stage:revise <pr> [--dry-run]
+```
+
+`result`: `{ number, head, repair, reason }`, `repair` being `none`, `push`, `comment` or `body` (a
+rebase request), or `escalate`. `effects`: the push and its comment, the rebase request, or the
+escalation's writes.
+
+Exit codes: 0 when there is nothing to repair; 3 after a repair (the new head waits for Verify),
+while the repository is held, or when the head moved.
 
 ## `stage:land <pr>` (alias `land`)
 
-Brings the base into a verified pull request and merges it, one merge per repository at a time.
+Brings the base into a verified pull request and merges it, one merge per repository at a time
+([Land](../../stages/land.md)).
 
-`result`: the state transition (`verified` → `queued` → `updating` → `merging` → `merged`, or
-`needs-human`) and what it waits for. `effects`: base updates, regenerated files, the merge, labels.
+```
+tolva land <pr> [--dry-run]
+```
+
+`result`: the pull request `number`, `head`, the land `rule` that allows it (or `null`), and `step`:
+its `state` (`draft`, `manual`, `unverified`, `pending`, `queued`, `updating`, `conflict`,
+`blocked`, `merging`, `deciding`, `held`, `merged`, or `closed`), the `action` it takes (`update`,
+`merge`, or `escalate`, which labels the pull request `tolva:needs-human`), and the `reason`;
+`merged` or `error` once a merge was tried. `effects`: base updates, regenerated files, the merge, labels.
 Each state between passes shows as one progress label (`tolva:queued`, `tolva:updating`,
 `tolva:merging`), removed once the pull request is merged or closed
 ([Land labels](../../stages/land.md#labels)).
@@ -301,6 +259,8 @@ drops the action if either moved. `result.pass` carries the snapshot digest and 
 Land merges only when `tolva/verify` passed and `tolva/review`, if present, passed too. It waits
 (`deciding`) while either says it needs a decision, and while a review is running or failed
 ([verdicts](../verdicts.md)).
+
+Exit codes: 0 once merged, 1 when the merge failed, 3 otherwise.
 
 ## `stage:decide <pr|issue> <verb> [argument] [reason…]` (alias `decide`)
 

@@ -8,6 +8,10 @@ Scope `forge`. Sets a repository up once and opens the result as a pull request;
 to the default branch. `repo:init --update` re-runs it and proposes changes when the repository has
 drifted.
 
+```
+tolva init [--draft] [--investigate] [--update] [--dry-run]
+```
+
 | Step             | Kind          | Result                                                                      |
 | ---------------- | ------------- | --------------------------------------------------------------------------- |
 | Detect facts     | Deterministic | Languages, package managers, test runners, existing CI, release setup       |
@@ -22,7 +26,7 @@ drifted.
 | Baseline         | Deterministic | Run `quality:check`, record initial values as high-water marks              |
 
 The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
-repository matches a CI recipe (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
+repository matches the CI steps of an ecosystem (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
 installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action
 (pnpm, Cargo, Python, Go, and Bundler projects get a license listing step, `pnpm licenses list --json`,
 `cargo metadata`, `pip inspect`, the license files of the modules `go mod download` fetched, or the
@@ -90,20 +94,31 @@ URL). `effects`: branch, commits, pull request, labels.
 
 Scope `read`. Where the repository stands against its model.
 
+```
+tolva status
+```
+
 `result`:
 
-- purpose: approved or draft, quality weights;
-- features: counts by status, `goal` features with claims passing out of total;
-- quality: per aspect, indicators with value, drawdown against tolerance, trend, and status;
-- open work: pull requests by stage, pending owner decisions.
+- `purpose`: whether `.tolva/purpose.md` is written, and its parse issues;
+- `features`: counts by status;
+- `quality`: the recorded commit and time, and per aspect its weight and indicators with value,
+  tolerance, and status.
 
 Indicator values come from the history store; `repo:status` does not run checks.
 
 ## `repo:doctor`
 
-Scope `read`. Diagnoses everything tolva needs: tools for enabled modules, GitHub authentication
-and permissions, agent availability, CI contract artifacts on the latest default-branch run, and
-the history store. Each problem comes with the fix, and the conformance signal it maps to.
+Scope `read`. Diagnoses what tolva needs: the Node.js version (`node`), `git`, the configuration
+(`config`, including deprecated owner config sections), `recipes`, `purpose`, the fix tools
+(`fix-tool`), the modules' local tools (`tool`), and who tolva acts as (`identity`). Each check is
+`ok`, `warning`, or `problem` with a `detail` and, when not `ok`, the `fix`.
+
+```
+tolva repo:doctor
+```
+
+`result`: `checks` and the `identity`. Exit code 1 when any check is a `problem`, else 0.
 
 A `recipes` check warns about each `recipes.<workType>` entry, in the repository or the owner
 config, that names a work type no plugin registers, and each task kind under its `agents` or
@@ -159,6 +174,10 @@ and the [app guide](../../../guides/github-app.md) covers the setup end to end.
 
 Scope `read`. Lists available modules, whether each applies to the repository, whether it is
 enabled, and the status of each requirement and provider.
+
+```
+tolva repo:modules
+```
 
 ## `repo:ledger`
 

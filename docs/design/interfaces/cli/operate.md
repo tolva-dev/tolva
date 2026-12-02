@@ -17,7 +17,8 @@ Loops are `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`,
 and `promote`; `learn` and `improve` open pull requests, `decisions` opens decision issues, `triage`
 asks a model about ideas and applies the owners' answers on them, `build` takes Build discussion
 rounds, and `promote` proposes `goal` features whose claims keep passing as `invariant`
-([`feature:promote`](feature.md#featurepromote)), so they run only when listed.
+([`feature:promote`](feature.md#featurepromote)), so they run only when listed; without `--loops`
+the daemon runs `record`, `review`, `revise`, and `land`.
 Each pass sweeps every repository (refreshes its clone, lists its open pull requests, and reads its
 hold), lets the loops propose work items (`quality:record`, `stage:learn`, `stage:improve`, and
 `repo:decisions` once per repository, `repo:triage` once per repository while an idea is untriaged or
@@ -32,7 +33,7 @@ nothing while the repository is at its WIP limit. The sweep runs every `--interv
 requests, and runs a pass over only the subjects they name. One item runs per subject at
 a time, and items of one subject keep the loop order (review, revise, land; record, learn, improve).
 Land runs serially per repository; agent calls are limited to two per machine and one per agent
-runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn) in use at once and
+runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn, Build implementation) in use at once and
 of repositories swept at once; forge-only items are not limited. On each pass the clone drops
 worktrees a killed run left behind, so work restarts from GitHub state.
 

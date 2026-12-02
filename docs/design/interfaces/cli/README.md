@@ -8,14 +8,14 @@ consume the same output a person reads.
 Commands are named `category:command`. Categories follow the [model](../../model/README.md) and the
 [stages](../../stages/README.md), so a command's name says what it works on.
 
-| Category  | Commands                                                               | Works on                                          | Document                 |
-| --------- | ---------------------------------------------------------------------- | ------------------------------------------------- | ------------------------ |
-| `repo`    | `init`, `status`, `doctor`, `modules`, `ledger`, `decisions`, `triage` | The repository as a whole                         | [repo.md](repo.md)       |
-| `purpose` | `show`, `edit`                                                         | The purpose                                       | [purpose.md](purpose.md) |
-| `feature` | `list`, `show`, `propose`, `retire`                                    | Features and their claims                         | [feature.md](feature.md) |
-| `quality` | `check`, `record`, `fix`                                               | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
-| `stage`   | `build`, `improve`, `verify`, `review`, `revise`, `land`, `decide`     | Ideas and pull requests moving through the stages | [stage.md](stage.md)     |
-| `operate` | `daemon`, `serve`, `log`, `rates`, `indicators`, `features`, `app`     | Running the other commands and recording them     | [operate.md](operate.md) |
+| Category  | Commands                                                                        | Works on                                          | Document                 |
+| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------ |
+| `repo`    | `init`, `status`, `doctor`, `modules`, `ledger`, `decisions`, `triage`          | The repository as a whole                         | [repo.md](repo.md)       |
+| `purpose` | `show`                                                                          | The purpose                                       | [purpose.md](purpose.md) |
+| `feature` | `list`, `show`, `cases`, `propose`, `retire`, `promote`                         | Features and their claims                         | [feature.md](feature.md) |
+| `quality` | `check`, `record`, `sbom`, `fix`                                                | Quality aspects, indicators, and signals          | [quality.md](quality.md) |
+| `stage`   | `build`, `improve`, `learn`, `verify`, `review`, `revise`, `land`, `decide`     | Ideas and pull requests moving through the stages | [stage.md](stage.md)     |
+| `operate` | `daemon`, `serve`, `decisions`, `log`, `rates`, `indicators`, `features`, `app` | Running the other commands and recording them     | [operate.md](operate.md) |
 
 `tolva <category>` lists the commands in a category; `tolva help` lists all of them by category.
 
@@ -43,12 +43,12 @@ Documentation, JSON schemas, logs, and error messages always use the full name.
 
 Every command declares the furthest it reaches. `tolva help` shows the scope next to each command.
 
-| Scope      | May change                                                                   | Commands                                                                                                                                                                                                     |
-| ---------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `read`     | Nothing                                                                      | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `operate:log`, `operate:rates`, `operate:indicators`, `operate:features`, `operate:decisions` |
-| `worktree` | Files in a local working tree                                                | `purpose:edit`, `quality:fix`                                                                                                                                                                                |
-| `forge`    | Branches, pull requests, check runs, comments, labels, merges, the forge app | `repo:init`, `repo:ledger`, `repo:decisions`, `repo:triage`, `quality:record`, `feature:cases`, `feature:propose`, `feature:retire`, `feature:promote`, all `stage:*`, `operate:app`                         |
-| `process`  | Runs other commands over time                                                | `operate:daemon`, `operate:serve`                                                                                                                                                                            |
+| Scope      | May change                                                                   | Commands                                                                                                                                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`     | Nothing                                                                      | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `quality:sbom`, `operate:log`, `operate:rates`, `operate:indicators`, `operate:features`, `operate:decisions` |
+| `worktree` | Files in a local working tree                                                | `quality:fix`                                                                                                                                                                                                                |
+| `forge`    | Branches, pull requests, check runs, comments, labels, merges, the forge app | `repo:init`, `repo:ledger`, `repo:decisions`, `repo:triage`, `quality:record`, `feature:cases`, `feature:propose`, `feature:retire`, `feature:promote`, all `stage:*`, `operate:app`                                         |
+| `process`  | Runs other commands over time                                                | `operate:daemon`, `operate:serve`                                                                                                                                                                                            |
 
 `read` and `worktree` commands are safe to run anywhere, including CI without write tokens.
 Changes to `.tolva/` that the owner must approve always go through a pull request.
@@ -79,8 +79,18 @@ Every command prints a human table by default and the same data as JSON with `--
 - `effects` lists every outside change: file writes, pushes, pull requests, check runs, comments,
   labels, merges, history records. With `--dry-run`, every effect has `applied: false` and none
   happens. The daemon appends effects to the run log; the web UI renders them.
-- `--input <file|->` feeds a previous command's JSON to the next, so a person can reproduce what
-  the daemon does: `tolva check --json | tolva fix --input -`.
+
+## Global options
+
+| Option              | Effect                                                           |
+| ------------------- | ---------------------------------------------------------------- |
+| `--json`            | Print the result as the JSON envelope above                      |
+| `--dry-run`         | Report effects with `applied: false` and apply none              |
+| `--input <file\|->` | Read a previous command's JSON output into the command's context |
+| `-h`, `--help`      | Show help, for one command when given after it                   |
+| `-v`, `--version`   | Show the version                                                 |
+
+Each command's own options are listed under its heading in the category document.
 
 ## Exit codes
 

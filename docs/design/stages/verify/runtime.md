@@ -13,20 +13,6 @@ wrong behavior that still compiles, passes lint, and passes the tests someone ha
 | Smoke run                  | Start the app or CLI and exercise its entry points            | It fails to start or a basic command fails      | Dependency updates, configuration changes |
 | Preview deploy             | Deploy head to a preview environment and health-check it      | Deploy or health checks fail                    | Infrastructure and deployment changes     |
 
-## Status
-
-| Method                     | Status                                                                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Behavior verification      | First slice: [claim cases](#claim-cases) declared on the base branch                                                                                  |
-| Differential testing       | First slice: [differential checks](#differential-testing) declared on the base branch                                                                 |
-| Existing end-to-end suites | Through CI, as `ci/failed` findings                                                                                                                   |
-| Visual comparison          | Not yet ([#264](https://github.com/tolva-dev/tolva/issues/264))                                                                                       |
-| Smoke run                  | First slice: [smoke checks](#smoke-run) declared on the base branch                                                                                   |
-| App setup, agent cases     | First slice: [suggested](#suggested-setup), [investigated](#investigated-setup), and [updated setup](#updated-setup); [drafted cases](#drafted-cases) |
-| Agent judgment of cases    | First slice: [judged cases](#judged-cases), an expectation no exact text states                                                                       |
-| Generated properties       | Not yet                                                                                                                                               |
-| Preview deploy             | Not yet                                                                                                                                               |
-
 ## Claim cases
 
 The first runtime method `stage:verify` runs: executable cases for the claims of `goal` and
@@ -206,9 +192,9 @@ recorded as `error`. A setup failing on both sides skips everything with that re
 
 ## Smoke run
 
-The first slice: smoke checks declared in the base branch's `.tolva/config.yml`, each a command
-exercising an entry point of the app or CLI, such as its `--help` or a start followed by a request
-to a health endpoint:
+Smoke checks are declared in the base branch's `.tolva/config.yml`, each a command exercising an
+entry point of the app or CLI, such as its `--help` or a start followed by a request to a health
+endpoint:
 
 ```yaml
 verify:
@@ -291,12 +277,11 @@ refreshed yet.
 4. Judge each case pass or fail against its expected result.
 
 Steps 2 and 3 are scripts; an agent writes the cases and judges results that are not exact matches.
-Today people write the cases, or merge the ones `feature:cases` [drafts](#drafted-cases) from the
+People write the cases, or merge the ones `feature:cases` [drafts](#drafted-cases) from the
 claims, including the acceptance claims of Build changes and, with `--pr`, from a change's diff; the
 cases are files a person reruns and every later head reuses once merged. The judgment is exact
 ([claim cases](#claim-cases)), or an agent's for a case's `judge` expectation under the evidence
-rule ([judged cases](#judged-cases)). Not yet: `stage:verify` drafting cases for a pull request on
-its own, cases for behavior no claim states, and recordings (screenshots) kept with the results.
+rule ([judged cases](#judged-cases)).
 
 ## Differential testing
 
@@ -305,8 +290,8 @@ The strongest evidence for behavior-preserving changes: run base and head on the
 normalizing noise such as timestamps and ordering. Any unexplained difference fails an Improve
 change and is filed as a Build idea.
 
-The first slice: differential checks declared in the base branch's `.tolva/config.yml`, each a
-command run on base and head for every input:
+Differential checks are declared in the base branch's `.tolva/config.yml`, each a command run on
+base and head for every input:
 
 ```yaml
 verify:
@@ -349,8 +334,7 @@ fails on the [head only](#setup-failing-on-the-head-only). Each run is recorded 
 `differential/result`: `same`, `changed` with the summary as its reason, or `error`.
 
 Differential checks run for [selected changes](#selection-by-origin) only: by default Improve
-refactorings and dependency majors. Not yet: filing an unexplained difference as a Build idea,
-binary inputs and outputs (compared as UTF-8 text), and recorded requests or generated inputs.
+refactorings and dependency majors. Inputs and outputs are compared as UTF-8 text.
 
 ### Improve's behavior guard
 
@@ -367,5 +351,4 @@ a refactoring or a machine without `runtime.local: true`; Verify runs them again
 Runtime methods need a way to start the application, which `tolva init` suggests from the
 repository's files ([suggested setup](#suggested-setup)), and with `--investigate` from an agent's
 reading of the code ([investigated setup](#investigated-setup)), for the owner to enable, and
-refreshes with `init --update` ([updated setup](#updated-setup)). Not yet: a conformance signal for
-repositories without one.
+refreshes with `init --update` ([updated setup](#updated-setup)).
