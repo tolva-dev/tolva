@@ -139,7 +139,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
-| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine, on the PATH only (`complexity`, `metrics`, `architecture`); see its design         |
+| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine: the platform's npm package once released, the PATH, or WASI; see its design        |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
 | Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |

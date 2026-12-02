@@ -21,13 +21,17 @@ export function parseWasiArgs(argv: readonly string[], cwd: string): WasiRun | u
 }
 
 /** The path a host directory has inside the module: the same on POSIX, `/c/Users/…` on Windows. */
-export function guestPath(host: string, separator = sep): string {
+export function guestPath(host: string, separator: string = sep): string {
   if (separator === '/') return host;
   return `/${host.replace(/^([A-Za-z]):/, '$1').replaceAll(separator, '/')}`;
 }
 
 /** The arguments with each path under a preopened directory rewritten to its guest path. */
-export function guestArgs(args: readonly string[], dirs: readonly string[], separator = sep) {
+export function guestArgs(
+  args: readonly string[],
+  dirs: readonly string[],
+  separator: string = sep,
+) {
   return args.map((arg) => {
     const dir = dirs.find((each) => arg === each || arg.startsWith(`${each}${separator}`));
     return dir === undefined
