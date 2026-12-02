@@ -96,11 +96,11 @@ function isNever(never: readonly string[], delta: TradeoffDelta): boolean {
 }
 
 /** `entry` names `name` itself or the group it belongs to (`coverage` names `coverage/lines`). */
-function named(entry: string, name: string): boolean {
+export function named(entry: string, name: string): boolean {
   return name === entry || name.startsWith(`${entry}/`);
 }
 
-function listOf(value: string | readonly string[]): string[] {
+export function listOf(value: string | readonly string[]): string[] {
   return typeof value === 'string' ? [value] : [...value];
 }
 

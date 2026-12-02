@@ -118,6 +118,7 @@ export async function gatherChange(
     policy: ctx.config.repo?.verify?.tradeoff,
     weights: measured.baseWeights,
     workType: typed?.classification.workType,
+    rule: change.improveRule,
     summary,
     patch,
   });
@@ -139,6 +140,7 @@ export async function gatherChange(
     policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
     ignoredAnswers: countedIgnored(answers.ignored),
     typed,
+    agents,
     decisionEvents: answers.events,
     runtimeResults: runtime.results,
     inputs: {

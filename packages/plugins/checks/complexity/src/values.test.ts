@@ -65,4 +65,22 @@ describe('complexity raw values', () => {
   it('has no value where only lizard measures', async () => {
     expect(await values(toolsOf({ lizard: '' }))).toEqual({});
   });
+
+  it('breaks the totals down by function, keyed by path and name', async () => {
+    const report = await runCheck({
+      modules: [complexity],
+      fs: memoryFs({}),
+      facts: { ...noFacts, languages: ['typescript'] },
+      tools: toolsOf({ 'tolva-metrics': engine }),
+    });
+    const indicators = report.aspects.flatMap((aspect) => aspect.indicators);
+    const parts = (id: string) => indicators.find((indicator) => indicator.id === id)?.parts;
+    expect(parts('complexity/cyclomatic-total')).toEqual({
+      'src/a.ts#f0': 3,
+      'src/a.ts#f1': 7,
+      'src/b.ts#f0': 2,
+    });
+    expect(parts('complexity/cognitive-total')).toMatchObject({ 'src/a.ts#f1': 9 });
+    expect(parts('complexity/cyclomatic-max')).toBeUndefined();
+  });
 });

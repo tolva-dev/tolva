@@ -54,11 +54,12 @@ function byEffect(findings: readonly Judged[]): EventPayload<'verdict'>['finding
 
 /** The `tradeoff/result` of a head, recorded beside its verdict. */
 export function tradeoffEvent(scope: JudgmentScope, tradeoff: TradeoffOutcome): EventDraft {
-  const { net, band, change, offsets, lowered, decision } = tradeoff;
+  const { net, band, change, offsets, requirements, lowered, decision, intent } = tradeoff;
   const deltas = tradeoff.deltas.map(
-    ({ id, aspect, unit, base, head, delta, scale, weight, score, informational }) => ({
+    ({ id, aspect, unit, base, head, delta, scale, weight, score, informational, parts }) => ({
       ...{ id, aspect, unit, base, head, delta, scale, weight, score },
       ...(informational && { informational }),
+      ...(parts && { parts }),
     }),
   );
   return {
@@ -68,8 +69,9 @@ export function tradeoffEvent(scope: JudgmentScope, tradeoff: TradeoffOutcome): 
     kind: 'tradeoff/result',
     payload: {
       ...{ status: scope.status, net, class: tradeoff.class, band, deltas, change, offsets },
-      lowered,
+      ...{ requirements, lowered },
       ...(decision && { decision: decision.findings }),
+      ...(intent && { intent }),
     },
   };
 }

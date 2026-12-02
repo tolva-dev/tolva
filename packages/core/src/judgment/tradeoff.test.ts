@@ -170,4 +170,31 @@ describe('judgeTradeoff', () => {
     expect(judgment.findings[0]).toMatchObject({ effect: 'inform' });
     expect(judgment.findings[0]?.because).toBeUndefined();
   });
+
+  it('raises an unmet requirement of the work type as a decision no offset lowers', () => {
+    const cognitive: Spec = {
+      ...{ id: 'complexity/cognitive-total', base: 50, head: 60, unit: 'cognitive' },
+      informational: true,
+    };
+    const rule = { finding: 'tradeoff/requirement-unmet', effect: 'inform' as const };
+    const { judgment, tradeoff } = run(
+      [cyclomatic(100, 60), cognitive],
+      { offsets: [rule] },
+      { workType: 'refactor' },
+    );
+    const raised = judgment.findings.find((each) => each.kind === 'tradeoff/requirement-unmet');
+    expect(raised).toMatchObject({ effect: 'decide', subject: 'complexity/cognitive-total' });
+    expect(raised?.because).toBeUndefined();
+    expect(tradeoff.requirements).toMatchObject([{ met: false }, { met: null }]);
+  });
+});
+
+describe('tradeoffDeltas parts', () => {
+  it('keeps the functions that changed most', () => {
+    const report = quality([cyclomatic(10, 12)]);
+    const parts = [1, 2, 3, 4, 5, 6].map((n) => ({ key: `f${n}`, base: 0, head: n, delta: n }));
+    Object.assign(report.aspects[0]?.indicators[0] ?? {}, { partDeltas: parts });
+    const [delta] = tradeoffDeltas(report, {}, {});
+    expect(delta?.parts?.map((part) => part.key)).toEqual(['f1', 'f2', 'f3', 'f4', 'f5']);
+  });
 });

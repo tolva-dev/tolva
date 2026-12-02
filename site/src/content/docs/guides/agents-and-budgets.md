@@ -51,7 +51,7 @@ recipes:
 
 Work types: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`, `dependency-update`
 ([work types](../concepts/work.md)). Task kinds include `implement-plan`, `reproduce-bug`,
-`fix-signals`, `review`, `dependency-review`, `refute`, and `judge-case`. `repo:doctor` warns about
+`fix-signals`, `review`, `dependency-review`, `refute`, `judge-case`, and `judge-tradeoff`. `repo:doctor` warns about
 an entry naming a work type or task kind no plugin registers.
 
 Where the settings apply:
@@ -61,7 +61,7 @@ Where the settings apply:
 | Build   | Every agent step of the planned issue's type, its budget, and `diffLines`                       |
 | Improve | `signal-fix`: the agent and attempts of `fix-signals`, and the budget                           |
 | Review  | The pull request's type: reviewer and refuter, a `panel` in `attempts.review`, guidance, budget |
-| Verify  | The pull request's type: the `judge-case` agent, guidance, and cost cap                         |
+| Verify  | The pull request's type: the `judge-case` and `judge-tradeoff` agents, guidance, and cost cap   |
 
 ## Budgets
 

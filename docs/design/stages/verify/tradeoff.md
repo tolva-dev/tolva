@@ -4,13 +4,16 @@ Each Verify check judges one indicator alone: the diff budget counts lines, a br
 value with its tolerance. A change that adds lines but removes duplication and lowers complexity
 would be judged only by its size. The trade-off judges the change as a whole: every delta side by
 side, one net score, and offsetting rules in policy that may lower a finding when the trade-off
-justifies it. It is deterministic: no model computes, weighs, or overrides the numbers.
+justifies it, and requirements per work type that raise a finding when the change misses them. It
+is deterministic: no model computes, weighs, or overrides the numbers.
 
 ```
 indicators base → head ──► delta / scale × weight ──► net ──► improved | neutral | worse
                                                         │
 offsetting rules (base branch) ─────────────────────────┴──► lower a finding's effect, shown
+requirements of the work type (base branch) ─────────────────► raise `tradeoff/requirement-unmet`
 neutral, and a trade-off finding still open ────────────────► `tradeoff` decision for the owner
+                                                              └─► intent check (optional), evidence
 ```
 
 ## Deltas
@@ -20,6 +23,13 @@ ones such as `metrics/code-lines`, `complexity/cyclomatic-total`, `complexity/cy
 `complexity/cognitive-total`, `metrics/files`, and the coupling and API surface of the import graph
 (`graph/cycles`, `graph/max-fan-out`, `graph/avg-instability`, `api/exported-count`): the base value, the head value, and the delta.
 An indicator the base did not measure has no delta and no score.
+
+Where the [metrics engine](../../structure/metrics-engine.md) measured both revisions, an indicator
+summed over functions (`complexity/cyclomatic-total`, `complexity/cognitive-total`) also carries
+its breakdown per function, keyed `path#name`. The trade-off shows the five functions whose share
+changed most under the table (`src/parse.ts#parse 12 → 18 (+6)`), so a reader sees where a total
+moved. The breakdown is shown and recorded, never scored: the indicator's own delta already is. A
+rule gives it through its metric's `parts` ([modules](../../interfaces/modules.md)).
 
 Beside them, the values of the change itself, shown but never scored, since each already raises its
 own finding, which is what an offsetting rule weighs:
@@ -93,6 +103,45 @@ names a check, a finding kind, an indicator, an indicator group (`coverage` name
 or an aspect; a finding it names is never lowered, and an indicator it names that got worse cancels
 every rule, so a coverage drop cannot be bought back.
 
+## Requirements per work type
+
+Offsetting rules only lower. Requirements in the base branch's policy raise: what the pull request's
+[work type](../../work/classification.md#pull-requests) must meet, whatever the net.
+
+```yaml
+verify:
+  tradeoff:
+    require:
+      # a refactor must not add complexity or coupling
+      - workType: refactor
+        notWorse: [complexity/cyclomatic-total, graph/cycles, graph/max-fan-out]
+        slack: 0.5
+      # a signal fix must lower the indicator of the rule it fixes
+      - workType: signal-fix
+        improves: rule
+```
+
+| Field      | Means                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `workType` | The work types the requirement holds for                                                                  |
+| `notWorse` | Indicators, or groups (`complexity` names every `complexity/…`), that must not get worse by over `slack`  |
+| `improves` | Indicators that must improve; `rule` is the indicator of the Improve rule the pull request's branch names |
+| `slack`    | How many of its scales a `notWorse` indicator may get worse by; 0 by default                              |
+
+Each indicator a requirement names is met, not met, or not checked: an indicator neither revision
+measured, or the base did not, and `improves: rule` on a pull request that names no Improve rule,
+are not checked and raise nothing. Every indicator not met raises one
+`tradeoff/requirement-unmet` finding ([verdicts](../../interfaces/verdicts.md#kinds)), `decide` by
+default, with the indicator as its subject and the move in its message. Its fingerprint is its kind,
+the work type, the check, and the indicator, so it stays the same across heads and a
+`/tolva accept <fingerprint>` reads the same on the next push. No offsetting rule lowers it: the
+check `tradeoff` is built into `never`.
+
+Without `require`, the built-in requirements hold, conservative on purpose: a `refactor` must not
+worsen `complexity/cognitive-total` or `graph/cycles`, and a `signal-fix` must improve its rule's
+indicator. `complexity/cyclomatic-total` is left out of them, since extracting a function adds one
+by itself. A `require` list replaces them, and `require: []` turns them off.
+
 ## The owner decides what is ambiguous
 
 When the net is `neutral` and a trade-off finding (`transition/over-budget`, `indicators/breach`, or
@@ -102,13 +151,28 @@ generic verdict question. It is answered like the verdict, with `/tolva accept [
 `/tolva reject`, by the same comments, so the verdict's resolution settles it too. An improved or
 worse net asks nothing beyond the verdict.
 
-No model is called. A bounded judgment task that assesses whether the stated intent justifies the
-trade-off may come later; it would read the recorded numbers and never compute or override them.
+### Intent check
+
+Optionally, one bounded `judge-tradeoff` call ([tasks](../../work/tasks.md)) reads the pull
+request's title and body and the computed table, and answers whether the stated intent justifies
+what got worse: `justified: yes | no | unclear` and one line of reason. It is called only when:
+
+- the net is `neutral` and the `tradeoff` decision is asked;
+- the base branch's `verify.tradeoff.judge` is true, or the work type's recipe names an agent for
+  it (`recipes.<type>.agents.judge-tradeoff`, [configuration](../../work/configuration.md));
+- not under `--ci`, and the day's budget for `verify` has room; the work type's budget caps the
+  call's cost, as for `judge-case`.
+
+Its answer is evidence shown with the decision, never a number: it changes no delta, net, class,
+effect, or verdict, and the owner still answers the decision. A head is judged once; a later run on
+the same head reuses the recorded answer. The pull request's text goes into the task's attachments
+only, never its instructions. Off by default.
 
 ## Recording
 
 `stage:verify` records a `tradeoff/result` event beside the `verdict` of every head
 ([run log](../../structure/run-log.md#kinds)): every delta with its scale, weight, and score, the
-net and its class, the change's values, each offsetting rule with whether it applied and why, the
-findings it lowered, and the fingerprints a `tradeoff` decision asked about. The Verify
+net and its class, the change's values, the functions that changed most, each offsetting rule with
+whether it applied and why, each requirement's indicators met or not and why, the findings it
+lowered, the fingerprints a `tradeoff` decision asked about, and the intent check's answer. The Verify
 [report](report.md) shows the same as its Trade-off section.

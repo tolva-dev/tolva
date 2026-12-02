@@ -84,6 +84,7 @@ export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'coverage/patch-below' }, effect: 'block' },
   { match: { kind: 'transition/over-budget' }, effect: 'decide' },
   { match: { kind: 'transition/ignores-added' }, effect: 'decide' },
+  { match: { kind: 'tradeoff/requirement-unmet' }, effect: 'decide' },
   { match: { kind: 'review/finding', severity: 'high' }, effect: 'decide' },
   { match: { kind: 'review/disputed', severity: 'high' }, effect: 'decide' },
   { match: { kind: 'review/unavailable' }, effect: 'decide' },

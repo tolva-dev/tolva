@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Weight } from '../model/indicator.ts';
+import { requirementSchema } from './tradeoff-requirement-policy.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
 
@@ -52,6 +53,18 @@ export const tradeoffPolicySchema = z
       .describe(
         'Checks, finding kinds, indicators, or aspects never offset; a worse listed indicator cancels every offset.',
       ),
+    require: z
+      .array(requirementSchema)
+      .optional()
+      .describe(
+        'What each work type must meet, raising a finding when it does not; replaces the built-in requirements, `[]` turns them off.',
+      ),
+    judge: z
+      .boolean()
+      .optional()
+      .describe(
+        'Ask a bounded `judge-tradeoff` call whether the intent justifies a neutral trade-off; off by default.',
+      ),
   })
   .describe('Trade-off judgment: the net score of every indicator delta, and offsetting rules.');
 
@@ -77,7 +90,10 @@ export const defaultScales: Readonly<Record<string, number>> = {
   cognitive: 10,
 };
 
-/** Never offset whatever the policy says: failures, features, behavior, reviews, coverage, security. */
+/**
+ * Never offset whatever the policy says: failures, features, behavior, reviews, coverage, security,
+ * and the trade-off's own requirements.
+ */
 export const builtInNever: readonly string[] = [
   'ci',
   'features',
@@ -85,6 +101,7 @@ export const builtInNever: readonly string[] = [
   'review',
   'coverage',
   'security',
+  'tradeoff',
 ];
 
 /** The most one indicator adds to the net score either way, in scales before its weight. */
