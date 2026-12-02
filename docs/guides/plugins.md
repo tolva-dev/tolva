@@ -10,10 +10,27 @@ against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
 - [What a plugin is](#what-a-plugin-is)
 - [How tolva loads plugins](#how-tolva-loads-plugins)
 - [Trust](#trust)
-- Categories: [check module](#check-module), [ecosystem](#ecosystem), [CI provider](#ci-provider),
-  [forge](#forge), [agent runner](#agent-runner), [external reviewer](#external-reviewer),
-  [update bot](#update-bot), [report format](#report-format), [event kind](#event-kind),
-  [decision topic](#decision-topic), [tool requirement](#tool-requirement), [recipe](#recipe)
+- Categories, by their `Plugin` field:
+
+  | Field                               | Category                                             |
+  | ----------------------------------- | ---------------------------------------------------- |
+  | `modules`                           | [check module](#check-module)                        |
+  | `ecosystems`                        | [ecosystem](#ecosystem)                              |
+  | `ci`                                | [CI provider](#ci-provider)                          |
+  | `forges`                            | [forge](#forge)                                      |
+  | `agents`                            | [agent runner](#agent-runner)                        |
+  | `reviewers`                         | [external reviewer](#external-reviewer)              |
+  | `bots`                              | [update bot](#update-bot)                            |
+  | `reports`                           | [report format](#report-format)                      |
+  | `notifiers`                         | [notifier](#notifier)                                |
+  | `events`                            | [event kind](#event-kind)                            |
+  | `topics`, `asks`                    | [decision topic](#decision-topic) and its askers     |
+  | `releaseRegistries`                 | [release registry](#tool-requirement), for tool pins |
+  | `workTypes`, `taskKinds`, `recipes` | [work type, task kind, and recipe](#recipe)          |
+
+  A tool requirement is not a category: a module's providers declare it
+  ([tool requirement](#tool-requirement)).
+
 - [Testing](#testing)
 - [Versioning and compatibility](#versioning-and-compatibility)
 
@@ -81,7 +98,7 @@ modules:
 ```
 
 Load order is the precedence where several entries could answer: the first forge whose `matches`
-accepts the origin, the first CI provider with an event, the first applicable CI recipe. Two entries
+accepts the origin, the first CI provider with an event, the first applicable CI steps (`ciRecipes`). Two entries
 with one id in one category are an error naming both plugins; a plugin cannot override a built-in,
 it adds next to it.
 
@@ -372,8 +389,8 @@ export const exampleRunner: AgentRunner = {
 
 `agents.order` in the owner config names runner ids. Pass `env` through to the process unchanged:
 it is the allowlisted agent environment. `mode: 'read'` must not let the agent edit files.
-`create` also receives `{ model }` when a recipe names a model for a task kind; pass it to the
-command, or ignore it if the agent has no model choice:
+`create` also receives `{ model }` when a work type's `recipes` settings name a model for a task
+kind; pass it to the command, or ignore it if the agent has no model choice:
 
 ```yaml
 # .tolva/config.yml on the default branch, or the owner config
@@ -672,6 +689,9 @@ repository sets to `true`. A `binary` tool names where its releases are publishe
 so its pin can be checked for newer versions: `registry` is the id of a plugin's release registry
 (`github`, `npm`, `pypi`, `crates` are built in); an `npx` or `uvx` tool defaults to its package in
 the registry that declares its launcher.
+A plugin adds a registry in `releaseRegistries`: an `id`, the `launcher` whose packages it lists if
+any, and `latest(name, { fetch, env })`, which returns the latest stable version without a leading
+`v` and throws when the lookup fails.
 A `binary` tool that finds its project from the working directory sets `cwd: 'root'` to start in
 the checkout rather than the output directory. `env` sets environment variables on every run, and `offlineEnv`
 only when the owner has not allowed fetching, so the tool downloads nothing itself either. A tool that stands in for a CI report returns
@@ -697,13 +717,15 @@ const typosIgnores: IgnoreFile = {
 
 ## Recipe
 
-A work type is a kind of work, and a recipe is the steps that do it: agent tasks, each naming a task
-kind, and deterministic steps, which are code. A step may run only when earlier steps ended a given
-way (`when`), stops the recipe when it fails unless it says `gate: false`, and may require evidence.
-A deterministic step reads the earlier steps and probes the work's worktree through its context:
-the files changed against the base and test runs at the base or the head. Each work type has exactly
-one recipe; ids are namespaced like topics by convention. Contract:
-[recipes](../design/work/README.md).
+A work type is a kind of work, a recipe is the steps that do it, and a task kind is the kind of
+agent task an agent step names; a plugin registers them in `workTypes`, `recipes`, and `taskKinds`.
+A recipe's steps are agent tasks, each naming a task kind, and deterministic steps, which are code.
+A step may run only when earlier steps ended a given way (`when`), stops the recipe when it fails
+unless it says `gate: false`, and may require evidence. A deterministic step reads the earlier steps
+and probes the work's worktree through its context: the files changed against the base and test
+runs at the base or the head. Each work type has exactly one recipe; ids are namespaced like topics
+by convention. Contract: [recipe contract](../design/interfaces/recipes.md#contract); model:
+[work](../design/work/README.md).
 
 [examples/plugins/recipe/index.ts](../../examples/plugins/recipe/index.ts):
 
@@ -745,10 +767,29 @@ export const docsFix: WorkType = {
 };
 ```
 
-The stage that runs a recipe binds its agent steps to the tasks it builds. `stage:build --implement`
-selects the recipe of each planned issue's work type and binds `implement-plan` and `reproduce-bug`
-steps, so a plugin recipe made of those runs there once a work is classified as its type; a work
-type whose recipe names other agent kinds is passed over by Build.
+### Which stages run recipes
+
+The stage that runs a recipe binds each agent step to the task it builds for that task kind. The
+runner runs only the edit task kinds of the [agent contract](../design/interfaces/agent-contract.md),
+so a task kind a plugin registers is a name `recipes` settings may use (`repo:doctor` warns about
+one no plugin registers), not a step a stage can run.
+
+| Stage                     | Work types it runs                                                       | Task kinds it binds               | Recipe                                                         |
+| ------------------------- | ------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------- |
+| `stage:build --implement` | the type a planned issue is classified as                                | `implement-plan`, `reproduce-bug` | the type's recipe; built in: `implement`, `bugfix`, `refactor` |
+| `stage:improve`           | `signal-fix`, for a rule with only `fixable: agent` signals              | `fix-signals`                     | always the built-in `improve-fix`                              |
+| `stage:verify`, `review`  | none: the pull request is classified only to pick its work type settings | none                              | no steps run                                                   |
+
+- **Build** passes over a work type whose recipe names any other agent task kind, so a plugin recipe
+  made of `implement-plan` and `reproduce-bug` steps and deterministic steps, like the example
+  above, runs there once a planned issue is classified as its type.
+- **Improve** reads the `signal-fix` type's settings (agent, guidance, attempts, budget) but always
+  runs its own recipe.
+- **Verify and Review** classify a pull request among the registered work types that have a
+  recipe; the type's settings pick the agent, guidance, and budget of `judge-case`, `review`,
+  `dependency-review`, and `refute`. The built-in `dependency-update` recipe, whose one step names
+  `dependency-review`, exists so `recipes.dependency-update` reaches the dependency review of an
+  update bot's pull request; no stage runs it as steps.
 
 ## Testing
 
@@ -787,19 +828,19 @@ From 1.0, a breaking change of the contract needs a major version; before 1.0 it
 version, and a patch release is never breaking. Breaking means a plugin that compiled and worked
 against the previous release can fail to compile or behave differently:
 
-| Change                                                                                                         | Breaking |
-| -------------------------------------------------------------------------------------------------------------- | -------- |
-| Removing or renaming an export, a category of `Plugin`, or a member of a contract                              | yes      |
-| A new required member in a contract plugins implement (`Rule`, `Ecosystem`, `ForgeProvider`, ...)              | yes      |
-| Narrowing what a plugin may return or declare (a severity, a fixable value, `Marker.fact`, a launcher)         | yes      |
-| Removing a field, or narrowing its type, in what tolva passes plugins (`ProviderContext`, `RuleInput`, ...)    | yes      |
-| tolva no longer reading an optional member it read before, or reading it with a different meaning              | yes      |
-| A helper's result changing for the same input (`fingerprint`, `signalOf`, `sourceFiles`, `pairedUpdates`)      | yes      |
-| Renaming a CI contract artifact or changing its normalized record (`FileCoverage`, `TestCase`, ...)            | yes      |
-| A new optional member in a contract, or a new category of `Plugin`                                             | no       |
-| A new field in what tolva passes plugins                                                                       | no       |
-| A new value in a union tolva passes plugins (a gate state, an agent kind); plugins treat unknown values safely | no       |
-| New exports and helpers                                                                                        | no       |
+| Change                                                                                                       | Breaking |
+| ------------------------------------------------------------------------------------------------------------ | -------- |
+| Removing or renaming an export, a category of `Plugin`, or a member of a contract                            | yes      |
+| A new required member in a contract plugins implement (`Rule`, `Ecosystem`, `ForgeProvider`, ...)            | yes      |
+| Narrowing what a plugin may return or declare (a severity, a fixable value, `Marker.fact`, a launcher)       | yes      |
+| Removing a field, or narrowing its type, in what tolva passes plugins (`ProviderContext`, `RuleInput`, ...)  | yes      |
+| tolva no longer reading an optional member it read before, or reading it with a different meaning            | yes      |
+| A helper's result changing for the same input (`fingerprint`, `signalOf`, `sourceFiles`, `pairedUpdates`)    | yes      |
+| Renaming a CI contract artifact or changing its normalized record (`FileCoverage`, `TestCase`, ...)          | yes      |
+| A new optional member in a contract, or a new category of `Plugin`                                           | no       |
+| A new field in what tolva passes plugins                                                                     | no       |
+| A new value in a union tolva passes plugins (a gate state, a task kind); plugins treat unknown values safely | no       |
+| New exports and helpers                                                                                      | no       |
 
 A breaking change is named in the changelog with what plugins change. A fingerprint change also
 changes the identity of every signal a plugin's rules produce, so tolva's own built-ins follow the
