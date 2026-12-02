@@ -91,6 +91,7 @@ export * from './model/features.ts';
 export * from './model/history.ts';
 export * from './model/indicator.ts';
 export * from './model/purpose.ts';
+export * from './model/rule-indicator.ts';
 export * from './model/status.ts';
 export * from './notifications/items.ts';
 export * from './notifications/schedule.ts';

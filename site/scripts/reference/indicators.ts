@@ -34,7 +34,8 @@ export function indicatorSections(modules: readonly Module[]): string[] {
 export function needsOf(module: Module, rule: Rule): string {
   const used = module.providers.filter((provider) => rule.uses.includes(provider.id));
   const own = requirementsOf(module.requires);
-  const alternatives = used.map(providerNeeds).filter((needs) => needs.length > 0);
+  const needs = used.map(providerNeeds);
+  const alternatives = primaryNeeds(rule, used) === '' ? [] : needs.filter((each) => each !== '');
   return orDash(
     [...own, ...(alternatives.length > 0 ? [alternatives.join(' or ')] : [])].join(', '),
   );
@@ -43,7 +44,7 @@ export function needsOf(module: Module, rule: Rule): string {
 function intro(): string[] {
   const tolerances = weights.map((weight) => `${weight} ${countTolerance(weight) ?? 'none'}`);
   return [
-    'Every rule of a module is an indicator. Most are *signal counts*: the value is the number of signals the rule found, and lower is better. A rule with a *value metric* reports a measured value instead, in its own unit and direction. The value of every indicator is recorded per default-branch commit in `indicators.jsonl` on the `tolva/history` branch, which drawdown and trend are computed from.',
+    'Every rule of a module is an indicator. Most are *signal counts*: the value is the number of signals the rule found, and lower is better. A rule with a *value metric* reports a measured value instead, in its own unit and direction. A *raw value*, such as lines of code, is informational: recorded and charted with its trend, but without a tolerance, so it is never near or in breach. The value of every indicator is recorded per default-branch commit in `indicators.jsonl` on the `tolva/history` branch, which drawdown and trend are computed from.',
     '',
     `The tolerance, the drawdown allowed from the best recorded value, comes from the weight of the indicator's aspect in the purpose: ${tolerances.join(', ')}. It applies in the indicator's unit.`,
     '',
@@ -61,13 +62,24 @@ function aspectSection(aspect: Aspect, rows: { aspect: Aspect; cells: string[] }
 function cells(module: Module, rule: Rule): string[] {
   return [
     code(rule.id),
-    rule.metric ? 'value metric' : 'signal count',
+    kindOf(rule),
     rule.metric?.unit ?? 'signals',
     rule.metric?.direction ?? 'down',
     module.id,
     needsOf(module, rule),
     thresholdsOf(module, rule),
   ];
+}
+
+/** What the first provider a rule reads needs: a rule measured from files reads a tool only when present. */
+function primaryNeeds(rule: Rule, used: readonly Provider[]): string | undefined {
+  const first = used.find((provider) => provider.id === rule.uses[0]);
+  return first && providerNeeds(first);
+}
+
+function kindOf(rule: Rule): string {
+  if (!rule.metric) return 'signal count';
+  return rule.metric.informational ? 'raw value' : 'value metric';
 }
 
 function providerNeeds(provider: Provider): string {

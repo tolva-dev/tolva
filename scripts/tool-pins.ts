@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type {
   Module,
   Plugin,
@@ -85,6 +86,7 @@ async function statusOf(
   registries: readonly ReleaseRegistry[],
   options: ReleaseOptions,
 ): Promise<PinStatus> {
+  if (tool.builtFrom) return builtStatus(tool, tool.builtFrom);
   const releases = releasesOf(tool, registries);
   if (!releases) return { tool, source: '', error: 'no release source declared' };
   const source = `${releases.registry}:${releases.name}`;
@@ -96,6 +98,14 @@ async function statusOf(
       error: error instanceof Error ? error.message : String(error),
     }),
   );
+}
+
+/** A tool built from a crate of this repository: the latest is the crate's version here. */
+export async function builtStatus(tool: ToolRequirement, crate: string): Promise<PinStatus> {
+  const source = `repository:${crate}`;
+  const manifest = await readFile(new URL(`../${crate}/Cargo.toml`, import.meta.url), 'utf8');
+  const latest = /^version = "([^"]+)"/m.exec(manifest)?.[1];
+  return latest ? { tool, source, latest } : { tool, source, error: 'no version in Cargo.toml' };
 }
 
 if (import.meta.main) {

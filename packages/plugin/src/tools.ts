@@ -20,6 +20,11 @@ export interface ToolRequirement {
    */
   releases?: ToolReleases;
   /**
+   * The crate in tolva's own repository the tool is built from, such as `crates/tolva-metrics`,
+   * for tolva's engine: its pin follows the crate's version there instead of a release registry.
+   */
+  builtFrom?: string;
+  /**
    * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
    * `{input}` a directory holding `files`.
    */

@@ -51,8 +51,16 @@ function unmeasured(report: CheckReport, modules: readonly Module[]): Set<string
   const unknownRules = modules.flatMap((module) => {
     const status = report.modules.find((each) => each.id === module.id);
     if (status?.status === 'skipped') return module.rules;
-    const providers = new Set(status?.skippedProviders?.map((each) => each.id));
+    const providers = uncovered(module, status?.skippedProviders ?? []);
     return module.rules.filter((rule) => rule.uses.some((id) => providers.has(id)));
   });
   return new Set(unknownRules.map((rule) => ruleFingerprint(rule.id)));
+}
+
+/** Skipped providers whose rules went unmeasured: not those a fallback provider stood in for. */
+function uncovered(module: Module, skipped: readonly { id: string }[]): Set<string> {
+  const ids = new Set(skipped.map((each) => each.id));
+  const covered = (id: string) =>
+    module.providers.some((provider) => provider.fallbackFor === id && !ids.has(provider.id));
+  return new Set([...ids].filter((id) => !covered(id)));
 }

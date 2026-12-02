@@ -9,8 +9,8 @@ import { run } from '../../../runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
 import { doctorCommand } from './index.ts';
 
-/** The tool the modules of every repository use: gitleaks (secrets). */
-const everywhere = toolsOf({ gitleaks: '' });
+/** The tools the modules of every repository use: gitleaks (secrets), tolva-metrics (metrics). */
+const everywhere = toolsOf({ gitleaks: '', 'tolva-metrics': '' });
 const equipped = () => fakeIo({}, { system: { ...fakeIo().system, tools: () => everywhere } });
 
 async function doctor(io = equipped()) {
@@ -22,8 +22,8 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(6).fill('ok'));
-    expect(checks[5]).toEqual({
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(7).fill('ok'));
+    expect(checks[6]).toEqual({
       id: 'identity',
       status: 'ok',
       detail: 'no origin on a known forge',
@@ -65,7 +65,7 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(6);
+    expect(io.out[0]?.split('\n')).toHaveLength(7);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
@@ -102,7 +102,14 @@ describe('repo:doctor', () => {
       {
         id: 'tool',
         status: 'warning',
-        detail: 'lizard 1.26.1 is not installed; complexity skipped',
+        detail:
+          'tolva-metrics 0.1.0 is not installed; optional: metrics, complexity runs without it',
+        fix: 'Install tolva-metrics 0.1.0',
+      },
+      {
+        id: 'tool',
+        status: 'warning',
+        detail: 'lizard 1.26.1 is not installed; optional: complexity runs without it',
         fix: 'Install lizard 1.26.1',
       },
       {
@@ -136,7 +143,10 @@ describe('repo:doctor', () => {
     const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
     await writeFiles(root, { 'bin/setup': '#!/bin/sh\necho\n' });
     const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
-    const system = { ...fakeIo().system, tools: () => toolsOf({ gitleaks: '', jscpd: '' }) };
+    const system = {
+      ...fakeIo().system,
+      tools: () => toolsOf({ gitleaks: '', jscpd: '', 'tolva-metrics': '' }),
+    };
     const io = fakeIo({}, { cwd: root, system });
     await run(['repo:doctor', '--json'], [doctorCommand(probe)], io);
     const checks = JSON.parse(io.out[0] as string).result.checks;

@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { runCheck, type ToolSource } from '@tolva/core';
+import { memoryFs, noFacts, toolsOf } from '@tolva/core/testing';
+import { complexity } from './index.ts';
+
+const file = (path: string, functions: [number, number][]) => ({
+  path,
+  language: 'typescript',
+  lines: 10,
+  code: 8,
+  comment: 0,
+  blank: 2,
+  functions: functions.map(([cyclomatic, cognitive], index) => ({
+    name: `f${index}`,
+    start: index + 1,
+    end: index + 1,
+    length: 1,
+    nloc: 1,
+    params: 0,
+    cyclomatic,
+    cognitive,
+  })),
+});
+
+const engine = JSON.stringify({
+  schema: 1,
+  files: [
+    file('src/a.ts', [
+      [3, 4],
+      [7, 9],
+    ]),
+    file('src/b.ts', [[2, 1]]),
+    file('src/a.test.ts', [[40, 50]]),
+    file('dist/bundle.ts', [[90, 90]]),
+  ],
+});
+
+async function values(tools: ToolSource) {
+  const report = await runCheck({
+    modules: [complexity],
+    fs: memoryFs({}),
+    facts: { ...noFacts, languages: ['typescript'] },
+    tools,
+  });
+  const indicators = report.aspects.flatMap((aspect) => aspect.indicators);
+  return Object.fromEntries(
+    indicators
+      .filter((indicator) => indicator.unit !== 'signals')
+      .map((indicator) => [indicator.id, [indicator.value, indicator.unit, indicator.status]]),
+  );
+}
+
+describe('complexity raw values', () => {
+  it('sums and maxes the engine values of non-test, non-generated functions', async () => {
+    expect(await values(toolsOf({ 'tolva-metrics': engine }))).toEqual({
+      'complexity/cyclomatic-total': [12, 'cyclomatic', 'ok'],
+      'complexity/cyclomatic-max': [7, 'cyclomatic', 'ok'],
+      'complexity/cognitive-total': [14, 'cognitive', 'ok'],
+    });
+  });
+
+  it('has no value where only lizard measures', async () => {
+    expect(await values(toolsOf({ lizard: '' }))).toEqual({});
+  });
+});

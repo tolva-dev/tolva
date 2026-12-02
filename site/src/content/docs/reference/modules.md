@@ -53,11 +53,14 @@ Community health files open-source repositories are expected to have.
 
 ## complexity
 
-Function complexity and length, measured by lizard.
+Function complexity and length, measured by tolva-metrics, or lizard without it.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `complexity/cognitive-total` | Cognitive complexity summed over the functions of non-test sources (raw value). | maintainability | low | — |
 | `complexity/complex-function` | Functions above the cyclomatic complexity budget (modules.complexity.maxCcn, default 15). | maintainability | low | agent |
+| `complexity/cyclomatic-max` | The highest cyclomatic complexity of a function in non-test sources (raw value). | maintainability | low | — |
+| `complexity/cyclomatic-total` | Cyclomatic complexity summed over the functions of non-test sources (raw value). | maintainability | low | — |
 | `complexity/long-function` | Functions longer than the line budget (modules.complexity.maxLength, default 80). | maintainability | low | agent |
 
 ## container
@@ -142,10 +145,12 @@ Manifests and conventions: package license fields, linters, and test scripts.
 
 ## metrics
 
-Code metrics: file length.
+Code metrics: file length, and code size measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `metrics/code-lines` | Lines of code in non-test, non-generated sources, without comments and blanks (raw value). | maintainability | low | — |
+| `metrics/files` | Non-test, non-generated source files the metrics engine measures (raw value). | maintainability | low | — |
 | `metrics/long-files` | Non-test source files longer than the line budget (modules.metrics.maxLines, default 400). | maintainability | low | agent |
 
 ## notes

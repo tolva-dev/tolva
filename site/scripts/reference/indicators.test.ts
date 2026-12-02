@@ -40,6 +40,7 @@ describe('needsOf', () => {
       '`tolva-tests`',
     ],
     ['one provider tool', module([]), rule('x', { uses: ['a', 'plain'] }), 'alpha 1.0.0'],
+    ['an optional provider tool', module([]), rule('x', { uses: ['plain', 'a'] }), '—'],
     [
       'alternative providers',
       module([]),
@@ -57,6 +58,7 @@ describe('indicatorSections', () => {
   const rules = [
     rule('sample/count', { thresholds: [{ key: 'max', default: 3 }] }),
     rule('sample/value', { metric }),
+    rule('sample/raw', { metric: { ...metric, unit: 'lines', informational: true } }),
   ];
   const lines = indicatorSections([module(rules)]);
 
@@ -67,6 +69,9 @@ describe('indicatorSections', () => {
     );
     expect(lines.join('\n')).toContain(
       '| `sample/value` | value metric | % | up | sample | — | — |',
+    );
+    expect(lines.join('\n')).toContain(
+      '| `sample/raw` | raw value | lines | up | sample | — | — |',
     );
   });
 

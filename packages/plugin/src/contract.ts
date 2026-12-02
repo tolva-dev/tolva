@@ -124,6 +124,11 @@ export interface Provider<Output = unknown> {
    * is skipped only when none of its applicable providers can run.
    */
   requires?: ModuleRequirements;
+  /**
+   * The id of another provider of the module this one stands in for: it runs only when that one
+   * cannot run here, such as an external tool behind tolva's own engine.
+   */
+  fallbackFor?: string;
   run(context: ProviderContext): Promise<Output>;
 }
 
@@ -214,6 +219,11 @@ export interface Metric {
   unit: string;
   value(input: RuleInput): number | undefined;
   target?: number;
+  /**
+   * A raw value, such as lines of code, recorded and charted but never judged: it has no tolerance,
+   * so it is never near or in breach, whatever the aspect's weight.
+   */
+  informational?: boolean;
 }
 
 /** A numeric option in the rule's module section of `modules:` in .tolva/config.yml. */

@@ -1,12 +1,8 @@
 import { aspects, type Aspect } from './aspect.ts';
 import type { HistoryEntry } from './history.ts';
 import { seriesOf } from './history.ts';
-import {
-  countTolerance,
-  evaluateIndicator,
-  type IndicatorEvaluation,
-  type Weight,
-} from './indicator.ts';
+import type { Weight } from './indicator.ts';
+import { ruleIndicator, type RuleIndicator } from './rule-indicator.ts';
 import type { Module } from '../contracts/module.ts';
 
 export interface QualityStatus {
@@ -15,11 +11,10 @@ export interface QualityStatus {
   aspects: { id: Aspect; weight: Weight; indicators: IndicatorStatusReport[] }[];
 }
 
-export interface IndicatorStatusReport extends IndicatorEvaluation {
+export interface IndicatorStatusReport extends RuleIndicator {
   id: string;
   summary: string;
   value: number;
-  tolerance: number | null;
 }
 
 export function qualityStatus(
@@ -37,14 +32,8 @@ export function qualityStatus(
       const indicators = inAspect.map((rule) => {
         const values = series.get(rule.id) ?? [];
         const value = values.at(-1) ?? 0;
-        const tolerance = countTolerance(weight);
-        const evaluation = evaluateIndicator({
-          value,
-          direction: 'down',
-          history: values.slice(0, -1),
-          tolerance,
-        });
-        return { id: rule.id, summary: rule.summary, value, tolerance, ...evaluation };
+        const indicator = ruleIndicator(rule, { value, history: values.slice(0, -1), weight });
+        return { id: rule.id, summary: rule.summary, value, ...indicator };
       });
       return { id: aspect, weight, indicators };
     })

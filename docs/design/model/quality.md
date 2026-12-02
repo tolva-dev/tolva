@@ -11,19 +11,20 @@ them and modules have an agreed place. Every rule of a module is an indicator in
 the [indicator reference](../../../site/src/content/docs/reference/indicators.md) lists the built-in
 ones. The last column names indicators a plugin could add; tolva does not measure them.
 
-| Aspect                 | Built-in indicators                                                                                                     | Examples not built in                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Functional suitability | Invalid feature definitions, invariant claims without evidence                                                          | Acceptance coverage of goals                |
-| Reliability            | Flaky tests, shellcheck, actionlint, and hadolint findings, workflow and CI configuration problems                      | Test pass rate, error handling findings     |
-| Security               | Vulnerable dependencies, SAST findings, committed secrets, workflow hardening, runtimes past end of life                | Dependency freshness                        |
-| Maintainability        | Line coverage, type escapes, functions over the complexity or length budget, duplicated blocks, long files, unused code | Complexity, size, and duplication as totals |
-| Performance efficiency | Slow tests, duplicate package versions in lockfiles                                                                     | Benchmarks, bundle or binary size           |
-| Compatibility          | Dependencies with a license not allowed or unknown, packages without a license                                          | Public API breaks, schema breaks            |
-| Usability              | Broken documentation links, missing README sections, missing community files                                            | Accessibility findings                      |
-| Portability            | None                                                                                                                    | Unsupported platforms or images             |
+| Aspect                 | Built-in indicators                                                                                                                                 | Examples not built in                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Functional suitability | Invalid feature definitions, invariant claims without evidence                                                                                      | Acceptance coverage of goals            |
+| Reliability            | Flaky tests, shellcheck, actionlint, and hadolint findings, workflow and CI configuration problems                                                  | Test pass rate, error handling findings |
+| Security               | Vulnerable dependencies, SAST findings, committed secrets, workflow hardening, runtimes past end of life                                            | Dependency freshness                    |
+| Maintainability        | Line coverage, type escapes, functions over the complexity or length budget, duplicated blocks, long files, unused code, size and complexity totals | Duplication as a total                  |
+| Performance efficiency | Slow tests, duplicate package versions in lockfiles                                                                                                 | Benchmarks, bundle or binary size       |
+| Compatibility          | Dependencies with a license not allowed or unknown, packages without a license                                                                      | Public API breaks, schema breaks        |
+| Usability              | Broken documentation links, missing README sections, missing community files                                                                        | Accessibility findings                  |
+| Portability            | None                                                                                                                                                | Unsupported platforms or images         |
 
-All but two built-in indicators count a rule's signals; `coverage/lines` and `types/escapes`
-measure a value ([measured values](../../support.md#measured-values)). Coverage of changed code is
+Most built-in indicators count a rule's signals; `coverage/lines` and `types/escapes` measure a
+value, and the size and complexity totals are raw values, recorded but never judged
+([measured values](../../support.md#measured-values)). Coverage of changed code is
 judged per change by Verify, not recorded as an indicator.
 
 ## Indicator
@@ -50,6 +51,8 @@ target: 80 # optional; a goal, never a gate
 - **Targets are goals.** An indicator below its target makes Improve work towards it, in small
   steps within its budget; it never blocks a change on its own.
 - **Tolerances come from the purpose** ([purpose.md](purpose.md)): the weight of the indicator's aspect.
+- **Raw values are not judged.** An informational indicator, such as lines of code, has no
+  tolerance: it is charted with its trend and never near or in breach, since growth is not decay.
 
 ## Improve buys the dip
 

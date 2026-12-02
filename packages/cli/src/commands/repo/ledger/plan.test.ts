@@ -56,6 +56,18 @@ describe('planLedger', () => {
       plan: [],
     },
     {
+      name: 'a rule whose skipped provider a fallback stood in for',
+      inputs: {
+        open: [ledgerIssue(4, [leak])],
+        modules: [withFallback],
+        report: report(
+          [],
+          [{ id: 'demo', status: 'ran', skippedProviders: [{ id: 'scan', reason: 'missing' }] }],
+        ),
+      },
+      plan: ['ledger/rule/demo/leak closed #4'],
+    },
+    {
       name: 'planned work',
       inputs: { planned: [{ id: 'p1', title: 'Split the parser', summary: 'Planned in #3' }] },
       plan: ['ledger/plan/p1 created'],
@@ -126,7 +138,16 @@ const leak: Signal = {
   fixable: 'none',
 };
 
-const demo = { id: 'demo', rules: [{ id: 'demo/leak', uses: ['scan'] }] } as Module;
+const demo = {
+  id: 'demo',
+  providers: [{ id: 'scan' }],
+  rules: [{ id: 'demo/leak', uses: ['scan'] }],
+} as Module;
+const withFallback = {
+  ...demo,
+  providers: [{ id: 'scan' }, { id: 'backup', fallbackFor: 'scan' }],
+  rules: [{ id: 'demo/leak', uses: ['scan', 'backup'] }],
+} as Module;
 
 function report(signals: Signal[], modules: CheckReport['modules'] = []): CheckReport {
   const indicator = { signals } as CheckReport['aspects'][number]['indicators'][number];

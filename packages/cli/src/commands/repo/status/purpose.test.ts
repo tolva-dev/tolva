@@ -73,7 +73,9 @@ describe('repo:status', () => {
     expect(out).toContain('Purpose: written');
     expect(out).toContain('Features: none yet');
     expect(out).toContain('Quality at ccccccc (t3):');
-    expect(out).toMatch(/actions\/unpinned-action\s+2 {2}drawdown 2\/0 trend worse {2}breach/);
+    expect(out).toMatch(
+      /actions\/unpinned-action\s+2 signals {2}drawdown 2\/0 trend worse {2}breach/,
+    );
   });
 
   it('reports a missing purpose, purpose issues, and missing history', async () => {

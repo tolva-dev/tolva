@@ -139,6 +139,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
+| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine, on the PATH only (`complexity`, `metrics`); see the metrics engine design          |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
 | Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |
@@ -191,6 +192,7 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python              |
 | types           | `types/strict-off`                           | maintainability        | A    | TypeScript                        |
 | metrics         | `metrics/long-files`                         | maintainability        | A    |                                   |
+| metrics         | `metrics/code-lines`, `metrics/files`        | maintainability        | R    | tolva-metrics                     |
 | notes           | `notes/aging`                                | maintainability        | R, A | git history                       |
 | docs            | `docs/broken-link`                           | usability              | A    |                                   |
 | docs            | `docs/readme-sections`                       | usability              | A    |                                   |
@@ -209,6 +211,11 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | manifest        | `manifest/no-linter`                         | maintainability        | A    |                                   |
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                      |
 | lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn: R)        |
+| complexity      | `complexity/complex-function`                | maintainability        | A    | tolva-metrics or lizard           |
+| complexity      | `complexity/long-function`                   | maintainability        | A    | tolva-metrics or lizard           |
+| complexity      | `complexity/cyclomatic-total`                | maintainability        | R    | tolva-metrics                     |
+| complexity      | `complexity/cyclomatic-max`                  | maintainability        | R    | tolva-metrics                     |
+| complexity      | `complexity/cognitive-total`                 | maintainability        | R    | tolva-metrics                     |
 | duplicates      | `duplicates/block`                           | maintainability        | A    | jscpd                             |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                              |
 | unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)         |
@@ -243,16 +250,29 @@ a plugin: the [plugin guide](guides/plugins.md) has an example for each.
 
 ## Measured values
 
-Every rule above is an indicator ([quality](design/model/quality.md#indicator)). For all but two,
-the value is the rule's signal count, lower is better, with the tolerance the aspect's weight gives
+Every rule above is an indicator ([quality](design/model/quality.md#indicator)). For most, the
+value is the rule's signal count, lower is better, with the tolerance the aspect's weight gives
 (critical 0, high 1, normal 3, low none). Counts against a limit count what exceeds it:
 `complexity/complex-function` is the number of functions over `modules.complexity.maxCcn`, not a
-complexity total. Two rules measure a value instead:
+complexity total. Two rules measure a judged value instead, in their own direction and unit:
 
 | Indicator        | Value                                                                            | Direction |
 | ---------------- | -------------------------------------------------------------------------------- | --------- |
 | `coverage/lines` | Percent of lines covered, from the `tolva-coverage` lcov                         | up        |
 | `types/escapes`  | Type escapes such as `any`, `@ts-ignore`, and `type: ignore` in non-test sources | down      |
+
+Raw values are informational: recorded and charted with their trend, never judged, so they have no
+tolerance, are never near or in breach, and never fail Verify. They are measured by
+[tolva-metrics](design/structure/metrics-engine.md) over non-test, non-generated files of the
+languages it supports, and have no value where it is not installed:
+
+| Indicator                     | Value                                                     | Unit       |
+| ----------------------------- | --------------------------------------------------------- | ---------- |
+| `complexity/cyclomatic-total` | Cyclomatic complexity summed over every function          | cyclomatic |
+| `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one function         | cyclomatic |
+| `complexity/cognitive-total`  | Cognitive complexity summed over every function           | cognitive  |
+| `metrics/code-lines`          | Lines of code: lines a token other than a comment touches | lines      |
+| `metrics/files`               | Source files measured                                     | files      |
 
 `quality:record` stores every indicator's value per default-branch commit in `indicators.jsonl` on
 the `tolva/history` branch. The [indicator reference](https://tolva-dev.github.io/tolva/reference/indicators/)
@@ -270,9 +290,9 @@ indicators:
 | Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                   |
 | Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                    |
 
-Not measured yet: the totals and distributions behind the counts, such as lines of code,
-complexity per function, or duplicated lines ([#354](https://github.com/tolva-dev/tolva/issues/354)),
-and a pull request's net change across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
+Not measured yet: distributions such as complexity per function, duplicated lines with the engine
+([#354](https://github.com/tolva-dev/tolva/issues/354)), and a pull request's net change across
+indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
 
 ## Status
 

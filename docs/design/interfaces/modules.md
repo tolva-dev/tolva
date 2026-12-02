@@ -32,6 +32,9 @@ interface Module {
 
 interface Provider<T> {
   id: string; // "sbom", "lizard", "coverage", "sarif"
+  appliesTo?(facts: RepoFacts): boolean; // one provider per ecosystem (below)
+  requires?: ModuleRequirements; // what this provider alone needs (below)
+  fallbackFor?: string; // runs only when that provider of the module cannot (below)
   run(ctx: ProviderContext): Promise<T>; // once per check; a throw skips the modules using it
 }
 
@@ -113,7 +116,11 @@ A module written once both blocks regressions and burns down existing debt.
 ## Measurements
 
 Every rule is an [indicator](../model/quality.md): its signal count, or with `metric` a measured
-value such as line coverage (`coverage/lines`) or type escapes (`types/escapes`). A rule that counts
+value such as line coverage (`coverage/lines`) or type escapes (`types/escapes`), judged in the
+metric's `direction` and `unit`. A metric marked `informational` is a raw value, such as lines of
+code or total cyclomatic complexity: recorded and charted with its trend, but without a tolerance,
+so it is never near or in breach and Verify never fails a change for moving it. Such a rule usually
+detects no signals; its indicator is only present where its provider ran. A rule that counts
 what exceeds a limit, such as functions over a complexity budget, names the module options that set
 it in `thresholds`; the [indicator reference](../../../site/src/content/docs/reference/indicators.md)
 lists them. The indicator's high-water mark, drawdown tolerance, and
@@ -134,8 +141,8 @@ tolva is written in TypeScript but checks repositories in any language. Two thin
 Polyglot tools (syft, osv-scanner, Semgrep, lizard, jscpd, gitleaks, actionlint) come first, since
 one provider then covers every repository. tolva does not bundle tools: they run in CI and arrive
 as contract artifacts, or run on the owner's machine as [local tools](#local-tools) at a pinned
-version. The exception planned is parsing and counting: the [metrics
-engine](../structure/metrics-engine.md) is to replace lizard and jscpd behind the same rules.
+version. The exception is parsing and counting: the [metrics engine](../structure/metrics-engine.md)
+replaces lizard behind the same rules, and is to replace jscpd.
 
 ## Ways to get a signal
 
@@ -172,6 +179,13 @@ its applicable providers can run. Rules that read several such providers use `ou
 knip (JavaScript) and cargo-machete (Rust) both feed `unused/dependency`, each from its ecosystem
 plugin as a module rule with `feeds` ([ecosystem](providers.md#ecosystem)), so the check plugin
 names no tool.
+
+A provider that stands in for another names it in `fallbackFor`: it runs only when that provider
+cannot run here, and is neither run nor listed while it can. `complexity` is the example: lizard is
+the fallback for tolva's own engine (`tolva-metrics`), so a machine with the engine never runs or
+fetches lizard, and one without it measures with lizard under the same rules and fingerprints. The
+check then lists the engine under `skippedProviders`, `repo:ledger` still treats the rules lizard
+measured as measured, and the module is skipped only when neither runs.
 
 A provider whose tool can run in a mode that runs nothing from the repository uses that mode by
 default and reads its opt-in from `ProviderContext.config` instead of `requires.optIn`. knip is the
@@ -211,6 +225,7 @@ interface ToolRequirement {
   launcher: 'binary' | 'npx' | 'uvx'; // how a missing tool is fetched, when allowed
   package?: string; // the npm or PyPI package, when it differs from name
   releases?: { registry: string; name: string }; // a plugin's release registry id; required for binary
+  builtFrom?: string; // tolva's own engine: the crate it is built from, whose version the pin follows
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   cwd?: 'root'; // start in the checkout instead of {output}; binary tools only
