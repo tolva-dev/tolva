@@ -1,0 +1,38 @@
+1,1,18,1,1,"sum@16-16@./javascript/sample.js","javascript/sample.js","sum","sum ( items )",16,16
+1,1,4,2,1,"(anonymous)@16-16@./javascript/sample.js","javascript/sample.js","(anonymous)","(anonymous)",16,16
+1,1,5,0,1,"Empty@19-19@./tsx/sample.tsx","tsx/sample.tsx","Empty","Empty ( )",19,19
+1,2,20,1,1,"isCheap@40-40@./typescript/sample.ts","typescript/sample.ts","isCheap","isCheap ( item )",40,40
+10,4,48,1,10,"Sample::read@46-55@./java/Sample.java","java/Sample.java","Sample::read","Sample::read( String path)",46,55
+10,4,76,1,10,"find@28-37@./typescript/sample.ts","typescript/sample.ts","find","find ( predicate ( item : T ) )",28,37
+10,5,42,2,10,"Grade@9-18@./go/sample.go","go/sample.go","Grade","Grade score int , curve bool",9,18
+11,4,33,1,11,"Sample::kind@34-44@./java/Sample.java","java/Sample.java","Sample::kind","Sample::kind( int code)",34,44
+11,4,42,2,11,"grade@4-14@./rust/sample.rs","rust/sample.rs","grade","grade score : u32 , curve : bool",4,14
+12,4,46,1,12,"load@40-51@./javascript/sample.js","javascript/sample.js","load","load ( url )",40,51
+13,5,47,2,13,"route@26-38@./javascript/sample.js","javascript/sample.js","route","route ( path , method )",26,38
+13,5,64,2,13,"Lookup@24-36@./go/sample.go","go/sample.go","Lookup","(s*Store)Lookup key string , fallback string",24,36
+14,3,48,1,14,"drain@45-58@./rust/sample.rs","rust/sample.rs","drain","drain mut count : u32",45,58
+2,1,12,2,2,"__init__@28-29@./python/sample.py","python/sample.py","__init__","__init__( self , path )",28,29
+2,3,20,1,2,"keys@41-42@./python/sample.py","python/sample.py","keys","keys( self )",41,42
+3,1,16,1,3,"Sample::Sample@9-11@./java/Sample.java","java/Sample.java","Sample::Sample","Sample::Sample( List<String> items)",9,11
+3,1,8,1,3,"initialize@16-18@./ruby/sample.rb","ruby/sample.rb","initialize","initialize items )",16,18
+3,2,26,1,3,"(anonymous)@12-14@./tsx/sample.tsx","tsx/sample.tsx","(anonymous)","(anonymous)",12,14
+3,2,47,1,3,"evens@41-43@./rust/sample.rs","rust/sample.rs","evens","evens values : & [ u32 ]",41,43
+4,3,23,1,4,"read@35-38@./ruby/sample.rb","ruby/sample.rb","read","read path )",35,38
+4,5,40,2,4,"settings@54-57@./javascript/sample.js","javascript/sample.js","settings","settings ( {} retries 3 , delay { } , label 'job' )",54,57
+5,2,32,1,5,"add@21-25@./typescript/sample.ts","typescript/sample.ts","add","add ( item )",21,25
+6,2,20,1,6,"anonymous__0@39-44@./go/sample.go","go/sample.go","anonymous__0","anonymous__0 v int",39,44
+6,3,19,1,6,"kind@27-32@./ruby/sample.rb","ruby/sample.rb","kind","kind code )",27,32
+6,3,24,1,6,"find@20-25@./ruby/sample.rb","ruby/sample.rb","find","find key )",20,25
+6,5,29,1,6,"describe@18-23@./javascript/sample.js","javascript/sample.js","describe","describe ( user )",18,23
+7,4,32,2,8,"grade@6-13@./python/sample.py","python/sample.py","grade","grade( score , curve = False )",6,13
+8,2,53,1,13,"Apply@38-50@./go/sample.go","go/sample.go","Apply","Apply values [ ] int",38,50
+8,4,50,2,8,"find@21-28@./rust/sample.rs","rust/sample.rs","find","find & self , key : & str",21,28
+8,5,52,2,8,"kind@31-38@./rust/sample.rs","rust/sample.rs","kind","kind & self , value : Option < u32 >",31,38
+8,5,61,2,9,"walk@16-24@./python/sample.py","python/sample.py","walk","walk( root , skip )",16,24
+9,2,37,1,12,"List@6-17@./tsx/sample.tsx","tsx/sample.tsx","List","List ( {} items loading )",6,17
+9,4,26,2,9,"self.grade@5-13@./ruby/sample.rb","ruby/sample.rb","self.grade","self.grade score , curve )",5,13
+9,4,40,2,9,"grade@6-14@./javascript/sample.js","javascript/sample.js","grade","grade ( score , curve )",6,14
+9,4,42,1,9,"Sample::count@24-32@./java/Sample.java","java/Sample.java","Sample::count","Sample::count( String prefix)",24,32
+9,4,43,2,9,"Sample::grade@14-22@./java/Sample.java","java/Sample.java","Sample::grade","Sample::grade( int score , boolean curve)",14,22
+9,5,47,2,9,"read@31-39@./python/sample.py","python/sample.py","read","read( self , key )",31,39
+9,5,64,2,9,"total@8-16@./typescript/sample.ts","typescript/sample.ts","total","total ( items , discount )",8,16

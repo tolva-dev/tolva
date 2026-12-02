@@ -1,0 +1,63 @@
+{
+  "files": [
+    {
+      "blank": 5,
+      "code": 41,
+      "comment": 4,
+      "functions": [
+        {
+          "cognitive": 4,
+          "cyclomatic": 5,
+          "end": 18,
+          "length": 10,
+          "name": "Grade",
+          "nloc": 10,
+          "params": 2,
+          "start": 9
+        },
+        {
+          "cognitive": 4,
+          "cyclomatic": 5,
+          "end": 36,
+          "length": 13,
+          "name": "Lookup",
+          "nloc": 13,
+          "params": 2,
+          "start": 24
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 50,
+          "length": 13,
+          "name": "Apply",
+          "nloc": 8,
+          "params": 1,
+          "start": 38
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "end": 44,
+          "length": 6,
+          "name": "(anonymous)",
+          "nloc": 6,
+          "params": 1,
+          "start": 39
+        }
+      ],
+      "language": "go",
+      "lines": 50,
+      "path": "sample.go"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 5,
+    "code": 41,
+    "comment": 4,
+    "files": 1,
+    "functions": 4,
+    "lines": 50
+  }
+}

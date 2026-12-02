@@ -134,7 +134,8 @@ tolva is written in TypeScript but checks repositories in any language. Two thin
 Polyglot tools (syft, osv-scanner, Semgrep, lizard, jscpd, gitleaks, actionlint) come first, since
 one provider then covers every repository. tolva does not bundle tools: they run in CI and arrive
 as contract artifacts, or run on the owner's machine as [local tools](#local-tools) at a pinned
-version.
+version. The exception planned is parsing and counting: the [metrics
+engine](../structure/metrics-engine.md) is to replace lizard and jscpd behind the same rules.
 
 ## Ways to get a signal
 

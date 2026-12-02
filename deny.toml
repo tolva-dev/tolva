@@ -1,0 +1,29 @@
+# cargo-deny: the licenses and sources the Rust crates may depend on (run in CI).
+# Every license allowed here is also in modules.licenses.allow of .tolva/config.yml.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+  "MIT",
+  "ISC",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "0BSD",
+  "Apache-2.0",
+  "Unlicense",
+  "CC0-1.0",
+  "Zlib",
+  "Unicode-3.0",
+]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

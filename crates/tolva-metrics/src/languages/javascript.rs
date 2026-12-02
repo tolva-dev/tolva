@@ -1,0 +1,51 @@
+use crate::language::{Language, Naming, Role};
+
+pub const NODES: &[(&str, Role)] = &[
+    ("function_declaration", Role::Function),
+    ("function_expression", Role::Function),
+    ("generator_function_declaration", Role::Function),
+    ("generator_function", Role::Function),
+    ("arrow_function", Role::Function),
+    ("method_definition", Role::Function),
+    ("if_statement", Role::If),
+    ("else_clause", Role::Else),
+    ("for_statement", Role::Branch),
+    ("for_in_statement", Role::Branch),
+    ("while_statement", Role::Branch),
+    ("do_statement", Role::Branch),
+    ("catch_clause", Role::Branch),
+    ("ternary_expression", Role::Branch),
+    ("switch_statement", Role::Structure),
+    ("switch_case", Role::Decision),
+    ("binary_expression", Role::Logical),
+    ("augmented_assignment_expression", Role::Logical),
+    ("assignment_pattern", Role::Default),
+    ("object_assignment_pattern", Role::Default),
+    ("required_parameter", Role::Default),
+    ("comment", Role::Comment),
+];
+
+pub const LOGICAL_OPERATORS: &[&str] = &["&&", "||", "??", "&&=", "||=", "??="];
+
+pub const NAMING: Naming = Naming {
+    parents: &[
+        ("variable_declarator", "name"),
+        ("assignment_expression", "left"),
+        ("pair", "key"),
+        ("field_definition", "property"),
+        ("public_field_definition", "name"),
+    ],
+    qualifiers: &[],
+    receiver: None,
+};
+
+pub const JAVASCRIPT: Language = Language {
+    id: "javascript",
+    extensions: &["js", "jsx", "mjs", "cjs"],
+    grammar: || tree_sitter_javascript::LANGUAGE.into(),
+    nodes: NODES,
+    tokens: &[],
+    logical_operators: LOGICAL_OPERATORS,
+    requires_body: false,
+    naming: NAMING,
+};

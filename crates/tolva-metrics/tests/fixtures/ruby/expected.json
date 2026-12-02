@@ -1,0 +1,73 @@
+{
+  "files": [
+    {
+      "blank": 5,
+      "code": 37,
+      "comment": 2,
+      "functions": [
+        {
+          "cognitive": 5,
+          "cyclomatic": 4,
+          "end": 13,
+          "length": 9,
+          "name": "self.grade",
+          "nloc": 9,
+          "params": 2,
+          "start": 5
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "end": 18,
+          "length": 3,
+          "name": "initialize",
+          "nloc": 3,
+          "params": 1,
+          "start": 16
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 3,
+          "end": 25,
+          "length": 6,
+          "name": "find",
+          "nloc": 6,
+          "params": 1,
+          "start": 20
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 3,
+          "end": 33,
+          "length": 7,
+          "name": "kind",
+          "nloc": 7,
+          "params": 1,
+          "start": 27
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 4,
+          "end": 42,
+          "length": 8,
+          "name": "read",
+          "nloc": 8,
+          "params": 1,
+          "start": 35
+        }
+      ],
+      "language": "ruby",
+      "lines": 44,
+      "path": "sample.rb"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 5,
+    "code": 37,
+    "comment": 2,
+    "files": 1,
+    "functions": 5,
+    "lines": 44
+  }
+}

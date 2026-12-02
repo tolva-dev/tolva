@@ -1,0 +1,93 @@
+{
+  "files": [
+    {
+      "blank": 7,
+      "code": 48,
+      "comment": 4,
+      "functions": [
+        {
+          "cognitive": 5,
+          "cyclomatic": 4,
+          "end": 14,
+          "length": 9,
+          "name": "grade",
+          "nloc": 9,
+          "params": 2,
+          "start": 6
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "end": 16,
+          "length": 1,
+          "name": "(anonymous)",
+          "nloc": 1,
+          "params": 2,
+          "start": 16
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "end": 16,
+          "length": 1,
+          "name": "sum",
+          "nloc": 1,
+          "params": 1,
+          "start": 16
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 5,
+          "end": 23,
+          "length": 6,
+          "name": "describe",
+          "nloc": 6,
+          "params": 1,
+          "start": 18
+        },
+        {
+          "cognitive": 6,
+          "cyclomatic": 5,
+          "end": 38,
+          "length": 13,
+          "name": "route",
+          "nloc": 13,
+          "params": 2,
+          "start": 26
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 4,
+          "end": 51,
+          "length": 12,
+          "name": "load",
+          "nloc": 12,
+          "params": 1,
+          "start": 40
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 5,
+          "end": 57,
+          "length": 4,
+          "name": "settings",
+          "nloc": 4,
+          "params": 2,
+          "start": 54
+        }
+      ],
+      "language": "javascript",
+      "lines": 59,
+      "path": "sample.js"
+    }
+  ],
+  "schema": 1,
+  "totals": {
+    "blank": 7,
+    "code": 48,
+    "comment": 4,
+    "files": 1,
+    "functions": 7,
+    "lines": 59
+  }
+}
