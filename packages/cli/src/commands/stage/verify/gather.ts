@@ -26,6 +26,7 @@ import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
 import { caseJudge } from './runtime/judge.ts';
 import { selectionChange } from './selection-change.ts';
+import { tradeoffInput } from './tradeoff.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
 import { classifyPull } from './work-type/classify.ts';
 import { countedIgnored } from './work-type/override.ts';
@@ -113,6 +114,13 @@ export async function gatherChange(
         configured,
       )
     : [];
+  const tradeoff = tradeoffInput({
+    policy: ctx.config.repo?.verify?.tradeoff,
+    weights: measured.baseWeights,
+    workType: typed?.classification.workType,
+    summary,
+    patch,
+  });
   const answers = await readVerdictAnswers(forge, number, head);
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
@@ -140,6 +148,7 @@ export async function gatherChange(
       features,
       skipChecks,
       verdicts,
+      tradeoff,
       ...(patch && { patchCoverage: patch }),
       ...runtime.outcomes,
     },

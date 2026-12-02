@@ -72,3 +72,12 @@ export function fedModule(id: string, rule: string, ecosystem: Ecosystem): Modul
   const module = { id, summary: id, appliesTo: () => true, providers: [], rules: [listing] };
   return withModuleRules([module], [ecosystem])[0] as Module;
 }
+
+/**
+ * A module with this id and nothing of its own, joined with the ecosystems' module rules: for
+ * testing the rules an ecosystem adds to a module it does not own.
+ */
+export function joinedModule(id: string, ecosystems: readonly Ecosystem[]): Module {
+  const module = { id, summary: id, appliesTo: () => true, providers: [], rules: [] };
+  return withModuleRules([module], ecosystems)[0] as Module;
+}

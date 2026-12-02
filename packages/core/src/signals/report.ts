@@ -19,6 +19,8 @@ export interface IndicatorReport extends IndicatorEvaluation {
   tolerance: number | null;
   target: number;
   signals: Signal[];
+  /** A raw value that is charted but never judged, such as lines of code. */
+  informational?: true;
 }
 
 export function buildAspects(findings: RuleFinding[], options: CheckOptions): AspectReport[] {
@@ -45,5 +47,11 @@ function indicatorOf(
   const value = rule.metric ? (metric ?? 0) : signals.length;
   const history = options.history?.get(rule.id) ?? [];
   const { direction, unit, ...indicator } = ruleIndicator(rule, { value, history, weight });
-  return [{ id: rule.id, summary: rule.summary, direction, unit, value, ...indicator, signals }];
+  const informational = rule.metric?.informational === true && { informational: true as const };
+  return [
+    {
+      ...{ id: rule.id, summary: rule.summary, direction, unit, value, ...indicator, signals },
+      ...informational,
+    },
+  ];
 }

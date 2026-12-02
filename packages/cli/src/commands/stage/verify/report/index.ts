@@ -15,6 +15,7 @@ import { recipeSection } from './recipe.ts';
 import { runtimeSection } from './runtime.ts';
 import { signalSection } from './signals.ts';
 import { smokeSection } from './smoke.ts';
+import { tradeoffSection } from './tradeoff.ts';
 import { transitionSection } from './transition.ts';
 
 export type { ReportInput } from './input.ts';
@@ -24,6 +25,7 @@ const checks = [
   indicatorSection,
   signalSection,
   transitionSection,
+  tradeoffSection,
   featureSection,
   runtimeSection,
   smokeSection,

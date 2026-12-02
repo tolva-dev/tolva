@@ -6,6 +6,7 @@ import { pytestRecipe } from './recipe.ts';
 import { python as pythonRuntime } from './runtime.ts';
 import { pipUpdates } from './updates.ts';
 import { pypiReleases } from './releases.ts';
+import { lintRules } from './ruff/index.ts';
 
 export const python: Ecosystem = {
   id: 'python',
@@ -43,6 +44,7 @@ export const python: Ecosystem = {
       comment: '#',
     },
   ],
+  moduleRules: [lintRules],
   coverage: [pytestCoverageCommand],
 };
 

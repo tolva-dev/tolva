@@ -6,6 +6,7 @@ import { goModuleLicenses } from './licenses.ts';
 import { goRecipe } from './recipe.ts';
 import { go as goRuntime } from './runtime.ts';
 import { goModUpdates } from './updates.ts';
+import { lintRules } from './golangci-lint/index.ts';
 
 export const go: Ecosystem = {
   id: 'go',
@@ -22,6 +23,7 @@ export const go: Ecosystem = {
   ciRecipes: [goRecipe],
   dependencyUpdates: [goModUpdates],
   commands: [goCommands],
+  moduleRules: [lintRules],
   coverage: [goCoverageCommand],
   /** Downloading modules runs none of their code. */
   runtimeHints: [
