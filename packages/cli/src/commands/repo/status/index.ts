@@ -4,6 +4,7 @@ import {
   readFeatures,
   type FeatureStatus,
   type HistoryEntry,
+  type Hotspot,
   type Module,
   type QualityStatus,
 } from '@tolva/core';
@@ -13,16 +14,20 @@ import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { headHotspots, renderHotspots, type HotspotReader } from './hotspots.ts';
 
 export interface StatusView {
   purpose: { written: boolean; issues: string[] };
   features: Record<FeatureStatus, number>;
   quality: QualityStatus;
+  /** The hottest files at HEAD, by rank; empty without the metrics engine. */
+  hotspots: Hotspot[];
 }
 
 export function statusCommand(
   modules: Module[] = builtinModules,
   history: (root: string) => Promise<HistoryEntry[]> = readHistory,
+  hotspots: HotspotReader = headHotspots,
 ): Command<StatusView> {
   return {
     name: 'repo:status',
@@ -43,14 +48,23 @@ export function statusCommand(
         >,
       );
       const written = { written: purpose !== undefined, issues: purpose?.issues ?? [] };
-      const view = { purpose: written, features: counts, quality };
+      const view = {
+        purpose: written,
+        features: counts,
+        quality,
+        hotspots: await hotspots(context, active),
+      };
       return { result: view, effects: [], exitCode: exitCodes.ok };
     },
     render: renderStatus,
   };
 }
 
-function renderStatus({ purpose, features, quality }: StatusView): string {
+function renderStatus(view: StatusView): string {
+  return [renderStanding(view), ...renderHotspots(view.hotspots)].join('\n\n');
+}
+
+function renderStanding({ purpose, features, quality }: StatusView): string {
   const total = Object.values(features).reduce((sum, n) => sum + n, 0);
   const featureLine =
     total === 0

@@ -196,6 +196,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | metrics         | `metrics/function-length-p90`                | maintainability        | R    | tolva-metrics                     |
 | metrics         | `metrics/halstead-volume-total`              | maintainability        | R    | tolva-metrics                     |
 | metrics         | `metrics/maintainability-avg`                | maintainability        | R    | tolva-metrics                     |
+| metrics         | `metrics/churn-files`                        | maintainability        | R    | tolva-metrics, git history        |
+| metrics         | `metrics/hotspot-top-score`                  | maintainability        | R    | tolva-metrics, git history        |
 | notes           | `notes/aging`                                | maintainability        | R, A | git history                       |
 | docs            | `docs/broken-link`                           | usability              | A    |                                   |
 | docs            | `docs/readme-sections`                       | usability              | A    |                                   |
@@ -300,11 +302,15 @@ languages it supports, and have no value where it is not installed:
 | `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines      | down      |
 | `metrics/halstead-volume-total` | Halstead volume summed over every function                     | bits       | down      |
 | `metrics/maintainability-avg`   | The mean maintainability index (0 to 100) of functions         | index      | up        |
+| `metrics/churn-files`           | Files changed in the last 180 days of history                  | files      | down      |
+| `metrics/hotspot-top-score`     | The score (0 to 100) of the hottest file, complexity × churn   | score      | down      |
 
 The engine's [metrics](design/structure/metrics-engine.md#metrics) define nesting, Halstead volume,
 the maintainability index, and what each language counts as exported and as documentation; its
 [import graph](design/structure/metrics-engine.md#import-graph) defines how imports resolve per
-ecosystem, coupling, and cycles.
+ecosystem, coupling, and cycles; its
+[history](design/structure/metrics-engine.md#history) defines churn and hotspots, which also break
+ties between Improve candidates and are listed by `repo:status`.
 
 `quality:record` stores every indicator's value per default-branch commit in `indicators.jsonl` on
 the `tolva/history` branch. The [indicator reference](https://tolva-dev.github.io/tolva/reference/indicators/)

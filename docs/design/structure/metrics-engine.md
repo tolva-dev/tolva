@@ -1,8 +1,8 @@
 # Metrics engine
 
 `tolva-metrics` measures size, complexity, and documentation of source files, finds blocks
-repeated across them, and builds the import graph between them,
-with tree-sitter, in one Rust crate at `crates/tolva-metrics`
+repeated across them, builds the import graph between them, and reads hotspots from the git
+history, with tree-sitter and gitoxide, in one Rust crate at `crates/tolva-metrics`
 ([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
 parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
 fetch, or a pinned tool on the machine. Rule ids and
@@ -160,6 +160,42 @@ package and Go files of one package reach each other without an edge.
 
 Class-level CK metrics (WMC, DIT, NOC, LCOM) are not measured yet.
 
+## History
+
+`tolva-metrics history` reads the git history with [gitoxide](https://github.com/GitoxideLabs/gitoxide)
+(`gix`, pinned exactly), in-process: no `git` binary, hooks, filters, or anything else of the
+repository runs, and the repository is opened isolated from the system, global, and environment
+configuration ([#366](https://github.com/tolva-dev/tolva/issues/366)).
+
+- **Window**: the non-merge ancestors of `--rev` (default `HEAD`) whose committer time is at most
+  `--since` days (default 180) before the commit time of `--rev` itself, walked newest first with
+  that cutoff. The window is anchored at the commit, never at the clock, so a report is the same for
+  a given commit and window on every machine and day. A shallow clone sees only the commits it has.
+- **Changes**: each commit's tree against its first parent's (a root commit's against the empty
+  tree), blobs only, without rename tracking; a renamed file starts over under its new path. Lines
+  added and removed are a histogram line diff of the two blobs, as `git log --numstat` counts them,
+  and 0 for binary content (a NUL byte in the first 8000 bytes). Only files that exist at `--rev` are
+  reported.
+- **Per file**: `commits`, `added`, `removed`, `firstCommit` and `lastCommit` (commit times, in
+  seconds, within the window), `authors`, distinct authors, and `ownership`, the share of its commits
+  by its most frequent author, in percent. Authors are told apart by a hash of their lowercased email
+  after the `.mailmap` of the `--rev` tree (never the working tree's); no name or address is
+  printed.
+- **Coupling**: every pair of files at least `--min-coupling` (default 3) commits change together,
+  counting only commits that change at most `--max-changeset` (default 30) files, so formatting runs
+  and mass renames do not couple everything. `support` is the shared commits over every commit of the
+  window and `confidence` over the commits of the less often changed file of the pair, both in
+  percent. Pairs come most often first, then by paths.
+- **Hotspots**: every changed file in a supported language whose blob at `--rev` has any
+  `complexity`, the cyclomatic complexity summed over its functions (the [metrics](#metrics) of the
+  blob, not the working tree). Its `score` is its complexity over the highest among hotspots times
+  its commits over the highest, times 100: 100 for a file that is both the most complex and the most
+  changed. Hotspots are ranked by score, then by path; `rank` starts at 1.
+
+Commits are diffed and hotspot files parsed in parallel, each worker with its own repository handle;
+the output is sorted, so it is the same on every run and any number of threads. Test files are
+reported like any other; tolva leaves them out of what it reads ([In tolva](#in-tolva)).
+
 ## Command and output
 
 ```
@@ -167,6 +203,8 @@ tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [PATH...]
 tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstract-identifiers]
                          [--abstract-literals] [--pretty] [PATH...]
 tolva-metrics graph [--root DIR] [--pretty] [PATH...]
+tolva-metrics history [--root REPO] [--rev HEAD] [--since 180] [--min-coupling 3]
+                      [--max-changeset 30] [--pretty]
 ```
 
 Paths are files or directories relative to `--root` (default `.`); directories are walked honoring
@@ -322,6 +360,43 @@ their members, and external packages by name:
 `tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
 repository does not read them as its own, and the test copies each fixture under their real names.
 
+`history` reports with a `schema` of its own; `head` is the commit id, `headTime`, `since`,
+`firstCommit`, and `lastCommit` are seconds since the epoch, `commits` and `authors` count the
+window, and files are by path:
+
+```json
+{
+  "schema": 1,
+  "head": "a2844b53aa20ff0bc0a73f2027862479b86eafa9",
+  "headTime": 1770681600,
+  "days": 180,
+  "since": 1755129600,
+  "commits": 6,
+  "authors": 3,
+  "files": [
+    {
+      "path": "src/app.ts",
+      "commits": 4,
+      "added": 7,
+      "removed": 0,
+      "authors": 2,
+      "ownership": 50.0,
+      "firstCommit": 1767225600,
+      "lastCommit": 1769817600
+    }
+  ],
+  "couplings": [
+    { "paths": ["src/app.ts", "src/util.ts"], "commits": 3, "support": 50.0, "confidence": 75.0 }
+  ],
+  "hotspots": [{ "rank": 1, "path": "src/app.ts", "complexity": 5, "commits": 4, "score": 100.0 }]
+}
+```
+
+`tests/history.rs` builds that repository (fixed authors, dates, a side branch merged back, a binary
+file, a deletion, and a `.mailmap`) with `git` in the test and checks the report against
+`tests/history/expected.json`, that the window follows `--rev` and not the clock, and that working
+tree edits change nothing.
+
 ## Parity with lizard
 
 `tests/golden.rs` checks every fixture against its `expected.json`; `tests/parity.rs` checks the
@@ -376,7 +451,9 @@ on one thread; lizard 1.26.1 takes 5.0 s, or 0.86 s with `-t 32`. A two-file `--
 under 10 ms. Finding the duplicates of `packages/` (730k tokens) at the scan floor of 25 tokens takes
 0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The import graph of
 the whole repository (1,600 files) takes 0.5 s, most of it the exported functions. The release
-binary with all grammars is about 11 MB.
+binary with all grammars and gitoxide is about 15 MB. `history` over this repository's last 180 days
+(313 commits, 1,887 files) takes 0.12 s, or 1.0 s on one thread, almost all of it parsing the
+hotspot candidates; walking and diffing the commits takes 40 ms.
 
 ## In tolva
 
@@ -437,6 +514,29 @@ provider instead of reading as an empty repository.
 | `metrics/function-length-p90`   | The nearest-rank 90th percentile of `nloc` over functions; none without any |
 | `metrics/halstead-volume-total` | Halstead `volume` summed over functions                                     |
 | `metrics/maintainability-avg`   | The mean `maintainability` of functions (up); none without any              |
+| `metrics/churn-files`           | Files the history changed in the window                                     |
+| `metrics/hotspot-top-score`     | The `score` of the hottest file; none without hotspots                      |
+
+### History in tolva
+
+The history is a second provider, `tolva-metrics-history` (`codeHistory` in `@tolva/plugin`), in
+the `metrics` module: `tolva-metrics history --root {repository} --rev {revision}`, a
+[local tool](../interfaces/modules.md#local-tools) that gets the repository and the commit being
+checked instead of a checkout, so its runs are cached by the commit (`commit:<sha>`) rather than the
+tree; for the working tree the commit is `HEAD`. It is the same binary at the same pin as the
+metrics, so `repo:doctor` lists it once. `historyValueRule` builds the two raw values above over
+the history of non-test, non-generated files (`productHistory`); hotspots keep the ranks and scores
+the engine gave them, so a test file can hold rank 1 and the top product hotspot be rank 2.
+
+Hotspots are evidence for ordering, never a reason to act on their own:
+
+- **Improve** reads them (`hotspotsAt`) when an active module reads the history, and gives each
+  candidate the highest hotspot score among the files its signals are in. It breaks ties in
+  Improve's score, goes to `rank` as a candidate fact, and is recorded in the result as `hotspot`,
+  which the daemon reads as the item's `hotspot` fact
+  ([scheduler](scheduler.md#bounded-judgment)).
+- **`repo:status`** lists the five hottest files at `HEAD` after the quality, with their score,
+  complexity, and commits; nothing without the engine.
 
 ### Getting the binary
 
@@ -493,3 +593,7 @@ grammars are MIT.
    file and directory, cycles, and exported API surface, behind `architecture/dependency-cycle` and
    the `graph/*` and `api/exported-count` raw values, which the [trade-off](../stages/verify/tradeoff.md)
    scores like every indicator. Class-level CK metrics (WMC, DIT, NOC, LCOM) are a follow-up.
+7. **History** (done, [#366](https://github.com/tolva-dev/tolva/issues/366),
+   [History](#history)): churn, age, authors, change coupling, and hotspots with gitoxide; the raw
+   values `metrics/churn-files` and `metrics/hotspot-top-score`, an Improve tie-breaker, and the
+   hotspots in `repo:status`. The Web UI does not show them yet.

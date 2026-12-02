@@ -37,6 +37,16 @@ describe('historyOf', () => {
     expect(history.lastRun.get('stage:review pull/1')).toBe('t2');
     expect(history.lastRun.get('stage:improve repository')).toBe('t4');
     expect(history.improveScore).toBe(2105);
+    expect(history.improveHotspot).toBeUndefined();
+  });
+
+  it('reads the hotspot score from the run that gave the score', () => {
+    const history = historyOf([
+      commandRun('stage:improve', repository, 't2', { score: 2105 }),
+      commandRun('stage:improve', repository, 't1', { score: 1100, hotspot: 48 }),
+    ]);
+    expect(history).toMatchObject({ improveScore: 2105 });
+    expect(historyOf(history.events.slice(1)).improveHotspot).toBe(48);
   });
 
   it('is empty without a run log', () => {

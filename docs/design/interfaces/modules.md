@@ -231,7 +231,8 @@ interface ToolRequirement {
   package?: string; // the npm or PyPI package, when it differs from name
   releases?: { registry: string; name: string }; // a plugin's release registry id; required for binary
   builtFrom?: string; // tolva's own engine: the crate it is built from, whose version the pin follows
-  run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files
+  run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files,
+  // {repository} and {revision} the repository and commit for a tool that reads history (no checkout, cached by commit)
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   cwd?: 'root'; // start in the checkout instead of {output}; binary tools only
   env?: Record<string, string>; // set on every run: GOTOOLCHAIN=local

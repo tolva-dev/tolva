@@ -44,7 +44,7 @@ when it is obsolete, never the code. A bare keyword is report only, and
 | Complexity (cyclomatic, cognitive)       | tolva-metrics, else lizard        | A   | 🟡 `complexity/complex-function` (cyclomatic)       |
 | Function and file length                 | tolva-metrics, else lizard, lines | A   | ✅ `complexity/long-function`, `metrics/long-files` |
 | Deep nesting                             | tolva-metrics                     | A   | ✅ `complexity/deep-nesting`                        |
-| Hotspots                                 | Complexity × change frequency     | A   | ⬜                                                  |
+| Hotspots                                 | tolva-metrics history             | R   | ✅ `metrics/hotspot-top-score`, Improve tie-breaks  |
 | Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   | ⬜                                                  |
 | Coupling (fan-in, fan-out)               | Import graph                      | R   | ⬜                                                  |
 

@@ -26,7 +26,9 @@ export interface ToolRequirement {
   builtFrom?: string;
   /**
    * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
-   * `{input}` a directory holding `files`.
+   * `{input}` a directory holding `files`. A tool that reads history takes `{repository}`, the
+   * repository whose objects it reads, and `{revision}`, the commit; it gets no checkout, and its
+   * runs are cached by the commit instead of the tree.
    */
   run: string[];
   /** Files tolva writes to `{input}` before the run, by path relative to it: a generated config. */

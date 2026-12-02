@@ -62,6 +62,7 @@ function rankCandidate(candidate: Candidate): RankCandidate {
       signals: candidate.signals.length,
       severities: [...new Set(severities)].toSorted(),
       fixer: candidate.fixer,
+      ...(candidate.hotspot !== undefined && { hotspot: candidate.hotspot }),
     },
   };
 }

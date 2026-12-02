@@ -28,6 +28,14 @@ describe('gitTree', () => {
     expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 2\n');
   });
 
+  it('names the commit of the revision, or HEAD for the working tree, and the repository', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.py': 'x = 1\n' });
+    await writeFile(join(root, 'a.py'), 'x = 2\n');
+    expect(await gitTree(root, 'HEAD').commit()).toBe(git('rev-parse', 'HEAD'));
+    expect(await gitTree(root).commit()).toBe(git('rev-parse', 'HEAD'));
+    expect(gitTree(root).repository).toBe(root);
+  });
+
   it('rehashes a racily clean file rewritten with the same size and mtime', async () => {
     const { root, git } = await repositoryWithRemote({ 'a.py': 'x = 1\n' });
     const racy = new Date('2020-01-01T00:00:00Z');
