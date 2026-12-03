@@ -66,7 +66,13 @@ function outputs(result: DifferentialResult): string[] {
 }
 
 function block(heading: string, text: string, info = 'text'): string {
-  const lines = text.replace(/\n+$/, '').split('\n');
+  const lines = withoutTrailingNewlines(text).split('\n');
   const fence = fenceFor(lines);
   return [`### ${heading}`, '', `${fence}${info}`, ...lines, fence].join('\n');
+}
+
+function withoutTrailingNewlines(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '\n') end -= 1;
+  return text.slice(0, end);
 }
