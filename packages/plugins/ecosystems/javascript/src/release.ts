@@ -22,8 +22,8 @@ export function packageVersion(text: string): string | undefined {
 export function withPackageVersion(text: string, version: string): string | undefined {
   const current = packageVersion(text);
   if (current === undefined) return undefined;
-  const declared = new RegExp(`("version"\\s*:\\s*)"${current.replace(/[.+]/g, '\\$&')}"`);
-  const edited = text.replace(declared, `$1"${version}"`);
+  const declared = new RegExp(`("version"\\s*:\\s*)${escapeRegExp(JSON.stringify(current))}`);
+  const edited = text.replace(declared, (_, key: string) => `${key}${JSON.stringify(version)}`);
   return packageVersion(edited) === version ? edited : undefined;
 }
 
@@ -68,3 +68,7 @@ function manifestOf(text: string | undefined): Record<string, unknown> | undefin
 }
 
 const packageName = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
+}
