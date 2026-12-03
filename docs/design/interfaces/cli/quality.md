@@ -103,18 +103,104 @@ ones were reverted since, once each, as `pull/outcome` events
 ([pull outcomes](../../structure/run-log.md#pull-outcomes)); this runs even when `HEAD` is already
 recorded, and needs a forge.
 
+With `--runtime` it also runs the [claim cases](../../stages/verify/runtime.md) of the recorded
+commit and the configured smoke checks in a fresh worktree of it, after the repository's runtime
+setup, and records one `claim/result` per claim and one `smoke/result` per check on the repository
+subject ([run log](../../structure/run-log.md#kinds)) at the recorded commit, which
+`operate:features` shows and `feature:promote` reads. Only merged code runs, so the flag itself is
+the opt-in and `runtime.local` is not needed. When the commit's values were recorded before, it runs
+only the runtime checks, and nothing when the run log already holds the commit's runtime results.
+The daemon's record loop passes `--runtime` when the repository's default-branch config sets
+`record.runtime: true` and the owner config does not set `runtime.record: false`
+([`operate:daemon`](operate.md#operatedaemon)).
+
 ```
-tolva quality:record [--local] [--dry-run]
+tolva quality:record [--local] [--artifacts <dir>] [--runtime] [--dry-run]
 ```
 
-`result`: the commit, whether it was recorded, and the recorded values. `effects`:
+`result`: the commit, whether it was recorded, the recorded values, and with `--runtime`
+`runtime`: `recorded` or `already-recorded`. `effects`:
 `record-history` and `push`.
+
+## `quality:tradeoff`
+
+Scope `read`. The [repository trade-off](../../stages/verify/tradeoff.md#repository-level): each
+aspect's score per recorded commit of `tolva/history`, the net and its trend over the window, the
+indicators that moved most, which aspects paid for which, and the net of the last merges' own
+trade-offs. It reads the history and the run log and measures nothing.
+
+```
+tolva quality:tradeoff [--repo <owner/name>] [--window <commits>] [--merges <n>]
+```
+
+Without `--repo` it reads the working directory under its own `.tolva/config.yml` and purpose; with
+it, the daemon's clone of that repository under its default branch's config, or the working
+directory when it is that repository. `--window` is the number of recorded commits, 30 by default;
+`--merges` the number of merges listed, 10 by default.
+
+```jsonc
+{
+  "repo": "o/a", // null outside a repository with a known forge: no merges then
+  "window": 30,
+  "commits": 30, // recorded commits in the window
+  "net": 1.5,
+  "class": "improved", // against verify.tradeoff.neutral
+  "band": 0.5,
+  "trend": { "slope": 0.06, "heading": "better" }, // null under three commits
+  "aspects": [
+    {
+      "aspect": "maintainability",
+      "weight": "high",
+      "score": 3.5,
+      "trend": { "slope": 0.1, "heading": "better" },
+      "indicators": 9,
+    },
+  ],
+  "points": [{ "commit": "4d5e6f7…", "recordedAt": "…", "net": 0, "aspects": {} }],
+  "movers": [
+    {
+      "id": "complexity/cognitive-total",
+      "aspect": "maintainability",
+      "unit": "cognitive",
+      "from": 412,
+      "to": 380,
+      "score": 6.4,
+    },
+  ],
+  "payers": [
+    {
+      "gainer": "maintainability",
+      "payer": "performance-efficiency",
+      "gain": 3.5,
+      "cost": -2,
+      "opposite": 4,
+    },
+  ],
+  "merges": [
+    {
+      "pull": 412,
+      "mergedAt": "…",
+      "commit": "…",
+      "head": "…",
+      "net": 0.7,
+      "class": "improved",
+      "aspects": { "maintainability": 0.7 },
+    },
+  ],
+}
+```
+
+The text gives the net with its class and trend, one line per aspect with its weight, score, and
+heading, who paid for whom, the five biggest movers, and the merges. `merges` pairs each merged
+`pull/outcome` with the newest `tradeoff/result` of that pull request; a merge never verified is
+left out. The web UI's aspects panel reads `GET /api/quality:tradeoff`.
 
 ## `quality:sbom`
 
 Scope `read`. Converts a license listing of the installed packages into the CycloneDX JSON of the
 `tolva-sbom` artifact and prints it. The input is read by the first `tolva-sbom` report format that
-recognizes it, as `pnpm licenses list --json`, `cargo metadata --format-version 1`, or `pip inspect`;
+recognizes it, as `pnpm licenses list --json`, `cargo metadata --format-version 1`, `pip inspect`, Go
+modules with their license files, or the YAML specifications of installed gems;
 the gate action runs it for its `licenses` input.
 
 ```
@@ -125,15 +211,17 @@ tolva quality:sbom <listing> > sbom.cdx.json
 
 ## `quality:fix` (alias `fix`)
 
-Scope `worktree`. Fixes signals in a working tree: the rule's deterministic fix first, then an
-agent for `fixable: agent` signals when `--agent` is given. It re-runs the affected rules afterwards.
+Scope `worktree`. Applies the rules' deterministic fixes to the `fixable: deterministic` signals
+of the working tree (only the fingerprints given, when any are), then measures again to see which
+are gone. Signals that need an agent are left to [`stage:improve`](stage.md#stageimprove-alias-improve).
 
 ```
-tolva fix [fingerprint..] [--input <check.json|->] [--agent] [--dry-run]
+tolva fix [fingerprint..] [--dry-run]
 ```
 
-`result`: per signal, `fixed` (deterministic or agent), `unchanged`, or `failed` with the reason,
-and the re-check outcome. It never commits or pushes; `stage:improve` does that.
+`result`: `results`, per signal its `rule`, `fingerprint`, `status` (`fixed`, `unfixable`, or
+`failed`, with a `detail`), and `resolved` (fixed and gone on the re-check); the `files` edited; and
+the `commands` run. Exit code 0. It never commits or pushes; `stage:improve` does that.
 
 A deterministic fix may ask for an ecosystem command (`pnpm dedupe`, `pnpm update`, `cargo update --precise`) as
 well as file edits. The edits are written first, then each distinct command runs once at the root,

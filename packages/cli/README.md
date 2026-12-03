@@ -4,14 +4,20 @@ The `tolva` command. tolva keeps software repositories moving: deterministic che
 deterministic tools do what they can, coding agents handle only the rest, and every pull request is
 verified and landed through one gate.
 
-Status: early development. Only `tolva repo:doctor` does anything yet.
-
 ```sh
 npm install --global @tolva/cli
 tolva help
+tolva repo:doctor
 ```
 
-See the [repository](https://github.com/tolva-dev/tolva) for the design and the roadmap.
+Commands are named `category:command` (`repo`, `purpose`, `feature`, `quality`, `stage`,
+`operate`); `tolva <category>` lists a category's commands and `tolva <command> --help` one
+command's options. Every command prints JSON with `--json` and only reports its effects with
+`--dry-run`.
+
+- [CLI reference](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/cli/README.md)
+- [What works today](https://github.com/tolva-dev/tolva/blob/main/docs/support.md)
+- [Writing plugins](https://github.com/tolva-dev/tolva/blob/main/docs/guides/plugins.md)
 
 ## License
 

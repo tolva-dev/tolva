@@ -1,6 +1,7 @@
 import { readFingerprint, reportOnlyRules, type CheckReport, type Module } from '@tolva/core';
-import type { Issue } from '@tolva/forge';
+import type { ForgeView, Issue } from '@tolva/forge';
 import { planIssues, type IssueStep } from '../../../runtime/issues/issues.ts';
+import { pendingPlans, type PendingPlan } from '../../stage/build/plan-pending.ts';
 import { planDraft, ruleDraft, ruleFingerprint, type PlannedWork } from './body.ts';
 
 export interface LedgerInputs {
@@ -26,17 +27,40 @@ export function planLedger({ open, report, modules, planned }: LedgerInputs): Is
 
 const ledgerSource = { command: 'repo:ledger', action: 'ledger' };
 
-/** Planned work that has not been opened yet. No source exists yet, so the list is empty. */
-export function plannedWork(): PlannedWork[] {
-  return [];
+/** Planned work that has not been opened yet: Build plans whose items wait for their issues. */
+export async function plannedWork(forge: ForgeView): Promise<PlannedWork[]> {
+  return (await pendingPlans(forge)).map(pendingWork);
+}
+
+/** Pure: one ledger entry per Build plan, listing the items not opened as issues yet. */
+export function pendingWork({ idea, items }: PendingPlan): PlannedWork {
+  const lines = items.map((item) => `- \`${item.key}\`: ${item.title}`);
+  return {
+    id: `build/${idea.number}`,
+    title: `${idea.title} (#${idea.number})`,
+    summary: [
+      `The plan of #${idea.number} has items not opened as issues yet; \`stage:build\` opens ` +
+        'them as the issue limit allows.',
+      '',
+      ...lines,
+    ].join('\n'),
+  };
 }
 
 function unmeasured(report: CheckReport, modules: readonly Module[]): Set<string> {
   const unknownRules = modules.flatMap((module) => {
     const status = report.modules.find((each) => each.id === module.id);
     if (status?.status === 'skipped') return module.rules;
-    const providers = new Set(status?.skippedProviders?.map((each) => each.id));
+    const providers = uncovered(module, status?.skippedProviders ?? []);
     return module.rules.filter((rule) => rule.uses.some((id) => providers.has(id)));
   });
   return new Set(unknownRules.map((rule) => ruleFingerprint(rule.id)));
+}
+
+/** Skipped providers whose rules went unmeasured: not those a fallback provider stood in for. */
+function uncovered(module: Module, skipped: readonly { id: string }[]): Set<string> {
+  const ids = new Set(skipped.map((each) => each.id));
+  const covered = (id: string) =>
+    module.providers.some((provider) => provider.fallbackFor === id && !ids.has(provider.id));
+  return new Set([...ids].filter((id) => !covered(id)));
 }

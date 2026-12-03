@@ -1,0 +1,69 @@
+[
+  {
+    "path": "orders.rs",
+    "smells": [
+      {
+        "function": "f",
+        "kind": "deep-callback",
+        "line": 2,
+        "value": 3
+      },
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 2,
+        "name": "a"
+      },
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 2,
+        "name": "b"
+      },
+      {
+        "function": "f",
+        "kind": "magic-number",
+        "line": 2,
+        "name": "42"
+      },
+      {
+        "function": "f",
+        "kind": "magic-number",
+        "line": 2,
+        "name": "7"
+      },
+      {
+        "function": "unused",
+        "kind": "unused-private",
+        "line": 3
+      },
+      {
+        "function": "p",
+        "kind": "unused-private",
+        "line": 14
+      }
+    ],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 9,
+        "focused": false,
+        "name": "a",
+        "skipped": true,
+        "sleeps": 1,
+        "start": 9
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 12,
+        "focused": false,
+        "name": "b",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 12
+      }
+    ]
+  }
+]

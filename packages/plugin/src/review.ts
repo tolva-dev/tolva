@@ -1,4 +1,4 @@
-import type { AgentKind, AgentReport, AgentStatus } from './agent-contract.ts';
+import type { AgentKind, AgentReport, AgentStatus, PromptLayerName } from './agent-contract.ts';
 
 /** What a reviewer reports on a head: the findings left after refutation, and how it ran. */
 export interface ReviewOutcome {
@@ -6,8 +6,12 @@ export interface ReviewOutcome {
   summary?: string;
   risk?: RiskAssessment;
   reviewer: string;
+  /** The reviewer's name for people, as `CodeRabbit`; the report shows `reviewer` without it. */
+  reviewerName?: string;
   refuter: string;
   findings: ModelFinding[];
+  /** Findings a panel of refuters split on: they ask a person instead of blocking. */
+  disputed?: ModelFinding[];
   refuted: number;
   unverified?: number;
   usage?: ReviewUsage;
@@ -95,6 +99,8 @@ export interface AgentTaskRecord {
   budget: { timeoutMs?: number | undefined; maxCostUsd?: number | undefined };
   rounds: number;
   session?: string | undefined;
+  /** Each non-empty layer of the system prompt, so outcomes compare per prompt version. */
+  layers?: (TextDigest & { name: PromptLayerName })[] | undefined;
 }
 
 /** A text the run log keeps only as its digest and size. */

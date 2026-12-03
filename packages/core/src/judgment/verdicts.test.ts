@@ -88,4 +88,14 @@ describe('judge', () => {
       judge([], { context, head, overrides: [{ head, action: 'reject', by: 'owner' }] }).verdict,
     ).toBe('fail');
   });
+
+  it('lowers a finding one step by an offset, before overrides, and never raises one', () => {
+    const offsets = [{ match: { kind: 'indicators/breach' }, because: 'trade-off offset 1: x' }];
+    const raise = [{ match: { kind: 'signals/new' }, effect: 'block' as const, because: 'y' }];
+    const findings = [finding('indicators/breach'), finding('signals/new')];
+    const judged = judge(findings, { context, head, offsets: [...offsets, ...raise] });
+    expect(judged.findings.map((each) => each.effect)).toEqual(['decide', 'inform']);
+    expect(judged.findings[0]?.because).toBe('block → decide by trade-off offset 1: x');
+    expect(judged.verdict).toBe('needs-decision');
+  });
 });

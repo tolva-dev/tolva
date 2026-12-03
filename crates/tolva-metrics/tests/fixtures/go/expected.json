@@ -1,0 +1,152 @@
+{
+  "files": [
+    {
+      "blank": 5,
+      "code": 41,
+      "comment": 4,
+      "commentDensity": 8.89,
+      "functions": [
+        {
+          "cognitive": 4,
+          "cyclomatic": 5,
+          "documented": true,
+          "end": 18,
+          "exported": true,
+          "halstead": {
+            "difficulty": 5.88,
+            "distinctOperands": 13,
+            "distinctOperators": 9,
+            "effort": 970.96,
+            "length": 37,
+            "operands": 17,
+            "operators": 20,
+            "vocabulary": 22,
+            "volume": 165.0
+          },
+          "length": 10,
+          "maintainability": 61.99,
+          "name": "Grade",
+          "nesting": 1,
+          "nloc": 10,
+          "params": 2,
+          "start": 9
+        },
+        {
+          "cognitive": 4,
+          "cyclomatic": 5,
+          "documented": false,
+          "end": 36,
+          "exported": true,
+          "halstead": {
+            "difficulty": 17.71,
+            "distinctOperands": 12,
+            "distinctOperators": 17,
+            "effort": 4903.52,
+            "length": 57,
+            "operands": 25,
+            "operators": 32,
+            "vocabulary": 29,
+            "volume": 276.9
+          },
+          "length": 13,
+          "maintainability": 57.93,
+          "name": "Lookup",
+          "nesting": 2,
+          "nloc": 13,
+          "params": 2,
+          "start": 24
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "documented": false,
+          "end": 50,
+          "exported": true,
+          "halstead": {
+            "difficulty": 9.09,
+            "distinctOperands": 11,
+            "distinctOperators": 10,
+            "effort": 1677.07,
+            "length": 42,
+            "operands": 20,
+            "operators": 22,
+            "vocabulary": 21,
+            "volume": 184.48
+          },
+          "length": 13,
+          "maintainability": 64.16,
+          "name": "Apply",
+          "nesting": 1,
+          "nloc": 8,
+          "params": 1,
+          "start": 38
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 2,
+          "documented": false,
+          "end": 44,
+          "exported": false,
+          "halstead": {
+            "difficulty": 7.0,
+            "distinctOperands": 4,
+            "distinctOperators": 7,
+            "effort": 411.67,
+            "length": 17,
+            "operands": 8,
+            "operators": 9,
+            "vocabulary": 11,
+            "volume": 58.81
+          },
+          "length": 6,
+          "maintainability": 70.37,
+          "name": "(anonymous)",
+          "nesting": 1,
+          "nloc": 6,
+          "params": 1,
+          "start": 39
+        }
+      ],
+      "language": "go",
+      "lines": 50,
+      "path": "sample.go",
+      "smells": [
+        {
+          "function": "Grade",
+          "kind": "flag-param",
+          "line": 9,
+          "name": "curve"
+        },
+        {
+          "function": "Grade",
+          "kind": "magic-number",
+          "line": 10,
+          "name": "90"
+        },
+        {
+          "function": "Grade",
+          "kind": "magic-number",
+          "line": 12,
+          "name": "80"
+        },
+        {
+          "function": "Grade",
+          "kind": "magic-number",
+          "line": 14,
+          "name": "50"
+        }
+      ]
+    }
+  ],
+  "schema": 2,
+  "totals": {
+    "blank": 5,
+    "code": 41,
+    "comment": 4,
+    "documented": 1,
+    "exported": 3,
+    "files": 1,
+    "functions": 4,
+    "lines": 50
+  }
+}

@@ -5,17 +5,19 @@ import {
   type HistoryEntry,
   type Module,
 } from '@tolva/core';
-import type { ForgeView } from '@tolva/forge';
+import { repositoryPulls, type ForgeView } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import { hotspotsOf } from '../../../runtime/tools/hotspots.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
 import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';
+import { withHotspots } from './hotspots.ts';
 import { rankedCandidates } from './rank.ts';
 import {
   candidatesOf,
@@ -37,9 +39,8 @@ export async function gatherInputs(ctx: CommandContext, forge: ForgeView): Promi
   const base = await forge.defaultBranch();
   await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
   const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
-  const [open, closed, history] = await Promise.all([
-    forge.openPullRequests(),
-    forge.closedPullRequests(),
+  const [{ open, closed }, history] = await Promise.all([
+    repositoryPulls(forge),
     readHistory(ctx.cwd).catch(() => []),
   ]);
   const pulls = { open: open.map((pull) => pull.headRef), closed };
@@ -50,19 +51,20 @@ export async function planIn(
   path: string,
   inputs: Inputs,
   options: { ctx: CommandContext; modules: Module[]; agent: Agent | undefined; repo: string },
-): Promise<{ candidate?: Candidate; score?: number; reason?: string }> {
+): Promise<{ candidate?: Candidate; score?: number; hotspot?: number; reason?: string }> {
   const { ctx, modules } = options;
   const fs = nodeFileSystem(path);
   const purpose = await loadPurpose(fs);
   const weights = purpose?.weights ?? {};
   const agentRules = agentRulesOf(options.agent ? modules : []);
+  const tools = toolSource(ctx, path);
   const report = await measure(fs, {
     modules,
     context: ctx,
     history: seriesOf(inputs.history),
     records: inputs.history,
     weights,
-    tools: toolSource(ctx, path),
+    tools,
     artifacts: onlyArtifacts(inputs.artifacts, agentRules.artifacts),
   });
   const settings = {
@@ -71,17 +73,17 @@ export async function planIn(
     budgets: ctx.config.repo?.improve?.budgets ?? {},
   };
   const ignore = ctx.config.repo?.improve?.ignore ?? [];
-  const candidates = candidatesOf(
-    withoutIgnored(report, ignore),
-    agentRules.briefs,
-    agentRules.policies,
+  const candidates = withHotspots(
+    candidatesOf(withoutIgnored(report, ignore), agentRules.briefs, agentRules.policies),
+    await hotspotsOf(modules, tools),
   );
   const chosen = eligibleOf(candidates, inputs.pulls, settings, new Date());
   if ('reason' in chosen) return chosen;
   const rank = { ctx, agent: options.agent, repo: options.repo, path, purpose };
   const [candidate] = await rankedCandidates(chosen.eligible, rank);
   if (!candidate) return { reason: 'nothing to improve within the module budgets' };
-  return { candidate, score: improveScore(candidate) };
+  const { hotspot } = candidate;
+  return { candidate, score: improveScore(candidate), ...(hotspot !== undefined && { hotspot }) };
 }
 
 /** The report without the ignored rules and fingerprints, before signals are grouped. */

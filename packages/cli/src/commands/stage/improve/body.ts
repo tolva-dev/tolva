@@ -1,4 +1,5 @@
-import { reportArtifacts } from '@tolva/core';
+import { reportArtifacts, type RecipeResult } from '@tolva/core';
+import { evidenceBlock } from '../../../runtime/recipes/evidence/render.ts';
 import type { Measurement } from './fix-outcome.ts';
 import type { Candidate } from './select.ts';
 
@@ -54,13 +55,17 @@ export function afterValue(
   return candidate.value - fixed.resolved.length;
 }
 
-/** The notes with how the fix was measured first, when it reads a CI artifact. */
+/**
+ * The notes after how the fix was measured, when it reads a CI artifact, the behavior guard, and
+ * the recipe's evidence when it proved more than the edit (several attempts).
+ */
 export function withMeasurement(
-  fixed: { measurement?: Measurement | undefined },
+  fixed: { measurement?: Measurement | undefined; evidence?: RecipeResult | undefined },
   notes: string,
+  guard?: string,
 ): string {
   const line = fixed.measurement && measurementLine(fixed.measurement);
-  return [line, notes].filter(Boolean).join('\n\n');
+  return [line, guard, evidenceBlock(fixed.evidence), notes].filter(Boolean).join('\n\n');
 }
 
 function measurementLine(measurement: Measurement): string {

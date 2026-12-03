@@ -1,47 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../../runtime/cli/run.ts';
-import { builtinModules } from '../../../../runtime/builtins/index.ts';
-import { verifyCommand } from '../index.ts';
+import { describe, expect, it } from 'vitest';
+import { payloadsOf, pullRequest, verify } from './runtime.fixtures.ts';
 
 const feature = (status: string, claim: string) =>
   `---\nid: greet\nstatus: ${status}\n---\n\n# Greet\n\n## Claims\n\n- ${claim}\n`;
 const cases = (claim: string, command: string, extra = '') =>
   `- claim: ${claim}\n  run: ${command}\n${extra}`;
-const ownerConfig = '/home/user/.config/tolva/config.yml';
-
-async function pullRequest(base: Record<string, string>, change: Record<string, string>) {
-  const repo = await repositoryWithRemote({ 'README.md': '', ...base });
-  repo.git('switch', '-q', '-c', 'feature');
-  await writeFiles(repo.root, change);
-  repo.git('add', '.');
-  repo.git('commit', '-qm', 'change');
-  repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
-  const head = repo.git('rev-parse', 'HEAD');
-  repo.git('switch', '-q', 'main');
-  return { ...repo, head };
-}
-
-function forgeFor(head: string) {
-  return fakeForge({
-    pullRequest: vi.fn(async () => ({
-      ...{ number: 5, url: 'u', title: 'T', body: '', author: 'someone', headSha: head },
-      ...{ headRef: 'feature', headRepo: 'o/r', baseRef: 'main', baseSha: 'b'.repeat(40) },
-      ...{ draft: false, labels: [], mergeability: 'clean' as const },
-    })),
-    checks: vi.fn(async () => [{ name: 'ci', conclusion: 'success' as const }]),
-  });
-}
-
-async function verify(root: string, head: string, owner = 'runtime:\n  local: true\n') {
-  const env = { PATH: process.env.PATH };
-  const io = fakeIo({ [ownerConfig]: owner }, { cwd: root, env });
-  const command = verifyCommand(builtinModules, async () => forgeFor(head));
-  const code = await run(['verify', '5'], [command] as never, io);
-  return { code, out: io.out.join('\n') };
-}
 
 describe('stage:verify claim cases', () => {
   const invariant = {
@@ -59,8 +22,14 @@ describe('stage:verify claim cases', () => {
       'greeting.txt': 'bye\n',
       '.tolva/features/greet.cases.yml': cases('Prints hello.', 'true'),
     });
-    const { code, out } = await verify(root, head);
+    const { code, out, events } = await verify(root, head);
     expect(code).toBe(1);
+    expect(payloadsOf(events, 'claim/result')).toEqual([
+      {
+        ...{ feature: 'greet', claim: 'Prints hello.', side: 'head', result: 'fail' },
+        reason: 'stdout does not contain "hello"',
+      },
+    ]);
     expect(out).toContain('Claim of invariant `greet` fails: Prints hello.');
     expect(out).toContain('(`cat greeting.txt` stdout does not contain "hello")');
     expect(out).toContain(
@@ -70,8 +39,9 @@ describe('stage:verify claim cases', () => {
 
   it('skips the cases on this machine without the owner opting in', async () => {
     const { root, head } = await pullRequest(invariant, { 'greeting.txt': 'bye\n' });
-    const { code, out } = await verify(root, head, '');
+    const { code, out, events } = await verify(root, head, '');
     expect(code).toBe(0);
+    expect(payloadsOf(events, 'claim/result')).toEqual([]);
     expect(out).toContain('<b>Claim cases</b> · skipped');
     expect(out).toContain('`runtime.local: true`');
   });
@@ -85,9 +55,27 @@ describe('stage:verify claim cases', () => {
       },
       { done: '' },
     );
-    const { code, out } = await verify(root, head);
+    const { code, out, events } = await verify(root, head);
     expect(code).toBe(0);
+    expect(payloadsOf(events, 'claim/result')).toMatchObject([
+      { claim: 'Is done.', side: 'head', result: 'pass' },
+      { claim: 'Is done.', side: 'base', result: 'fail' },
+    ]);
     expect(out).toContain('Claim of goal `greet` now passes: Is done.');
     expect(out).toContain('| pass | fail: exited with 1, expected 0 |');
+  });
+
+  it('records an error for each claim when the setup fails', async () => {
+    const { root, head } = await pullRequest(
+      { '.tolva/config.yml': 'verify:\n  runtime:\n    setup: test -f ready\n', ...invariant },
+      { 'other.txt': '' },
+    );
+    const { events } = await verify(root, head);
+    expect(payloadsOf(events, 'claim/result')).toEqual([
+      {
+        ...{ feature: 'greet', claim: 'Prints hello.', side: 'head', result: 'error' },
+        reason: 'on the head, setup `test -f ready` exited with 1',
+      },
+    ]);
   });
 });

@@ -1,7 +1,15 @@
 import type { FileSystem, FixCommand, RepoFacts } from './contract.ts';
 import type { DependencyUpdateReader } from './dependency-updates.ts';
-import type { ModuleRules, TypeEscapeSpec } from './ecosystem-checks.ts';
+import type {
+  CommentMarkers,
+  ManifestEdit,
+  ModuleRules,
+  TypeEscapeSpec,
+} from './ecosystem-checks.ts';
+import type { ReleaseHistorySource } from './package-releases.ts';
 import type { LicenseListing } from './providers.ts';
+import type { ReleaseSupport } from './release.ts';
+import type { RuntimeHinter } from './runtime-hints.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
 export interface Ecosystem {
@@ -9,7 +17,11 @@ export interface Ecosystem {
   /** Files whose presence sets a repository fact. */
   markers?: Marker[];
   runtimes?: RuntimeSpec[];
+  /** Globs of configuration files that pin runtimes in setup steps or image tags, as workflows. */
+  runtimeConfigs?: string[];
   lockfiles?: LockfileSpec[];
+  /** Registries that date the packages of its lockfiles, for `deps/libyear`. */
+  releaseHistories?: ReleaseHistorySource[];
   linters?: LinterSpec[];
   /** Package manager or CI fact → the ecosystem name dependency update tools use. */
   updateEcosystems?: Record<string, string>;
@@ -18,16 +30,26 @@ export interface Ecosystem {
   testFiles?: RegExp[];
   /** Readers of this language's dependency updates in a diff, for the dependency review. */
   dependencyUpdates?: DependencyUpdateReader[];
+  /** How its manifests drop a dependency, before `commands` sync the lockfile. */
+  manifestEdits?: ManifestEdit[];
   /** Package manager commands deterministic fixes run in the fix worktree. */
   commands?: PackageManagerCommands[];
   /** Commands that run the tests with line coverage, so Improve can re-measure an agent's tests. */
   coverage?: CoverageCommand[];
   /** Extensions of source files people write in this language, without the dot, as `py`. */
   sourceExtensions?: string[];
+  /** Name endings of files this language's tools generate beside its sources, as `.d.ts`. */
+  generatedSuffixes?: string[];
   /** Type checker escapes the `types` module counts. */
   typeEscapes?: TypeEscapeSpec[];
+  /** How comments start in its files, for the notes the `notes` module reads. */
+  commentMarkers?: CommentMarkers[];
   /** Rules this language adds to a check module, under the module's id. */
   moduleRules?: ModuleRules[];
+  /** Install, start, and entry point commands its files declare, suggested by `repo:init`. */
+  runtimeHints?: RuntimeHinter[];
+  /** How a release candidate writes its version and how its built package is smoke tested. */
+  release?: ReleaseSupport;
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */
@@ -106,6 +128,19 @@ export interface LockfileSpec {
   /** The package manager fact that writes it. */
   packageManager: string;
   parse?(text: string): Locked[];
+  /**
+   * Which packages the repository declares; absent when tolva cannot tell. Reads the lockfile and,
+   * when it does not record the manifests (yarn v1, Poetry), the manifests beside it.
+   */
+  declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>;
+}
+
+/** What a lockfile records of the repository's own manifests. */
+export interface DeclaredPackages {
+  /** Packages its manifests declare, at their locked versions, without its own packages. */
+  direct: Locked[];
+  /** Names of its own workspace packages, which the lockfile may list among its packages. */
+  workspace: string[];
 }
 
 export interface LinterSpec {

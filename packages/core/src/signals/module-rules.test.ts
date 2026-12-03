@@ -38,3 +38,29 @@ describe('withModuleRules', () => {
     expect(twice[0]).toBe(once[0]);
   });
 });
+
+describe('withModuleRules feeding', () => {
+  const ignores = { tool: 'toy', paths: ['.toyignore'], entries: () => [] };
+  const feeder = {
+    moduleRules: [
+      {
+        module: 'a',
+        providers: [provider('toy')],
+        rules: [],
+        feeds: ['a/own'],
+        ignoreFiles: [ignores],
+      },
+    ],
+  };
+
+  it('lets the fed rules read the added providers and adds their ignore files', () => {
+    const [a] = withModuleRules([module('a')], [feeder]);
+    expect(a?.rules.map((each) => [each.id, each.uses])).toEqual([['a/own', ['toy']]]);
+    expect(a?.ignoreFiles).toEqual([ignores]);
+  });
+
+  it('feeds once when joined again', () => {
+    const once = withModuleRules([module('a')], [feeder]);
+    expect(withModuleRules(once, [feeder])[0]).toBe(once[0]);
+  });
+});

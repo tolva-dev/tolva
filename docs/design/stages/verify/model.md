@@ -18,6 +18,12 @@ reproducible, so they carry the strictest evidence rules.
 - Every finding cites `path:line` and either a reproduction or the reasoning that makes it wrong.
 - **Findings are verified before they count.** A second pass tries to refute each finding; only
   findings that survive, or that come with a failing reproduction, can fail the verdict.
+- **Panels.** When several agents review together, a finding counts only when every member that
+  judged it confirms it (two members reporting it independently count as one confirmation); a
+  split panel makes it disputed, which asks a person instead of blocking
+  ([attempts](../../work/attempts.md)). The pull request's
+  [work type](../../work/classification.md#pull-requests) decides whether the review runs as a panel
+  and with which members (`recipes.<workType>.attempts.review` or `.refute`).
 - A finding that can be turned into a test is turned into one; the test, not the opinion, then
   decides.
 - Style preferences are never findings.

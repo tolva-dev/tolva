@@ -1,10 +1,11 @@
-import { buildTask, runEdit, type Agent, type EditCheck } from '@tolva/agents';
+import { runEdit, type Agent, type EditCheck } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import { editedFiles } from '../../../runtime/edits/files.ts';
 import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
 import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
 import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
-import { conflictPrompt, fixPrompt, leftoverMarkers, runTests, tampering } from './agent-repair.ts';
+import { leftoverMarkers, runTests, tampering } from './agent-repair.ts';
+import { conflictTask, repairTask } from './repair-tasks.ts';
 
 /** An edit call and the files it changed, for the comment and the run log. */
 export interface EditRecord {
@@ -43,13 +44,7 @@ export async function repairByAgent(
   { test, isTest, revision, budgets }: Repairing & { test: string; isTest: IsTestFile },
   output: string,
 ): Promise<AgentEdit> {
-  const task = buildTask('repair-tests', {
-    budget: budgets?.('repair-tests') ?? {},
-    goal: 'Make the failing tests pass without weakening them.',
-    instructions: fixPrompt(output),
-    context: revision,
-    constraints: ['no-test-weakening', 'no-shell'],
-  });
+  const task = repairTask(output, revision, budgets?.('repair-tests'));
   const edit = await runEdit(agent, task, {
     cwd: path,
     check: () => testsPass(path, test, isTest),
@@ -64,13 +59,7 @@ export async function resolveByAgent(
   sources: string[],
   { revision, budgets }: Repairing,
 ): Promise<AgentEdit> {
-  const task = buildTask('resolve-conflicts', {
-    budget: budgets?.('resolve-conflicts') ?? {},
-    goal: 'Resolve the merge conflicts so both sides keep working.',
-    instructions: conflictPrompt(sources),
-    context: { ...revision, files: sources.map((path) => ({ path, why: 'has conflicts' })) },
-    constraints: ['no-shell'],
-  });
+  const task = conflictTask(sources, revision, budgets?.('resolve-conflicts'));
   const edit = await runEdit(agent, task, { cwd: path, check: () => markersGone(path, sources) });
   return agentEdit(path, edit, (failed) => ({
     outcome: 'conflict',

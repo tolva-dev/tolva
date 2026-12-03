@@ -19,7 +19,7 @@ export async function coderabbitReview(
 ): Promise<ReviewOutcome | 'waiting'> {
   const run = (await forge.checks(head)).find((check) => check.name === checkName);
   if (!run || run.conclusion === 'pending') return 'waiting';
-  const names = { reviewer: 'coderabbit', refuter: 'none', refuted: 0 };
+  const names = { reviewer: 'coderabbit', reviewerName: 'CodeRabbit', refuter: 'none', refuted: 0 };
   if (run.conclusion !== 'success') {
     const error = `CodeRabbit did not review this head (${run.title ?? run.conclusion})`;
     return { status: 'error', ...names, findings: [], error };

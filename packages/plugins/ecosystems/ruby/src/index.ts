@@ -1,5 +1,6 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { hashComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { simplecovCoverageCommand } from './coverage.ts';
+import { gemMetadata } from './licenses.ts';
 import { rspecRecipe } from './recipe.ts';
 import { ruby as rubyRuntime } from './runtime.ts';
 import { bundlerUpdates } from './updates.ts';
@@ -10,6 +11,7 @@ import { bundlerUpdates } from './updates.ts';
  */
 export const ruby: Ecosystem = {
   id: 'ruby',
+  commentMarkers: [{ ...hashComments, extensions: ['rb'], names: ['Rakefile', 'Gemfile'] }],
   sourceExtensions: ['rb'],
   markers: [
     { file: 'Gemfile', fact: 'languages', value: 'ruby' },
@@ -25,6 +27,10 @@ export const ruby: Ecosystem = {
   coverage: [simplecovCoverageCommand],
 };
 
-export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-ruby', ecosystems: [ruby] };
+export const plugin: Plugin = {
+  name: '@tolva/plugin-ecosystems-ruby',
+  ecosystems: [ruby],
+  reports: [gemMetadata],
+};
 
 export default plugin;

@@ -17,7 +17,7 @@ export const sourceFiles: Provider<SourceFile[]> = {
   async run({ fs, ecosystems }) {
     const pattern = sourcePattern(ecosystems);
     if (!pattern) return [];
-    const paths = (await fs.glob(pattern)).filter((path) => !isGenerated(path));
+    const paths = (await fs.glob(pattern)).filter((path) => !isGenerated(path, ecosystems));
     const texts = await Promise.all(paths.map((path) => fs.read(path)));
     return paths.map((path, index) => ({ path, lines: (texts[index] ?? '').split('\n') }));
   },
@@ -40,13 +40,14 @@ export function isTestFile(path: string): boolean {
   );
 }
 
-/** Build output, vendored code, declaration files, and bundles. */
-export function isGenerated(path: string): boolean {
+/** Build output, vendored code, bundles, and the files the ecosystems' tools generate. */
+export function isGenerated(path: string, ecosystems: readonly Ecosystem[]): boolean {
   const parts = path.split('/');
   const name = parts.at(-1) ?? '';
+  const suffixes = ecosystems.flatMap((ecosystem) => ecosystem.generatedSuffixes ?? []);
   return (
     parts.some((part) => generatedDirs.has(part)) ||
-    name.endsWith('.d.ts') ||
+    suffixes.some((suffix) => name.endsWith(suffix)) ||
     name.includes('.min.')
   );
 }

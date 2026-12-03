@@ -1,0 +1,130 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { RunEvent } from '@tolva/core';
+import type { Command } from '../../../runtime/cli/command.ts';
+import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
+import { run } from '../../../runtime/cli/run.ts';
+import { writeDaemonStatus, type DaemonStatus } from '../../../runtime/daemon/status-file.ts';
+import { openRunLog } from '../../../runtime/history/run-log.ts';
+import { ulid } from '../../../runtime/history/ulid.ts';
+import { daemonStatusCommand } from './index.ts';
+
+const now = new Date('2026-12-01T12:00:00.000Z');
+const config = {
+  '/home/user/.config/tolva/config.yml': [
+    'repositories: [o/r]',
+    'scheduler: { budget: { calls: 50 } }',
+    'agents: { budget: { daily: { costUsd: 5 } } }',
+  ].join('\n'),
+};
+
+const report: RunEvent = {
+  id: ulid(now.getTime() - 60_000),
+  run: 'r',
+  at: '2026-12-01T11:59:00.000Z',
+  v: 1,
+  repo: 'o/r',
+  subject: { kind: 'pull', number: 1 },
+  version: 'h',
+  kind: 'agent/report',
+  payload: {
+    stage: 'review',
+    agent: 'claude',
+    outcome: 'ran',
+    usage: { calls: 2, inputTokens: 1, outputTokens: 1, costUsd: 1.5 },
+  },
+} as RunEvent;
+
+const status: DaemonStatus = {
+  pid: 42,
+  startedAt: '2026-12-01T10:00:00.000Z',
+  heartbeatAt: '2026-12-01T11:59:40.000Z',
+  state: 'running',
+  ...{ loops: ['review', 'land'], jobs: 1, intervalMs: 300_000, pollMs: 60_000 },
+  ...{ passes: 3, lastPassAt: '2026-12-01T11:58:00.000Z', errors: 0 },
+  queue: [],
+  running: [
+    {
+      repo: 'o/r',
+      kind: 'review',
+      subject: { kind: 'pull', number: 1 },
+      version: 'h',
+      startedAt: '2026-12-01T11:58:10.000Z',
+      deadlineAt: '2026-12-01T13:58:10.000Z',
+    },
+  ],
+  stuck: [],
+  limited: [
+    {
+      repo: 'o/r',
+      kind: 'improve',
+      subject: { kind: 'repository' },
+      version: 'c',
+      reason: 'quota',
+      until: '2026-12-01T12:30:00.000Z',
+    },
+  ],
+  quotas: [
+    {
+      key: 'github:user:gh',
+      limit: 5000,
+      remaining: 100,
+      resetAt: '2026-12-01T12:30:00.000Z',
+      observedAt: '2026-12-01T11:59:00.000Z',
+    },
+  ],
+};
+
+async function statusOf(written: DaemonStatus | undefined, alive = true) {
+  const path = join(await mkdtemp(join(tmpdir(), 'status-test-')), 'daemon.json');
+  if (written) await writeDaemonStatus(path, written);
+  const log = openRunLog(':memory:');
+  log.append(report);
+  const command = daemonStatusCommand({ openLog: () => log, alive: () => alive, now: () => now });
+  const io = fakeIo(config, { env: { TOLVA_DAEMON_STATUS: path } });
+  const code = await run(['operate:status', '--json'], [command as Command], io);
+  return { code, result: JSON.parse(io.out.join('')).result };
+}
+
+describe('operate:status', () => {
+  it('reports the running daemon with its queue, quotas, and budgets', async () => {
+    const { code, result } = await statusOf(status);
+    expect(code).toBe(0);
+    expect(result.daemon).toMatchObject({ pid: 42, alive: true, passes: 3, quotas: status.quotas });
+    expect(result.daemon.limited[0]).toMatchObject({ reason: 'quota' });
+    expect(result.budgets).toEqual([
+      { scope: 'machine', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: 50, costUsd: null } },
+      { scope: 'o/r', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: null, costUsd: 5 } },
+    ]);
+  });
+
+  it.each<[string, DaemonStatus, boolean]>([
+    ['a stopped daemon', { ...status, state: 'stopped' }, true],
+    ['a stale heartbeat', { ...status, heartbeatAt: '2026-12-01T11:50:00.000Z' }, true],
+    ['a pid that is gone', status, false],
+  ])('is not alive for %s', async (_, written, alive) => {
+    expect((await statusOf(written, alive)).result.daemon.alive).toBe(false);
+  });
+
+  it('says when no daemon ever ran', async () => {
+    const { result } = await statusOf(undefined);
+    expect(result.daemon).toBeNull();
+  });
+
+  it('renders the status as text', async () => {
+    const path = join(await mkdtemp(join(tmpdir(), 'status-test-')), 'daemon.json');
+    await writeDaemonStatus(path, status);
+    const log = openRunLog(':memory:');
+    const command = daemonStatusCommand({ openLog: () => log, alive: () => true, now: () => now });
+    const io = fakeIo(config, { env: { TOLVA_DAEMON_STATUS: path } });
+    await run(['operate:status'], [command as Command], io);
+    const text = io.out.join('\n');
+    expect(text).toContain('Daemon 42 running');
+    expect(text).toContain('review o/r#1 since');
+    expect(text).toContain('improve o/r: quota');
+    expect(text).toContain('github:user:gh 100/5000');
+    expect(text).toContain('machine 0/50 calls, $0.00');
+  });
+});

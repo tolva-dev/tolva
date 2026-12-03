@@ -1,0 +1,102 @@
+{
+  "authors": 3,
+  "commits": 6,
+  "couplings": [
+    {
+      "commits": 3,
+      "confidence": 75.0,
+      "paths": ["src/app.ts", "src/util.ts"],
+      "support": 50.0
+    }
+  ],
+  "days": 180,
+  "files": [
+    {
+      "added": 1,
+      "authors": 1,
+      "commits": 1,
+      "firstCommit": 1769817600,
+      "lastCommit": 1769817600,
+      "ownership": 100.0,
+      "path": ".mailmap",
+      "removed": 0
+    },
+    {
+      "added": 1,
+      "authors": 1,
+      "commits": 1,
+      "firstCommit": 1770681600,
+      "lastCommit": 1770681600,
+      "ownership": 100.0,
+      "path": "README.md",
+      "removed": 0
+    },
+    {
+      "added": 0,
+      "authors": 1,
+      "commits": 1,
+      "firstCommit": 1769385600,
+      "lastCommit": 1769385600,
+      "ownership": 100.0,
+      "path": "logo.bin",
+      "removed": 0
+    },
+    {
+      "added": 7,
+      "authors": 2,
+      "commits": 4,
+      "firstCommit": 1767225600,
+      "lastCommit": 1769817600,
+      "ownership": 50.0,
+      "path": "src/app.ts",
+      "removed": 0
+    },
+    {
+      "added": 1,
+      "authors": 1,
+      "commits": 1,
+      "firstCommit": 1770681600,
+      "lastCommit": 1770681600,
+      "ownership": 100.0,
+      "path": "src/legacy.py",
+      "removed": 0
+    },
+    {
+      "added": 6,
+      "authors": 3,
+      "commits": 4,
+      "firstCommit": 1767225600,
+      "lastCommit": 1769385600,
+      "ownership": 50.0,
+      "path": "src/util.ts",
+      "removed": 3
+    }
+  ],
+  "head": "a2844b53aa20ff0bc0a73f2027862479b86eafa9",
+  "headTime": 1770681600,
+  "hotspots": [
+    {
+      "commits": 4,
+      "complexity": 5,
+      "path": "src/app.ts",
+      "rank": 1,
+      "score": 100.0
+    },
+    {
+      "commits": 4,
+      "complexity": 2,
+      "path": "src/util.ts",
+      "rank": 2,
+      "score": 40.0
+    },
+    {
+      "commits": 1,
+      "complexity": 2,
+      "path": "src/legacy.py",
+      "rank": 3,
+      "score": 10.0
+    }
+  ],
+  "schema": 1,
+  "since": 1755129600
+}

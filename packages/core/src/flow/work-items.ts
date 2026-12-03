@@ -16,6 +16,10 @@ export const workKinds = [
   'record',
   'triage',
   'build-round',
+  'build-implement',
+  'cases',
+  'promote',
+  'release',
 ] as const;
 
 export type WorkKind = (typeof workKinds)[number];
@@ -38,6 +42,8 @@ export interface WorkFacts {
   deadline?: string;
   /** The proposing loop's own score; higher goes first. */
   score?: number;
+  /** Improve: the hotspot score (0–100) of the chosen candidate's hottest file; breaks score ties. */
+  hotspot?: number;
   risk?: 'low' | 'medium' | 'high';
 }
 
@@ -70,6 +76,10 @@ export const heldKinds: readonly WorkKind[] = [
   'improve',
   'learn',
   'build-round',
+  'build-implement',
+  'cases',
+  'promote',
+  'release',
 ];
 
 export type WorkItemInput = Omit<WorkItem, 'id'>;

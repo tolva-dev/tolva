@@ -18,7 +18,7 @@ import {
   writeEffect,
 } from '@tolva/core';
 import { slugOf, type Forge, type ForgeView, type PullRequestDetails } from '@tolva/forge';
-import { pickAgents, type AgentContext, type AgentPicker } from '../../../runtime/agents.ts';
+import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import type { Command, CommandContext, ExitCode } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
@@ -35,11 +35,13 @@ import { defaultRunner, type Runner } from './dependency/facts.ts';
 import { defaultFetcher, type Fetcher } from './dependency/fetch.ts';
 import { dependencyReview } from './kinds.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
-import { agentReportEvents } from './events.ts';
+import { reviewEvents } from './panel-events.ts';
 import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
 import { alreadyReviewed, decideReview, readReview, type ReviewSnapshot } from './decide.ts';
 import { reviewReport, type ReviewVerdict } from './report/index.ts';
 import { codeReviews, type CodeReviews } from './reviewers.ts';
+import { panelOf, typeReview, typedAgents } from './typed.ts';
+import type { TypedPull } from '../../../runtime/report/work-type.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
@@ -59,6 +61,8 @@ export interface ReviewResult {
   patchId?: string;
   /** `/tolva accept` and `/tolva reject` comments that applied to this head. */
   overrides?: Override[];
+  /** The work type the pull request was classified as, whose settings the review ran with. */
+  typed?: TypedPull;
 }
 
 export type ForgeFactory = (
@@ -163,12 +167,19 @@ async function reviewHead(
     return finish(ctx, access, reused, files);
   }
   const registry = await loadRegistry(ctx);
-  const origin = originOf(pull, registry.bots);
+  const origin = originOf(pull, registry.bots, forge.repo);
   const decision = selectReview({ files });
   if (!decision.run) return skip(decision.reason ?? '');
+  const bound = boundAgents(agentsFor, registry.agents, registry.forges);
+  const revisions = { base, head };
+  const typing = { ctx, forge, registry, pull, origin, revisions, files, agentsFor: bound };
+  const typed = await typeReview(typing);
+  const kind = origin === 'dependency' ? 'dependency-review' : 'review';
   const request = {
     ctx,
-    agentsFor: (context: AgentContext) => agentsFor(context, registry.agents),
+    agentsFor: typedAgents(bound, typed?.settings, kind),
+    panel: panelOf(typed?.settings),
+    settings: typed?.settings,
     forge,
     runner,
     fetcher,
@@ -189,7 +200,7 @@ async function reviewHead(
   const { overrides, events } = await readVerdictAnswers(forge, number, head);
   const scope = { repo: slugOf(forge.repo), pull: number, head };
   const rules = intentRules(ctx.config);
-  [...events, ...agentReportEvents(scope, all, rules)].forEach(ctx.events.record);
+  [...events, ...reviewEvents(scope, reviews, rules)].forEach(ctx.events.record);
   const judged = judgmentOf(all, ctx, { pull, files, overrides, origin });
   const result = {
     number,
@@ -197,6 +208,7 @@ async function reviewHead(
     verdict: judged.verdict === 'pending' ? ('waiting' as const) : judged.verdict,
     patchId,
     ...(overrides.length > 0 && { overrides }),
+    ...(typed && { typed: { classification: typed.classification, recipe: typed.recipe } }),
     ...(reviews.own && { outcome: reviews.own }),
     ...(reviews.external.length > 0 && { external: reviews.external }),
     ...(error && { reason: error }),
@@ -324,8 +336,8 @@ function reportOf(
   outcome: ReviewOutcome,
   rest: { files: DiffFile[]; judged: Judged[] },
 ) {
-  const { number, head, verdict, external = [], overrides } = result;
-  const base = { forge, head, number, verdict, outcome, external };
+  const { number, head, verdict, external = [], overrides, typed } = result;
+  const base = { forge, head, number, verdict, outcome, external, typed };
   return reviewReport({ ...base, ...rest, ...(overrides && { overrides }) });
 }
 

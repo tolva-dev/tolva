@@ -10,9 +10,11 @@ import type { Ecosystem } from './ecosystem.ts';
 import type { Notifier } from './notifiers.ts';
 import type { IgnoreFile } from './ignore-files.ts';
 import type { ReportSource } from './reports.ts';
+import type { ReleaseRegistry } from './release-registries.ts';
 import type { ToolRequirement, ToolSource } from './tools.ts';
 import type { Topic } from './topics.ts';
 import type { Asker } from './asks.ts';
+import type { Recipe, TaskKind, WorkType } from './recipes.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -60,6 +62,8 @@ export interface RepoFacts {
 /** The repository at one commit: paths are relative to its root, globs follow node:path matchesGlob. */
 export interface FileSystem {
   read(path: string): Promise<string | undefined>;
+  /** The file's bytes as stored, for content that may not be text; absent where only text is read. */
+  readBytes?(path: string): Promise<Uint8Array | undefined>;
   glob(pattern: string): Promise<string[]>;
   /** When each line of a file was last changed; absent without version control, undefined for a file without history. */
   blame?(path: string): Promise<BlameLine[] | undefined>;
@@ -107,6 +111,11 @@ export interface ModuleRequirements {
    * into.
    */
   optIn?: string;
+  /**
+   * Reads package registries' release metadata (`tools.releases`): unmet where the runner has
+   * none, as when the owner turned registry lookups off.
+   */
+  registries?: boolean;
 }
 
 export interface Provider<Output = unknown> {
@@ -122,6 +131,11 @@ export interface Provider<Output = unknown> {
    * is skipped only when none of its applicable providers can run.
    */
   requires?: ModuleRequirements;
+  /**
+   * The id of another provider of the module this one stands in for: it runs only when that one
+   * cannot run here, such as an external tool behind tolva's own engine.
+   */
+  fallbackFor?: string;
   run(context: ProviderContext): Promise<Output>;
 }
 
@@ -152,6 +166,8 @@ export interface Rule {
   detect(input: RuleInput): Signal[];
   /** Rules with a metric return signals most valuable first; others are sorted by location. */
   metric?: Metric;
+  /** Module options whose limits decide what this rule counts, such as a complexity budget. */
+  thresholds?: Threshold[];
   /** Narrow instructions an agent follows to repair signals marked `fixable: agent`. */
   brief?: string;
   /** Deterministic repair of one signal: files to write and commands to run, or none when it cannot be fixed. */
@@ -201,8 +217,8 @@ export interface FixContext {
   bots?: readonly UpdateBot[];
   /** Every registered ecosystem, in load order; none when omitted. */
   ecosystems?: readonly Ecosystem[];
-  /** Resolves a GitHub Action reference such as a tag to its commit SHA, when tolva can reach GitHub. */
-  resolveActionRef?(action: string, ref: string): Promise<string | undefined>;
+  /** Resolves a ref of a repository on the forge, such as a tag, to its commit SHA, when the forge is reachable. */
+  resolveRef?(slug: string, ref: string): Promise<string | undefined>;
 }
 
 export interface Metric {
@@ -210,6 +226,22 @@ export interface Metric {
   unit: string;
   value(input: RuleInput): number | undefined;
   target?: number;
+  /**
+   * A raw value, such as lines of code, recorded and charted but never judged: it has no tolerance,
+   * so it is never near or in breach, whatever the aspect's weight.
+   */
+  informational?: boolean;
+  /**
+   * The value's breakdown by part, such as each function's complexity keyed `path#name`, for finer
+   * deltas between two revisions; never judged.
+   */
+  parts?(input: RuleInput): Record<string, number> | undefined;
+}
+
+/** A numeric option in the rule's module section of `modules:` in .tolva/config.yml. */
+export interface Threshold {
+  key: string;
+  default: number;
 }
 
 export interface RuleInput {
@@ -240,6 +272,14 @@ export interface Plugin {
   topics?: Topic[];
   /** Ask decisions of the plugin's own topics, or of built-in ones. */
   asks?: Asker[];
+  /** Where tools publish new versions, so tool pins can be kept current. */
+  releaseRegistries?: ReleaseRegistry[];
+  /** Kinds of work; each is done by the one recipe that names it. */
+  workTypes?: WorkType[];
+  /** Kinds of agent task the recipes' agent steps name. */
+  taskKinds?: TaskKind[];
+  /** Ordered steps, agent tasks and deterministic gates, that do work types. */
+  recipes?: Recipe[];
 }
 
 /**
@@ -268,4 +308,8 @@ export const pluginCategories = [
   'events',
   'topics',
   'asks',
+  'releaseRegistries',
+  'workTypes',
+  'taskKinds',
+  'recipes',
 ] as const satisfies readonly PluginCategory[];

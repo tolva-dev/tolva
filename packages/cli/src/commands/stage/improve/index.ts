@@ -1,7 +1,15 @@
 import type { Agent, RunProcess } from '@tolva/agents';
-import { testFiles, type AgentRunner, type Effect, type Module } from '@tolva/core';
+import {
+  testFiles,
+  type AgentRunner,
+  type Effect,
+  type ForgeProvider,
+  type Module,
+} from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import { pickAgents } from '../../../runtime/agents.ts';
+import { pickAgents, taskAgent, type AgentChoice } from '../../../runtime/agents.ts';
+import { recipeSettings } from '../../../runtime/recipes/settings.ts';
+import { fixType } from './agent-fix.ts';
 import {
   exitCodes,
   type Command,
@@ -29,6 +37,8 @@ export interface ImproveView {
   signals?: string[];
   /** Improve's score of the chosen candidate; the daemon reads it as the item's `score`. */
   score?: number;
+  /** The chosen candidate's hotspot score; the daemon reads it as the item's `hotspot`. */
+  hotspot?: number;
   outcome: Applied['outcome'] | 'planned' | 'idle';
   detail: string;
   url?: string;
@@ -36,7 +46,9 @@ export interface ImproveView {
 
 export type AgentFactory = (
   ctx: CommandContext,
-  runners?: AgentRunner<Agent>[],
+  runners: readonly AgentRunner<Agent>[],
+  forges?: readonly ForgeProvider[],
+  choice?: AgentChoice,
 ) => Agent | undefined;
 
 export function improveCommand(
@@ -78,7 +90,7 @@ async function onDefaultBranch(
 }
 
 async function improve(
-  { ctx, tolva, registry: { modules, agents, ecosystems } }: Prepared,
+  { ctx, tolva, registry: { modules, agents, ecosystems, forges } }: Prepared,
   { agentFor, run }: { agentFor: AgentFactory; run?: RunProcess | undefined },
 ) {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
@@ -90,19 +102,24 @@ async function improve(
       exitCode: exitCodes.waiting,
     };
   const inputs = await gatherInputs(ctx, forge);
-  const agent = agentFor(ctx, agents);
+  const agent = agentFor(ctx, agents, forges);
+  const fixer = agentFor(ctx, agents, forges, recipeSettings(ctx, fixType).agents['fix-signals']);
   const { effects = [], ...view } = await withWorktree(
     ctx.cwd,
     `origin/${inputs.base}`,
     async (path): Promise<ImproveView & { effects?: Effect[] }> => {
-      const { candidate, score, reason } = await planIn(path, inputs, {
+      const { candidate, score, hotspot, reason } = await planIn(path, inputs, {
         ctx,
         modules,
         agent,
         repo: slugOf(forge.repo),
       });
       if (!candidate) return { outcome: 'idle', detail: reason ?? 'nothing to improve' };
-      const chosen = { ...describe(candidate), ...(score !== undefined && { score }) };
+      const chosen = {
+        ...describe(candidate),
+        ...(score !== undefined && { score }),
+        ...(hotspot !== undefined && { hotspot }),
+      };
       if (ctx.dryRun)
         return {
           ...chosen,
@@ -116,7 +133,7 @@ async function improve(
         forge,
         writer,
         base: inputs.base,
-        agent,
+        agent: fixer,
         isTest: testFiles(ecosystems),
         run,
       });
@@ -141,9 +158,9 @@ function describe(candidate: Candidate) {
   };
 }
 
-const defaultAgent: AgentFactory = (ctx, runners) => {
+const defaultAgent: AgentFactory = (ctx, runners, forges, choice) => {
   try {
-    return pickAgents(ctx, runners).reviewer;
+    return taskAgent(pickAgents(ctx, runners, forges), choice);
   } catch {
     return undefined;
   }

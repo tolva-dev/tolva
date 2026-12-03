@@ -6,7 +6,13 @@ export type AgentName = string;
 /** One prompt to an agent CLI: the process-level call a task is carried out with. */
 export interface AgentPrompt {
   cwd: string;
+  /** The user prompt: the task itself, its context and attachments. */
   prompt: string;
+  /**
+   * The stable instructions (contract, kind, guidance), sent as the system prompt so they cache;
+   * only sent to agents with `systemPrompt`, prepended to `prompt` for the others.
+   */
+  system?: string;
   timeoutMs?: number;
   /** `write` lets the agent edit files in `cwd`; it never gets a shell. */
   mode?: 'read' | 'write';
@@ -38,6 +44,8 @@ export interface AgentResult {
 export interface AgentCapabilities {
   /** The runner constrains its reply to `AgentPrompt.schema` natively. */
   structuredOutput?: boolean;
+  /** The runner sends `AgentPrompt.system` as a system prompt rather than as part of the prompt. */
+  systemPrompt?: boolean;
 }
 
 export interface Agent {

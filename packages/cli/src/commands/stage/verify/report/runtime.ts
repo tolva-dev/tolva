@@ -2,6 +2,7 @@ import type { CaseResult, ClaimCheck, RuntimeOutcome } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { at, type Links } from '../../../../runtime/report/links.ts';
 import { table } from '../../../../runtime/report/markdown.ts';
+import { caseRecordings, recordingLines } from './recordings.ts';
 
 const title = 'Claim cases';
 
@@ -28,7 +29,11 @@ export function runtimeSection(input: ReportInput): Section {
     status: broken.length > 0 ? 'fail' : notes.length > 0 ? 'info' : 'pass',
     title,
     result: runtimeResult(runtime, broken.length),
-    body: [...claimTable(input, runtime.claims), ...(notes.length > 0 ? ['', ...notes] : [])],
+    body: [
+      ...claimTable(input, runtime.claims),
+      ...(notes.length > 0 ? ['', ...notes] : []),
+      ...recordingLines(caseRecordings(runtime.claims)),
+    ],
   };
 }
 
@@ -45,7 +50,9 @@ function claimTable(links: Links, claims: readonly ClaimCheck[]): string[] {
 }
 
 function resultCell(result: CaseResult): string {
-  return result.status === 'pass' ? 'pass' : `fail: ${result.reason ?? ''}`;
+  const judged = result.judgedBy ? ` (judged by ${result.judgedBy})` : '';
+  if (result.status === 'pass') return `pass${judged}`;
+  return `${result.status}: ${result.reason ?? ''}${judged}`;
 }
 
 function runtimeResult(runtime: RuntimeOutcome, broken: number): string {

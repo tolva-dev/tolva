@@ -12,14 +12,14 @@ import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from '.
 import { runTests } from './agent-repair.ts';
 
 const sh = promisify(execFile);
-const lockfiles =
-  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Gemfile\.lock|Cargo\.lock|composer\.lock|poetry\.lock)$/;
 
 export type PushMode = 'fix' | 'merge';
 
 export interface PushSettings {
   fix: string[];
   lockfile: string | undefined;
+  /** The lockfile names the registered ecosystems declare; their conflicts go to `lockfile`. */
+  lockfiles: readonly string[];
   test: string | undefined;
   agent: Agent | undefined;
   author?: GitAuthor | undefined;
@@ -158,8 +158,9 @@ async function resolveConflicts(
   conflicted: string[],
   settings: Preparing,
 ): Promise<PushOutcome | undefined> {
-  const locks = conflicted.filter((file) => lockfiles.test(file));
-  const sources = conflicted.filter((file) => !lockfiles.test(file));
+  const isLock = (file: string) => settings.lockfiles.includes(file.split('/').at(-1) ?? file);
+  const locks = conflicted.filter(isLock);
+  const sources = conflicted.filter((file) => !isLock(file));
   const unresolvable =
     (locks.length > 0 && !settings.lockfile) || (sources.length > 0 && !settings.agent);
   if (conflicted.length === 0 || unresolvable) {

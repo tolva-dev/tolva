@@ -1,12 +1,7 @@
 import { aspects, type Aspect } from '../model/aspect.ts';
 import type { CheckOptions, RuleFinding } from './check.ts';
-import {
-  countTolerance,
-  evaluateIndicator,
-  type Direction,
-  type IndicatorEvaluation,
-  type Weight,
-} from '../model/indicator.ts';
+import type { Direction, IndicatorEvaluation, Weight } from '../model/indicator.ts';
+import { ruleIndicator } from '../model/rule-indicator.ts';
 import type { Signal } from './signal.ts';
 
 export interface AspectReport {
@@ -24,6 +19,10 @@ export interface IndicatorReport extends IndicatorEvaluation {
   tolerance: number | null;
   target: number;
   signals: Signal[];
+  /** A raw value that is charted but never judged, such as lines of code. */
+  informational?: true;
+  /** The value's breakdown by part, such as per function, when its rule gives one. */
+  parts?: Record<string, number>;
 }
 
 export function buildAspects(findings: RuleFinding[], options: CheckOptions): AspectReport[] {
@@ -45,26 +44,17 @@ function indicatorOf(
   weight: Weight,
   options: CheckOptions,
 ): IndicatorReport[] {
-  const { rule, signals, metric } = finding;
+  const { rule, signals, metric, parts } = finding;
   if (rule.metric && metric === undefined) return [];
-  const direction = rule.metric?.direction ?? 'down';
   const value = rule.metric ? (metric ?? 0) : signals.length;
-  const target = rule.metric?.target ?? (direction === 'up' ? 100 : 0);
-  const tolerance = countTolerance(weight);
   const history = options.history?.get(rule.id) ?? [];
-  const evaluation = evaluateIndicator({ value, direction, history, tolerance });
-  const unit = rule.metric?.unit ?? 'signals';
+  const { direction, unit, ...indicator } = ruleIndicator(rule, { value, history, weight });
+  const informational = rule.metric?.informational === true && { informational: true as const };
   return [
     {
-      id: rule.id,
-      summary: rule.summary,
-      direction,
-      unit,
-      value,
-      tolerance,
-      target,
-      ...evaluation,
-      signals,
+      ...{ id: rule.id, summary: rule.summary, direction, unit, value, ...indicator, signals },
+      ...informational,
+      ...(parts && { parts }),
     },
   ];
 }

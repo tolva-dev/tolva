@@ -1,6 +1,7 @@
 import { outputOf, signalOf, type Module, type Plugin, type Rule } from '@tolva/core';
 import { agedNotes, type AgedNote } from './notes.ts';
 
+export { markersOf } from './comments.ts';
 export { agedNotesProvider, type AgedNote } from './notes.ts';
 
 const defaultMaxAgeDays = 365;
@@ -13,6 +14,7 @@ export const agingNotes: Rule = {
   aspect: 'maintainability',
   severity: 'low',
   uses: [agedNotes.id],
+  thresholds: [{ key: 'maxAgeDays', default: defaultMaxAgeDays }],
   brief: [
     'This note has been in the code for a long time. Do exactly one of these:',
     'resolve it when the change is small and otherwise behavior-preserving, then remove the note;',

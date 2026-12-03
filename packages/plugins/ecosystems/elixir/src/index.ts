@@ -1,10 +1,11 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { hashComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { mixPackages } from './lockfile.ts';
 import { mixRecipe } from './recipe.ts';
 
 /** Elixir with Mix and Hex. */
 export const elixir: Ecosystem = {
   id: 'elixir',
+  commentMarkers: [{ ...hashComments, extensions: ['ex', 'exs'] }],
   sourceExtensions: ['ex', 'exs'],
   markers: [
     { file: 'mix.exs', fact: 'languages', value: 'elixir' },

@@ -47,6 +47,49 @@ describe('qualityStatus', () => {
     expect(status.aspects[1]?.indicators[0]).toMatchObject({ id: 'm/b', value: 4, status: 'ok' });
   });
 
+  it('judges a value metric in its own direction and unit (coverage/lines)', () => {
+    const coverage: Rule = {
+      ...rule,
+      id: 'coverage/lines',
+      aspect: 'maintainability',
+      metric: { direction: 'up', unit: '%', value: () => undefined },
+    };
+    const entries = [50, 55, 60].map((value, index) => ({
+      commit: `c${index}`,
+      recordedAt: `t${index}`,
+      values: { 'coverage/lines': value },
+    }));
+    const module = { ...modules[0], rules: [coverage] } as Module;
+    expect(qualityStatus(entries, [module], {}).aspects[0]?.indicators[0]).toMatchObject({
+      direction: 'up',
+      unit: '%',
+      best: 60,
+      drawdown: 0,
+      trend: { heading: 'better' },
+      status: 'ok',
+    });
+  });
+
+  it('never judges an informational metric', () => {
+    const lines: Rule = {
+      ...rule,
+      id: 'metrics/code-lines',
+      aspect: 'maintainability',
+      metric: { direction: 'down', unit: 'lines', value: () => undefined, informational: true },
+    };
+    const entries = [100, 500].map((value, index) => ({
+      commit: `c${index}`,
+      recordedAt: `t${index}`,
+      values: { 'metrics/code-lines': value },
+    }));
+    const module = { ...modules[0], rules: [lines] } as Module;
+    expect(qualityStatus(entries, [module], {}).aspects[0]?.indicators[0]).toMatchObject({
+      drawdown: 400,
+      tolerance: null,
+      status: 'ok',
+    });
+  });
+
   it('is empty without history', () => {
     expect(qualityStatus([], modules, {})).toEqual({
       commit: undefined,

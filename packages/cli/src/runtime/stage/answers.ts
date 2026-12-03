@@ -37,13 +37,15 @@ export async function resolveAnswers(
 
 /** The authors of `/tolva` commands who have write access to the repository. */
 export async function writersAmong(forge: ForgeView, comments: readonly DecisionComment[]) {
-  const authors = [
-    ...new Set(
-      comments
-        .filter((comment) => parseCommands(comment.body).length > 0)
-        .map((comment) => comment.author),
-    ),
-  ];
+  return authorsWhoWrite(
+    forge,
+    comments.filter((comment) => parseCommands(comment.body).length > 0),
+  );
+}
+
+/** The authors of any of the comments who have write access to the repository. */
+export async function authorsWhoWrite(forge: ForgeView, comments: readonly DecisionComment[]) {
+  const authors = [...new Set(comments.map((comment) => comment.author))];
   const allowed = await Promise.all(authors.map((author) => forge.canWrite(author)));
   return new Set(authors.filter((_, index) => allowed[index]));
 }

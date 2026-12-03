@@ -34,17 +34,24 @@ The model risk assessment adds a qualitative risk level and the parts it conside
 
 ## Policy
 
-Repositories and owners extend or tighten the defaults:
+Repositories extend or tighten the defaults in `.tolva/config.yml` on the base branch. Runtime
+methods run for the origins a method lists, on every change of theirs
+([selection by origin](runtime.md#selection-by-origin)); the diff budget per origin bounds the
+changed lines of product code; and [verdict](../../interfaces/verdicts.md) rules decide what each
+finding does:
 
 ```yaml
 verify:
-  require:
-    - match: { areas: [payments] }
-      add: [behavior, review, human]
-    - match: { origin: improve, rule: 'unused/*' }
-      skip: [model]
+  runtime:
+    smoke:
+      origins: [dependency, human] # every change of these origins
+      checks:
+        - { name: cli help, run: node bin/cli.js --help }
   budget:
-    agentMinutes: 20 # per change; methods beyond it are reported as skipped
+    improve: 300 # changed lines of product code; null removes the limit
+verdicts:
+  - match: { area: payments }
+    effect: decide
 ```
 
 ## Escalation to a person

@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import {
   gradleCoverageCommand,
   mavenCoverageCommand,
@@ -13,6 +13,9 @@ import { mavenUpdates } from './updates.ts';
 /** Java and Kotlin on the JVM, built with Maven or Gradle; Scala with sbt is detected and read only. */
 export const jvm: Ecosystem = {
   id: 'jvm',
+  commentMarkers: [
+    { ...cLikeComments, extensions: ['java', 'kt', 'kts', 'scala', 'groovy', 'gradle'] },
+  ],
   sourceExtensions: ['kt', 'java', 'scala'],
   markers: [
     { file: 'build.gradle.kts', fact: 'languages', value: 'kotlin' },

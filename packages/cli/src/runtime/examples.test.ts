@@ -21,6 +21,7 @@ const categories = [
   'event',
   'topic',
   'tool',
+  'recipe',
 ];
 
 const example = (category: string) =>
@@ -141,5 +142,30 @@ describe('example plugins', () => {
     expect(fetch.mock.calls[0]?.[1]?.body).toBe(
       'o/r repository daily budget spent\no/r repository: daily budget of 5 calls for the repository spent',
     );
+  });
+
+  it('gates a change outside the docs with the recipe example', async () => {
+    const step = (await example('recipe')).recipes?.[0]?.steps[1];
+    const context = (changed: string[]) => ({
+      steps: [],
+      changed: async () => changed,
+      isTest: () => false,
+      tests: async () => ({ ran: false, ok: true, output: '' }),
+    });
+    if (step?.type !== 'deterministic') throw new Error('the gate is missing');
+    expect(await step.run(context(['README.md']))).toEqual({ status: 'passed' });
+    expect(await step.run(context(['README.md', 'src/a.ts']))).toMatchObject({ status: 'failed' });
+  });
+
+  it('classifies a work that names only docs with the recipe example’s rule', async () => {
+    const [rule] = (await example('recipe')).workTypes?.[0]?.rules ?? [];
+    const work = (kinds: ('docs' | 'code')[]) => ({
+      origin: 'build',
+      labels: [],
+      files: kinds.map((kind, index) => ({ path: `f${index}`, kind })),
+    });
+    expect(rule?.matches(work(['docs', 'docs']))).toBe(true);
+    expect(rule?.matches(work(['docs', 'code']))).toBe(false);
+    expect(rule?.matches(work([]))).toBe(false);
   });
 });

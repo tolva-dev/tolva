@@ -6,20 +6,22 @@ import {
   type ReviewOutcome,
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { AgentPicker } from '../../../runtime/agents.ts';
+import type { AgentChoice, AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudgets } from '../../../runtime/limits/budget.ts';
+import { taskBudgets, type TaskBudgets } from '../../../runtime/limits/budget.ts';
+import { withinWork } from '../../../runtime/limits/work.ts';
+import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
 import { withContents } from './dependency/contents.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import type { Fetcher } from './dependency/fetch.ts';
-import { dependencyPrompt, upstreamContext } from './dependency/prompt.ts';
+import { dependencyAttachments, upstreamContext } from './dependency/prompt.ts';
 import type { PullContext } from './prompts.ts';
 import { runReview, type ReviewInput } from './review.ts';
 
 export interface ReviewRequest {
   ctx: CommandContext;
-  agentsFor: AgentPicker;
+  agentsFor: AgentsFor;
   forge: ForgeView;
   runner: Runner;
   fetcher: Fetcher;
@@ -30,6 +32,10 @@ export interface ReviewRequest {
   files: DiffFile[];
   /** The registered readers of dependency updates, from ecosystems and CI providers. */
   readers: readonly DependencyUpdateReader[];
+  /** The agents that review the code as a panel; one reviewer and one refuter when omitted. */
+  panel?: AgentChoice[] | undefined;
+  /** The pull request's work type settings: guidance and the work's budget for every call. */
+  settings?: RecipeSettings | undefined;
 }
 
 export function codeReview(request: ReviewRequest): Promise<ReviewOutcome> {
@@ -46,7 +52,7 @@ export async function dependencyReview(request: ReviewRequest): Promise<ReviewOu
   const context = { ...pull, diff: `${upstreamContext(facts)}\n\n${pull.diff}` };
   const extra = {
     kind: 'dependency-review' as const,
-    prompt: dependencyPrompt(facts, pull.body),
+    attachments: dependencyAttachments(facts, pull.body),
     confirmed: facts.flatMap((fact) => fact.findings),
   };
   const outcome = await reviewWith(request, context, extra);
@@ -68,15 +74,29 @@ function factsOf(
 }
 
 async function reviewWith(
-  { ctx, agentsFor, head }: ReviewRequest,
+  request: ReviewRequest,
   pull: PullContext,
-  extra: Pick<ReviewInput, 'kind' | 'prompt' | 'confirmed'> = {},
+  extra: Pick<ReviewInput, 'kind' | 'attachments' | 'confirmed'> = {},
 ) {
+  const { ctx, agentsFor, head } = request;
   const agents = agentsFor(ctx);
-  const budgets = taskBudgets(ctx, { repo: pull.repository ?? '', work: 'review' });
-  const { timeoutMs } = budgets('review');
-  const deadline = timeoutMs === undefined ? {} : { deadline: Date.now() + timeoutMs };
+  const maxCalls = request.settings?.budget.calls;
   return withWorktree(ctx.cwd, head, (cwd) =>
-    runReview({ ...agents, cwd, pull, budgets, ...deadline, ...extra }),
+    runReview({ ...agents, cwd, pull, ...reviewLimits(request), ...extra, maxCalls }),
   );
+}
+
+/**
+ * Each review call's budget, its cost capped by the work type's budget, the deadline the whole
+ * review shares, and the work type's guidance.
+ */
+export function reviewLimits({ ctx, pull, settings }: ReviewRequest) {
+  const daily = taskBudgets(ctx, { repo: pull.repository ?? '', work: 'review' });
+  const budgets: TaskBudgets = (kind) => withinWork(daily(kind), settings?.budget ?? {});
+  const { timeoutMs } = budgets('review');
+  return {
+    budgets,
+    ...(timeoutMs !== undefined && { deadline: Date.now() + timeoutMs }),
+    ...(settings?.guidance && { guidance: settings.guidance }),
+  };
 }

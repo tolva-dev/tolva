@@ -28,12 +28,34 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${stage} ${agent} ${outcome}${reportOf(reports?.at(-1), checks)}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
-  'work/limited': ({ kind, reason }) => `${kind} limited: ${reason}`,
+  'work/limited': ({ kind, reason, until }) =>
+    `${kind} limited: ${reason}${until ? ` until ${until}` : ''}`,
+  'work/stuck': ({ kind, startedAt, deadlineAt }) =>
+    `${kind} stuck: started ${startedAt}, past its deadline ${deadlineAt}`,
+  'work/classified': ({ workType, source, reason, recipe }) =>
+    `${workType} by ${source} (${reason}), recipe ${recipe}`,
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
   'pull/outcome': ({ outcome, origin, rule, by }) =>
     `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,
   notification: ({ reason, channel, outcome, digest, error }) =>
     `${reason} ${outcome} to ${channel}${digest ? ' in a digest' : ''}${error ? `: ${error}` : ''}`,
+  'claim/result': ({ feature, claim, side, result, reason }) =>
+    `${feature} "${claim}" ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
+  'smoke/result': ({ name, side, result, reason }) =>
+    `${name} ${result} on the ${side}${reason ? `: ${reason}` : ''}`,
+  'differential/result': ({ name, input, result, reason }) =>
+    `${name}${input ? ` on ${input}` : ''} ${result}${reason ? `: ${reason}` : ''}`,
+  'attempt/result': ({ stage, step, strategy, attempts, chosen, skipped }) =>
+    `${stage} ${step} ${strategy} ${attempts.length} attempts${chosen === undefined ? '' : ` kept ${chosen}`}${skipped ? `, ${skipped.attempts} skipped: ${skipped.reason}` : ''}`,
+  'recipe/result': ({ stage, recipe, steps }) =>
+    `${stage} ${recipe}: ${steps.map((each) => `${each.step} ${each.status}`).join(', ')}`,
+  'tradeoff/result': ({ net, class: netClass, offsets, requirements = [], decision, intent }) =>
+    `net ${net} ${netClass}, ${offsets.filter((each) => each.applied).length} offsets applied, ${requirements.filter((each) => each.met === false).length} requirements unmet${decision ? ', asked' : ''}${intent ? `, intent ${intent.justified}` : ''}`,
+  'release/candidate': ({ version, bump, pulls }) =>
+    `candidate ${version} (${bump}), ${pulls.length} pull requests`,
+  'release/verified': ({ version, pack }) =>
+    `verified ${version}: ${pack.map((each) => `${each.id} ${each.status}`).join(', ') || 'no package smoke'}`,
+  'release/published': ({ tag, commit }) => `released ${tag} at ${commit.slice(0, 7)}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

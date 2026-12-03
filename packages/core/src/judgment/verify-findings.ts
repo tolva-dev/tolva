@@ -1,10 +1,13 @@
+import { differentialFindings } from './differential-findings.ts';
 import { newSignals } from '../signals/diff.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { reviewFindingFingerprint, transitionFingerprint } from './finding-fingerprints.ts';
+import { releaseFindings } from './release-findings.ts';
 import { runtimeFindings } from './runtime-findings.ts';
+import { smokeFindings } from './smoke-findings.ts';
 import type { TransitionFinding } from './transition.ts';
 import type { Finding } from './verdicts.ts';
-import type { ReviewOutcome, VerifyInput } from './verify.ts';
+import type { ModelFinding, ReviewOutcome, VerifyInput } from './verify.ts';
 
 const at = (path: string, line?: number) =>
   line === undefined ? `\`${path}\`` : `\`${path}:${line}\``;
@@ -18,6 +21,9 @@ export function verifyFindings(input: VerifyInput): Finding[] {
     ...transitionFindings(input),
     ...featureFindings(input),
     ...runtimeFindings(input.runtime),
+    ...smokeFindings(input.smoke),
+    ...differentialFindings(input.differential),
+    ...releaseFindings(input.release),
     ...reviewFindings(input),
   ];
 }
@@ -112,10 +118,9 @@ function featureFindings({ features }: VerifyInput): Finding[] {
     evidence: { path: lost.path },
     fingerprint: fingerprint('features/evidence-lost', lost.feature, lost.path),
   }));
-  const blocked = features.status === 'fail' && features.lostEvidence.length === 0;
   const changes = features.changes.map((change) => ({
     check: 'features',
-    kind: blocked ? 'features/change-needs-owner' : 'features/change',
+    kind: features.gated ? 'features/change-needs-owner' : 'features/change',
     severity: 'medium' as const,
     subject: change.id,
     message: `Feature \`${change.id}\`: ${change.kind === 'status' ? `${change.from} → ${change.to}` : change.kind === 'added' ? `added as ${change.to}` : change.kind}`,
@@ -144,14 +149,22 @@ export function reviewOutcomeFindings(review: ReviewOutcome): Finding[] {
         source: 'model',
       },
     ];
-  return review.findings.map((finding) => ({
+  return [
+    ...review.findings.map((finding) => modelReviewFinding(finding, 'review/finding')),
+    ...(review.disputed ?? []).map((finding) => modelReviewFinding(finding, 'review/disputed')),
+  ];
+}
+
+/** A disputed finding keeps its fingerprint, so an override names it whatever the panel said. */
+function modelReviewFinding(finding: ModelFinding, kind: string): Finding {
+  return {
     check: 'review',
-    kind: 'review/finding',
+    kind,
     severity: finding.severity,
     subject: finding.path,
     message: `${at(finding.path, finding.line)} ${finding.title}`,
     evidence: { path: finding.path, ...(finding.line !== undefined && { line: finding.line }) },
     fingerprint: reviewFindingFingerprint(finding.path, finding.title),
     source: 'model',
-  }));
+  };
 }

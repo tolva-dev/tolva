@@ -1,83 +1,92 @@
-import type { CaseResult, ClaimCheck, RuntimeOutcome } from '@tolva/core';
+import type {
+  DifferentialOutcome,
+  FileSystem,
+  RuntimeResults,
+  RuntimeOutcome,
+  SelectionChange,
+  SmokeOutcome,
+} from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
-import { toolEnv } from '../../../../runtime/tools/env.ts';
-import { readClaimCases, type PlannedCase, type PlannedCases } from './cases.ts';
-import { runCasesAt, type RunOptions } from './run.ts';
+import { recordingsPath } from '../../../../runtime/recordings/location.ts';
+import { createRecorder, type RecordingScope } from '../../../../runtime/recordings/recorder.ts';
+import { readClaimCases } from './cases.ts';
+import { planDifferential, withScratch } from './differential-plan.ts';
+import { runOptions, trustReason } from './options.ts';
+import { claimOutcome, differentialOutcome, smokeOutcome, type Runs } from './outcomes.ts';
+import { runtimeResults } from './results.ts';
+import { runOnHeadAndBase, type Declared, type RuntimeRevisions } from './runs.ts';
+import type { CaseJudge } from './run.ts';
+import { selectMethod, type MethodSelection } from './selection.ts';
 
-export interface RuntimeRevisions {
-  /** Where the cases are read from: the base branch, never the pull request. */
-  policy: string;
-  head: string;
-  base: string;
+export type { RuntimeRevisions } from './runs.ts';
+
+export interface RuntimeOutcomes {
+  /** `undefined` when the base branch declares no claim cases. */
+  runtime?: RuntimeOutcome;
+  /** `undefined` when the base branch declares no smoke checks. */
+  smoke?: SmokeOutcome;
+  /** `undefined` when the base branch declares no differential checks. */
+  differential?: DifferentialOutcome;
 }
 
-export const defaultCaseTimeoutSeconds = 60;
+export interface RuntimeVerification {
+  outcomes: RuntimeOutcomes;
+  /** What the run log records; `undefined` when nothing was allowed to run. */
+  results?: RuntimeResults;
+}
 
 /**
- * Claim cases declared on the base branch, run against the head (and the base for `goal`
- * features); `undefined` when the base declares none.
+ * Claim cases, smoke checks, and differential checks declared on the base branch, run against the
+ * head, and against the base where a change between the two is what counts. Claim cases always run;
+ * smoke and differential checks only for the changes they are selected for. `judge` decides the
+ * cases whose expectation no exact text states. With a `scope`, each run's output is kept as a
+ * recording under it.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
-): Promise<RuntimeOutcome | undefined> {
-  const planned = await readClaimCases(await gitFileSystem(ctx.cwd, revisions.policy));
-  if (planned.cases.length === 0 && planned.notes.length === 0) return undefined;
-  const reason = skipReason(ctx, planned);
-  if (reason) return skipped(planned, reason);
-  return runPlanned(ctx, revisions, planned);
-}
-
-function skipReason(ctx: CommandContext, planned: PlannedCases): string | undefined {
-  if (planned.cases.length === 0) return 'no claim case names a claim of its feature';
-  if (ctx.values.ci === true || ctx.config.owner?.runtime?.local === true) return undefined;
-  return 'running pull request code on this machine needs `runtime.local: true` in the owner config';
-}
-
-async function runPlanned(ctx: CommandContext, revisions: RuntimeRevisions, planned: PlannedCases) {
-  const options = runOptions(ctx);
-  const at = (revision: string, cases: PlannedCase[]) =>
-    runCasesAt(ctx.cwd, revision, cases.map(caseOf), options);
-  const head = await at(revisions.head, planned.cases);
-  if (head.status === 'setup-failed') return skipped(planned, `on the head, ${head.reason}`);
-  const goals = planned.cases.filter((c) => c.status === 'goal');
-  const base = goals.length > 0 ? await at(revisions.base, goals) : undefined;
-  if (base?.status === 'setup-failed') return skipped(planned, `on the base, ${base.reason}`);
-  const baseOf = new Map(goals.map((c, index) => [c, base?.results[index]]));
-  const claims = planned.cases.map((c, index) => claimCheck(c, head.results[index], baseOf.get(c)));
-  return { status: 'ran' as const, claims, notes: planned.notes };
-}
-
-function skipped(planned: PlannedCases, reason: string): RuntimeOutcome {
-  return { status: 'skipped', reason, claims: [], notes: planned.notes };
-}
-
-const caseOf = (planned: PlannedCase) => planned.case;
-
-function runOptions(ctx: CommandContext): RunOptions {
-  const runtime = ctx.config.repo?.verify?.runtime;
-  return {
-    env: toolEnv(ctx.env, [ctx.cwd]),
-    ...(runtime?.setup && { setup: runtime.setup }),
-    timeoutSeconds: runtime?.timeoutSeconds ?? defaultCaseTimeoutSeconds,
+  change: SelectionChange,
+  judge?: CaseJudge,
+  scope?: RecordingScope,
+): Promise<RuntimeVerification> {
+  const policy = await gitFileSystem(ctx.cwd, revisions.policy);
+  const configured = ctx.config.repo?.verify?.runtime;
+  const planned = await readClaimCases(policy);
+  const smoke = selectMethod('smoke', change, configured?.smoke);
+  const checks = selectMethod('differential', change, configured?.differential);
+  const differential = await planDifferential(policy, checks.run);
+  const declared = { cases: planned.cases, smoke: smoke.run, differential: differential.runs };
+  const runs = await runDeclared(ctx, revisions, declared, policy, { judge, scope });
+  const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
+  const outcomes = {
+    ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
+    ...(smoke.declared.length > 0 && { smoke: smokeOutcome(unselected(smoke) ?? runs) }),
+    ...(checks.declared.length > 0 && {
+      differential: differentialOutcome(unselected(checks) ?? runs, differential),
+    }),
   };
+  return { outcomes, ...(runs.status !== 'skipped' && { results: runtimeResults(runs) }) };
 }
 
-function claimCheck(
-  planned: PlannedCase,
-  head: CaseResult | undefined,
-  base?: CaseResult,
-): ClaimCheck {
-  const { feature, status, path } = planned;
-  const { claim, run } = planned.case;
-  return {
-    feature,
-    status,
-    claim,
-    run,
-    path,
-    head: head ?? { status: 'fail', reason: 'did not run' },
-    ...(base && { base }),
-  };
+function unselected(selection: MethodSelection<unknown>): Runs | undefined {
+  return selection.skipped ? { status: 'skipped', reason: selection.skipped } : undefined;
+}
+
+async function runDeclared(
+  ctx: CommandContext,
+  revisions: RuntimeRevisions,
+  declared: Declared,
+  policy: FileSystem,
+  { judge, scope }: { judge?: CaseJudge | undefined; scope?: RecordingScope | undefined },
+): Promise<Runs> {
+  const reason = trustReason(ctx);
+  if (reason) return { status: 'skipped', reason };
+  const recorder = scope && createRecorder(recordingsPath(ctx.env, ctx.home), scope, ctx.env);
+  const options = { ...runOptions(ctx), ...(judge && { judge }), ...(recorder && { recorder }) };
+  if (declared.differential.length === 0)
+    return runOnHeadAndBase(ctx.cwd, revisions, declared, options);
+  return withScratch(policy, declared.differential, (scratch) =>
+    runOnHeadAndBase(ctx.cwd, revisions, declared, { ...options, scratch }),
+  );
 }

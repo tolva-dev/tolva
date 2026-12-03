@@ -1,0 +1,834 @@
+--- !ruby/object:Gem::Specification
+name: concurrent-ruby
+version: !ruby/object:Gem::Version
+  version: 1.3.8
+platform: ruby
+authors:
+- Jerry D'Antonio
+- Petr Chalupa
+- The Ruby Concurrency Team
+bindir: bin
+cert_chain: []
+date: 2026-07-19 00:00:00.000000000 Z
+dependencies: []
+description: |
+  Modern concurrency tools including agents, futures, promises, thread pools, actors, supervisors, and more.
+  Inspired by Erlang, Clojure, Go, JavaScript, actors, and classic concurrency patterns.
+email: concurrent-ruby@googlegroups.com
+executables: []
+extensions: []
+extra_rdoc_files:
+- CHANGELOG.md
+- LICENSE.txt
+- README.md
+files:
+- CHANGELOG.md
+- Gemfile
+- LICENSE.txt
+- README.md
+- Rakefile
+- ext/concurrent-ruby/ConcurrentRubyService.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/AtomicReferenceLibrary.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/JRubyMapBackendLibrary.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/JavaAtomicBooleanLibrary.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/JavaAtomicFixnumLibrary.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/JavaSemaphoreLibrary.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/SynchronizationLibrary.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/ConcurrentHashMap.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/ConcurrentHashMapV8.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/LongAdder.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/Striped64.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/nounsafe/ConcurrentHashMapV8.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/nounsafe/LongAdder.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166e/nounsafe/Striped64.java
+- ext/concurrent-ruby/com/concurrent_ruby/ext/jsr166y/ThreadLocalRandom.java
+- lib/concurrent-ruby/concurrent-ruby.rb
+- lib/concurrent-ruby/concurrent.rb
+- lib/concurrent-ruby/concurrent/agent.rb
+- lib/concurrent-ruby/concurrent/array.rb
+- lib/concurrent-ruby/concurrent/async.rb
+- lib/concurrent-ruby/concurrent/atom.rb
+- lib/concurrent-ruby/concurrent/atomic/atomic_boolean.rb
+- lib/concurrent-ruby/concurrent/atomic/atomic_fixnum.rb
+- lib/concurrent-ruby/concurrent/atomic/atomic_markable_reference.rb
+- lib/concurrent-ruby/concurrent/atomic/atomic_reference.rb
+- lib/concurrent-ruby/concurrent/atomic/count_down_latch.rb
+- lib/concurrent-ruby/concurrent/atomic/cyclic_barrier.rb
+- lib/concurrent-ruby/concurrent/atomic/event.rb
+- lib/concurrent-ruby/concurrent/atomic/fiber_local_var.rb
+- lib/concurrent-ruby/concurrent/atomic/java_count_down_latch.rb
+- lib/concurrent-ruby/concurrent/atomic/locals.rb
+- lib/concurrent-ruby/concurrent/atomic/lock_local_var.rb
+- lib/concurrent-ruby/concurrent/atomic/mutex_atomic_boolean.rb
+- lib/concurrent-ruby/concurrent/atomic/mutex_atomic_fixnum.rb
+- lib/concurrent-ruby/concurrent/atomic/mutex_count_down_latch.rb
+- lib/concurrent-ruby/concurrent/atomic/mutex_semaphore.rb
+- lib/concurrent-ruby/concurrent/atomic/read_write_lock.rb
+- lib/concurrent-ruby/concurrent/atomic/reentrant_read_write_lock.rb
+- lib/concurrent-ruby/concurrent/atomic/semaphore.rb
+- lib/concurrent-ruby/concurrent/atomic/thread_local_var.rb
+- lib/concurrent-ruby/concurrent/atomic_reference/atomic_direct_update.rb
+- lib/concurrent-ruby/concurrent/atomic_reference/mutex_atomic.rb
+- lib/concurrent-ruby/concurrent/atomic_reference/numeric_cas_wrapper.rb
+- lib/concurrent-ruby/concurrent/atomics.rb
+- lib/concurrent-ruby/concurrent/collection/copy_on_notify_observer_set.rb
+- lib/concurrent-ruby/concurrent/collection/copy_on_write_observer_set.rb
+- lib/concurrent-ruby/concurrent/collection/java_non_concurrent_priority_queue.rb
+- lib/concurrent-ruby/concurrent/collection/lock_free_stack.rb
+- lib/concurrent-ruby/concurrent/collection/map/mri_map_backend.rb
+- lib/concurrent-ruby/concurrent/collection/map/non_concurrent_map_backend.rb
+- lib/concurrent-ruby/concurrent/collection/map/synchronized_map_backend.rb
+- lib/concurrent-ruby/concurrent/collection/map/truffleruby_map_backend.rb
+- lib/concurrent-ruby/concurrent/collection/non_concurrent_priority_queue.rb
+- lib/concurrent-ruby/concurrent/collection/ruby_non_concurrent_priority_queue.rb
+- lib/concurrent-ruby/concurrent/collection/ruby_timeout_queue.rb
+- lib/concurrent-ruby/concurrent/collection/timeout_queue.rb
+- lib/concurrent-ruby/concurrent/concern/deprecation.rb
+- lib/concurrent-ruby/concurrent/concern/dereferenceable.rb
+- lib/concurrent-ruby/concurrent/concern/logging.rb
+- lib/concurrent-ruby/concurrent/concern/obligation.rb
+- lib/concurrent-ruby/concurrent/concern/observable.rb
+- lib/concurrent-ruby/concurrent/concurrent_ruby.jar
+- lib/concurrent-ruby/concurrent/configuration.rb
+- lib/concurrent-ruby/concurrent/constants.rb
+- lib/concurrent-ruby/concurrent/dataflow.rb
+- lib/concurrent-ruby/concurrent/delay.rb
+- lib/concurrent-ruby/concurrent/errors.rb
+- lib/concurrent-ruby/concurrent/exchanger.rb
+- lib/concurrent-ruby/concurrent/executor/abstract_executor_service.rb
+- lib/concurrent-ruby/concurrent/executor/cached_thread_pool.rb
+- lib/concurrent-ruby/concurrent/executor/executor_service.rb
+- lib/concurrent-ruby/concurrent/executor/fixed_thread_pool.rb
+- lib/concurrent-ruby/concurrent/executor/immediate_executor.rb
+- lib/concurrent-ruby/concurrent/executor/indirect_immediate_executor.rb
+- lib/concurrent-ruby/concurrent/executor/java_executor_service.rb
+- lib/concurrent-ruby/concurrent/executor/java_single_thread_executor.rb
+- lib/concurrent-ruby/concurrent/executor/java_thread_pool_executor.rb
+- lib/concurrent-ruby/concurrent/executor/ruby_executor_service.rb
+- lib/concurrent-ruby/concurrent/executor/ruby_single_thread_executor.rb
+- lib/concurrent-ruby/concurrent/executor/ruby_thread_pool_executor.rb
+- lib/concurrent-ruby/concurrent/executor/safe_task_executor.rb
+- lib/concurrent-ruby/concurrent/executor/serial_executor_service.rb
+- lib/concurrent-ruby/concurrent/executor/serialized_execution.rb
+- lib/concurrent-ruby/concurrent/executor/serialized_execution_delegator.rb
+- lib/concurrent-ruby/concurrent/executor/simple_executor_service.rb
+- lib/concurrent-ruby/concurrent/executor/single_thread_executor.rb
+- lib/concurrent-ruby/concurrent/executor/thread_pool_executor.rb
+- lib/concurrent-ruby/concurrent/executor/timer_set.rb
+- lib/concurrent-ruby/concurrent/executors.rb
+- lib/concurrent-ruby/concurrent/future.rb
+- lib/concurrent-ruby/concurrent/hash.rb
+- lib/concurrent-ruby/concurrent/immutable_struct.rb
+- lib/concurrent-ruby/concurrent/ivar.rb
+- lib/concurrent-ruby/concurrent/map.rb
+- lib/concurrent-ruby/concurrent/maybe.rb
+- lib/concurrent-ruby/concurrent/mutable_struct.rb
+- lib/concurrent-ruby/concurrent/mvar.rb
+- lib/concurrent-ruby/concurrent/options.rb
+- lib/concurrent-ruby/concurrent/promise.rb
+- lib/concurrent-ruby/concurrent/promises.rb
+- lib/concurrent-ruby/concurrent/re_include.rb
+- lib/concurrent-ruby/concurrent/scheduled_task.rb
+- lib/concurrent-ruby/concurrent/set.rb
+- lib/concurrent-ruby/concurrent/settable_struct.rb
+- lib/concurrent-ruby/concurrent/synchronization.rb
+- lib/concurrent-ruby/concurrent/synchronization/abstract_lockable_object.rb
+- lib/concurrent-ruby/concurrent/synchronization/abstract_object.rb
+- lib/concurrent-ruby/concurrent/synchronization/abstract_struct.rb
+- lib/concurrent-ruby/concurrent/synchronization/condition.rb
+- lib/concurrent-ruby/concurrent/synchronization/full_memory_barrier.rb
+- lib/concurrent-ruby/concurrent/synchronization/jruby_lockable_object.rb
+- lib/concurrent-ruby/concurrent/synchronization/lock.rb
+- lib/concurrent-ruby/concurrent/synchronization/lockable_object.rb
+- lib/concurrent-ruby/concurrent/synchronization/mutex_lockable_object.rb
+- lib/concurrent-ruby/concurrent/synchronization/object.rb
+- lib/concurrent-ruby/concurrent/synchronization/safe_initialization.rb
+- lib/concurrent-ruby/concurrent/synchronization/volatile.rb
+- lib/concurrent-ruby/concurrent/thread_safe/synchronized_delegator.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util/adder.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util/data_structures.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util/power_of_two_tuple.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util/striped64.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util/volatile.rb
+- lib/concurrent-ruby/concurrent/thread_safe/util/xor_shift_random.rb
+- lib/concurrent-ruby/concurrent/timer_task.rb
+- lib/concurrent-ruby/concurrent/tuple.rb
+- lib/concurrent-ruby/concurrent/tvar.rb
+- lib/concurrent-ruby/concurrent/utility/engine.rb
+- lib/concurrent-ruby/concurrent/utility/monotonic_time.rb
+- lib/concurrent-ruby/concurrent/utility/native_extension_loader.rb
+- lib/concurrent-ruby/concurrent/utility/native_integer.rb
+- lib/concurrent-ruby/concurrent/utility/processor_counter.rb
+- lib/concurrent-ruby/concurrent/version.rb
+homepage: http://www.concurrent-ruby.com
+licenses:
+- MIT
+metadata:
+  source_code_uri: https://github.com/ruby-concurrency/concurrent-ruby
+  changelog_uri: https://github.com/ruby-concurrency/concurrent-ruby/blob/master/CHANGELOG.md
+rdoc_options: []
+require_paths:
+- lib/concurrent-ruby
+required_ruby_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '2.3'
+required_rubygems_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '0'
+requirements: []
+rubygems_version: 4.0.6
+specification_version: 4
+summary: Modern concurrency tools for Ruby. Inspired by Erlang, Clojure, Scala, Haskell,
+  F#, C#, Java, and classic concurrency patterns.
+test_files: []
+--- !ruby/object:Gem::Specification
+name: json
+version: !ruby/object:Gem::Version
+  version: 3.2.0
+platform: ruby
+authors:
+- Florian Frank
+bindir: bin
+cert_chain: []
+date: 1980-01-02 00:00:00.000000000 Z
+dependencies: []
+description: This is a JSON implementation as a Ruby extension in C.
+email: flori@ping.de
+executables: []
+extensions:
+- ext/json/ext/generator/extconf.rb
+- ext/json/ext/parser/extconf.rb
+extra_rdoc_files:
+- README.md
+files:
+- BSDL
+- CHANGES.md
+- COPYING
+- LEGAL
+- README.md
+- ext/json/ext/fbuffer/fbuffer.h
+- ext/json/ext/generator/extconf.rb
+- ext/json/ext/generator/generator.c
+- ext/json/ext/json.h
+- ext/json/ext/parser/extconf.rb
+- ext/json/ext/parser/parser.c
+- ext/json/ext/simd/conf.rb
+- ext/json/ext/simd/simd.h
+- ext/json/ext/vendor/fast_float_parser.h
+- ext/json/ext/vendor/fpconv.c
+- ext/json/ext/vendor/jeaiii-ltoa.h
+- json.gemspec
+- lib/json.rb
+- lib/json/common.rb
+- lib/json/ext.rb
+- lib/json/ext/generator/state.rb
+- lib/json/truffle_ruby/generator.rb
+- lib/json/version.rb
+homepage: https://github.com/ruby/json
+licenses:
+- Ruby
+metadata:
+  bug_tracker_uri: https://github.com/ruby/json/issues
+  changelog_uri: https://github.com/ruby/json/blob/master/CHANGES.md
+  documentation_uri: https://docs.ruby-lang.org/en/master/JSON.html
+  homepage_uri: https://github.com/ruby/json
+  source_code_uri: https://github.com/ruby/json
+rdoc_options:
+- "--title"
+- JSON implementation for Ruby
+- "--main"
+- README.md
+require_paths:
+- lib
+required_ruby_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '2.7'
+required_rubygems_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '0'
+requirements: []
+rubygems_version: 4.0.20
+specification_version: 4
+summary: JSON Implementation for Ruby
+test_files: []
+--- !ruby/object:Gem::Specification
+name: nokogiri
+version: !ruby/object:Gem::Version
+  version: 1.19.7
+platform: x86_64-linux-gnu
+authors:
+- Mike Dalessio
+- Aaron Patterson
+- Yoko Harada
+- Akinori MUSHA
+- John Shahid
+- Karol Bucek
+- Sam Ruby
+- Craig Barnes
+- Stephen Checkoway
+- Lars Kanis
+- Sergio Arbeo
+- Timothy Elliott
+- Nobuyoshi Nakada
+bindir: bin
+cert_chain: []
+date: 1980-01-02 00:00:00.000000000 Z
+dependencies:
+- !ruby/object:Gem::Dependency
+  name: racc
+  requirement: !ruby/object:Gem::Requirement
+    requirements:
+    - - "~>"
+      - !ruby/object:Gem::Version
+        version: '1.4'
+  type: :runtime
+  prerelease: false
+  version_requirements: !ruby/object:Gem::Requirement
+    requirements:
+    - - "~>"
+      - !ruby/object:Gem::Version
+        version: '1.4'
+description: |
+  Nokogiri (鋸) makes it easy and painless to work with XML and HTML from Ruby. It provides a
+  sensible, easy-to-understand API for reading, writing, modifying, and querying documents. It is
+  fast and standards-compliant by relying on native parsers like libxml2, libgumbo, or xerces.
+email: nokogiri-talk@googlegroups.com
+executables:
+- nokogiri
+extensions: []
+extra_rdoc_files:
+- README.md
+- ext/nokogiri/gumbo.c
+- ext/nokogiri/html4_document.c
+- ext/nokogiri/html4_element_description.c
+- ext/nokogiri/html4_entity_lookup.c
+- ext/nokogiri/html4_sax_parser.c
+- ext/nokogiri/html4_sax_parser_context.c
+- ext/nokogiri/html4_sax_push_parser.c
+- ext/nokogiri/libxml2_polyfill.c
+- ext/nokogiri/nokogiri.c
+- ext/nokogiri/test_global_handlers.c
+- ext/nokogiri/xml_attr.c
+- ext/nokogiri/xml_attribute_decl.c
+- ext/nokogiri/xml_cdata.c
+- ext/nokogiri/xml_comment.c
+- ext/nokogiri/xml_document.c
+- ext/nokogiri/xml_document_fragment.c
+- ext/nokogiri/xml_dtd.c
+- ext/nokogiri/xml_element_content.c
+- ext/nokogiri/xml_element_decl.c
+- ext/nokogiri/xml_encoding_handler.c
+- ext/nokogiri/xml_entity_decl.c
+- ext/nokogiri/xml_entity_reference.c
+- ext/nokogiri/xml_namespace.c
+- ext/nokogiri/xml_node.c
+- ext/nokogiri/xml_node_set.c
+- ext/nokogiri/xml_processing_instruction.c
+- ext/nokogiri/xml_reader.c
+- ext/nokogiri/xml_relax_ng.c
+- ext/nokogiri/xml_sax_parser.c
+- ext/nokogiri/xml_sax_parser_context.c
+- ext/nokogiri/xml_sax_push_parser.c
+- ext/nokogiri/xml_schema.c
+- ext/nokogiri/xml_syntax_error.c
+- ext/nokogiri/xml_text.c
+- ext/nokogiri/xml_xpath_context.c
+- ext/nokogiri/xslt_stylesheet.c
+files:
+- Gemfile
+- LICENSE-DEPENDENCIES.md
+- LICENSE.md
+- README.md
+- bin/nokogiri
+- dependencies.yml
+- ext/nokogiri/depend
+- ext/nokogiri/extconf.rb
+- ext/nokogiri/gumbo.c
+- ext/nokogiri/html4_document.c
+- ext/nokogiri/html4_element_description.c
+- ext/nokogiri/html4_entity_lookup.c
+- ext/nokogiri/html4_sax_parser.c
+- ext/nokogiri/html4_sax_parser_context.c
+- ext/nokogiri/html4_sax_push_parser.c
+- ext/nokogiri/include/libexslt/exslt.h
+- ext/nokogiri/include/libexslt/exsltconfig.h
+- ext/nokogiri/include/libexslt/exsltexports.h
+- ext/nokogiri/include/libxml2/libxml/HTMLparser.h
+- ext/nokogiri/include/libxml2/libxml/HTMLtree.h
+- ext/nokogiri/include/libxml2/libxml/SAX.h
+- ext/nokogiri/include/libxml2/libxml/SAX2.h
+- ext/nokogiri/include/libxml2/libxml/c14n.h
+- ext/nokogiri/include/libxml2/libxml/catalog.h
+- ext/nokogiri/include/libxml2/libxml/chvalid.h
+- ext/nokogiri/include/libxml2/libxml/debugXML.h
+- ext/nokogiri/include/libxml2/libxml/dict.h
+- ext/nokogiri/include/libxml2/libxml/encoding.h
+- ext/nokogiri/include/libxml2/libxml/entities.h
+- ext/nokogiri/include/libxml2/libxml/globals.h
+- ext/nokogiri/include/libxml2/libxml/hash.h
+- ext/nokogiri/include/libxml2/libxml/list.h
+- ext/nokogiri/include/libxml2/libxml/nanoftp.h
+- ext/nokogiri/include/libxml2/libxml/nanohttp.h
+- ext/nokogiri/include/libxml2/libxml/parser.h
+- ext/nokogiri/include/libxml2/libxml/parserInternals.h
+- ext/nokogiri/include/libxml2/libxml/pattern.h
+- ext/nokogiri/include/libxml2/libxml/relaxng.h
+- ext/nokogiri/include/libxml2/libxml/schemasInternals.h
+- ext/nokogiri/include/libxml2/libxml/schematron.h
+- ext/nokogiri/include/libxml2/libxml/threads.h
+- ext/nokogiri/include/libxml2/libxml/tree.h
+- ext/nokogiri/include/libxml2/libxml/uri.h
+- ext/nokogiri/include/libxml2/libxml/valid.h
+- ext/nokogiri/include/libxml2/libxml/xinclude.h
+- ext/nokogiri/include/libxml2/libxml/xlink.h
+- ext/nokogiri/include/libxml2/libxml/xmlIO.h
+- ext/nokogiri/include/libxml2/libxml/xmlautomata.h
+- ext/nokogiri/include/libxml2/libxml/xmlerror.h
+- ext/nokogiri/include/libxml2/libxml/xmlexports.h
+- ext/nokogiri/include/libxml2/libxml/xmlmemory.h
+- ext/nokogiri/include/libxml2/libxml/xmlmodule.h
+- ext/nokogiri/include/libxml2/libxml/xmlreader.h
+- ext/nokogiri/include/libxml2/libxml/xmlregexp.h
+- ext/nokogiri/include/libxml2/libxml/xmlsave.h
+- ext/nokogiri/include/libxml2/libxml/xmlschemas.h
+- ext/nokogiri/include/libxml2/libxml/xmlschemastypes.h
+- ext/nokogiri/include/libxml2/libxml/xmlstring.h
+- ext/nokogiri/include/libxml2/libxml/xmlunicode.h
+- ext/nokogiri/include/libxml2/libxml/xmlversion.h
+- ext/nokogiri/include/libxml2/libxml/xmlwriter.h
+- ext/nokogiri/include/libxml2/libxml/xpath.h
+- ext/nokogiri/include/libxml2/libxml/xpathInternals.h
+- ext/nokogiri/include/libxml2/libxml/xpointer.h
+- ext/nokogiri/include/libxslt/attributes.h
+- ext/nokogiri/include/libxslt/documents.h
+- ext/nokogiri/include/libxslt/extensions.h
+- ext/nokogiri/include/libxslt/extra.h
+- ext/nokogiri/include/libxslt/functions.h
+- ext/nokogiri/include/libxslt/imports.h
+- ext/nokogiri/include/libxslt/keys.h
+- ext/nokogiri/include/libxslt/namespaces.h
+- ext/nokogiri/include/libxslt/numbersInternals.h
+- ext/nokogiri/include/libxslt/pattern.h
+- ext/nokogiri/include/libxslt/preproc.h
+- ext/nokogiri/include/libxslt/security.h
+- ext/nokogiri/include/libxslt/templates.h
+- ext/nokogiri/include/libxslt/transform.h
+- ext/nokogiri/include/libxslt/variables.h
+- ext/nokogiri/include/libxslt/xslt.h
+- ext/nokogiri/include/libxslt/xsltInternals.h
+- ext/nokogiri/include/libxslt/xsltconfig.h
+- ext/nokogiri/include/libxslt/xsltexports.h
+- ext/nokogiri/include/libxslt/xsltlocale.h
+- ext/nokogiri/include/libxslt/xsltutils.h
+- ext/nokogiri/libxml2_polyfill.c
+- ext/nokogiri/nokogiri.c
+- ext/nokogiri/nokogiri.h
+- ext/nokogiri/test_global_handlers.c
+- ext/nokogiri/xml_attr.c
+- ext/nokogiri/xml_attribute_decl.c
+- ext/nokogiri/xml_cdata.c
+- ext/nokogiri/xml_comment.c
+- ext/nokogiri/xml_document.c
+- ext/nokogiri/xml_document_fragment.c
+- ext/nokogiri/xml_dtd.c
+- ext/nokogiri/xml_element_content.c
+- ext/nokogiri/xml_element_decl.c
+- ext/nokogiri/xml_encoding_handler.c
+- ext/nokogiri/xml_entity_decl.c
+- ext/nokogiri/xml_entity_reference.c
+- ext/nokogiri/xml_namespace.c
+- ext/nokogiri/xml_node.c
+- ext/nokogiri/xml_node_set.c
+- ext/nokogiri/xml_processing_instruction.c
+- ext/nokogiri/xml_reader.c
+- ext/nokogiri/xml_relax_ng.c
+- ext/nokogiri/xml_sax_parser.c
+- ext/nokogiri/xml_sax_parser_context.c
+- ext/nokogiri/xml_sax_push_parser.c
+- ext/nokogiri/xml_schema.c
+- ext/nokogiri/xml_syntax_error.c
+- ext/nokogiri/xml_text.c
+- ext/nokogiri/xml_xpath_context.c
+- ext/nokogiri/xslt_stylesheet.c
+- gumbo-parser/CHANGES.md
+- gumbo-parser/Makefile
+- gumbo-parser/THANKS
+- lib/nokogiri.rb
+- lib/nokogiri/3.2/nokogiri.so
+- lib/nokogiri/3.3/nokogiri.so
+- lib/nokogiri/3.4/nokogiri.so
+- lib/nokogiri/4.0/nokogiri.so
+- lib/nokogiri/class_resolver.rb
+- lib/nokogiri/css.rb
+- lib/nokogiri/css/node.rb
+- lib/nokogiri/css/parser.rb
+- lib/nokogiri/css/parser.y
+- lib/nokogiri/css/parser_extras.rb
+- lib/nokogiri/css/selector_cache.rb
+- lib/nokogiri/css/syntax_error.rb
+- lib/nokogiri/css/tokenizer.rb
+- lib/nokogiri/css/tokenizer.rex
+- lib/nokogiri/css/xpath_visitor.rb
+- lib/nokogiri/decorators/slop.rb
+- lib/nokogiri/encoding_handler.rb
+- lib/nokogiri/extension.rb
+- lib/nokogiri/gumbo.rb
+- lib/nokogiri/html.rb
+- lib/nokogiri/html4.rb
+- lib/nokogiri/html4/builder.rb
+- lib/nokogiri/html4/document.rb
+- lib/nokogiri/html4/document_fragment.rb
+- lib/nokogiri/html4/element_description.rb
+- lib/nokogiri/html4/element_description_defaults.rb
+- lib/nokogiri/html4/encoding_reader.rb
+- lib/nokogiri/html4/entity_lookup.rb
+- lib/nokogiri/html4/sax/parser.rb
+- lib/nokogiri/html4/sax/parser_context.rb
+- lib/nokogiri/html4/sax/push_parser.rb
+- lib/nokogiri/html5.rb
+- lib/nokogiri/html5/builder.rb
+- lib/nokogiri/html5/document.rb
+- lib/nokogiri/html5/document_fragment.rb
+- lib/nokogiri/html5/node.rb
+- lib/nokogiri/jruby/dependencies.rb
+- lib/nokogiri/jruby/nokogiri_jars.rb
+- lib/nokogiri/syntax_error.rb
+- lib/nokogiri/version.rb
+- lib/nokogiri/version/constant.rb
+- lib/nokogiri/version/info.rb
+- lib/nokogiri/xml.rb
+- lib/nokogiri/xml/attr.rb
+- lib/nokogiri/xml/attribute_decl.rb
+- lib/nokogiri/xml/builder.rb
+- lib/nokogiri/xml/cdata.rb
+- lib/nokogiri/xml/character_data.rb
+- lib/nokogiri/xml/document.rb
+- lib/nokogiri/xml/document_fragment.rb
+- lib/nokogiri/xml/dtd.rb
+- lib/nokogiri/xml/element_content.rb
+- lib/nokogiri/xml/element_decl.rb
+- lib/nokogiri/xml/entity_decl.rb
+- lib/nokogiri/xml/entity_reference.rb
+- lib/nokogiri/xml/namespace.rb
+- lib/nokogiri/xml/node.rb
+- lib/nokogiri/xml/node/save_options.rb
+- lib/nokogiri/xml/node_set.rb
+- lib/nokogiri/xml/notation.rb
+- lib/nokogiri/xml/parse_options.rb
+- lib/nokogiri/xml/pp.rb
+- lib/nokogiri/xml/pp/character_data.rb
+- lib/nokogiri/xml/pp/node.rb
+- lib/nokogiri/xml/processing_instruction.rb
+- lib/nokogiri/xml/reader.rb
+- lib/nokogiri/xml/relax_ng.rb
+- lib/nokogiri/xml/sax.rb
+- lib/nokogiri/xml/sax/document.rb
+- lib/nokogiri/xml/sax/parser.rb
+- lib/nokogiri/xml/sax/parser_context.rb
+- lib/nokogiri/xml/sax/push_parser.rb
+- lib/nokogiri/xml/schema.rb
+- lib/nokogiri/xml/searchable.rb
+- lib/nokogiri/xml/syntax_error.rb
+- lib/nokogiri/xml/text.rb
+- lib/nokogiri/xml/xpath.rb
+- lib/nokogiri/xml/xpath/syntax_error.rb
+- lib/nokogiri/xml/xpath_context.rb
+- lib/nokogiri/xslt.rb
+- lib/nokogiri/xslt/stylesheet.rb
+- lib/xsd/xmlparser/nokogiri.rb
+homepage: https://nokogiri.org
+licenses:
+- MIT
+metadata:
+  homepage_uri: https://nokogiri.org
+  bug_tracker_uri: https://github.com/sparklemotion/nokogiri/issues
+  documentation_uri: https://nokogiri.org/rdoc/index.html
+  changelog_uri: https://nokogiri.org/CHANGELOG.html
+  source_code_uri: https://github.com/sparklemotion/nokogiri
+  rubygems_mfa_required: 'true'
+rdoc_options:
+- "--main"
+- README.md
+require_paths:
+- lib
+required_ruby_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '3.2'
+  - - "<"
+    - !ruby/object:Gem::Version
+      version: 4.1.dev
+required_rubygems_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: 3.3.22
+requirements: []
+rubygems_version: 4.0.3
+specification_version: 4
+summary: Nokogiri (鋸) makes it easy and painless to work with XML and HTML from Ruby.
+test_files: []
+--- !ruby/object:Gem::Specification
+name: racc
+version: !ruby/object:Gem::Version
+  version: 1.8.1
+platform: ruby
+authors:
+- Minero Aoki
+- Aaron Patterson
+autorequire:
+bindir: bin
+cert_chain: []
+date: 2024-07-30 00:00:00.000000000 Z
+dependencies: []
+description: |
+  Racc is an LALR(1) parser generator.
+    It is written in Ruby itself, and generates Ruby program.
+
+    NOTE: Ruby 1.8.x comes with Racc runtime module.  You
+    can run your parsers generated by racc 1.4.x out of the
+    box.
+email:
+-
+- aaron@tenderlovemaking.com
+executables:
+- racc
+extensions:
+- ext/racc/cparse/extconf.rb
+extra_rdoc_files:
+- README.ja.rdoc
+- README.rdoc
+files:
+- BSDL
+- COPYING
+- ChangeLog
+- README.ja.rdoc
+- README.rdoc
+- TODO
+- bin/racc
+- doc/en/grammar.en.rdoc
+- doc/en/grammar2.en.rdoc
+- doc/ja/command.ja.html
+- doc/ja/debug.ja.rdoc
+- doc/ja/grammar.ja.rdoc
+- doc/ja/index.ja.html
+- doc/ja/parser.ja.rdoc
+- doc/ja/usage.ja.html
+- ext/racc/cparse/cparse.c
+- ext/racc/cparse/extconf.rb
+- lib/racc.rb
+- lib/racc/compat.rb
+- lib/racc/debugflags.rb
+- lib/racc/exception.rb
+- lib/racc/grammar.rb
+- lib/racc/grammarfileparser.rb
+- lib/racc/info.rb
+- lib/racc/iset.rb
+- lib/racc/logfilegenerator.rb
+- lib/racc/parser-text.rb
+- lib/racc/parser.rb
+- lib/racc/parserfilegenerator.rb
+- lib/racc/sourcetext.rb
+- lib/racc/state.rb
+- lib/racc/statetransitiontable.rb
+- lib/racc/static.rb
+homepage: https://github.com/ruby/racc
+licenses:
+- Ruby
+- BSD-2-Clause
+metadata:
+  changelog_uri: https://github.com/ruby/racc/releases
+post_install_message:
+rdoc_options:
+- "--main"
+- README.rdoc
+require_paths:
+- lib
+required_ruby_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '2.5'
+required_rubygems_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '0'
+requirements: []
+rubygems_version: 3.5.0.dev
+signing_key:
+specification_version: 4
+summary: Racc is an LALR(1) parser generator
+test_files: []
+--- !ruby/object:Gem::Specification
+name: rack
+version: !ruby/object:Gem::Version
+  version: 3.2.9
+platform: ruby
+authors:
+- Leah Neukirchen
+bindir: bin
+cert_chain: []
+date: 1980-01-02 00:00:00.000000000 Z
+dependencies:
+- !ruby/object:Gem::Dependency
+  name: minitest
+  requirement: !ruby/object:Gem::Requirement
+    requirements:
+    - - "~>"
+      - !ruby/object:Gem::Version
+        version: '5.0'
+  type: :development
+  prerelease: false
+  version_requirements: !ruby/object:Gem::Requirement
+    requirements:
+    - - "~>"
+      - !ruby/object:Gem::Version
+        version: '5.0'
+- !ruby/object:Gem::Dependency
+  name: minitest-global_expectations
+  requirement: !ruby/object:Gem::Requirement
+    requirements:
+    - - ">="
+      - !ruby/object:Gem::Version
+        version: '0'
+  type: :development
+  prerelease: false
+  version_requirements: !ruby/object:Gem::Requirement
+    requirements:
+    - - ">="
+      - !ruby/object:Gem::Version
+        version: '0'
+- !ruby/object:Gem::Dependency
+  name: bundler
+  requirement: !ruby/object:Gem::Requirement
+    requirements:
+    - - ">="
+      - !ruby/object:Gem::Version
+        version: '0'
+  type: :development
+  prerelease: false
+  version_requirements: !ruby/object:Gem::Requirement
+    requirements:
+    - - ">="
+      - !ruby/object:Gem::Version
+        version: '0'
+- !ruby/object:Gem::Dependency
+  name: rake
+  requirement: !ruby/object:Gem::Requirement
+    requirements:
+    - - ">="
+      - !ruby/object:Gem::Version
+        version: '0'
+  type: :development
+  prerelease: false
+  version_requirements: !ruby/object:Gem::Requirement
+    requirements:
+    - - ">="
+      - !ruby/object:Gem::Version
+        version: '0'
+description: |
+  Rack provides a minimal, modular and adaptable interface for developing
+  web applications in Ruby. By wrapping HTTP requests and responses in
+  the simplest way possible, it unifies and distills the API for web
+  servers, web frameworks, and software in between (the so-called
+  middleware) into a single method call.
+email: leah@vuxu.org
+executables: []
+extensions: []
+extra_rdoc_files:
+- CHANGELOG.md
+- CONTRIBUTING.md
+- README.md
+files:
+- CHANGELOG.md
+- CONTRIBUTING.md
+- MIT-LICENSE
+- README.md
+- SPEC.rdoc
+- lib/rack.rb
+- lib/rack/auth/abstract/handler.rb
+- lib/rack/auth/abstract/request.rb
+- lib/rack/auth/basic.rb
+- lib/rack/bad_request.rb
+- lib/rack/body_proxy.rb
+- lib/rack/builder.rb
+- lib/rack/cascade.rb
+- lib/rack/common_logger.rb
+- lib/rack/conditional_get.rb
+- lib/rack/config.rb
+- lib/rack/constants.rb
+- lib/rack/content_length.rb
+- lib/rack/content_type.rb
+- lib/rack/deflater.rb
+- lib/rack/directory.rb
+- lib/rack/etag.rb
+- lib/rack/events.rb
+- lib/rack/files.rb
+- lib/rack/head.rb
+- lib/rack/headers.rb
+- lib/rack/lint.rb
+- lib/rack/lock.rb
+- lib/rack/media_type.rb
+- lib/rack/method_override.rb
+- lib/rack/mime.rb
+- lib/rack/mock.rb
+- lib/rack/mock_request.rb
+- lib/rack/mock_response.rb
+- lib/rack/multipart.rb
+- lib/rack/multipart/generator.rb
+- lib/rack/multipart/parser.rb
+- lib/rack/multipart/uploaded_file.rb
+- lib/rack/null_logger.rb
+- lib/rack/query_parser.rb
+- lib/rack/recursive.rb
+- lib/rack/reloader.rb
+- lib/rack/request.rb
+- lib/rack/response.rb
+- lib/rack/rewindable_input.rb
+- lib/rack/runtime.rb
+- lib/rack/sendfile.rb
+- lib/rack/show_exceptions.rb
+- lib/rack/show_status.rb
+- lib/rack/static.rb
+- lib/rack/tempfile_reaper.rb
+- lib/rack/urlmap.rb
+- lib/rack/utils.rb
+- lib/rack/version.rb
+homepage: https://github.com/rack/rack
+licenses:
+- MIT
+metadata:
+  bug_tracker_uri: https://github.com/rack/rack/issues
+  changelog_uri: https://github.com/rack/rack/blob/main/CHANGELOG.md
+  documentation_uri: https://rubydoc.info/github/rack/rack
+  source_code_uri: https://github.com/rack/rack
+  rubygems_mfa_required: 'true'
+rdoc_options: []
+require_paths:
+- lib
+required_ruby_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: 2.4.0
+required_rubygems_version: !ruby/object:Gem::Requirement
+  requirements:
+  - - ">="
+    - !ruby/object:Gem::Version
+      version: '0'
+requirements: []
+rubygems_version: 4.0.10
+specification_version: 4
+summary: A modular Ruby webserver interface.
+test_files: []

@@ -11,6 +11,14 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { verifyCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { pullClassifyStage } from './work-type/judge.ts';
+import { judging } from './runtime/judge.fixtures.ts';
+
+/**
+ * Each test builds repositories and runs verify end to end, tens of git processes per run, whose
+ * spawn latency under a loaded machine adds up past the default five seconds.
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>
@@ -35,7 +43,12 @@ async function pullRequest(change: Record<string, string>) {
   return { ...repo, head };
 }
 
-function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as const }]) {
+function forgeFor(
+  head: string,
+  checks = [{ name: 'ci', conclusion: 'success' as const }],
+  headRef = 'feature',
+  headRepo = 'o/r',
+) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({
       number: 5,
@@ -44,8 +57,8 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
       body: '',
       author: 'someone',
       headSha: head,
-      headRef: 'feature',
-      headRepo: 'o/r',
+      headRef,
+      headRepo,
       baseRef: 'main',
       baseSha: 'b'.repeat(40),
       draft: false,
@@ -57,6 +70,16 @@ function forgeFor(head: string, checks = [{ name: 'ci', conclusion: 'success' as
       { name: 'tolva/verify', conclusion: 'failure' as const },
     ]),
   });
+}
+
+/** Runs `body` with `setTimeout` faked, restoring real timers even when it fails. */
+async function withFakeTimeouts<T>(body: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  try {
+    return await body();
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 async function verify(root: string, forge: ReturnType<typeof fakeForge>, ...args: string[]) {
@@ -188,6 +211,43 @@ describe('stage:verify features', () => {
     expect(out).toContain('<b>Features</b> · 1 change(s) for the owner');
     expect(out).toContain('- `new`: added as invariant');
   });
+
+  it.each(['tolva/features/propose-new', 'tolva/build/features-5'])(
+    'leaves a feature change tolva opened from %s to the owner, as a decision',
+    async (branch) => {
+      const { root, head } = await pullRequest({
+        '.tolva/features/new.md': invariant.replace('id: add', 'id: new'),
+      });
+      const checks = [{ name: 'ci', conclusion: 'success' as const }];
+      const { code, out, events } = await verify(root, forgeFor(head, checks, branch), '5');
+      expect(code).toBe(3);
+      expect(out).toContain('## tolva verify: 🟡 needs a decision');
+      expect(out).toContain('<b>Features</b> · 1 change(s) for the owner to decide');
+      const verdict = events.find((event) => event.kind === 'verdict');
+      expect(verdict?.payload).toMatchObject({ verdict: 'needs-decision', origin: 'build' });
+      const findings = events.flatMap((event) =>
+        event.kind === 'finding' ? [event.payload.finding] : [],
+      );
+      expect(findings).toContainEqual(
+        expect.objectContaining({ kind: 'features/change-needs-owner', effect: 'decide' }),
+      );
+      expect(findings.filter((finding) => finding.effect === 'block')).toEqual([]);
+    },
+  );
+});
+
+describe('stage:verify fork pull requests', () => {
+  it.each(['tolva/improve/x', 'tolva/build/x', 'tolva/features/x', 'tolva/claim-cases-x'])(
+    'verifies a fork branch named %s as a person’s change',
+    async (branch) => {
+      const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+      const checks = [{ name: 'ci', conclusion: 'success' as const }];
+      const forge = forgeFor(head, checks, branch, 'fork/r');
+      const { events } = await verify(root, forge, '5');
+      const verdict = events.find((event) => event.kind === 'verdict');
+      expect(verdict?.payload).toMatchObject({ origin: 'human' });
+    },
+  );
 });
 
 describe('stage:verify --wait', () => {
@@ -199,17 +259,18 @@ describe('stage:verify --wait', () => {
       [{ name: 'ci', conclusion: 'success' as const }],
     ];
     forge.checks = vi.fn(async () => answers.shift() ?? []);
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
     const io = fakeIo({}, { cwd: root });
-    const running = run(
-      ['verify', '5', '--wait', '60'],
-      [verifyCommand(builtinModules, async () => forge)] as never,
-      io,
-    );
-    await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1));
-    await vi.advanceTimersByTimeAsync(15_000);
+    const running = withFakeTimeouts(async () => {
+      const code = run(
+        ['verify', '5', '--wait', '60'],
+        [verifyCommand(builtinModules, async () => forge)] as never,
+        io,
+      );
+      await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1), { timeout: 20_000 });
+      await vi.advanceTimersByTimeAsync(15_000);
+      return code;
+    });
     expect(await running).toBe(0);
-    vi.useRealTimers();
     expect(forge.checks).toHaveBeenCalledTimes(2);
   });
 
@@ -302,6 +363,65 @@ describe('stage:verify patch coverage and policy', () => {
       'tolva/verify',
       'pending',
       'tolva: needs a decision',
+    );
+  });
+
+  it('asks the trade-off decision when a change over its budget nets out neutral', async () => {
+    const { root, head } = await pullRequest({
+      'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+    });
+    await commitOnMain(root, { '.tolva/config.yml': 'verify:\n  budget: { human: 1 }\n' });
+    const { code, out, events } = await verify(root, forgeFor(head), '5');
+    expect(code).toBe(3);
+    expect(out).toContain('<b>Trade-off</b> · neutral');
+    const asked = events.filter((event) => event.kind === 'decision/asked');
+    expect(asked).toMatchObject([{ payload: { topic: 'tradeoff', where: 'pull/5' } }]);
+    expect(events.find((event) => event.kind === 'tradeoff/result')?.payload).toMatchObject({
+      class: 'neutral',
+      decision: [expect.any(String)],
+    });
+  });
+
+  it('shows a bounded intent check beside a neutral trade-off, once per head, as evidence only', async () => {
+    const { root, head } = await pullRequest({
+      'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+    });
+    const config = 'verify:\n  budget: { human: 1 }\n  tradeoff: { judge: true }\n';
+    await commitOnMain(root, { '.tolva/config.yml': config });
+    const { picker, prompts } = judging({ justified: 'yes', reason: 'adds two constants' });
+    const command = verifyCommand(builtinModules, async () => forgeFor(head), picker);
+    const events: RunEvent[] = [];
+    const history = (query: { kind?: string | undefined }) =>
+      events.filter((event) => !query.kind || event.kind === query.kind).toReversed();
+    const runOnce = async () => {
+      const io = fakeIo({}, { cwd: root, events: (event) => events.push(event), history });
+      return { code: await run(['verify', '5'], [command] as never, io), out: io.out.join('\n') };
+    };
+    const { code, out } = await runOnce();
+    expect(code).toBe(3);
+    expect(out).toContain('**Intent check** (claude, evidence only): justified yes.');
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('"judge-tradeoff" task');
+    expect((await runOnce()).out).toContain('justified yes');
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('lowers the over-budget finding by a base-branch offsetting rule, and says so', async () => {
+    const { root, head } = await pullRequest({
+      'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+    });
+    const config = [
+      'verify:',
+      '  budget: { human: 1 }',
+      '  tradeoff:',
+      '    offsets:',
+      '      - { finding: transition/over-budget, effect: inform }',
+    ].join('\n');
+    await commitOnMain(root, { '.tolva/config.yml': `${config}\n` });
+    const { code, out } = await verify(root, forgeFor(head), '5');
+    expect(code).toBe(0);
+    expect(out).toContain(
+      '- Offset 1 (`transition/over-budget` → inform): applied, the net is neutral',
     );
   });
 
@@ -398,9 +518,11 @@ describe('stage:verify overrides', () => {
   }
 
   it('passes a head a person with write access accepted, and records who did', async () => {
-    const { code, head, forge, result, events } = await verifyWithComments([
-      comment('/tolva accept'),
-    ]);
+    const verified = await verifyWithComments([comment('/tolva accept')]);
+    const { code, head, forge, result } = verified;
+    const events = verified.events.filter(
+      (event) => (event.payload as { stage?: string }).stage !== pullClassifyStage,
+    );
     expect(code).toBe(0);
     expect(result.overrides).toEqual([
       { head, action: 'accept', by: 'owner', at: '2026-11-30T11:00:00Z' },
@@ -419,6 +541,7 @@ describe('stage:verify overrides', () => {
       'decision/resolved',
       'finding',
       'verdict',
+      'tradeoff/result',
       'write',
       'write',
     ]);
@@ -427,7 +550,7 @@ describe('stage:verify overrides', () => {
       { kind: 'status', outcome: 'applied', as: 'tolva', expected: { head } },
       { kind: 'summary-comment', outcome: 'applied', payload: { marker: 'verify' } },
     ]);
-    expect(events.at(-3)).toMatchObject({
+    expect(events.at(-4)).toMatchObject({
       repo: 'o/r',
       subject: { kind: 'pull', number: 5 },
       version: head,

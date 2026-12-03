@@ -4,6 +4,7 @@ import type { Expected } from '../flow/reconcile.ts';
 import type { CheckConclusion } from '../judgment/verify.ts';
 import type { DecisionMark } from '../outbound/decision-marker.ts';
 import type { ImproveMarker } from '../outbound/improve-marker.ts';
+import type { ReleaseMarker } from '../outbound/release-marker.ts';
 
 /** A change that leaves the machine, as data; only the writer turns it into a forge call. */
 export type Write = {
@@ -67,6 +68,11 @@ export interface WritePayloads {
     decision?: DecisionMark;
   };
   'issue-close': { fingerprint?: string; reason?: string };
+  /**
+   * A Build discussion's running summary in an idea's body: the writer re-reads the body and
+   * replaces only the part between the discussion markers, or puts it first, keeping the rest.
+   */
+  'discussion-summary': { body: string; round: number; spec?: string; plan?: string };
   /** Becomes a body update when a pull request from the branch is already open. */
   'pull-open': {
     branch: string;
@@ -74,12 +80,20 @@ export interface WritePayloads {
     title: string;
     body: string;
     improve?: ImproveMarker;
+    /** The work type a Build pull request's recipe did, kept in the body's work-type marker. */
+    workType?: string;
+    /** The features a claim cases pull request adds cases to, kept in its body's markers. */
+    cases?: string[];
+    /** The version a release candidate proposes, kept in its body's release marker. */
+    release?: ReleaseMarker;
   };
   /** `head` binds the body to a head with the revise marker. */
   'pull-body': { body: string; head: string; verbatim?: boolean };
   push: { branch: string; commit: string };
   'update-branch': Record<string, never>;
   merge: { sha: string; title: string };
+  /** Tags `sha` and publishes the forge release with the notes; a tag already released is kept. */
+  release: { tag: string; sha: string; title: string; body: string };
 }
 
 export type WriteKind = keyof WritePayloads;
@@ -129,6 +143,7 @@ export const stoppedWhileHeld: readonly WriteKind[] = [
   'push',
   'update-branch',
   'merge',
+  'release',
 ];
 
 /** Kinds allowed without expected facts; a fingerprint or branch search, or nothing, guards them. */
@@ -137,4 +152,5 @@ export const unguardedKinds: readonly WriteKind[] = [
   'answer',
   'issue-create',
   'pull-open',
+  'release',
 ];

@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { noTools } from '@tolva/core';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
-import { refutePrompt, reviewPrompt } from './prompts.ts';
-import { runReview } from './review.ts';
+import { builtins } from '../../../runtime/builtins/index.ts';
+import { findingAttachments, pullAttachments, refutePrompt, reviewPrompt } from './prompts.ts';
+import { refutable, runReview } from './review.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReply } from './review.fixtures.ts';
@@ -82,16 +83,28 @@ describe('runReview', () => {
 });
 
 describe('prompts', () => {
-  it('carry the pull request and ask for JSON', () => {
-    expect(reviewPrompt(pull)).toContain('Title: Add sum');
-    expect(reviewPrompt(pull)).toContain('Description:\n(none)');
-    expect(reviewPrompt({ ...pull, diff: 'x'.repeat(200_000) })).toContain('(diff truncated)');
-    const refute = refutePrompt({ ...finding, severity: 'high', reproduction: 'sum(1, 1)' }, pull);
-    expect(refute).toContain('Finding (high) at src/sum.ts:1: Subtracts');
-    expect(refute).toContain('Reproduction: sum(1, 1)');
-    expect(refutePrompt({ ...finding, severity: 'low', line: undefined } as never, pull)).toContain(
-      'at src/sum.ts: Subtracts',
+  const text = (attachments: { text: string }[]) => attachments.map((a) => a.text).join('\n');
+
+  it('attach the pull request and the finding as data', () => {
+    expect(text(pullAttachments(pull))).toContain('Title: Add sum');
+    expect(text(pullAttachments(pull))).toContain('Description:\n(none)');
+    expect(text(pullAttachments({ ...pull, diff: 'x'.repeat(200_000) }))).toContain(
+      '(diff truncated)',
     );
+    const refute = findingAttachments(
+      { ...finding, severity: 'high', reproduction: 'sum(1, 1)' },
+      pull,
+    );
+    expect(text(refute)).toContain('Finding (high) at src/sum.ts:1: Subtracts');
+    expect(text(refute)).toContain('Reproduction: sum(1, 1)');
+    expect(
+      text(findingAttachments({ ...finding, severity: 'low', line: undefined } as never, pull)),
+    ).toContain('at src/sum.ts: Subtracts');
+  });
+
+  it('keep the pull request out of the instructions', () => {
+    expect(reviewPrompt()).not.toContain('Add sum');
+    expect(refutePrompt()).not.toContain('Subtracts');
   });
 });
 
@@ -107,27 +120,25 @@ describe('pickAgents', () => {
   });
 
   it('uses the first two available agents in order, or one for both roles', () => {
+    const names = ({ reviewer, refuter }: ReturnType<typeof pickAgents>) => [
+      reviewer.name,
+      refuter.name,
+    ];
     expect(
-      Object.values(pickAgents(context(['claude', 'codex'], ['codex', 'claude']))).map(
-        (a) => a.name,
-      ),
+      names(pickAgents(context(['claude', 'codex'], ['codex', 'claude']), builtins.agents)),
     ).toEqual(['codex', 'claude']);
-    expect(Object.values(pickAgents(context(['codex']))).map((a) => a.name)).toEqual([
-      'codex',
-      'codex',
-    ]);
+    expect(names(pickAgents(context(['codex']), builtins.agents))).toEqual(['codex', 'codex']);
   });
 
   it('names the runners it would pick, for the daemon to limit calls per runner', () => {
-    expect(pickedRunnerIds(context(['claude', 'codex'], ['codex', 'claude']))).toEqual([
-      'codex',
-      'claude',
-    ]);
-    expect(pickedRunnerIds(context([]))).toEqual([]);
+    expect(
+      pickedRunnerIds(context(['claude', 'codex'], ['codex', 'claude']), builtins.agents),
+    ).toEqual(['codex', 'claude']);
+    expect(pickedRunnerIds(context([]), builtins.agents)).toEqual([]);
   });
 
   it('explains when no agent is available', () => {
-    expect(() => pickAgents(context([], ['gemini', 'claude']))).toThrow(
+    expect(() => pickAgents(context([], ['gemini', 'claude']), builtins.agents)).toThrow(
       'none of these is on the PATH: claude',
     );
   });
@@ -139,7 +150,7 @@ describe('pickAgents', () => {
     };
     const runners = [{ id: 'gemini', command: 'gemini-cli', create: () => gemini }];
     const picked = pickAgents(context(['gemini-cli'], ['claude', 'gemini']), runners);
-    expect(picked).toEqual({ reviewer: gemini, refuter: gemini });
+    expect(picked).toMatchObject({ reviewer: gemini, refuter: gemini });
     expect(() => pickAgents(context(['gemini']), runners)).toThrow('on the PATH: gemini');
   });
 
@@ -165,6 +176,22 @@ describe('pickAgents', () => {
     >;
     expect(reviewer?.env).toEqual({ A_KEY: '1', PATH: '/bin' });
     expect(refuter?.env).toEqual({ B_KEY: '2', PATH: '/bin' });
+  });
+
+  it('drops the credential prefixes the registered forges declare', () => {
+    const runner = {
+      id: 'a',
+      command: 'a',
+      envPrefixes: ['A_', 'FORGE_'],
+      create: (env: Record<string, string>) => ({ name: 'a', run: vi.fn(), env }),
+    };
+    const ctx = { ...context(['a'], ['a']), env: { A_KEY: '1', FORGE_TOKEN: 'f', PATH: '/bin' } };
+    const forges = [{ credentialEnvPrefixes: ['FORGE_'] }];
+    const { reviewer } = pickAgents(ctx, [runner], forges) as unknown as Record<
+      string,
+      { env: Record<string, string> }
+    >;
+    expect(reviewer?.env).toEqual({ A_KEY: '1', PATH: '/bin' });
   });
 });
 
@@ -230,5 +257,24 @@ describe('runReview usage and budget', () => {
       costUsd: 0.03,
     });
     expect(vi.mocked(refuter.run).mock.calls[0]?.[0].timeoutMs).toBeLessThanOrEqual(60_000);
+  });
+
+  it('refutes only the findings the work’s call budget has room for', async () => {
+    const findings = [finding, { ...finding, title: 'Second' }, { ...finding, title: 'Third' }];
+    const reviewer = agent('claude', () => reviewReply(findings));
+    const refuter = agent('codex', () => refuteReply('confirmed', 'r'));
+    const outcome = await runReview({ reviewer, refuter, cwd: '/w', pull, maxCalls: 2 });
+    expect(refuter.run).toHaveBeenCalledTimes(1);
+    expect(outcome).toMatchObject({ findings: [finding], unverified: 2 });
+    expect(outcome.calls).toHaveLength(2);
+  });
+
+  it.each([
+    [undefined, Number.POSITIVE_INFINITY],
+    [0, 0],
+    [1, 0],
+    [4, 3],
+  ])('leaves %s calls room for %s refutations', (maxCalls, room) => {
+    expect(refutable(maxCalls)).toBe(room);
   });
 });

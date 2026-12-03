@@ -8,7 +8,7 @@ import {
   type ReviewOutcome,
 } from '@tolva/core';
 
-interface ReviewScope {
+export interface ReviewScope {
   repo: string;
   pull: number;
   head: string;

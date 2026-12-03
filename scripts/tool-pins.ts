@@ -1,6 +1,13 @@
-import type { Module, Plugin, ToolRequirement } from '../packages/plugin/src/index.ts';
+import { readFile } from 'node:fs/promises';
+import type {
+  Module,
+  Plugin,
+  Provider,
+  ReleaseRegistry,
+  ToolRequirement,
+} from '../packages/plugin/src/index.ts';
 import { releasesOf } from '../packages/plugin/src/index.ts';
-import { latestRelease, type Fetch } from './tool-releases.ts';
+import { latestRelease, type ReleaseOptions } from './tool-releases.ts';
 
 /** One pinned tool and the latest release its registry lists, or why it could not be looked up. */
 export interface PinStatus {
@@ -10,22 +17,39 @@ export interface PinStatus {
   error?: string;
 }
 
-/** Every tool the plugins' modules and providers require, once per name, by name. */
+/**
+ * Every tool the plugins' modules and providers require, with the providers ecosystems add to
+ * modules, once per name, by name.
+ */
 export function toolPins(plugins: readonly Plugin[]): ToolRequirement[] {
   const tools = plugins
-    .flatMap((plugin) => plugin.modules ?? [])
-    .flatMap((module: Module) => [module, ...module.providers])
+    .flatMap((plugin) => [...(plugin.modules ?? []).flatMap(ownersOf), ...addedProviders(plugin)])
     .flatMap((owner) => owner.requires?.tools ?? []);
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   return [...byName.values()].toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
+function ownersOf(module: Module): (Module | Provider)[] {
+  return [module, ...module.providers];
+}
+
+function addedProviders(plugin: Plugin): Provider[] {
+  const additions = (plugin.ecosystems ?? []).flatMap((ecosystem) => ecosystem.moduleRules ?? []);
+  return additions.flatMap((addition) => addition.providers ?? []);
+}
+
 /** Each pin with the latest release of its tool. */
 export async function pinStatuses(
   tools: readonly ToolRequirement[],
-  options: { fetch?: Fetch; token?: string } = {},
+  registries: readonly ReleaseRegistry[],
+  options: ReleaseOptions = {},
 ): Promise<PinStatus[]> {
-  return Promise.all(tools.map((tool) => statusOf(tool, options)));
+  return Promise.all(tools.map((tool) => statusOf(tool, registries, options)));
+}
+
+/** Every release registry the plugins contribute. */
+export function releaseRegistries(plugins: readonly Plugin[]): ReleaseRegistry[] {
+  return plugins.flatMap((plugin) => plugin.releaseRegistries ?? []);
 }
 
 /** Whether a newer release than the pin exists. */
@@ -59,12 +83,14 @@ export function exitCodeOf(statuses: readonly PinStatus[]): number {
 
 async function statusOf(
   tool: ToolRequirement,
-  options: { fetch?: Fetch; token?: string },
+  registries: readonly ReleaseRegistry[],
+  options: ReleaseOptions,
 ): Promise<PinStatus> {
-  const releases = releasesOf(tool);
+  if (tool.builtFrom) return builtStatus(tool, tool.builtFrom);
+  const releases = releasesOf(tool, registries);
   if (!releases) return { tool, source: '', error: 'no release source declared' };
   const source = `${releases.registry}:${releases.name}`;
-  return latestRelease(releases, options).then(
+  return latestRelease(releases, registries, options).then(
     (latest) => ({ tool, source, latest }),
     (error: unknown) => ({
       tool,
@@ -74,10 +100,20 @@ async function statusOf(
   );
 }
 
+/** A tool built from a crate of this repository: the latest is the crate's version here. */
+export async function builtStatus(tool: ToolRequirement, crate: string): Promise<PinStatus> {
+  const source = `repository:${crate}`;
+  const manifest = await readFile(new URL(`../${crate}/Cargo.toml`, import.meta.url), 'utf8');
+  const latest = /^version = "([^"]+)"/m.exec(manifest)?.[1];
+  return latest ? { tool, source, latest } : { tool, source, error: 'no version in Cargo.toml' };
+}
+
 if (import.meta.main) {
   const { builtinPlugins } = await import('../packages/cli/src/runtime/builtins/index.ts');
-  const token = process.env.GITHUB_TOKEN;
-  const statuses = await pinStatuses(toolPins(builtinPlugins()), token ? { token } : {});
+  const plugins = builtinPlugins();
+  const statuses = await pinStatuses(toolPins(plugins), releaseRegistries(plugins), {
+    env: process.env,
+  });
   console.log(pinTable(statuses));
   process.exitCode = exitCodeOf(statuses);
 }

@@ -20,11 +20,18 @@ export interface LostEvidence {
   removed: number;
 }
 
+/**
+ * `fail` when an `invariant` feature lost evidence; `decide` when a change not by a person adds,
+ * removes, or edits a feature, which the owner decides by merging; else `pass`.
+ */
 export interface FeatureOutcome {
-  status: 'pass' | 'fail';
+  status: 'pass' | 'decide' | 'fail';
   changes: FeatureChange[];
   lostEvidence: LostEvidence[];
+  /** Changes beyond a promotion, which the owner should look at whoever made them. */
   needsOwner: boolean;
+  /** Whether those changes wait for the owner: they are not a person's. */
+  gated: boolean;
 }
 
 export function compareFeatures(
@@ -34,10 +41,10 @@ export function compareFeatures(
 ): FeatureOutcome {
   const changes = featureChanges(base.features, head.features);
   const lostEvidence = lostInvariantEvidence(base, head);
-  const ownerChanges = changes.filter((change) => !isPromotion(change));
-  const blocked = origin !== 'human' && ownerChanges.length > 0;
-  const status = lostEvidence.length > 0 || blocked ? 'fail' : 'pass';
-  return { status, changes, lostEvidence, needsOwner: ownerChanges.length > 0 };
+  const needsOwner = changes.some((change) => !isPromotion(change));
+  const gated = origin !== 'human' && needsOwner;
+  const status = lostEvidence.length > 0 ? 'fail' : gated ? 'decide' : 'pass';
+  return { status, changes, lostEvidence, needsOwner, gated };
 }
 
 function featureChanges(base: Feature[], head: Feature[]): FeatureChange[] {

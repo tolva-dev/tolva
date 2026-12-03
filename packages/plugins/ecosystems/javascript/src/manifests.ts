@@ -1,5 +1,4 @@
-import type { Provider } from '@tolva/plugin';
-import { spdxOf } from './license-text.ts';
+import { spdxOfLicenseText, type Provider } from '@tolva/plugin';
 
 export interface PackageManifest {
   path: string;
@@ -25,7 +24,7 @@ export const packageManifests: Provider<PackageManifests> = {
     const license = licenses.find((text) => text !== undefined);
     return {
       packages: paths.flatMap((path, index) => parsed(path, texts[index] ?? '')),
-      rootLicense: license === undefined ? undefined : spdxOf(license),
+      rootLicense: license === undefined ? undefined : spdxOfLicenseText(license),
     };
   },
 };

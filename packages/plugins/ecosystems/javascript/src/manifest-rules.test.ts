@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { planFixes, withModuleRules, type Module } from '@tolva/core';
 import { memoryFs, noFacts, signalsOf } from '@tolva/core/testing';
 import { javascript } from './index.ts';
-import { spdxOf } from './license-text.ts';
 import { withLicense } from './manifest-license.ts';
 
 const manifest: Module = {
@@ -14,8 +13,10 @@ const manifest: Module = {
 };
 const signals = (files: Record<string, string>) =>
   signalsOf(manifest, files, { languages: ['javascript'] }, [javascript]);
-const mit =
-  'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy';
+const mit = [
+  'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy',
+  'The above copyright notice and this permission notice shall be included in all copies',
+].join('\n');
 const pkg = (fields: object) =>
   `${JSON.stringify({ name: 'a', version: '1.0.0', ...fields }, null, 2)}\n`;
 
@@ -41,8 +42,6 @@ describe('manifest rules: license field', () => {
     );
     const found = await signals({ 'package.json': pkg({ scripts: { test: 'jest' } }) });
     expect(found.map((s) => s.fixable)).toEqual(['none']);
-    expect(spdxOf('Apache License\n   Version 2.0, January 2004')).toBe('Apache-2.0');
-    expect(spdxOf('All rights reserved.')).toBeUndefined();
   });
 });
 

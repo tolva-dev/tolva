@@ -1,0 +1,142 @@
+[
+  {
+    "path": "orders_spec.rb",
+    "smells": [
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 2,
+        "name": "flag"
+      },
+      {
+        "function": "f",
+        "kind": "empty-catch",
+        "line": 5
+      },
+      {
+        "function": "f",
+        "kind": "catch-all",
+        "line": 9
+      },
+      {
+        "function": "f",
+        "kind": "magic-number",
+        "line": 12,
+        "name": "3"
+      },
+      {
+        "function": "f",
+        "kind": "magic-number",
+        "line": 12,
+        "name": "42"
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-eval",
+        "line": 13,
+        "name": "eval"
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-eval",
+        "line": 14,
+        "name": "system"
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-eval",
+        "line": 16,
+        "name": "`ls #{d}`"
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-import",
+        "line": 17,
+        "name": "require"
+      },
+      {
+        "function": "g",
+        "kind": "unused-private",
+        "line": 23
+      }
+    ],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 30,
+        "focused": false,
+        "name": "S > a",
+        "skipped": true,
+        "sleeps": 1,
+        "start": 27
+      },
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 33,
+        "focused": false,
+        "name": "S > b",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 31
+      },
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 34,
+        "focused": false,
+        "name": "S > c",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 34
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 37,
+        "focused": true,
+        "name": "S > d",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 35
+      }
+    ]
+  },
+  {
+    "path": "orders_test.rb",
+    "smells": [],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 4,
+        "focused": false,
+        "name": "test_loads",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 2
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 9,
+        "focused": false,
+        "name": "test_skipped",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 6
+      },
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 14,
+        "focused": false,
+        "name": "test_sleeps",
+        "skipped": false,
+        "sleeps": 1,
+        "start": 11
+      }
+    ]
+  }
+]

@@ -1,11 +1,13 @@
-import { order, type EventReader, type WorkItem } from '@tolva/core';
+import { order, type WorkItem } from '@tolva/core';
 import type { ChangeTrigger } from '@tolva/forge';
 import type { Admit } from './admit.ts';
+import { casesChecked } from './cases-due.ts';
 import { withFacts } from './facts.ts';
 import { readHistory } from './history.ts';
 import { claimsOf, defaultLimits } from './limits.ts';
-import { propose, type Loop } from './propose.ts';
+import { propose, worthRunning, type Loop } from './propose.ts';
 import { runQueue } from './queue.ts';
+import type { QueueWatch, Reservations } from './running.ts';
 import { commandTimes, scopeOf, triggerOf } from './scope.ts';
 import { runItem } from './run-item.ts';
 import { sweep, type SweepDependencies, type SweptRepository } from './sweep.ts';
@@ -22,10 +24,12 @@ export interface PassDependencies extends SweepDependencies {
   runCommand(argv: string[], cwd: string): Promise<Ran>;
   /** Budgets, write rates, and the hold; every item is admitted without it. */
   admit?: Admit;
-  /** The run log, for the facts and cost estimates of items; none without it. */
-  read?: EventReader;
   /** The comments the watch saw per repository, for `waiting: person`. */
   comments?(slug: string): readonly ChangeTrigger[];
+  /** Deadlines of running items, their stuck reports, and the daemon's status. */
+  queueWatch?: QueueWatch;
+  /** Subjects and resources unsettled items of earlier passes still hold. */
+  reserved?: Reservations;
 }
 
 export interface Ran {
@@ -57,8 +61,10 @@ export async function runPass(
     {
       limits: { ...defaultLimits, worktrees: Math.max(1, deps.jobs) },
       claims: (item) => claimsOf(item, deps.agentRunners),
-      run: (item) => runItem(item, repos.get(item.repo)?.path ?? '', deps),
+      run: (item) => runItem(item, repos.get(item.repo) ?? { path: '' }, deps),
       stopping: deps.stopping,
+      ...(deps.queueWatch && { watch: deps.queueWatch }),
+      ...(deps.reserved && { reserved: deps.reserved }),
       ...(admit && { admit: (item: WorkItem) => admit(item, admissionOf(repos.get(item.repo))) }),
     },
   );
@@ -79,8 +85,11 @@ function itemsOf(
       commandTimes(seen, swept.pulls).toSorted(([, a], [, b]) => a.localeCompare(b)),
     ),
     deadline: swept.deadline,
+    recordRuntime: swept.recordRuntime,
   };
-  const proposed = propose(swept, deps.loops).map((item) => withFacts(item, inputs));
+  const proposed = propose(swept, deps.loops)
+    .map((item) => withFacts(item, inputs))
+    .filter((item) => worthRunning(item, swept) && !casesChecked(item, history.events));
   if (!triggers) return proposed;
   const scope = scopeOf(triggers, swept.pulls, history);
   return proposed.flatMap((item) => {
@@ -90,5 +99,5 @@ function itemsOf(
 }
 
 function admissionOf(swept: SweptRepository | undefined) {
-  return { ...swept?.limits, held: swept?.held };
+  return { ...swept?.limits, held: swept?.held, quota: swept?.quota?.(), policy: swept?.policy };
 }

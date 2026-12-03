@@ -4,6 +4,7 @@ import {
   readFeatures,
   type FeatureStatus,
   type HistoryEntry,
+  type Hotspot,
   type Module,
   type QualityStatus,
 } from '@tolva/core';
@@ -13,16 +14,23 @@ import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { aspectsSummary, renderAspectsSummary, type AspectsSummary } from './aspects.ts';
+import { headHotspots, renderHotspots, type HotspotReader } from './hotspots.ts';
 
 export interface StatusView {
   purpose: { written: boolean; issues: string[] };
   features: Record<FeatureStatus, number>;
   quality: QualityStatus;
+  /** Per-aspect scores over the recorded commits, as `quality:tradeoff` has them. */
+  aspects: AspectsSummary;
+  /** The hottest files at HEAD, by rank; empty without the metrics engine. */
+  hotspots: Hotspot[];
 }
 
 export function statusCommand(
   modules: Module[] = builtinModules,
   history: (root: string) => Promise<HistoryEntry[]> = readHistory,
+  hotspots: HotspotReader = headHotspots,
 ): Command<StatusView> {
   return {
     name: 'repo:status',
@@ -34,7 +42,8 @@ export function statusCommand(
       const fs = nodeFileSystem(context.cwd);
       const purpose = await loadPurpose(fs);
       const active = await resolveModules(context, modules);
-      const quality = qualityStatus(await history(context.cwd), active, purpose?.weights ?? {});
+      const entries = await history(context.cwd);
+      const quality = qualityStatus(entries, active, purpose?.weights ?? {});
       const counts = (await readFeatures(fs)).reduce(
         (map, feature) => ({ ...map, [feature.status]: map[feature.status] + 1 }),
         Object.fromEntries(featureStatuses.map((status) => [status, 0])) as Record<
@@ -43,14 +52,32 @@ export function statusCommand(
         >,
       );
       const written = { written: purpose !== undefined, issues: purpose?.issues ?? [] };
-      const view = { purpose: written, features: counts, quality };
+      const view = {
+        purpose: written,
+        features: counts,
+        quality,
+        aspects: aspectsSummary(context, {
+          entries,
+          modules: active,
+          weights: purpose?.weights ?? {},
+        }),
+        hotspots: await hotspots(context, active),
+      };
       return { result: view, effects: [], exitCode: exitCodes.ok };
     },
     render: renderStatus,
   };
 }
 
-function renderStatus({ purpose, features, quality }: StatusView): string {
+function renderStatus(view: StatusView): string {
+  return [
+    renderStanding(view),
+    ...renderAspectsSummary(view.aspects),
+    ...renderHotspots(view.hotspots),
+  ].join('\n\n');
+}
+
+function renderStanding({ purpose, features, quality }: StatusView): string {
   const total = Object.values(features).reduce((sum, n) => sum + n, 0);
   const featureLine =
     total === 0
@@ -67,7 +94,8 @@ function renderStatus({ purpose, features, quality }: StatusView): string {
       `  ${aspect.id} (${aspect.weight})`,
       ...aspect.indicators.map((i) => {
         const trend = i.trend ? ` trend ${i.trend.heading}` : '';
-        return `    ${i.id.padEnd(40)}${String(i.value).padStart(4)}  drawdown ${i.drawdown}/${i.tolerance ?? '∞'}${trend}  ${i.status}`;
+        const value = `${i.value} ${i.unit}`.padStart(16);
+        return `    ${i.id.padEnd(40)}${value}  drawdown ${i.drawdown}/${i.tolerance ?? '∞'}${trend}  ${i.status}`;
       }),
     ].join('\n'),
   );

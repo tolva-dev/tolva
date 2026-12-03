@@ -1,6 +1,7 @@
 import {
   definitionsOf,
   summaryMarker,
+  withDiscussion,
   type Write,
   type WriteKind,
   type WriteOf,
@@ -83,6 +84,17 @@ const performers: Performers = {
     await forge.updateIssue(number, { state: 'closed' });
     return applied();
   },
+  'discussion-summary': async ({ forge, write: { payload }, number }) => {
+    const { body: summary, round, spec, plan } = payload;
+    const { body } = await forge.issue(number);
+    const mark = {
+      round,
+      ...(spec !== undefined && { spec }),
+      ...(plan !== undefined && { plan }),
+    };
+    await forge.updateIssue(number, { body: withDiscussion(body, mark, summary) });
+    return applied();
+  },
   'pull-open': async ({ forge, write: { payload } }) => {
     const { branch: head, base, title, body } = payload;
     const open = await forge.findOpenPullRequest(head);
@@ -113,6 +125,10 @@ const performers: Performers = {
     const merged = await forge.merge(number, payload.sha, payload.title);
     if (!merged.merged) return { outcome: 'failed', reason: merged.message };
     return applied(merged.sha ?? '');
+  },
+  release: async ({ forge, write: { payload } }) => {
+    if (!forge.createRelease) return { outcome: 'failed', reason: 'the forge makes no releases' };
+    return applied(await forge.createRelease(payload));
   },
 };
 

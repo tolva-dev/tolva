@@ -105,7 +105,11 @@ describe('loadRegistry', () => {
     const registry = await registryWith(files, ['./o.js'], ['./r.js']);
     const ids = registry.agents.map((runner) => runner.id);
     expect(ids).toEqual(['claude', 'codex', 'gemini', 'aider']);
-    expect(registry.reviewers.map((reviewer) => reviewer.id)).toEqual(['coderabbit']);
+    expect(registry.reviewers.map((reviewer) => reviewer.id)).toEqual([
+      'coderabbit',
+      'copilot',
+      'greptile',
+    ]);
   });
 
   it('rejects a plugin entry that reuses a built-in id', async () => {

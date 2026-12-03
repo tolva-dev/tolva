@@ -73,7 +73,22 @@ describe('repo:status', () => {
     expect(out).toContain('Purpose: written');
     expect(out).toContain('Features: none yet');
     expect(out).toContain('Quality at ccccccc (t3):');
-    expect(out).toMatch(/actions\/unpinned-action\s+2 {2}drawdown 2\/0 trend worse {2}breach/);
+    expect(out).toMatch(
+      /actions\/unpinned-action\s+2 signals {2}drawdown 2\/0 trend worse {2}breach/,
+    );
+    expect(out).toContain('Aspects over the last 3 recorded commits: net -6 worse');
+    expect(out).toMatch(/security \(critical\)\s+-6 {2}worse/);
+  });
+
+  it('lists the hottest files after the quality', async () => {
+    const hotspots = async () => [
+      { rank: 1, path: 'src/review.ts', complexity: 74, commits: 17, score: 48.03 },
+    ];
+    const root = await inRepo({ '.tolva/purpose.md': purpose });
+    const status = statusCommand(builtinModules, history, hotspots);
+    const { out } = await output(['status'], root, [status] as never);
+    expect(out).toContain('Hotspots (complexity × churn, last 180 days):');
+    expect(out).toMatch(/ 1\. src\/review\.ts\s+score {2}48\.03 {2}complexity 74, 17 commits/);
   });
 
   it('reports a missing purpose, purpose issues, and missing history', async () => {

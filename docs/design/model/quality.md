@@ -7,28 +7,33 @@ fine while the trend holds.
 ## Aspects
 
 tolva groups indicators by the quality characteristics of ISO/IEC 25010, so the purpose can weight
-them and modules have an agreed place:
+them and modules have an agreed place. Every rule of a module is an indicator in its rule's aspect;
+the [indicator reference](../../../site/src/content/docs/reference/indicators.md) lists the built-in
+ones. The last column names indicators a plugin could add; tolva does not measure them.
 
-| Aspect                 | Example indicators                                                           |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| Functional suitability | Feature claims passing, acceptance coverage of goals                         |
-| Reliability            | Test pass rate, flaky tests, error handling findings                         |
-| Security               | Vulnerable dependencies, SAST findings, workflow hardening                   |
-| Maintainability        | Coverage of changed code, complexity, duplication, unused code, type escapes |
-| Performance efficiency | Benchmarks, bundle or binary size                                            |
-| Compatibility          | Public API breaks, schema breaks, supported runtimes                         |
-| Usability              | Accessibility findings, documentation completeness                           |
-| Portability            | Unsupported platforms or images                                              |
+| Aspect                 | Built-in indicators                                                                                                                                 | Examples not built in                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Functional suitability | Invalid feature definitions, invariant claims without evidence                                                                                      | Acceptance coverage of goals            |
+| Reliability            | Flaky tests, shellcheck, actionlint, and hadolint findings, workflow and CI configuration problems                                                  | Test pass rate, error handling findings |
+| Security               | Vulnerable dependencies, SAST findings, committed secrets, workflow hardening, runtimes past end of life                                            | Dependency freshness                    |
+| Maintainability        | Line coverage, type escapes, functions over the complexity or length budget, duplicated blocks, long files, unused code, size and complexity totals | Duplication as a total                  |
+| Performance efficiency | Slow tests, duplicate package versions in lockfiles                                                                                                 | Benchmarks, bundle or binary size       |
+| Compatibility          | Dependencies with a license not allowed or unknown, packages without a license                                                                      | Public API breaks, schema breaks        |
+| Usability              | Broken documentation links, missing README sections, missing community files                                                                        | Accessibility findings                  |
+| Portability            | None                                                                                                                                                | Unsupported platforms or images         |
 
-License compliance and repository conformance sit under security and maintainability.
+Most built-in indicators count a rule's signals; `coverage/lines` and `types/escapes` measure a
+value, and the size and complexity totals are raw values, recorded but never judged
+([measured values](../../support.md#measured-values)). Coverage of changed code is
+judged per change by Verify, not recorded as an indicator.
 
 ## Indicator
 
 ```yaml
-id: maintainability/coverage
+id: coverage/lines
 direction: up # up or down is better
 value: 58.2 # on the latest default-branch commit
-high: 62.0 # high-water mark
+best: 62.0 # high-water mark
 tolerance: 3.0 # allowed drawdown from the high-water mark
 trend: { window: 30, slope: +0.08 } # over the last 30 merges
 target: 80 # optional; a goal, never a gate
@@ -45,7 +50,9 @@ target: 80 # optional; a goal, never a gate
   with tolerance 0.
 - **Targets are goals.** An indicator below its target makes Improve work towards it, in small
   steps within its budget; it never blocks a change on its own.
-- **Tolerances come from the purpose** ([purpose.md](purpose.md)) unless an indicator overrides them.
+- **Tolerances come from the purpose** ([purpose.md](purpose.md)): the weight of the indicator's aspect.
+- **Raw values are not judged.** An informational indicator, such as lines of code, has no
+  tolerance: it is charted with its trend and never near or in breach, since growth is not decay.
 
 ## Improve buys the dip
 
@@ -58,3 +65,12 @@ when a breach happens or the owner wants a different trade-off.
 Every merge to the default branch records each indicator's value. Drawdown and trend are computed
 from this history, so local runs and CI share it: it lives in `indicators.jsonl` on the orphan
 branch `tolva/history`, written by `quality:record` and read by `quality:check`.
+
+## Aspect scores
+
+Indicators are judged one by one; the aspects are compared over time. Each recorded commit scores
+each indicator's move from the commit before by the per-change
+[trade-off](../stages/verify/tradeoff.md#repository-level) scales and the purpose's weights, so an
+aspect has a running score over a window of commits, the repository a net with a trend, and two
+aspects moving opposite ways show which one pays for the other, such as maintainability rising
+while performance falls. The scores explain the trend; they gate nothing.

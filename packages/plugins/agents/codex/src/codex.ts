@@ -1,10 +1,8 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
   agentEnv,
   agentProcess,
   runProcess,
+  withTempFile,
   type Agent,
   type AgentPrompt,
   type RunProcess,
@@ -18,46 +16,58 @@ export const codexEnvPrefixes = ['OPENAI_', 'CODEX_'];
 export function codexAgent(
   run: RunProcess = runProcess,
   env = agentEnv(process.env, [], codexEnvPrefixes),
+  model?: string,
 ): Agent {
   return {
     name: 'codex',
-    capabilities: { structuredOutput: true },
+    capabilities: { structuredOutput: true, systemPrompt: true },
     run: (prompt) =>
-      withSchemaFile(prompt.schema, async (schemaFile) =>
-        parseCodex(await run(agentProcess('codex', codexArgs(prompt, schemaFile), prompt, env))),
-      ),
+      withTempFile('schema.json', schemaText(prompt.schema), async (schemaFile) => {
+        const sent = withSystem(prompt);
+        const args = codexArgs(sent, schemaFile, model);
+        return parseCodex(await run(agentProcess('codex', args, sent, env)));
+      }),
   };
 }
 
-export function codexArgs(prompt: AgentPrompt, schemaFile?: string): string[] {
+/** The largest system prompt passed as an argument; a longer one is prepended to the prompt. */
+export const maxDeveloperInstructions = 64 * 1024;
+
+export function codexArgs(prompt: AgentPrompt, schemaFile?: string, model?: string): string[] {
   return [
     'exec',
     '--json',
     '--skip-git-repo-check',
+    ...(model ? ['--model', model] : []),
     '--cd',
     prompt.cwd,
     '--sandbox',
     prompt.mode === 'write' ? 'workspace-write' : 'read-only',
     ...(schemaFile ? ['--output-schema', schemaFile] : []),
+    ...(prompt.system ? ['-c', `developer_instructions=${tomlString(prompt.system)}`] : []),
     ...(prompt.session ? ['resume', prompt.session] : []),
     '-',
   ];
 }
 
+/**
+ * The system prompt goes to Codex as developer instructions, a TOML string in a `-c` override; one
+ * too long for an argument is prepended to the prompt on stdin instead.
+ */
+function withSystem({ system, ...prompt }: AgentPrompt): AgentPrompt {
+  if (!system) return prompt;
+  if (Buffer.byteLength(system) <= maxDeveloperInstructions) return { ...prompt, system };
+  return { ...prompt, prompt: `${system}\n\n${prompt.prompt}` };
+}
+
+/** A TOML basic string: JSON's escapes are TOML's, except that TOML also escapes DEL. */
+export function tomlString(text: string): string {
+  return JSON.stringify(text).replaceAll('\x7f', '\\u007f');
+}
+
 /** `codex exec --output-schema` reads the schema from a file, kept only for the call. */
-async function withSchemaFile<T>(
-  schema: JsonSchema | undefined,
-  use: (path?: string) => Promise<T>,
-): Promise<T> {
-  if (!schema) return use();
-  const dir = await mkdtemp(join(tmpdir(), 'tolva-codex-'));
-  try {
-    const path = join(dir, 'schema.json');
-    await writeFile(path, JSON.stringify(withoutDialect(schema)));
-    return await use(path);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+function schemaText(schema: JsonSchema | undefined): string | undefined {
+  return schema && JSON.stringify(withoutDialect(schema));
 }
 
 /** The API behind Codex takes a bare schema; the `$schema` dialect line is left out. */

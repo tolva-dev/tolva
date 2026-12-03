@@ -1,10 +1,12 @@
 import { ciRun, ciStep, type CiRecipe } from '@tolva/plugin';
+import { licenseListing } from './licenses.ts';
 
 export const goRecipe: CiRecipe = {
   id: 'go',
   applies: async (facts) => facts.packageManagers.includes('gomod'),
   actions: ['actions/setup-go'],
   reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
+  licenses: licenseListing,
   steps: async (_fs, _facts, pin) => [
     ...ciStep([`uses: ${pin('actions/setup-go')}`, 'with:', '  go-version-file: go.mod']),
     ...ciRun(

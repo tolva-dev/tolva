@@ -1,8 +1,12 @@
 import type { ReviewOutcome } from '@tolva/plugin';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
+import type { DifferentialOutcome } from './differential-findings.ts';
+import type { ReleaseCheck } from './release-findings.ts';
 import type { RuntimeOutcome } from './runtime-findings.ts';
+import type { SmokeOutcome } from './smoke-findings.ts';
 import type { TransitionFinding } from './transition.ts';
+import { judgeTradeoff, type TradeoffInput, type TradeoffOutcome } from './tradeoff.ts';
 import {
   judge,
   type EffectRule,
@@ -49,6 +53,14 @@ export interface VerifyInput {
   patchCoverage?: PatchCoverageOutcome;
   /** Claim cases from the base branch, run against the head. */
   runtime?: RuntimeOutcome;
+  /** Smoke checks from the base branch's config, run against the head. */
+  smoke?: SmokeOutcome;
+  /** Differential checks from the base branch's config, run on base and head. */
+  differential?: DifferentialOutcome;
+  /** A release candidate's approval and package smoke, compared with the last release tag. */
+  release?: ReleaseCheck;
+  /** The base branch's trade-off policy and weights; without it no trade-off is judged. */
+  tradeoff?: TradeoffInput;
   /** In CI the gate is one of the checks, so CI results are left to the checks themselves. */
   skipChecks?: boolean;
   /** Effect rules from the default branch, what they may match, and overrides for this head. */
@@ -79,12 +91,17 @@ export interface VerifyOutcome {
   features?: FeatureOutcome;
   patchCoverage?: PatchCoverageOutcome;
   runtime?: RuntimeOutcome;
+  smoke?: SmokeOutcome;
+  differential?: DifferentialOutcome;
+  release?: ReleaseCheck;
+  tradeoff?: TradeoffOutcome;
 }
 
 const blocking = new Set(['medium', 'high']);
 
 export function decideVerify(input: VerifyInput): VerifyOutcome {
-  const { quality, checks, transition, review, features, patchCoverage, runtime } = input;
+  const { quality, checks, transition, review, features, patchCoverage, runtime, smoke } = input;
+  const { differential, release } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ciStatus = input.skipChecks
@@ -113,13 +130,27 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
       : ('pass' as const),
   };
   const verdicts = input.verdicts ?? { context: { origin: 'human', areas: [] }, head: '' };
-  const judged = judge(verifyFindings(input), { ...verdicts, pending: ci.status === 'pending' });
+  const { judged, tradeoff } = judgeFindings(input, {
+    ...verdicts,
+    pending: ci.status === 'pending',
+  });
   const verdict = judged.verdict;
   const optional = {
     ...(reviewed && { review: reviewed }),
     ...(features && { features }),
     ...(patchCoverage && { patchCoverage }),
     ...(runtime && { runtime }),
+    ...(smoke && { smoke }),
+    ...(differential && { differential }),
+    ...(release && { release }),
+    ...(tradeoff && { tradeoff }),
   };
   return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
+}
+
+function judgeFindings(input: VerifyInput, options: Parameters<typeof judge>[1]) {
+  const findings = verifyFindings(input);
+  if (!input.tradeoff) return { judged: judge(findings, options) };
+  const { judgment, tradeoff } = judgeTradeoff(findings, options, input.quality, input.tradeoff);
+  return { judged: judgment, tradeoff };
 }

@@ -11,6 +11,7 @@ export const fakeSite: ForgeSite = {
     commit: 'https://github.com/o/r/commit/{sha}',
     line: '#L{start}',
     lines: '#L{start}-L{end}',
+    pull: 'https://github.com/o/r/pull/{number}',
   },
   limits: { commentChars: 65_536 },
 };
@@ -69,12 +70,14 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     closedPullRequests: vi.fn(async () => []),
     comment: vi.fn(async () => 'https://github.com/o/r/pull/5#issuecomment-2'),
     updateBody: vi.fn(async () => undefined),
+    createRelease: vi.fn(async (release) => `https://github.com/o/r/releases/tag/${release.tag}`),
     comments: vi.fn(async () => []),
     issueComments: vi.fn(async () => []),
     canWrite: vi.fn(async () => false),
     commitDate: vi.fn(async () => undefined),
     changedFiles: vi.fn(async () => []),
     reviews: vi.fn(async () => []),
+    submittedReviews: vi.fn(async () => []),
     reviewComments: vi.fn(async () => []),
     ...overrides,
   };

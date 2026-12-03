@@ -18,13 +18,22 @@ export function healthState(now = new Date()): HealthState {
   };
 }
 
-/** Serves the daemon's state on 127.0.0.1; 503 once no pass has finished for three intervals. */
+/**
+ * Serves the daemon's state on 127.0.0.1: `/health`, 503 once no pass has finished for three
+ * intervals, and `/status`, the full status the daemon writes to its status file.
+ */
 export async function startHealth(
   port: number,
   state: HealthState,
   intervalMs: number,
+  status?: () => unknown,
 ): Promise<Server> {
   const server = createServer((request, response) => {
+    if (request.url === '/status' && status) {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify(status()));
+      return;
+    }
     if (request.url !== '/health') {
       response.writeHead(404).end();
       return;

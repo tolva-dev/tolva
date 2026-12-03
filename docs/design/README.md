@@ -24,8 +24,9 @@ verifies and lands every pull request through one gate, whoever opened it.
    deterministic jobs and publishes machine-readable artifacts in standard formats.
 7. **The CLI is the product.** The daemon schedules CLI operations and the web UI shows their
    state. Nothing is possible only through the daemon.
-8. **Trust is declared and earned.** Each kind of work has an explicit trust level, raised only
-   when its recorded merge and revert rates justify it.
+8. **Trust is declared and earned.** Policy declares how far tolva may act on each origin and
+   Improve rule, through land rules, verdict rules, and the intent policy, and widens it only when
+   the recorded merge and revert rates justify it.
 9. **People own the what, machines own the how.** The owner decides the purpose and the features;
    tolva owns the evidence, the measurements, and the code. People review feature changes, not diffs.
 10. **Trending up beats perfect.** Quality indicators are proxies; a dip is fine while the trend
@@ -44,28 +45,44 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
   - [Features](model/features.md): features, acceptance claims, evidence, lifecycle
   - [Quality](model/quality.md): aspects and indicators with drawdown and trend
   - [Learning](model/learning.md): compiling human decisions into the model
+- **Work**: what a unit of work is and how it runs ([overview](work/README.md))
+  - [Classification](work/classification.md): a work type per work, deterministic first
+  - [Recipes](work/recipes.md): the steps and gates that do a work type
+  - [Tasks](work/tasks.md): task kinds and prompt layers
+  - [Attempts](work/attempts.md): retry, best-of-N, panels, and per-work budgets
+  - [Evidence](work/evidence.md): evidence and gates
+  - [Configuration](work/configuration.md): base-branch policy and settings per work type
 - **Stages**: what tolva does ([overview](stages/README.md))
-  - [Build](stages/build.md): new features, from an idea through planning rounds to a spec
+  - [Build](stages/build/README.md): new features, from an idea through planning rounds to a spec
+    - [Discussion](stages/build/discussion.md): rounds with the owner, from an idea to an approved spec
+    - [Planning](stages/build/planning.md): decomposition of a spec into child work
+    - [Implementation](stages/build/implementation.md): planned issues implemented, one agent each
   - [Improve](stages/improve/README.md): behavior-preserving changes that start from signals
     - [Catalog](stages/improve/catalog.md): modules by concern
   - [Verify](stages/verify/README.md): judging any pull request head, with evidence
     - Methods: [static](stages/verify/static.md), [runtime](stages/verify/runtime.md),
       [model](stages/verify/model.md)
     - [Selection](stages/verify/selection.md): choosing methods per change
+    - [Trade-off](stages/verify/tradeoff.md): the net change across indicators, offsetting rules, and aspect scores over time
     - [Report](stages/verify/report.md): the comment and review a person reads
+  - [Revise](stages/revise.md): fixing pull requests tolva did not produce
   - [Land](stages/land.md): keeping verified changes mergeable and merging them serially
+  - [Release](stages/release.md): merged changes to a candidate, verified strictly, released on one approval
 - **Structure**: how it is built
   - [Architecture](structure/architecture.md): packages, daemon, web server, execution, state
   - [Layout](structure/layout.md): the source and document trees and their rules
   - [LLM boundaries](structure/llm.md): judgment calls and bounded edits; models propose, code writes
   - [Reconcile](structure/reconcile.md): snapshot, pure decide, compare-and-set apply
   - [Scheduler](structure/scheduler.md): work items, priority, concurrency, merge train
+  - [Runner](structure/runner.md): the code that runs a recipe for a stage
   - [Writes](structure/writes.md): one writer for every outbound write
   - [Run log](structure/run-log.md): typed events and the id and fingerprint convention
   - [Issues](structure/issues.md): intake, discussion, decisions, and the ledger
+  - [Metrics engine](structure/metrics-engine.md): size and complexity with tree-sitter, hotspots from history, in Rust
 - **Interfaces**: what others implement or call
   - [Providers](interfaces/providers.md): forges, CI, agents, reviewers, bots, ecosystems, reports
   - [Modules](interfaces/modules.md): modules and rules, the unit of checks
+  - [Recipe contract](interfaces/recipes.md): work types, task kinds, and recipes plugins contribute
   - [Agent contract](interfaces/agent-contract.md): task and report for every model runner
   - [Verdicts](interfaces/verdicts.md): findings, effects, and verdicts
   - [Decisions](interfaces/decisions.md): questions only people answer

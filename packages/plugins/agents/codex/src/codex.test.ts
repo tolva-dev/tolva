@@ -14,6 +14,14 @@ const output = (stdout: string, exitCode: number | null = 0, timedOut = false) =
 
 const success = output('{"type":"turn.completed"}');
 
+describe('codex model', () => {
+  it('passes the model a recipe chose before any resume', () => {
+    const args = codexArgs({ cwd: '/w', prompt: 'p', session: 's' }, undefined, 'o4');
+    expect(args.slice(3, 5)).toEqual(['--model', 'o4']);
+    expect(codexArgs({ cwd: '/w', prompt: 'p' })).not.toContain('--model');
+  });
+});
+
 describe('codex', () => {
   it('runs in a read-only sandbox and returns the last agent message', async () => {
     const lines = [
@@ -92,7 +100,7 @@ describe('codex structured output', () => {
     const codex = codexAgent(run);
     await codex.run({ cwd: '/w', prompt: 'p', schema, session: 'x-0' });
     const args = run.mock.calls[0]?.[0].args ?? [];
-    expect(codex.capabilities).toEqual({ structuredOutput: true });
+    expect(codex.capabilities).toEqual({ structuredOutput: true, systemPrompt: true });
     expect(args.slice(-3)).toEqual(['resume', 'x-0', '-']);
     expect(JSON.parse(written[0] ?? '')).toEqual({ type: 'object' });
     await expect(access(args[args.indexOf('--output-schema') + 1] ?? '')).rejects.toThrow();

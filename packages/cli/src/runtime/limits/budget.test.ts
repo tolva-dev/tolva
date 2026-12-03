@@ -2,7 +2,7 @@ import type { EventDraft } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import type { Config } from '../config/config.ts';
 import { eventRecorder } from '../history/events.ts';
-import { dailyBudgetLimit, taskBudget } from './budget.ts';
+import { attemptBudget, dailyBudgetLimit, taskBudget } from './budget.ts';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
 const scope = { repo: 'o/r', work: 'review' };
@@ -85,5 +85,19 @@ describe('dailyBudgetLimit', () => {
     ],
   ])('%s', (_, config, costs, reason) => {
     expect(dailyBudgetLimit(contextWith(config, costs), scope, now)).toBe(reason);
+  });
+});
+
+describe('attemptBudget', () => {
+  const owner = { agents: { budget: { daily: { kinds: { review: { costUsd: 3 } } } } } };
+
+  it.each<[string, number, string | undefined]>([
+    ['lets an attempt that fits run', 1, undefined],
+    ['stops one that would take the work past the day', 2, 'estimated $2 exceeds'],
+  ])('%s', (_, costUsd, reason) => {
+    const budget = attemptBudget(contextWith({ owner }, [1.5]), scope, () => now);
+    const stop = budget({ calls: 1, costUsd });
+    if (reason === undefined) expect(stop).toBeUndefined();
+    else expect(stop).toContain(reason);
   });
 });

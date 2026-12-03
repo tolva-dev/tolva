@@ -23,6 +23,7 @@ import {
 } from '../../../runtime/history/history-store.ts';
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { recordOutcomes } from './outcomes.ts';
+import { recordRuntime, type RuntimeRecord } from './runtime.ts';
 import { historyWrite } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
@@ -36,6 +37,8 @@ export interface RecordResult {
   commit: string;
   recorded: boolean;
   values: Record<string, number>;
+  /** With `--runtime`: whether the commit's runtime results were recorded now or before. */
+  runtime?: RuntimeRecord;
 }
 
 export type ForgeFactory = (
@@ -52,12 +55,13 @@ export function recordCommand(
     aliases: [],
     scope: 'forge',
     summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
-    options: { local: { type: 'boolean' }, artifacts: { type: 'string' } },
+    options: {
+      local: { type: 'boolean' },
+      artifacts: { type: 'string' },
+      runtime: { type: 'boolean' },
+    },
     run: async (context) => record(context, await resolveModules(context, modules), forgeFor),
-    render: ({ commit, recorded, values }) =>
-      recorded
-        ? `Recorded ${Object.keys(values).length} indicators for ${commit.slice(0, 7)}`
-        : `${commit.slice(0, 7)} is already recorded`,
+    render: (result) => `${renderValues(result)}${renderRuntime(result.runtime)}`,
   };
 }
 
@@ -73,7 +77,9 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   await fetchHistory(root);
   const history = await readHistory(root);
   if (history.some((entry) => entry.commit === commit)) {
-    return { result: { commit, recorded: false, values: {} }, effects: [], exitCode: exitCodes.ok };
+    const runtime = await recordRuntimeOf(context, forge, commit, registry.forges);
+    const result = { commit, recorded: false, values: {}, ...(runtime && { runtime }) };
+    return { result, effects: [], exitCode: exitCodes.ok };
   }
   const fs = nodeFileSystem(root);
   const weights = (await loadPurpose(fs))?.weights ?? {};
@@ -88,7 +94,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     tools: toolSource(context, root, commit),
   };
   const report = await measure(fs, options);
-  await recordValues(context, forge, commit, report, registry.forges);
+  const runtime = await recordValues(context, forge, commit, report, registry.forges);
   const failed = await failedTestsIn(artifacts, registry.reports);
   const entry = {
     ...entryFromReport(report, commit, new Date().toISOString()),
@@ -96,12 +102,13 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   };
   const effects = await write(context, entry, forge);
   return {
-    result: { commit, recorded: true, values: entry.values },
+    result: { commit, recorded: true, values: entry.values, ...(runtime && { runtime }) },
     effects,
     exitCode: exitCodes.ok,
   };
 }
 
+/** The measurement, and with `--runtime` the claim cases and smoke checks, of the commit. */
 async function recordValues(
   context: CommandContext,
   forge: Forge | undefined,
@@ -109,9 +116,45 @@ async function recordValues(
   report: CheckReport,
   forges: Registry['forges'],
 ) {
+  const scope = await scopeOf(context, forge, commit, forges);
+  if (!scope) return undefined;
+  recordMeasurement(context.events, scope, report);
+  return recordRuntime(context, scope);
+}
+
+/** With `--runtime`, the runtime results of a commit whose values were recorded before. */
+async function recordRuntimeOf(
+  context: CommandContext,
+  forge: Forge | undefined,
+  commit: string,
+  forges: Registry['forges'],
+) {
+  if (context.values.runtime !== true) return undefined;
+  const scope = await scopeOf(context, forge, commit, forges);
+  return scope && recordRuntime(context, scope);
+}
+
+async function scopeOf(
+  context: CommandContext,
+  forge: Forge | undefined,
+  commit: string,
+  forges: Registry['forges'],
+) {
   const repo = forge ? slugOf(forge.repo) : (await repositoryScope(context.cwd, forges))?.repo;
-  if (!repo) return;
-  recordMeasurement(context.events, { repo, subject: repositorySubject, version: commit }, report);
+  return repo ? { repo, subject: repositorySubject, version: commit } : undefined;
+}
+
+function renderValues({ commit, recorded, values }: RecordResult): string {
+  return recorded
+    ? `Recorded ${Object.keys(values).length} indicators for ${commit.slice(0, 7)}`
+    : `${commit.slice(0, 7)} is already recorded`;
+}
+
+function renderRuntime(runtime: RuntimeRecord | undefined): string {
+  if (runtime === undefined) return '';
+  return runtime === 'recorded'
+    ? '; recorded its runtime results'
+    : '; runtime results already recorded';
 }
 
 async function write(

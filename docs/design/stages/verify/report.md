@@ -32,17 +32,33 @@ Top to bottom, a person can stop reading as soon as they know what they need:
 | ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Headline          | no        | Verdict; what needs a person (`2 findings block the merge · 1 needs a decision`) and the answer commands of the [verdict](../../interfaces/decisions.md#topics) topic, or "Nothing needs a person." |
 | Identity          | no        | Head commit (linked), base, origin, files and lines changed                                                                                                                                         |
+| Work type         | no        | The pull request's [work type](../../work/classification.md#pull-requests), its source and reason, and that `/tolva type <work-type>` changes it (or sets one when nothing typed it)                |
 | Blocks / Decision | no        | One line per `block` or `decide` finding: severity badge, message, evidence link, and `/tolva accept <fingerprint>` ready to copy                                                                   |
 | Overrides         | no        | Answers that applied to this head, and answers that did not count with why (wrong verb, no write access, before the push)                                                                           |
 | CI                | yes       | Every check on the head with its conclusion and a link, failing first; in `--ci` the checks judge themselves                                                                                        |
 | Indicators        | yes       | Indicators that moved: base → head, best, tolerance, base status → head status; unchanged ones only counted                                                                                         |
 | New signals       | yes       | Grouped by rule with severity, each `path:line` linked to the blob at the head; resolved signals counted                                                                                            |
 | Transition        | yes       | Product code lines against the origin's budget, tests, documentation, and generated files apart, files and test files changed, transition findings                                                  |
+| Trade-off         | yes       | The [trade-off](tradeoff.md): each moved indicator base → head with its scale, weight, and net share, the change's values, what went up and down, the net, each offsetting rule and why it applied  |
 | Features          | yes       | Feature changes and invariant evidence removed                                                                                                                                                      |
 | Patch coverage    | yes       | Percentage against the threshold; per file, the uncovered added lines folded into linked ranges (`3-5`, `9`)                                                                                        |
+| Recipe evidence   | yes       | A pull request tolva opened from a recipe: each step's gate and evidence, how attempts were chosen, the commands (below)                                                                            |
 | For information   | yes       | `inform` findings, except new signals the signals section already lists                                                                                                                             |
 | Changed files     | yes       | Every file with lines added and removed, marked generated, test, or deleted; grouped by area when `areas:` is configured                                                                            |
 | Footer            | no        | tolva version, the base branch and commit the policy was read from, and the command to re-run                                                                                                       |
+
+The recipe evidence comes from the latest `recipe/result` the run log has on the pull request
+([recipes](../../work/evidence.md)), recorded by `stage:build --implement` or
+`stage:improve` when it opened the pull request; only `build` and `improve` origins are read. It is
+the same lines as the pull request body's block, with paths linked into the commit tolva opened, and
+`tolva operate:log` commands for the recorded result and attempts. It is information only and never
+changes the verdict. On a later push (Revise's, or a person's), Verify runs the recipe's
+deterministic gates again on the new head, with the agent steps replayed from the recorded result
+(no agent runs), records a fresh `recipe/result` at that head, and the section shows it with paths
+linked into the head ([gates on later heads](../../work/evidence.md#verify-report)). That needs the
+owner's `runtime.local: true` and never happens under `--ci`; when the gates were not run again, the
+section is marked **stale** (`info`, never `pass`), says which head it checked, that the commits
+after it were not checked, and why the gates were not run again.
 
 Links point into the head commit (`/blob/<head>/<path>#L3-L5`), so they stay valid after later
 pushes. Each section summary carries its result, so the closed comment reads as a checklist.
@@ -63,6 +79,8 @@ are counted in one line above the footer.
 **2 findings block the merge · 1 needs a decision.** Answer in a comment with `/tolva accept [fingerprint]` or `/tolva reject [reason]`.
 
 Head [`c3f8bb0`](…/commit/c3f8bb0…) · base `bbbbbbb` · origin `human` · 3 files +1700 −60
+
+**Work type** `bug-fix` (rule: rule bug-label) · `/tolva type <work-type>` on this pull request changes it
 
 ### Blocks the merge
 
@@ -99,6 +117,7 @@ shared verdict, with the same helpers (badges, head links, limits):
 | Part                      | Collapsed | Contents                                                                                                                                       |
 | ------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Headline                  | no        | Verdict; what needs a person and the answer commands, or "Nothing needs a person."; findings by severity, refuted and unverified, head linked  |
+| Work type                 | no        | The work type the review ran with and how to change it, the same line as Verify's                                                              |
 | Summary                   | no        | The reviewer's summary of the change                                                                                                           |
 | Risk                      | no        | The risk level and the riskiest places, linked into the head (`upstream:` places stay plain)                                                   |
 | Findings                  | no        | One row per confirmed finding of every reviewer: severity badge, title, `path:line` link, and `/tolva accept <fingerprint>` or the fingerprint |
@@ -111,27 +130,6 @@ A finding on an added line is also a line comment: badge and title, reasoning, t
 ` ```suggestion ` block when the reviewer gives a `suggestion` (the replacement for that line), the
 reproduction in `<details>`, and the accept command or fingerprint. The findings table is capped at
 25 rows and the riskiest places at 10; collapsed sections are added while they fit, as above.
-
-## Walkthrough (planned)
-
-A deterministic report says what the checks found, not what the change does. A walkthrough adds
-that from a model, without letting the model touch the verdict.
-
-- **Kind.** A new [agent-contract](../../interfaces/agent-contract.md) kind `describe-change`, judgment
-  mode and read-only: it gets the diff, the changed-files table with areas, and the pull request
-  title and body, and may not edit, comment, or propose intents.
-- **Result.** `{ walkthrough: { area, summary }[], diagram?: string }`: a few sentences per area
-  (the areas from `areas:`, or top-level directories without it), and an optional Mermaid sequence
-  or flow diagram when the change moves control flow across files.
-- **Placement.** A `Walkthrough` section right below the identity line, collapsed when anything
-  needs a person so the headline and findings stay first; the diagram in its own collapsed section.
-- **Config.** Off by default, behind `verify.walkthrough: true` in the base branch policy, and only
-  for pull requests over a size floor so small changes spend no model call. One call per head,
-  cached by head SHA, so re-running Verify does not call again.
-- **Never affects the verdict.** The walkthrough produces no findings; a failure or timeout drops
-  the section with a one-line note, and the verdict and status are posted without waiting on it.
-- **Budget.** Counts against the repository's model budget like `review`; over budget it is skipped,
-  and the footer says so.
 
 ## Feedback
 

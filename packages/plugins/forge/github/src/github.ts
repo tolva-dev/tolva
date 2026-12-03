@@ -14,16 +14,19 @@ import {
 } from './issues.ts';
 import { addLabels, mergePull, updateBranch } from './landing.ts';
 import { ensureLabels } from './labels.ts';
+import { createRelease } from './forge-releases.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
-import { closedOf, toDetails, type PullResponse } from './pulls.ts';
-import { createReview } from './reviews.ts';
+import { closedOf, headRepoOf, toDetails, type PullResponse } from './pulls.ts';
+import { createReview, submittedReviews } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import { githubSite } from './site.ts';
 import { cloneUrl } from './remote.ts';
+import { credentialKey, observingFetch, quotaOf, sharedQuotas } from './quota.ts';
 
 export type { Fetch, GitHubOptions, Token } from './client.ts';
 
-export function githubForge(options: GitHubOptions): Forge {
+export function githubForge(given: GitHubOptions): Forge {
+  const { options, quota } = observed(given);
   const request = client(options);
   const download = downloader(options);
   const { repo } = options;
@@ -50,6 +53,7 @@ export function githubForge(options: GitHubOptions): Forge {
       toDetails(await request<PullResponse>('GET', `/pulls/${number}`)),
     checks: (sha) => checksFor(request, sha),
     changes: (cursor) => changesSince(conditional(options), cursor),
+    quota,
     api: { forge: 'github', json: (path) => request('GET', path), bytes: download },
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, number, sha, title),
@@ -70,6 +74,7 @@ export function githubForge(options: GitHubOptions): Forge {
       (
         await request<{ body: string | null }[]>('GET', `/pulls/${number}/reviews?per_page=100`)
       ).map((r) => r.body ?? ''),
+    submittedReviews: (number) => submittedReviews(request, number),
     reviewComments: async (number) => {
       const [comments, resolved] = await Promise.all([
         request<
@@ -112,6 +117,7 @@ export function githubForge(options: GitHubOptions): Forge {
     updateBody: async (number, body) => {
       await request('PATCH', `/pulls/${number}`, { body });
     },
+    createRelease: (release) => createRelease(request, release),
     hold: async () =>
       (
         await request<{ number: number }[]>(
@@ -124,6 +130,7 @@ export function githubForge(options: GitHubOptions): Forge {
         number: pull.number,
         headSha: pull.head.sha,
         headRef: pull.head.ref,
+        ...headRepoOf(pull),
         draft: pull.draft,
         ...(pull.created_at && { createdAt: pull.created_at }),
       })),
@@ -183,6 +190,14 @@ export function githubForge(options: GitHubOptions): Forge {
       return saved.html_url;
     },
   };
+}
+
+/** The options with a fetch that keeps the quota every answer reports, and the quota reader. */
+function observed(options: GitHubOptions) {
+  const { quotas = sharedQuotas, now = () => new Date() } = options;
+  const key = credentialKey(options.identity);
+  const fetch = observingFetch(options.fetch ?? globalThis.fetch, quotas, key, now);
+  return { options: { ...options, quotas, now, fetch }, quota: () => quotaOf(quotas, key) };
 }
 
 /** Check runs, only for an app identity granted them. */

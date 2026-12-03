@@ -1,6 +1,6 @@
-import type { BlameLine, FileSystem, Provider } from '@tolva/core';
+import type { BlameLine, Ecosystem, FileSystem, Provider } from '@tolva/core';
 import { isGenerated } from '@tolva/plugin';
-import { markersOf, noteIn, type Markers, type Note } from './comments.ts';
+import { markersOf, noteIn, type Markers, type MarkersOf, type Note } from './comments.ts';
 
 export interface AgedNote extends Note {
   path: string;
@@ -17,13 +17,16 @@ const vendored = /(?:^|\/)(?:third[_-]party|node_modules|vendors?)\//;
 export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNote[]> {
   return {
     id: 'aged-notes',
-    async run({ fs }) {
+    async run({ fs, ecosystems }) {
       if (!fs.blame) return [];
+      const markers = markersOf(ecosystems);
       const found = await Promise.all(
         ['**/*', '**/.*', '.*/**/*'].map((pattern) => fs.glob(pattern)),
       );
-      const paths = [...new Set(found.flat())].filter(scanned);
-      const notes = await Promise.all(paths.map((path) => agedIn(fs, path, now() / 1000)));
+      const paths = [...new Set(found.flat())].filter((path) => scanned(path, markers, ecosystems));
+      const notes = await Promise.all(
+        paths.map((path) => agedIn(fs, path, markers(path) as Markers, now() / 1000)),
+      );
       return notes.flat();
     },
   };
@@ -31,16 +34,21 @@ export function agedNotesProvider(now: () => number = Date.now): Provider<AgedNo
 
 export const agedNotes = agedNotesProvider();
 
-function scanned(path: string): boolean {
+function scanned(path: string, markers: MarkersOf, ecosystems: readonly Ecosystem[]): boolean {
   return (
-    !isGenerated(path) && !vendored.test(path) && !docs.test(path) && markersOf(path) !== undefined
+    !isGenerated(path, ecosystems) && !vendored.test(path) && !docs.test(path) && !!markers(path)
   );
 }
 
-async function agedIn(fs: FileSystem, path: string, now: number): Promise<AgedNote[]> {
+async function agedIn(
+  fs: FileSystem,
+  path: string,
+  markers: Markers,
+  now: number,
+): Promise<AgedNote[]> {
   const text = await fs.read(path);
   if (text === undefined || text.length > maxBytes || text.includes('\u0000')) return [];
-  const notes = notesIn(text, markersOf(path) as Markers);
+  const notes = notesIn(text, markers);
   if (notes.length === 0) return [];
   const times = new Map((await fs.blame?.(path))?.map((b: BlameLine) => [b.line, b.time]));
   return notes.flatMap((note) => {

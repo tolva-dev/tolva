@@ -1,0 +1,55 @@
+[
+  {
+    "path": "orders_test.go",
+    "smells": [
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 3,
+        "name": "a"
+      },
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 3,
+        "name": "b"
+      },
+      {
+        "function": "f",
+        "kind": "deep-callback",
+        "line": 5,
+        "value": 3
+      },
+      {
+        "function": "f",
+        "kind": "long-condition",
+        "line": 6,
+        "value": 4
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-eval",
+        "line": 7,
+        "name": "exec.Command"
+      },
+      {
+        "function": "f",
+        "kind": "magic-number",
+        "line": 10,
+        "name": "42"
+      }
+    ],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 13,
+        "focused": false,
+        "name": "TestA",
+        "skipped": true,
+        "sleeps": 1,
+        "start": 13
+      }
+    ]
+  }
+]

@@ -1,4 +1,5 @@
 export * from './forge.ts';
+export * from './head-repository.ts';
 export * from './identity.ts';
 export * from './repo.ts';
 export * from './state.ts';
@@ -15,6 +16,7 @@ export type {
   Credential,
   Forge,
   ForgeLimits,
+  ForgeQuota,
   ForgeSite,
   ForgeView,
   ForgeWriteMethod,
@@ -36,10 +38,13 @@ export type {
   PullRequestDetails,
   PullRequestInput,
   PushTarget,
+  ReleaseInput,
   RepoChanges,
   RepoRef,
   RepoWeb,
   ReviewComment,
   ReviewInput,
   ReviewThreadComment,
+  SubmittedReview,
+  SubmittedReviewState,
 } from '@tolva/plugin';

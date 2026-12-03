@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 10,
+      "language": "go",
+      "lines": 16,
+      "path": "admins.go",
+      "tokens": 92
+    },
+    {
+      "duplicated": 10,
+      "language": "go",
+      "lines": 14,
+      "path": "users.go",
+      "tokens": 77
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "func AdminNames(users []User) []string {\n\tnames := make([]string, 0, len(users))\n\tfor _, user := range users {\n\t\tif !user.Active || user.Name == \"\" {\n\t\t\tcontinue\n\t\t}\n\t\tnames = append(names, strings.ToLower(strings.TrimSpace(user.Name)))\n\t}\n\treturn names\n}",
+      "language": "go",
+      "lines": 10,
+      "locations": [
+        {
+          "end": 14,
+          "path": "admins.go",
+          "start": 5
+        },
+        {
+          "end": 14,
+          "path": "users.go",
+          "start": 5
+        }
+      ],
+      "tokens": 71
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 20,
+    "files": 2,
+    "groups": 1,
+    "lines": 30,
+    "percentage": 66.67,
+    "tokens": 169
+  }
+}

@@ -31,6 +31,10 @@ const results: ResultRenderers = {
   'draft-model': (result) => result,
   'fix-signals': (result) => result,
   'repair-tests': (result) => ({ cause: agentText(result.cause, 'paragraph') }),
+  'reproduce-bug': (result) => ({
+    tests: result.tests.map(({ path, name }) => ({ path, name: agentText(name, 'line') })),
+    cause: agentText(result.cause, 'paragraph'),
+  }),
   'resolve-conflicts': (result) => ({
     files: result.files.map((file) => ({ ...file, ...pathWhy(file) })),
   }),
@@ -38,7 +42,69 @@ const results: ResultRenderers = {
     ...result,
     reasons: result.reasons.map(({ id, reason }) => ({ id, reason: agentText(reason, 'line') })),
   }),
+  'triage-idea': (result) => ({
+    ...result,
+    reproduction: result.reproduction === null ? null : agentText(result.reproduction, 'paragraph'),
+    rationale: agentText(result.rationale, 'paragraph'),
+  }),
+  'build-round': (result) => renderBuildRound(result),
+  // Written verbatim into a cases file the owner reviews in a pull request, never into a comment.
+  'draft-claim-cases': (result) => result,
+  // Code checks each line before writing it, commented out, into the config the owner reviews.
+  'investigate-setup': (result) => result,
+  // The evidence is compared with the recorded output, so it stays as written; code shapes it later.
+  'judge-case': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  'plan-spec': (result) => ({
+    items: result.items.map((item) => ({
+      ...item,
+      title: agentText(item.title, 'title'),
+      body: agentText(item.body, 'paragraph'),
+      featureClaims: item.featureClaims.map(({ feature, claim }) => ({
+        feature,
+        claim: agentText(claim, 'line'),
+      })),
+    })),
+  }),
+  'classify-work': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  // Shown in the report beside the owner's trade-off decision, as one line of evidence.
+  'judge-tradeoff': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  // Release notes: one line per pull request, which code links; the summary opens the notes.
+  'draft-release-notes': (result) => ({
+    summary: agentText(result.summary, 'paragraph'),
+    lines: result.lines.map(({ pull, text }) => ({ pull, text: agentText(text, 'line') })),
+  }),
+  'implement-plan': (result) => ({
+    claims: result.claims.map(({ feature, claim, evidence }) => ({
+      feature,
+      claim: agentText(claim, 'line'),
+      evidence: agentText(evidence, 'line'),
+    })),
+  }),
 };
+
+function renderBuildRound(result: AgentResults['build-round']): AgentResults['build-round'] {
+  const line = (text: string) => agentText(text, 'line');
+  const paragraph = (text: string) => agentText(text, 'paragraph');
+  const draft = result.specDraft;
+  return {
+    summary: paragraph(result.summary),
+    questions: result.questions.map(({ id, text, options }) => ({
+      id: line(id),
+      text: line(text),
+      options: options.map(line),
+    })),
+    specDraft: draft && {
+      goal: paragraph(draft.goal),
+      scope: paragraph(draft.scope),
+      nonGoals: paragraph(draft.nonGoals),
+      acceptanceClaims: draft.acceptanceClaims.map(({ feature, claim }) => ({
+        feature,
+        claim: line(claim),
+      })),
+    },
+    decisionsRecorded: result.decisionsRecorded.map(line),
+  };
+}
 
 function renderReview<T extends Review>(result: T): T {
   const risk = result.risk && { ...result.risk, riskiest: result.risk.riskiest.map(pathWhy) };

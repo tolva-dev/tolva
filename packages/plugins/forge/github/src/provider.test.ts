@@ -3,7 +3,7 @@ import type { CredentialSources } from '@tolva/plugin';
 import { describe, expect, it, vi } from 'vitest';
 import type { AppAuth } from './github-app.ts';
 import { githubCredential, githubProvider } from './provider.ts';
-import { appSettings } from './settings.ts';
+import { appSettings, githubSettings } from './settings.ts';
 
 function sources(overrides: Partial<CredentialSources> = {}): CredentialSources {
   return {
@@ -50,6 +50,35 @@ describe('appSettings', () => {
   });
 });
 
+describe('githubSettings', () => {
+  it.each([
+    [undefined, {}],
+    [{}, {}],
+    [configured, configured],
+    [
+      { app: { id: 'tolva', privateKeyPath: '/k.pem' } },
+      { app: { id: 'tolva', privateKeyPath: '/k.pem' } },
+    ],
+  ])('accepts %j', (settings, expected) => {
+    expect(githubSettings(settings)).toEqual(expected);
+  });
+
+  it.each([
+    ['a list', [], 'forges.github must be a mapping'],
+    ['an unknown key', { token: 't' }, 'forges.github.token is not a setting'],
+    ['an app that is not a mapping', { app: 1 }, 'forges.github.app must be a mapping'],
+    [
+      'an unknown app key',
+      { app: { ...configured.app, secret: 's' } },
+      'forges.github.app.secret is not a setting',
+    ],
+    ['a zero id', { app: { id: 0, privateKeyPath: '/k' } }, 'forges.github.app.id must be'],
+    ['no key path', { app: { id: 1 } }, 'forges.github.app.privateKeyPath must be'],
+  ])('rejects %s', (_, settings, message) => {
+    expect(() => githubSettings(settings)).toThrow(message);
+  });
+});
+
 describe('githubCredential', () => {
   it('passes the configured app to the auth and flags it when not installed', async () => {
     const access = vi.fn(async () => ({ slug: 's' }));
@@ -61,7 +90,11 @@ describe('githubCredential', () => {
       { id: '123', privateKey: 'pem at /home/user/keys/tolva.pem' },
       repo,
     );
-    expect(credential.identity).toEqual({ kind: 'user', source: 'GH_TOKEN', uninstalledApp: 's' });
+    expect(credential.identity).toMatchObject({
+      kind: 'user',
+      source: 'GH_TOKEN',
+      uninstalledApp: 's',
+    });
     expect(credential.problem).toEqual({
       detail: 'GitHub App s is not installed on o/r; acting as the user token from GH_TOKEN',
       fix: 'Install the GitHub App s on o/r',
@@ -82,7 +115,7 @@ describe('githubCredential', () => {
     );
     expect(failed).toBeInstanceOf(CredentialError);
     expect(failed.message).toBe('401');
-    expect(failed.fix).toContain('github.app');
+    expect(failed.fix).toContain('forges.github.app');
   });
 });
 

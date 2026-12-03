@@ -34,7 +34,11 @@ describe('github-actions provider', () => {
 
   it('is a plugin with the provider and the workflow modules', () => {
     expect(githubActionsPlugin.ci).toEqual([githubActions]);
-    expect(githubActionsPlugin.modules?.map((module) => module.id)).toEqual(['actions', 'ci']);
+    expect(githubActionsPlugin.modules?.map((module) => module.id)).toEqual([
+      'actions',
+      'ci',
+      'workflows',
+    ]);
     expect(githubActions.workflow?.path).toBe('.github/workflows/tolva.yml');
   });
 });

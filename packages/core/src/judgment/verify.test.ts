@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiffReport } from '../signals/diff.ts';
-import { decideVerify } from './verify.ts';
+import { decideVerify, type ReviewOutcome } from './verify.ts';
 
 function quality(
   diff: 'new' | 'unchanged',
@@ -147,6 +147,18 @@ describe('decideVerify', () => {
     });
     expect(error.verdict).toBe('needs-decision');
   });
+
+  it('asks a person about a finding a panel disputed, where a confirmed one would block', () => {
+    const base = { quality: quality('unchanged'), checks: [], transition: [] };
+    const review = { status: 'ran' as const, reviewer: 'claude', refuter: 'codex', refuted: 0 };
+    const finding = { path: 'a.ts', title: 'race', reasoning: 'r', severity: 'high' as const };
+    const rules = [{ match: { kind: 'review/finding' }, effect: 'block' as const }];
+    const verdicts = { rules, context: { origin: 'human', areas: [] }, head: 'h' };
+    const verdictOf = (split: Partial<ReviewOutcome>) =>
+      decideVerify({ ...base, review: { ...review, findings: [], ...split }, verdicts }).verdict;
+    expect(verdictOf({ findings: [finding] })).toBe('fail');
+    expect(verdictOf({ disputed: [finding] })).toBe('needs-decision');
+  });
 });
 
 describe('verify findings', () => {
@@ -160,6 +172,7 @@ describe('verify findings', () => {
         changes: [],
         lostEvidence: [{ feature: 'add', path: 'a.test.ts', removed: 1 }],
         needsOwner: false,
+        gated: false,
       },
     });
     expect(lost.findings).toMatchObject([{ kind: 'features/evidence-lost', effect: 'block' }]);
@@ -167,10 +180,11 @@ describe('verify findings', () => {
     const owner = decideVerify({
       ...base,
       features: {
-        status: 'fail',
+        status: 'decide',
         changes: [{ id: 'new', kind: 'added', to: 'goal' }],
         lostEvidence: [],
         needsOwner: true,
+        gated: true,
       },
     });
     expect(owner).toMatchObject({

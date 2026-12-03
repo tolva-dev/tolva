@@ -1,0 +1,165 @@
+{
+  "files": [
+    {
+      "blank": 5,
+      "code": 37,
+      "comment": 2,
+      "commentDensity": 5.13,
+      "functions": [
+        {
+          "cognitive": 5,
+          "cyclomatic": 4,
+          "documented": true,
+          "end": 13,
+          "exported": true,
+          "halstead": {
+            "difficulty": 6.5,
+            "distinctOperands": 10,
+            "distinctOperators": 10,
+            "effort": 674.22,
+            "length": 24,
+            "operands": 13,
+            "operators": 11,
+            "vocabulary": 20,
+            "volume": 103.73
+          },
+          "length": 9,
+          "maintainability": 64.53,
+          "name": "self.grade",
+          "nesting": 2,
+          "nloc": 9,
+          "params": 2,
+          "start": 5
+        },
+        {
+          "cognitive": 0,
+          "cyclomatic": 1,
+          "documented": false,
+          "end": 18,
+          "exported": true,
+          "halstead": {
+            "difficulty": 2.0,
+            "distinctOperands": 3,
+            "distinctOperators": 3,
+            "effort": 36.19,
+            "length": 7,
+            "operands": 4,
+            "operators": 3,
+            "vocabulary": 6,
+            "volume": 18.09
+          },
+          "length": 3,
+          "maintainability": 80.65,
+          "name": "initialize",
+          "nesting": 0,
+          "nloc": 3,
+          "params": 1,
+          "start": 16
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 3,
+          "documented": false,
+          "end": 25,
+          "exported": true,
+          "halstead": {
+            "difficulty": 9.17,
+            "distinctOperands": 6,
+            "distinctOperators": 11,
+            "effort": 824.31,
+            "length": 22,
+            "operands": 10,
+            "operators": 12,
+            "vocabulary": 17,
+            "volume": 89.92
+          },
+          "length": 6,
+          "maintainability": 68.94,
+          "name": "find",
+          "nesting": 2,
+          "nloc": 6,
+          "params": 1,
+          "start": 20
+        },
+        {
+          "cognitive": 1,
+          "cyclomatic": 3,
+          "documented": false,
+          "end": 33,
+          "exported": true,
+          "halstead": {
+            "difficulty": 3.94,
+            "distinctOperands": 8,
+            "distinctOperators": 7,
+            "effort": 276.9,
+            "length": 18,
+            "operands": 9,
+            "operators": 9,
+            "vocabulary": 15,
+            "volume": 70.32
+          },
+          "length": 7,
+          "maintainability": 68.23,
+          "name": "kind",
+          "nesting": 1,
+          "nloc": 7,
+          "params": 1,
+          "start": 27
+        },
+        {
+          "cognitive": 3,
+          "cyclomatic": 4,
+          "documented": false,
+          "end": 42,
+          "exported": true,
+          "halstead": {
+            "difficulty": 8.57,
+            "distinctOperands": 7,
+            "distinctOperators": 10,
+            "effort": 840.85,
+            "length": 24,
+            "operands": 12,
+            "operators": 12,
+            "vocabulary": 17,
+            "volume": 98.1
+          },
+          "length": 8,
+          "maintainability": 65.82,
+          "name": "read",
+          "nesting": 1,
+          "nloc": 8,
+          "params": 1,
+          "start": 35
+        }
+      ],
+      "language": "ruby",
+      "lines": 44,
+      "path": "sample.rb",
+      "smells": [
+        {
+          "function": "self.grade",
+          "kind": "magic-number",
+          "line": 6,
+          "name": "90"
+        },
+        {
+          "function": "self.grade",
+          "kind": "magic-number",
+          "line": 8,
+          "name": "80"
+        }
+      ]
+    }
+  ],
+  "schema": 2,
+  "totals": {
+    "blank": 5,
+    "code": 37,
+    "comment": 2,
+    "documented": 1,
+    "exported": 5,
+    "files": 1,
+    "functions": 5,
+    "lines": 44
+  }
+}

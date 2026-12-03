@@ -2,6 +2,7 @@ import type { Judged } from '@tolva/core';
 import { attentionSummary } from '../../../../runtime/report/attention.ts';
 import { commitUrl } from '../../../../runtime/report/links.ts';
 import { plural, severityBadges } from '../../../../runtime/report/markdown.ts';
+import { workTypeLine } from '../../../../runtime/report/work-type.ts';
 import type { ReviewReportInput } from './input.ts';
 
 const icons = {
@@ -19,7 +20,7 @@ const verdicts = {
   'needs-decision': 'needs a decision',
 } as const;
 
-/** The verdict, what needs a person and how to answer, then the counts and the head reviewed. */
+/** The verdict, what needs a person and how to answer, the counts and the head, and the work type. */
 export function headline(input: ReviewReportInput): string[] {
   const { verdict, judged, overrides, outcome } = input;
   return [
@@ -28,6 +29,8 @@ export function headline(input: ReviewReportInput): string[] {
     attentionSummary(judged, overrides) ?? '**Nothing needs a person.**',
     '',
     counts(input),
+    '',
+    workTypeLine(input.typed),
     '',
     ...(outcome.summary ? [outcome.summary, ''] : []),
   ];

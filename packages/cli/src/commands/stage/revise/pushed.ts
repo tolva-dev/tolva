@@ -1,5 +1,12 @@
 import type { Agent } from '@tolva/agents';
-import { testFiles, writeEffect, type AgentRunner, type Effect } from '@tolva/core';
+import {
+  lockfileNames,
+  testFiles,
+  writeEffect,
+  type AgentRunner,
+  type Effect,
+  type ForgeProvider,
+} from '@tolva/core';
 import { commitAuthor, slugOf, type PullRequestDetails } from '@tolva/forge';
 import { pickAgents } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
@@ -15,12 +22,13 @@ import { pushWrites } from './push-writes.ts';
 
 export type RepairAgent = (
   ctx: CommandContext,
-  runners?: AgentRunner<Agent>[],
+  runners: readonly AgentRunner<Agent>[],
+  forges?: readonly ForgeProvider[],
 ) => Agent | undefined;
 
-export const defaultRepairAgent: RepairAgent = (ctx, runners) => {
+export const defaultRepairAgent: RepairAgent = (ctx, runners, forges) => {
   try {
-    return pickAgents(ctx, runners).reviewer;
+    return pickAgents(ctx, runners, forges).reviewer;
   } catch {
     return undefined;
   }
@@ -41,12 +49,13 @@ export async function applyPush(
   repairAgent: RepairAgent,
 ): Promise<Repaired> {
   const settings = ctx.config.repo?.revise ?? {};
-  const { agents, ecosystems } = await loadRegistry(ctx);
+  const { agents, ecosystems, forges } = await loadRegistry(ctx);
   const prepared = await pushRepair(ctx.cwd, pull, mode, {
     fix: settings.fix ?? [],
     lockfile: settings.lockfile,
+    lockfiles: lockfileNames(ecosystems),
     test: settings.test,
-    agent: repairAgent(ctx, agents),
+    agent: repairAgent(ctx, agents, forges),
     author: commitAuthor(view.identity),
     isTest: testFiles(ecosystems),
     repository: slugOf(view.repo),

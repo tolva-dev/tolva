@@ -23,7 +23,13 @@ export async function missingRequirement(
   if (missing.length > 0) return `missing artifact ${missing.join(', ')}`;
   const tools = owner.requires?.tools ?? [];
   const reasons = await Promise.all(tools.map((tool) => sources.tools.missing(tool)));
-  return reasons.find((reason) => reason !== undefined);
+  return reasons.find((reason) => reason !== undefined) ?? missingRegistries(owner, sources.tools);
+}
+
+/** Why a module or provider that reads registry release metadata cannot here, if it does. */
+function missingRegistries(owner: Requiring, tools: ToolSource): string | undefined {
+  if (!owner.requires?.registries || tools.releases) return undefined;
+  return tools.releasesOff ?? 'no registry release lookups here';
 }
 
 /** Whether the module's config section gives the opt-in a module or provider requires, if any. */
@@ -43,6 +49,12 @@ export interface ModuleSite {
 export function moduleTools(module: Module, here: ModuleSite): ToolRequirement[] {
   if (!optedIn(module, here.config)) return [];
   return [module, ...runnableProviders(module, here)].flatMap(toolsOf);
+}
+
+/** The tools of each provider the module would run here, one list per provider, as opted in. */
+export function providerTools(module: Module, here: ModuleSite): ToolRequirement[][] {
+  if (!optedIn(module, here.config)) return [];
+  return runnableProviders(module, here).map(toolsOf);
 }
 
 /**

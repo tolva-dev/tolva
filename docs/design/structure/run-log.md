@@ -34,23 +34,34 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 
 ## Kinds
 
-| Kind                | Subject, version        | Payload                                                                                                                                                    |
-| ------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command/run`       | from the command        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                        |
-| `signal/snapshot`   | repository or pull, SHA | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                  |
-| `agent/task`        | pull or repository, SHA | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, `outcome`, `checks`                                            |
-| `agent/report`      | pull or repository, SHA | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`                                          |
-| `finding`           | pull, head SHA          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                       |
-| `verdict`           | pull, head SHA          | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                   |
-| `decision/asked`    | the decision's subject  | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                                                |
-| `decision/answered` | same                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                                                   |
-| `decision/resolved` | same                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                                                           |
-| `write`             | the written subject     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, created `number`, rendered payload, source                                   |
-| `indicator/value`   | repository or pull, SHA | `indicator`, `value`, `status`, `base`, `baseStatus`                                                                                                       |
-| `work/limited`      | the item's subject      | `kind` of the work item and the `reason`: the hold, budget, or rate limit that held it back                                                                |
-| `rank/result`       | repository, base commit | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result                                   |
-| `pull/outcome`      | pull, merge commit      | `outcome` (`merged`, `closed`, `reverted`), `origin`, Improve `rule`, forge time `at`, `commit`, reverting `by`                                            |
-| `notification`      | the item's subject      | `key`, `reason`, `channel`, `notifier`, `outcome` (`sent`, `failed`), `digest`, masked `error` ([notifications](../interfaces/decisions.md#notifications)) |
+| Kind                  | Subject, version                        | Payload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `command/run`         | from the command                        | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                                                                                                                                                                                                                                                                                                                                                                    |
+| `signal/snapshot`     | repository or pull, SHA                 | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `agent/task`          | pull, issue, or repository, SHA         | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, digests per prompt layer, `outcome`, `checks`                                                                                                                                                                                                                                                                                                                                                              |
+| `agent/report`        | pull, issue, or repository, SHA         | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`                                                                                                                                                                                                                                                                                                                                                                                      |
+| `finding`             | pull, head SHA                          | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `verdict`             | pull, head SHA                          | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                                                                                                                                                                                                                                                                                                                                                               |
+| `decision/asked`      | the decision's subject                  | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                                                                                                                                                                                                                                                                                                                                                                                            |
+| `decision/answered`   | same                                    | `id`, `author`, `verb`, `argument`, `reason`, comment URL, `valid` or why it was ignored                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `decision/resolved`   | same                                    | `id`, `state`, chosen option, `by`: `rule`, `agent`, or `person`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `write`               | the written subject                     | The [write](writes.md#recording): `kind`, `as`, `expected`, `outcome`, `ref`, created `number`, rendered payload, source                                                                                                                                                                                                                                                                                                                                                                               |
+| `indicator/value`     | repository or pull, SHA                 | `indicator`, `value`, `status`, `base`, `baseStatus`                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `work/limited`        | the item's subject                      | `kind` of the work item and the `reason`: the hold, budget, rate limit, or `quota` (the forge's API rate limit) that held it back, and for `quota` `until`, when it resets                                                                                                                                                                                                                                                                                                                             |
+| `work/stuck`          | the item's subject                      | `kind` of the work item, `startedAt`, and the `deadlineAt` it ran past                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `work/classified`     | issue, text; pull, head                 | `workType`, `source` (`override`, `rule`, `plan`, `judgment`, `default`), `reason`, the `recipe` that does it, and for a judgment the `digest` of the text it read ([recipes](../work/classification.md))                                                                                                                                                                                                                                                                                              |
+| `rank/result`         | repository, base commit                 | `use`, the input `digest`, the `order` of candidate ids, and `reasons`: a [`rank`](scheduler.md#bounded-judgment) result                                                                                                                                                                                                                                                                                                                                                                               |
+| `pull/outcome`        | pull, merge commit                      | `outcome` (`merged`, `closed`, `reverted`), `origin`, Improve `rule`, forge time `at`, `commit`, reverting `by`                                                                                                                                                                                                                                                                                                                                                                                        |
+| `notification`        | the item's subject                      | `key`, `reason`, `channel`, `notifier`, `outcome` (`sent`, `failed`), `digest`, masked `error` ([notifications](../interfaces/decisions.md#notifications))                                                                                                                                                                                                                                                                                                                                             |
+| `claim/result`        | repository or pull, SHA                 | `feature`, `claim`, `side` (`head`, `base`), `result` (`pass`, `fail`, `error`), `reason`, `recordings`: one per claim and side                                                                                                                                                                                                                                                                                                                                                                        |
+| `smoke/result`        | repository or pull, SHA                 | `name`, `side`, `result`, `reason`, `recordings`: one per smoke check and side                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `differential/result` | pull, SHA                               | `name`, `input`, `result` (`same`, `changed`, `error`), `reason`, `recordings`: one per differential check and input, comparing base and head                                                                                                                                                                                                                                                                                                                                                          |
+| `attempt/result`      | the agent calls' scope                  | `stage`, `step`, `strategy` (`retry`, `best-of`, `panel`), `attempts` (`index`, `agent`, `status`, `detail`, `newSignals` (left out when not measured), `diffLines`), `chosen`, `skipped`, panel `findings`                                                                                                                                                                                                                                                                                            |
+| `recipe/result`       | pull, the opened commit or a later head | `stage`, `recipe`, `workType`, `test`, `calls` (where its agent calls are), `steps` (`step`, `status`, `detail`, `agent`, `attempt`, `evidence`), `attempts`                                                                                                                                                                                                                                                                                                                                           |
+| `tradeoff/result`     | pull, head SHA                          | `status`, `net`, `class` (`improved`, `neutral`, `worse`), `band`, `deltas` (`id`, `aspect`, `unit`, `base`, `head`, `delta`, `scale`, `weight`, `score`, `informational`, `parts` changed most), `change` values, `offsets` (`rule`, `finding`, `effect`, `applied`, `reason`), `requirements` (`requirement`, `workType`, `check`, `indicator`, `met`, `reason`), `lowered` findings, `decision` fingerprints, `intent` (`justified`, `reason`, `agent`) ([trade-off](../stages/verify/tradeoff.md)) |
+| `release/candidate`   | pull, the opened commit                 | `version`, `since` (the last tag), `bump`, `reasons`, the `pulls` the notes list, the `manifests` bumped, whether `prose` came from a `draft-release-notes` call ([release](../stages/release.md#candidate))                                                                                                                                                                                                                                                                                           |
+| `release/verified`    | pull, head SHA                          | `version`, `since`, and each package smoke (`id`, `status`, `reason`) of a release candidate                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `release/published`   | pull, the merge commit                  | `version`, `tag`, `commit`, and the forge release `url`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -58,7 +69,7 @@ or superseded; an open decision records nothing.
 Every write a stage performs or drops, including model [intents](../interfaces/agent-contract.md#intents), is a
 `write` event with its outcome; `reconcile` records its snapshot digest in the `command/run` of that pass.
 
-### Emitted today
+### Emitters
 
 Commands record events through `ctx.events`, which stamps the id, the run, the time, and `v`. A
 plain CLI run has no sink and records nothing; the daemon passes the run log to every command it
@@ -66,20 +77,27 @@ invokes, then appends that command's `command/run` under the same run id. `ctx.e
 earlier events for the [rate limits](writes.md#rate-limits) and [budgets](llm.md#budgets): the run
 log when the daemon passed one (`history`), else only what the command itself recorded.
 
-| Kind                                     | Emitted by                                                                                                                                                                                |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command/run`                            | `operate:daemon`, for every command it runs                                                                                                                                               |
-| `signal/snapshot`, `indicator/value`     | `quality:check` (repository at HEAD), `quality:record` (the recorded commit), `stage:verify` (the pull request head, with the base's value and status)                                    |
-| `decision/asked`                         | `repo:decisions` for each decision issue it opens (`where: issue/<n>`); `stage:verify` when the verdict needs a decision, once per head (`where: pull/<n>`)                               |
-| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`)                                                                                                                       |
-| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head; `stage:decide` after posting an answer                                                                           |
-| `agent/task`                             | Every agent call of `stage:review`, `repo:init --draft`, `stage:improve`, and `stage:revise`, before the `agent/report` that links it                                                     |
-| `agent/report`                           | `stage:review`, one per reviewer outcome with its usage and reports; `repo:init --draft` for its draft; `stage:improve` and `stage:revise`, one per edit reply and one per runner failure |
-| `write`                                  | The [writer](writes.md#recording), one per write of `stage:verify`, `stage:review`, `stage:decide`, `stage:land`, `stage:revise`, `repo:ledger`                                           |
-| `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                      |
-| `rank/result`                            | `stage:improve`, when `scheduler.rank.improve` is on and a valid `rank` result came back for a new input (with its `agent/task` and `agent/report`, stage `rank`)                         |
-| `pull/outcome`                           | `quality:record`, once per pull request and outcome, for the recently closed pull requests and the reverts it finds ([below](#pull-outcomes))                                             |
-| `notification`                           | `operate:daemon`, after each pass, once per item it sent or failed to send to each owner channel                                                                                          |
+| Kind                                     | Emitted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command/run`                            | `operate:daemon`, for every command it runs                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `signal/snapshot`, `indicator/value`     | `quality:check` (repository at HEAD), `quality:record` (the recorded commit), `stage:verify` (the pull request head, with the base's value and status)                                                                                                                                                                                                                                                                                                                                 |
+| `decision/asked`                         | `repo:decisions` for each decision issue it opens (`where: issue/<n>`); `stage:verify` when the verdict needs a decision, once per head (`where: pull/<n>`), of topic `tradeoff` when the trade-off asks it, else `verdict`                                                                                                                                                                                                                                                            |
+| `finding`, `verdict`                     | `stage:verify` (`tolva/verify`) and `stage:review` (`tolva/review`); `stage:verify` adds a `tradeoff/result` after its `verdict`                                                                                                                                                                                                                                                                                                                                                       |
+| `decision/answered`, `decision/resolved` | `stage:verify` and `stage:review` for the `verdict` topic on their head (`stage:verify` also records the resolution for an asked `tradeoff` decision); `stage:decide` after posting an answer                                                                                                                                                                                                                                                                                          |
+| `agent/task`, `agent/report`             | Every agent call, under the `stage` [below](#agent-calls): one `agent/task` per call, then the `agent/report` that links it. A judgment call has one report, `stage:review` one per reviewer outcome, an edit call one per reply and one per runner failure; a `judge-case` verdict reused from an earlier call records neither                                                                                                                                                        |
+| `write`                                  | The [writer](writes.md#recording), one per write any command makes or drops                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `work/limited`                           | `operate:daemon`, when admission holds an item back for a new reason                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `work/stuck`                             | `operate:daemon`, once per item still running past its kind's deadline                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `work/classified`                        | `stage:build --implement`, once per planned issue it implements, before the recipe runs (with the `agent/task` and `agent/report` of a `classify-work` call, stage `build-classify`); `stage:verify` and `stage:review`, once per pull request head and type they classified (a `classify-work` call is stage `pull-classify`)                                                                                                                                                         |
+| `rank/result`                            | `stage:improve` and `repo:triage`, when `scheduler.rank.improve` or `scheduler.rank.triage` is on and a valid `rank` result came back for a new input (with its `agent/task` and `agent/report`, stage `rank`)                                                                                                                                                                                                                                                                         |
+| `pull/outcome`                           | `quality:record`, once per pull request and outcome, for the recently closed pull requests and the reverts it finds ([below](#pull-outcomes))                                                                                                                                                                                                                                                                                                                                          |
+| `notification`                           | `operate:daemon`, after each pass, once per item it sent or failed to send to each owner channel                                                                                                                                                                                                                                                                                                                                                                                       |
+| `claim/result`, `smoke/result`           | `stage:verify` (the pull request head, and the base where a case reran there), when runtime methods ran; `quality:record --runtime` (the recorded default-branch commit, head side only)                                                                                                                                                                                                                                                                                               |
+| `differential/result`                    | `stage:verify` (the pull request head), when differential checks were selected and allowed to run                                                                                                                                                                                                                                                                                                                                                                                      |
+| `attempt/result`                         | A recipe step run with `retry` or `bestOf`, under its binding's scope; `stage:review` once per panel step (`review`, `refute`) when the code was reviewed by a panel                                                                                                                                                                                                                                                                                                                   |
+| `recipe/result`                          | `stage:build --implement` and `stage:improve`, once per pull request they open from a recipe, on the pull request at the commit they opened; once per run that opened none (a failed gate, a blocked or declined agent, a replan, a held proposal), on the planned issue (Build) or the repository (Improve) at the commit the recipe started from; `stage:verify`, once per later head of such a pull request it re-runs the gates on, at that head ([evidence](../work/evidence.md)) |
+| `release/candidate`, `release/published` | `stage:release`: once per candidate it opens, on the pull request at the commit it opened; once per merged candidate it tags, on that pull request at the merge commit                                                                                                                                                                                                                                                                                                                 |
+| `release/verified`                       | `stage:verify`, beside the verdict of a release candidate's head                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
 the digest differs from the last snapshot of the same repository and subject the command can read,
@@ -88,9 +106,19 @@ repository, with the decision's own subject in `about` (`indicator/<id>`). Plugi
 recorded through `ctx.events` like any other; their `v` defaults to 1. An `agent/report` from
 [agent contract](../interfaces/agent-contract.md#report) runs carries those reports in full in
 `reports`, each validated against its kind's report schema.
+A `claim/result` folds the cases of one claim: `fail` when any failed (with the first failure's
+`reason`), `error` with the setup's reason when a failed setup kept the side from running, or with
+why when a case to [judge](../stages/verify/runtime.md#judged-cases) could not be judged, such as
+one beyond the run's cap of `judge-case` calls; a verdict reused from an earlier call with the same
+input digests records no new `agent/task` or `agent/report`. Runtime
+methods the owner did not allow on this machine record nothing.
 An `agent/task` holds the task's `id`, `kind`, `mode`, repository, head, base, goal, files,
 constraints, budget, rounds, and session, with the instructions and each attachment as `{ digest,
-size }`; its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
+size }`, and `layers`: each non-empty [prompt layer](../work/tasks.md#prompt-layers) (`contract`, `kind`,
+`work-type`, `repository`, `owner`) as `{ name, digest, size }`, so outcomes can be compared per
+prompt version, and `attempt`, the index of the
+[attempt](../work/attempts.md) it belongs to when a strategy ran several (none for a single
+attempt; its `agent/report` carries the same); its `outcome` is the report's status or `failed` with the `reason`, and an edit reply adds
 the `checks` that followed. Its `agent/report` lists the task ids in `tasks`, and the reports echo
 them in `task.id`. An edit call (`fix-signals`, `repair-tests`, `resolve-conflicts`) records one
 `agent/report` per reply with that reply's report, the intents
@@ -100,12 +128,33 @@ or limit), and `checks` (`passed`, `failed`, `refused`, or `not-run` for `blocke
 it on the repository at the base commit, before a pull request exists; `stage:revise` on the pull
 request head.
 
+### Agent calls
+
+Every agent call is recorded, and budgeted, under a `stage`: the per-kind daily budget and the
+scheduler's admission count usage by it.
+
+| Command                              | `stage`           | Task kinds                                           | Subject, version                |
+| ------------------------------------ | ----------------- | ---------------------------------------------------- | ------------------------------- |
+| `stage:build`                        | `build`           | `build-round`, `plan-spec`                           | The idea's issue, base commit   |
+| `stage:build --implement`            | `build-classify`  | `classify-work`                                      | The planned issue               |
+| `stage:build --implement`            | `build-implement` | `implement-plan`, `reproduce-bug`                    | The planned issue               |
+| `feature:cases`                      | `cases`           | `draft-claim-cases`                                  | Repository, head                |
+| `repo:triage`                        | `triage`          | `triage-idea`                                        | The idea's issue, base commit   |
+| `repo:triage`, `stage:improve`       | `rank`            | `rank`                                               | Repository, base commit         |
+| `repo:init --draft`, `--investigate` | `init`            | `draft-model`, `investigate-setup`                   | Repository, base commit         |
+| `stage:improve`                      | `improve`         | `fix-signals`                                        | Repository, base commit         |
+| `stage:revise`                       | `revise`          | `repair-tests`, `resolve-conflicts`                  | Pull request, head              |
+| `stage:review`                       | `review`          | `review` or `dependency-review`; `refute` in a panel | Pull request, head              |
+| `stage:verify`                       | `verify`          | `judge-case`, `judge-tradeoff`                       | Pull request, head              |
+| `stage:verify`, `stage:review`       | `pull-classify`   | `classify-work`                                      | Pull request, head              |
+| `stage:release`                      | `release`         | `draft-release-notes`                                | Repository, default branch head |
+
 ### Pull outcomes
 
 `quality:record` reads the forge's recently closed pull requests and records each one's end once:
 `merged` with its merge commit, or `closed`. Each carries the pull request's origin (as Verify
 classifies it) and, for Improve, the rule from its `improve` marker, and `at` is when it happened on
-the forge, so a first pass over old pull requests does not crowd today's window. A merged pull
+the forge, so a first pass over old pull requests does not crowd the current day's window. A merged pull
 request is `reverted` when a later commit on the default branch says `This reverts commit <sha>`
 for its merge commit (the standard revert message, kept by most merge strategies), or when a merged
 pull request is the forge's revert of it (for `github`, the Revert button's `revert-<n>-…` branch or
@@ -122,6 +171,8 @@ pull request. Applied Improve `pull-open` writes carry the `number` they opened,
 | Cost report                                         | `agent/report` usage per kind, stage, and repository                          |
 | Budgets and rate limits                             | Today's `agent/report` usage; `write` outcomes per repository and kind        |
 | Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
+| `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out     |
+| `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                 |
 | Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`    |
 | `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since |
 
@@ -158,12 +209,22 @@ than GitHub could. The file is created `0600` and never pushed. Typed events are
 day, and logs a `pruned` line when something shrank. Recorded arguments mask the values of options
 whose name contains `token`, `secret`, `key`, or `password` (`--token ***`, `--api-key=***`).
 
+### Recordings
+
+The run log keeps no command output. What a runtime method's command printed, and the files its case
+declared, are kept as [recordings](../stages/verify/runtime.md#recordings) in a directory next to
+the log (`$TOLVA_RECORDINGS`, else `recordings/` in the XDG state directory): each stream's last
+64 KiB with the values of secret-like environment variables masked, and declared files of up to
+5 MiB from inside the worktree, `0700`/`0600` and never pushed. Result events name them in
+`recordings`; `operate:daemon` removes a verification's recordings after `runLog.retentionDays` in
+the pass that prunes the log, and reports how many in its `pruned` line.
+
 ## Storage
 
-SQLite at the same path as today (`$TOLVA_RUN_LOG`, else the XDG state directory). One `events`
+SQLite at `$TOLVA_RUN_LOG`, else in the XDG state directory. One `events`
 table holds the envelope as columns (`subject` as text) and `payload` as JSON, indexed by
-`(repo, subject, at)` and `(kind, at)`. `pragma user_version` tracks the schema. Migration from
-today's `runs` table runs once on open: each row becomes a `command/run` event with a new run id,
+`(repo, subject, at)` and `(kind, at)`. `pragma user_version` tracks the schema. A legacy `runs`
+table is migrated once on open: each row becomes a `command/run` event with a new run id,
 subject `pull/<n>` or `repository`, version from the envelope's `commit`, and the envelope as its
 payload's `envelope` (with empty `args`); the old table is renamed `runs_v0` and dropped by the first
 pruning pass after its newest row has left the retention window, since it holds the full envelopes
@@ -179,21 +240,22 @@ Two kinds of id, never mixed:
   a ledger issue. They are `fingerprint(namespace, ...parts)` from `@tolva/plugin`: SHA-256 of the
   parts joined by NUL, first 16 hex characters.
 
-| Thing                    | Namespace           | Parts                                                |
-| ------------------------ | ------------------- | ---------------------------------------------------- |
-| Signal                   | rule id             | The rule's `key`: target id, path, symbol, ...       |
-| SARIF signal             | rule id             | tool, tool rule id, path, stable key or line         |
-| `signals/new` finding    | reuses the signal's |                                                      |
-| `ci/failed`              | finding kind        | check name                                           |
-| `indicators/breach`      | finding kind        | indicator id                                         |
-| `coverage/patch-below`   | finding kind        | path                                                 |
-| `transition/*`           | finding kind        | path, or none                                        |
-| `features/evidence-lost` | finding kind        | feature id, path                                     |
-| `features/change*`       | `features/change`   | feature id; both kinds share it on purpose           |
-| `review/finding`         | finding kind        | path, normalized title                               |
-| `review/unavailable`     | finding kind        | reviewer                                             |
-| Decision                 | `decision/<topic>`  | subject text (`pull/154`); one per topic and subject |
-| Ledger issue             | none; written as is | `ledger/rule/<rule id>` or `ledger/plan/<id>`        |
+| Thing                    | Namespace                 | Parts                                                |
+| ------------------------ | ------------------------- | ---------------------------------------------------- |
+| Signal                   | rule id                   | The rule's `key`: target id, path, symbol, ...       |
+| SARIF signal             | rule id                   | tool, tool rule id, path, stable key or line         |
+| `signals/new` finding    | reuses the signal's       |                                                      |
+| `ci/failed`              | finding kind              | check name                                           |
+| `indicators/breach`      | finding kind              | indicator id                                         |
+| `coverage/patch-below`   | finding kind              | path                                                 |
+| `transition/*`           | finding kind              | path, or none                                        |
+| `features/evidence-lost` | finding kind              | feature id, path                                     |
+| `features/change*`       | `features/change`         | feature id; both kinds share it on purpose           |
+| `review/finding`         | finding kind              | path, normalized title                               |
+| `review/disputed`        | reuses `review/finding`'s |                                                      |
+| `review/unavailable`     | finding kind              | reviewer                                             |
+| Decision                 | `decision/<topic>`        | subject text (`pull/154`); one per topic and subject |
+| Ledger issue             | none; written as is       | `ledger/rule/<rule id>` or `ledger/plan/<id>`        |
 
 A decision's subject text is `pull/154`, `issue/9`, `indicator/<id>`, or `repository`.
 
@@ -207,10 +269,6 @@ Stability rules:
 4. **Model text only for review findings**, lowercased with whitespace collapsed; such a
    fingerprint is weak, which is fine because overrides are bound to one head anyway.
 
-Today's code follows this. `transition/*` used the check name (`diff-budget`) as the namespace and
-`review/finding` hashed the raw title through 0.0.2; both fingerprints changed once after it, so an
-`improve.ignore` entry or `/tolva accept <fingerprint>` naming an old value no longer matches.
-
 ### Markers
 
 Markers are `<!-- tolva:<name> [value | key=value …] -->` (new ones use `key=value`) and carry only fingerprints, SHAs, and rule ids,
@@ -223,8 +281,3 @@ decision issue, the version asked, when it was asked on it, when the issue was o
 (so its default deadline can be read from the issue alone), and the option tolva applied
 ([`repo:decisions`](../interfaces/cli/repo.md#repodecisions)); it adds versions, times, and verbs to
 what a marker may carry, still never local ids or raw parts.
-
-## Open questions
-
-- Should `review/finding` fingerprints drop the title and use path and line range instead?
-- Several machines each keep a log; ULIDs allow merging them later, but nothing does yet.

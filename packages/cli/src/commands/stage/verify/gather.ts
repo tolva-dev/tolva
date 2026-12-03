@@ -9,7 +9,8 @@ import {
   type EffectRule,
   type Module,
 } from '@tolva/core';
-import type { ForgeView, PullRequestDetails } from '@tolva/forge';
+import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
+import { boundAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
 import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
@@ -23,6 +24,15 @@ import { measureChange } from './measure-change.ts';
 import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
+import { caseJudge } from './runtime/judge.ts';
+import { selectionChange } from './selection-change.ts';
+import { tradeoffInput } from './tradeoff.ts';
+import { updateReaders } from '../review/dependency/readers.ts';
+import { candidateOf, releaseBase } from './release/candidate.ts';
+import { releaseCheck } from './release/check.ts';
+import { classifyPull } from './work-type/classify.ts';
+import { countedIgnored } from './work-type/override.ts';
+import { pullProfile } from './work-type/profile.ts';
 
 export const statusContext = 'tolva/verify';
 
@@ -33,19 +43,23 @@ export async function gatherChange(
   forge: ForgeView,
   number: number,
   modules: Module[],
+  agentsFor: AgentPicker,
 ) {
   const root = ctx.cwd;
   const pull = await forge.pullRequest(number);
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const registry = await loadRegistry(ctx);
-  const origin = originOf(pull, registry.bots);
+  const agents = boundAgents(agentsFor, registry.agents);
+  const origin = originOf(pull, registry.bots, forge.repo);
+  const candidate = candidateOf(pull, forge.repo);
+  const compared = await releaseBase(root, candidate, base);
   const isTest = testFiles(registry.ecosystems);
   const local = ctx.values.artifacts;
   const artifacts =
     typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : await ciArtifacts(ctx, forge, head);
   const measured = await measureChange(
     root,
-    { head, base, origin, artifacts },
+    { head, base: compared, origin, artifacts },
     modules,
     ctx,
     isTest,
@@ -60,8 +74,25 @@ export async function gatherChange(
     measured.headFs,
     threshold,
   );
-  const runtime = await verifyRuntime(ctx, { policy: `origin/${pull.baseRef}`, head, base });
+  const readers = updateReaders(registry);
+  const change = await selectionChange(origin, pull, {
+    files,
+    revisions: { root, base, head },
+    readers,
+  });
   const skipChecks = ctx.values.ci === true;
+  const typed = await classifyPull({
+    ...{ ctx, forge, registry, pull, head },
+    profile: pullProfile(pull, change, files, isTest),
+    ...(!skipChecks && { agentsFor: agents }),
+  });
+  const runtime = await verifyRuntime(
+    ctx,
+    { policy: `origin/${pull.baseRef}`, head, base: compared },
+    change,
+    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
+    { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
+  );
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
@@ -88,7 +119,16 @@ export async function gatherChange(
         configured,
       )
     : [];
+  const tradeoff = tradeoffInput({
+    policy: ctx.config.repo?.verify?.tradeoff,
+    weights: measured.baseWeights,
+    workType: typed?.classification.workType,
+    rule: change.improveRule,
+    summary,
+    patch,
+  });
   const answers = await readVerdictAnswers(forge, number, head);
+  const release = await releaseCheck(ctx, candidate, head, registry.ecosystems);
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
@@ -99,13 +139,17 @@ export async function gatherChange(
     pull: pull as PullRequestDetails,
     head,
     base,
+    ...(compared !== base && { compared }),
     origin,
     diff,
     files,
     summary,
     policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
-    ignoredAnswers: answers.ignored,
+    ignoredAnswers: countedIgnored(answers.ignored),
+    typed,
+    agents,
     decisionEvents: answers.events,
+    runtimeResults: runtime.results,
     inputs: {
       quality,
       checks,
@@ -113,8 +157,10 @@ export async function gatherChange(
       features,
       skipChecks,
       verdicts,
+      tradeoff,
+      ...(release && { release }),
       ...(patch && { patchCoverage: patch }),
-      ...(runtime && { runtime }),
+      ...runtime.outcomes,
     },
   };
 }

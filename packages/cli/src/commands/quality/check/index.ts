@@ -1,5 +1,6 @@
 import {
   diffReports,
+  withoutParts,
   newSignals,
   seriesOf,
   type CheckReport,
@@ -20,7 +21,8 @@ import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
-import { resolveModules } from '../../../runtime/plugins.ts';
+import { ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
+import type { Registry } from '../../../runtime/registry.ts';
 import { revisionPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
@@ -30,7 +32,7 @@ export interface CheckSources {
   revision(root: string, revision: string): Promise<FileSystem>;
   history(root: string): Promise<HistoryEntry[]>;
   /** Where the measurement is recorded in the run log; nothing is recorded without one. */
-  scope?(root: string): Promise<MeasurementScope | undefined>;
+  scope?(root: string, forges: Registry['forges']): Promise<MeasurementScope | undefined>;
 }
 
 const formats = ['table', 'json', 'sarif'];
@@ -78,8 +80,8 @@ export function checkCommand(
       const head = await measure(workingTree, { ...options, artifacts, tools: tools() });
       const baseFs = base && (await sources.revision(context.cwd, base));
       const baseReport = baseFs && (await measure(baseFs, { ...options, tools: tools(base) }));
-      const report = base && baseReport ? diffReports(baseReport, head, base) : head;
-      const scope = await sources.scope?.(context.cwd);
+      const report = base && baseReport ? diffReports(baseReport, head, base) : withoutParts(head);
+      const scope = await sources.scope?.(context.cwd, (await ownerRegistry(context)).forges);
       if (scope) recordMeasurement(context.events, scope, report);
       const exitCode = failed(report, threshold) ? exitCodes.negative : exitCodes.ok;
       const output = format === 'sarif' ? { output: toSarif(report) } : {};

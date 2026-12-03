@@ -1,0 +1,60 @@
+[
+  {
+    "path": "cart.ts",
+    "smells": [
+      {
+        "function": "add",
+        "kind": "flag-param",
+        "line": 4,
+        "name": "gift"
+      },
+      {
+        "function": "add",
+        "kind": "flag-param",
+        "line": 4,
+        "name": "taxed"
+      },
+      {
+        "function": "add",
+        "kind": "magic-number",
+        "line": 5,
+        "name": "1.07"
+      },
+      {
+        "function": "forgotten",
+        "kind": "unused-private",
+        "line": 9
+      },
+      {
+        "function": "forgotten",
+        "kind": "magic-number",
+        "line": 10,
+        "name": "42"
+      },
+      {
+        "function": "#audit",
+        "kind": "dynamic-eval",
+        "line": 18,
+        "name": "eval"
+      },
+      {
+        "function": "#audit",
+        "kind": "magic-number",
+        "line": 18,
+        "name": "50"
+      },
+      {
+        "function": "unusedHelper",
+        "kind": "unused-private",
+        "line": 26
+      },
+      {
+        "function": "total",
+        "kind": "dynamic-import",
+        "line": 29,
+        "name": "import"
+      }
+    ],
+    "tests": []
+  }
+]

@@ -2,6 +2,7 @@ import {
   repositorySubject,
   type Effect,
   type ImproveMarker,
+  type ReleaseMarker,
   type Write,
   type WriteSource,
 } from '@tolva/core';
@@ -17,6 +18,12 @@ export interface Proposal {
   title: string;
   body: string;
   improve?: ImproveMarker;
+  /** The work type a Build pull request's recipe did, for the body's work-type marker. */
+  workType?: string;
+  /** The features a claim cases pull request adds cases to, for the body's markers. */
+  cases?: string[];
+  /** The version a release candidate proposes, for the body's release marker. */
+  release?: ReleaseMarker;
 }
 
 export type Proposed =
@@ -25,9 +32,18 @@ export type Proposed =
 
 /** Pushes the commit with a lease on where the branch was, then opens its pull request. */
 export function proposalWrites(proposal: Proposal, source: WriteSource): Write[] {
-  const { branch, commit, remote, base, title, body, improve } = proposal;
+  const { branch, commit, remote, base, title, body, improve, workType, cases, release } = proposal;
   const common = { subject: repositorySubject, as: 'tolva' as const, source };
-  const pull = { branch, base, title, body, ...(improve && { improve }) };
+  const pull = {
+    branch,
+    base,
+    title,
+    body,
+    ...(improve && { improve }),
+    ...(workType && { workType }),
+    ...(cases && { cases }),
+    ...(release && { release }),
+  };
   return [
     { ...common, kind: 'push', payload: { branch, commit }, expected: { ref: remote } },
     { ...common, kind: 'pull-open', payload: pull, expected: {} },

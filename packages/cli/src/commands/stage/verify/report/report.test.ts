@@ -19,6 +19,19 @@ describe('verifyReport', () => {
     expect(report.indexOf('### Blocks the merge')).toBeLessThan(report.indexOf('### Checks'));
   });
 
+  it('says the work type under the head, and how a person sets or changes it', () => {
+    const classification = {
+      workType: 'refactor',
+      source: 'override' as const,
+      reason: '@o answered',
+    };
+    const typed = verifyReport({ ...sampleInput(), typed: { classification, recipe: 'refactor' } });
+    expect(typed).toContain(
+      '**Work type** `refactor` (override: @o answered) · `/tolva type <work-type>` on this pull request changes it',
+    );
+    expect(verifyReport(sampleInput())).toContain('**Work type** none · `/tolva type <work-type>`');
+  });
+
   it('gives each finding a severity badge, evidence link, and copyable accept command', () => {
     const { outcome } = sampleInput();
     const breach = outcome.findings.find((each) => each.kind === 'indicators/breach');

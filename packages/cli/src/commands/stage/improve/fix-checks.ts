@@ -1,6 +1,8 @@
 import type { EditCheck, RunProcess } from '@tolva/agents';
 import type { IsTestFile, Module } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
+import type { SignalProbe } from '../../../runtime/recipes/attempts/signals.ts';
+import { withDependencies } from '../../../runtime/git/dependencies.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { signalsIn } from '../../quality/fix/index.ts';
 import { tampering } from '../revise/agent-repair.ts';
@@ -39,6 +41,11 @@ export async function checkFix(
   return checked.ok ? { ...checked, value: { ...checked.value, files } } : checked;
 }
 
+/** The signals the repository's checks find in a tree, by fingerprint: what best-of-N ranks by. */
+export function signalProbe(ctx: CommandContext, modules: Module[]): SignalProbe {
+  return async (path) => (await signalsIn(path, ctx, modules)).map((each) => each.fingerprint);
+}
+
 export async function changedFiles(path: string): Promise<string[]> {
   const status = await git(path, ['status', '--porcelain', '--untracked-files=all']);
   return status
@@ -64,7 +71,8 @@ async function rerunCheck(
   candidate: Candidate,
   context: CheckContext,
 ): Promise<Checked> {
-  const found = await signalsIn(path, context.ctx, context.modules);
+  const { ctx, modules } = context;
+  const found = await withDependencies(ctx.cwd, path, () => signalsIn(path, ctx, modules));
   const { resolved, left } = settle(candidate, found);
   if (resolved.length === 0)
     return { ok: false, detail: 'no signal was resolved by the agent', left };

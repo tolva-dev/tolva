@@ -2,13 +2,17 @@ import { categories, type Category, type Command } from './command.ts';
 import { inCategory } from './resolve.ts';
 
 const usage = 'Usage: tolva <category:command> [options]';
+/** Each global option's usage and summary, as help prints them. */
+export const globalOptionHelp: readonly (readonly [string, string])[] = [
+  ['--json', 'Print the result as a JSON envelope'],
+  ['--dry-run', 'Report effects without applying them'],
+  ['--input <file|->', "Read a previous command's JSON output"],
+  ['-h, --help', 'Show help'],
+  ['-v, --version', 'Show the version'],
+];
 const globalOptions = [
   'Global options:',
-  '  --json                Print the result as a JSON envelope',
-  '  --dry-run             Report effects without applying them',
-  "  --input <file|->      Read a previous command's JSON output",
-  '  -h, --help            Show help',
-  '  -v, --version         Show the version',
+  ...globalOptionHelp.map(([usage, summary]) => `  ${usage.padEnd(22)}${summary}`),
 ].join('\n');
 
 export function renderHelp(commands: Command[]): string {

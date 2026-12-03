@@ -103,11 +103,70 @@ const valid: AgentResults = {
   'draft-model': {
     purpose: { summary: 's', users: 'u', qualities: weights('normal'), nonGoals: 'n' },
     features: [{ id: 'order-cancel', title: 't', description: 'd', claims: ['c'] }],
+    knowledge: { architecture: 'a', conventions: ['c'] },
   },
   'fix-signals': { resolved: ['3f9c'], remaining: [] },
   'repair-tests': { cause: 'rounding changed' },
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'both', why: 'independent edits' }] },
   rank: { order: ['b', 'a'], reasons: [{ id: 'b', reason: 'serves the purpose first' }] },
+  'triage-idea': {
+    classification: 'duplicate',
+    duplicateOf: 12,
+    reproduction: null,
+    rationale: 'Same as the export idea.',
+  },
+  'build-round': {
+    summary: 'Export needs a format.',
+    questions: [{ id: 'format', text: 'Which format?', options: ['CSV', 'JSON'] }],
+    specDraft: {
+      goal: 'Export orders.',
+      scope: 'The orders list.',
+      nonGoals: 'Imports.',
+      acceptanceClaims: [{ feature: 'order-export', claim: 'exports CSV' }],
+    },
+    decisionsRecorded: ['Orders only'],
+  },
+  'draft-claim-cases': {
+    cases: [
+      {
+        feature: 'order-cancel',
+        claim: 'Cancelling an unknown id exits non-zero.',
+        run: 'node bin/orders.js cancel nope',
+        exit: 1,
+        stdout: null,
+        stderr: 'not found',
+      },
+    ],
+    proposed: [],
+  },
+  'investigate-setup': {
+    setup: 'make deps',
+    smoke: [{ name: 'cli help', run: './bin/app --help', stdout: 'Usage' }],
+  },
+  'judge-case': { verdict: 'fail', reason: 'the error names no id', evidence: 'not found' },
+  'plan-spec': {
+    items: [
+      {
+        key: 'export-csv',
+        title: 'Export orders as CSV',
+        body: 'Add the CSV writer.',
+        featureClaims: [{ feature: 'order-export', claim: 'exports CSV' }],
+        dependsOn: [],
+        workType: 'feature-slice',
+        diffBudget: 300,
+      },
+    ],
+  },
+  'implement-plan': {
+    claims: [{ feature: 'order-export', claim: 'exports CSV', evidence: 'csv.test.ts' }],
+  },
+  'reproduce-bug': {
+    tests: [{ path: 'src/csv.test.ts', name: 'quotes commas' }],
+    cause: 'commas are not quoted',
+  },
+  'classify-work': { workType: 'bug-fix', reason: 'the issue reports a crash' },
+  'judge-tradeoff': { justified: 'yes', reason: 'the intent is to split the parser' },
+  'draft-release-notes': { summary: 'Faster parsing.', lines: [{ pull: 3, text: 'Parse faster' }] },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -123,6 +182,20 @@ const invalid: Record<AgentKind, unknown> = {
   'repair-tests': {},
   'resolve-conflicts': { files: [{ path: 'src/a.ts', kept: 'mine', why: 'w' }] },
   rank: { order: 'b,a' },
+  'triage-idea': { classification: 'wish', duplicateOf: null, reproduction: null, rationale: 'r' },
+  'build-round': {
+    ...valid['build-round'],
+    specDraft: { goal: 'g', scope: 's', nonGoals: 'n', acceptanceClaims: [{ feature: 'Bad Id' }] },
+  },
+  'draft-claim-cases': { cases: [{ feature: 'order-cancel', claim: 'c', run: 'x', exit: 1.5 }] },
+  'investigate-setup': { setup: null, smoke: [{ name: 'help', run: 'x' }] },
+  'judge-case': { verdict: 'maybe', reason: 'r', evidence: null },
+  'plan-spec': { items: [] },
+  'implement-plan': { claims: [{ feature: 'Bad Id', claim: 'c', evidence: 'e' }] },
+  'reproduce-bug': { tests: [{ path: 'a.test.ts' }], cause: 'c' },
+  'classify-work': { workType: 'bug-fix' },
+  'judge-tradeoff': { justified: 'maybe', reason: 'r' },
+  'draft-release-notes': { summary: 's', lines: [{ pull: 0, text: 't' }] },
 };
 
 function reply(kind: AgentKind) {

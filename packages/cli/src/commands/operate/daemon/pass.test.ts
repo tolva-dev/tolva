@@ -1,4 +1,6 @@
+import type { RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
+import { attemptVersion } from '../../stage/build/implement-attempts.ts';
 import { memoryReader } from '../../../runtime/history/events.ts';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { commandRun, pull } from './daemon.fixtures.ts';
@@ -76,6 +78,22 @@ describe('runPass', () => {
     await runPass(d);
     expect(events[1]).toMatchObject({ command: 'quality:record', args: ['--json'], run: 'r1' });
     expect(events[1]).toMatchObject({ durationMs: 4 });
+  });
+
+  it('records the runtime results only for a repository whose default branch opts in', async () => {
+    const recordArgs = async (readRecordRuntime?: PassDependencies['readRecordRuntime']) => {
+      const { deps: d, events } = deps({
+        loops: ['record'],
+        ...(readRecordRuntime && { readRecordRuntime }),
+      });
+      await runPass(d);
+      return events.find((event) => event.event === 'command')?.args;
+    };
+    expect(await recordArgs()).toEqual(['--json']);
+    expect(await recordArgs(async () => false)).toEqual(['--json']);
+    const optedIn = vi.fn(async () => true);
+    expect(await recordArgs(optedIn)).toEqual(['--json', '--runtime']);
+    expect(optedIn).toHaveBeenCalledWith('/clones/o/r');
   });
 
   it('keeps going after a repository or a command fails, and stops starting work when asked', async () => {
@@ -171,7 +189,10 @@ describe('runPass', () => {
     const { deps: d } = deps({ admit });
     await runPass(d);
     expect(commandsOf(d)).toEqual(['/clones/o/r:stage:land 1']);
-    expect(admit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'review' }), {});
+    expect(admit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'review' }),
+      expect.objectContaining({ held: undefined, quota: undefined }),
+    );
   });
 
   it('runs a triggered pass over only the repositories and subjects the triggers name', async () => {
@@ -214,7 +235,10 @@ describe('runPass', () => {
     });
     const { deps: d } = deps({ admit, forgeFor: async () => forge });
     await runPass(d);
-    expect(admit).toHaveBeenCalledWith(expect.anything(), { held: 'held by #9 (tolva:hold)' });
+    expect(admit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ held: 'held by #9 (tolva:hold)' }),
+    );
   });
 
   it('passes --dry-run on to every command', async () => {
@@ -236,4 +260,133 @@ describe('runPass', () => {
     await runPass(d);
     expect(events[1]).toMatchObject({ code: 2, envelope: 'tolva: boom' });
   });
+
+  it.each([
+    ['an untriaged idea', [idea(3, [])], [], true],
+    ['only ideas that wait for an answer', [idea(3, ['tolva:triage:bug'])], [], false],
+    [
+      'a person’s command on an idea',
+      [idea(3, ['tolva:triage:bug'])],
+      [{ kind: 'comment' as const, number: 3, body: '/tolva park', at: '2026-11-30T10:00:00Z' }],
+      true,
+    ],
+    ['no ideas', [], [], false],
+  ])('runs triage for %s', async (_name, ideas, comments, runs) => {
+    const forge = fakeForge({ openIssues: vi.fn(async () => ideas) });
+    const { deps: d } = deps({
+      loops: ['triage'],
+      triage: true,
+      forgeFor: async () => forge,
+      comments: () => comments,
+    });
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(runs ? ['/clones/o/r:repo:triage --json'] : []);
+  });
+
+  const discussed = '<!-- tolva:discussion round=1 -->\ns\n<!-- tolva:discussion-end -->\n\nIdea';
+  const round = { author: 'tolva', body: 'Round 1\n\n<!-- tolva:own -->', createdAt: '2026-11-02' };
+  const reply = (author: string) => ({ author, body: 'CSV', createdAt: '2026-11-03' });
+
+  it.each([
+    ['a discussion without a round yet', '', [], true],
+    ['a discussion waiting for the owners', discussed, [round], false],
+    ['an owner’s reply since the last round', discussed, [round, reply('owner')], true],
+    ['a reply from someone without write access', discussed, [round, reply('guest')], false],
+  ])('runs a Build round for %s', async (_name, body, comments, runs) => {
+    const forge = fakeForge({
+      openIssues: vi.fn(async () => [idea(5, ['tolva:discussing'], body)]),
+      issueComments: vi.fn(async () => comments),
+      canWrite: vi.fn(async (who: string) => who === 'owner'),
+    });
+    const { deps: d } = deps({ loops: ['build'], build: true, forgeFor: async () => forge });
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(runs ? ['/clones/o/r:stage:build --json'] : []);
+  });
+
+  const planned = (state: 'open' | 'closed' = 'open') => ({
+    number: 21,
+    url: 'u',
+    title: 't',
+    body: 'x\n<!-- tolva:fingerprint plan/5/csv-writer -->',
+    labels: ['tolva:planned'],
+    state,
+  });
+
+  it.each([
+    ['a planned issue ready to implement', [planned()], true],
+    ['only closed planned issues', [planned('closed')], false],
+  ])('implements for %s', async (_name, labeled, runs) => {
+    const forge = fakeForge({ labeledIssues: vi.fn(async () => labeled) });
+    const { deps: d } = deps({ loops: ['build'], build: true, forgeFor: async () => forge });
+    await runPass(d);
+    const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+    expect(argv).toEqual(runs ? ['stage:build --json --implement'] : []);
+  });
+
+  const tried = (outcome: string, head: string) =>
+    ({
+      ...{ id: 'i', run: 'OLD', at: '2026-11-30T09:00:00.000Z', v: 1, repo: 'o/r' },
+      ...{ subject: { kind: 'issue', number: 21 }, kind: 'agent/task' },
+      version: attemptVersion(planned(), head),
+      payload: { stage: 'build-implement', outcome },
+    }) as RunEvent;
+  const branch = { number: 30, headSha: 'b', headRef: 'tolva/build/5-csv-writer', draft: false };
+  const own = { ...branch, headRepo: 'o/r' };
+  const fork = { ...branch, headRepo: 'fork/r' };
+  const wip = { buildWip: 2 };
+
+  it.each([
+    ['an issue tried at its text and the head', [tried('failed', 'h1')], [], false],
+    ['an issue tried on an older head', [tried('failed', 'h0')], [], true],
+    ['an issue blocked on an older head', [tried('blocked', 'h0')], [], false],
+    ['an issue with an open pull request', [], [own], false],
+    ['an issue only a fork named a pull request like', [], [fork], true],
+    ['an issue only a forge without head repositories names', [], [branch], true],
+  ])('proposes no stale implementation for %s', async (_name, events, open, runs) => {
+    const forge = fakeForge({
+      labeledIssues: vi.fn(async () => [planned()]),
+      openPullRequests: vi.fn(async () => open),
+    });
+    const { deps: d } = deps({
+      ...{ loops: ['build'], build: true, forgeFor: async () => forge },
+      ...{ read: memoryReader(events), readHead: async () => 'h1', readLimits: async () => wip },
+    });
+    await runPass(d);
+    const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+    expect(argv).toEqual(runs ? ['stage:build --json --implement'] : []);
+  });
+
+  const casesRun = (head: string) => commandRun('feature:cases', pull(1), 'T', { head });
+  const named = { headSha: 'p', headRef: 'tolva/claim-cases-pr-1', draft: false };
+  const proposal = { number: 9, ...named, headRepo: 'o/r' };
+  const forked = { number: 10, ...named, headRepo: 'fork/r' };
+  const feature = { number: 1, headSha: 'a', headRef: 'x', draft: false };
+
+  it.each([
+    ['a pull request while claims have no case', 1, [], [feature], ['1']],
+    ['no uncovered claim', 0, [], [feature], []],
+    ['a head already checked', 1, [casesRun('a')], [feature], []],
+    ['a new head', 1, [casesRun('old')], [feature], ['1']],
+    ['it, never a branch named like a proposal', 1, [], [feature, proposal], ['1']],
+    ['a fork branch named like a proposal', 1, [], [feature, forked], ['1', '10']],
+    ['a pull request when claims are proposed', 0, [], [feature], ['1'], true],
+  ])(
+    'drafts claim cases for %s',
+    async (_name, uncovered, events, open, pulls, propose = false) => {
+      const forge = fakeForge({ openPullRequests: vi.fn(async () => open) });
+      const { deps: d } = deps({
+        ...{ loops: ['cases'], forgeFor: async () => forge, read: memoryReader(events) },
+        readUncovered: async () => uncovered,
+        readProposeClaims: async () => propose,
+      });
+      await runPass(d);
+      const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+      expect(argv).toEqual(pulls.map((number) => `feature:cases --pr ${number} --json`));
+    },
+  );
 });
+
+function idea(number: number, labels: string[], body = '') {
+  const all = ['tolva:idea', ...labels];
+  return { number, url: 'u', title: 't', body, labels: all, state: 'open' as const };
+}

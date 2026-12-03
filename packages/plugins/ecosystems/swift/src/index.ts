@@ -1,4 +1,4 @@
-import type { Ecosystem, Plugin } from '@tolva/plugin';
+import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { resolvedPackages } from './lockfile.ts';
 import { swiftRecipe } from './recipe.ts';
 import { swift as swiftRuntime } from './runtime.ts';
@@ -6,6 +6,7 @@ import { swift as swiftRuntime } from './runtime.ts';
 /** Swift packages built with the Swift Package Manager. */
 export const swift: Ecosystem = {
   id: 'swift',
+  commentMarkers: [{ ...cLikeComments, extensions: ['swift'] }],
   sourceExtensions: ['swift'],
   markers: [
     { file: 'Package.swift', fact: 'languages', value: 'swift' },

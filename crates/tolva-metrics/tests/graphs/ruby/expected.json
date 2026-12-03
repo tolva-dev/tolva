@@ -1,0 +1,128 @@
+{
+  "classes": [
+    {
+      "dit": 0,
+      "lcom4": 1,
+      "line": 3,
+      "methods": 1,
+      "name": "Cart",
+      "noc": 0,
+      "path": "lib/shop/cart.rb",
+      "superclass": null,
+      "wmc": 1
+    },
+    {
+      "dit": 0,
+      "lcom4": 1,
+      "line": 1,
+      "methods": 2,
+      "name": "Price",
+      "noc": 0,
+      "path": "lib/shop/price.rb",
+      "superclass": null,
+      "wmc": 2
+    }
+  ],
+  "cycles": [],
+  "directories": [
+    {
+      "afferent": 0,
+      "efferent": 1,
+      "exportedCount": 0,
+      "files": 1,
+      "instability": 1.0,
+      "path": ""
+    },
+    {
+      "afferent": 1,
+      "efferent": 1,
+      "exportedCount": 1,
+      "files": 1,
+      "instability": 0.5,
+      "path": "lib"
+    },
+    {
+      "afferent": 1,
+      "efferent": 0,
+      "exportedCount": 2,
+      "files": 2,
+      "instability": 0.0,
+      "path": "lib/shop"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "json"
+    }
+  ],
+  "files": [
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 1,
+      "imports": ["lib/shop.rb"],
+      "instability": 1.0,
+      "language": "ruby",
+      "path": "app.rb",
+      "typeOnly": [],
+      "unresolved": 1
+    },
+    {
+      "exported": ["self.run"],
+      "exportedCount": 1,
+      "external": ["json"],
+      "fanIn": 1,
+      "fanOut": 2,
+      "imports": ["lib/shop/cart.rb", "lib/shop/price.rb"],
+      "instability": 0.67,
+      "language": "ruby",
+      "path": "lib/shop.rb",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["total"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 1,
+      "imports": ["lib/shop/price.rb"],
+      "instability": 0.5,
+      "language": "ruby",
+      "path": "lib/shop/cart.rb",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["amount"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 2,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "ruby",
+      "path": "lib/shop/price.rb",
+      "typeOnly": [],
+      "unresolved": 0
+    }
+  ],
+  "runtimeCycles": [],
+  "schema": 1,
+  "totals": {
+    "classes": 2,
+    "cycles": 0,
+    "edges": 4,
+    "exported": 3,
+    "external": 1,
+    "files": 4,
+    "filesInCycles": 0,
+    "maxFanOut": 2,
+    "runtimeCycles": 0,
+    "typeOnlyEdges": 0,
+    "unresolved": 1
+  }
+}

@@ -44,16 +44,28 @@ describe('repo:init', () => {
       expect.arrayContaining([
         '.tolva/config.yml',
         '.tolva/purpose.md',
+        '.tolva/knowledge.md',
         '.github/workflows/tolva.yml',
       ]),
     );
-    expect(git('show', 'origin/tolva/init:.tolva/purpose.md')).toContain('A tiny demo for tests.');
+    const knowledge = git('show', 'origin/tolva/init:.tolva/knowledge.md');
+    expect(knowledge).toContain('<!-- tolva:knowledge:begin facts -->');
+    expect(knowledge).toContain('- CI: github-actions');
+    expect(knowledge).toContain('## Architecture\n\nHow the code is organised');
+    const purpose = git('show', 'origin/tolva/init:.tolva/purpose.md');
+    expect(purpose).toContain('A tiny demo for tests.');
+    expect(purpose).toMatch(/<!-- tolva:generated [0-9a-f]{16} -->$/);
+    expect(git('show', 'origin/tolva/init:.github/workflows/tolva.yml')).toMatch(
+      /# tolva:generated [0-9a-f]{16}$/,
+    );
     expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
       'apply to this repository: repository, features, coverage',
     );
     const [input] = vi.mocked(forge.createPullRequest).mock.calls[0] ?? [];
     expect(input).toMatchObject({ head: 'tolva/init', base: 'main', title: 'chore: set up tolva' });
-    expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain('licenses, actions, ci\n');
+    expect(git('show', 'origin/tolva/init:.tolva/config.yml')).toContain(
+      'licenses, actions, ci, workflows, container\n',
+    );
     expect(input?.body).toContain('| security | `actions/missing-permissions` | 1 |');
   });
 
@@ -83,6 +95,7 @@ describe('repo:init', () => {
     const { root } = await repositoryWithRemote({
       '.tolva/purpose.md': '',
       '.tolva/config.yml': '',
+      '.tolva/knowledge.md': '',
     });
     expect((await init(root, forgeWith())).out).toContain('Already set up:');
     const open = await init(root, forgeWith({ number: 9, url: 'https://github.com/o/r/pull/9' }));

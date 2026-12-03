@@ -1,0 +1,79 @@
+[
+  {
+    "path": "OrdersTest.java",
+    "smells": [
+      {
+        "function": "OrdersTest::p",
+        "kind": "catch-all",
+        "line": 3
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "dynamic-eval",
+        "line": 3,
+        "name": "Runtime.getRuntime().exec"
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "dynamic-import",
+        "line": 3,
+        "name": "Class.forName"
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "empty-catch",
+        "line": 3
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "flag-param",
+        "line": 3,
+        "name": "a"
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "flag-param",
+        "line": 3,
+        "name": "b"
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "magic-number",
+        "line": 3,
+        "name": "7"
+      },
+      {
+        "function": "OrdersTest::p",
+        "kind": "unused-private",
+        "line": 3
+      },
+      {
+        "function": "OrdersTest::unused",
+        "kind": "unused-private",
+        "line": 7
+      }
+    ],
+    "tests": [
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 4,
+        "focused": false,
+        "name": "OrdersTest::t",
+        "skipped": true,
+        "sleeps": 1,
+        "start": 4
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 5,
+        "focused": false,
+        "name": "OrdersTest::u",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 5
+      }
+    ]
+  }
+]

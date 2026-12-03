@@ -1,19 +1,36 @@
 # Writing tolva plugins
 
 Everything concrete in tolva is a plugin: the checks, GitHub, Claude and Codex, CodeRabbit,
-Dependabot and Renovate, the languages, the CI services, and the report formats. A plugin of your
-own adds to the same registries the built-ins fill, and no stage changes. This guide explains how
-tolva loads plugins and what it trusts them with, then walks through each category with a minimal
-example. Every example is a file under [examples/plugins](../../examples/plugins), typechecked
+Copilot code review and Greptile, Dependabot and Renovate, the languages, the CI services, and the
+report formats. A plugin of your own adds to the same registries the built-ins fill, and no stage
+changes. This guide explains how tolva loads plugins and what it trusts them with, then walks
+through each category with a minimal example. Every example is a file under [examples/plugins](../../examples/plugins), typechecked
 against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
 
 - [What a plugin is](#what-a-plugin-is)
 - [How tolva loads plugins](#how-tolva-loads-plugins)
 - [Trust](#trust)
-- Categories: [check module](#check-module), [ecosystem](#ecosystem), [CI provider](#ci-provider),
-  [forge](#forge), [agent runner](#agent-runner), [external reviewer](#external-reviewer),
-  [update bot](#update-bot), [report format](#report-format), [event kind](#event-kind),
-  [decision topic](#decision-topic), [tool requirement](#tool-requirement)
+- Categories, by their `Plugin` field:
+
+  | Field                               | Category                                             |
+  | ----------------------------------- | ---------------------------------------------------- |
+  | `modules`                           | [check module](#check-module)                        |
+  | `ecosystems`                        | [ecosystem](#ecosystem)                              |
+  | `ci`                                | [CI provider](#ci-provider)                          |
+  | `forges`                            | [forge](#forge)                                      |
+  | `agents`                            | [agent runner](#agent-runner)                        |
+  | `reviewers`                         | [external reviewer](#external-reviewer)              |
+  | `bots`                              | [update bot](#update-bot)                            |
+  | `reports`                           | [report format](#report-format)                      |
+  | `notifiers`                         | [notifier](#notifier)                                |
+  | `events`                            | [event kind](#event-kind)                            |
+  | `topics`, `asks`                    | [decision topic](#decision-topic) and its askers     |
+  | `releaseRegistries`                 | [release registry](#tool-requirement), for tool pins |
+  | `workTypes`, `taskKinds`, `recipes` | [work type, task kind, and recipe](#recipe)          |
+
+  A tool requirement is not a category: a module's providers declare it
+  ([tool requirement](#tool-requirement)).
+
 - [Testing](#testing)
 - [Versioning and compatibility](#versioning-and-compatibility)
 
@@ -36,6 +53,10 @@ interface Plugin {
   events?: EventKindSpec[];
   topics?: Topic[]; // decision topics
   asks?: Asker[]; // ask decisions of the plugin's topics
+  releaseRegistries?: ReleaseRegistry[]; // where tools publish new versions, for tool pins
+  workTypes?: WorkType[]; // kinds of work, each done by one recipe
+  taskKinds?: TaskKind[]; // kinds of agent task recipe steps name
+  recipes?: Recipe[]; // ordered agent and deterministic steps that do work types
 }
 ```
 
@@ -60,8 +81,8 @@ types inside `node_modules`, so a published package ships JavaScript.
 Every command builds one registry per run, in this order:
 
 1. **Built-ins**, the plugins under `packages/plugins/` (the check modules, forge `github`, agents
-   `claude` and `codex`, reviewer `coderabbit`, bots `dependabot` and `renovate`, the report formats,
-   CI providers `circleci` and `github-actions`, and the ecosystems).
+   `claude` and `codex`, reviewers `coderabbit`, `copilot`, and `greptile`, bots `dependabot` and
+   `renovate`, the report formats, CI providers `circleci` and `github-actions`, and the ecosystems).
 2. **Owner plugins**: `plugins:` in the owner config (`$TOLVA_CONFIG`, else
    `$XDG_CONFIG_HOME/tolva/config.yml`, else `~/.config/tolva/config.yml`), for every repository.
 3. **Repository plugins**: `plugins:` in the repository's `.tolva/config.yml`.
@@ -77,7 +98,7 @@ modules:
 ```
 
 Load order is the precedence where several entries could answer: the first forge whose `matches`
-accepts the origin, the first CI provider with an event, the first applicable CI recipe. Two entries
+accepts the origin, the first CI provider with an event, the first applicable CI steps (`ciRecipes`). Two entries
 with one id in one category are an error naming both plugins; a plugin cannot override a built-in,
 it adds next to it.
 
@@ -191,21 +212,25 @@ An ecosystem bundles what tolva knows about one language. Every part is optional
 each part from every registered ecosystem in load order. Contract and readers:
 [providers](../design/interfaces/providers.md#ecosystem).
 
-| Part                | What it gives tolva                                                                |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`            |
-| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`      |
-| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules          |
-| `linters`           | linter configuration files, for `manifest/no-linter`                               |
-| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem` |
-| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`               |
-| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering      |
-| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review   |
-| `commands`          | lockfile-only repair commands that deterministic fixes run                         |
-| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                |
-| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)             |
-| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                             |
-| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules      |
+| Part                | What it gives tolva                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`                                                                                                                                                  |
+| `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`                                                                                                                                            |
+| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules                                                                                                                                                |
+| `linters`           | linter configuration files, for `manifest/no-linter`                                                                                                                                                                     |
+| `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem`                                                                                                                                       |
+| `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`                                                                                                                                                     |
+| `testFiles`         | test paths beyond `tests/` and `.test.`, for evidence, budgets, and tampering                                                                                                                                            |
+| `dependencyUpdates` | which packages a diff bumps and what changed upstream, for the dependency review                                                                                                                                         |
+| `commands`          | lockfile-only repair commands that deterministic fixes run                                                                                                                                                               |
+| `coverage`          | the tests with coverage, so Improve can re-measure an agent's tests                                                                                                                                                      |
+| `sourceExtensions`  | the extensions of source files, for `sourceFiles` (`types`, `metrics`)                                                                                                                                                   |
+| `generatedSuffixes` | name endings of files its tools generate (`.d.ts`), which `isGenerated` skips                                                                                                                                            |
+| `typeEscapes`       | how code escapes the type checker, for `types/escapes`                                                                                                                                                                   |
+| `moduleRules`       | rules joined to a check module under its id, as JavaScript's `manifest` rules; with `feeds`, providers that feed rules the module has, as knip feeds `unused`; `lintRules` adds a linter and its rule to `lint`, as ruff |
+| `runtimeConfigs`    | files that pin runtimes in setup steps or image tags, for `runtime`                                                                                                                                                      |
+| `manifestEdits`     | how a manifest drops a dependency, for the `unused/dependency` fix                                                                                                                                                       |
+| `commentMarkers`    | how comments start in its files, for `notes`                                                                                                                                                                             |
 
 [examples/plugins/ecosystem/index.ts](../../examples/plugins/ecosystem/index.ts) adds Gleam, a
 language tolva does not build in (the dependency reader is in
@@ -300,8 +325,8 @@ have apps. Contract: [providers](../design/interfaces/providers.md#forgeprovider
 async function credential(_repo: RepoRef, sources: CredentialSources): Promise<Credential> {
   const settings = (sources.settings ?? {}) as { token?: string };
   const token = settings.token ?? sources.env.EXAMPLE_FORGE_TOKEN;
-  if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or example-forge.token for ${host}`);
-  const source = settings.token ? 'example-forge.token' : 'EXAMPLE_FORGE_TOKEN';
+  if (!token) throw new Error(`set EXAMPLE_FORGE_TOKEN or forges.example-forge.token for ${host}`);
+  const source = settings.token ? 'forges.example-forge.token' : 'EXAMPLE_FORGE_TOKEN';
   return { identity: { kind: 'user', source }, token: async () => token, description: source };
 }
 
@@ -311,10 +336,14 @@ export const exampleForge: ForgeProvider = {
   credential,
   open,
   cloneUrl: (slug) => `https://${host}/${slug}.git`,
+  credentialEnvPrefixes: ['EXAMPLE_FORGE_'],
 };
 ```
 
-`sources.settings` is the owner config section named after the id (`example-forge:`), and
+`sources.settings` is the owner config's `forges.<id>` section (`forges.example-forge:`), which the
+provider checks itself. `credentialEnvPrefixes` names the variables its credentials come from
+(`EXAMPLE_FORGE_`), so no agent environment carries them; a user identity's `author` is who commits
+made with a person's token are authored by on this forge. And
 `sources.run` and `sources.readFile` let the host run a credential helper or read a key file. The
 `Forge` that `open` returns is normalized: mergeability is `clean`, `behind`, `conflict`,
 `blocked`, or `unknown`; checks and statuses are one list of gates. `RepoRef`, `Credential`, `Forge`,
@@ -360,6 +389,16 @@ export const exampleRunner: AgentRunner = {
 
 `agents.order` in the owner config names runner ids. Pass `env` through to the process unchanged:
 it is the allowlisted agent environment. `mode: 'read'` must not let the agent edit files.
+`create` also receives `{ model }` when a work type's `recipes` settings name a model for a task
+kind; pass it to the command, or ignore it if the agent has no model choice:
+
+```yaml
+# .tolva/config.yml on the default branch, or the owner config
+recipes:
+  feature-slice:
+    agents:
+      implement-plan: { agent: example-agent, model: large }
+```
 
 ## External reviewer
 
@@ -647,7 +686,17 @@ Checkout paths in the output are already relative to the repository root. A tool
 depends on external data, such as an advisory database, sets `cacheTtlMs`; a tool that runs the
 repository's code (configuration files it loads) names a config key in `requires.optIn`, which the
 repository sets to `true`. A `binary` tool names where its releases are published in `releases`,
-so its pin can be checked for newer versions; an `npx` or `uvx` tool defaults to its package.
+so its pin can be checked for newer versions: `registry` is the id of a plugin's release registry
+(`github`, `npm`, `pypi`, `crates` are built in); an `npx` or `uvx` tool defaults to its package in
+the registry that declares its launcher.
+A plugin adds a registry in `releaseRegistries`: an `id`, the `launcher` whose packages it lists if
+any, and `latest(name, { fetch, env })`, which returns the latest stable version without a leading
+`v` and throws when the lookup fails.
+A `binary` tool that finds its project from the working directory sets `cwd: 'root'` to start in
+the checkout rather than the output directory. `env` sets environment variables on every run, and `offlineEnv`
+only when the owner has not allowed fetching, so the tool downloads nothing itself either. A tool that stands in for a CI report returns
+nothing when `reportedInCi(reports, name)` says the `tolva-findings` SARIF already has it, and a
+tool's own byte-range fix goes on the signal as `byteEdit`s that `byteEditsFix` applies.
 
 A tool that reads suppressions from the repository declares that file on the module as an
 `IgnoreFile`: its globs and a function listing each ignore as one stable line, scope included, and `optIn` when the tool reads it only in a mode the repository opts into.
@@ -665,6 +714,82 @@ const typosIgnores: IgnoreFile = {
       .flatMap((table) => [...table.values.keys()].map((word) => `${table.header}: ${word}`)),
 };
 ```
+
+## Recipe
+
+A work type is a kind of work, a recipe is the steps that do it, and a task kind is the kind of
+agent task an agent step names; a plugin registers them in `workTypes`, `recipes`, and `taskKinds`.
+A recipe's steps are agent tasks, each naming a task kind, and deterministic steps, which are code.
+A step may run only when earlier steps ended a given way (`when`), stops the recipe when it fails
+unless it says `gate: false`, and may require evidence. A deterministic step reads the earlier steps
+and probes the work's worktree through its context: the files changed against the base and test
+runs at the base or the head. Each work type has exactly one recipe; ids are namespaced like topics
+by convention. Contract: [recipe contract](../design/interfaces/recipes.md#contract); model:
+[work](../design/work/README.md).
+
+[examples/plugins/recipe/index.ts](../../examples/plugins/recipe/index.ts):
+
+```ts
+export const docsRecipe: Recipe = {
+  id: 'docs-only:docs-fix',
+  summary: 'Edit the documentation, then require that nothing else changed',
+  workTypes: [docsFix.id],
+  steps: [
+    { id: 'edit', type: 'agent', summary: 'Edit the docs', taskKind: 'implement-plan' },
+    {
+      id: 'docs-only',
+      type: 'deterministic',
+      summary: 'Only Markdown files changed',
+      run: docsOnly,
+    },
+  ],
+};
+```
+
+A work type may carry `guidance`, the work-type layer of every task's system prompt, and `rules`:
+pure predicates over the work's facts (origin, Improve rule, dependency jump, labels, and the kinds
+of the files it names or changes) that classify a work as that type. The highest-priority matching
+rule wins; rules of one priority that name different types leave the choice to a bounded judgment
+call ([classification](../design/work/classification.md)).
+
+```ts
+export const docsFix: WorkType = {
+  id: 'docs-only:docs-fix',
+  summary: 'A change to documentation alone',
+  guidance: 'Change only documentation files; leave the code as it is.',
+  rules: [
+    {
+      id: 'docs-only:docs-files',
+      summary: 'Every file the work names or changes is documentation',
+      matches: (work) => work.files.length > 0 && work.files.every((file) => file.kind === 'docs'),
+    },
+  ],
+};
+```
+
+### Which stages run recipes
+
+The stage that runs a recipe binds each agent step to the task it builds for that task kind. The
+runner runs only the edit task kinds of the [agent contract](../design/interfaces/agent-contract.md),
+so a task kind a plugin registers is a name `recipes` settings may use (`repo:doctor` warns about
+one no plugin registers), not a step a stage can run.
+
+| Stage                     | Work types it runs                                                       | Task kinds it binds               | Recipe                                                         |
+| ------------------------- | ------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------- |
+| `stage:build --implement` | the type a planned issue is classified as                                | `implement-plan`, `reproduce-bug` | the type's recipe; built in: `implement`, `bugfix`, `refactor` |
+| `stage:improve`           | `signal-fix`, for a rule with only `fixable: agent` signals              | `fix-signals`                     | always the built-in `improve-fix`                              |
+| `stage:verify`, `review`  | none: the pull request is classified only to pick its work type settings | none                              | no steps run                                                   |
+
+- **Build** passes over a work type whose recipe names any other agent task kind, so a plugin recipe
+  made of `implement-plan` and `reproduce-bug` steps and deterministic steps, like the example
+  above, runs there once a planned issue is classified as its type.
+- **Improve** reads the `signal-fix` type's settings (agent, guidance, attempts, budget) but always
+  runs its own recipe.
+- **Verify and Review** classify a pull request among the registered work types that have a
+  recipe; the type's settings pick the agent, guidance, and budget of `judge-case`, `review`,
+  `dependency-review`, and `refute`. The built-in `dependency-update` recipe, whose one step names
+  `dependency-review`, exists so `recipes.dependency-update` reaches the dependency review of an
+  update bot's pull request; no stage runs it as steps.
 
 ## Testing
 
@@ -703,19 +828,19 @@ From 1.0, a breaking change of the contract needs a major version; before 1.0 it
 version, and a patch release is never breaking. Breaking means a plugin that compiled and worked
 against the previous release can fail to compile or behave differently:
 
-| Change                                                                                                         | Breaking |
-| -------------------------------------------------------------------------------------------------------------- | -------- |
-| Removing or renaming an export, a category of `Plugin`, or a member of a contract                              | yes      |
-| A new required member in a contract plugins implement (`Rule`, `Ecosystem`, `ForgeProvider`, ...)              | yes      |
-| Narrowing what a plugin may return or declare (a severity, a fixable value, `Marker.fact`, a launcher)         | yes      |
-| Removing a field, or narrowing its type, in what tolva passes plugins (`ProviderContext`, `RuleInput`, ...)    | yes      |
-| tolva no longer reading an optional member it read before, or reading it with a different meaning              | yes      |
-| A helper's result changing for the same input (`fingerprint`, `signalOf`, `sourceFiles`, `pairedUpdates`)      | yes      |
-| Renaming a CI contract artifact or changing its normalized record (`FileCoverage`, `TestCase`, ...)            | yes      |
-| A new optional member in a contract, or a new category of `Plugin`                                             | no       |
-| A new field in what tolva passes plugins                                                                       | no       |
-| A new value in a union tolva passes plugins (a gate state, an agent kind); plugins treat unknown values safely | no       |
-| New exports and helpers                                                                                        | no       |
+| Change                                                                                                       | Breaking |
+| ------------------------------------------------------------------------------------------------------------ | -------- |
+| Removing or renaming an export, a category of `Plugin`, or a member of a contract                            | yes      |
+| A new required member in a contract plugins implement (`Rule`, `Ecosystem`, `ForgeProvider`, ...)            | yes      |
+| Narrowing what a plugin may return or declare (a severity, a fixable value, `Marker.fact`, a launcher)       | yes      |
+| Removing a field, or narrowing its type, in what tolva passes plugins (`ProviderContext`, `RuleInput`, ...)  | yes      |
+| tolva no longer reading an optional member it read before, or reading it with a different meaning            | yes      |
+| A helper's result changing for the same input (`fingerprint`, `signalOf`, `sourceFiles`, `pairedUpdates`)    | yes      |
+| Renaming a CI contract artifact or changing its normalized record (`FileCoverage`, `TestCase`, ...)          | yes      |
+| A new optional member in a contract, or a new category of `Plugin`                                           | no       |
+| A new field in what tolva passes plugins                                                                     | no       |
+| A new value in a union tolva passes plugins (a gate state, a task kind); plugins treat unknown values safely | no       |
+| New exports and helpers                                                                                      | no       |
 
 A breaking change is named in the changelog with what plugins change. A fingerprint change also
 changes the identity of every signal a plugin's rules produce, so tolva's own built-ins follow the

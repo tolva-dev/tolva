@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 14,
+      "language": "tsx",
+      "lines": 19,
+      "path": "card.tsx",
+      "tokens": 92
+    },
+    {
+      "duplicated": 14,
+      "language": "tsx",
+      "lines": 14,
+      "path": "panel.tsx",
+      "tokens": 88
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "export function Card({ title, items }: Props) {\n  return (\n    <section className=\"card\">\n      <h2 className=\"card-title\">{title}</h2>\n      <ul className=\"card-items\">\n        {items.map((item) => (\n          <li key={item} className=\"card-item\">\n            {item}\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}",
+      "language": "tsx",
+      "lines": 14,
+      "locations": [
+        {
+          "end": 19,
+          "path": "card.tsx",
+          "start": 6
+        },
+        {
+          "end": 14,
+          "path": "panel.tsx",
+          "start": 1
+        }
+      ],
+      "tokens": 67
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 28,
+    "files": 2,
+    "groups": 1,
+    "lines": 33,
+    "percentage": 84.85,
+    "tokens": 180
+  }
+}

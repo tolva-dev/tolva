@@ -1,4 +1,11 @@
-import { agentEnv, agentProcess, runProcess, type Agent, type RunProcess } from '@tolva/agents';
+import {
+  agentEnv,
+  agentProcess,
+  runProcess,
+  withTempFile,
+  type Agent,
+  type RunProcess,
+} from '@tolva/agents';
 import { parseClaude } from './parse.ts';
 
 /** Claude Code's own login and configuration, such as ANTHROPIC_API_KEY or CLAUDE_CONFIG_DIR. */
@@ -11,16 +18,26 @@ const writeTools = ['Edit', 'Write', 'MultiEdit'];
 export function claudeAgent(
   run: RunProcess = runProcess,
   env = agentEnv(process.env, [], claudeEnvPrefixes),
+  model?: string,
 ): Agent {
   return {
     name: 'claude',
-    capabilities: { structuredOutput: true },
-    run: async (prompt) => {
-      const schema = prompt.schema ? ['--json-schema', JSON.stringify(prompt.schema)] : [];
-      const resume = prompt.session ? ['--resume', prompt.session] : [];
-      const args = [...claudeArgs(prompt.mode ?? 'read'), ...schema, ...resume];
-      return parseClaude(await run(agentProcess('claude', args, prompt, env)));
-    },
+    capabilities: { structuredOutput: true, systemPrompt: true },
+    run: (prompt) =>
+      withTempFile('system.md', prompt.system, async (systemFile) => {
+        const schema = prompt.schema ? ['--json-schema', JSON.stringify(prompt.schema)] : [];
+        const system = systemFile ? ['--append-system-prompt-file', systemFile] : [];
+        const resume = prompt.session ? ['--resume', prompt.session] : [];
+        const chosen = model ? ['--model', model] : [];
+        const args = [
+          ...claudeArgs(prompt.mode ?? 'read'),
+          ...chosen,
+          ...schema,
+          ...system,
+          ...resume,
+        ];
+        return parseClaude(await run(agentProcess('claude', args, prompt, env)));
+      }),
   };
 }
 

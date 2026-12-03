@@ -3,9 +3,22 @@ import { z } from 'zod';
 import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
+import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
+import { recipeResultPayload } from './recipe-payload.ts';
+import {
+  releaseCandidatePayload,
+  releasePublishedPayload,
+  releaseVerifiedPayload,
+} from './release-payload.ts';
+import {
+  claimResultPayload,
+  differentialResultPayload,
+  smokeResultPayload,
+} from './runtime-payloads.ts';
+import { tradeoffResultPayload } from './tradeoff-payload.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -87,13 +100,32 @@ const agentReport = z.object({
   dropped: z.array(z.object({ kind: z.string(), reason: z.string() })).optional(),
   /** The outcome of the checks that followed an edit reply; `not-run` for blocked and declined. */
   checks: z.enum(['passed', 'failed', 'refused', 'not-run']).optional(),
+  attempt: attemptIndex,
 });
 
 /** One agent call: the task without its prompt and attachment text, how it ended, and its checks. */
-const agentTask = agentCall.extend({ stage: z.string() });
+const agentTask = agentCall.extend({ stage: z.string(), attempt: attemptIndex });
 
 /** A work item the scheduler did not admit, with the limit that stopped it; recorded on change. */
-const workLimited = z.object({ kind: z.string(), reason: z.string() });
+const workLimited = z.object({
+  kind: z.string(),
+  reason: z.string(),
+  /** When the limit lifts, where it is known: the forge quota's reset. */
+  until: z.string().optional(),
+});
+
+/** A work item still running past its kind's deadline; the daemon stops waiting for it. */
+const workStuck = z.object({ kind: z.string(), startedAt: z.string(), deadlineAt: z.string() });
+
+/** The work type a work was classified as for one attempt, how, and the recipe that does it. */
+const workClassified = z.object({
+  workType: z.string(),
+  source: z.enum(['override', 'rule', 'plan', 'judgment', 'default']),
+  reason: z.string(),
+  recipe: z.string(),
+  /** The digest of the free text a judgment read, so the same text is not judged again. */
+  digest: z.string().optional(),
+});
 
 /** A recorded `rank` result: the order a model gave the candidates whose input has this digest. */
 const rankResult = z.object({
@@ -122,9 +154,20 @@ export const eventPayloads = {
   write: writePayload,
   'indicator/value': indicatorValue,
   'work/limited': workLimited,
+  'work/stuck': workStuck,
+  'work/classified': workClassified,
   'rank/result': rankResult,
   'pull/outcome': pullOutcomePayload,
   notification: notificationPayload,
+  'claim/result': claimResultPayload,
+  'smoke/result': smokeResultPayload,
+  'differential/result': differentialResultPayload,
+  'attempt/result': attemptResultPayload,
+  'recipe/result': recipeResultPayload,
+  'tradeoff/result': tradeoffResultPayload,
+  'release/candidate': releaseCandidatePayload,
+  'release/verified': releaseVerifiedPayload,
+  'release/published': releasePublishedPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -145,7 +188,18 @@ export const eventVersions: Record<EventKind, number> = {
   write: 1,
   'indicator/value': 1,
   'work/limited': 1,
+  'work/stuck': 1,
+  'work/classified': 1,
   'rank/result': 1,
   'pull/outcome': 1,
   notification: 1,
+  'claim/result': 1,
+  'smoke/result': 1,
+  'differential/result': 1,
+  'attempt/result': 1,
+  'recipe/result': 1,
+  'tradeoff/result': 1,
+  'release/candidate': 1,
+  'release/verified': 1,
+  'release/published': 1,
 };

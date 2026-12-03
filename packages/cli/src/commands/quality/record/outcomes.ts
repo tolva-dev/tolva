@@ -21,14 +21,14 @@ export async function recordOutcomes(
   bots: readonly UpdateBot[],
 ): Promise<void> {
   const repo = slugOf(forge.repo);
-  const pulls = (await forge.closedPullRequests()).map((pull) => closedPull(pull, bots));
+  const pulls = (await forge.closedPullRequests()).map((pull) => closedPull(pull, bots, repo));
   const commits = await commitsSince(ctx.cwd, oldestMerge(pulls));
   const recorded = ctx.events.query({ repo, kind: 'pull/outcome', limit: counterRows });
   outcomeEvents(repo, pulls, commits, recorded).forEach(ctx.events.record);
 }
 
-function closedPull(pull: ClosedPullRequest, bots: readonly UpdateBot[]): ClosedPull {
-  const origin = originOf({ author: pull.author ?? '', headRef: pull.headRef }, bots);
+function closedPull(pull: ClosedPullRequest, bots: readonly UpdateBot[], repo: string): ClosedPull {
+  const origin = originOf({ ...pull, author: pull.author ?? '' }, bots, repo);
   const rule = origin === 'improve' ? parseImproveMarker(pull.body)?.rule : undefined;
   const { number, merged, closedAt, mergeCommit, reverts } = pull;
   return { number, merged, closedAt, origin, rule, mergeCommit, reverts };

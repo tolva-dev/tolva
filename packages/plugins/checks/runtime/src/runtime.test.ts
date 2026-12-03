@@ -18,7 +18,13 @@ const deno: Ecosystem = {
   ],
 };
 
-const found = async (files: Record<string, string>, ecosystems = [deno]) =>
+/** Where a CI service and a container format pin runtimes. */
+const configs: Ecosystem = {
+  id: 'configs',
+  runtimeConfigs: ['.github/workflows/*.yml', 'Dockerfile'],
+};
+
+const found = async (files: Record<string, string>, ecosystems = [deno, configs]) =>
   (await signalsOf(runtime, files, {}, ecosystems)).map((s) => [
     s.location?.path,
     s.location?.startLine,

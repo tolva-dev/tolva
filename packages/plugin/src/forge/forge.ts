@@ -9,6 +9,7 @@ import type {
   IssueInput,
   ReviewInput,
   ReviewThreadComment,
+  SubmittedReview,
 } from './issues.ts';
 import type {
   ClosedPullRequest,
@@ -18,8 +19,10 @@ import type {
   PullRequest,
   PullRequestDetails,
   PullRequestInput,
+  ReleaseInput,
 } from './pulls.ts';
 import type { PushTarget } from './push.ts';
+import type { ForgeQuota } from './quota.ts';
 import type { RepoRef } from './repo.ts';
 import type { CheckRunInput, Gate, GateState } from './state.ts';
 import type { ForgeSite } from './web.ts';
@@ -87,8 +90,15 @@ export interface Forge extends ForgeSite {
   commitDate(sha: string): Promise<string | undefined>;
   changedFiles(number: number): Promise<string[]>;
   reviews(number: number): Promise<string[]>;
+  /** Submitted reviews with who wrote them, their state, and the commit they reviewed. */
+  submittedReviews(number: number): Promise<SubmittedReview[]>;
   reviewComments(number: number): Promise<ReviewThreadComment[]>;
   updateBody(number: number, body: string): Promise<void>;
+  /**
+   * Tags the commit and publishes a release with the notes; returns its URL. A tag that already
+   * has a release is left as it is and its URL returned. Without it, tolva cannot release.
+   */
+  createRelease?(release: ReleaseInput): Promise<string>;
   /**
    * Where pushes go, with the same credential as the API writes, so the forge's identity is the
    * pusher. Without it, pushes go to the origin remote with git's own credential.
@@ -99,6 +109,11 @@ export interface Forge extends ForgeSite {
    * answer cheaply. Without it the daemon relies on its periodic sweep alone.
    */
   changes?: ChangeFeed['changes'];
+  /**
+   * The API rate limit the credential had left at the forge's last answer, shared by every forge
+   * opened with the same credential; undefined before the first answer or where the forge has none.
+   */
+  quota?(): ForgeQuota | undefined;
 }
 
 /** The forge methods that change something; only the host's writer holds them. */
@@ -117,6 +132,7 @@ export type ForgeWriteMethod =
   | 'createReview'
   | 'comment'
   | 'updateBody'
+  | 'createRelease'
   | 'pushTarget';
 
 /** The forge as a command or a reviewer sees it: reads only, so a direct write fails to type-check. */

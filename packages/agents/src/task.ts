@@ -1,9 +1,11 @@
-import { agentReplySchema, taskRecord, type AgentCall, type AgentTaskRecord } from '@tolva/core';
+import { taskRecord, type AgentCall, type AgentTaskRecord } from '@tolva/core';
 import type { AgentKind, AgentReply, AgentReport, AgentRun, AgentTask } from '@tolva/plugin';
 import type { Agent, AgentPrompt, AgentResult } from './agent.ts';
+import { firstPrompt } from './agent-prompt.ts';
+import { withGuidance, type GuidedAgent } from './guidance.ts';
 import { checkReply } from './reply.ts';
 import { runOf } from './run.ts';
-import { correctionPrompt, taskPrompt } from './task-prompt.ts';
+import { correctionPrompt } from './task-prompt.ts';
 
 /**
  * A report, or a runner failure: a timeout, a crash, or a reply that never fit the schema. Either
@@ -23,20 +25,22 @@ export interface TaskCall {
 export const schemaReplies = 2;
 
 /**
- * Runs a task and returns its report: the kind's reply schema goes to the runner natively when it
- * supports structured output and into the prompt otherwise; a reply that breaks it goes back to the
+ * Runs a task and returns its report: the prompt is built from layers (`firstPrompt`), the agent's
+ * repository and owner guidance included; a reply that breaks the kind's schema goes back to the
  * same session once with the violations, and a reply that still breaks it fails the call.
  * The task's budget bounds the call: past `timeoutMs` it fails, and once `maxCostUsd` is spent no
  * further round starts, so a reply that still needs one fails; a reply that fits is kept.
  */
 export async function runTask<K extends AgentKind>(
-  agent: Agent,
+  agent: GuidedAgent,
   task: AgentTask & { kind: K },
   { cwd, clock = Date.now }: TaskCall,
 ): Promise<TaskOutcome<K>> {
-  const call = { agent, task, clock, started: clock() };
-  const outcome = await attempt(call, firstPrompt(agent, task, cwd), []);
-  return { task: taskRecord(task), ...outcome };
+  const guided = withGuidance(task, agent.guidance);
+  const call = { agent, task: guided, clock, started: clock() };
+  const { prompt, layers } = firstPrompt(agent, guided, cwd);
+  const outcome = await attempt(call, prompt, []);
+  return { task: taskRecord(guided, layers), ...outcome };
 }
 
 /** The call as the run log keeps it: the task, the report's status or `failed`, and its checks. */
@@ -82,18 +86,6 @@ function lastRound<K extends AgentKind>(call: Call<K>, results: AgentResult[]) {
   if (results.length >= Math.min(call.task.rounds, schemaReplies))
     return `the reply did not match the schema after ${results.length} rounds`;
   return overCost(call.task.budget, results);
-}
-
-function firstPrompt(agent: Agent, task: AgentTask, cwd: string): AgentPrompt {
-  const schema = agentReplySchema(task.kind);
-  const native = agent.capabilities?.structuredOutput === true;
-  return {
-    cwd,
-    prompt: taskPrompt(task, native ? undefined : schema),
-    mode: task.mode === 'edit' ? 'write' : 'read',
-    ...(task.session && { session: task.session }),
-    ...(native && { schema }),
-  };
 }
 
 function remaining<K extends AgentKind>({ task, clock, started }: Call<K>) {

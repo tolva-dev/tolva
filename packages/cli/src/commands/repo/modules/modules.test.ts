@@ -34,12 +34,14 @@ describe('repo:modules', () => {
       ['notes', true],
       ['complexity', false],
       ['duplicates', false],
+      ['architecture', false],
+      ['smells', false],
       ['unused', false],
       ['docs', true],
       ['runtime', true],
-      ['container', true],
-      ['workflows', false],
       ['shell', false],
+      ['lint', false],
+      ['patterns', false],
       ['manifest', true],
       ['lockfile', false],
       ['tests', true],
@@ -51,6 +53,8 @@ describe('repo:modules', () => {
       ['circleci', true],
       ['actions', false],
       ['ci', false],
+      ['workflows', false],
+      ['container', true],
     ]);
   });
 });

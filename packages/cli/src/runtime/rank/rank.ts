@@ -1,4 +1,11 @@
-import { buildTask, callOf, runTask, type Agent, type TaskOutcome } from '@tolva/agents';
+import {
+  buildTask,
+  callOf,
+  runTask,
+  type Agent,
+  type AgentTask,
+  type TaskOutcome,
+} from '@tolva/agents';
 import {
   agentTaskEvents,
   isPermutation,
@@ -12,7 +19,7 @@ import {
 } from '@tolva/core';
 import type { CommandContext } from '../cli/command.ts';
 import { dailyBudgetLimit, taskBudget } from '../limits/budget.ts';
-import { rankPrompt } from './prompt.ts';
+import { rankAttachments, rankPrompt } from './prompt.ts';
 
 /** One list code built for a model to reorder, and what it is for. */
 export interface RankRequest {
@@ -64,16 +71,24 @@ function recordedRank(context: RankContext, repo: string, digest: string): RankF
 type Order = { order: string[]; reasons: { id: string; reason: string }[] };
 
 async function askRank(agent: Agent, request: RankRequest, context: RankContext) {
-  const budget = taskBudget(context.ctx, 'rank', { repo: request.repo, work });
-  const task = buildTask('rank', {
-    goal: 'Order the candidates by what serves the purpose most.',
-    instructions: rankPrompt(request),
-    context: { repository: request.repo, head: request.version },
-    budget,
-  });
+  const task = rankTask(request, taskBudget(context.ctx, 'rank', { repo: request.repo, work }));
   const outcome = await runTask(agent, task, { cwd: context.cwd });
   callEvents(request, outcome).forEach(context.ctx.events.record);
   return validOrder(request, outcome);
+}
+
+/** The `rank` task for one list: stable instructions per use, the list itself attached. */
+export function rankTask(request: RankRequest, budget: AgentTask['budget'] = {}) {
+  return buildTask('rank', {
+    goal: 'Order the candidates by what serves the purpose most.',
+    instructions: rankPrompt(request.use),
+    context: {
+      repository: request.repo,
+      head: request.version,
+      attachments: rankAttachments(request),
+    },
+    budget,
+  });
 }
 
 function validOrder(request: RankRequest, outcome: TaskOutcome<'rank'>): Order | undefined {

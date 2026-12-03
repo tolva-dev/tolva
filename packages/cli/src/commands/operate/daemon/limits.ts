@@ -1,4 +1,6 @@
 import type { WorkItem, WorkKind } from '@tolva/core';
+import { implementWork } from '../../stage/build/implement-attempts.ts';
+import { buildWork } from '../../stage/build/round.ts';
 
 /** How much of each resource may be in use at once on this machine. */
 export interface Limits {
@@ -6,7 +8,7 @@ export interface Limits {
   agents: number;
   /** Agent calls per agent runner (`claude`, `codex`, ...). */
   perRunner: number;
-  /** Worktrees for verify, revise, improve, and learn: the daemon's `--jobs`. */
+  /** Worktrees for verify, revise, improve, learn, Build's implementation, claim cases: `--jobs`. */
   worktrees: number;
 }
 
@@ -29,6 +31,10 @@ const uses: Readonly<Record<WorkKind, readonly Resource[]>> = {
   record: [],
   triage: ['agent'],
   'build-round': ['agent'],
+  'build-implement': ['worktree', 'agent'],
+  cases: ['worktree', 'agent'],
+  promote: [],
+  release: ['agent'],
 };
 
 /** The resource keys an item holds while it runs; reviews may use both the reviewer and refuter. */
@@ -45,6 +51,22 @@ export function claimsOf(item: WorkItem, runners: readonly string[]): string[] {
 /** Whether items of the kind call a model, so the model budgets apply to them. */
 export function usesAgent(kind: WorkKind): boolean {
   return uses[kind].includes('agent');
+}
+
+/** Whether items of the kind check out a worktree of the clone. */
+export function usesWorktree(kind: WorkKind): boolean {
+  return uses[kind].includes('worktree');
+}
+
+/** The `stage` the agent reports of an item's command name, where its own kind is not it. */
+const reportStages: Partial<Record<WorkKind, string>> = {
+  'build-round': buildWork,
+  'build-implement': implementWork,
+};
+
+/** The work an item's daily budgets count, as its command's `agent/report` events name it. */
+export function budgetWorkOf(kind: WorkKind): string {
+  return reportStages[kind] ?? kind;
 }
 
 /** Whether every claim fits under its limit given what is in use. */

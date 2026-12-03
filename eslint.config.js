@@ -5,7 +5,18 @@ import tseslint from 'typescript-eslint';
 import { forgeWriteMethods } from './packages/forge/src/forge.ts';
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/dist/', '/coverage/', '/reports/', '.claude/'] },
+  {
+    ignores: [
+      '**/node_modules/',
+      '**/dist/',
+      '/coverage/',
+      '/reports/',
+      '.claude/',
+      'site/.astro/',
+      // deliberately smelly samples the engine's smell tests read
+      'crates/tolva-metrics/tests/smells/fixtures/',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   { languageOptions: { globals: globals.node } },

@@ -31,6 +31,16 @@ export interface EffectRule {
   effect: FindingEffect;
 }
 
+/**
+ * A lowering the trade-off justified: a finding it matches gets `effect` (one step lower when
+ * omitted) if that is lower than the rule's, and says why. It never raises an effect.
+ */
+export interface EffectOffset {
+  match: EffectRule['match'];
+  effect?: FindingEffect;
+  because: string;
+}
+
 /** What a rule may match besides the finding itself. */
 export interface VerdictContext {
   origin: string;
@@ -64,12 +74,21 @@ export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'ci/failed' }, effect: 'block' },
   { match: { kind: 'features/claim-broken' }, effect: 'block' },
   { match: { kind: 'features/evidence-lost' }, effect: 'block' },
+  { match: { kind: 'runtime/smoke-failed', severity: 'high' }, effect: 'block' },
+  {
+    match: { kind: 'runtime/behavior-changed', origin: ['improve', 'dependency'] },
+    effect: 'decide',
+  },
   { match: { kind: 'features/change-needs-owner' }, effect: 'decide' },
   { match: { kind: 'indicators/breach' }, effect: 'block' },
   { match: { kind: 'coverage/patch-below' }, effect: 'block' },
   { match: { kind: 'transition/over-budget' }, effect: 'decide' },
   { match: { kind: 'transition/ignores-added' }, effect: 'decide' },
+  { match: { kind: 'tradeoff/requirement-unmet' }, effect: 'decide' },
+  { match: { kind: 'release/approval' }, effect: 'decide' },
+  { match: { kind: 'release/pack-failed' }, effect: 'block' },
   { match: { kind: 'review/finding', severity: 'high' }, effect: 'decide' },
+  { match: { kind: 'review/disputed', severity: 'high' }, effect: 'decide' },
   { match: { kind: 'review/unavailable' }, effect: 'decide' },
 ];
 
@@ -93,16 +112,16 @@ export function judge(
     context: VerdictContext;
     head: string;
     overrides?: readonly Override[];
+    offsets?: readonly EffectOffset[];
     pending?: boolean;
   },
 ): Judgment {
   const overrides = (options.overrides ?? []).filter((override) => override.head === options.head);
-  const judged = findings.map((finding) =>
-    withOverrides(
-      capped(finding, effectOf(finding, options.rules ?? [], options.context)),
-      overrides,
-    ),
-  );
+  const offsets = options.offsets ?? [];
+  const judged = findings.map((finding) => {
+    const ruled = capped(finding, effectOf(finding, options.rules ?? [], options.context));
+    return withOverrides(offset(ruled, offsets, options.context), overrides);
+  });
   const rejected = overrides.find((override) => override.action === 'reject');
   const effects = judged.map((finding) => finding.effect);
   const verdict: Verdict =
@@ -123,6 +142,31 @@ function capped(finding: Finding, effect: FindingEffect): Judged {
   return { ...finding, effect };
 }
 
+const ranks: Record<FindingEffect, number> = { inform: 0, decide: 1, block: 2 };
+const lower: Record<FindingEffect, FindingEffect> = {
+  block: 'decide',
+  decide: 'inform',
+  inform: 'inform',
+};
+
+function offset(
+  finding: Judged,
+  offsets: readonly EffectOffset[],
+  context: VerdictContext,
+): Judged {
+  const found = offsets.find((each) => matches(each, finding, context));
+  const effect = found && (found.effect ?? lower[finding.effect]);
+  if (!found || !effect || ranks[effect] >= ranks[finding.effect]) return finding;
+  return { ...finding, effect, because: `${finding.effect} → ${effect} by ${found.because}` };
+}
+
+const acceptedPrefix = 'accepted by ';
+
+/** Whether a person's `/tolva accept` is what lowered the finding to `inform`. */
+export function isAccepted(finding: Judged): boolean {
+  return finding.because?.startsWith(acceptedPrefix) === true;
+}
+
 function withOverrides(finding: Judged, overrides: readonly Override[]): Judged {
   if (finding.effect === 'inform') return finding;
   const accepted = overrides.find(
@@ -131,11 +175,15 @@ function withOverrides(finding: Judged, overrides: readonly Override[]): Judged 
       (override.fingerprint === undefined || override.fingerprint === finding.fingerprint),
   );
   return accepted
-    ? { ...finding, effect: 'inform', because: `accepted by ${accepted.by}` }
+    ? { ...finding, effect: 'inform', because: `${acceptedPrefix}${accepted.by}` }
     : finding;
 }
 
-function matches(rule: EffectRule, finding: Finding, context: VerdictContext): boolean {
+function matches(
+  rule: Pick<EffectRule, 'match'>,
+  finding: Finding,
+  context: VerdictContext,
+): boolean {
   const { check, kind, severity, subject, origin, area } = rule.match;
   return (
     within(check, finding.check) &&

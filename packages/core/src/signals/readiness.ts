@@ -53,12 +53,21 @@ async function providerReadiness(
       missingRequirement(module, provider, context, config?.[module.id]),
     ),
   );
-  const providers = applicable.filter((_, index) => reasons[index] === undefined);
-  const skippedProviders = applicable.flatMap((provider, index) => {
-    const reason = reasons[index];
-    return reason === undefined ? [] : [{ id: provider.id, reason }];
-  });
+  const checked = applicable.map((provider, index) => ({ provider, reason: reasons[index] }));
+  const standby = onStandby(checked);
+  const considered = checked.filter(({ provider }) => !standby.has(provider.id));
+  const providers = considered.filter(({ reason }) => reason === undefined).map((c) => c.provider);
+  const skippedProviders = considered.flatMap(({ provider, reason }) =>
+    reason === undefined ? [] : [{ id: provider.id, reason }],
+  );
   return { providers, skippedProviders };
+}
+
+/** Fallback providers whose primary provider can run: they neither run nor count as skipped. */
+function onStandby(checked: { provider: Provider; reason: string | undefined }[]): Set<string> {
+  const ready = new Set(checked.filter((c) => c.reason === undefined).map((c) => c.provider.id));
+  const fallbacks = checked.map((c) => c.provider).filter((p) => p.fallbackFor !== undefined);
+  return new Set(fallbacks.filter((p) => ready.has(p.fallbackFor ?? '')).map((p) => p.id));
 }
 
 function skipped(module: Module, reason: string): ModuleStatus {

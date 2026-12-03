@@ -39,8 +39,10 @@ const levels: Record<string, Severity> = { error: 'high', warning: 'medium' };
 export const shellcheck: Provider<AnchoredFinding<ShellFinding>[]> = {
   id: 'shellcheck',
   requires: { tools: [shellcheckTool] },
-  run: async ({ tools, fs }) => {
-    const paths = (await fs.glob('**/*.{sh,bash}')).filter((path) => !isGenerated(path));
+  run: async ({ tools, fs, ecosystems }) => {
+    const paths = (await fs.glob('**/*.{sh,bash}')).filter(
+      (path) => !isGenerated(path, ecosystems),
+    );
     if (paths.length === 0) return [];
     const output = await tools.run(withFiles(shellcheckTool, paths));
     if (output.exitCode > 1) throw new Error(`shellcheck exited with ${output.exitCode}`);

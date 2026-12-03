@@ -1,7 +1,8 @@
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { AppSetup, RegisteredApp } from '@tolva/core';
-import { Document, parseDocument } from 'yaml';
+import { Document, isMap, parseDocument } from 'yaml';
+import { deprecatedForgeSections } from '../../../runtime/forge/settings.ts';
 
 export interface Saved {
   privateKeyPath: string;
@@ -27,11 +28,23 @@ export function keyPath(configPath: string, slug: string): string {
   return join(dirname(configPath), `${slug}.private-key.pem`);
 }
 
-/** The owner config with one forge's settings replaced, keeping the rest and its comments. */
+/**
+ * The owner config with one forge's settings replaced under `forges.<id>`, keeping the rest and its
+ * comments; the same keys leave a deprecated top-level section, which goes once it is empty.
+ */
 export function withSection(source: string, id: string, settings: Record<string, unknown>) {
   const document = source.trim() ? parseDocument(source) : new Document({});
-  Object.entries(settings).forEach(([key, value]) => document.setIn([id, key], value));
+  Object.entries(settings).forEach(([key, value]) => {
+    document.setIn(['forges', id, key], value);
+    if (deprecatedForgeSections.includes(id) && document.hasIn([id, key]))
+      document.deleteIn([id, key]);
+  });
+  if (isEmptyMap(document.get(id))) document.delete(id);
   return document.toString();
+}
+
+function isEmptyMap(node: unknown): boolean {
+  return isMap(node) && node.items.length === 0;
 }
 
 async function existing(path: string): Promise<string> {

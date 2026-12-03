@@ -2,9 +2,6 @@ import { matchesGlob } from 'node:path';
 import type { Ecosystem } from '../contracts/plugin.ts';
 import type { IsTestFile } from '../model/test-files.ts';
 
-/** Lockfiles of package managers no ecosystem covers yet. */
-const sharedLockfiles = ['Package.resolved'];
-
 const documentationExtensions = ['.md', '.mdx', '.markdown', '.rst', '.adoc'];
 const documentationRoots = new Set(['docs', 'doc', 'documentation']);
 
@@ -27,7 +24,7 @@ export function outsideBudget(
 }
 
 /**
- * Paths people do not write: lockfiles by name (the ecosystems' and shared ones), and files
+ * Paths people do not write: lockfiles by the names the ecosystems declare, and files
  * `.gitattributes` marks `linguist-generated`. The attributes come from the base branch, so a change
  * cannot exempt its own files.
  */
@@ -36,7 +33,7 @@ export function generatedPaths(
   lockfiles: readonly string[] = [],
 ): (path: string) => boolean {
   const patterns = attributePatterns(gitattributes, isGenerated);
-  const names = new Set([...lockfiles, ...sharedLockfiles]);
+  const names = new Set(lockfiles);
   return (path) =>
     names.has(path.split('/').at(-1) ?? path) || patterns.some((pattern) => matches(path, pattern));
 }

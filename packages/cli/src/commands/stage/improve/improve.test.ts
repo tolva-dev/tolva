@@ -157,6 +157,7 @@ describe('stage:improve', () => {
       number,
       headSha: 'a',
       headRef: `tolva/improve/x${number}`,
+      headRepo: 'o/r',
       draft: false,
     }));
     const busy = await improve(root, forgeWith({ openPullRequests: vi.fn(async () => open) }));
@@ -169,6 +170,7 @@ describe('stage:improve', () => {
       {
         number: 3,
         headRef: 'tolva/improve/actions-unpinned-action',
+        headRepo: 'o/r',
         body: '',
         merged: false,
         closedAt,
@@ -180,6 +182,22 @@ describe('stage:improve', () => {
       '--dry-run',
     );
     expect(cooled.envelope.result.outcome).toBe('idle');
+  });
+
+  it('counts no fork pull request named like an improvement toward the WIP or cooldown', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const fork = { headSha: 'a', headRepo: 'fork/r', draft: false };
+    const open = [1, 2].map((number) => ({ number, headRef: `tolva/improve/x${number}`, ...fork }));
+    const headRef = 'tolva/improve/actions-unpinned-action';
+    const closedAt = new Date().toISOString();
+    const declined = [
+      { number: 3, headRef, headRepo: 'fork/r', body: '', merged: false, closedAt },
+    ];
+    const forge = forgeWith({
+      openPullRequests: vi.fn(async () => open),
+      closedPullRequests: vi.fn(async () => declined),
+    });
+    expect((await improve(root, forge, '--dry-run')).envelope.result.outcome).toBe('planned');
   });
 
   it('leaves out rules the default branch ignores, not those a branch ignores', async () => {

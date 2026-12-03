@@ -42,6 +42,7 @@ export interface RuleFinding {
   rule: Rule;
   signals: Signal[];
   metric: number | undefined;
+  parts?: Record<string, number> | undefined;
 }
 
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
@@ -76,7 +77,7 @@ function finding(
   const input = { outputs, facts: options.facts, ecosystems, config: options.config?.[module.id] };
   const detected = rule.detect(input);
   const signals = rule.metric ? detected : sortSignals(detected);
-  return { rule, signals, metric: rule.metric?.value(input) };
+  return { rule, signals, metric: rule.metric?.value(input), parts: rule.metric?.parts?.(input) };
 }
 
 function providerContext(options: CheckOptions): ProviderContext {
