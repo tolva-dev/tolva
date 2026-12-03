@@ -255,7 +255,7 @@ export const ownerConfig = z.strictObject({
     })
     .optional()
     .describe(
-      "Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it.",
+      "Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set, which also lets `stage:verify` re-run a recipe's gates on a head pushed after tolva opened the pull request. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it.",
     ),
   forges: z
     .record(z.string(), z.unknown())
