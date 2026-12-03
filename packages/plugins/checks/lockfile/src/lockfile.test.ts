@@ -42,6 +42,30 @@ describe('lockfile module', () => {
     expect(signals[0]?.fixable).toBe('none');
   });
 
+  it('does not report versions the lockfile locks for different environments', async () => {
+    const split: Ecosystem = {
+      id: 'split',
+      lockfiles: [
+        {
+          path: 'toy.lock',
+          packageManager: 'toypm',
+          parse: (text) =>
+            text
+              .split('\n')
+              .filter(Boolean)
+              .map((line) => {
+                const [name = '', version = '', environment] = line.split(' ');
+                return { name, version, ...(environment && { environment }) };
+              }),
+        },
+      ],
+    };
+    const lock = 'a 2.0.0 py<3.10\na 2.1.0 py>=3.10\nb 1.0.0 py<3.10\nb 1.1.0 py<3.10\n';
+    const signals = await signalsOf(lockfile, { 'toy.lock': lock }, facts, [split]);
+    expect(signals.map((s) => s.message)).toEqual(['b is locked at 1.0.0, 1.1.0']);
+    expect(signals[0]?.fixable).toBe('none');
+  });
+
   it('fixes duplicates with the dedupe command of the package manager that wrote the lockfile', async () => {
     const files = { 'toy.lock': 'a 7.24.0\na 7.25.1\n' };
     const signals = await signalsOf(lockfile, files, facts, [withDedupe]);

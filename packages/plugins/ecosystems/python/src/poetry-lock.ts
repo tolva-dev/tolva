@@ -1,10 +1,17 @@
 import type { DeclaredPackages, FileSystem, Locked } from '@tolva/plugin';
+import { poetryEnvironment } from './environments.ts';
 import { pyprojectDeclared } from './pyproject.ts';
 import { normalizedName, packageTables, stringField, type PackageTable } from './toml-lines.ts';
 
-/** The packages of a poetry.lock: the name and version of each `[[package]]` table. */
+/**
+ * The packages of a poetry.lock: the name and version of each `[[package]]` table, with the
+ * environments it is locked for (`markers`, else `python-versions`).
+ */
 export function poetryPackages(text: string): Locked[] {
-  return packageTables(text).flatMap(lockedOf);
+  return packageTables(text).flatMap((table) => {
+    const environment = poetryEnvironment(table);
+    return lockedOf(table).map((locked) => (environment ? { ...locked, environment } : locked));
+  });
 }
 
 /**
