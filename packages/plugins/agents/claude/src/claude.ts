@@ -68,7 +68,7 @@ export function claudeArgs(mode: 'read' | 'write'): string[] {
  * The schema as `--json-schema` takes it: Claude Code does not load the 2020-12 meta-schema, so a
  * `$schema` dialect line makes it reject the schema; the line is left out.
  */
-export function schemaText(schema: object): string {
+function schemaText(schema: object): string {
   return JSON.stringify(
     Object.fromEntries(Object.entries(schema).filter(([key]) => key !== '$schema')),
   );
