@@ -62,6 +62,8 @@ export interface RepoFacts {
 /** The repository at one commit: paths are relative to its root, globs follow node:path matchesGlob. */
 export interface FileSystem {
   read(path: string): Promise<string | undefined>;
+  /** The file's bytes as stored, for content that may not be text; absent where only text is read. */
+  readBytes?(path: string): Promise<Uint8Array | undefined>;
   glob(pattern: string): Promise<string[]>;
   /** When each line of a file was last changed; absent without version control, undefined for a file without history. */
   blame?(path: string): Promise<BlameLine[] | undefined>;

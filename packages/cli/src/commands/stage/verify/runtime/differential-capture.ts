@@ -1,6 +1,13 @@
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { differenceOf, type CapturedRun, type DifferentialResult } from '@tolva/core';
+import {
+  decodedOutput,
+  differenceOf,
+  runExcerpt,
+  type CapturedRun,
+  type DifferentialResult,
+  type RunOutput,
+} from '@tolva/core';
 import { inputPath, type PlannedDifferential } from './differential-plan.ts';
 import type { Shell } from './run.ts';
 
@@ -37,9 +44,12 @@ export function differentialResults(
       run: run.check.run,
       ...(run.input && { input: run.input }),
     };
-    const difference = differenceOf(run.check, base[index] ?? notRun, head[index] ?? notRun);
+    const [from, to] = [base[index] ?? notRun, head[index] ?? notRun];
+    const difference = differenceOf(run.check, from, to);
     if (!difference) return { ...named, status: 'same', diff: [] };
-    return { ...named, status: 'changed', summary: difference.summary, diff: difference.diff };
+    const outputs = { base: runExcerpt(run.check, from), head: runExcerpt(run.check, to) };
+    const { summary, diff } = difference;
+    return { ...named, status: 'changed', summary, diff, outputs };
   });
 }
 
@@ -51,10 +61,17 @@ async function capture(run: PlannedDifferential, context: CaptureContext): Promi
   await mkdir(out, { recursive: true });
   const seconds = run.check.timeoutSeconds ?? context.timeoutSeconds;
   const output = await context.shell(commandOf(run, context.scratch, out), seconds);
-  const masked = (text: string) => text.replaceAll(context.tree, '<worktree>');
+  const masked = maskedIn(context.tree);
   const files = run.check.compare === 'files' ? await filesIn(out, masked) : undefined;
   const { exitCode, timedOut } = output;
-  return { exitCode, timedOut, stdout: masked(output.stdout), ...(files && { files }) };
+  const stdout = output.stdoutBytes ? decodedOutput(output.stdoutBytes) : output.stdout;
+  return { exitCode, timedOut, stdout: masked(stdout), ...(files && { files }) };
+}
+
+/** Masks the worktree's path in text; bytes are compared as they are. */
+function maskedIn(tree: string) {
+  return (output: RunOutput) =>
+    typeof output === 'string' ? output.replaceAll(tree, '<worktree>') : output;
 }
 
 function commandOf(run: PlannedDifferential, scratch: string, out: string): string {
@@ -66,11 +83,13 @@ function quoted(path: string): string {
   return `'${path.replaceAll("'", `'\\''`)}'`;
 }
 
-async function filesIn(dir: string, masked: (text: string) => string) {
+async function filesIn(dir: string, masked: (output: RunOutput) => RunOutput) {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile()).map((e) => join(e.parentPath, e.name));
   const read = await Promise.all(
-    files.map(async (path) => [relative(dir, path), masked(await readFile(path, 'utf8'))] as const),
+    files.map(
+      async (path) => [relative(dir, path), masked(decodedOutput(await readFile(path)))] as const,
+    ),
   );
   return Object.fromEntries(read.sort(([a], [b]) => a.localeCompare(b)));
 }

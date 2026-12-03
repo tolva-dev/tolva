@@ -11,6 +11,7 @@ async function repository() {
   git('init', '-q', '-b', 'main');
   await mkdir(join(root, 'a'));
   await writeFile(join(root, 'a', 'x.yml'), 'first');
+  await writeFile(join(root, 'a', 'x.bin'), Buffer.from([0xff, 0x00, 0xfe]));
   git('add', '.');
   git(
     '-c',
@@ -34,6 +35,13 @@ describe('gitFileSystem', () => {
     expect(await fs.read('a/x.yml')).toBe('first');
     expect(await fs.read('missing')).toBeUndefined();
     expect(await fs.glob('a/*.yml')).toEqual(['a/x.yml']);
+  });
+
+  it('reads bytes that are not text as they are stored', async () => {
+    const root = await repository();
+    const fs = await gitFileSystem(root, 'main');
+    expect([...((await fs.readBytes?.('a/x.bin')) ?? [])]).toEqual([0xff, 0x00, 0xfe]);
+    expect(await fs.readBytes?.('missing')).toBeUndefined();
   });
 
   it('rejects revisions that do not exist', async () => {
