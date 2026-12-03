@@ -4,7 +4,7 @@ import { jsonField, type ReleaseHistorySource } from '@tolva/plugin';
 export const npmReleaseHistory: ReleaseHistorySource = {
   registry: 'npm',
   packageManagers: ['pnpm', 'npm', 'yarn'],
-  url: (name) => `https://registry.npmjs.org/${name.replace('/', '%2F')}`,
+  url: (name) => `https://registry.npmjs.org/${encodeURIComponent(name).replace(/^%40/, '@')}`,
   headers: { accept: 'application/json' },
   read: (body) => {
     const time = jsonField(body, 'time');
