@@ -270,9 +270,11 @@ interface Ecosystem {
     path: string;
     packageManager: string;
     parse?(text: string): Locked[];
-    declared?(text: string): { direct: Locked[]; workspace: string[] }; // what the manifests declare
+    // what the manifests declare; reads the manifests through fs when the lockfile does not record
+    // them (yarn v1: package.json files, Poetry: pyproject.toml)
+    declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>; // { direct, workspace }
   }[];
-  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear)
+  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI
   linters?: {
     language: string;
     covers?: string[];

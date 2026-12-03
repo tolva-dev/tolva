@@ -11,19 +11,26 @@ const concurrency = 8;
 
 /**
  * libyear over the direct dependencies of every lockfile whose registry tolva can date: the
- * registry lookups go through the runner's cache, and any failed lookup leaves the value out.
+ * registry lookups go through the runner's cache, and a lookup that finds no dates fails the
+ * provider with why, so the value is missing rather than partial.
  */
 export const packageAges: Provider<PackageAges> = {
   id: 'package-ages',
+  requires: { registries: true },
   run: async ({ fs, ecosystems, tools }) => {
     const datable = datableOf(await readLockfiles(fs, ecosystems), ecosystems);
     if (!tools.releases || datable.length === 0) return {};
     const years = await lookupAll(datable, tools.releases);
-    if (years.includes(null)) return {};
+    const failed = years.filter((each) => each === null).length;
+    if (failed > 0) throw new Error(undatedReason(failed, years.length));
     const known = years.filter((each): each is number => each !== undefined);
     return { libyear: Math.round(100 * known.reduce((sum, each) => sum + each, 0)) / 100 };
   },
 };
+
+function undatedReason(failed: number, all: number): string {
+  return `no release dates for ${failed} of ${all} direct dependencies (offline without a cached copy, a registry error, or the run's registry lookup budget ran out)`;
+}
 
 export const libyear: Rule = {
   id: 'deps/libyear',

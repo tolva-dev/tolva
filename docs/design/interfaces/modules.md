@@ -23,7 +23,12 @@ are cached per commit, and rules are tested with fixture data alone.
 interface Module {
   id: string; // "license"
   configSchema: Schema; // validated section in .tolva/config.yml
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[]; optIn?: string }; // skipped when one is missing
+  requires?: {
+    artifacts?: string[];
+    tools?: ToolRequirement[];
+    optIn?: string;
+    registries?: boolean;
+  }; // skipped when one is missing
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
@@ -248,13 +253,19 @@ interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>; // why it cannot run here
   run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, stderr when non-zero, files }
   releases?(source: ReleaseHistorySource, name: string): Promise<PackageReleases | undefined>;
+  releasesOff?: string; // why `releases` is absent: the owner turned registry lookups off
 }
 ```
 
 `releases` dates a registry package (`{ latest?, dates }`) for `deps/libyear`, through a cache of a
 day under `$XDG_CACHE_HOME/tolva/releases` shared by every tree a command measures. It is metadata,
 looked up whatever `tools.fetch` says; offline it answers from an older entry, and without one it
-answers undefined, never throws. A package the registry does not know has no dates.
+answers undefined, never throws. A package the registry does not know has no dates. The owner
+config turns it off (`tools.registryLookups: false`), and `releases` is then absent with
+`releasesOff` saying why; `tools.registryBudgetSeconds` (60 by default) bounds the registries'
+total time from the first request of the run, after which only cache entries answer. A provider
+that declares `requires.registries` is skipped with that reason, or `no registry release lookups
+here`, when `releases` is absent.
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
 to judge, since scanners exit non-zero when they find something. A local tool that only stands in

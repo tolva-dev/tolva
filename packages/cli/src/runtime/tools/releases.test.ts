@@ -52,6 +52,20 @@ describe('packageReleaseLookup', () => {
     expect(offline.urls).toEqual(['https://toy.example/a', 'https://toy.example/b']);
   });
 
+  it('stops asking the registries once the run budget is spent, keeping what it cached', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tolva-releases-'));
+    const setup = registry([Response.json(releases)]);
+    await packageReleaseLookup({ dir, request: setup.request, now: () => 0 })(source, 'stale');
+    const clock = { now: releaseTtlMs * 2 };
+    const { request, urls } = registry([Response.json(releases), Response.json(releases)]);
+    const lookup = packageReleaseLookup({ dir, request, now: () => clock.now, budgetMs: 1_000 });
+    expect(await lookup(source, 'a')).toEqual(releases);
+    clock.now += 1_000;
+    expect(await lookup(source, 'b')).toBeUndefined();
+    expect(await lookup(source, 'stale')).toEqual(releases);
+    expect(urls).toEqual(['https://toy.example/a']);
+  });
+
   it('never fetches anything but https', async () => {
     const { request, urls } = registry([Response.json(releases)]);
     const plain = { ...source, url: (name: string) => `http://toy.example/${name}` };

@@ -125,8 +125,11 @@ export interface LockfileSpec {
   /** The package manager fact that writes it. */
   packageManager: string;
   parse?(text: string): Locked[];
-  /** Which packages the repository declares; absent when the lockfile does not record it. */
-  declared?(text: string): DeclaredPackages;
+  /**
+   * Which packages the repository declares; absent when tolva cannot tell. Reads the lockfile and,
+   * when it does not record the manifests (yarn v1, Poetry), the manifests beside it.
+   */
+  declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>;
 }
 
 /** What a lockfile records of the repository's own manifests. */
