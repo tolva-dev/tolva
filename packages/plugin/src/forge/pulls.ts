@@ -43,6 +43,7 @@ export interface OpenPullRequest {
 export interface ClosedPullRequest {
   number: number;
   headRef: string;
+  title?: string;
   body: string;
   merged: boolean;
   closedAt: string;
@@ -62,4 +63,12 @@ export interface MergeResult {
 export interface CompareFile {
   filename: string;
   patch?: string;
+}
+
+/** A release on the forge: a tag at a commit, with a title and notes. */
+export interface ReleaseInput {
+  tag: string;
+  sha: string;
+  title: string;
+  body: string;
 }

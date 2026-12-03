@@ -12,7 +12,8 @@ const budgets: Record<Origin, number | null> = {
 /**
  * Pull requests a registered update bot owns are dependency updates; tolva's own branches are its
  * origins: `tolva/improve/` is Improve, and Build's `tolva/build/` and the feature pull requests of
- * `tolva/features/` are `build`, so a feature change tolva opened never passes as a person's.
+ * `tolva/features/` are `build`, as is a release candidate from `tolva/release/`, so a change tolva
+ * opened never passes as a person's.
  */
 export function originOf(
   pull: Pick<PullRequestDetails, 'author' | 'headRef'>,
@@ -30,7 +31,7 @@ export function improveRuleOf(origin: Origin, headRef: string): string | undefin
 }
 
 const improveBranch = 'tolva/improve/';
-const buildBranches = ['tolva/build/', 'tolva/features/'];
+const buildBranches = ['tolva/build/', 'tolva/features/', 'tolva/release/'];
 
 export function budgetFor(
   origin: Origin,

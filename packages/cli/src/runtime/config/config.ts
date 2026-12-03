@@ -3,6 +3,7 @@ import { parse } from 'yaml';
 import {
   aspects,
   differentialChecksSchema,
+  releasePolicySchema,
   runtimeMethodSchema,
   smokeChecksSchema,
   tierNames,
@@ -166,6 +167,11 @@ export const repoConfig = z.strictObject({
     .optional()
     .describe(
       '`quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only.',
+    ),
+  release: releasePolicySchema
+    .optional()
+    .describe(
+      "`stage:release` and the daemon's release loop: when a release is due, what makes it major, and its tag prefix and changelog.",
     ),
   triage: z
     .strictObject({ perRun: z.number().int().positive().optional() })

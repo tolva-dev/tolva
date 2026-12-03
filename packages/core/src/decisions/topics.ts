@@ -99,6 +99,33 @@ export function tradeoffDecision(pull: number, head: string): Decision {
   return { topic: tradeoffTopic.id, subject: { kind: 'pull', number: pull }, version: head };
 }
 
+/**
+ * A release candidate: the owner approves its version by accepting the approval finding on its
+ * head, or rejects the head. Answered like the verdict, by the same comments; never by tolva.
+ */
+export const releaseTopic: Topic = {
+  id: 'release',
+  options: [
+    {
+      verb: 'accept',
+      argument: 'optional',
+      summary: 'approve the release: Land merges the candidate, then tolva tags and releases it',
+    },
+    {
+      verb: 'reject',
+      stops: true,
+      summary: 'fail this head: the release does not go out as it is',
+    },
+  ],
+  answeredBy: 'writers',
+  default: { verb: 'wait' },
+};
+
+/** The release decision on one head of a release candidate. */
+export function releaseDecision(pull: number, head: string): Decision {
+  return { topic: releaseTopic.id, subject: { kind: 'pull', number: pull }, version: head };
+}
+
 export const builtInTopics: readonly Topic[] = [
   verdictTopic,
   breachTopic,
@@ -107,6 +134,7 @@ export const builtInTopics: readonly Topic[] = [
   specTopic,
   workTypeTopic,
   tradeoffTopic,
+  releaseTopic,
 ];
 
 /** The topic with this id: a built-in one, else one a plugin registered. */

@@ -19,6 +19,7 @@ export const workKinds = [
   'build-implement',
   'cases',
   'promote',
+  'release',
 ] as const;
 
 export type WorkKind = (typeof workKinds)[number];
@@ -78,6 +79,7 @@ export const heldKinds: readonly WorkKind[] = [
   'build-implement',
   'cases',
   'promote',
+  'release',
 ];
 
 export type WorkItemInput = Omit<WorkItem, 'id'>;

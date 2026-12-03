@@ -19,6 +19,7 @@ import type {
   PullRequest,
   PullRequestDetails,
   PullRequestInput,
+  ReleaseInput,
 } from './pulls.ts';
 import type { PushTarget } from './push.ts';
 import type { RepoRef } from './repo.ts';
@@ -93,6 +94,11 @@ export interface Forge extends ForgeSite {
   reviewComments(number: number): Promise<ReviewThreadComment[]>;
   updateBody(number: number, body: string): Promise<void>;
   /**
+   * Tags the commit and publishes a release with the notes; returns its URL. A tag that already
+   * has a release is left as it is and its URL returned. Without it, tolva cannot release.
+   */
+  createRelease?(release: ReleaseInput): Promise<string>;
+  /**
    * Where pushes go, with the same credential as the API writes, so the forge's identity is the
    * pusher. Without it, pushes go to the origin remote with git's own credential.
    */
@@ -120,6 +126,7 @@ export type ForgeWriteMethod =
   | 'createReview'
   | 'comment'
   | 'updateBody'
+  | 'createRelease'
   | 'pushTarget';
 
 /** The forge as a command or a reviewer sees it: reads only, so a direct write fails to type-check. */

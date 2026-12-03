@@ -126,6 +126,10 @@ const performers: Performers = {
     if (!merged.merged) return { outcome: 'failed', reason: merged.message };
     return applied(merged.sha ?? '');
   },
+  release: async ({ forge, write: { payload } }) => {
+    if (!forge.createRelease) return { outcome: 'failed', reason: 'the forge makes no releases' };
+    return applied(await forge.createRelease(payload));
+  },
 };
 
 /** Removed before added, so a swap never shows both; labels tolva defines are created first. */

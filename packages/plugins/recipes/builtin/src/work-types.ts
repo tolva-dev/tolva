@@ -59,6 +59,14 @@ export const workTypes: WorkType[] = [
       },
     ],
   },
+  {
+    id: 'release',
+    summary: 'A release candidate: the next version, its notes, and its manifests',
+    guidance: [
+      'This work is a release. Describe what the merged changes mean for people who use the',
+      'product, in their words; never claim a change no listed pull request makes.',
+    ].join('\n'),
+  },
 ];
 
 function labelRule(id: string, summary: string, pattern: RegExp) {

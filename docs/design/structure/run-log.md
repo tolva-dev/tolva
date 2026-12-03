@@ -58,6 +58,9 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | `attempt/result`      | the agent calls' scope          | `stage`, `step`, `strategy` (`retry`, `best-of`, `panel`), `attempts` (`index`, `agent`, `status`, `detail`, `newSignals` (left out when not measured), `diffLines`), `chosen`, `skipped`, panel `findings`                                                                                                                                                                                                                                                                                            |
 | `recipe/result`       | pull, the opened commit         | `stage`, `recipe`, `workType`, `test`, `calls` (where its agent calls are), `steps` (`step`, `status`, `detail`, `agent`, `attempt`, `evidence`), `attempts`                                                                                                                                                                                                                                                                                                                                           |
 | `tradeoff/result`     | pull, head SHA                  | `status`, `net`, `class` (`improved`, `neutral`, `worse`), `band`, `deltas` (`id`, `aspect`, `unit`, `base`, `head`, `delta`, `scale`, `weight`, `score`, `informational`, `parts` changed most), `change` values, `offsets` (`rule`, `finding`, `effect`, `applied`, `reason`), `requirements` (`requirement`, `workType`, `check`, `indicator`, `met`, `reason`), `lowered` findings, `decision` fingerprints, `intent` (`justified`, `reason`, `agent`) ([trade-off](../stages/verify/tradeoff.md)) |
+| `release/candidate`   | pull, the opened commit         | `version`, `since` (the last tag), `bump`, `reasons`, the `pulls` the notes list, the `manifests` bumped, whether `prose` came from a `draft-release-notes` call ([release](../stages/release.md#candidate))                                                                                                                                                                                                                                                                                           |
+| `release/verified`    | pull, head SHA                  | `version`, `since`, and each package smoke (`id`, `status`, `reason`) of a release candidate                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `release/published`   | pull, the merge commit          | `version`, `tag`, `commit`, and the forge release `url`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Verdict overrides are `decision/*` events of topic `verdict`, so there is no separate override kind.
 `decision/resolved` is recorded once a decision is answered (`by: person`), defaulted (`by: rule`),
@@ -91,6 +94,8 @@ log when the daemon passed one (`history`), else only what the command itself re
 | `differential/result`                    | `stage:verify` (the pull request head), when differential checks were selected and allowed to run                                                                                                                                                                                                                                                                                    |
 | `attempt/result`                         | A recipe step run with `retry` or `bestOf`, under its binding's scope; `stage:review` once per panel step (`review`, `refute`) when the code was reviewed by a panel                                                                                                                                                                                                                 |
 | `recipe/result`                          | `stage:build --implement` and `stage:improve`, once per pull request they open from a recipe, on the pull request at the commit they opened; once per run that opened none (a failed gate, a blocked or declined agent, a replan, a held proposal), on the planned issue (Build) or the repository (Improve) at the commit the recipe started from ([evidence](../work/evidence.md)) |
+| `release/candidate`, `release/published` | `stage:release`: once per candidate it opens, on the pull request at the commit it opened; once per merged candidate it tags, on that pull request at the merge commit                                                                                                                                                                                                               |
+| `release/verified`                       | `stage:verify`, beside the verdict of a release candidate's head                                                                                                                                                                                                                                                                                                                     |
 
 A `signal/snapshot` digests the sorted `rule:fingerprint` pairs; it carries the full set only when
 the digest differs from the last snapshot of the same repository and subject the command can read,
@@ -126,20 +131,21 @@ request head.
 Every agent call is recorded, and budgeted, under a `stage`: the per-kind daily budget and the
 scheduler's admission count usage by it.
 
-| Command                              | `stage`           | Task kinds                                           | Subject, version              |
-| ------------------------------------ | ----------------- | ---------------------------------------------------- | ----------------------------- |
-| `stage:build`                        | `build`           | `build-round`, `plan-spec`                           | The idea's issue, base commit |
-| `stage:build --implement`            | `build-classify`  | `classify-work`                                      | The planned issue             |
-| `stage:build --implement`            | `build-implement` | `implement-plan`, `reproduce-bug`                    | The planned issue             |
-| `feature:cases`                      | `cases`           | `draft-claim-cases`                                  | Repository, head              |
-| `repo:triage`                        | `triage`          | `triage-idea`                                        | The idea's issue, base commit |
-| `repo:triage`, `stage:improve`       | `rank`            | `rank`                                               | Repository, base commit       |
-| `repo:init --draft`, `--investigate` | `init`            | `draft-model`, `investigate-setup`                   | Repository, base commit       |
-| `stage:improve`                      | `improve`         | `fix-signals`                                        | Repository, base commit       |
-| `stage:revise`                       | `revise`          | `repair-tests`, `resolve-conflicts`                  | Pull request, head            |
-| `stage:review`                       | `review`          | `review` or `dependency-review`; `refute` in a panel | Pull request, head            |
-| `stage:verify`                       | `verify`          | `judge-case`, `judge-tradeoff`                       | Pull request, head            |
-| `stage:verify`, `stage:review`       | `pull-classify`   | `classify-work`                                      | Pull request, head            |
+| Command                              | `stage`           | Task kinds                                           | Subject, version                |
+| ------------------------------------ | ----------------- | ---------------------------------------------------- | ------------------------------- |
+| `stage:build`                        | `build`           | `build-round`, `plan-spec`                           | The idea's issue, base commit   |
+| `stage:build --implement`            | `build-classify`  | `classify-work`                                      | The planned issue               |
+| `stage:build --implement`            | `build-implement` | `implement-plan`, `reproduce-bug`                    | The planned issue               |
+| `feature:cases`                      | `cases`           | `draft-claim-cases`                                  | Repository, head                |
+| `repo:triage`                        | `triage`          | `triage-idea`                                        | The idea's issue, base commit   |
+| `repo:triage`, `stage:improve`       | `rank`            | `rank`                                               | Repository, base commit         |
+| `repo:init --draft`, `--investigate` | `init`            | `draft-model`, `investigate-setup`                   | Repository, base commit         |
+| `stage:improve`                      | `improve`         | `fix-signals`                                        | Repository, base commit         |
+| `stage:revise`                       | `revise`          | `repair-tests`, `resolve-conflicts`                  | Pull request, head              |
+| `stage:review`                       | `review`          | `review` or `dependency-review`; `refute` in a panel | Pull request, head              |
+| `stage:verify`                       | `verify`          | `judge-case`, `judge-tradeoff`                       | Pull request, head              |
+| `stage:verify`, `stage:review`       | `pull-classify`   | `classify-work`                                      | Pull request, head              |
+| `stage:release`                      | `release`         | `draft-release-notes`                                | Repository, default branch head |
 
 ### Pull outcomes
 

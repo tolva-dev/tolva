@@ -48,6 +48,11 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${stage} ${recipe}: ${steps.map((each) => `${each.step} ${each.status}`).join(', ')}`,
   'tradeoff/result': ({ net, class: netClass, offsets, requirements = [], decision, intent }) =>
     `net ${net} ${netClass}, ${offsets.filter((each) => each.applied).length} offsets applied, ${requirements.filter((each) => each.met === false).length} requirements unmet${decision ? ', asked' : ''}${intent ? `, intent ${intent.justified}` : ''}`,
+  'release/candidate': ({ version, bump, pulls }) =>
+    `candidate ${version} (${bump}), ${pulls.length} pull requests`,
+  'release/verified': ({ version, pack }) =>
+    `verified ${version}: ${pack.map((each) => `${each.id} ${each.status}`).join(', ') || 'no package smoke'}`,
+  'release/published': ({ tag, commit }) => `released ${tag} at ${commit.slice(0, 7)}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

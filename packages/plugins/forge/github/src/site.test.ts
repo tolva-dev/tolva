@@ -10,6 +10,7 @@ describe('githubSite', () => {
         commit: 'https://github.com/o/r/commit/{sha}',
         line: '#L{start}',
         lines: '#L{start}-L{end}',
+        pull: 'https://github.com/o/r/pull/{number}',
       },
       limits: { commentChars: 65_536, annotations: 50 },
     });
