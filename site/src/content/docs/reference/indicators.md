@@ -33,10 +33,10 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `container/hadolint` | signal count | signals | down | container | hadolint 2.15.1 | — |
 | `manifest/no-test-script` | signal count | signals | down | manifest | — | — |
 | `shell/shellcheck` | signal count | signals | down | shell | shellcheck 0.11.0 | — |
-| `smells/swallowed-exception` | signal count | signals | down | smells | tolva-metrics 0.10.0 | — |
-| `tests/focused` | signal count | signals | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/empty-catch` | raw value | handlers | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/catch-all` | raw value | handlers | down | smells | tolva-metrics 0.10.0 | — |
+| `smells/swallowed-exception` | signal count | signals | down | smells | tolva-metrics 0.12.0 | — |
+| `tests/focused` | signal count | signals | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/empty-catch` | raw value | handlers | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/catch-all` | raw value | handlers | down | smells | tolva-metrics 0.12.0 | — |
 | `tests/flaky` | signal count | signals | down | tests | `tolva-tests` | — |
 | `workflows/actionlint` | signal count | signals | down | workflows | actionlint 1.7.12 | — |
 
@@ -55,9 +55,9 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `sarif/security` | signal count | signals | down | sarif | `tolva-findings` | — |
 | `secrets/committed` | signal count | signals | down | secrets | — | — |
 | `secrets/gitleaks` | signal count | signals | down | secrets | gitleaks 8.30.1 | — |
-| `security/eval-call` | signal count | signals | down | smells | tolva-metrics 0.10.0 | — |
-| `security/dynamic-eval` | raw value | calls | down | smells | tolva-metrics 0.10.0 | — |
-| `security/dynamic-import` | raw value | calls | down | smells | tolva-metrics 0.10.0 | — |
+| `security/eval-call` | signal count | signals | down | smells | tolva-metrics 0.12.0 | — |
+| `security/dynamic-eval` | raw value | calls | down | smells | tolva-metrics 0.12.0 | — |
+| `security/dynamic-import` | raw value | calls | down | smells | tolva-metrics 0.12.0 | — |
 | `vulnerabilities/vulnerable-dependency` | signal count | signals | down | vulnerabilities | osv-scanner 2.7.1 | — |
 | `workflows/zizmor` | signal count | signals | down | workflows | zizmor 1.33.1 | — |
 
@@ -65,29 +65,29 @@ A count that compares against a limit counts what exceeds it, such as functions 
 
 | Indicator | Kind | Unit | Direction | Module | Needs | Threshold |
 | --- | --- | --- | --- | --- | --- | --- |
-| `architecture/dependency-cycle` | signal count | signals | down | architecture | tolva-metrics 0.10.0 | — |
-| `architecture/low-cohesion` | signal count | signals | down | architecture | tolva-metrics 0.10.0 | `modules.architecture.maxLcom4` (default 0) |
-| `graph/cycles` | raw value | cycles | down | architecture | tolva-metrics 0.10.0 | — |
-| `graph/max-fan-out` | raw value | files | down | architecture | tolva-metrics 0.10.0 | — |
-| `graph/avg-instability` | raw value | ratio | down | architecture | tolva-metrics 0.10.0 | — |
-| `api/exported-count` | raw value | functions | down | architecture | tolva-metrics 0.10.0 | — |
-| `classes/count` | raw value | classes | down | architecture | tolva-metrics 0.10.0 | — |
-| `classes/wmc-max` | raw value | cyclomatic | down | architecture | tolva-metrics 0.10.0 | — |
-| `classes/lcom4-max` | raw value | groups | down | architecture | tolva-metrics 0.10.0 | — |
-| `classes/dit-max` | raw value | depth | down | architecture | tolva-metrics 0.10.0 | — |
-| `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.10.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
-| `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.10.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
-| `complexity/deep-nesting` | signal count | signals | down | complexity | tolva-metrics 0.10.0 | `modules.complexity.maxNesting` (default 4) |
-| `complexity/cyclomatic-total` | raw value | cyclomatic | down | complexity | tolva-metrics 0.10.0 | — |
-| `complexity/cyclomatic-max` | raw value | cyclomatic | down | complexity | tolva-metrics 0.10.0 | — |
-| `complexity/cognitive-total` | raw value | cognitive | down | complexity | tolva-metrics 0.10.0 | — |
-| `complexity/nesting-max` | raw value | depth | down | complexity | tolva-metrics 0.10.0 | — |
-| `complexity/params-max` | raw value | parameters | down | complexity | tolva-metrics 0.10.0 | — |
+| `architecture/dependency-cycle` | signal count | signals | down | architecture | tolva-metrics 0.12.0 | — |
+| `architecture/low-cohesion` | signal count | signals | down | architecture | tolva-metrics 0.12.0 | `modules.architecture.maxLcom4` (default 0) |
+| `graph/cycles` | raw value | cycles | down | architecture | tolva-metrics 0.12.0 | — |
+| `graph/max-fan-out` | raw value | files | down | architecture | tolva-metrics 0.12.0 | — |
+| `graph/avg-instability` | raw value | ratio | down | architecture | tolva-metrics 0.12.0 | — |
+| `api/exported-count` | raw value | functions | down | architecture | tolva-metrics 0.12.0 | — |
+| `classes/count` | raw value | classes | down | architecture | tolva-metrics 0.12.0 | — |
+| `classes/wmc-max` | raw value | cyclomatic | down | architecture | tolva-metrics 0.12.0 | — |
+| `classes/lcom4-max` | raw value | groups | down | architecture | tolva-metrics 0.12.0 | — |
+| `classes/dit-max` | raw value | depth | down | architecture | tolva-metrics 0.12.0 | — |
+| `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.12.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
+| `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.12.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
+| `complexity/deep-nesting` | signal count | signals | down | complexity | tolva-metrics 0.12.0 | `modules.complexity.maxNesting` (default 4) |
+| `complexity/cyclomatic-total` | raw value | cyclomatic | down | complexity | tolva-metrics 0.12.0 | — |
+| `complexity/cyclomatic-max` | raw value | cyclomatic | down | complexity | tolva-metrics 0.12.0 | — |
+| `complexity/cognitive-total` | raw value | cognitive | down | complexity | tolva-metrics 0.12.0 | — |
+| `complexity/nesting-max` | raw value | depth | down | complexity | tolva-metrics 0.12.0 | — |
+| `complexity/params-max` | raw value | parameters | down | complexity | tolva-metrics 0.12.0 | — |
 | `coverage/lines` | value metric | % | up | coverage | `tolva-coverage` | — |
-| `docs/comment-density` | raw value | % | up | docs | tolva-metrics 0.10.0 | — |
-| `duplicates/block` | signal count | signals | down | duplicates | tolva-metrics 0.10.0 or jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
-| `duplicates/lines` | raw value | lines | down | duplicates | tolva-metrics 0.10.0 | — |
-| `duplicates/ratio` | raw value | % | down | duplicates | tolva-metrics 0.10.0 | — |
+| `docs/comment-density` | raw value | % | up | docs | tolva-metrics 0.12.0 | — |
+| `duplicates/block` | signal count | signals | down | duplicates | tolva-metrics 0.12.0 or jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
+| `duplicates/lines` | raw value | lines | down | duplicates | tolva-metrics 0.12.0 | — |
+| `duplicates/ratio` | raw value | % | down | duplicates | tolva-metrics 0.12.0 | — |
 | `lint/ruff` | signal count | signals | down | lint | ruff 0.17.6 | — |
 | `lint/golangci-lint` | signal count | signals | down | lint | golangci-lint 2.15.0 | — |
 | `deps/direct` | raw value | packages | down | lockfile | — | — |
@@ -95,33 +95,33 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `deps/libyear` | raw value | years | down | lockfile | — | — |
 | `manifest/no-linter` | signal count | signals | down | manifest | — | — |
 | `metrics/long-files` | signal count | signals | down | metrics | — | `modules.metrics.maxLines` (default 400) |
-| `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.10.0 | — |
-| `metrics/files` | raw value | files | down | metrics | tolva-metrics 0.10.0 | — |
-| `metrics/function-length-p90` | raw value | lines | down | metrics | tolva-metrics 0.10.0 | — |
-| `metrics/halstead-volume-total` | raw value | bits | down | metrics | tolva-metrics 0.10.0 | — |
-| `metrics/maintainability-avg` | raw value | index | up | metrics | tolva-metrics 0.10.0 | — |
-| `metrics/churn-files` | raw value | files | down | metrics | tolva-metrics 0.10.0 | — |
-| `metrics/hotspot-top-score` | raw value | score | down | metrics | tolva-metrics 0.10.0 | — |
-| `tests/test-ratio` | raw value | ratio | up | metrics | tolva-metrics 0.10.0 | — |
-| `tests/assertion-density` | raw value | per 100 lines | up | metrics | tolva-metrics 0.10.0 | — |
+| `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.12.0 | — |
+| `metrics/files` | raw value | files | down | metrics | tolva-metrics 0.12.0 | — |
+| `metrics/function-length-p90` | raw value | lines | down | metrics | tolva-metrics 0.12.0 | — |
+| `metrics/halstead-volume-total` | raw value | bits | down | metrics | tolva-metrics 0.12.0 | — |
+| `metrics/maintainability-avg` | raw value | index | up | metrics | tolva-metrics 0.12.0 | — |
+| `metrics/churn-files` | raw value | files | down | metrics | tolva-metrics 0.12.0 | — |
+| `metrics/hotspot-top-score` | raw value | score | down | metrics | tolva-metrics 0.12.0 | — |
+| `tests/test-ratio` | raw value | ratio | up | metrics | tolva-metrics 0.12.0 | — |
+| `tests/assertion-density` | raw value | per 100 lines | up | metrics | tolva-metrics 0.12.0 | — |
 | `notes/aging` | signal count | signals | down | notes | — | `modules.notes.maxAgeDays` (default 365) |
 | `patterns/findings` | signal count | signals | down | patterns | semgrep 1.187.0 | — |
 | `repository/missing-license` | signal count | signals | down | repository | — | — |
 | `sarif/findings` | signal count | signals | down | sarif | `tolva-findings` | — |
-| `smells/flag-arguments` | signal count | signals | down | smells | tolva-metrics 0.10.0 | `modules.smells.maxFlagParams` (default 2) |
-| `smells/god-file` | signal count | signals | down | smells | tolva-metrics 0.10.0 | `modules.smells.maxFunctions` (default 50), `modules.smells.maxExports` (default 30) |
-| `tests/long-test` | signal count | signals | down | smells | tolva-metrics 0.10.0 | `modules.smells.maxTestLength` (default 100) |
-| `smells/magic-numbers` | raw value | numbers | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/long-conditions` | raw value | conditions | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/large-switches` | raw value | switches | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/deep-callbacks` | raw value | callbacks | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/flag-params` | raw value | parameters | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/unused-private` | raw value | functions | down | smells | tolva-metrics 0.10.0 | — |
-| `smells/god-files` | raw value | files | down | smells | tolva-metrics 0.10.0 | `modules.smells.maxFunctions` (default 50), `modules.smells.maxExports` (default 30) |
-| `tests/no-assertion` | raw value | tests | down | smells | tolva-metrics 0.10.0 | — |
-| `tests/skipped` | raw value | tests | down | smells | tolva-metrics 0.10.0 | — |
-| `tests/sleep` | raw value | tests | down | smells | tolva-metrics 0.10.0 | — |
-| `tests/conditional` | raw value | tests | down | smells | tolva-metrics 0.10.0 | — |
+| `smells/flag-arguments` | signal count | signals | down | smells | tolva-metrics 0.12.0 | `modules.smells.maxFlagParams` (default 2) |
+| `smells/god-file` | signal count | signals | down | smells | tolva-metrics 0.12.0 | `modules.smells.maxFunctions` (default 50), `modules.smells.maxExports` (default 30) |
+| `tests/long-test` | signal count | signals | down | smells | tolva-metrics 0.12.0 | `modules.smells.maxTestLength` (default 100) |
+| `smells/magic-numbers` | raw value | numbers | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/long-conditions` | raw value | conditions | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/large-switches` | raw value | switches | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/deep-callbacks` | raw value | callbacks | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/flag-params` | raw value | parameters | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/unused-private` | raw value | functions | down | smells | tolva-metrics 0.12.0 | — |
+| `smells/god-files` | raw value | files | down | smells | tolva-metrics 0.12.0 | `modules.smells.maxFunctions` (default 50), `modules.smells.maxExports` (default 30) |
+| `tests/no-assertion` | raw value | tests | down | smells | tolva-metrics 0.12.0 | — |
+| `tests/skipped` | raw value | tests | down | smells | tolva-metrics 0.12.0 | — |
+| `tests/sleep` | raw value | tests | down | smells | tolva-metrics 0.12.0 | — |
+| `tests/conditional` | raw value | tests | down | smells | tolva-metrics 0.12.0 | — |
 | `types/escapes` | value metric | escapes | down | types | — | — |
 | `types/coverage` | raw value | % | up | types | — | — |
 | `types/strict-off` | signal count | signals | down | types | — | — |
@@ -158,7 +158,7 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `community/pull-request-template` | signal count | signals | down | community | — | — |
 | `docs/broken-link` | signal count | signals | down | docs | — | — |
 | `docs/readme-sections` | signal count | signals | down | docs | — | — |
-| `docs/doc-coverage` | raw value | % | up | docs | tolva-metrics 0.10.0 | — |
+| `docs/doc-coverage` | raw value | % | up | docs | tolva-metrics 0.12.0 | — |
 | `repository/missing-readme` | signal count | signals | down | repository | — | — |
 
 ## portability
