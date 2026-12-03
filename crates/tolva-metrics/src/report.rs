@@ -27,6 +27,9 @@ pub struct FileMetrics {
     pub comment_density: f64,
     /// Ordered by start line, then end line, then name.
     pub functions: Vec<FunctionMetrics>,
+    /// Assertions of test frameworks (`expect`, `assert`, `assert_eq!`); left out when none.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub assertions: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -124,6 +127,11 @@ impl Totals {
 /// Rounded to two decimals, so reports compare as text.
 pub fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 fn count(file: &FileMetrics, predicate: impl Fn(&FunctionMetrics) -> bool) -> usize {

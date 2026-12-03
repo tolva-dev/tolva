@@ -4,6 +4,7 @@
 //! Each language is one table of node kinds ([`language::Language`]); the metrics themselves are
 //! language-neutral.
 
+mod assertions;
 mod collect;
 mod complexity;
 mod docs;
@@ -63,6 +64,7 @@ pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
         blank: map.lines() - code - comment,
         comment_density: density(comment, code),
         functions,
+        assertions: assertions::count(root, source, language.language.id),
     })
 }
 

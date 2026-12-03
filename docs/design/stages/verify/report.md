@@ -52,9 +52,13 @@ The recipe evidence comes from the latest `recipe/result` the run log has on the
 `stage:improve` when it opened the pull request; only `build` and `improve` origins are read. It is
 the same lines as the pull request body's block, with paths linked into the commit tolva opened, and
 `tolva operate:log` commands for the recorded result and attempts. It is information only and never
-changes the verdict. The recipe is not run again on later pushes (Revise's, or a person's): when the
-head is no longer the commit tolva opened, the section is marked **stale** (`info`, never `pass`), and
-says which head it checked and that the commits after it were not checked.
+changes the verdict. On a later push (Revise's, or a person's), Verify runs the recipe's
+deterministic gates again on the new head, with the agent steps replayed from the recorded result
+(no agent runs), records a fresh `recipe/result` at that head, and the section shows it with paths
+linked into the head ([gates on later heads](../../work/evidence.md#verify-report)). That needs the
+owner's `runtime.local: true` and never happens under `--ci`; when the gates were not run again, the
+section is marked **stale** (`info`, never `pass`), says which head it checked, that the commits
+after it were not checked, and why the gates were not run again.
 
 Links point into the head commit (`/blob/<head>/<path>#L3-L5`), so they stay valid after later
 pushes. Each section summary carries its result, so the closed comment reads as a checklist.

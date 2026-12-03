@@ -266,7 +266,13 @@ interface Ecosystem {
   markers?: Marker[]; // facts: file or glob (optionally its first line) → language, package manager, test runner
   runtimes?: RuntimeSpec[]; // version files, setup key, images, end-of-life lines
   runtimeConfigs?: string[]; // globs of files whose setup keys and image tags `runtime` reads
-  lockfiles?: { path: string; packageManager: string; parse?(text: string): Locked[] }[];
+  lockfiles?: {
+    path: string;
+    packageManager: string;
+    parse?(text: string): Locked[];
+    declared?(text: string): { direct: Locked[]; workspace: string[] }; // what the manifests declare
+  }[];
+  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear)
   linters?: {
     language: string;
     covers?: string[];
