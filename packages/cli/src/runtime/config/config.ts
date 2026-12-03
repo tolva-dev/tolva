@@ -99,10 +99,11 @@ export const repoConfig = z.strictObject({
           judgeCalls: z.number().int().nonnegative().optional(),
           smoke: runtimeMethodSchema(smokeChecksSchema).optional(),
           differential: runtimeMethodSchema(differentialChecksSchema).optional(),
+          fileDifferences: z.boolean().optional(),
         })
         .optional()
         .describe(
-          "Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes.",
+          "Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes. `fileDifferences` files each differential change accepted on a pull request or refused by Improve's guard as a Build idea (off by default).",
         ),
       budget: z
         .strictObject({

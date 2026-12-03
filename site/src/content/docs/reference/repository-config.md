@@ -42,12 +42,13 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `commands` | `map of string` | — |
 | `verify` | `object` | — |
 | `verify.patchCoverage` | `number` | — |
-| `verify.runtime` | `object` | Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes. |
+| `verify.runtime` | `object` | Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes. `fileDifferences` files each differential change accepted on a pull request or refused by Improve's guard as a Build idea (off by default). |
 | `verify.runtime.setup` | `string` | — |
 | `verify.runtime.timeoutSeconds` | `number` | — |
 | `verify.runtime.judgeCalls` | `number` | — |
 | `verify.runtime.smoke` | `object[] \| { origins, checks }` | — |
 | `verify.runtime.differential` | `object[] \| { origins, checks }` | — |
+| `verify.runtime.fileDifferences` | `boolean` | — |
 | `verify.budget` | `object` | — |
 | `verify.budget.human` | `number \| null` | Changed lines of code; `null` removes the limit. |
 | `verify.budget.build` | `number \| null` | Changed lines of code; `null` removes the limit. |

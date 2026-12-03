@@ -51,8 +51,12 @@ const files = {
 
 const optedIn = { '/home/user/.config/tolva/config.yml': 'runtime:\n  local: true\n' };
 
-async function improveWith(module: Module, owner: Record<string, string> = optedIn) {
-  const { root } = await repositoryWithRemote(files);
+async function improveWith(
+  module: Module,
+  owner: Record<string, string> = optedIn,
+  repo: Record<string, string> = files,
+) {
+  const { root } = await repositoryWithRemote(repo);
   const forge = fakeForge({
     defaultBranch: vi.fn(async () => 'main'),
     createPullRequest: vi.fn(async () => ({ number: 7, url: 'pull/7' })),
@@ -77,6 +81,21 @@ describe('stage:improve behavior guard', () => {
       detail: 'the fix changes behavior: `upper` on `fixtures/a.txt` (stdout differs)',
     });
     expect(forge.createPullRequest).not.toHaveBeenCalled();
+  });
+
+  it('files the difference of a refused fix as a Build idea when the owner asks', async () => {
+    const config = files['.tolva/config.yml'].replace(
+      '  runtime:\n',
+      '  runtime:\n    fileDifferences: true\n',
+    );
+    const repo = { ...files, '.tolva/config.yml': config };
+    const { result, forge } = await improveWith(rewriter('cat "$1"\n'), optedIn, repo);
+    expect(result.outcome).toBe('refused');
+    const [issue] = vi.mocked(forge.createIssue).mock.calls[0] ?? [];
+    expect(issue).toMatchObject({ labels: ['tolva:idea'] });
+    expect(issue?.body).toContain(
+      "Improve's behavior guard refused a `complexity/long-function` fix",
+    );
   });
 
   it('opens a pull request saying the outputs matched', async () => {
