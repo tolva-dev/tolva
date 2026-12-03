@@ -1,8 +1,9 @@
 //! Security-sensitive patterns: code, shell commands, and modules built at run time.
 
 use super::calls::matches;
+use super::report::Smell;
+use super::scan::Scan;
 use super::tables::{Argument, Dynamic};
-use super::{Scan, Smell};
 use crate::tree::text;
 use tree_sitter::Node;
 

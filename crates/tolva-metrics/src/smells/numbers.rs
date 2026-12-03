@@ -1,6 +1,7 @@
 //! Magic numbers: number literals in functions that no declaration, keyword, or label names.
 
-use super::{Scan, Smell};
+use super::report::Smell;
+use super::scan::Scan;
 use crate::tree::text;
 use tree_sitter::Node;
 

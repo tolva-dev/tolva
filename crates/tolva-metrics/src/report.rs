@@ -1,6 +1,6 @@
 //! The JSON report: the stable output schema of `tolva-metrics`.
 
-pub use crate::smells::{Smell, TestCase};
+pub use crate::smells::report::{Smell, TestCase};
 use serde::{Deserialize, Serialize};
 
 /// The version of the output schema; bumped on any incompatible change.

@@ -38,7 +38,7 @@ fn callee(node: Node, source: &[u8], table: &Assertions) -> Option<String> {
     is_plain(&path).then_some(path)
 }
 
-fn is_plain(path: &str) -> bool {
+pub(crate) fn is_plain(path: &str) -> bool {
     !path.is_empty()
         && path.split('.').all(|segment| {
             segment

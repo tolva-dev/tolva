@@ -1,6 +1,7 @@
 //! Boolean flag parameters: positional parameters typed or defaulted as booleans.
 
-use super::{Scan, Smell};
+use super::report::Smell;
+use super::scan::Scan;
 use crate::tree::{children, text};
 use tree_sitter::Node;
 

@@ -1,4 +1,5 @@
-use super::{Argument, Body, Catches, Dynamic, Flags, Markers, Numbers, Smells, Tests};
+use super::defaults::NO_CASE_CALLS;
+use super::types::{Argument, Body, Catches, Dynamic, Flags, Numbers, Smells, Tests};
 
 /// JavaScript, TypeScript, and TSX: Jest, Vitest, Mocha, and `node:test` cases.
 pub const JAVASCRIPT: Smells = Smells {
@@ -71,19 +72,9 @@ pub const JAVASCRIPT: Smells = Smells {
         skipped: &["xit", "xtest", "xdescribe", "*.skip", "*.skip.*", "*.todo"],
         focused: &["fit", "fdescribe", "*.only", "*.only.*"],
         blocks: &["arrow_function", "function_expression", "function"],
-        pending_without_block: false,
-        functions: &[],
-        prefix: None,
-        parameter: None,
-        markers: Markers::None,
-        cases_marked: &[],
-        helpers: &[],
-        skipped_marked: &[],
-        asserting_marked: &[],
         skips: &["this.skip", "ctx.skip", "context.skip"],
         sleeps: &["setTimeout", "sleep", "*.sleep", "*.waitForTimeout"],
-        conditionals: true,
-        modules: &[],
+        ..NO_CASE_CALLS
     },
 };
 

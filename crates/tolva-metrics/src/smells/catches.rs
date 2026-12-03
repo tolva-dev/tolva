@@ -1,7 +1,8 @@
 //! Exception handlers that swallow: empty ones, and catch-alls that neither throw again nor log.
 
+use super::report::Smell;
+use super::scan::Scan;
 use super::tables::Body;
-use super::{Scan, Smell};
 use crate::language::Role;
 use crate::tree::{children, traverse};
 use tree_sitter::Node;

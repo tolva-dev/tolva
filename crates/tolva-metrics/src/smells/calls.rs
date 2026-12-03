@@ -1,7 +1,7 @@
 //! Calls: their callee, their arguments, and whether an argument is a literal string.
 
-use super::Scan;
-use crate::assertions::glob;
+use super::scan::Scan;
+use crate::assertions::{glob, is_plain};
 use crate::language::Role;
 use crate::tree::{children, text, traverse};
 use tree_sitter::Node;
@@ -67,16 +67,4 @@ impl Scan<'_> {
 /// Whether `path` matches one of `patterns`, where `*` stands for any run.
 pub fn matches(path: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|pattern| glob(pattern, path))
-}
-
-/// Names joined by `.`, without calls, blocks, or literals.
-fn is_plain(path: &str) -> bool {
-    !path.is_empty()
-        && path.split('.').all(|segment| {
-            segment
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_alphabetic() || c == '_')
-                && segment.chars().all(|c| c.is_alphanumeric() || c == '_')
-        })
 }

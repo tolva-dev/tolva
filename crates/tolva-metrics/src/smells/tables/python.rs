@@ -1,6 +1,5 @@
-use super::{
-    Argument, Body, Catches, Dynamic, Flags, Markers, NO_CASE_CALLS, Numbers, Smells, Tests,
-};
+use super::defaults::NO_CASE_CALLS;
+use super::types::{Argument, Body, Catches, Dynamic, Flags, Markers, Numbers, Smells, Tests};
 use crate::tree::text;
 use tree_sitter::Node;
 
@@ -78,7 +77,7 @@ fn catch_all(node: Node, source: &[u8]) -> bool {
         "as_pattern" => value.named_child(0).unwrap_or(value),
         _ => value,
     };
-    let names = super::caught_names(caught, source);
+    let names = super::defaults::caught_names(caught, source);
     names
         .iter()
         .any(|name| name == "Exception" || name == "BaseException")

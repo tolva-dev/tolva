@@ -1,4 +1,5 @@
-use super::{Argument, Body, Catches, Dynamic, Flags, Markers, Numbers, Smells, Tests};
+use super::defaults::NO_CASE_CALLS;
+use super::types::{Argument, Body, Catches, Dynamic, Flags, Numbers, Smells, Tests};
 use tree_sitter::Node;
 
 /// `RSpec` examples and Minitest's `test_` methods.
@@ -107,16 +108,9 @@ pub const RUBY: Smells = Smells {
         pending_without_block: true,
         functions: &["method"],
         prefix: Some("test_"),
-        parameter: None,
-        markers: Markers::None,
-        cases_marked: &[],
-        helpers: &[],
-        skipped_marked: &[],
-        asserting_marked: &[],
         skips: &["skip", "pending"],
         sleeps: &["sleep", "Kernel.sleep"],
-        conditionals: true,
-        modules: &[],
+        ..NO_CASE_CALLS
     },
 };
 
@@ -124,7 +118,7 @@ pub const RUBY: Smells = Smells {
 fn catch_all(node: Node, source: &[u8]) -> bool {
     node.child_by_field_name("exceptions")
         .is_some_and(|exceptions| {
-            super::caught_names(exceptions, source)
+            super::defaults::caught_names(exceptions, source)
                 .iter()
                 .any(|name| name == "Exception")
         })

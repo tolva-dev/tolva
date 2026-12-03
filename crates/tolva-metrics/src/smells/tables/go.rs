@@ -1,4 +1,5 @@
-use super::{Argument, Dynamic, Flags, NO_CASE_CALLS, NO_CATCHES, Numbers, Smells, Tests};
+use super::defaults::{NO_CASE_CALLS, NO_CATCHES};
+use super::types::{Argument, Dynamic, Flags, Numbers, Smells, Tests};
 
 /// `testing` cases: `func TestX(t *testing.T)`. Go has no exceptions.
 pub const GO: Smells = Smells {

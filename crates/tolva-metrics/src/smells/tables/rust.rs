@@ -1,4 +1,5 @@
-use super::{Flags, Markers, NO_CASE_CALLS, NO_CATCHES, Numbers, Smells, Tests};
+use super::defaults::{NO_CASE_CALLS, NO_CATCHES};
+use super::types::{Flags, Markers, Numbers, Smells, Tests};
 
 /// `#[test]` functions. Rust has neither exceptions nor `eval`.
 pub const RUST: Smells = Smells {

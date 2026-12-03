@@ -1,6 +1,5 @@
-use super::{
-    Argument, Body, Catches, Dynamic, Flags, Markers, NO_CASE_CALLS, Numbers, Smells, Tests,
-};
+use super::defaults::NO_CASE_CALLS;
+use super::types::{Argument, Body, Catches, Dynamic, Flags, Markers, Numbers, Smells, Tests};
 use tree_sitter::Node;
 
 /// `JUnit` 4 and 5 cases: methods annotated `@Test`.
@@ -73,7 +72,7 @@ pub const JAVA: Smells = Smells {
 
 /// A handler of `Exception` or `Throwable`.
 fn catch_all(node: Node, source: &[u8]) -> bool {
-    super::caught_names(node, source)
+    super::defaults::caught_names(node, source)
         .iter()
         .any(|name| name == "Exception" || name == "Throwable")
 }
