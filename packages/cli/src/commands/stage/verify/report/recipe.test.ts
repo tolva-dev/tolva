@@ -58,6 +58,20 @@ describe('recipeSection', () => {
     expect(body).toContain(`/blob/${commit}/src/a.test.ts`);
   });
 
+  it('says why the gates were not run again on the later head', () => {
+    const recipe = { result: bugfix, commit, notRerun: 'no `revise.test` is configured' };
+    const body = recipeSection({ ...sampleInput(), recipe })?.body.join('\n') ?? '';
+    expect(body).toContain('The gates were not run again: no `revise.test` is configured.');
+  });
+
+  it('says the gates ran again on the head when Verify re-ran them', () => {
+    const result = { ...bugfix, stage: 'verify' };
+    const input = { ...sampleInput(), head: commit, recipe: { result, commit } };
+    const section = recipeSection(input);
+    expect(section).toMatchObject({ status: 'pass' });
+    expect(section?.body[0]).toContain('Gates run again by `stage:verify`');
+  });
+
   it('is left out without evidence beyond the edit', () => {
     expect(recipeSection(sampleInput())).toBeUndefined();
     const input = { ...sampleInput(), recipe: { result: single, commit } };

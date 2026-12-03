@@ -248,8 +248,14 @@ interface ToolRequirement {
 interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>; // why it cannot run here
   run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, stderr when non-zero, files }
+  releases?(source: ReleaseHistorySource, name: string): Promise<PackageReleases | undefined>;
 }
 ```
+
+`releases` dates a registry package (`{ latest?, dates }`) for `deps/libyear`, through a cache of a
+day under `$XDG_CACHE_HOME/tolva/releases` shared by every tree a command measures. It is metadata,
+looked up whatever `tools.fetch` says; offline it answers from an older entry, and without one it
+answers undefined, never throws. A package the registry does not know has no dates.
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
 to judge, since scanners exit non-zero when they find something. A local tool that only stands in

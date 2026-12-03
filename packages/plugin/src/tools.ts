@@ -1,3 +1,5 @@
+import type { PackageReleaseLookup } from './package-releases.ts';
+
 /** How tolva launches a tool that is not installed, when the owner allows fetching (`tools.fetch`). */
 export type ToolLauncher = 'binary' | 'npx' | 'uvx';
 
@@ -100,6 +102,8 @@ export interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>;
   /** Runs the tool, or a cached run of it on the same tree; throws when it times out or cannot start. */
   run(tool: ToolRequirement): Promise<ToolOutput>;
+  /** Release dates of registry packages, cached; absent where the runner has no registry access. */
+  releases?: PackageReleaseLookup;
 }
 
 export const noTools: ToolSource = {

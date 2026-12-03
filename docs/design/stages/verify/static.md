@@ -23,6 +23,21 @@ most reproducible evidence Verify has.
 | Mutation on changed lines | Stryker, mutmut, cargo-mutants | Surviving mutants: tests run the code but assert nothing about it       |
 | Test tampering            | Diff analysis                  | Assertions removed or tests skipped in a change that is not about tests |
 
+### Mutation on changed lines (planned)
+
+Not built ([#381](https://github.com/tolva-dev/tolva/issues/381)); it reruns the tests once per
+mutant, so it is opt-in:
+
+- **Hook**: an ecosystem `mutation` command, shaped like its `coverage` command, runs Stryker,
+  mutmut, or cargo-mutants limited to the changed lines and writes Stryker's mutation report JSON.
+  It runs only when the owner config sets `verify.mutation: true` and the tool is installed or
+  `tools.fetch` allows fetching it.
+- **Value**: killed over killed and survived mutants on the changed lines, in percent, judged on
+  the change like patch coverage and never recorded as an indicator. A timeout counts as killed, a
+  mutant no test runs as survived, and one that does not compile is left out.
+- **Finding**: `tests/surviving-mutants` lists each survivor (file, line, mutator) as evidence for an
+  agent strengthening the tests; Improve can run the same command on hot files.
+
 ## Safety
 
 | Method            | Example tools                        | Fails when                                                                     |

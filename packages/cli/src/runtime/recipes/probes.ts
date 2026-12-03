@@ -13,11 +13,14 @@ export interface ProbeSetup {
   /** The repository's test command (`revise.test`), if any. */
   test: string | undefined;
   isTest: IsTestFile;
+  /** When test runs must end (epoch milliseconds): one still running then fails; unbounded when omitted. */
+  deadline?: number;
 }
 
 const sh = promisify(execFile);
 const outputTail = 30_000;
 const notRun: TestRun = { ran: false, ok: true, output: '' };
+const outOfTime = 'stopped: the time for the test runs ran out';
 
 /** Probes of the work's worktree at `path`: its changes since the base, and test runs on either side. */
 export function worktreeProbes(path: string, setup: ProbeSetup): StepProbes {
@@ -25,7 +28,7 @@ export function worktreeProbes(path: string, setup: ProbeSetup): StepProbes {
     changed: () => changedSince(path, setup.base),
     isTest: setup.isTest,
     tests: (at, overlay = []) =>
-      at === 'head' ? testsIn(path, setup.test) : testsOnBase(path, setup, overlay),
+      at === 'head' ? testsIn(path, setup) : testsOnBase(path, setup, overlay),
   };
 }
 
@@ -40,24 +43,34 @@ async function testsOnBase(path: string, setup: ProbeSetup, overlay: readonly st
   if (!setup.test) return notRun;
   return withWorktree(path, setup.base, async (tree) => {
     await Promise.all(overlay.filter(inside).map((file) => copyInto(path, tree, file)));
-    return testsIn(tree, setup.test);
+    return testsIn(tree, setup);
   });
 }
 
-async function testsIn(path: string, test: string | undefined): Promise<TestRun> {
+async function testsIn(path: string, { test, deadline }: ProbeSetup): Promise<TestRun> {
   if (!test) return notRun;
-  return sh('sh', ['-c', test], { cwd: path, maxBuffer: 64 * 1024 * 1024 }).then(
+  const timeout = deadline === undefined ? 0 : deadline - Date.now();
+  if (deadline !== undefined && timeout <= 0) return { ran: true, ok: false, output: outOfTime };
+  return sh('sh', ['-c', test], { cwd: path, maxBuffer: 64 * 1024 * 1024, timeout }).then(
     ({ stdout, stderr }) => ({
       ran: true,
       ok: true,
       output: `${stdout}${stderr}`.slice(-outputTail),
     }),
-    (error: { stdout?: string; stderr?: string; message: string }) => ({
-      ran: true,
-      ok: false,
-      output: (`${error.stdout ?? ''}${error.stderr ?? ''}` || error.message).slice(-outputTail),
-    }),
+    (error: TestError) => ({ ran: true, ok: false, output: failedOutput(error) }),
   );
+}
+
+interface TestError {
+  stdout?: string;
+  stderr?: string;
+  message: string;
+  killed?: boolean;
+}
+
+function failedOutput(error: TestError): string {
+  const output = `${error.stdout ?? ''}${error.stderr ?? ''}` || error.message;
+  return `${output}${error.killed ? `\n${outOfTime}` : ''}`.slice(-outputTail);
 }
 
 async function copyInto(from: string, to: string, file: string): Promise<void> {
