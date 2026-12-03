@@ -8,4 +8,9 @@ if [ -n "${GH_TOKEN_FILE:-}" ] && [ -z "${GH_TOKEN:-}" ]; then
   export GH_TOKEN
 fi
 
+# Nothing of tolva runs yet when the container starts, so worktrees an earlier run of this container
+# left in its temporary directory are stale; a restarted daemon may reuse the pid their owner marker
+# names. Removing them leaves their clone entries prunable, and the daemon prunes them.
+rm -rf "${TMPDIR:-/tmp}"/tolva-*
+
 exec tolva "$@"

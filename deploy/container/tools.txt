@@ -1,4 +1,6 @@
-# Optional analysis tools of the container image, at the versions tolva's checks pin.
+# Optional analysis tools of the container image, at the versions tolva's checks pin; the binaries'
+# URLs and SHA-256s are the ones scripts/ci-tools.sh installs. tolva-metrics is built from crates/
+# into every image, and golangci-lint is left out, since it runs only with a Go toolchain.
 # Columns: name version source arch url sha256 (arch, url, and sha256 for release binaries only).
 hadolint      2.15.1 binary amd64 https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64 c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
 hadolint      2.15.1 binary arm64 https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-arm64 f6198ef8090f404dbb771abfee086eb8c48ac177f30da7fd3510aca35b344b5d
@@ -17,3 +19,5 @@ zizmor        1.33.1 binary arm64 https://github.com/zizmorcore/zizmor/releases/
 jscpd         5.4.3  npm
 knip          6.49.0 npm
 lizard        1.26.1 pip
+ruff          0.17.6 pip
+semgrep       1.187.0 pip

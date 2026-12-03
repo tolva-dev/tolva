@@ -1,6 +1,7 @@
 name: Container
 
-# Builds the daemon image (docs/guides/container.md) on pull requests without pushing it, and
+# Builds the daemon image (site/src/content/docs/guides/container.md) on pull requests without
+# pushing it, and
 # publishes it to GHCR with provenance and an SBOM when the release workflow pushes a version tag.
 on:
   pull_request:
@@ -9,7 +10,12 @@ on:
       - .dockerignore
       - deploy/container/**
       - packages/**
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
       - pnpm-lock.yaml
+      - scripts/ci-tools.sh
       - .github/workflows/container.yml
   push:
     tags: ['v*.*.*']
@@ -45,17 +51,37 @@ jobs:
           build-args: TOOLS=${{ matrix.tools }}
       - name: Smoke test the image
         run: docker run --rm tolva:test --version
+      - name: The engine names the crate's version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/tolva-metrics/Cargo.toml)
+          docker run --rm --entrypoint tolva-metrics tolva:test --version | grep -F "tolva-metrics $version"
+      - name: The health check passes and SIGTERM drains the daemon
+        run: |
+          mkdir -p "$RUNNER_TEMP/config"
+          echo 'repositories: [tolva-dev/tolva]' > "$RUNNER_TEMP/config/config.yml"
+          chmod -R a+rX "$RUNNER_TEMP/config"
+          docker run -d --name tolva --health-interval 2s --stop-timeout 120 \
+            -v "$RUNNER_TEMP/config:/home/node/.config/tolva:ro" \
+            tolva:test operate:daemon --dry-run --loops record --health 7878
+          for _ in $(seq 60); do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' tolva)" = healthy ] && break
+            sleep 2
+          done
+          docker inspect --format '{{.State.Health.Status}}' tolva | grep -x healthy
+          docker stop tolva
+          docker logs tolva
+          test "$(docker inspect --format '{{.State.ExitCode}}' tolva)" = 0
       - name: Smoke test the tools
         if: ${{ matrix.tools == 'all' }}
         run: |
-          for tool in hadolint actionlint shellcheck gitleaks osv-scanner cargo-machete zizmor jscpd knip lizard; do
+          grep -v '^#' deploy/container/tools.txt | cut -d ' ' -f 1 | sort -u | while read -r tool; do
             docker run --rm --entrypoint "$tool" tolva:test --version
           done
 
   publish:
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
       packages: write # push the image to GHCR
