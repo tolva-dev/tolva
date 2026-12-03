@@ -9,10 +9,16 @@ import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
 import { recipeResultPayload } from './recipe-payload.ts';
 import {
+  releaseCandidatePayload,
+  releasePublishedPayload,
+  releaseVerifiedPayload,
+} from './release-payload.ts';
+import {
   claimResultPayload,
   differentialResultPayload,
   smokeResultPayload,
 } from './runtime-payloads.ts';
+import { tradeoffResultPayload } from './tradeoff-payload.ts';
 import { writePayload } from './write-payload.ts';
 
 const effect = z.enum(['block', 'decide', 'inform']);
@@ -149,6 +155,10 @@ export const eventPayloads = {
   'differential/result': differentialResultPayload,
   'attempt/result': attemptResultPayload,
   'recipe/result': recipeResultPayload,
+  'tradeoff/result': tradeoffResultPayload,
+  'release/candidate': releaseCandidatePayload,
+  'release/verified': releaseVerifiedPayload,
+  'release/published': releasePublishedPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -178,4 +188,8 @@ export const eventVersions: Record<EventKind, number> = {
   'differential/result': 1,
   'attempt/result': 1,
   'recipe/result': 1,
+  'tradeoff/result': 1,
+  'release/candidate': 1,
+  'release/verified': 1,
+  'release/published': 1,
 };

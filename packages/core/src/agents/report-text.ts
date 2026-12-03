@@ -66,6 +66,13 @@ const results: ResultRenderers = {
     })),
   }),
   'classify-work': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  // Shown in the report beside the owner's trade-off decision, as one line of evidence.
+  'judge-tradeoff': (result) => ({ ...result, reason: agentText(result.reason, 'line') }),
+  // Release notes: one line per pull request, which code links; the summary opens the notes.
+  'draft-release-notes': (result) => ({
+    summary: agentText(result.summary, 'paragraph'),
+    lines: result.lines.map(({ pull, text }) => ({ pull, text: agentText(text, 'line') })),
+  }),
   'implement-plan': (result) => ({
     claims: result.claims.map(({ feature, claim, evidence }) => ({
       feature,

@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 11,
+      "language": "java",
+      "lines": 20,
+      "path": "Cart.java",
+      "tokens": 99
+    },
+    {
+      "duplicated": 11,
+      "language": "java",
+      "lines": 14,
+      "path": "Prices.java",
+      "tokens": 74
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "    public static double total(List<Double> prices, double rate) {\n        double total = 0;\n        for (double price : prices) {\n            if (price <= 0) {\n                continue;\n            }\n            total += price * (1 - rate);\n        }\n        return Math.round(total * 100) / 100.0;\n    }\n}",
+      "language": "java",
+      "lines": 11,
+      "locations": [
+        {
+          "end": 20,
+          "path": "Cart.java",
+          "start": 10
+        },
+        {
+          "end": 14,
+          "path": "Prices.java",
+          "start": 4
+        }
+      ],
+      "tokens": 59
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 22,
+    "files": 2,
+    "groups": 1,
+    "lines": 34,
+    "percentage": 64.71,
+    "tokens": 173
+  }
+}

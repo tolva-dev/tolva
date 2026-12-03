@@ -4,11 +4,11 @@ import {
   reportedInCi,
   type AnchoredFinding,
   type FileSystem,
+  type LintFinding,
   type Provider,
   type Severity,
   type ToolRequirement,
 } from '@tolva/plugin';
-import type { LintFinding } from './ruff.ts';
 
 /**
  * golangci-lint at a pinned version, as a release binary. `--no-config` keeps the repository's

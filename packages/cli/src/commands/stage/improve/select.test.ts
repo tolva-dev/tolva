@@ -35,6 +35,14 @@ describe('choose', () => {
     ).toBe('a/high');
   });
 
+  it('breaks a tie in the score by the hotspot score, and only a tie', () => {
+    const picked = (candidates: Candidate[]) =>
+      choose(candidates, { open: [], closed: [] }, settings, now).candidate?.rule;
+    expect(picked([candidate('a/cold'), candidate('a/hot', { hotspot: 40 })])).toBe('a/hot');
+    const pressing = candidate('a/near', { status: 'near' });
+    expect(picked([candidate('a/hot', { hotspot: 100 }), pressing])).toBe('a/near');
+  });
+
   it('skips rules with an open improvement and lets a cool-down expire', () => {
     const closedAt = '2026-10-01T00:00:00Z';
     const pulls = {

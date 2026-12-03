@@ -3,9 +3,11 @@ import { parse } from 'yaml';
 import {
   aspects,
   differentialChecksSchema,
+  releasePolicySchema,
   runtimeMethodSchema,
   smokeChecksSchema,
   tierNames,
+  tradeoffPolicySchema,
 } from '@tolva/core';
 import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
@@ -98,10 +100,11 @@ export const repoConfig = z.strictObject({
           judgeCalls: z.number().int().nonnegative().optional(),
           smoke: runtimeMethodSchema(smokeChecksSchema).optional(),
           differential: runtimeMethodSchema(differentialChecksSchema).optional(),
+          fileDifferences: z.boolean().optional(),
         })
         .optional()
         .describe(
-          "Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes.",
+          "Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes. `fileDifferences` files each differential change accepted on a pull request or refused by Improve's guard as a Build idea (off by default).",
         ),
       budget: z
         .strictObject({
@@ -111,6 +114,7 @@ export const repoConfig = z.strictObject({
           dependency: originBudget,
         })
         .optional(),
+      tradeoff: tradeoffPolicySchema.optional(),
     })
     .optional(),
   agents: z.strictObject({ budget: budgetConfig }).optional(),
@@ -164,6 +168,11 @@ export const repoConfig = z.strictObject({
     .optional()
     .describe(
       '`quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only.',
+    ),
+  release: releasePolicySchema
+    .optional()
+    .describe(
+      "`stage:release` and the daemon's release loop: when a release is due, what makes it major, and its tag prefix and changelog.",
     ),
   triage: z
     .strictObject({ perRun: z.number().int().positive().optional() })
@@ -240,10 +249,15 @@ export const ownerConfig = z.strictObject({
       'Settings per CI provider id, such as `circleci: { token }`; each provider reads its own.',
     ),
   tools: z
-    .strictObject({ fetch: z.boolean().optional(), fetchInCi: z.boolean().optional() })
+    .strictObject({
+      fetch: z.boolean().optional(),
+      fetchInCi: z.boolean().optional(),
+      registryLookups: z.boolean().optional(),
+      registryBudgetSeconds: z.number().int().positive().optional(),
+    })
     .optional()
     .describe(
-      'Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only.',
+      'Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. `registryLookups: false` stops the package registry metadata lookups `deps/libyear` makes (on by default, cached a day), for offline or air-gapped machines; `registryBudgetSeconds` bounds their total time per run (60 by default).',
     ),
   runtime: z
     .strictObject({
@@ -253,7 +267,7 @@ export const ownerConfig = z.strictObject({
     })
     .optional()
     .describe(
-      "Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it.",
+      "Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set, which also lets `stage:verify` re-run a recipe's gates on a head pushed after tolva opened the pull request. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it.",
     ),
   forges: z
     .record(z.string(), z.unknown())

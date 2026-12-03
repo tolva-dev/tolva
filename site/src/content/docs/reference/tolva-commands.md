@@ -66,3 +66,21 @@ Answered by anyone with write access. Without an answer the decision stays open.
 | Command | Stops | Summary |
 | --- | --- | --- |
 | `/tolva type [argument]` | no | Set the work type (`/tolva type bug-fix`): of an issue for its next implementation, of a pull request for its review. |
+
+## tradeoff
+
+Answered by anyone with write access. Without an answer the decision stays open.
+
+| Command | Stops | Summary |
+| --- | --- | --- |
+| `/tolva accept [argument]` | no | Accept the findings on this head, or the one fingerprint named: the trade-off justifies them. |
+| `/tolva reject` | yes | Fail this head: the trade-off does not justify it. |
+
+## release
+
+Answered by anyone with write access. Without an answer the decision stays open.
+
+| Command | Stops | Summary |
+| --- | --- | --- |
+| `/tolva accept [argument]` | no | Approve the release: Land merges the candidate, then tolva tags and releases it. |
+| `/tolva reject` | yes | Fail this head: the release does not go out as it is. |

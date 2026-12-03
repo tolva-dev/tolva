@@ -11,6 +11,8 @@ export interface RepoWeb {
   line: string;
   /** The anchor of a line range in a blob, such as `#L{start}-L{end}`. */
   lines: string;
+  /** A pull request, such as `https://github.com/o/r/pull/{number}`. */
+  pull?: string;
 }
 
 /** What the forge accepts, for writers that have to fit. */

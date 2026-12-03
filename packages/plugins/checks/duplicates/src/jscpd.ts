@@ -1,25 +1,6 @@
 import type { Provider, ToolRequirement } from '@tolva/plugin';
-
-/** One side of a duplicated block; `path` is relative to the repository root. */
-export interface BlockSide {
-  path: string;
-  startLine: number;
-  endLine: number;
-}
-
-/** A block of code jscpd found in two places. */
-export interface Clone {
-  format: string;
-  lines: number;
-  tokens: number;
-  first: BlockSide;
-  second: BlockSide;
-  /** The duplicated code, which identifies the clone across commits whatever its lines. */
-  fragment: string;
-}
-
-/** The floor the tool runs at; `minTokens` and `minLines` module options filter above it. */
-export const scanFloor = { minTokens: 25, minLines: 3 };
+import { scanFloor, type BlockSide, type Clone } from './clone.ts';
+import { engineDuplicates } from './engine.ts';
 
 /** jscpd at a pinned version over the checkout; it parses source text and runs nothing from it. */
 export const jscpdTool: ToolRequirement = {
@@ -44,8 +25,11 @@ export const jscpdTool: ToolRequirement = {
 
 export const reportFile = 'jscpd-report.json';
 
+/** Every clone jscpd finds in the commit, where tolva-metrics cannot run. */
 export const jscpd: Provider<Clone[]> = {
   id: 'jscpd',
+  requires: { tools: [jscpdTool] },
+  fallbackFor: engineDuplicates.id,
   run: async ({ tools }) => {
     const report = (await tools.run(jscpdTool)).files.get(reportFile);
     if (report === undefined) throw new Error(`jscpd wrote no ${reportFile}`);

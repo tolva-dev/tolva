@@ -3,35 +3,18 @@ import {
   signalOf,
   type Ecosystem,
   type Locked,
-  type LockfileSpec,
   type Module,
   type PackageManagerCommands,
   type Plugin,
-  type Provider,
   type Rule,
 } from '@tolva/core';
+import { directCount, transitiveCount } from './counts.ts';
+import { libyear, packageAges } from './libyear.ts';
+import { lockfiles, parseable } from './lockfiles.ts';
 
-export interface Lockfile {
-  path: string;
-  packages: Locked[];
-}
-
-export const lockfiles: Provider<Lockfile[]> = {
-  id: 'lockfiles',
-  async run({ fs, ecosystems }) {
-    const parsers = parseable(ecosystems);
-    const texts = await Promise.all(parsers.map(({ path }) => fs.read(path)));
-    return parsers.flatMap(({ path, parse }, index) => {
-      const text = texts[index];
-      if (text === undefined) return [];
-      try {
-        return [{ path, packages: parse(text) }];
-      } catch {
-        return [];
-      }
-    });
-  },
-};
+export { directCount, transitiveCount } from './counts.ts';
+export { libyear, packageAges } from './libyear.ts';
+export { lockfiles, readLockfiles, type Lockfile } from './lockfiles.ts';
 
 export const duplicateVersions: Rule = {
   id: 'lockfile/duplicate-versions',
@@ -63,19 +46,13 @@ export const duplicateVersions: Rule = {
 
 export const lockfile: Module = {
   id: 'lockfile',
-  summary: 'Lockfiles: duplicate versions a dedupe would merge',
+  summary:
+    'Lockfiles: duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear',
   appliesTo: (facts, ecosystems) =>
     parseable(ecosystems ?? []).some((spec) => facts.packageManagers.includes(spec.packageManager)),
-  providers: [lockfiles],
-  rules: [duplicateVersions],
+  providers: [lockfiles, packageAges],
+  rules: [duplicateVersions, directCount, transitiveCount, libyear],
 };
-
-/** The ecosystems' lockfiles that come with a parser. */
-function parseable(ecosystems: readonly Ecosystem[]): Required<LockfileSpec>[] {
-  return ecosystems
-    .flatMap((ecosystem) => ecosystem.lockfiles ?? [])
-    .flatMap((spec) => (spec.parse ? [{ ...spec, parse: spec.parse }] : []));
-}
 
 /** The commands of the package manager that writes the lockfile at `path`. */
 function commandsFor(

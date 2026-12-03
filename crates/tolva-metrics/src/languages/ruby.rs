@@ -1,4 +1,6 @@
-use crate::language::{Language, Naming, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, Naming, Resolver, Role, TypeOnly,
+};
 
 pub const RUBY: Language = Language {
     id: "ruby",
@@ -30,6 +32,14 @@ pub const RUBY: Language = Language {
         ("do_block", Role::Nest),
         ("lambda", Role::Nest),
         ("comment", Role::Comment),
+        ("string", Role::String),
+        ("regex", Role::String),
+        ("delimited_symbol", Role::String),
+        ("heredoc_body", Role::String),
+        ("subshell", Role::String),
+        ("string_array", Role::String),
+        ("symbol_array", Role::String),
+        ("interpolation", Role::Interpolation),
     ],
     tokens: &[],
     logical_operators: &["&&", "||", "and", "or"],
@@ -39,4 +49,33 @@ pub const RUBY: Language = Language {
         qualifiers: &[],
         receiver: Some("object"),
     },
+    docs: Docs {
+        wrappers: &["argument_list", "call"],
+        skipped: &[],
+        prefixes: &[],
+        docstring: false,
+        exports: Exports::Sections {
+            hidden: &["private", "protected"],
+            shown: &["public"],
+        },
+    },
+    imports: Imports {
+        nodes: &[("call", Import::Call(&["require", "require_relative"]))],
+        package: None,
+        resolver: Resolver::Ruby,
+        type_only: TypeOnly::Never,
+        reexport: None,
+    },
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class"],
+    superclass: &["superclass", "*"],
+    methods: &["method", "singleton_method"],
+    selves: &["self"],
+    accesses: &[("call", "receiver", "method")],
+    members: &["instance_variable"],
+    bare: &["identifier"],
+    fields: &[],
 };

@@ -63,6 +63,7 @@ export function closedOf(pull: PullResponse): ClosedPullRequest {
   return {
     number: pull.number,
     headRef: pull.head.ref,
+    title: pull.title,
     body: pull.body ?? '',
     merged,
     closedAt: pull.closed_at ?? '',

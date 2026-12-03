@@ -60,8 +60,10 @@ for `goal` features it also runs the base, so the report shows progress. A faili
 claim blocks.
 
 `tolva feature:cases` drafts cases for claims that have none, and `tolva feature:cases --pr <n>`
-derives them from a pull request's diff. Both open a pull request: since cases are read from the
-base branch, none runs before you merge it.
+derives them from a pull request's diff, for the features it touches. Both open a pull request:
+since cases are read from the base branch, none runs before you merge it. The daemon's `cases` loop
+runs `feature:cases --pr` on each new pull request head while claims have no case, with at most one
+open proposal per feature.
 
 ### Judged cases
 
@@ -123,9 +125,13 @@ verify:
 ```
 
 Both sides read the base's inputs, so a pull request that edits a fixture does not change what
-either side is fed. stderr is not compared. A difference is a decision for `improve` and
-`dependency` changes, and information for people and Build. Improve also runs the selected checks
-before it opens a pull request, and refuses a fix that changes an output.
+either side is fed. stderr is not compared. Outputs that are not valid UTF-8 are compared as
+bytes, by size, hash, and first differing offset; normalizers apply to text only. A difference is a
+decision for `improve` and `dependency` changes, and information for people and Build. Improve also
+runs the selected checks before it opens a pull request, and refuses a fix that changes an output.
+
+With `verify.runtime.fileDifferences: true`, a difference you accept with `/tolva accept`, or one
+that made Improve refuse a fix, is filed as a Build idea with the input, both outputs, and the diff.
 
 ## Choosing which changes run them
 

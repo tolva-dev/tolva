@@ -22,6 +22,23 @@ Hardening of GitHub Actions workflows.
 | `actions/pull-request-target-checkout` | pull_request_target workflows that check out untrusted pull request code. | security | high | agent |
 | `actions/unpinned-action` | Actions referenced by a tag or branch instead of a commit SHA. | security | medium | deterministic |
 
+## architecture
+
+Module structure: import cycles, coupling, exported API surface, and class metrics from the import graph tolva-metrics builds.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `api/exported-count` | Exported functions of non-test, non-generated sources: the public API surface (raw value). | maintainability | low | — |
+| `architecture/dependency-cycle` | Source files that import each other in a cycle at run time (modules.architecture.typeOnlyEdges: include counts imports needed only for type checking), measured by tolva-metrics. | maintainability | low | agent |
+| `architecture/low-cohesion` | Classes whose methods fall into more groups sharing no member (LCOM4) than modules.architecture.maxLcom4 allows; off unless it is set. | maintainability | low | agent |
+| `classes/count` | Classes declared in non-test, non-generated sources (raw value). | maintainability | low | — |
+| `classes/dit-max` | The deepest inheritance (DIT) of a non-test, non-generated class (raw value). | maintainability | low | — |
+| `classes/lcom4-max` | The most groups of methods that share no member (LCOM4) in one non-test, non-generated class (raw value). | maintainability | low | — |
+| `classes/wmc-max` | The highest weighted methods per class (WMC), cyclomatic complexity summed over its methods, of a non-test, non-generated class (raw value). | maintainability | low | — |
+| `graph/avg-instability` | The mean instability, outgoing over all imports across its border, of directories of non-test, non-generated sources (raw value). | maintainability | low | — |
+| `graph/cycles` | Import cycles among non-test, non-generated sources (raw value). | maintainability | low | — |
+| `graph/max-fan-out` | The most sources one non-test, non-generated source imports (raw value). | maintainability | low | — |
+
 ## ci
 
 CI configuration that no longer runs or soon will not.
@@ -53,7 +70,7 @@ Community health files open-source repositories are expected to have.
 
 ## complexity
 
-Function complexity and length, measured by tolva-metrics, or lizard without it.
+Function complexity, length, and nesting, measured by tolva-metrics, or lizard without it.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
@@ -61,7 +78,10 @@ Function complexity and length, measured by tolva-metrics, or lizard without it.
 | `complexity/complex-function` | Functions above the cyclomatic complexity budget (modules.complexity.maxCcn, default 15). | maintainability | low | agent |
 | `complexity/cyclomatic-max` | The highest cyclomatic complexity of a function in non-test sources (raw value). | maintainability | low | — |
 | `complexity/cyclomatic-total` | Cyclomatic complexity summed over the functions of non-test sources (raw value). | maintainability | low | — |
+| `complexity/deep-nesting` | Functions nested deeper than the budget (modules.complexity.maxNesting, default 4), measured by tolva-metrics. | maintainability | low | agent |
 | `complexity/long-function` | Functions longer than the line budget (modules.complexity.maxLength, default 80). | maintainability | low | agent |
+| `complexity/nesting-max` | The deepest nesting of a function in non-test sources (raw value). | maintainability | low | — |
+| `complexity/params-max` | The most parameters of a function in non-test sources (raw value). | maintainability | low | — |
 
 ## container
 
@@ -83,20 +103,24 @@ Test coverage from the tolva-coverage CI artifact (lcov or Cobertura).
 
 ## docs
 
-Documentation: broken relative links and README sections.
+Documentation: broken relative links, README sections, and comment density and doc coverage measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
 | `docs/broken-link` | Relative links in Markdown that point to files that do not exist. | usability | low | agent |
+| `docs/comment-density` | Comment lines over comment and code lines of non-test, non-generated sources, in percent (raw value). | maintainability | low | — |
+| `docs/doc-coverage` | Exported functions of non-test, non-generated sources with a doc comment or docstring, in percent (raw value). | usability | low | — |
 | `docs/readme-sections` | READMEs without installation or usage sections. | usability | low | agent |
 
 ## duplicates
 
-Duplicated code in any language, found by jscpd.
+Duplicated code, found by tolva-metrics, or by jscpd without it and in other languages.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
 | `duplicates/block` | Blocks of code repeated in two places (modules.duplicates.minTokens, default 50, and minLines, default 5). | maintainability | low | agent |
+| `duplicates/lines` | Lines of non-test, non-generated sources inside a duplicated block (raw value). | maintainability | low | — |
+| `duplicates/ratio` | Share of the lines of non-test, non-generated sources inside a duplicated block (raw value). | maintainability | low | — |
 
 ## features
 
@@ -118,7 +142,7 @@ Dependency licenses from the tolva-sbom CycloneDX artifact against an allow list
 
 ## lint
 
-Language linters run locally when CI publishes no SARIF for them: ruff, golangci-lint.
+Language linters the ecosystems add, run locally when CI publishes no SARIF for them.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
@@ -127,10 +151,13 @@ Language linters run locally when CI publishes no SARIF for them: ruff, golangci
 
 ## lockfile
 
-Lockfiles: duplicate versions a dedupe would merge.
+Lockfiles: duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `deps/direct` | Packages the manifests declare directly, by name per lockfile that records them (raw value). | maintainability | low | — |
+| `deps/libyear` | Years the locked direct dependencies lag behind their latest releases, summed (libyear, raw value). | maintainability | low | — |
+| `deps/transitive` | Locked packages, by name and version, that no manifest declares directly and the repository does not own (raw value). | maintainability | low | — |
 | `lockfile/duplicate-versions` | Packages locked at several versions within one compatible range. | performance-efficiency | low | deterministic |
 
 ## manifest
@@ -145,13 +172,20 @@ Manifests and conventions: package license fields, linters, and test scripts.
 
 ## metrics
 
-Code metrics: file length, and code size measured by tolva-metrics.
+Code metrics: file length, and code size, function length, Halstead volume, maintainability, churn, hotspots, test ratio, and assertion density measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `metrics/churn-files` | Non-test, non-generated files changed in the last 180 days of history (raw value). | maintainability | low | — |
 | `metrics/code-lines` | Lines of code in non-test, non-generated sources, without comments and blanks (raw value). | maintainability | low | — |
 | `metrics/files` | Non-test, non-generated source files the metrics engine measures (raw value). | maintainability | low | — |
+| `metrics/function-length-p90` | The 90th percentile of the lines of code of functions in non-test, non-generated sources (raw value). | maintainability | low | — |
+| `metrics/halstead-volume-total` | Halstead volume summed over the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
+| `metrics/hotspot-top-score` | The score (0–100) of the hottest non-test, non-generated file: complexity × churn over the last 180 days (raw value). | maintainability | low | — |
 | `metrics/long-files` | Non-test source files longer than the line budget (modules.metrics.maxLines, default 400). | maintainability | low | agent |
+| `metrics/maintainability-avg` | The mean maintainability index (0–100) of the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
+| `tests/assertion-density` | Assertions per 100 lines of test code, as tolva-metrics counts them (raw value). | maintainability | low | — |
+| `tests/test-ratio` | Lines of test code per line of non-test code, test files by the ecosystems’ test paths (raw value). | maintainability | low | — |
 
 ## notes
 
@@ -225,10 +259,11 @@ Tests from the tolva-tests JUnit artifact: slow and flaky tests.
 
 ## types
 
-Type safety: escapes from the type checker and strict compiler settings.
+Type safety: escapes from the type checker, the share of code free of them, and strict compiler settings.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `types/coverage` | Code lines free of type escapes in non-test sources of typed languages, in percent (raw value). | maintainability | low | — |
 | `types/escapes` | Type escapes such as any, @ts-ignore, and type: ignore in non-test code. | maintainability | low | agent |
 | `types/strict-off` | TypeScript projects without strict mode. | maintainability | medium | agent |
 

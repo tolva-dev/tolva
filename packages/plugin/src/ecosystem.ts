@@ -6,7 +6,9 @@ import type {
   ModuleRules,
   TypeEscapeSpec,
 } from './ecosystem-checks.ts';
+import type { ReleaseHistorySource } from './package-releases.ts';
 import type { LicenseListing } from './providers.ts';
+import type { ReleaseSupport } from './release.ts';
 import type { RuntimeHinter } from './runtime-hints.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
@@ -18,6 +20,8 @@ export interface Ecosystem {
   /** Globs of configuration files that pin runtimes in setup steps or image tags, as workflows. */
   runtimeConfigs?: string[];
   lockfiles?: LockfileSpec[];
+  /** Registries that date the packages of its lockfiles, for `deps/libyear`. */
+  releaseHistories?: ReleaseHistorySource[];
   linters?: LinterSpec[];
   /** Package manager or CI fact → the ecosystem name dependency update tools use. */
   updateEcosystems?: Record<string, string>;
@@ -44,6 +48,8 @@ export interface Ecosystem {
   moduleRules?: ModuleRules[];
   /** Install, start, and entry point commands its files declare, suggested by `repo:init`. */
   runtimeHints?: RuntimeHinter[];
+  /** How a release candidate writes its version and how its built package is smoke tested. */
+  release?: ReleaseSupport;
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */
@@ -122,6 +128,19 @@ export interface LockfileSpec {
   /** The package manager fact that writes it. */
   packageManager: string;
   parse?(text: string): Locked[];
+  /**
+   * Which packages the repository declares; absent when tolva cannot tell. Reads the lockfile and,
+   * when it does not record the manifests (yarn v1, Poetry), the manifests beside it.
+   */
+  declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>;
+}
+
+/** What a lockfile records of the repository's own manifests. */
+export interface DeclaredPackages {
+  /** Packages its manifests declare, at their locked versions, without its own packages. */
+  direct: Locked[];
+  /** Names of its own workspace packages, which the lockfile may list among its packages. */
+  workspace: string[];
 }
 
 export interface LinterSpec {

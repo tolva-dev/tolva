@@ -1,4 +1,13 @@
-import type { AgentFixPolicy, CheckReport, IndicatorStatus, Signal, Weight } from '@tolva/core';
+import {
+  ruleSlug,
+  type AgentFixPolicy,
+  type CheckReport,
+  type IndicatorStatus,
+  type Signal,
+  type Weight,
+} from '@tolva/core';
+
+export { ruleSlug } from '@tolva/core';
 
 export interface Candidate {
   rule: string;
@@ -12,6 +21,8 @@ export interface Candidate {
   brief?: string;
   /** The rule's agent-fix policy, for agent candidates. */
   policy?: AgentFixPolicy;
+  /** The hotspot score (0–100) of the hottest file its signals are in; breaks ties only. */
+  hotspot?: number;
 }
 
 export interface PullState {
@@ -35,11 +46,6 @@ const agentBatch = 5;
 
 export function branchFor(rule: string): string {
   return `${branchPrefix}${ruleSlug(rule)}`;
-}
-
-/** The rule as its branch names it: `complexity/long-function` is `complexity-long-function`. */
-export function ruleSlug(rule: string): string {
-  return rule.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
 /**
@@ -106,7 +112,12 @@ export function eligibleOf(
       !suppressed.has(branchFor(c.rule)) &&
       withinBudget(c.module, open, settings.budgets),
   );
-  return { eligible: eligible.toSorted((a, b) => improveScore(b) - improveScore(a)) };
+  return { eligible: eligible.toSorted(byScoreThenHotspot) };
+}
+
+/** Improve's score first; between equal scores, the candidate in the hotter file. */
+function byScoreThenHotspot(a: Candidate, b: Candidate): number {
+  return improveScore(b) - improveScore(a) || (b.hotspot ?? 0) - (a.hotspot ?? 0);
 }
 
 function withinBudget(module: string, open: string[], budgets: ImproveSettings['budgets']) {

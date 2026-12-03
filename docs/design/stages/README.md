@@ -5,17 +5,18 @@ gates its output must pass. Producing, judging, and merging are separate stages 
 writes a change never grades it, and so that verification, the real bottleneck once agents write
 code, gets a stage of its own.
 
-| Stage                        | Trigger                                                            | Work: type → recipe                                                          | Judgment tasks                                                                               | Gates                                                                       |
-| ---------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Build](build/README.md)     | An idea issue due a round; an approved spec; a ready planned issue | `feature-slice` → `implement`, `bug-fix` → `bugfix`, `refactor` → `refactor` | `triage-idea` (before Build), `build-round`, `plan-spec`, `classify-work`                    | The `spec` decision, plan checks, recipe gates, diff budget, `build.wip`    |
-| [Improve](improve/README.md) | Signals on the default branch                                      | `signal-fix`: the rule's deterministic fix, or `improve-fix`                 | `rank` (when enabled)                                                                        | Rule re-run, test weakening, behavior guard, WIP, module budgets, cool-down |
-| [Verify](verify/README.md)   | A pull request head                                                | None: the pull request is classified for its settings only                   | `review`, `dependency-review`, `refute` (alone or as a panel), `judge-case`, `classify-work` | [Verdict](../interfaces/verdicts.md) rules                                  |
-| [Revise](revise.md)          | A pull request with failing checks or a conflict                   | No work type: `repair-tests` and `resolve-conflicts` edits                   | —                                                                                            | Tests, test weakening, push policy, `revise.attempts`                       |
-| [Land](land.md)              | A verified head                                                    | None                                                                         | None                                                                                         | Verdicts on the exact head, mergeability, land rules, merge train           |
+| Stage                        | Trigger                                                            | Work: type → recipe                                                          | Judgment tasks                                                                               | Gates                                                                        |
+| ---------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [Build](build/README.md)     | An idea issue due a round; an approved spec; a ready planned issue | `feature-slice` → `implement`, `bug-fix` → `bugfix`, `refactor` → `refactor` | `triage-idea` (before Build), `build-round`, `plan-spec`, `classify-work`                    | The `spec` decision, plan checks, recipe gates, diff budget, `build.wip`     |
+| [Improve](improve/README.md) | Signals on the default branch                                      | `signal-fix`: the rule's deterministic fix, or `improve-fix`                 | `rank` (when enabled)                                                                        | Rule re-run, test weakening, behavior guard, WIP, module budgets, cool-down  |
+| [Verify](verify/README.md)   | A pull request head                                                | None: the pull request is classified for its settings only                   | `review`, `dependency-review`, `refute` (alone or as a panel), `judge-case`, `classify-work` | [Verdict](../interfaces/verdicts.md) rules                                   |
+| [Revise](revise.md)          | A pull request with failing checks or a conflict                   | No work type: `repair-tests` and `resolve-conflicts` edits                   | —                                                                                            | Tests, test weakening, push policy, `revise.attempts`                        |
+| [Land](land.md)              | A verified head                                                    | None                                                                         | None                                                                                         | Verdicts on the exact head, mergeability, land rules, merge train            |
+| [Release](release.md)        | Merged changes past a `release:` threshold; a merged candidate     | `release` → `release`                                                        | `draft-release-notes`                                                                        | Default branch green, strict Verify against the last tag, `release` decision |
 
 Verify is two commands: `stage:verify`, the deterministic gate that runs in CI, and `stage:review`,
 the model layer that runs locally. Each other stage is one command (`stage:build`, `stage:improve`,
-`stage:revise`, `stage:land`); the daemon proposes them as [work items](../structure/scheduler.md)
+`stage:revise`, `stage:land`, `stage:release`); the daemon proposes them as [work items](../structure/scheduler.md)
 and Verify's gate runs in the repository's CI.
 
 ## Flow
@@ -48,7 +49,9 @@ and Verify's gate runs in the repository's CI.
 | Cadence           | Conversational, many rounds                 | Scheduled detection, WIP-limited  | On every new head                       | Continuous reconcile             |
 | Concurrency       | Parallel                                    | Parallel within WIP limit         | Parallel                                | Serial per repository            |
 
-Pull requests from update bots and people enter at Verify.
+Pull requests from update bots and people enter at Verify. [Release](release.md) starts after Land:
+merged changes become a release candidate, a pull request that goes through Verify and Land like
+any other, and once merged, a tag and a forge release.
 
 ## Boundaries
 

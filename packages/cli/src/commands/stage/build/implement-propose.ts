@@ -9,7 +9,7 @@ import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { recipeResultEvent } from '../../../runtime/recipes/evidence/collect.ts';
 import { proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
-import { commitOn } from '../improve/apply.ts';
+import { commitOn } from '../../../runtime/git/git-commit.ts';
 import { changedFiles } from '../improve/fix-checks.ts';
 import type { ImplementContext } from './implement-context.ts';
 import type { ImplementEdit } from './implement-edit.ts';

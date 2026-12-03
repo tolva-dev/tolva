@@ -1,0 +1,166 @@
+{
+  "classes": [],
+  "cycles": [
+    {
+      "id": "742cd7f79a23ca10",
+      "members": ["src/a.ts", "src/b.ts"],
+      "size": 2
+    }
+  ],
+  "directories": [
+    {
+      "afferent": 0,
+      "efferent": 1,
+      "exportedCount": 0,
+      "files": 1,
+      "instability": 1.0,
+      "path": ""
+    },
+    {
+      "afferent": 1,
+      "efferent": 1,
+      "exportedCount": 1,
+      "files": 1,
+      "instability": 0.5,
+      "path": "packages/shared/src"
+    },
+    {
+      "afferent": 1,
+      "efferent": 2,
+      "exportedCount": 4,
+      "files": 4,
+      "instability": 0.67,
+      "path": "src"
+    },
+    {
+      "afferent": 3,
+      "efferent": 0,
+      "exportedCount": 1,
+      "files": 1,
+      "instability": 0.0,
+      "path": "src/util"
+    }
+  ],
+  "external": [
+    {
+      "importers": 1,
+      "name": "express"
+    },
+    {
+      "importers": 1,
+      "name": "lodash"
+    },
+    {
+      "importers": 1,
+      "name": "node:fs"
+    }
+  ],
+  "files": [
+    {
+      "exported": [],
+      "exportedCount": 0,
+      "external": ["lodash"],
+      "fanIn": 0,
+      "fanOut": 1,
+      "imports": ["src/a.ts"],
+      "instability": 1.0,
+      "language": "javascript",
+      "path": "legacy.js",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["shared"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 1,
+      "fanOut": 1,
+      "imports": ["src/util/index.ts"],
+      "instability": 0.5,
+      "language": "typescript",
+      "path": "packages/shared/src/index.ts",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["a"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 4,
+      "fanOut": 1,
+      "imports": ["src/b.ts"],
+      "instability": 0.2,
+      "language": "typescript",
+      "path": "src/a.ts",
+      "typeOnly": [],
+      "unresolved": 0
+    },
+    {
+      "exported": ["b"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 3,
+      "fanOut": 1,
+      "imports": ["src/a.ts"],
+      "instability": 0.25,
+      "language": "typescript",
+      "path": "src/b.ts",
+      "typeOnly": ["src/a.ts"],
+      "unresolved": 0
+    },
+    {
+      "exported": ["c"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 0,
+      "fanOut": 3,
+      "imports": ["src/a.ts", "src/b.ts", "src/util/index.ts"],
+      "instability": 1.0,
+      "language": "typescript",
+      "path": "src/c.ts",
+      "typeOnly": ["src/a.ts", "src/b.ts"],
+      "unresolved": 0
+    },
+    {
+      "exported": ["main"],
+      "exportedCount": 1,
+      "external": ["express", "node:fs"],
+      "fanIn": 0,
+      "fanOut": 4,
+      "imports": ["packages/shared/src/index.ts", "src/a.ts", "src/b.ts", "src/util/index.ts"],
+      "instability": 1.0,
+      "language": "typescript",
+      "path": "src/index.ts",
+      "typeOnly": [],
+      "unresolved": 1
+    },
+    {
+      "exported": ["util"],
+      "exportedCount": 1,
+      "external": [],
+      "fanIn": 3,
+      "fanOut": 0,
+      "imports": [],
+      "instability": 0.0,
+      "language": "typescript",
+      "path": "src/util/index.ts",
+      "typeOnly": [],
+      "unresolved": 0
+    }
+  ],
+  "runtimeCycles": [],
+  "schema": 1,
+  "totals": {
+    "classes": 0,
+    "cycles": 1,
+    "edges": 11,
+    "exported": 6,
+    "external": 3,
+    "files": 7,
+    "filesInCycles": 2,
+    "maxFanOut": 4,
+    "runtimeCycles": 0,
+    "typeOnlyEdges": 3,
+    "unresolved": 1
+  }
+}

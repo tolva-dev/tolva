@@ -1,0 +1,57 @@
+{
+  "files": [
+    {
+      "duplicated": 12,
+      "language": "typescript",
+      "lines": 16,
+      "path": "fetch.ts",
+      "tokens": 150
+    },
+    {
+      "duplicated": 0,
+      "language": "typescript",
+      "lines": 15,
+      "path": "renamed.ts",
+      "tokens": 117
+    },
+    {
+      "duplicated": 12,
+      "language": "typescript",
+      "lines": 17,
+      "path": "retry.ts",
+      "tokens": 121
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "export async function fetchWithRetry<T>(run: () => Promise<T>, options: RetryOptions): Promise<T> {\n  let lastError: unknown;\n  for (let attempt = 1; attempt <= options.attempts; attempt += 1) {\n    try {\n      return await run();\n    } catch (error) {\n      lastError = error;\n      await new Promise((resolve) => setTimeout(resolve, options.delayMs * attempt));\n    }\n  }\n  throw new Error(`gave up after ${options.attempts} attempts: ${String(lastError)}`);\n}",
+      "language": "typescript",
+      "lines": 12,
+      "locations": [
+        {
+          "end": 14,
+          "path": "fetch.ts",
+          "start": 3
+        },
+        {
+          "end": 17,
+          "path": "retry.ts",
+          "start": 6
+        }
+      ],
+      "tokens": 104
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 24,
+    "files": 3,
+    "groups": 1,
+    "lines": 48,
+    "percentage": 50.0,
+    "tokens": 388
+  }
+}

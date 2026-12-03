@@ -1,9 +1,11 @@
 # Metrics engine
 
-`tolva-metrics` measures size and complexity of source files with tree-sitter, in one Rust crate at
-`crates/tolva-metrics` ([#354](https://github.com/tolva-dev/tolva/issues/354)). It is meant to replace
-the local tools whose only job is parsing and counting (lizard today, jscpd later), so these metrics
-run everywhere without Python, a network fetch, or a pinned tool on the machine. Rule ids and
+`tolva-metrics` measures size, complexity, and documentation of source files, finds blocks
+repeated across them, builds the import graph between them, and reads hotspots from the git
+history, with tree-sitter and gitoxide, in one Rust crate at `crates/tolva-metrics`
+([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
+parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
+fetch, or a pinned tool on the machine. Rule ids and
 fingerprints stay as they are; the engine is one more provider behind the same rules.
 
 ## Language tables
@@ -26,9 +28,16 @@ the node kinds of its grammar to roles:
 | `Comment`   | comment                                                  |             |                                            |
 | `DocString` | statement holding only a string (Python)                 |             |                                            |
 
+Two more roles serve [duplicate detection](#duplicates): `String`, a string, template, or regular
+expression literal, which is one token, and `Interpolation`, the code inside one, which is tokens of
+its own. `Operand` and `Operator` override the [Halstead](#halstead) default for a leaf (Rust's
+anonymous `true` and `false` are operands).
+
 A table also lists the logical operators, anonymous tokens with a role (Java's `case`), whether a
-function needs a body, and how anonymous functions and methods are named (the variable an arrow
-function is assigned to, `Class::method` for Java, `self.method` for Ruby). Adding a language is a
+function needs a body, how anonymous functions and methods are named (the variable an arrow
+function is assigned to, `Class::method` for Java, `self.method` for Ruby), and which functions are
+exported and how they are documented ([documentation](#documentation)), and how it imports
+([import graph](#import-graph)). Adding a language is a
 grammar crate in `Cargo.toml`, one table, one entry in `LANGUAGES`, and a golden fixture. The
 grammars are pinned exactly, since the tables name their node kinds.
 
@@ -44,11 +53,215 @@ Supported: JavaScript, TypeScript, TSX, Python, Go, Rust, Java, Ruby.
   `nloc` is the measure `complexity/long-function` reads: the function's first row plus every row
   whose first token is the function's own, so comments, blank lines, and the rows a nested function
   opens are left out. Nested functions are measured on their own and excluded from their parent.
+- **Nesting**: `nesting`, the deepest `If`, `Branch`, or `Structure` of the function, counting
+  itself, under the nesting cognitive complexity uses: an `else if` sits as deep as its `if`, and a
+  `Nest` (a Ruby block, a Python lambda) deepens what it holds. 0 without any.
+- **Halstead**: see [below](#halstead).
+- **Maintainability**: `maintainability`, the maintainability index normalized to 0–100 as Visual
+  Studio scales the SEI formula, higher is easier to maintain:
+  `max(0, (171 − 5.2 ln V − 0.23 G − 16.2 ln L) × 100 / 171)` with Halstead volume `V`, cyclomatic
+  complexity `G`, and `nloc` `L`; `ln` of a value under 1 counts as 0. It has no comment term.
+- **Documentation**: `exported` and `documented` per function, `commentDensity` per file (`comment`
+  over `comment + code`, in percent), and `exported` and `documented` (exported and documented)
+  functions in the totals; see [below](#documentation).
+- **Assertions**: `assertions` per file, the assertion statements and calls of test frameworks;
+  see [below](#assertions). The field is left out of a file without any.
+
+Floating-point values are rounded to two decimals.
+
+### Halstead
+
+`halstead` holds the counts of a function's tokens, nested functions and comments excluded:
+`distinctOperators` (n1), `distinctOperands` (n2), `operators` (N1), `operands` (N2), and from them
+`vocabulary` (n = n1 + n2), `length` (N = N1 + N2), `volume` (N × log2 n), `difficulty`
+(n1 / 2 × N2 / n2, 0 without operands), and `effort` (difficulty × volume). Tokens are the leaves of
+the syntax tree, distinct by their text: a named leaf (an identifier, a number, `true`, `self`) is an
+operand, an anonymous leaf (a keyword, an operator, punctuation) an operator, and a `String` node is
+one operand, interpolations and all. Closing tokens (`)`, `]`, `}`, Ruby's `end`) are not
+counted, as their opening token already is. A table's `Operand` and `Operator` roles override the
+default. The counts are comparable within a language more than across languages, whose grammars
+split code into different leaves.
+
+### Documentation
+
+A function nested in another is never exported. Otherwise each table says:
+
+| Language                    | Exported                                                                                                                                                       | Documented by                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| JavaScript, TypeScript, TSX | inside an `export` statement, through declarators and class bodies, or a top-level declaration named in `export { … }`; not `private`, `protected`, or `#name` | a `/**` comment right before the declaration, past decorators |
+| Python                      | a name without a leading `_`                                                                                                                                   | a docstring                                                   |
+| Go                          | a capitalized name                                                                                                                                             | any comment right before it                                   |
+| Rust                        | `pub` (not `pub(crate)` or `pub(super)`)                                                                                                                       | a `///` or `/**` comment right before it, past attributes     |
+| Java                        | a `public` modifier                                                                                                                                            | a `/**` comment right before it                               |
+| Ruby                        | not after a bare `private` or `protected` in its body (until `public`), and not `private def`                                                                  | any comment right before it                                   |
+
+"Right before" means the comment ends on the line before the declaration or the attribute that opens
+it, with no blank line between.
+
+### Assertions
+
+Assertions are counted in every file; tolva reads them in test files only. Each language has a table
+of its own in `src/assertions/tables.rs`, beside its language table rather than in it: statements
+that assert on their own, and call kinds whose callee is matched. A call counts when its callee, the
+text before its arguments (`::` read as `.`, a macro's `!` dropped), is a plain path of names and
+matches one of the patterns, where `*` stands for any run. A path with a call, block, or literal in
+it is not plain, so `expect(a).toBe(b)` counts once, for `expect`.
+
+| Language                    | Statements | Callee patterns                                                                                                |
+| --------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| JavaScript, TypeScript, TSX | —          | `expect`, `expectTypeOf`, `assert`, `assert.*`, `*.assert.*`, `*.should.*`, AVA, tap, and `node:test` `t.is` … |
+| Python                      | `assert`   | `assert*`, `*.assert*`, `self.fail`, `pytest.raises`, `pytest.warns`, `pytest.fail`                            |
+| Go                          | —          | `t.Error*`, `t.Fatal*`, `t.Fail*` (and `b.`), `assert.*`, `require.*`, `Expect`, `Ω`, `g.Expect`               |
+| Rust                        | —          | the macros `assert`, `assert_*`, `debug_assert*`, `prop_assert*`, `*.assert*`                                  |
+| Java                        | `assert`   | `assert*`, `*.assert*`, `fail`, `*.fail`, `verify`, `*.verify`                                                 |
+| Ruby                        | —          | `expect`, `is_expected.*`, `*.should`, `*.should_not`, `assert*`, `refute*`, `*.must_*`, `*.wont_*`            |
+
+`tests/assertions.rs` checks one snippet per language, with calls that must not count beside those
+that must.
+
+## Duplicates
+
+`tolva-metrics duplicates` finds blocks of equal tokens in two or more places of one language
+(TypeScript and TSX are compared apart, as jscpd does).
+
+- **Tokens**: the leaves of the syntax tree, without comments and docstrings. A string literal is
+  one token up to its first interpolation, between two, and after the last, as a JavaScript lexer
+  splits a template; the interpolations' code is tokens like any other. A token compares by its
+  text; with `--abstract-identifiers` every identifier compares alike (a leaf whose kind names an
+  identifier, or Ruby's `constant`), and with `--abstract-literals` every literal, so copies with
+  renamed variables or other strings and numbers match too. Both are off by default, as jscpd's
+  are.
+- **Winnowing**: a rolling hash over every `k` consecutive tokens, of which each run of `w`
+  consecutive hashes keeps its minimum, with `k + w - 1` = `--min-tokens` (half each). Every run of
+  that many tokens two places share then shares a kept hash. The kept hashes of all files of a
+  language go into one index.
+- **Pairs**: every place a kept hash occurs is paired with the first earlier place (files by path)
+  that shares a run of at least `--min-tokens` tokens with it, as jscpd pairs every copy with the
+  first it saw, and the run is extended in both directions as far as the tokens stay equal. A run
+  within one file ends where its copy begins.
+- **Groups**: runs with at least `--min-lines` lines at their first place (last line minus first plus
+  one) are grouped by that place and their length: the first location, then each copy.
+- **Duplicated lines**: a file's lines inside any location of a group; `percentage` is their sum over
+  the lines of every compared file.
+
+Tokenizing is parallel per file, fingerprinting per file, and extending per kept hash; the output is
+sorted, so it is the same on every run and any number of threads.
+
+## Import graph
+
+`tolva-metrics graph` reads what each file imports and resolves it to a file of the repository or
+an external package ([#367](https://github.com/tolva-dev/tolva/issues/367)). A language table's
+`imports` entry lists the node kinds that import, how each names its target, and the resolver of
+its ecosystem:
+
+| Language                    | Imports read                                                                              | Resolved to a file of the repository                                                                                                                                                                                                                                                                                                                                                                                                     | External, by                 |
+| --------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| JavaScript, TypeScript, TSX | `import … from`, `export … from`, `require('…')`, `import('…')`; type-only imports marked | a relative path as written, with an extension, as the `.ts` behind a `.js`, or a directory's `index`; the `paths` of the nearest `tsconfig.json` (following `extends`); a workspace package by its `package.json` `name`, through `exports`, `types`, `module`, `main`, then `src/index`                                                                                                                                                 | package name (`@scope/name`) |
+| Python                      | `import a.b`, `from m import a, b`; under `if TYPE_CHECKING:` marked type-only            | relative imports from the file's package; absolute ones by dotted name from the outermost package (directories with `__init__.py`), the root, or `src`; `from m import a` prefers the submodule `m.a`                                                                                                                                                                                                                                    | top-level module             |
+| Go                          | import specs                                                                              | under the `module` path of a `go.mod`: every non-test file of the package directory                                                                                                                                                                                                                                                                                                                                                      | import path                  |
+| Rust                        | `mod a;`, `use` paths with lists expanded, `crate::`/`self::`/`super::` paths in code     | `mod a;` by the module file rules (`a.rs`, `a/mod.rs`); `use` through `crate`, `self`, `super` (an inline `mod tests { … }` is part of its file), a child module, or a workspace crate by its `Cargo.toml` name, to the longest prefix that is a module file, and on through the module's named re-export of the next item (`pub use cart::Cart;`) to the module defining it; a path in code the same way, except to an enclosing module | crate name                   |
+| Java                        | `import a.b.C`, `import a.b.*`, `import static`, names of same-package classes in code    | the file of a class by its `package` and file name (an outer class for a nested or static member); every file of a package for `*`; a type or receiver name in code that is a class of the file's own package, unless a single-type import names another class by it                                                                                                                                                                     | package                      |
+| Ruby                        | `require_relative`, `require`                                                             | `require_relative` from the file's directory; `require` of a file under a `lib` directory                                                                                                                                                                                                                                                                                                                                                | first path segment           |
+
+Manifests (`package.json`, `tsconfig*.json`, `go.mod`, `Cargo.toml`) are read from the whole root,
+honoring `.gitignore` and skipping `node_modules`. A relative import that names no file the graph
+reads (a stylesheet, a JSON file, a missing file) is `unresolved`, neither an edge nor external. A
+file importing itself is no edge. Go files of one package reach each other without an edge.
+
+Some dependencies are written in code rather than in an import
+([#379](https://github.com/tolva-dev/tolva/issues/379)). A Rust path through `crate`, `self`, or
+`super` (`crate::a::f()`, `super::x::T`), outermost only and outside `use` declarations and
+visibility (`pub(in crate::a)`), resolves like a `use` path; one that lands on an enclosing module
+of the file (the crate root, a parent `mod.rs`) is no edge, since that module declares the file
+and a child naming its parent's items is the module tree, not a dependency. In Java, every type
+name (`Price` in a declaration, `new Price()`, `extends Price`) and the plain receiver of a call
+or field access (`Price.of(…)`) that is a class of the file's own package is an edge. Neither is
+ever external or unresolved.
+
+**Type-only imports** need no module at run time: TypeScript's `import type`, `export type … from`,
+and an import or export whose every binding is marked `type` (`import { type A, type B }`; not
+`import A, { type B }` or a side-effect `import './a'`), and Python imports inside the
+consequence of `if TYPE_CHECKING:` or `if typing.TYPE_CHECKING:` (not its `else`). They stay
+edges, listed again in the file's `typeOnly`; a target that is also imported at run time is not
+type-only. The language table says how its imports are marked (`TypeOnly::Keyword`,
+`TypeOnly::Guard`).
+
+- **Per file**: `fanIn`, the files importing it (afferent coupling); `fanOut`, the files it imports
+  (efferent coupling); `instability`, `fanOut / (fanIn + fanOut)` (0 without either); its
+  `imports` and `external` packages; `typeOnly`, the imports it needs only for type checking;
+  and its exported API surface, `exportedCount` and the sorted distinct names of its `exported`
+  functions, as [documentation](#documentation) marks them. Coupling counts every edge.
+- **Per directory**, the files directly in it as one package: `afferent` (Ca), the files outside it
+  importing one of its files; `efferent` (Ce), its files importing one outside it; `instability`,
+  `Ce / (Ca + Ce)`; and `exportedCount`.
+- **Cycles**: every strongly connected set of two or more files (each reaches every other through
+  imports), with its members sorted and an `id`, the FNV-1a hash of the members joined by newlines,
+  so the id is stable while the members are. `runtimeCycles` are the same over the edges without
+  the type-only ones: a cycle only type-only imports close is in `cycles` alone, and one that
+  remains has the same members and id in both.
+- **External**: each external package with the number of files importing it.
+- **Classes**: the CK metrics (Chidamber and Kemerer) of every named class of Java, JavaScript,
+  TypeScript, Python, and Ruby, as the language table's `classes` entry declares them:
+  - `methods`: the methods in its body outside nested methods and classes, constructors and
+    class methods included;
+  - `wmc`, weighted methods per class: their cyclomatic complexity summed, as the
+    [metrics](#metrics) measure each;
+  - `dit`, depth of inheritance: 0 without a superclass, else 1 plus the parent's `dit` when the
+    parent is a class of the repository (in the same file, else the only one by that name in the
+    ecosystem), and 1 for a parent from outside it or of an ambiguous name; only the first
+    superclass counts (Python's other bases, interfaces, and mixins do not);
+  - `noc`, number of children: the classes whose parent it is;
+  - `lcom4`: how many groups its methods fall into, two methods linked when they use one member,
+    a method's own name included, so a call links too. Members are used through the instance
+    (`this.x`, `self.m()`), as an instance variable (Ruby's `@x`), or by a bare name the class
+    declares as a method or field (Java's `x` for `this.x`, Ruby's call `m`). 1 is cohesive; 0
+    without methods. Inherited members are not seen.
+
+## History
+
+`tolva-metrics history` reads the git history with [gitoxide](https://github.com/GitoxideLabs/gitoxide)
+(`gix`, pinned exactly), in-process: no `git` binary, hooks, filters, or anything else of the
+repository runs, and the repository is opened isolated from the system, global, and environment
+configuration ([#366](https://github.com/tolva-dev/tolva/issues/366)).
+
+- **Window**: the non-merge ancestors of `--rev` (default `HEAD`) whose committer time is at most
+  `--since` days (default 180) before the commit time of `--rev` itself, walked newest first with
+  that cutoff. The window is anchored at the commit, never at the clock, so a report is the same for
+  a given commit and window on every machine and day. A shallow clone sees only the commits it has.
+- **Changes**: each commit's tree against its first parent's (a root commit's against the empty
+  tree), blobs only, without rename tracking; a renamed file starts over under its new path. Lines
+  added and removed are a histogram line diff of the two blobs, as `git log --numstat` counts them,
+  and 0 for binary content (a NUL byte in the first 8000 bytes). Only files that exist at `--rev` are
+  reported.
+- **Per file**: `commits`, `added`, `removed`, `firstCommit` and `lastCommit` (commit times, in
+  seconds, within the window), `authors`, distinct authors, and `ownership`, the share of its commits
+  by its most frequent author, in percent. Authors are told apart by a hash of their lowercased email
+  after the `.mailmap` of the `--rev` tree (never the working tree's); no name or address is
+  printed.
+- **Coupling**: every pair of files at least `--min-coupling` (default 3) commits change together,
+  counting only commits that change at most `--max-changeset` (default 30) files, so formatting runs
+  and mass renames do not couple everything. `support` is the shared commits over every commit of the
+  window and `confidence` over the commits of the less often changed file of the pair, both in
+  percent. Pairs come most often first, then by paths.
+- **Hotspots**: every changed file in a supported language whose blob at `--rev` has any
+  `complexity`, the cyclomatic complexity summed over its functions (the [metrics](#metrics) of the
+  blob, not the working tree). Its `score` is its complexity over the highest among hotspots times
+  its commits over the highest, times 100: 100 for a file that is both the most complex and the most
+  changed. Hotspots are ranked by score, then by path; `rank` starts at 1.
+
+Commits are diffed and hotspot files parsed in parallel, each worker with its own repository handle;
+the output is sorted, so it is the same on every run and any number of threads. Test files are
+reported like any other; tolva leaves them out of what it reads ([In tolva](#in-tolva)).
 
 ## Command and output
 
 ```
 tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [PATH...]
+tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstract-identifiers]
+                         [--abstract-literals] [--pretty] [PATH...]
+tolva-metrics graph [--root DIR] [--pretty] [PATH...]
+tolva-metrics history [--root REPO] [--rev HEAD] [--since 180] [--min-coupling 3]
+                      [--max-changeset 30] [--pretty]
 ```
 
 Paths are files or directories relative to `--root` (default `.`); directories are walked honoring
@@ -59,7 +272,7 @@ then name.
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "files": [
     {
       "path": "src/grade.py",
@@ -68,6 +281,7 @@ then name.
       "code": 31,
       "comment": 3,
       "blank": 11,
+      "commentDensity": 8.82,
       "functions": [
         {
           "name": "grade",
@@ -77,17 +291,189 @@ then name.
           "nloc": 7,
           "params": 2,
           "cyclomatic": 4,
-          "cognitive": 5
+          "cognitive": 5,
+          "nesting": 2,
+          "halstead": {
+            "distinctOperators": 10,
+            "distinctOperands": 10,
+            "operators": 18,
+            "operands": 13,
+            "vocabulary": 20,
+            "length": 31,
+            "volume": 133.98,
+            "difficulty": 6.5,
+            "effort": 870.87
+          },
+          "maintainability": 66.13,
+          "exported": true,
+          "documented": true
         }
       ]
     }
   ],
-  "totals": { "files": 1, "lines": 45, "code": 31, "comment": 3, "blank": 11, "functions": 1 }
+  "totals": {
+    "files": 1,
+    "lines": 45,
+    "code": 31,
+    "comment": 3,
+    "blank": 11,
+    "functions": 1,
+    "exported": 1,
+    "documented": 1
+  }
 }
 ```
 
-`schema` is bumped on any incompatible change; fields are only added otherwise. `language` is one of
-the table ids above.
+`schema` is bumped on any incompatible change; fields are only added otherwise. Schema 2 added
+`commentDensity`, `nesting`, `halstead`, `maintainability`, `exported`, and `documented`, and the
+totals `exported` and `documented`; every field of schema 1 is unchanged, and the provider reads
+only the schema of the pinned binary. Version 0.6.0 added the per-file `assertions`, left out when
+0, within schema 2. `language` is one of the table ids above.
+
+`duplicates` reports with a `schema` of its own; groups are ordered by their locations:
+
+```json
+{
+  "schema": 1,
+  "minTokens": 50,
+  "minLines": 5,
+  "groups": [
+    {
+      "language": "python",
+      "tokens": 83,
+      "lines": 8,
+      "fragment": "def export(rows, path):\n    \"\"\"Writes the regional summary next to the CSV.\"\"\"\n…",
+      "locations": [
+        { "path": "export.py", "start": 4, "end": 11 },
+        { "path": "report.py", "start": 1, "end": 7 }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "export.py", "language": "python", "lines": 13, "tokens": 112, "duplicated": 8 },
+    { "path": "report.py", "language": "python", "lines": 12, "tokens": 104, "duplicated": 7 }
+  ],
+  "totals": {
+    "files": 2,
+    "lines": 25,
+    "tokens": 216,
+    "duplicated": 15,
+    "groups": 1,
+    "clones": 1,
+    "percentage": 60.0
+  }
+}
+```
+
+`tokens` is what the copies share, `lines` and `fragment` (the lines joined by `\n`, as jscpd's
+report has them) are of the first location, and `clones` counts the pairs of a first location and
+one copy.
+
+`graph` reports with a `schema` of its own; files and directories are ordered by path, cycles by
+their members, and external packages by name:
+
+```json
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "src/a.ts",
+      "language": "typescript",
+      "fanIn": 3,
+      "fanOut": 1,
+      "instability": 0.25,
+      "imports": ["src/b.ts", "src/types.ts"],
+      "typeOnly": ["src/types.ts"],
+      "external": ["express"],
+      "unresolved": 0,
+      "exportedCount": 1,
+      "exported": ["a"]
+    }
+  ],
+  "directories": [
+    {
+      "path": "src",
+      "files": 3,
+      "afferent": 1,
+      "efferent": 1,
+      "instability": 0.5,
+      "exportedCount": 3
+    }
+  ],
+  "cycles": [{ "id": "742cd7f79a23ca10", "size": 2, "members": ["src/a.ts", "src/b.ts"] }],
+  "runtimeCycles": [],
+  "external": [{ "name": "express", "importers": 1 }],
+  "classes": [
+    {
+      "path": "src/view.ts",
+      "name": "View",
+      "line": 3,
+      "superclass": "Base",
+      "methods": 3,
+      "wmc": 4,
+      "dit": 1,
+      "noc": 1,
+      "lcom4": 2
+    }
+  ],
+  "totals": {
+    "files": 6,
+    "edges": 8,
+    "typeOnlyEdges": 2,
+    "external": 3,
+    "unresolved": 1,
+    "cycles": 1,
+    "runtimeCycles": 0,
+    "filesInCycles": 2,
+    "maxFanOut": 4,
+    "exported": 5,
+    "classes": 1
+  }
+}
+```
+
+`edges` counts each importing and imported pair once, `typeOnlyEdges` those of them that are
+type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `runtimeCycles`,
+`classes`, and their totals were added in tolva-metrics 0.7.0 without a schema change. Rust imports through a re-export resolve to the defining module since 0.8.0. `tests/graph.rs` checks every directory of
+`tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
+repository does not read them as its own, and the test copies each fixture under their real names.
+
+`history` reports with a `schema` of its own; `head` is the commit id, `headTime`, `since`,
+`firstCommit`, and `lastCommit` are seconds since the epoch, `commits` and `authors` count the
+window, and files are by path:
+
+```json
+{
+  "schema": 1,
+  "head": "a2844b53aa20ff0bc0a73f2027862479b86eafa9",
+  "headTime": 1770681600,
+  "days": 180,
+  "since": 1755129600,
+  "commits": 6,
+  "authors": 3,
+  "files": [
+    {
+      "path": "src/app.ts",
+      "commits": 4,
+      "added": 7,
+      "removed": 0,
+      "authors": 2,
+      "ownership": 50.0,
+      "firstCommit": 1767225600,
+      "lastCommit": 1769817600
+    }
+  ],
+  "couplings": [
+    { "paths": ["src/app.ts", "src/util.ts"], "commits": 3, "support": 50.0, "confidence": 75.0 }
+  ],
+  "hotspots": [{ "rank": 1, "path": "src/app.ts", "complexity": 5, "commits": 4, "score": 100.0 }]
+}
+```
+
+`tests/history.rs` builds that repository (fixed authors, dates, a side branch merged back, a binary
+file, a deletion, and a `.mailmap`) with `git` in the test and checks the report against
+`tests/history/expected.json`, that the window follows `--rev` and not the clock, and that working
+tree edits change nothing.
 
 ## Parity with lizard
 
@@ -107,16 +493,50 @@ functions and `nloc` for 95.5% (99.9% within one line); the functions over the d
 - Anonymous functions are `(anonymous)` in every language; lizard names Go's `anonymous__0`, `__1`.
 - Getters are named by their property (`budget`); lizard prefixes `get `.
 
+## Parity with jscpd
+
+`tests/duplicates.rs` checks every directory of `tests/clones` against its `expected.json`;
+`tests/duplicates_parity.rs` checks the same fixtures against jscpd 5.4.3's recorded clones
+(`scripts/record-jscpd.sh`) at the module's defaults: the same blocks at the same lines in JavaScript,
+TypeScript, TSX, Go, Rust, and Java. Token counts differ (jscpd's lexers differ from tree-sitter's
+leaves), the lines do not. On this repository's `packages/` at 50 tokens and 5 lines, jscpd reports
+86 clones and tolva-metrics 97: 67 at the same lines, so with the same fingerprint, and 79 of jscpd's
+86 overlap one of tolva-metrics'. Through the duplicates module (both providers at the scan floor,
+then the defaults and the filters of `duplicates/block`), the engine reproduces every one of jscpd's
+18 signals on this repository with the same fingerprint and adds 10; with `minTokens: 25` and
+`minLines: 3`, 209 of jscpd's 238 signals keep their fingerprint and 221 overlap. The deliberate
+differences:
+
+- A block is maximal: it reaches back as far as the tokens stay equal. jscpd starts a block at the
+  first window it has not already paired with another file, so near a third copy its blocks start
+  later or split, and what it reports above a threshold depends on the floor it scanned at.
+- Copies of one block in many files pair with the first copy that shares the whole block; jscpd's
+  pairs follow the order it reads windows in, so among many similar files (the ecosystem recipe
+  tests here) the pairs differ.
+- Comments and docstrings are not tokens. jscpd's generic tokenizer (Python, Go, Rust, Java, Ruby)
+  counts a comment, and a docstring is a string to it, so its blocks stop there.
+- The code of a string's interpolations is tokens of its own (Python f-strings, Ruby `#{}`), where
+  jscpd's generic tokenizer reads the string as one token.
+- jscpd keeps a block when its last line minus its first is at least `--min-lines`; tolva-metrics
+  counts lines, so `--min-lines 5` is jscpd's 4.
+- `duplicated` counts each line once, over every location; jscpd's `duplicatedLines` sums the lines
+  of the first location of every clone.
+
 ## Performance
 
 On a 13th Gen Core i9-13900 (32 threads), measuring `packages/` (93k lines) takes 0.08 s, or 0.85 s
 on one thread; lizard 1.26.1 takes 5.0 s, or 0.86 s with `-t 32`. A two-file `--changed` run is
-under 10 ms. The release binary with all grammars is about 11 MB.
+under 10 ms. Finding the duplicates of `packages/` (730k tokens) at the scan floor of 25 tokens takes
+0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The import graph of
+the whole repository (1,600 files) takes 0.5 s, most of it the exported functions. The release
+binary with all grammars and gitoxide is about 15 MB. `history` over this repository's last 180 days
+(313 commits, 1,887 files) takes 0.12 s, or 1.0 s on one thread, almost all of it parsing the
+hotspot candidates; walking and diffing the commits takes 40 ms.
 
 ## In tolva
 
 The engine is one provider, `tolva-metrics` (`codeMetrics` in `@tolva/plugin`, next to
-`sourceFiles`, since two check plugins read it and plugins never import each other). It runs the
+`sourceFiles`, since several check plugins read it and plugins never import each other; `rawValueRule` builds the raw values below over its non-test, non-generated files). It runs the
 binary as a [local tool](../interfaces/modules.md#local-tools), `tolva-metrics --root {root}` over
 the checkout of the commit, and returns the files of the report; an unknown `schema` fails the
 provider instead of reading as an empty repository.
@@ -128,34 +548,213 @@ provider instead of reading as an empty repository.
   fetched, only when the engine cannot run. The plugin's parity test runs the module over the
   slice 1 fixtures with each provider and expects the same functions, signals, and fingerprints,
   except the differences listed above.
+- **deep nesting**: `complexity/deep-nesting` reports functions whose `nesting` is over
+  `modules.complexity.maxNesting` (default 4), with the `[path, name]` fingerprint keys of the other
+  function rules. It reads the engine alone and has no fallback: without the binary it does not run.
 - **metrics**: `metrics/long-files` takes a file's `lines` from the engine where it measured the
   file and counts the rest itself (the counts agree; other languages keep working), same
   fingerprints.
+- **duplicates**: `duplicates/block` reads the engine's groups (`tolva-metrics duplicates` at the
+  scan floor jscpd runs at, 25 tokens and 3 lines), each the pairs of its first location with every
+  copy, with the same id, message, thresholds, filters, and `[first path, second path, fragment]`
+  fingerprint keys. jscpd is the fallback (`fallbackFor`), and the engine applies only where it has
+  a table for every language the repository has (shell and Semgrep rules aside), so a repository
+  in another language keeps jscpd. The plugin's parity test runs the module over the engine's
+  duplicate fixtures with each provider and expects the same signals and fingerprints, except the
+  differences listed above.
+- **architecture**: the `tolva-metrics-graph` provider runs `tolva-metrics graph --root {root}` and
+  keeps the graph among non-test, non-generated files: their imports of each other and the cycles
+  made of them alone. Type-only imports are no edges there by default: the files lose them from
+  their `imports` and the cycles are the engine's `runtimeCycles`, so an `index.ts` and a
+  `render.ts` that import each other's types for signatures are no cycle, and the `graph/*` values
+  are over runtime edges. `modules.architecture.typeOnlyEdges: include` keeps them (every edge and
+  `cycles`). `architecture/dependency-cycle` reports each cycle, with the sorted member paths as
+  its fingerprint keys, so it keeps its fingerprint while the same files form it, whichever edges
+  count. It applies where the repository has a language the engine reads imports of, and has no
+  fallback. The classes of product files feed the `classes/*` raw values, and
+  `architecture/low-cohesion` reports each class whose `lcom4` is over
+  `modules.architecture.maxLcom4`, fingerprinted by `[path, class name]`. It is off unless that
+  option is a positive whole number: LCOM4 splits a class whose methods reach shared state only
+  through other objects, so a budget is the repository's call.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
-  non-generated files of the languages it supports. Without the engine they have no value, so
-  switching providers never moves them. They are recorded and charted, never judged
+  non-generated files of the languages it supports; the two `tests/` values read the test files
+  instead, by the language-neutral test paths and the ecosystems' own (`testFiles`). Without the
+  engine they have no value, so switching providers never moves them. They are recorded and charted, never judged
   ([measurements](../interfaces/modules.md#measurements)).
 
-| Indicator                     | Value                                       |
-| ----------------------------- | ------------------------------------------- |
-| `complexity/cyclomatic-total` | Cyclomatic complexity summed over functions |
-| `complexity/cyclomatic-max`   | The highest cyclomatic complexity of one    |
-| `complexity/cognitive-total`  | Cognitive complexity summed over functions  |
-| `metrics/code-lines`          | Lines of code (`code`), without comments    |
-| `metrics/files`               | Files the engine measured                   |
+| Indicator                       | Value                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `complexity/cyclomatic-total`   | Cyclomatic complexity summed over functions                                 |
+| `complexity/cyclomatic-max`     | The highest cyclomatic complexity of one                                    |
+| `complexity/cognitive-total`    | Cognitive complexity summed over functions                                  |
+| `complexity/nesting-max`        | The highest `nesting` of one                                                |
+| `complexity/params-max`         | The most `params` of one                                                    |
+| `docs/comment-density`          | `comment` over `comment + code` of every file, in percent (up)              |
+| `docs/doc-coverage`             | `documented` among `exported` functions, in percent (up); none without any  |
+| `duplicates/lines`              | Lines inside a block `duplicates/block` reports, once each                  |
+| `duplicates/ratio`              | Those lines over every line, in percent                                     |
+| `graph/cycles`                  | Cycles `architecture/dependency-cycle` reports                              |
+| `graph/max-fan-out`             | The most product files one product file imports                             |
+| `graph/avg-instability`         | The mean `Ce / (Ca + Ce)` of directories with an import across their border |
+| `api/exported-count`            | Exported functions summed over files: the public API surface                |
+| `classes/count`                 | Classes of product files                                                    |
+| `classes/wmc-max`               | The highest `wmc` of one                                                    |
+| `classes/lcom4-max`             | The highest `lcom4` of one                                                  |
+| `classes/dit-max`               | The highest `dit` of one                                                    |
+| `metrics/code-lines`            | Lines of code (`code`), without comments                                    |
+| `metrics/files`                 | Files the engine measured                                                   |
+| `metrics/function-length-p90`   | The nearest-rank 90th percentile of `nloc` over functions; none without any |
+| `metrics/halstead-volume-total` | Halstead `volume` summed over functions                                     |
+| `metrics/maintainability-avg`   | The mean `maintainability` of functions (up); none without any              |
+| `metrics/churn-files`           | Files the history changed in the window                                     |
+| `metrics/hotspot-top-score`     | The `score` of the hottest file; none without hotspots                      |
+| `tests/test-ratio`              | `code` of test files over `code` of the rest (up); none without the rest    |
+| `tests/assertion-density`       | `assertions` of test files per 100 lines of their `code` (up); none without |
+
+### History in tolva
+
+The history is a second provider, `tolva-metrics-history` (`codeHistory` in `@tolva/plugin`), in
+the `metrics` module: `tolva-metrics history --root {repository} --rev {revision}`, a
+[local tool](../interfaces/modules.md#local-tools) that gets the repository and the commit being
+checked instead of a checkout, so its runs are cached by the commit (`commit:<sha>`) rather than the
+tree; for the working tree the commit is `HEAD`. It is the same binary at the same pin as the
+metrics, so `repo:doctor` lists it once. `historyValueRule` builds the two raw values above over
+the history of non-test, non-generated files (`productHistory`); hotspots keep the ranks and scores
+the engine gave them, so a test file can hold rank 1 and the top product hotspot be rank 2.
+
+Hotspots are evidence for ordering, never a reason to act on their own:
+
+- **Improve** reads them (`hotspotsAt`) when an active module reads the history, and gives each
+  candidate the highest hotspot score among the files its signals are in. It breaks ties in
+  Improve's score, goes to `rank` as a candidate fact, and is recorded in the result as `hotspot`,
+  which the daemon reads as the item's `hotspot` fact
+  ([scheduler](scheduler.md#bounded-judgment)).
+- **`repo:status`** lists the five hottest files at `HEAD` after the quality, with their score,
+  complexity, and commits; nothing without the engine.
 
 ### Getting the binary
 
-Until the npm packages of slice 4, the engine is an installed binary only: `launcher: 'binary'`,
-pinned to the crate's version (`builtFrom: crates/tolva-metrics`; a unit test and the weekly tool
-pins check compare them). tolva runs it when `tolva-metrics --version` on the PATH names that
-version, and never builds or fetches it, with or without `tools.fetch`; PATH entries inside the
-repository under review are dropped as for every tool, so a pull request cannot supply the binary.
-Install it with `cargo install --locked --path crates/tolva-metrics` from a tolva checkout. CI builds
-it (`cargo build --locked --release -p tolva-metrics`) and installs it to `$RUNNER_TEMP/bin` before
-`quality:check`, so tolva measures itself with it. The verify job runs the action, which does not
-have the binary yet, and measures complexity as before; a pinned GitHub release asset per platform
-is the next step, which the action and other repositories can install, before the npm packages.
+The engine is `launcher: 'binary'`, pinned to the crate's version (`builtFrom:
+crates/tolva-metrics`; a unit test and the weekly tool pins check compare them), and ships as npm
+packages ([Distribution](#distribution)) that tolva finds next to itself. tolva never builds or
+fetches it, with or without `tools.fetch`. It resolves, in order, the first that runs and names the
+pinned version:
+
+1. **This platform's package** (`@tolva/metrics-linux-x64-gnu`, …), installed with `@tolva/cli`
+   as an optional dependency: the package's `version` is the pin and its executable has the SHA-256
+   embedded in this build of tolva at release ([Checksums](#checksums)); a development build,
+   which embeds none for the pin, checks the SHA-256 the package's `package.json` declares instead.
+2. **`tolva-metrics` on the PATH**, as for every tool: PATH entries inside the repository under
+   review are dropped, so a pull request cannot supply the binary. `cargo install --locked --path
+crates/tolva-metrics` from a tolva checkout installs it, and CI builds it (`cargo build --locked
+--release -p tolva-metrics`) and installs it to `$RUNNER_TEMP/bin` before `quality:check`, so
+   tolva measures itself with the engine of the commit.
+3. **`@tolva/metrics-wasm`**, verified the same way and run through `node:wasi` (below), on a
+   platform without a package (FreeBSD, Windows on Arm) or where npm skipped optional dependencies.
+   A package whose file does not have the embedded SHA-256 is refused with that reason, not passed
+   over: the engine is then missing until tolva is reinstalled.
+4. Otherwise the engine is missing: `complexity` and `duplicates` fall back to lizard and jscpd
+   (`fallbackFor`), and what reads the engine alone (raw values, `complexity/deep-nesting`,
+   `architecture/dependency-cycle`) does not run.
+
+Packages are resolved from tolva's own location as Node.js resolves its dependencies
+(`createRequire(import.meta.url)`), never from the checkout a tool runs on, so they carry exactly
+the trust of the installed `@tolva/cli`; the embedded checksum pins each file to the engine
+release the CLI was released against, so a package swapped or altered after install, or a
+corrupt one, does not run, and the npm provenance of each package and the build provenance
+attestation of each release asset tie it to the workflow run that built it. The history subcommand
+has no WebAssembly build (gitoxide cannot read objects on WASI), so `tolvaHistoryTool` declares the
+platform packages only and resolves on its own; on a WebAssembly-only install `repo:doctor` warns
+on the engine's line that hotspots (history) are unavailable (the tool's `feature`), while the
+metrics run.
+
+Runs of the engine are cached by the SHA-256 of the build that ran (the package's file, or the
+executable the PATH finds) as well as the version, invocation, and tree, so a locally rebuilt
+engine of the same version never reuses another build's results.
+
+The gate action installs the packages of the pinned version next to its bundle
+(`packages/cli/dist/node_modules`, through `node scripts/engine-packages.ts manifest`, the same
+optional dependencies the CLI declares) and goes on without them when they are not published yet.
+
+### Distribution
+
+Decided in slice 4: prebuilt **executables per platform as optional npm packages**, esbuild-style,
+run by the tool runner, plus a **WASI build** as the universal fallback; not a napi-rs addon. The
+engine stays a tool: a process boundary, JSON over stdout, the runner's timeout and scratch
+directories, the output cache, and the same `--version` probe as every tool, so a crash or a hang
+in a grammar cannot take the CLI down and nothing about the engine needs a second code path. An
+addon would load native code into tolva's own process, need N-API builds per Node.js ABI, and give
+up the timeout; it would save one process start per run (milliseconds against a 0.1 s run).
+
+| Package                           | Build                                                            |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `@tolva/metrics-linux-x64-gnu`    | `x86_64-unknown-linux-gnu`, glibc 2.17 through cargo-zigbuild    |
+| `@tolva/metrics-linux-arm64-gnu`  | `aarch64-unknown-linux-gnu`, glibc 2.17 through cargo-zigbuild   |
+| `@tolva/metrics-linux-x64-musl`   | `x86_64-unknown-linux-musl`, static                              |
+| `@tolva/metrics-linux-arm64-musl` | `aarch64-unknown-linux-musl`, static                             |
+| `@tolva/metrics-darwin-x64`       | `x86_64-apple-darwin`                                            |
+| `@tolva/metrics-darwin-arm64`     | `aarch64-apple-darwin`                                           |
+| `@tolva/metrics-win32-x64-msvc`   | `x86_64-pc-windows-msvc`, static C runtime                       |
+| `@tolva/metrics-wasm`             | `wasm32-wasip1`, C grammars compiled with wasi-sdk; no `history` |
+
+Each platform package declares `os`, `cpu`, and on Linux `libc`, so npm installs only the one that
+fits, and holds `bin/tolva-metrics` and a `tolvaTool` entry (`{ "file", "sha256" }`) in its
+`package.json`; it has no `bin`, so it never shadows anything on the PATH. Every package is
+published at the crate's version, and `@tolva/cli` depends on all of them as optional dependencies
+at the version it pins (`tolvaMetricsTool.prebuilt`), so a CLI release always runs the engine its
+code was written against.
+
+**WASI.** `packages/cli/src/runtime/tools/wasi-run.ts` (bundled as `dist/wasi-run.js`) runs a
+`wasm32-wasip1` module as its own process: `node --no-warnings wasi-run.js [--dir <path>]...
+<module.wasm> [args]`. The module sees only the preopened directories (the parent of its working
+directory by default, which for a tool run is the scratch directory holding the checkout and the
+output), no environment variables, and no network; its exit code is the process's. The engine runs
+unchanged there: rayon falls back to the calling thread, and tree-sitter's `Language` is loaded
+per use instead of kept in the language table, since it is not `Send` on WebAssembly. The fallback
+measures this repository in about 1.4 s on one thread against 0.12 s natively on every core, with
+identical output.
+
+### Checksums
+
+A release build of `@tolva/cli` embeds the SHA-256 of every engine package at the pinned version in
+`packages/cli/src/runtime/tools/embedded-checksums.ts`, keyed by version and package name. The CLI
+release (`release.yml`) generates it, once the pinned version is on npm, from the `SHA256SUMS` of
+the engine's GitHub release (`node scripts/engine-checksums.ts SHA256SUMS`, which requires a sum for
+every package) and commits it with the release, so the tag and the gate action built from it embed
+the same checksums. Resolution checks a package's file against the embedded SHA-256 and ignores what
+the package declares; the package's own `tolvaTool.sha256` counts only for a version the build
+embeds nothing for: a development build, or `main` between a crate bump and the next CLI release.
+`repo:doctor` says which applies on a `prebuilt` line per tool with packages.
+
+**Releasing.** `.github/workflows/engine-release.yml` runs on a `tolva-metrics-v<version>` tag that
+must name the crate's version, and as a dry run by hand. It builds every target (cargo-zigbuild for
+Linux on x64 and arm64 runners, macOS and Windows runners, wasi-sdk for WebAssembly, toolchains
+downloaded and checked by SHA-256 in `crates/tolva-metrics/scripts/install-toolchain.sh`), checks
+each build it can run against the golden fixtures (`scripts/engine-golden.ts`), lays out the
+packages and the release assets with `SHA256SUMS` (`scripts/engine-packages.ts pack`), dry-runs
+`npm publish`, and on a tag publishes each package not yet published with npm trusted publishing
+and provenance, attests the build provenance of every release asset
+(`actions/attest-build-provenance`, with `attestations: write` in the publish job only; check one
+with `gh attestation verify <file> --repo tolva-dev/tolva`), and creates the GitHub release with
+the builds and their checksums. The CLI release
+(`release.yml`) adds the optional dependencies only when the pinned version is on npm, so a CLI
+release before the first engine release still ships, without the engine. CI's `wasm` job builds
+the WebAssembly engine on every pull request and runs the golden fixtures through `wasi-run` and the
+crate's tests on WASI.
+
+### tolva's own CI
+
+The `check` job builds the engine from source and puts it on the PATH before `quality:check`, so
+tolva measures itself, and its CI contract SARIF, with the engine of the commit, which may be ahead
+of the published packages; this build stays after publication. The `verify` job gates pull
+requests through the gate action (`uses: ./`), which installs the `@tolva/metrics-*` packages of the
+crate's version next to its bundle: before the first engine release that install fails and Verify
+runs without the engine on both trees (complexity and duplicates through lizard and jscpd); once the
+version is published, Verify runs the packaged engine with no workflow change, checked against the
+checksums committed with the last CLI release or, for a newer crate version, against what each
+package declares. A pull request that bumps the crate to an unpublished version measures both trees
+without the engine again, so the comparison stays like for like. Verify needs no build-from-source
+step, before or after publication.
 
 ### Verify and `--changed`
 
@@ -185,8 +784,33 @@ grammars are MIT.
    cognitive complexity per function and file size, which lets `metrics/long-files` read `lines`
    instead of counting itself. Verify runs it over both trees in full rather than with `--changed`
    (see above).
-3. **Duplicates**: tree-sitter tokens with a rolling hash (winnowing), a token-count threshold, and
-   cross-file matches, behind the existing `duplicates/*` rules in place of jscpd.
-4. **Distribution**: a napi-rs addon published as per-platform optional npm packages (Linux x64 and
-   arm64, macOS, Windows) and a WASM build as the universal fallback, so `npx tolva` needs no Rust
-   toolchain. External tools stay as the fallback until the engine has shipped there.
+3. **Duplicates** (done, [Duplicates](#duplicates)): tree-sitter tokens with a rolling hash
+   (winnowing), token and line thresholds, and cross-file matches, behind `duplicates/block` in place
+   of jscpd, which stays the fallback, and the raw values `duplicates/lines` and `duplicates/ratio`.
+4. **Distribution** ([Distribution](#distribution)): prebuilt executables as per-platform optional
+   npm packages of `@tolva/cli` and a WASI build as the universal fallback, run by the tool runner,
+   so `npx tolva` and the gate action need no Rust toolchain; the release workflow and the
+   resolution are done, and the packages are published from the first `tolva-metrics-v*` tag.
+   Hardened in [#383](https://github.com/tolva-dev/tolva/issues/383): checksums embedded at
+   release, build provenance attestations, and doctor's note on WebAssembly-only installs.
+   External tools stay as the fallback until the engine has shipped there.
+5. **Function and file metrics** (done, [#365](https://github.com/tolva-dev/tolva/issues/365)):
+   nesting, Halstead, the maintainability index, comment density, and doc coverage in schema 2,
+   their raw values, and `complexity/deep-nesting`.
+6. **Import graph** (done, [#367](https://github.com/tolva-dev/tolva/issues/367),
+   [Import graph](#import-graph)): imports resolved per ecosystem, coupling and instability per
+   file and directory, cycles, and exported API surface, behind `architecture/dependency-cycle` and
+   the `graph/*` and `api/exported-count` raw values, which the [trade-off](../stages/verify/tradeoff.md)
+   scores like every indicator. Follow-ups ([#379](https://github.com/tolva-dev/tolva/issues/379)):
+   type-only edges and runtime cycles, Rust paths and Java same-package names in code, and the CK
+   metrics of classes (WMC, DIT, NOC, LCOM4). Then ([#388](https://github.com/tolva-dev/tolva/issues/388)):
+   the `classes/*` raw values, the opt-in `architecture/low-cohesion`, and Rust imports through a
+   re-export resolved to the defining module.
+7. **History** (done, [#366](https://github.com/tolva-dev/tolva/issues/366),
+   [History](#history)): churn, age, authors, change coupling, and hotspots with gitoxide; the raw
+   values `metrics/churn-files` and `metrics/hotspot-top-score`, an Improve tie-breaker, and the
+   hotspots in `repo:status`. The Web UI does not show them yet.
+8. **Test metrics** (done, [#368](https://github.com/tolva-dev/tolva/issues/368),
+   [Assertions](#assertions)): assertions per file in 0.6.0 and the raw values `tests/test-ratio`
+   and `tests/assertion-density`. Mutation testing is designed, not built
+   ([#381](https://github.com/tolva-dev/tolva/issues/381)).

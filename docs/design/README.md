@@ -63,9 +63,11 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
     - Methods: [static](stages/verify/static.md), [runtime](stages/verify/runtime.md),
       [model](stages/verify/model.md)
     - [Selection](stages/verify/selection.md): choosing methods per change
+    - [Trade-off](stages/verify/tradeoff.md): the net change across indicators, and offsetting rules
     - [Report](stages/verify/report.md): the comment and review a person reads
   - [Revise](stages/revise.md): fixing pull requests tolva did not produce
   - [Land](stages/land.md): keeping verified changes mergeable and merging them serially
+  - [Release](stages/release.md): merged changes to a candidate, verified strictly, released on one approval
 - **Structure**: how it is built
   - [Architecture](structure/architecture.md): packages, daemon, web server, execution, state
   - [Layout](structure/layout.md): the source and document trees and their rules
@@ -76,7 +78,7 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
   - [Writes](structure/writes.md): one writer for every outbound write
   - [Run log](structure/run-log.md): typed events and the id and fingerprint convention
   - [Issues](structure/issues.md): intake, discussion, decisions, and the ledger
-  - [Metrics engine](structure/metrics-engine.md): size and complexity with tree-sitter, in Rust
+  - [Metrics engine](structure/metrics-engine.md): size and complexity with tree-sitter, hotspots from history, in Rust
 - **Interfaces**: what others implement or call
   - [Providers](interfaces/providers.md): forges, CI, agents, reviewers, bots, ecosystems, reports
   - [Modules](interfaces/modules.md): modules and rules, the unit of checks

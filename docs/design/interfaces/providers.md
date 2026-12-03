@@ -68,6 +68,7 @@ interface RepoWeb {
   commit: string; // 'https://github.com/o/r/commit/{sha}'
   line: string; // '#L{start}'
   lines: string; // '#L{start}-L{end}'
+  pull?: string; // 'https://github.com/o/r/pull/{number}', which release notes link to
 }
 ```
 
@@ -90,6 +91,10 @@ left out. The templates are plain data, so the verify result carries them as `fo
 The optional `ensureLabels(labels)` creates the labels a repository does not have yet, with their
 color and description, and leaves the ones it has; GitHub creates each and ignores `422` (already
 exists). `PullRequestDetails.state` is `open`, `closed`, or `merged` (open when absent).
+The optional `createRelease(release)` tags `sha` with `tag` and publishes the forge release with a
+title and notes in one call, returning its URL; a tag that already has a release is left as it is.
+It is a write method, behind the writer's `release` write ([release](../stages/release.md#release)).
+`ClosedPullRequest.title` is what the release notes list for a merged pull request.
 `Forge.pushTarget()` returns a `PushTarget` for the credential the forge was opened with, so a push
 is made as the same identity as the API writes; it is a write method, which only the
 [writer](../structure/writes.md#identity) holds.
@@ -266,7 +271,15 @@ interface Ecosystem {
   markers?: Marker[]; // facts: file or glob (optionally its first line) → language, package manager, test runner
   runtimes?: RuntimeSpec[]; // version files, setup key, images, end-of-life lines
   runtimeConfigs?: string[]; // globs of files whose setup keys and image tags `runtime` reads
-  lockfiles?: { path: string; packageManager: string; parse?(text: string): Locked[] }[];
+  lockfiles?: {
+    path: string;
+    packageManager: string;
+    parse?(text: string): Locked[];
+    // what the manifests declare; reads the manifests through fs when the lockfile does not record
+    // them (yarn v1: package.json files, Poetry: pyproject.toml)
+    declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>; // { direct, workspace }
+  }[];
+  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI
   linters?: {
     language: string;
     covers?: string[];
@@ -287,6 +300,22 @@ interface Ecosystem {
   moduleRules?: ModuleRules[]; // rules joined to a check module under its id
   commentMarkers?: CommentMarkers[]; // how comments start in its files, for `notes`
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
+  release?: ReleaseSupport; // the version in its manifests, and a pack → install → load smoke
+}
+
+interface ReleaseSupport {
+  // root manifests that declare a version, read and rewritten as text (only the version changes)
+  bump?: {
+    file: string;
+    version(text): string | undefined;
+    bump(text, version): string | undefined;
+  }[];
+  // steps with no shell: `root` at the candidate head, `scratch` in an empty directory outside it
+  pack?: {
+    id: string;
+    applies(facts, fs): Promise<boolean>;
+    steps(directory, fs, facts): Promise<PackStep[]>;
+  }[];
 }
 
 interface RuntimeHinter {
@@ -330,6 +359,14 @@ interface UnusedItem {
   name: string;
   line?: number;
 } // what a provider fed to `unused` returns
+
+interface LintSpec {
+  id: string; // 'lint/ruff'
+  summary: string;
+  brief: string;
+  provider: Provider<AnchoredFinding<LintFinding>[]>; // line findings with the tool's byte edits
+  ignoreFiles?: IgnoreFile[];
+} // lintRules(spec): the ModuleRules that join a linter and its one rule to `lint`
 
 interface ManifestEdit {
   file: string; // 'package.json'
@@ -397,25 +434,27 @@ interface UpstreamTools {
 }
 ```
 
-| Part                | Read by                                                                     | Built-in data                                                                  |
-| ------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `markers`           | `detectFacts(fs, ecosystems)`                                               | every ecosystem plugin                                                         |
-| `runtimes`          | the `runtime` module                                                        | all but `rust`                                                                 |
-| `runtimeConfigs`    | the `runtime` module, with `.tool-versions`                                 | `docker` (Dockerfiles); `github-actions`, `circleci` (CI plugins)              |
-| `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in `javascript`, `rust`                                                |
-| `linters`           | `manifest/no-linter`                                                        | `javascript`, `python`, `go`, `ruby`                                           |
-| `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts           | every ecosystem plugin; `github-actions` (CI plugin)                           |
-| `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                 | `javascript`, `python`, `go`, `rust`, `dotnet`                                 |
-| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                        | `jvm` (`Test.kt`, `Test.java`)                                                 |
-| `dependencyUpdates` | `stage:review`'s dependency review                                          | every ecosystem plugin                                                         |
-| `manifestEdits`     | `unused/dependency` fixes, by the manifest's file name                      | `javascript` (package.json), `rust` (Cargo.toml)                               |
-| `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor`  | `javascript` (pnpm, npm), `rust` (cargo)                                       |
-| `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                         | every language ecosystem ([support](../../support.md#coverage-re-measurement)) |
-| `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                          | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                            |
-| `generatedSuffixes` | `isGenerated(path, ecosystems)`: source files, clones, notes, secrets       | `javascript` (`.d.ts`)                                                         |
-| `typeEscapes`       | `types/escapes`; the `types` module applies to their languages              | `javascript` (TypeScript), `python`                                            |
-| `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript` (`manifest`, `types`, `unused`), `rust` (`unused`)                |
-| `commentMarkers`    | `notes`, before its own file formats (YAML, TOML, HTML, SQL, ...)           | every language ecosystem; `docker` (Dockerfile)                                |
+| Part                | Read by                                                                     | Built-in data                                                                            |
+| ------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `markers`           | `detectFacts(fs, ecosystems)`                                               | every ecosystem plugin                                                                   |
+| `runtimes`          | the `runtime` module                                                        | all but `rust`                                                                           |
+| `runtimeConfigs`    | the `runtime` module, with `.tool-versions`                                 | `docker` (Dockerfiles); `github-actions`, `circleci` (CI plugins)                        |
+| `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in `javascript`, `rust`                                                          |
+| `linters`           | `manifest/no-linter`                                                        | `javascript`, `python`, `go`, `ruby`                                                     |
+| `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts           | every ecosystem plugin; `github-actions` (CI plugin)                                     |
+| `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                 | `javascript`, `python`, `go`, `rust`, `dotnet`                                           |
+| `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                        | `jvm` (`Test.kt`, `Test.java`)                                                           |
+| `dependencyUpdates` | `stage:review`'s dependency review                                          | every ecosystem plugin                                                                   |
+| `manifestEdits`     | `unused/dependency` fixes, by the manifest's file name                      | `javascript` (package.json), `rust` (Cargo.toml)                                         |
+| `commands`          | `lockfile/duplicate-versions` and `unused/dependency` fixes; `repo:doctor`  | `javascript` (pnpm, npm), `rust` (cargo)                                                 |
+| `coverage`          | `stage:improve` re-measuring `coverage/lines` fixes                         | every language ecosystem ([support](../../support.md#coverage-re-measurement))           |
+| `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                          | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                                      |
+| `generatedSuffixes` | `isGenerated(path, ecosystems)`: source files, clones, notes, secrets       | `javascript` (`.d.ts`)                                                                   |
+| `typeEscapes`       | `types/escapes`; the `types` module applies to their languages              | `javascript` (TypeScript), `python`                                                      |
+| `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript` (`manifest`, `types`, `unused`), `rust` (`unused`), `python`, `go` (`lint`) |
+| `commentMarkers`    | `notes`, before its own file formats (YAML, TOML, HTML, SQL, ...)           | every language ecosystem; `docker` (Dockerfile)                                          |
+| `release.bump`      | `stage:release`, writing the candidate's version into the root manifests    | `javascript` (package.json), `rust` (Cargo.toml `[package]`, `[workspace.package]`)      |
+| `release.pack`      | `stage:verify` on a release candidate: pack, install without scripts, load  | `javascript` (`npm pack` or `pnpm pack`, `npm install --ignore-scripts`, `import()`)     |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to
@@ -462,7 +501,12 @@ tests) appends them to the `manifest` and `types` modules, so their ids and fing
 same. `knip` (`javascript`) and `cargo-machete` (`rust`) are providers the ecosystems feed to the
 `unused` module: their module rules add no rule but name the module's rules they feed (`feeds`), and
 the generic rules read the `UnusedItem`s of the fed providers, so a language adds unused-code
-detection by adding a provider. `knip`'s ignore files join the module the same way. The `docker`
+detection by adding a provider. `knip`'s ignore files join the module the same way. `ruff`
+(`python`) and `golangci-lint` (`go`) join the `lint` module through `lintRules` from
+`@tolva/plugin`: each adds its provider with one generic rule over its `LintFinding`s, under the
+rule id `lint/<tool>` it had in the check plugin, so ids and fingerprints stay the same; the `lint`
+module itself names no tool and applies where one of the added providers does. ruff's ignore files
+join with it. The `docker`
 plugin carries the `container` module (base image pins, the root user, hadolint). `secrets` skips the lockfiles the ecosystems name, in any directory, and `stage:revise`
 regenerates a conflicting file with `revise.lockfile` when its name is one of them.
 

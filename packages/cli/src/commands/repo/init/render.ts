@@ -28,6 +28,14 @@ export interface InitUpdate {
   unreadable?: string;
   /** What happened to `.tolva/knowledge.md`. */
   knowledge?: KnowledgeOutcome;
+  /** What happened to the purpose and the workflow, the files tolva wrote whole. */
+  generated?: GeneratedOutcome[];
+}
+
+/** A file tolva wrote whole on `--update`: rewritten, current, or left to the owner. */
+export interface GeneratedOutcome {
+  path: string;
+  kind: 'refreshed' | 'unchanged' | 'edited' | 'missing';
 }
 
 /** `.tolva/knowledge.md` on `--update`: created, its marked sections refreshed, or left alone. */
@@ -65,11 +73,18 @@ export function renderInit(result: InitResult): string {
 
 function renderUpdate(result: InitResult, update: InitUpdate): string {
   const agents = [...investigationLines(result.investigation), ...draftLine(result.draft)];
-  const lines = [...configLines(result.base, update), ...knowledgeLines(result.base, update)];
+  const lines = [
+    ...configLines(result.base, update),
+    ...knowledgeLines(result.base, update),
+    ...generatedLines(update),
+  ];
   const next = result.pullRequest
     ? `Opened ${result.pullRequest.url}`
     : `Would open a pull request from ${result.branch}`;
-  const changed = update.added.length > 0 || /created|refreshed/.test(update.knowledge?.kind ?? '');
+  const changed =
+    update.added.length > 0 ||
+    /created|refreshed/.test(update.knowledge?.kind ?? '') ||
+    (update.generated ?? []).some((file) => file.kind === 'refreshed');
   const tail = changed ? [next] : [`The recorded setup on ${result.base} is up to date.`];
   return [...agents, ...lines, ...tail].join('\n');
 }
@@ -88,6 +103,17 @@ function knowledgeLines(base: string, { knowledge }: InitUpdate): string[] {
   if (knowledge?.kind === 'unreadable')
     return [`.tolva/knowledge.md on ${base} is left alone: ${knowledge.reason}`];
   return [];
+}
+
+function generatedLines({ generated = [] }: InitUpdate): string[] {
+  const refreshed = generated.filter((file) => file.kind === 'refreshed').map((file) => file.path);
+  const edited = generated.filter((file) => file.kind === 'edited').map((file) => file.path);
+  return [
+    ...(refreshed.length > 0 ? [`Refreshed, nobody had edited them: ${refreshed.join(', ')}`] : []),
+    ...(edited.length > 0
+      ? [`Left to their owner, edited since tolva wrote them: ${edited.join(', ')}`]
+      : []),
+  ];
 }
 
 function investigationLines(investigation: InitInvestigation | undefined): string[] {

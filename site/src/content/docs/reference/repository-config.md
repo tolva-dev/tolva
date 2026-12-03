@@ -42,22 +42,41 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `commands` | `map of string` | — |
 | `verify` | `object` | — |
 | `verify.patchCoverage` | `number` | — |
-| `verify.runtime` | `object` | Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes. |
+| `verify.runtime` | `object` | Runtime methods: a setup run once per worktree, the per-command timeout, the checks, each method's alone or with the origins it runs for, and the `judge-case` calls one run makes. `fileDifferences` files each differential change accepted on a pull request or refused by Improve's guard as a Build idea (off by default). |
 | `verify.runtime.setup` | `string` | — |
 | `verify.runtime.timeoutSeconds` | `number` | — |
 | `verify.runtime.judgeCalls` | `number` | — |
 | `verify.runtime.smoke` | `object[] \| { origins, checks }` | — |
 | `verify.runtime.differential` | `object[] \| { origins, checks }` | — |
+| `verify.runtime.fileDifferences` | `boolean` | — |
 | `verify.budget` | `object` | — |
 | `verify.budget.human` | `number \| null` | Changed lines of code; `null` removes the limit. |
 | `verify.budget.build` | `number \| null` | Changed lines of code; `null` removes the limit. |
 | `verify.budget.improve` | `number \| null` | Changed lines of code; `null` removes the limit. |
 | `verify.budget.dependency` | `number \| null` | Changed lines of code; `null` removes the limit. |
+| `verify.tradeoff` | `object` | Trade-off judgment: the net score of every indicator delta, and offsetting rules. |
+| `verify.tradeoff.neutral` | `number` | Half the width of the neutral band of the net score; 0.5 by default. |
+| `verify.tradeoff.scales` | `map of number` | The change of an indicator worth one point, per indicator id. |
+| `verify.tradeoff.offsets` | `object[]` | Rules that lower a finding when the trade-off justifies it; never raise one. |
+| `verify.tradeoff.offsets[].finding` | `string \| string[]` *required* | The finding kinds the rule may lower, such as `transition/over-budget`. |
+| `verify.tradeoff.offsets[].when` | `object` | What the change must meet; every condition given must hold. |
+| `verify.tradeoff.offsets[].when.improved` | `string \| string[]` | Indicator ids; at least one must improve by `min` of its scale. |
+| `verify.tradeoff.offsets[].when.min` | `number` | How many of its scales a listed indicator must improve by; 1 by default. |
+| `verify.tradeoff.offsets[].when.net` | `'improved' \| 'neutral'` | The least net class the rule needs; `neutral` (not worse) by default. |
+| `verify.tradeoff.offsets[].workType` | `string \| string[]` | The work types the rule is limited to. |
+| `verify.tradeoff.offsets[].effect` | `'decide' \| 'inform'` | The effect the finding is lowered to; one step lower by default. |
+| `verify.tradeoff.never` | `string[]` | Checks, finding kinds, indicators, or aspects never offset; a worse listed indicator cancels every offset. |
+| `verify.tradeoff.require` | `object[]` | What each work type must meet, raising a finding when it does not; replaces the built-in requirements, `[]` turns them off. |
+| `verify.tradeoff.require[].workType` | `string \| string[]` *required* | The work types the requirement holds for. |
+| `verify.tradeoff.require[].notWorse` | `string \| string[]` | Indicator ids or groups that must not get worse by more than `slack` scales. |
+| `verify.tradeoff.require[].improves` | `string \| string[]` | Indicator ids that must improve; `rule` names the indicator of the Improve rule the pull request fixes. |
+| `verify.tradeoff.require[].slack` | `number` | How many of its scales a `notWorse` indicator may get worse by; 0 by default. |
+| `verify.tradeoff.judge` | `boolean` | Ask a bounded `judge-tradeoff` call whether the intent justifies a neutral trade-off; off by default. |
 | `agents` | `object` | — |
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
-| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work'` | — |
+| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff' \| 'draft-release-notes'` | — |
 | `agents.budget.kinds.<kind>` | `object` | — |
 | `agents.budget.kinds.<kind>.timeoutMs` | `number` | — |
 | `agents.budget.kinds.<kind>.maxCostUsd` | `number` | — |
@@ -110,6 +129,15 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `features.promoteAfter` | `number` | — |
 | `record` | `object` | `quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only. |
 | `record.runtime` | `boolean` | — |
+| `release` | `object` | `stage:release` and the daemon's release loop: when a release is due, what makes it major, and its tag prefix and changelog. |
+| `release.lines` | `number` | Unreleased lines of product code. |
+| `release.changes` | `number` | Changes merged since the last release. |
+| `release.days` | `number` | Days since the last release tag. |
+| `release.features` | `boolean` | A feature completed (goal → invariant); default on. |
+| `release.security` | `boolean` | A security fix releases at once; default on. |
+| `release.breaking` | `string[]` | Finding kinds on a merged pull request that make the release major. |
+| `release.tagPrefix` | `string` | Put before the version in the tag; default `v`. |
+| `release.changelog` | `string` | The changelog file; default `CHANGELOG.md`. |
 | `triage` | `object` | `repo:triage`: how many untriaged ideas one run asks the model about. |
 | `triage.perRun` | `number` | — |
 | `revise` | `object` | — |

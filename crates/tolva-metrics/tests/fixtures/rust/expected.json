@@ -4,13 +4,29 @@
       "blank": 6,
       "code": 49,
       "comment": 3,
+      "commentDensity": 5.77,
       "functions": [
         {
           "cognitive": 4,
           "cyclomatic": 4,
+          "documented": true,
           "end": 14,
+          "exported": true,
+          "halstead": {
+            "difficulty": 7.38,
+            "distinctOperands": 13,
+            "distinctOperators": 12,
+            "effort": 1303.14,
+            "length": 38,
+            "operands": 16,
+            "operators": 22,
+            "vocabulary": 25,
+            "volume": 176.47
+          },
           "length": 11,
+          "maintainability": 61.01,
           "name": "grade",
+          "nesting": 1,
           "nloc": 11,
           "params": 2,
           "start": 4
@@ -18,9 +34,24 @@
         {
           "cognitive": 4,
           "cyclomatic": 4,
+          "documented": false,
           "end": 28,
+          "exported": true,
+          "halstead": {
+            "difficulty": 13.46,
+            "distinctOperands": 12,
+            "distinctOperators": 19,
+            "effort": 3000.39,
+            "length": 45,
+            "operands": 17,
+            "operators": 28,
+            "vocabulary": 31,
+            "volume": 222.94
+          },
           "length": 8,
+          "maintainability": 63.32,
           "name": "find",
+          "nesting": 2,
           "nloc": 8,
           "params": 2,
           "start": 21
@@ -28,9 +59,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 5,
+          "documented": false,
           "end": 38,
+          "exported": true,
+          "halstead": {
+            "difficulty": 9.38,
+            "distinctOperands": 16,
+            "distinctOperators": 15,
+            "effort": 2229.39,
+            "length": 48,
+            "operands": 20,
+            "operators": 28,
+            "vocabulary": 31,
+            "volume": 237.8
+          },
           "length": 8,
+          "maintainability": 62.99,
           "name": "kind",
+          "nesting": 1,
           "nloc": 8,
           "params": 2,
           "start": 31
@@ -38,9 +84,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 2,
+          "documented": false,
           "end": 43,
+          "exported": true,
+          "halstead": {
+            "difficulty": 10.67,
+            "distinctOperands": 12,
+            "distinctOperators": 16,
+            "effort": 2102.42,
+            "length": 41,
+            "operands": 16,
+            "operators": 25,
+            "vocabulary": 28,
+            "volume": 197.1
+          },
           "length": 3,
+          "maintainability": 73.26,
           "name": "evens",
+          "nesting": 0,
           "nloc": 3,
           "params": 1,
           "start": 41
@@ -48,9 +109,24 @@
         {
           "cognitive": 4,
           "cyclomatic": 3,
+          "documented": false,
           "end": 58,
+          "exported": true,
+          "halstead": {
+            "difficulty": 19.0,
+            "distinctOperands": 8,
+            "distinctOperators": 16,
+            "effort": 3833.03,
+            "length": 44,
+            "operands": 19,
+            "operators": 25,
+            "vocabulary": 24,
+            "volume": 201.74
+          },
           "length": 14,
+          "maintainability": 58.46,
           "name": "drain",
+          "nesting": 2,
           "nloc": 14,
           "params": 1,
           "start": 45
@@ -61,11 +137,13 @@
       "path": "sample.rs"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "totals": {
     "blank": 6,
     "code": 49,
     "comment": 3,
+    "documented": 1,
+    "exported": 5,
     "files": 1,
     "functions": 5,
     "lines": 58

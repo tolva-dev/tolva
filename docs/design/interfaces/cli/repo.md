@@ -68,9 +68,15 @@ agent's too) and its new entries are merged into the commented-out `verify.runti
 `facts` section rewritten between its markers, and the `draft` section too with `--draft`; text
 outside the markers stays byte for byte, a section whose markers the owner removed is not added
 back, and markers that do not pair up leave the file alone. A repository without the file gets it.
-Nothing new proposes nothing; the purpose and features are not refreshed. `result` adds `update`:
-the names added, or why the config could not be read, and `knowledge` (`created`, `refreshed` with
-the sections, `unchanged`, or `unreadable` with the reason).
+The files tolva writes whole, `.tolva/purpose.md` and the CI workflow, end with a
+`tolva:generated <digest>` comment line naming the digest of the rest; `--update` rewrites such a
+file (and stamps it again) only while the digest still matches, so a file the owner edited, one
+written before stamps, and one they removed are left alone. The workflow is rendered and pinned
+again; the purpose is rewritten only with `--draft`, from the drafted one, so a drafted purpose is
+never replaced by the template. Nothing new proposes nothing; the features are not refreshed. `result` adds `update`:
+the names added, or why the config could not be read, `knowledge` (`created`, `refreshed` with
+the sections, `unchanged`, or `unreadable` with the reason), and `generated`: per whole file
+`refreshed`, `unchanged`, `edited`, or `missing`.
 
 `repo:init --draft` drafts the purpose, the features, and the knowledge with one `draft-model`
 [agent task](../agent-contract.md). A runner failure, or an agent that reports itself `blocked` or
@@ -135,7 +141,7 @@ only some providers of a module need, such as gitleaks for `secrets`, is marked 
 module runs its other providers without it (`optional: secrets runs without it`). When none of
 a module's providers can run with the tools installed, the module is skipped and the check names
 the tool set each provider needs
-(`complexity is skipped: it needs one of tolva-metrics 0.1.0, lizard 1.26.1`). Modules apply
+(`complexity is skipped: it needs one of tolva-metrics 0.8.0, lizard 1.26.1`). Modules apply
 by the repository's facts, so shellcheck is named only where there are shell scripts.
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and

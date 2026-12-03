@@ -1,4 +1,6 @@
-use crate::language::{Language, Naming, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, Naming, Resolver, Role, TypeOnly,
+};
 
 pub const JAVA: Language = Language {
     id: "java",
@@ -20,6 +22,8 @@ pub const JAVA: Language = Language {
         ("lambda_expression", Role::Nest),
         ("line_comment", Role::Comment),
         ("block_comment", Role::Comment),
+        ("string_literal", Role::String),
+        ("string_interpolation", Role::Interpolation),
     ],
     tokens: &[("case", Role::Decision)],
     logical_operators: &["&&", "||"],
@@ -34,4 +38,41 @@ pub const JAVA: Language = Language {
         ],
         receiver: None,
     },
+    docs: Docs {
+        wrappers: &[],
+        skipped: &[],
+        prefixes: &["/**"],
+        docstring: false,
+        exports: Exports::Modifier {
+            modifier: "modifiers",
+            word: "public",
+        },
+    },
+    imports: Imports {
+        nodes: &[
+            ("import_declaration", Import::Path(None)),
+            ("type_identifier", Import::Reference(None)),
+            ("method_invocation", Import::Reference(Some("object"))),
+            ("field_access", Import::Reference(Some("object"))),
+        ],
+        package: Some("package_declaration"),
+        resolver: Resolver::Java,
+        type_only: TypeOnly::Never,
+        reexport: None,
+    },
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class_declaration"],
+    superclass: &["superclass", "*"],
+    methods: &["method_declaration", "constructor_declaration"],
+    selves: &["this"],
+    accesses: &[
+        ("field_access", "object", "field"),
+        ("method_invocation", "object", "name"),
+    ],
+    members: &[],
+    bare: &["identifier"],
+    fields: &["variable_declarator"],
 };

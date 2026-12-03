@@ -38,6 +38,7 @@ packages/
 │  ├─ limits/         model budgets, write rate limits, and the counters both read from the run log
 │  ├─ notifications/  what to tell the owner from the run log, the digest, and quiet hours
 │  ├─ trust/          pull request outcomes and reverts, and the rates trust levels read
+│  ├─ release/        the release policy, the trigger, the next version, and the notes
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
@@ -59,7 +60,7 @@ packages/
 │     ├─ limits/      the budgets of agent tasks and of one work, from the config and run log
 │     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
 │     ├─ rank/        the bounded `rank` call the scheduler's uses share
-│     ├─ tools/       local tools: resolving, running, and caching pinned executables
+│     ├─ tools/       local tools: resolving (prebuilt npm packages, PATH, WASI), running, caching
 │     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
@@ -86,7 +87,7 @@ site/                          the user docs site (Astro Starlight), published t
 
 An ecosystem plugin holds everything one language brings: facts markers, runtime support data,
 lockfile parsers, linter configurations, CI steps (`ciRecipes`), dependency-update readers, comment
-markers, and the providers it feeds to check modules (knip to `unused`); `docker` also carries the
+markers, and the providers and rules it adds to check modules (knip to `unused`, ruff to `lint`); `docker` also carries the
 `container` module. Adding a language is adding one folder; removing one is deleting it. A CI plugin likewise holds what one CI
 service brings: detection, the run's event and job summary, the workflow `tolva init` writes, and the
 modules that check its configuration.

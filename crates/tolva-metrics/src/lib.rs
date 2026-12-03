@@ -1,11 +1,18 @@
-//! tolva-metrics: size and complexity metrics of source files, measured with tree-sitter.
+//! tolva-metrics: size and complexity metrics of source files, duplicated blocks across them, the
+//! import graph between them, measured with tree-sitter, and hotspots from git history.
 //!
 //! Each language is one table of node kinds ([`language::Language`]); the metrics themselves are
 //! language-neutral.
 
+mod assertions;
 mod collect;
 mod complexity;
+mod docs;
+pub mod duplicates;
 mod functions;
+pub mod graph;
+mod halstead;
+pub mod history;
 pub mod language;
 pub mod languages;
 mod lines;
@@ -13,7 +20,7 @@ pub mod report;
 mod tree;
 
 pub use collect::{changed, discover, label};
-pub use report::{FileMetrics, FunctionMetrics, Report, SCHEMA_VERSION, Totals};
+pub use report::{FileMetrics, FunctionMetrics, Halstead, Report, SCHEMA_VERSION, Totals};
 
 use lines::LineMap;
 use rayon::prelude::*;
@@ -41,19 +48,32 @@ pub fn analyze_file(root: &Path, path: &Path) -> Option<FileMetrics> {
 pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
     let language = languages::for_path(Path::new(path))?;
     let mut parser = tree_sitter::Parser::new();
-    parser.set_language(&language.grammar).ok()?;
+    parser.set_language(&language.grammar()).ok()?;
     let tree = parser.parse(source, None)?;
     let root = tree.root_node();
     let map = LineMap::of(root, source, language);
     let mut functions = functions::functions(root, source, language, &map);
     functions.sort_by(|a, b| (a.start, a.end, &a.name).cmp(&(b.start, b.end, &b.name)));
+    let (code, comment) = (map.code_lines(), map.comment_lines());
     Some(FileMetrics {
         path: path.to_string(),
         language: language.language.id.to_string(),
         lines: map.lines(),
-        code: map.code_lines(),
-        comment: map.comment_lines(),
-        blank: map.lines() - map.code_lines() - map.comment_lines(),
+        code,
+        comment,
+        blank: map.lines() - code - comment,
+        comment_density: density(comment, code),
         functions,
+        assertions: assertions::count(root, source, language.language.id),
     })
+}
+
+/// Comment lines over comment and code lines, in percent; 0 for a file without either.
+fn density(comment: usize, code: usize) -> f64 {
+    #[allow(clippy::cast_precision_loss)]
+    let ratio = |part: usize, whole: usize| part as f64 / whole as f64;
+    match comment + code {
+        0 => 0.0,
+        whole => report::round(100.0 * ratio(comment, whole)),
+    }
 }

@@ -58,24 +58,51 @@ A count that compares against a limit counts what exceeds it, such as functions 
 
 | Indicator | Kind | Unit | Direction | Module | Needs | Threshold |
 | --- | --- | --- | --- | --- | --- | --- |
-| `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.1.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
-| `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.1.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
-| `complexity/cyclomatic-total` | raw value | cyclomatic | down | complexity | tolva-metrics 0.1.0 | — |
-| `complexity/cyclomatic-max` | raw value | cyclomatic | down | complexity | tolva-metrics 0.1.0 | — |
-| `complexity/cognitive-total` | raw value | cognitive | down | complexity | tolva-metrics 0.1.0 | — |
+| `architecture/dependency-cycle` | signal count | signals | down | architecture | tolva-metrics 0.8.0 | — |
+| `architecture/low-cohesion` | signal count | signals | down | architecture | tolva-metrics 0.8.0 | `modules.architecture.maxLcom4` (default 0) |
+| `graph/cycles` | raw value | cycles | down | architecture | tolva-metrics 0.8.0 | — |
+| `graph/max-fan-out` | raw value | files | down | architecture | tolva-metrics 0.8.0 | — |
+| `graph/avg-instability` | raw value | ratio | down | architecture | tolva-metrics 0.8.0 | — |
+| `api/exported-count` | raw value | functions | down | architecture | tolva-metrics 0.8.0 | — |
+| `classes/count` | raw value | classes | down | architecture | tolva-metrics 0.8.0 | — |
+| `classes/wmc-max` | raw value | cyclomatic | down | architecture | tolva-metrics 0.8.0 | — |
+| `classes/lcom4-max` | raw value | groups | down | architecture | tolva-metrics 0.8.0 | — |
+| `classes/dit-max` | raw value | depth | down | architecture | tolva-metrics 0.8.0 | — |
+| `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.8.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
+| `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.8.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
+| `complexity/deep-nesting` | signal count | signals | down | complexity | tolva-metrics 0.8.0 | `modules.complexity.maxNesting` (default 4) |
+| `complexity/cyclomatic-total` | raw value | cyclomatic | down | complexity | tolva-metrics 0.8.0 | — |
+| `complexity/cyclomatic-max` | raw value | cyclomatic | down | complexity | tolva-metrics 0.8.0 | — |
+| `complexity/cognitive-total` | raw value | cognitive | down | complexity | tolva-metrics 0.8.0 | — |
+| `complexity/nesting-max` | raw value | depth | down | complexity | tolva-metrics 0.8.0 | — |
+| `complexity/params-max` | raw value | parameters | down | complexity | tolva-metrics 0.8.0 | — |
 | `coverage/lines` | value metric | % | up | coverage | `tolva-coverage` | — |
-| `duplicates/block` | signal count | signals | down | duplicates | jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
+| `docs/comment-density` | raw value | % | up | docs | tolva-metrics 0.8.0 | — |
+| `duplicates/block` | signal count | signals | down | duplicates | tolva-metrics 0.8.0 or jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
+| `duplicates/lines` | raw value | lines | down | duplicates | tolva-metrics 0.8.0 | — |
+| `duplicates/ratio` | raw value | % | down | duplicates | tolva-metrics 0.8.0 | — |
 | `lint/ruff` | signal count | signals | down | lint | ruff 0.17.6 | — |
 | `lint/golangci-lint` | signal count | signals | down | lint | golangci-lint 2.15.0 | — |
+| `deps/direct` | raw value | packages | down | lockfile | — | — |
+| `deps/transitive` | raw value | packages | down | lockfile | — | — |
+| `deps/libyear` | raw value | years | down | lockfile | — | — |
 | `manifest/no-linter` | signal count | signals | down | manifest | — | — |
 | `metrics/long-files` | signal count | signals | down | metrics | — | `modules.metrics.maxLines` (default 400) |
-| `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.1.0 | — |
-| `metrics/files` | raw value | files | down | metrics | tolva-metrics 0.1.0 | — |
+| `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.8.0 | — |
+| `metrics/files` | raw value | files | down | metrics | tolva-metrics 0.8.0 | — |
+| `metrics/function-length-p90` | raw value | lines | down | metrics | tolva-metrics 0.8.0 | — |
+| `metrics/halstead-volume-total` | raw value | bits | down | metrics | tolva-metrics 0.8.0 | — |
+| `metrics/maintainability-avg` | raw value | index | up | metrics | tolva-metrics 0.8.0 | — |
+| `metrics/churn-files` | raw value | files | down | metrics | tolva-metrics 0.8.0 | — |
+| `metrics/hotspot-top-score` | raw value | score | down | metrics | tolva-metrics 0.8.0 | — |
+| `tests/test-ratio` | raw value | ratio | up | metrics | tolva-metrics 0.8.0 | — |
+| `tests/assertion-density` | raw value | per 100 lines | up | metrics | tolva-metrics 0.8.0 | — |
 | `notes/aging` | signal count | signals | down | notes | — | `modules.notes.maxAgeDays` (default 365) |
 | `patterns/findings` | signal count | signals | down | patterns | semgrep 1.187.0 | — |
 | `repository/missing-license` | signal count | signals | down | repository | — | — |
 | `sarif/findings` | signal count | signals | down | sarif | `tolva-findings` | — |
 | `types/escapes` | value metric | escapes | down | types | — | — |
+| `types/coverage` | raw value | % | up | types | — | — |
 | `types/strict-off` | signal count | signals | down | types | — | — |
 | `unused/file` | signal count | signals | down | unused | knip 6.49.0 | — |
 | `unused/export` | signal count | signals | down | unused | knip 6.49.0 | — |
@@ -108,6 +135,7 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `community/pull-request-template` | signal count | signals | down | community | — | — |
 | `docs/broken-link` | signal count | signals | down | docs | — | — |
 | `docs/readme-sections` | signal count | signals | down | docs | — | — |
+| `docs/doc-coverage` | raw value | % | up | docs | tolva-metrics 0.8.0 | — |
 | `repository/missing-readme` | signal count | signals | down | repository | — | — |
 
 ## portability

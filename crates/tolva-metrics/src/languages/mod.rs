@@ -25,14 +25,18 @@ pub static LANGUAGES: [&Language; 8] = [
     &ruby::RUBY,
 ];
 
-/// A language with its grammar loaded and its roles indexed by node kind id.
+/// A language with its roles indexed by node kind id. The grammar is loaded per use rather than
+/// kept, so the table stays `Send + Sync` on WebAssembly, where tree-sitter's `Language` is not.
 pub struct Compiled {
     pub language: &'static Language,
-    pub grammar: tree_sitter::Language,
     roles: Vec<Option<Role>>,
 }
 
 impl Compiled {
+    pub fn grammar(&self) -> tree_sitter::Language {
+        (self.language.grammar)()
+    }
+
     pub fn role(&self, node: Node) -> Option<Role> {
         self.roles
             .get(usize::from(node.kind_id()))
@@ -42,6 +46,13 @@ impl Compiled {
 
     pub fn is_logical_operator(&self, kind: &str) -> bool {
         self.language.logical_operators.contains(&kind)
+    }
+
+    /// The syntax tree of `source` in this language.
+    pub fn parse(&self, source: &[u8]) -> Option<tree_sitter::Tree> {
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&self.grammar()).ok()?;
+        parser.parse(source, None)
     }
 }
 
@@ -67,11 +78,7 @@ fn compile(language: &'static Language) -> Compiled {
                 .and_then(|id| role_of(language, &grammar, id))
         })
         .collect();
-    Compiled {
-        language,
-        grammar,
-        roles,
-    }
+    Compiled { language, roles }
 }
 
 fn role_of(language: &Language, grammar: &tree_sitter::Language, id: u16) -> Option<Role> {

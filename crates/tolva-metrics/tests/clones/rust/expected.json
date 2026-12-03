@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 8,
+      "language": "rust",
+      "lines": 13,
+      "path": "config.rs",
+      "tokens": 142
+    },
+    {
+      "duplicated": 8,
+      "language": "rust",
+      "lines": 8,
+      "path": "parse.rs",
+      "tokens": 110
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "pub fn settings(text: &str) -> Vec<(String, u32)> {\n    text.lines()\n        .map(str::trim)\n        .filter(|line| !line.is_empty() && !line.starts_with('#'))\n        .filter_map(|line| line.split_once('='))\n        .filter_map(|(key, value)| Some((key.trim().to_string(), value.trim().parse().ok()?)))\n        .collect()\n}",
+      "language": "rust",
+      "lines": 8,
+      "locations": [
+        {
+          "end": 9,
+          "path": "config.rs",
+          "start": 2
+        },
+        {
+          "end": 8,
+          "path": "parse.rs",
+          "start": 1
+        }
+      ],
+      "tokens": 107
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 16,
+    "files": 2,
+    "groups": 1,
+    "lines": 21,
+    "percentage": 76.19,
+    "tokens": 252
+  }
+}

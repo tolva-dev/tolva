@@ -10,7 +10,9 @@ import { fixTask } from '../../commands/stage/improve/fix-task.ts';
 import { dependencyAttachments } from '../../commands/stage/review/dependency/prompt.ts';
 import { refuteTask } from '../../commands/stage/review/refute.ts';
 import { reviewTask } from '../../commands/stage/review/review-task.ts';
+import { notesTask } from '../../commands/stage/release/notes-task.ts';
 import { conflictTask, repairTask } from '../../commands/stage/revise/repair-tasks.ts';
+import { intentTask } from '../../commands/stage/verify/intent/task.ts';
 import { judgeTask } from '../../commands/stage/verify/runtime/judge-task.ts';
 import { rankTask } from '../rank/rank.ts';
 import { classifyTask } from '../recipes/classify-task.ts';
@@ -38,6 +40,11 @@ const facts = [
   { update: { name: u, ecosystem: u, from: u, to: u }, upstreamDiff: u, notes: [u], usage: [u] },
 ];
 const feature = { id: u, path: u, title: u, claims: [u] } as never;
+const tradeoff = {
+  ...{ net: 0, class: 'neutral', band: 0.5, offsets: [], requirements: [], lowered: [] },
+  deltas: [{ id: u, unit: u, base: 1, head: 2, delta: 1, score: -0.1, parts: [{ key: u }] }],
+  change: [{ id: u, unit: u, value: 1, limit: null }],
+} as never;
 
 /** Every agent kind's task, built by its command's own builder from untrusted inputs only. */
 export const untrustedTasks: Record<AgentKind, () => AgentTask> = {
@@ -101,6 +108,13 @@ export const untrustedTasks: Record<AgentKind, () => AgentTask> = {
     ),
   'classify-work': () =>
     classifyTask({ number: 1, title: u, body: u }, [{ id: u, summary: u }], revision),
+  'judge-tradeoff': () =>
+    intentTask({ pull: { number: 1, title: u, body: u }, tradeoff, workType: u }, scope),
+  'draft-release-notes': () =>
+    notesTask(
+      { version: u, entries: [{ pull: 1, title: u, url: u, section: 'Fixes', body: u }] },
+      scope,
+    ),
   'reproduce-bug': () => reproduceTask({ number: 1, title: u, body: u, reproduction: u }, revision),
   'implement-plan': () =>
     implementTask(

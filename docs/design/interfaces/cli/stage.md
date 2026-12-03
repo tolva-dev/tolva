@@ -9,11 +9,11 @@ write is checked against the forge and shown with `applied: false`.
 Commands that judge or act on a pull request (`verify`, `review`, `land`, `revise`) read
 `.tolva/config.yml` from the pull request's base branch, never from the working tree, so a pull
 request cannot change the policy it is judged by; an invalid base config is an error. `improve`,
-`learn`, and `decide` read it from the default branch the same way, so the plugins and opt-ins they
+`learn`, `release`, and `decide` read it from the default branch the same way, so the plugins and opt-ins they
 run are merged ones ([Trust](../modules.md#trust)).
 
 An open issue or pull request labeled `tolva:hold` stops the commands that change code or merge
-(`land`, `revise`, `improve`, `learn`, `build --implement`): they exit with 3 and say which issue holds the repository.
+(`land`, `revise`, `improve`, `learn`, `release`, `build --implement`): they exit with 3 and say which issue holds the repository.
 `verify` and `review` keep reporting, so the owner still sees the state of every pull request.
 
 ## `stage:build [idea]` (alias `build`)
@@ -113,6 +113,27 @@ tolva stage:learn [--dry-run]
 writer's), a `detail`, the `entries`, and the pull request `url`. `effects`: the `push` and
 `pull-request` writes.
 
+## `stage:release` (alias `release`)
+
+Runs the [Release](../../stages/release.md) stage once. When a merged release candidate's tag is
+missing, it tags the merge commit and publishes the forge release with the version's notes from the
+merged changelog (one `release` write). Otherwise, unless a candidate is open, nothing was merged
+since the last release tag, or the default branch is red, it proposes the next candidate on
+`tolva/release/next`: the version from the changes since the tag (or `--version`), the notes (one
+bounded `draft-release-notes` call writes their prose), the root manifests bumped through the
+ecosystems' `release.bump`, and the changelog. It reads `release:` from the default branch for the
+tag prefix, the changelog path, and the finding kinds that make a release major; the thresholds are
+the daemon's `release` loop's, not this command's.
+
+```
+tolva stage:release [--version <x.y.z>] [--dry-run]
+```
+
+`result`: `outcome` `published`, `opened`, `planned`, `idle`, or, exiting 3, `waiting` (the default
+branch is red), `held`, `stale`, or `refused` (a last tag that is not semver; pass `--version`), a
+`detail`, the `version`, and the release or pull request `url`. `effects`: the `release` write, or
+the `push` and `pull-request` writes.
+
 ## `stage:verify <pr>` (alias `verify`)
 
 Judges the pull request head and posts the report. With `--ci` it runs as the gate inside a
@@ -143,7 +164,9 @@ judged by, `outcome` (the `verdict` `pass`, `fail`, `pending`, or `needs-decisio
 with its effect, the CI checks, and the indicators), `quality` (the `quality:check --diff` report),
 `checks`, `change`, the `overrides` that applied, the `ignoredAnswers`, `typed` (the work type's
 classification and its `recipe`), and `recipe` (the latest recorded `recipe/result` of a pull
-request tolva opened, and its commit; [evidence](../../work/evidence.md)). `effects`: the
+request tolva opened, and its commit; on a later head, the gates run again there with
+`runtime.local: true` and outside `--ci`, or `notRerun` with why not;
+[evidence](../../work/evidence.md#verify-report)). `effects`: the
 `tolva/verify` check run bound to the head and the report comment; under `--ci` a write that fails
 is reported in its effect instead of failing the command.
 

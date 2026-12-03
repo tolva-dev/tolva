@@ -217,6 +217,17 @@ Propose ignore entries in .tolva/config.yml for improvements closed unmerged.
 - Aliases: —
 - Scope: `forge`
 
+### stage:release
+
+Propose a release candidate from the merged changes, and release it once merged.
+
+- Aliases: `release`
+- Scope: `forge`
+
+| Option | Short | Repeatable |
+| --- | --- | --- |
+| `--version <version>` | — | no |
+
 ### stage:verify
 
 Judge a pull request head and post the verdict and report.

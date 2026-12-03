@@ -3,6 +3,7 @@ import { attentionSummary } from '../../../../runtime/report/attention.ts';
 import { commitUrl } from '../../../../runtime/report/links.ts';
 import { plural } from '../../../../runtime/report/markdown.ts';
 import { workTypeLine } from '../../../../runtime/report/work-type.ts';
+import { releaseLines } from './release.ts';
 
 const icons = { pass: '✅', fail: '❌', pending: '⏳', 'needs-decision': '🟡' } as const;
 const verdicts = {
@@ -24,6 +25,7 @@ export function headline(input: ReportInput): string[] {
     '',
     workTypeLine(input.typed),
     '',
+    ...releaseLines(input.outcome.release),
   ];
 }
 

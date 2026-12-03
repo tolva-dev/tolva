@@ -29,19 +29,21 @@ carries no write. Work items, the tier table, and the pure `order` are in core (
 | `cost`    | `{ agentCalls: 1, minutes: 6, usd: 0.4 }`   | Estimate: the run log median for this kind and repository         |
 | `source`  | `{ trigger: check-completed }` or the sweep | Why the subject was looked at                                     |
 
-| Kind              | Proposed by                                     | Command                   | Uses                     |
-| ----------------- | ----------------------------------------------- | ------------------------- | ------------------------ |
-| `review`          | `review` loop, per open pull request            | `stage:review`            | Agent call               |
-| `revise`          | `revise` loop, per open pull request            | `stage:revise`            | Worktree, agent call     |
-| `merge`           | `land` loop, per open pull request              | `stage:land`              | Merge train, forge write |
-| `record`          | `record` loop                                   | `quality:record`          | Forge write              |
-| `learn`           | `learn` loop                                    | `stage:learn`             | Worktree, agent call     |
-| `improve`         | `improve` loop                                  | `stage:improve`           | Worktree, agent call     |
-| `decision`        | `decisions` loop                                | `repo:decisions`          | Forge write              |
-| `triage`          | `triage` loop, while an idea waits              | `repo:triage`             | Agent call               |
-| `build-round`     | `build` loop, while a discussion is due a round | `stage:build`             | Agent call               |
-| `build-implement` | `build` loop, while a planned issue is untried  | `stage:build --implement` | Worktree, agent call     |
-| `promote`         | `promote` loop                                  | `feature:promote`         | Forge write              |
+| Kind              | Proposed by                                      | Command                   | Uses                     |
+| ----------------- | ------------------------------------------------ | ------------------------- | ------------------------ |
+| `review`          | `review` loop, per open pull request             | `stage:review`            | Agent call               |
+| `revise`          | `revise` loop, per open pull request             | `stage:revise`            | Worktree, agent call     |
+| `merge`           | `land` loop, per open pull request               | `stage:land`              | Merge train, forge write |
+| `record`          | `record` loop                                    | `quality:record`          | Forge write              |
+| `learn`           | `learn` loop                                     | `stage:learn`             | Worktree, agent call     |
+| `improve`         | `improve` loop                                   | `stage:improve`           | Worktree, agent call     |
+| `decision`        | `decisions` loop                                 | `repo:decisions`          | Forge write              |
+| `triage`          | `triage` loop, while an idea waits               | `repo:triage`             | Agent call               |
+| `build-round`     | `build` loop, while a discussion is due a round  | `stage:build`             | Agent call               |
+| `build-implement` | `build` loop, while a planned issue is untried   | `stage:build --implement` | Worktree, agent call     |
+| `cases`           | `cases` loop, per open pull request              | `feature:cases --pr <n>`  | Worktree, agent call     |
+| `promote`         | `promote` loop                                   | `feature:promote`         | Forge write              |
+| `release`         | `release` loop, while a release is due or tagged | `stage:release`           | Agent call, forge write  |
 
 The repository loops propose one item per repository, the pull request loops one per open pull
 request. `stage:land` decides for a `merge` item whether to update the base, merge, or escalate;
@@ -59,6 +61,7 @@ repository's CI, and the ledger is `repo:ledger`.
 | `deadline` | When a decision defaults                   | The earliest default deadline (topic `afterDays` after `since`) of open decision issues |
 | `score`    | The loop's own score                       | Revise: 1 for others' pull requests, 0 for tolva's own; Improve: its score              |
 | `risk`     | A recorded review risk level               | The newest review report of the pull request                                            |
+| `hotspot`  | Improve: how hot the chosen candidate is   | The `hotspot` of the newest `stage:improve` result that has a `score`                   |
 
 A `build-round` item always has `waiting: person`, since a round answers an owner. A
 `build-implement` item is proposed only while a ready planned issue was not already tried at its
@@ -67,7 +70,12 @@ text and the clone's head, read from the run log
 while an idea is untriaged, or, to apply the owners' answers on triaged ideas, while a `/tolva`
 command on an issue is newer than the last `repo:triage` run there. Applying answers calls
 no model, but the item is admitted as agent work, so a spent `triage` budget delays the answers
-too. `cost` is the median of the same kind's recent runs in the repository (`limits/cost.ts`):
+too. A `cases` item is proposed for an open pull request only while the default branch has `goal`
+or `invariant` features with claims no case names, the pull request is not named like a claim cases
+proposal (`tolva/claim-cases*`), and the run log has no `feature:cases` run on it at its head (the
+result names the head it read, also when a proposal for it is open), so each head is checked once. The command then drafts only for the features the change touches that no open
+proposal covers ([drafted cases](../stages/verify/runtime.md#drafted-cases)), calling no model when
+there are none. `cost` is the median of the same kind's recent runs in the repository (`limits/cost.ts`):
 minutes from `command/run`, calls and cost from `agent/report` summed per run.
 
 ## One pass
@@ -94,21 +102,21 @@ losing it loses no work and causes no wrong write, because every item is re-read
 
 Finish what is closest to done, then what others wait on, then new work.
 
-| Tier                   | Items                                                                      | Score within the tier       |
-| ---------------------- | -------------------------------------------------------------------------- | --------------------------- |
-| 1 Merge-ready          | `merge` of a verified head on the current base                             | none (age)                  |
-| 2 Unblocking           | `update-base` for the train head, `regenerate`, anything with `blocks > 0` | `blocks`                    |
-| 3 People waiting       | Answered decisions to apply, `/tolva` commands, Build rounds               | none (age)                  |
-| 4 Decisions defaulting | A decision whose `deadline` falls within `defaultingWindowHours`           | time left                   |
-| 5 Revise               | Failing heads within the revise round limit                                | origin: external before own |
-| 6 Verify and review    | New heads, then reviews of heads that passed the gate                      | `risk`, then `score`        |
-| 7 Improve              | One Improve candidate per repository; `triage`, `build-implement`          | the loop's `score`          |
-| 8 Ledger               | Decisions, `record`, `learn`, and `promote`                                | none (age)                  |
+| Tier                   | Items                                                                                 | Score within the tier       |
+| ---------------------- | ------------------------------------------------------------------------------------- | --------------------------- |
+| 1 Merge-ready          | `merge` of a verified head on the current base                                        | none (age)                  |
+| 2 Unblocking           | `update-base` for the train head, `regenerate`, anything with `blocks > 0`            | `blocks`                    |
+| 3 People waiting       | Answered decisions to apply, `/tolva` commands, Build rounds                          | none (age)                  |
+| 4 Decisions defaulting | A decision whose `deadline` falls within `defaultingWindowHours`                      | time left                   |
+| 5 Revise               | Failing heads within the revise round limit                                           | origin: external before own |
+| 6 Verify and review    | New heads, then reviews of heads that passed the gate                                 | `risk`, then `score`        |
+| 7 Improve              | One Improve candidate per repository; `triage`, `build-implement`, `cases`, `release` | `score`, then `hotspot`     |
+| 8 Ledger               | Decisions, `record`, `learn`, and `promote`                                           | none (age)                  |
 
 An item sits in the best-placed tier its kind or facts qualify it for: `blocks > 0` qualifies for
 tier 2, `waiting: person` for tier 3, a `deadline` within the window for tier 4. `escalate` belongs
-to tier 2, since it hands a stuck change to a person; `triage`, `build-round`, and `build-implement`
-to tier 7; a `decision` that is neither answered nor defaulting soon to tier 8.
+to tier 2, since it hands a stuck change to a person; `triage`, `build-round`, `build-implement`,
+`cases`, and `release` to tier 7; a `decision` that is neither answered nor defaulting soon to tier 8.
 
 Policy may move tiers up for its own repository: listed tiers come first, the rest keep the order
 above (keys are the names in kebab case, `verify-review` for tier 6). Within a tier, repositories
@@ -148,7 +156,7 @@ one pull request only waste work. Beyond that, each resource has a limit.
 
 An agent item claims the first runner [agent selection](llm.md) would use, and a review every runner
 its panel may use (reviewer and refuter), so agent items mostly run one at a time. Worktrees are
-used by `revise`, `improve`, `learn`, and `build-implement`; forge-only items are `record`,
+used by `revise`, `improve`, `learn`, `build-implement`, and `cases`; forge-only items are `record`,
 `decision`, and `promote`.
 
 Admission checks, in order: the hold, the subject lock, the resource limits, the budgets, and the
@@ -156,11 +164,12 @@ write rate counters (`commands/operate/daemon/admission.ts`):
 
 - **Hold.** Read once per repository per pass; it stops the kinds that change code, branches, or
   history (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
-  `build-implement`, `promote`).
+  `build-implement`, `cases`, `promote`, `release`).
 - **Budgets.** For items that call a model: the machine-wide daily budget, then the repository's
   and the kind's daily budgets, under the work its command's reports name as their `stage`: the
   item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
-  and `stage:build` count `agents.budget.daily.kinds.build`.
+  and `stage:build` count `agents.budget.daily.kinds.build`. A `cases` item and every
+  `feature:cases` run report as `cases`, so `agents.budget.daily.kinds.cases` limits them.
   What remains today, summed from `agent/report` usage in the run log, is compared with the item's
   `cost`: an item is held back once the day's budget is spent, or when its estimate does not fit in
   what is left; without an estimate only the first applies. The per-call budget
@@ -178,14 +187,14 @@ reached.
 
 A trigger only says "look at this subject"; what to do comes from reading it.
 
-| Event                          | Seen by                                                 | Subjects queued                                                     |
-| ------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------- |
-| New or updated pull request    | Pull list polled by `updated_at`, with ETags            | That pull request (`new-head` or `pull-updated`)                    |
-| Check suite or status finished | Statuses and check suites of each open head, with ETags | That pull request (`check-completed`)                               |
-| Comment with `/tolva`          | Comments since the last poll                            | Its pull request (`command`)                                        |
-| Comment on an issue            | Comments since the last poll                            | `build-round`; with `/tolva`, `decision` and `triage` (`command`)   |
-| Merge to the default branch    | Default branch head, with an ETag                       | `record`, `promote`, `build-implement`, and the train's last queued |
-| Periodic sweep                 | `--interval`                                            | Every open subject of every loop                                    |
+| Event                          | Seen by                                                 | Subjects queued                                                                |
+| ------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| New or updated pull request    | Pull list polled by `updated_at`, with ETags            | That pull request (`new-head` or `pull-updated`)                               |
+| Check suite or status finished | Statuses and check suites of each open head, with ETags | That pull request (`check-completed`)                                          |
+| Comment with `/tolva`          | Comments since the last poll                            | Its pull request (`command`)                                                   |
+| Comment on an issue            | Comments since the last poll                            | `build-round`; with `/tolva`, `decision` and `triage` (`command`)              |
+| Merge to the default branch    | Default branch head, with an ETag                       | `record`, `promote`, `build-implement`, `release`, and the train's last queued |
+| Periodic sweep                 | `--interval`                                            | Every open subject of every loop                                               |
 
 The daemon polls between sweeps (`--poll`, default 60 seconds) through the forge's optional
 [`changes`](../interfaces/providers.md) capability; a 304 costs no rate limit, so an idle repository
@@ -230,16 +239,22 @@ this product's purpose. A read-only task kind `rank` may reorder a list code bui
 - **Policy.** Each use is off until `scheduler.rank.<use>` enables it, and runs under its own budget:
   the task kind `rank` in `agents.budget` (`kinds.rank` per call, `daily.kinds.rank` per day).
 
-| Use       | Candidates                                            | Facts given                                  |
-| --------- | ----------------------------------------------------- | -------------------------------------------- |
-| `improve` | Top Improve candidates with tied pressure             | Purpose qualities, indicator, signal summary |
-| `triage`  | Untriaged issues and ideas waiting for a first look   | Purpose, titles, bodies, labels              |
-| `methods` | Optional model methods beyond what selection requires | The review's `risk`, change facts            |
+| Use       | Candidates                                            | Facts given                                           |
+| --------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| `improve` | Top Improve candidates with tied pressure             | Purpose qualities, indicator, signal summary, hotspot |
+| `triage`  | Untriaged issues and ideas waiting for a first look   | Purpose, titles, bodies, labels                       |
+| `methods` | Optional model methods beyond what selection requires | The review's `risk`, change facts                     |
 
 `stage:improve` sends the eligible candidates tied on pressure (status and weight) at the top, up
 to `max`. Its own choice (`commands/stage/improve/select.ts`) is its score: status, weight,
 severity, deterministic fixer, signal count; one candidate per pass, under WIP, cooldown, and
-module budgets. `repo:triage` sends the untriaged ideas, oldest first, up to `max`, by title,
+module budgets. **Hotspots** only break ties: between candidates with the same score, the one whose
+signals are in the hotter file goes first. A candidate's `hotspot` is the highest
+[hotspot score](metrics-engine.md#history) (0 to 100, complexity × churn over the last 180 days at
+the base) among the files its signals are in, over non-test, non-generated files, read only when an
+active module reads the history (`metrics`) and absent without the engine. It never lifts a
+candidate over a better score, never makes one eligible, and is recorded in the `stage:improve`
+result, so the daemon orders Improve items of equal `score` across repositories by it. `repo:triage` sends the untriaged ideas, oldest first, up to `max`, by title,
 labels, and the start of the body; it then triages the first `triage.perRun` (default five) of that
 order. The rank call itself is `runtime/rank/`. For `methods`,
 [selection](../stages/verify/selection.md) still decides what is required; `rank` would only order

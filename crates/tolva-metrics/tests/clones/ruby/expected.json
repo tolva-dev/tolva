@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "duplicated": 8,
+      "language": "ruby",
+      "lines": 10,
+      "path": "greeter.rb",
+      "tokens": 59
+    },
+    {
+      "duplicated": 9,
+      "language": "ruby",
+      "lines": 13,
+      "path": "mailer.rb",
+      "tokens": 63
+    }
+  ],
+  "groups": [
+    {
+      "fragment": "  def greet(people)\n    people\n      .reject { |person| person[:name].nil? || person[:name].empty? }\n      .map { |person| \"Hello, #{person[:name].capitalize} from #{person[:city]}!\" }\n      .uniq\n      .sort\n      .join(\"\\n\")\n  end",
+      "language": "ruby",
+      "lines": 8,
+      "locations": [
+        {
+          "end": 9,
+          "path": "greeter.rb",
+          "start": 2
+        },
+        {
+          "end": 10,
+          "path": "mailer.rb",
+          "start": 2
+        }
+      ],
+      "tokens": 54
+    }
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "schema": 1,
+  "totals": {
+    "clones": 1,
+    "duplicated": 17,
+    "files": 2,
+    "groups": 1,
+    "lines": 23,
+    "percentage": 73.91,
+    "tokens": 122
+  }
+}

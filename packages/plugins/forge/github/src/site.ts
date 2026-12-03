@@ -15,6 +15,7 @@ export function githubSite(repo: RepoRef): ForgeSite {
       commit: `${base}/commit/{sha}`,
       line: '#L{start}',
       lines: '#L{start}-L{end}',
+      pull: `${base}/pull/{number}`,
     },
     limits: { commentChars, annotations },
   };

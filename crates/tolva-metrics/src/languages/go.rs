@@ -1,4 +1,6 @@
-use crate::language::{Language, PLAIN_NAMING, Role};
+use crate::language::{
+    Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role, TypeOnly,
+};
 
 pub const GO: Language = Language {
     id: "go",
@@ -18,9 +20,26 @@ pub const GO: Language = Language {
         ("communication_case", Role::Decision),
         ("binary_expression", Role::Logical),
         ("comment", Role::Comment),
+        ("interpreted_string_literal", Role::String),
+        ("raw_string_literal", Role::String),
     ],
     tokens: &[],
     logical_operators: &["&&", "||"],
     requires_body: true,
     naming: PLAIN_NAMING,
+    docs: Docs {
+        wrappers: &[],
+        skipped: &[],
+        prefixes: &[],
+        docstring: false,
+        exports: Exports::Capitalized,
+    },
+    imports: Imports {
+        nodes: &[("import_spec", Import::Source("path"))],
+        package: None,
+        resolver: Resolver::Go,
+        type_only: TypeOnly::Never,
+        reexport: None,
+    },
+    classes: None,
 };

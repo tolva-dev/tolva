@@ -1,4 +1,4 @@
-import type { Topic } from './decisions.ts';
+import type { Decision, Topic } from './decisions.ts';
 import { verdictTopic } from './overrides.ts';
 
 /** An indicator in breach that no rule can fix: the owner accepts it, holds tolva, or waits. */
@@ -74,6 +74,58 @@ export const workTypeTopic: Topic = {
   default: { verb: 'wait' },
 };
 
+/**
+ * A pull request whose trade-off is neutral and that no offsetting rule settles. It is answered
+ * like the verdict on the same head, by the same comments: accepting the trade-off findings, or
+ * rejecting the head.
+ */
+export const tradeoffTopic: Topic = {
+  id: 'tradeoff',
+  options: [
+    {
+      verb: 'accept',
+      argument: 'optional',
+      summary:
+        'accept the findings on this head, or the one fingerprint named: the trade-off justifies them',
+    },
+    { verb: 'reject', stops: true, summary: 'fail this head: the trade-off does not justify it' },
+  ],
+  answeredBy: 'writers',
+  default: { verb: 'wait' },
+};
+
+/** The trade-off decision on one head of a pull request. */
+export function tradeoffDecision(pull: number, head: string): Decision {
+  return { topic: tradeoffTopic.id, subject: { kind: 'pull', number: pull }, version: head };
+}
+
+/**
+ * A release candidate: the owner approves its version by accepting the approval finding on its
+ * head, or rejects the head. Answered like the verdict, by the same comments; never by tolva.
+ */
+export const releaseTopic: Topic = {
+  id: 'release',
+  options: [
+    {
+      verb: 'accept',
+      argument: 'optional',
+      summary: 'approve the release: Land merges the candidate, then tolva tags and releases it',
+    },
+    {
+      verb: 'reject',
+      stops: true,
+      summary: 'fail this head: the release does not go out as it is',
+    },
+  ],
+  answeredBy: 'writers',
+  default: { verb: 'wait' },
+};
+
+/** The release decision on one head of a release candidate. */
+export function releaseDecision(pull: number, head: string): Decision {
+  return { topic: releaseTopic.id, subject: { kind: 'pull', number: pull }, version: head };
+}
+
 export const builtInTopics: readonly Topic[] = [
   verdictTopic,
   breachTopic,
@@ -81,6 +133,8 @@ export const builtInTopics: readonly Topic[] = [
   ideaTopic,
   specTopic,
   workTypeTopic,
+  tradeoffTopic,
+  releaseTopic,
 ];
 
 /** The topic with this id: a built-in one, else one a plugin registered. */

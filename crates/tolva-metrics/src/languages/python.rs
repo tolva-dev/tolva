@@ -1,4 +1,6 @@
-use crate::language::{Language, PLAIN_NAMING, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role, TypeOnly,
+};
 
 pub const PYTHON: Language = Language {
     id: "python",
@@ -21,9 +23,49 @@ pub const PYTHON: Language = Language {
         ("lambda", Role::Nest),
         ("comment", Role::Comment),
         ("expression_statement", Role::DocString),
+        ("string", Role::String),
+        ("interpolation", Role::Interpolation),
     ],
     tokens: &[],
     logical_operators: &["and", "or"],
     requires_body: false,
     naming: PLAIN_NAMING,
+    docs: Docs {
+        wrappers: &["decorated_definition"],
+        skipped: &[],
+        prefixes: &[],
+        docstring: true,
+        exports: Exports::Unprefixed,
+    },
+    imports: Imports {
+        nodes: &[
+            ("import_statement", Import::Path(Some("name"))),
+            (
+                "import_from_statement",
+                Import::From {
+                    module: "module_name",
+                    names: "name",
+                },
+            ),
+        ],
+        package: None,
+        resolver: Resolver::Python,
+        type_only: TypeOnly::Guard {
+            kind: "if_statement",
+            name: "TYPE_CHECKING",
+        },
+        reexport: None,
+    },
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class_definition"],
+    superclass: &["superclasses", "*"],
+    methods: &["function_definition"],
+    selves: &["self"],
+    accesses: &[("attribute", "object", "attribute")],
+    members: &[],
+    bare: &[],
+    fields: &[],
 };

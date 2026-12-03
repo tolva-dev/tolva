@@ -1,5 +1,6 @@
 import { workItem, type WorkItem, type WorkKind } from '@tolva/core';
 import type { OpenPullRequest } from '@tolva/forge';
+import { casesDue } from './cases-due.ts';
 
 export type Loop =
   | 'record'
@@ -11,7 +12,9 @@ export type Loop =
   | 'decisions'
   | 'triage'
   | 'build'
-  | 'promote';
+  | 'cases'
+  | 'promote'
+  | 'release';
 
 /** The repository's open ideas as the sweep counted them, when the triage loop runs. */
 export interface IdeaCounts {
@@ -32,6 +35,10 @@ export interface Swept {
   implementations?: number | undefined;
   /** Whether the record item passes `--runtime`: the default branch opts in, the owner allows. */
   recordRuntime?: boolean | undefined;
+  /** Features on the default branch with claims no case names, when the cases loop runs. */
+  uncovered?: number | undefined;
+  /** Whether a release is due or a merged candidate waits for its tag, when the release loop runs. */
+  release?: boolean | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
@@ -45,7 +52,9 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   decisions: 'decision',
   triage: 'triage',
   build: 'build-round',
+  cases: 'cases',
   promote: 'promote',
+  release: 'release',
 };
 
 /** The command that does an item's work, by kind. */
@@ -60,7 +69,9 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   triage: 'repo:triage',
   'build-round': 'stage:build',
   'build-implement': 'stage:build',
+  cases: 'feature:cases',
   promote: 'feature:promote',
+  release: 'stage:release',
 };
 
 const repositoryLoops: readonly Loop[] = [
@@ -71,6 +82,7 @@ const repositoryLoops: readonly Loop[] = [
   'triage',
   'build',
   'promote',
+  'release',
 ];
 const source = { trigger: 'sweep' };
 
@@ -81,7 +93,9 @@ export function propose(swept: Swept, loops: readonly Loop[]): WorkItem[] {
     .filter((loop) => repositoryLoops.includes(loop))
     .flatMap((loop) => kindsDue(swept, loop).map((kind) => repositoryItem(swept.slug, kind)));
   const pulls = swept.pulls.flatMap((pull) =>
-    pullLoops.map((loop) => pullItem(swept.slug, pull, loop)),
+    pullLoops
+      .filter((loop) => loop !== 'cases' || casesDue(pull, swept))
+      .map((loop) => pullItem(swept.slug, pull, loop)),
   );
   return [...repository, ...pulls];
 }
@@ -115,8 +129,12 @@ function kindsDue(swept: Swept, loop: Loop): WorkKind[] {
   ];
 }
 
-/** Triage has work while an idea is untriaged or waits for an owner's answer; the others always. */
-function hasWork({ ideas }: Swept, loop: Loop): boolean {
+/**
+ * Triage has work while an idea is untriaged or waits for an owner's answer, release while a
+ * release is due or a merged candidate waits for its tag; the others always.
+ */
+function hasWork({ ideas, release }: Swept, loop: Loop): boolean {
+  if (loop === 'release') return release === true;
   return loop !== 'triage' || (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
 }
 

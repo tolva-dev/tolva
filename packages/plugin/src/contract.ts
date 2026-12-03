@@ -62,6 +62,8 @@ export interface RepoFacts {
 /** The repository at one commit: paths are relative to its root, globs follow node:path matchesGlob. */
 export interface FileSystem {
   read(path: string): Promise<string | undefined>;
+  /** The file's bytes as stored, for content that may not be text; absent where only text is read. */
+  readBytes?(path: string): Promise<Uint8Array | undefined>;
   glob(pattern: string): Promise<string[]>;
   /** When each line of a file was last changed; absent without version control, undefined for a file without history. */
   blame?(path: string): Promise<BlameLine[] | undefined>;
@@ -109,6 +111,11 @@ export interface ModuleRequirements {
    * into.
    */
   optIn?: string;
+  /**
+   * Reads package registries' release metadata (`tools.releases`): unmet where the runner has
+   * none, as when the owner turned registry lookups off.
+   */
+  registries?: boolean;
 }
 
 export interface Provider<Output = unknown> {
@@ -224,6 +231,11 @@ export interface Metric {
    * so it is never near or in breach, whatever the aspect's weight.
    */
   informational?: boolean;
+  /**
+   * The value's breakdown by part, such as each function's complexity keyed `path#name`, for finer
+   * deltas between two revisions; never judged.
+   */
+  parts?(input: RuleInput): Record<string, number> | undefined;
 }
 
 /** A numeric option in the rule's module section of `modules:` in .tolva/config.yml. */

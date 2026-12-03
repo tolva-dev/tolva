@@ -4,13 +4,29 @@
       "blank": 7,
       "code": 48,
       "comment": 4,
+      "commentDensity": 7.69,
       "functions": [
         {
           "cognitive": 5,
           "cyclomatic": 4,
+          "documented": true,
           "end": 14,
+          "exported": true,
+          "halstead": {
+            "difficulty": 7.33,
+            "distinctOperands": 9,
+            "distinctOperators": 11,
+            "effort": 1109.29,
+            "length": 35,
+            "operands": 12,
+            "operators": 23,
+            "vocabulary": 20,
+            "volume": 151.27
+          },
           "length": 9,
+          "maintainability": 63.38,
           "name": "grade",
+          "nesting": 2,
           "nloc": 9,
           "params": 2,
           "start": 6
@@ -18,9 +34,24 @@
         {
           "cognitive": 0,
           "cyclomatic": 1,
+          "documented": false,
           "end": 16,
+          "exported": false,
+          "halstead": {
+            "difficulty": 4.0,
+            "distinctOperands": 2,
+            "distinctOperators": 4,
+            "effort": 82.72,
+            "length": 8,
+            "operands": 4,
+            "operators": 4,
+            "vocabulary": 6,
+            "volume": 20.68
+          },
           "length": 1,
+          "maintainability": 90.65,
           "name": "(anonymous)",
+          "nesting": 0,
           "nloc": 1,
           "params": 2,
           "start": 16
@@ -28,9 +59,24 @@
         {
           "cognitive": 0,
           "cyclomatic": 1,
+          "documented": false,
           "end": 16,
+          "exported": true,
+          "halstead": {
+            "difficulty": 2.67,
+            "distinctOperands": 3,
+            "distinctOperators": 4,
+            "effort": 67.38,
+            "length": 9,
+            "operands": 4,
+            "operators": 5,
+            "vocabulary": 7,
+            "volume": 25.27
+          },
           "length": 1,
+          "maintainability": 90.04,
           "name": "sum",
+          "nesting": 0,
           "nloc": 1,
           "params": 1,
           "start": 16
@@ -38,9 +84,24 @@
         {
           "cognitive": 3,
           "cyclomatic": 5,
+          "documented": false,
           "end": 23,
+          "exported": true,
+          "halstead": {
+            "difficulty": 11.25,
+            "distinctOperands": 4,
+            "distinctOperators": 9,
+            "effort": 1082.38,
+            "length": 26,
+            "operands": 10,
+            "operators": 16,
+            "vocabulary": 13,
+            "volume": 96.21
+          },
           "length": 6,
+          "maintainability": 68.47,
           "name": "describe",
+          "nesting": 1,
           "nloc": 6,
           "params": 1,
           "start": 18
@@ -48,9 +109,24 @@
         {
           "cognitive": 6,
           "cyclomatic": 5,
+          "documented": false,
           "end": 38,
+          "exported": true,
+          "halstead": {
+            "difficulty": 9.75,
+            "distinctOperands": 10,
+            "distinctOperators": 15,
+            "effort": 1856.38,
+            "length": 41,
+            "operands": 13,
+            "operators": 28,
+            "vocabulary": 25,
+            "volume": 190.4
+          },
           "length": 13,
+          "maintainability": 59.07,
           "name": "route",
+          "nesting": 3,
           "nloc": 13,
           "params": 2,
           "start": 26
@@ -58,9 +134,24 @@
         {
           "cognitive": 3,
           "cyclomatic": 4,
+          "documented": false,
           "end": 51,
+          "exported": true,
+          "halstead": {
+            "difficulty": 10.89,
+            "distinctOperands": 9,
+            "distinctOperators": 14,
+            "effort": 1921.01,
+            "length": 39,
+            "operands": 14,
+            "operators": 25,
+            "vocabulary": 23,
+            "volume": 176.42
+          },
           "length": 12,
+          "maintainability": 60.19,
           "name": "load",
+          "nesting": 1,
           "nloc": 12,
           "params": 1,
           "start": 40
@@ -68,9 +159,24 @@
         {
           "cognitive": 1,
           "cyclomatic": 5,
+          "documented": false,
           "end": 57,
+          "exported": true,
+          "halstead": {
+            "difficulty": 5.0,
+            "distinctOperands": 9,
+            "distinctOperators": 9,
+            "effort": 542.09,
+            "length": 26,
+            "operands": 10,
+            "operators": 16,
+            "vocabulary": 18,
+            "volume": 108.42
+          },
           "length": 4,
+          "maintainability": 71.94,
           "name": "settings",
+          "nesting": 0,
           "nloc": 4,
           "params": 2,
           "start": 54
@@ -81,11 +187,13 @@
       "path": "sample.js"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "totals": {
     "blank": 7,
     "code": 48,
     "comment": 4,
+    "documented": 1,
+    "exported": 6,
     "files": 1,
     "functions": 7,
     "lines": 59

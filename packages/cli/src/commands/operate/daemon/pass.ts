@@ -1,6 +1,7 @@
 import { order, type WorkItem } from '@tolva/core';
 import type { ChangeTrigger } from '@tolva/forge';
 import type { Admit } from './admit.ts';
+import { casesChecked } from './cases-due.ts';
 import { withFacts } from './facts.ts';
 import { readHistory } from './history.ts';
 import { claimsOf, defaultLimits } from './limits.ts';
@@ -81,7 +82,7 @@ function itemsOf(
   };
   const proposed = propose(swept, deps.loops)
     .map((item) => withFacts(item, inputs))
-    .filter((item) => worthRunning(item, swept));
+    .filter((item) => worthRunning(item, swept) && !casesChecked(item, history.events));
   if (!triggers) return proposed;
   const scope = scopeOf(triggers, swept.pulls, history);
   return proposed.flatMap((item) => {

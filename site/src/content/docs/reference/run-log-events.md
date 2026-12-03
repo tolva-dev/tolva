@@ -205,6 +205,41 @@ Version 1.
 | `steps` | `object[]` | yes |
 | `attempts` | `object[]` | yes |
 
+## release/candidate
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `version` | `string` | yes |
+| `since` | `string` | no |
+| `bump` | `'major' \| 'minor' \| 'patch'` | yes |
+| `reasons` | `string[]` | yes |
+| `pulls` | `number[]` | yes |
+| `manifests` | `string[]` | yes |
+| `prose` | `boolean` | yes |
+
+## release/published
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `version` | `string` | yes |
+| `tag` | `string` | yes |
+| `commit` | `string` | yes |
+| `url` | `string` | no |
+
+## release/verified
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `version` | `string` | yes |
+| `since` | `string` | no |
+| `pack` | `object[]` | yes |
+
 ## signal/snapshot
 
 Version 1.
@@ -225,6 +260,24 @@ Version 1.
 | `side` | `'head' \| 'base'` | yes |
 | `result` | `'pass' \| 'fail' \| 'error'` | yes |
 | `reason` | `string` | no |
+
+## tradeoff/result
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `string` | yes |
+| `net` | `number` | yes |
+| `class` | `'improved' \| 'neutral' \| 'worse'` | yes |
+| `band` | `number` | yes |
+| `deltas` | `object[]` | yes |
+| `change` | `object[]` | yes |
+| `offsets` | `object[]` | yes |
+| `requirements` | `object[]` | no |
+| `lowered` | `object[]` | yes |
+| `decision` | `string[]` | no |
+| `intent` | `object` | no |
 
 ## verdict
 

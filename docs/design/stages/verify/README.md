@@ -37,15 +37,20 @@ did, never in CI, and only when a `recipes` config could use the type. The type 
 review panel, the agents of the review, refute, and `judge-case` calls, the work type's guidance,
 and its budget.
 
+A release candidate (the `release` type, from tolva's release branch) is verified more strictly:
+against the last release tag rather than the merge base, with a pack → install → load smoke of its
+package and an approval the owner always gives ([release](../release.md#strict-verification)).
+
 ### Judgment tasks
 
-| Task kind           | Command        | What it judges                                                                                     |
-| ------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
-| `review`            | `stage:review` | A code review of a change by a person, Build, or Improve                                           |
-| `dependency-review` | `stage:review` | An update bot's change, with the release notes, the upstream diff, and how this repository uses it |
-| `refute`            | `stage:review` | Each finding, before it counts; alone or as a [panel](model.md#evidence-rules)                     |
-| `judge-case`        | `stage:verify` | The output of a claim case that needs judgment; never under `--ci`                                 |
-| `classify-work`     | both           | A person's pull request that nothing else typed                                                    |
+| Task kind           | Command        | What it judges                                                                                                  |
+| ------------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `review`            | `stage:review` | A code review of a change by a person, Build, or Improve                                                        |
+| `dependency-review` | `stage:review` | An update bot's change, with the release notes, the upstream diff, and how this repository uses it              |
+| `refute`            | `stage:review` | Each finding, before it counts; alone or as a [panel](model.md#evidence-rules)                                  |
+| `judge-case`        | `stage:verify` | The output of a claim case that needs judgment; never under `--ci`                                              |
+| `classify-work`     | both           | A person's pull request that nothing else typed                                                                 |
+| `judge-tradeoff`    | `stage:verify` | Whether the stated intent justifies a neutral [trade-off](tradeoff.md#intent-check); opt-in, never under `--ci` |
 
 ## Gates
 
@@ -58,6 +63,7 @@ and its budget.
 | Indicators | [Quality](../../model/quality.md) history                 | Breaches and drawdowns the change causes, and signals the base did not have |
 | Coverage   | The `tolva-coverage` artifact                             | Patch coverage under the configured threshold                               |
 | Transition | The change and its origin                                 | A diff over its budget, assertions removed or tests skipped, ignores added  |
+| Trade-off  | Every indicator's delta, weighed by the base's purpose    | The net change; lowers a finding an offsetting rule justifies               |
 | Review     | `stage:review`                                            | Findings that survived refutation                                           |
 
 Checks only report findings. Whether a finding blocks the pull request, needs a person, or is shown
@@ -78,6 +84,15 @@ finding listing each new entry, `decide` by default.
 | Human   | The owner agrees, using the report to spend as little attention as possible   | —                                | [report.md](report.md)   |
 
 Which methods a change needs is decided by [selection.md](selection.md).
+
+### Trade-off
+
+The checks above judge one indicator each. The [trade-off](tradeoff.md) weighs them together: every
+delta base → head (informational metrics included) normalized by its scale and weighted by the base
+branch's purpose, summed to a net score classed `improved`, `neutral`, or `worse`. Offsetting rules
+in the base branch's `verify.tradeoff` may lower a finding's effect when the trade-off justifies it,
+never silently and never raising one; a neutral net that no rule settles asks the owner a `tradeoff`
+decision. No model takes part.
 
 ### Inputs
 

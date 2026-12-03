@@ -17,6 +17,8 @@ import { investigateWith, investigationOf } from './investigate-step.ts';
 import { draftSummary, draftWith, withDraft } from './draft-step.ts';
 import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
 import { proposeInit } from './propose.ts';
+import { refreshable, stampGenerated, wholeFile } from './generated.ts';
+import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { updateBranch, updateSetup } from './update-step.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
@@ -106,18 +108,22 @@ async function init(
   const drafted = context.values.draft ? await draftWith(context, pick, where) : undefined;
   const draft = drafted && draftSummary(drafted);
   const drafts = drafted?.draft.knowledge;
+  const templates = await proposedFiles(fs, modules, { facts, ecosystems, runtime }, workflow);
+  const written = drafted ? withDraft(templates, drafted.draft) : templates;
+  const whole = (file: FileChange) => wholeFile(file.path, workflow);
   if (context.values.update) {
+    const generated = refreshable(written, workflow, Boolean(drafted?.draft.purpose));
     const updating = { repo: where.repo, fs, base, defaultBranch, runtime, knowledge: known };
     const updated = await updateSetup(context, access, {
       ...updating,
+      generated,
       ...(drafts && { draft: drafts }),
       ...(investigation && { investigation }),
     });
     return done({ ...updated.result, ...(draft && { draft }) }, updated.effects);
   }
-  const templates = await proposedFiles(fs, modules, { facts, ecosystems, runtime }, workflow);
   const candidates = [
-    ...(drafted ? withDraft(templates, drafted.draft) : templates),
+    ...written.map((file) => (whole(file) ? stampGenerated(file) : file)),
     knowledgeFile(known, drafts),
   ];
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));

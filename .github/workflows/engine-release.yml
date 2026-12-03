@@ -1,0 +1,227 @@
+name: Engine release
+
+# Builds tolva-metrics for every platform @tolva/cli supports and the WebAssembly fallback, then
+# publishes them as the @tolva/metrics-* npm packages (npm trusted publishing, with provenance) and
+# as assets of a GitHub release with their SHA256SUMS and build provenance attestations. Pushing
+# the tag tolva-metrics-v<version> of the crate's version publishes; a manual run builds, packs,
+# and dry-runs the publish only.
+on:
+  push:
+    tags: ['tolva-metrics-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: The tag names the crate's version
+        id: version
+        run: |
+          version=$(node scripts/engine-packages.ts version)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "tolva-metrics-v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not name the crate's version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # glibc 2.17 through cargo-zigbuild, so the gnu builds run on every maintained distribution.
+          - {
+              key: linux-x64-gnu,
+              runner: ubuntu-24.04,
+              target: x86_64-unknown-linux-gnu,
+              zig: x86_64-unknown-linux-gnu.2.17,
+              file: tolva-metrics,
+              golden: true,
+            }
+          - {
+              key: linux-arm64-gnu,
+              runner: ubuntu-24.04-arm,
+              target: aarch64-unknown-linux-gnu,
+              zig: aarch64-unknown-linux-gnu.2.17,
+              file: tolva-metrics,
+              golden: true,
+            }
+          - {
+              key: linux-x64-musl,
+              runner: ubuntu-24.04,
+              target: x86_64-unknown-linux-musl,
+              zig: x86_64-unknown-linux-musl,
+              file: tolva-metrics,
+              golden: true,
+            }
+          - {
+              key: linux-arm64-musl,
+              runner: ubuntu-24.04-arm,
+              target: aarch64-unknown-linux-musl,
+              zig: aarch64-unknown-linux-musl,
+              file: tolva-metrics,
+              golden: true,
+            }
+          - { key: darwin-x64, runner: macos-15, target: x86_64-apple-darwin, file: tolva-metrics }
+          - {
+              key: darwin-arm64,
+              runner: macos-15,
+              target: aarch64-apple-darwin,
+              file: tolva-metrics,
+              golden: true,
+            }
+          - {
+              key: win32-x64,
+              runner: windows-2025,
+              target: x86_64-pc-windows-msvc,
+              file: tolva-metrics.exe,
+            }
+          - {
+              key: wasm,
+              runner: ubuntu-24.04,
+              target: wasm32-wasip1,
+              file: tolva-metrics.wasm,
+              golden: true,
+            }
+    env:
+      TARGET: ${{ matrix.target }}
+      ZIG_TARGET: ${{ matrix.zig }}
+      FILE: target/${{ matrix.target }}/release/${{ matrix.file }}
+      VERSION: ${{ needs.version.outputs.version }}
+      GOLDEN: ${{ matrix.golden }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Install the toolchain rust-toolchain.toml pins, with the target
+        run: rustup toolchain install && rustup target add "$TARGET"
+      - name: Install zig and cargo-zigbuild
+        if: ${{ matrix.zig }}
+        run: crates/tolva-metrics/scripts/install-toolchain.sh zig "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
+      - name: Install wasi-sdk
+        if: ${{ matrix.key == 'wasm' }}
+        run: |
+          crates/tolva-metrics/scripts/install-toolchain.sh wasi-sdk "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
+          echo "CC_wasm32_wasip1=clang" >> "$GITHUB_ENV"
+          echo "AR_wasm32_wasip1=llvm-ar" >> "$GITHUB_ENV"
+      - name: Build with cargo-zigbuild
+        if: ${{ matrix.zig }}
+        run: cargo zigbuild --locked --release -p tolva-metrics --target "$ZIG_TARGET"
+      - name: Build
+        if: ${{ !matrix.zig }}
+        env:
+          # The C runtime linked in, so the Windows build needs no Visual C++ redistributable.
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --locked --release -p tolva-metrics --target "$TARGET"
+      - name: The build names the crate's version
+        if: ${{ matrix.key != 'darwin-x64' }}
+        run: |
+          if [ "$TARGET" = wasm32-wasip1 ]; then
+            set -- node --no-warnings "$PWD/packages/cli/src/runtime/tools/wasi-run.ts" "$PWD/$FILE"
+          else
+            set -- "$PWD/$FILE"
+          fi
+          "$@" --version | grep -F "tolva-metrics $VERSION"
+          if [ "$GOLDEN" = true ]; then node scripts/engine-golden.ts "$@"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-${{ matrix.key }}
+          path: ${{ env.FILE }}
+          if-no-files-found: error
+
+  pack:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          pattern: engine-*
+      - name: Lay out the npm packages and the release assets with SHA256SUMS
+        run: node scripts/engine-packages.ts pack artifacts engine
+      - name: Dry-run the publish of every package
+        run: for dir in engine/packages/*/; do npm publish "$dir" --dry-run --access public; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-release
+          path: engine
+          if-no-files-found: error
+
+  publish:
+    if: ${{ github.ref_type == 'tag' }}
+    needs: [version, pack]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # npm trusted publishing, npm provenance, and the attestations' signing
+      attestations: write # store the build provenance attestations of the release assets
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-release
+          path: engine
+      - name: Publish every package not yet published, with provenance
+        run: |
+          for dir in engine/packages/*/; do
+            name=$(node -p "require('./$dir/package.json').name")
+            if npm view "$name@$VERSION" version > /dev/null 2>&1; then
+              echo "$name@$VERSION is already published"
+            else
+              npm publish "$dir" --access public --provenance
+            fi
+          done
+      - name: Attest the build provenance of every release asset
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: engine/assets/tolva-metrics-*
+      - name: Create the GitHub release with the builds and their checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" engine/assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "tolva-metrics $VERSION" \
+            --notes "tolva-metrics $VERSION for every platform @tolva/cli supports and as WebAssembly; the npm packages are @tolva/metrics-*. Check downloads against SHA256SUMS, and their provenance with gh attestation verify <file> --repo tolva-dev/tolva."
