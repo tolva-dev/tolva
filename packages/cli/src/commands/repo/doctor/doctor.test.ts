@@ -103,7 +103,7 @@ describe('repo:doctor', () => {
         id: 'tool',
         status: 'warning',
         detail:
-          'tolva-metrics 0.8.0 is not installed; architecture skipped; optional: metrics, docs runs without it; complexity is skipped: it needs one of tolva-metrics 0.8.0, lizard 1.26.1; duplicates is skipped: it needs one of tolva-metrics 0.8.0, jscpd 5.4.3',
+          'tolva-metrics 0.8.0 is not installed; architecture, smells skipped; optional: metrics, docs runs without it; complexity is skipped: it needs one of tolva-metrics 0.8.0, lizard 1.26.1; duplicates is skipped: it needs one of tolva-metrics 0.8.0, jscpd 5.4.3',
         fix: 'Install tolva-metrics 0.8.0',
       },
       {

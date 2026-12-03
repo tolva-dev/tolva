@@ -37,7 +37,8 @@ A table also lists the logical operators, anonymous tokens with a role (Java's `
 function needs a body, how anonymous functions and methods are named (the variable an arrow
 function is assigned to, `Class::method` for Java, `self.method` for Ruby), and which functions are
 exported and how they are documented ([documentation](#documentation)), and how it imports
-([import graph](#import-graph)). Adding a language is a
+([import graph](#import-graph)). [Assertions](#assertions) and [smells](#smells) have tables of
+their own beside it. Adding a language is a
 grammar crate in `Cargo.toml`, one table, one entry in `LANGUAGES`, and a golden fixture. The
 grammars are pinned exactly, since the tables name their node kinds.
 
@@ -66,6 +67,10 @@ Supported: JavaScript, TypeScript, TSX, Python, Go, Rust, Java, Ruby.
   functions in the totals; see [below](#documentation).
 - **Assertions**: `assertions` per file, the assertion statements and calls of test frameworks;
   see [below](#assertions). The field is left out of a file without any.
+- **Smells and test cases**: `smells` per file, the code smells and security-sensitive patterns
+  outside test cases, each with its `kind`, `line`, enclosing `function`, and a `name` or `value`;
+  and `tests`, the test cases of test frameworks with their assertions, skips, focus, sleeps, and
+  conditionals; see [below](#smells). Both are left out of a file without any.
 
 Floating-point values are rounded to two decimals.
 
@@ -118,6 +123,70 @@ it is not plain, so `expect(a).toBe(b)` counts once, for `expect`.
 
 `tests/assertions.rs` checks one snippet per language, with calls that must not count beside those
 that must.
+
+### Smells
+
+Smells are found with tables of their own in `src/smells/tables/`, one per language beside its
+language table ([#400](https://github.com/tolva-dev/tolva/issues/400)). Each is a pattern of the
+syntax tree that holds whatever the code means, so the rules lean towards missing a smell rather
+than reporting one that is not there. Code inside a test case and inside a Rust `#[cfg(test)]`
+module is left out, so a test's numbers and helpers never count as product code. `function` is the
+nearest named function around the smell (a smell of a function itself, `flag-param` and
+`unused-private`, names that function), as the file's `functions` name it, and none at the top
+level.
+
+| Kind             | Found                                                                                                                                                                                         | `name` or `value` |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `empty-catch`    | an exception handler with no statement (Python's `pass` alone) and no comment                                                                                                                 |                   |
+| `catch-all`      | a non-empty handler of every exception (`except:`, `except Exception`, `catch (Exception e)`, `catch (Throwable t)`, `rescue Exception`) that neither throws again nor calls a logger         |                   |
+| `magic-number`   | a decimal number literal in a function other than 0, 1, 2, 10, 100, and 1000, unless it is the whole value of a declaration, assignment, keyword argument, default, object key, or case label | the literal       |
+| `long-condition` | a condition of four or more operands joined by `&&`, `\|\|`, `and`, `or`, through parentheses                                                                                                 | operands          |
+| `large-switch`   | a `switch`, `match`, `select`, or `case` of ten or more arms                                                                                                                                  | arms              |
+| `deep-callback`  | an anonymous function, closure, lambda, or block three deep within others, up to the nearest named function; reported once at depth three                                                     | the deepest depth |
+| `flag-param`     | a positional parameter typed as a boolean or defaulting to `true` or `false`; keyword-only parameters, destructured options, and setters (`setX`, `set_x`) left out                           | the parameter     |
+| `unused-private` | a function only its file can call whose name is written nowhere else in the file: an identifier, a symbol, or an identifier-like string                                                       |                   |
+| `dynamic-eval`   | a call that runs code or a shell command whose argument is not a literal string                                                                                                               | the callee        |
+| `dynamic-import` | a call that loads a module whose name is not a literal string                                                                                                                                 | the callee        |
+
+Hexadecimal, octal, and binary literals spell bit patterns and are never magic. A literal string
+has no interpolation: a template with `${…}`, an f-string with a field, or a Ruby string with `#{…}`
+is dynamic.
+
+| Language                    | Handlers, catch-all                                                    | Private functions                                                                                                       | Dynamic code and commands                                                                                                                                  | Dynamic imports                         |
+| --------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| JavaScript, TypeScript, TSX | `catch`; none is a catch-all, every `catch` catches all                | top-level declarations that are not exported, `private` and `#` methods                                                 | `eval`, `new Function` (last argument), `child_process.exec`/`execSync`, `execSync`, `vm.runIn*`                                                           | `require`, `import()`                   |
+| Python                      | `except`; bare, `Exception`, `BaseException`                           | `_name` (not `__dunder__`) at the top level or in a class, undecorated                                                  | `eval`, `exec`, `os.system`, `os.popen`, `subprocess.*` with `shell=True`                                                                                  | `importlib.import_module`, `__import__` |
+| Go                          | none                                                                   | none: unexported functions are shared by a package's files                                                              | `exec.Command`, `exec.CommandContext` with a literal shell (`sh`, `bash`, ...) and a dynamic argument after it                                             | `plugin.Open`                           |
+| Rust                        | none                                                                   | no visibility, at a module's top level or in an inherent `impl`, without attributes; not in files that declare `mod a;` | none                                                                                                                                                       | none                                    |
+| Java                        | `catch`; `Exception`, `Throwable`                                      | `private` methods without annotations, serialization hooks left out                                                     | `Runtime.getRuntime().exec`, `new ProcessBuilder` with a literal shell                                                                                     | `Class.forName`                         |
+| Ruby                        | `rescue`; `rescue Exception` (a bare one catches `StandardError` only) | methods after `private` or `protected`, outside other methods; `initialize` and `method_missing` left out               | `eval`, `instance_eval`/`class_eval`/`module_eval` with a string, `system`/`exec`/`spawn` with one argument, `IO.popen`, `Open3.*`, interpolated backticks | `require`, `require_relative`, `load`   |
+
+Limits, by design: the engine reads one file, so it sees no types and no other files. A
+`flag-param` of an untyped parameter (JavaScript, untyped Python) is found only by its default; a
+private function reached only through reflection (`send(:name)` is seen, `getattr(self, name)` is
+not) reads as unused; an `eval` reached through an alias is not seen; and Go's empty `if err != nil
+{}` is no handler.
+
+### Test cases
+
+A test case is a call with a block, or a function marked or named as one:
+
+| Language                    | Test cases                                                                                                          | Skipped                                                                                             | Focused                                               | Sleeps                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------- |
+| JavaScript, TypeScript, TSX | `it`, `test`, and their `.each`, `.skip`, `.only`, `.todo` forms, `xit`, `fit`, with a function                     | `.skip`, `.todo`, `xit`, `xtest`, inside `describe.skip` or `xdescribe`, `this.skip()`              | `.only`, `fit`, inside `fdescribe` or `describe.only` | `setTimeout`, `sleep`, `*.sleep`, `*.waitForTimeout` |
+| Python                      | functions named `test*`, not `@pytest.fixture`                                                                      | a decorator naming `skip` (`@pytest.mark.skip`, `@unittest.skipIf`), `pytest.skip`, `self.skipTest` | none                                                  | `time.sleep`, `asyncio.sleep`, `sleep`               |
+| Go                          | `func TestX(t *testing.T)`                                                                                          | `t.Skip*`                                                                                           | none                                                  | `time.Sleep`                                         |
+| Rust                        | functions marked `#[test]`, `#[tokio::test]`, `#[rstest]`, `#[test_case]`                                           | `#[ignore]`                                                                                         | none                                                  | `thread::sleep`, `tokio::time::sleep`, `sleep`       |
+| Java                        | methods annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, `@TestTemplate`                   | `@Disabled`, `@Ignore`                                                                              | none                                                  | `Thread.sleep`, `TimeUnit.*.sleep`                   |
+| Ruby                        | `it`, `specify`, `example`, `scenario`, `its` with a block, and their `x` and `f` forms; Minitest's `test_` methods | `xit`, `skip`, `pending`, no block, inside `xdescribe` or `xcontext`, a `skip` in the body          | `fit`, `focus`, inside `fdescribe` or `fcontext`      | `sleep`                                              |
+
+Each test case has its `name` (the descriptions of its suites and its own joined by `>`, or its
+function's name), `start` and `end` lines, `assertions` (as [assertions](#assertions) counts them
+in its block; Rust's `#[should_panic]` counts as one), `skipped`, `focused`, `sleeps` (calls that
+sleep), and `conditionals` (`if`, `switch`, and `match` in its block; none for Go, whose tests
+assert with `if`). A test case that asserts through a helper it calls has no assertions of its
+own. `tests/smells.rs` checks every directory of `tests/smells/fixtures` against its
+`expected.json`.
 
 ## Duplicates
 
@@ -328,7 +397,7 @@ then name.
 `commentDensity`, `nesting`, `halstead`, `maintainability`, `exported`, and `documented`, and the
 totals `exported` and `documented`; every field of schema 1 is unchanged, and the provider reads
 only the schema of the pinned binary. Version 0.6.0 added the per-file `assertions`, left out when
-0, within schema 2. `language` is one of the table ids above.
+0, within schema 2, and version 0.9.0 the per-file `smells` and `tests`, left out when empty. `language` is one of the table ids above.
 
 `duplicates` reports with a `schema` of its own; groups are ordered by their locations:
 
@@ -576,6 +645,21 @@ provider instead of reading as an empty repository.
   `modules.architecture.maxLcom4`, fingerprinted by `[path, class name]`. It is off unless that
   option is a positive whole number: LCOM4 splits a class whose methods reach shared state only
   through other objects, so a budget is the repository's call.
+- **smells**: the `smells` module counts each smell kind and test case trait as a raw value
+  (below) and reports a few with conservative budgets, each fingerprinted by path and function (or
+  test case name), so a smell keeps its fingerprint while the code around it moves.
+  `smells/swallowed-exception` reports each function with an `empty-catch`;
+  `smells/flag-arguments` each function with more `flag-param`s than
+  `modules.smells.maxFlagParams` (default 2); `smells/god-file` each non-test file with more named
+  functions than `modules.smells.maxFunctions` (default 50) or exported ones than
+  `modules.smells.maxExports` (default 30); `security/eval-call` each function with a
+  `dynamic-eval`; `tests/focused` each focused test case; and `tests/long-test` each test case
+  longer than `modules.smells.maxTestLength` lines (default 100). Magic numbers, unused private
+  functions, test cases without assertions, and the rest are counted, never reported: they are
+  where a pattern misreads most (a named constant elsewhere, a helper that asserts), so they move
+  the trade-off but raise no finding. Test case values read test files and Rust files, whose tests
+  sit in the module they test, without `fixtures`, `__fixtures__`, and `testdata` directories.
+  It has no fallback.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
   non-generated files of the languages it supports; the two `tests/` values read the test files
   instead, by the language-neutral test paths and the ecosystems' own (`testFiles`). Without the
@@ -610,6 +694,21 @@ provider instead of reading as an empty repository.
 | `metrics/hotspot-top-score`     | The `score` of the hottest file; none without hotspots                      |
 | `tests/test-ratio`              | `code` of test files over `code` of the rest (up); none without the rest    |
 | `tests/assertion-density`       | `assertions` of test files per 100 lines of their `code` (up); none without |
+| `smells/empty-catch`            | `empty-catch` smells, broken down by function                               |
+| `smells/catch-all`              | `catch-all` smells, broken down by function                                 |
+| `smells/magic-numbers`          | `magic-number` smells, broken down by function                              |
+| `smells/long-conditions`        | `long-condition` smells, broken down by function                            |
+| `smells/large-switches`         | `large-switch` smells, broken down by function                              |
+| `smells/deep-callbacks`         | `deep-callback` smells, broken down by function                             |
+| `smells/flag-params`            | `flag-param` smells, broken down by function                                |
+| `smells/unused-private`         | `unused-private` smells, broken down by function                            |
+| `smells/god-files`              | Files `smells/god-file` reports                                             |
+| `security/dynamic-eval`         | `dynamic-eval` smells, broken down by function                              |
+| `security/dynamic-import`       | `dynamic-import` smells, broken down by function                            |
+| `tests/no-assertion`            | Test cases neither skipped nor with an assertion, broken down by test case  |
+| `tests/skipped`                 | Skipped test cases                                                          |
+| `tests/sleep`                   | Test cases with a sleep                                                     |
+| `tests/conditional`             | Test cases with a conditional                                               |
 
 ### History in tolva
 
@@ -655,7 +754,7 @@ crates/tolva-metrics` from a tolva checkout installs it, and CI builds it (`carg
    over: the engine is then missing until tolva is reinstalled.
 4. Otherwise the engine is missing: `complexity` and `duplicates` fall back to lizard and jscpd
    (`fallbackFor`), and what reads the engine alone (raw values, `complexity/deep-nesting`,
-   `architecture/dependency-cycle`) does not run.
+   `architecture/dependency-cycle`, the `smells` module) does not run.
 
 Packages are resolved from tolva's own location as Node.js resolves its dependencies
 (`createRequire(import.meta.url)`), never from the checkout a tool runs on, so they carry exactly

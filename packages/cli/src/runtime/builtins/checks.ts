@@ -18,6 +18,7 @@ import runtime from '@tolva/plugin-checks-runtime';
 import sarif from '@tolva/plugin-checks-sarif';
 import secrets from '@tolva/plugin-checks-secrets';
 import shell from '@tolva/plugin-checks-shell';
+import smells from '@tolva/plugin-checks-smells';
 import tests from '@tolva/plugin-checks-tests';
 import types from '@tolva/plugin-checks-types';
 import unused from '@tolva/plugin-checks-unused';
@@ -34,6 +35,7 @@ export const checkPlugins: Plugin[] = [
   complexity,
   duplicates,
   architecture,
+  smells,
   unused,
   docs,
   runtime,

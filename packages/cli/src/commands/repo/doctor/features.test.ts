@@ -39,7 +39,7 @@ describe('repo:doctor on a WebAssembly-only install', () => {
     expect(engine).toEqual({
       id: 'tool',
       status: 'warning',
-      detail: `tolva-metrics ${version} for metrics, complexity, duplicates, architecture, docs; hotspots (history) unavailable: tolva-metrics ${version} is not installed for this platform and has no WebAssembly build`,
+      detail: `tolva-metrics ${version} for metrics, complexity, duplicates, architecture, smells, docs; hotspots (history) unavailable: tolva-metrics ${version} is not installed for this platform and has no WebAssembly build`,
       fix: `Install tolva-metrics ${version} on the PATH or as this platform's package`,
     });
   });
