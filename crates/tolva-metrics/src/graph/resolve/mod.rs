@@ -56,7 +56,7 @@ impl Workspace {
             Resolver::Python => self.python.resolve(&self.files, path, raw),
             Resolver::Go => self.go.resolve(raw),
             Resolver::Rust => self.rust.resolve(&self.files, path, raw),
-            Resolver::Java => self.java.resolve(raw),
+            Resolver::Java => self.java.resolve(file, raw),
             Resolver::Ruby => self.ruby.resolve(&self.files, path, raw),
         }
     }

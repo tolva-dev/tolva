@@ -1,3 +1,4 @@
+import { typeOnlyEdges, type TypeOnlyEdges } from './options.ts';
 import {
   isGenerated,
   isTestFile,
@@ -17,6 +18,8 @@ export interface GraphFile {
   instability: number;
   /** The files of the repository it imports. */
   imports: string[];
+  /** Those of them it imports only for type checking (`import type`, `if TYPE_CHECKING:`). */
+  typeOnly: string[];
   /** The external packages it imports. */
   external: string[];
   unresolved: number;
@@ -33,7 +36,10 @@ export interface GraphCycle {
 
 export interface ModuleGraph {
   files: GraphFile[];
+  /** Through every import. */
   cycles: GraphCycle[];
+  /** Through runtime imports alone. */
+  runtimeCycles: GraphCycle[];
 }
 
 /** tolva-metrics' import graph over the checkout. */
@@ -54,12 +60,18 @@ export function parseModuleGraph(text: string): ModuleGraph {
   const report = JSON.parse(text) as { schema?: unknown } & Partial<ModuleGraph>;
   if (report.schema !== schema)
     throw new Error(`tolva-metrics graph schema ${String(report.schema)} is not ${schema}`);
-  return { files: report.files ?? [], cycles: report.cycles ?? [] };
+  const cycles = report.cycles ?? [];
+  return {
+    files: (report.files ?? []).map((file) => ({ ...file, typeOnly: file.typeOnly ?? [] })),
+    cycles,
+    runtimeCycles: report.runtimeCycles ?? cycles,
+  };
 }
 
 /**
  * The graph among non-test, non-generated files: their imports of each other and the cycles made
- * of them alone; undefined where the engine did not run.
+ * of them alone, through runtime imports unless `modules.architecture.typeOnlyEdges` is `include`;
+ * undefined where the engine did not run.
  */
 export function productGraph(input: RuleInput): ModuleGraph | undefined {
   const graph = outputIfRan(input, moduleGraph);
@@ -69,11 +81,30 @@ export function productGraph(input: RuleInput): ModuleGraph | undefined {
       .map((file) => file.path)
       .filter((path) => !isTestFile(path) && !isGenerated(path, input.ecosystems)),
   );
+  const edges = edgesOf(graph, typeOnlyEdges(input.config));
+  const kept = (cycle: GraphCycle) => cycle.members.every((path) => product.has(path));
   return {
-    files: graph.files
+    files: edges.files
       .filter((file) => product.has(file.path))
       .map((file) => ({ ...file, imports: file.imports.filter((path) => product.has(path)) })),
-    cycles: graph.cycles.filter((cycle) => cycle.members.every((path) => product.has(path))),
+    cycles: edges.cycles.filter(kept),
+    runtimeCycles: graph.runtimeCycles.filter(kept),
+  };
+}
+
+/**
+ * The graph as edges count: every import and the cycles through them, or without the imports
+ * needed only for type checking and with the cycles through runtime imports alone.
+ */
+function edgesOf(graph: ModuleGraph, typeOnly: TypeOnlyEdges): ModuleGraph {
+  if (typeOnly === 'include') return graph;
+  return {
+    ...graph,
+    files: graph.files.map((file) => ({
+      ...file,
+      imports: file.imports.filter((path) => !file.typeOnly.includes(path)),
+    })),
+    cycles: graph.runtimeCycles,
   };
 }
 

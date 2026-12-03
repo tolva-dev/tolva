@@ -1,5 +1,6 @@
 //! Rust: `mod a;` declarations by the module file rules, and `use` paths through `crate`, `self`,
-//! `super`, a child module, or a crate of the workspace by its `Cargo.toml` name.
+//! `super`, a child module, or a crate of the workspace by its `Cargo.toml` name; paths in code
+//! through `crate`, `self`, and `super` the same way, except to an enclosing module.
 
 use super::files::Files;
 use super::manifests::Manifests;
@@ -53,7 +54,10 @@ impl Index {
         }
         let segments: Vec<&str> = raw.spec.split("::").filter(|each| *each != "*").collect();
         match self.start(path, &segments, raw.nesting) {
-            Some(start) => file(self.longest(&start)),
+            Some(start) => file(
+                self.longest(&start)
+                    .filter(|found| !(raw.reference && self.encloses(found, path))),
+            ),
             None => vec![Target::External(
                 segments.first().copied().unwrap_or_default().to_string(),
             )],
@@ -99,6 +103,20 @@ impl Index {
                 .collect();
             self.module(&start.src, &path)
         })
+    }
+
+    /// Whether `module` is an enclosing module of `path`, which declares it: a path in code to
+    /// one of its items is part of the module tree rather than a dependency.
+    fn encloses(&self, module: &str, path: &str) -> bool {
+        match (
+            location(&self.sources, module),
+            location(&self.sources, path),
+        ) {
+            (Some((outer, parent)), Some((inner, child))) => {
+                outer == inner && parent.len() < child.len() && child.starts_with(&parent)
+            }
+            _ => false,
+        }
     }
 
     fn module(&self, src: &str, path: &[String]) -> Option<String> {

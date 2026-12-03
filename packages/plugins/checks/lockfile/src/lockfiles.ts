@@ -27,11 +27,13 @@ export async function readLockfiles(
   ecosystems: readonly Ecosystem[],
 ): Promise<Lockfile[]> {
   const parsers = parseable(ecosystems);
-  const texts = await Promise.all(parsers.map(({ path }) => fs.read(path)));
-  return parsers.flatMap((spec, index) => {
-    const text = texts[index];
-    return text === undefined ? [] : lockfileOf(spec, text);
-  });
+  const read = await Promise.all(
+    parsers.map(async (spec) => {
+      const text = await fs.read(spec.path);
+      return text === undefined ? [] : lockfileOf(spec, text, fs);
+    }),
+  );
+  return read.flat();
 }
 
 /** The ecosystems' lockfiles that come with a parser. */
@@ -43,10 +45,16 @@ export function parseable(ecosystems: readonly Ecosystem[]): ParseableSpec[] {
 
 type ParseableSpec = LockfileSpec & Required<Pick<LockfileSpec, 'parse'>>;
 
-function lockfileOf({ path, packageManager, parse, declared }: ParseableSpec, text: string) {
+async function lockfileOf(
+  { path, packageManager, parse, declared }: ParseableSpec,
+  text: string,
+  fs: FileSystem,
+): Promise<Lockfile[]> {
   try {
     const packages = parse(text);
-    return [{ path, packageManager, packages, ...(declared && { declared: declared(text) }) }];
+    return [
+      { path, packageManager, packages, ...(declared && { declared: await declared(text, fs) }) },
+    ];
   } catch {
     return [];
   }

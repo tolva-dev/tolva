@@ -1,4 +1,6 @@
-use crate::language::{Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role};
+use crate::language::{
+    Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role, TypeOnly,
+};
 
 pub const GO: Language = Language {
     id: "go",
@@ -36,5 +38,7 @@ pub const GO: Language = Language {
         nodes: &[("import_spec", Import::Source("path"))],
         package: None,
         resolver: Resolver::Go,
+        type_only: TypeOnly::Never,
     },
+    classes: None,
 };
