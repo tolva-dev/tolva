@@ -41,6 +41,7 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `push`               | branch, commit                         | Remote branch at the expected SHA, or absent if new | No-op when equal     | Stopped    |
 | `update-branch`      | number                                 | Head and base                                       | No-op                | Stopped    |
 | `merge`              | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
+| `release`            | tag, sha, title, body                  | None: the forge keeps a tag's existing release      | Unchanged release    | Stopped    |
 
 Commits stay local work in a temporary worktree; the write is the push. `check-run` succeeds
 `status` where the GitHub App is installed: it also carries annotations, one per finding that names
@@ -51,7 +52,12 @@ superseded by a new one, and gates read the latest run per name.
 
 Markers a kind needs are named in its payload, never written by the caller: an issue write may carry
 a `decision` mark, and `pull-open` an `improve` marker (the rule and fingerprints `stage:learn` reads
-back). An `issue-update` with a `decision` and no body is marker-only: once the writer has re-read
+back), a `workType`, or a `release` marker (the version a release candidate proposes and the tag it
+is compared with, which `stage:verify` and `stage:release` read back).
+
+`release` tags a commit and publishes the forge release with its notes in one call (`createRelease`
+on the forge); a tag that already has a release is left as it is, which guards it as the fingerprint
+search guards an issue. A forge without `createRelease` fails the write. An `issue-update` with a `decision` and no body is marker-only: once the writer has re-read
 the issue, it rewrites the decision marker in that body in place and leaves everything else as people
 left it, so recording a decision's resolution never re-renders the question.
 `discussion-summary` works the same way for a Build discussion: the writer re-reads the idea's body
@@ -76,7 +82,8 @@ empty SHA when the branch must not exist yet). The writer does not re-read `ref`
 atomically, and a rejected lease is `stale`. `revision` is compared for issues, whose body the writer
 re-reads; a summary comment is found by its marker and carries the head instead. A write with no
 expected facts is allowed only for `comment`, `answer`, `issue-create`, which the fingerprint search
-guards, and `pull-open`, which the open pull request search guards.
+guards, `pull-open`, which the open pull request search guards, and `release`, which the forge's
+existing release for the tag guards.
 
 A command proposing a branch (`stage:improve`, `stage:learn`, `repo:init`) reads where the remote
 branch is (`git ls-remote origin`, or null when it is absent) and pushes with a lease on that, so a

@@ -1,5 +1,6 @@
 import { decisionMarker, type DecisionMark } from '../outbound/decision-marker.ts';
 import { improveMarker, type ImproveMarker } from '../outbound/improve-marker.ts';
+import { releaseMarker } from '../outbound/release-marker.ts';
 import { workTypeMarker } from '../outbound/work-type-marker.ts';
 import { claimCasesMarker } from '../outbound/claim-cases-marker.ts';
 import {
@@ -78,13 +79,19 @@ const renderers: Renderers = {
   }),
   'issue-close': (payload) => payload,
   'discussion-summary': ({ body, ...rest }) => ({ ...rest, body: bodyText(body) }),
-  'pull-open': ({ improve, workType, cases, ...payload }) => ({
+  'pull-open': ({ improve, workType, cases, release, ...payload }) => ({
     ...payload,
     title: renderTitle(payload.title),
-    body: marked(bodyText(payload.body), ...pullMarkers(improve, workType), ...casesMarkers(cases)),
+    body: marked(
+      bodyText(payload.body),
+      ...pullMarkers(improve, workType),
+      ...casesMarkers(cases),
+      release ? releaseMarker(release) : '',
+    ),
     ...(improve && { improve }),
     ...(workType && { workType }),
     ...(cases && { cases }),
+    ...(release && { release }),
   }),
   'pull-body': ({ body, head, verbatim }) => ({
     body: marked(verbatim ? body : bodyText(body), reviseMarker(head)),
@@ -94,6 +101,11 @@ const renderers: Renderers = {
   push: (payload) => payload,
   'update-branch': (payload) => payload,
   merge: ({ sha, title }) => ({ sha, title: renderTitle(title) }),
+  release: ({ title, body, ...rest }) => ({
+    ...rest,
+    title: renderTitle(title),
+    body: marked(bodyText(body)),
+  }),
 };
 
 function renderCheckRun({ title, summary, annotations, ...rest }: WriteOf<'check-run'>['payload']) {

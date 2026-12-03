@@ -40,6 +40,7 @@ What tolva asks. Built entirely by code, never by a model; a model can only prop
 | `spec`        | The discussion issue                             | Spec revision   | `approve`, `choose <option>`, `park`, `drop` | `wait`                 |
 | `work-type`   | A planned issue or a pull request                | none            | `type <work-type>`                           | `wait`                 |
 | `tradeoff`    | A pull request whose trade-off is unsettled      | Head SHA        | `accept [fingerprint]`, `reject [reason]`    | `wait`                 |
+| `release`     | A release candidate                              | Head SHA        | `accept [fingerprint]`, `reject [reason]`    | `wait`                 |
 
 A topic is registered in code with its options, the effect of each, and its default. A plugin adds
 topics through `topics:` ([providers](providers.md#topic)), named `<plugin>:<topic>` so they never
@@ -85,6 +86,13 @@ not count.
 settled still blocks or needs a decision. It takes the verdict's verbs and is answered by the same
 comments: an answer is an override of the verdict, and the verdict's resolution is recorded for the
 `tradeoff` decision too, so one comment settles both.
+
+`release` is asked by `stage:verify` on every [release candidate](../stages/release.md#approval),
+in place of the `verdict` question: the candidate always carries a `release/approval` finding, so
+its verdict needs a decision until the owner accepts it. Like `tradeoff`, it takes the verdict's
+verbs and is answered by the same comments, and the verdict's resolution is recorded for it too.
+Once accepted, Land merges the candidate and `stage:release` tags it; tolva's own comments never
+count, so tolva never approves its own release.
 
 ## Answer
 

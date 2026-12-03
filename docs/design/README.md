@@ -67,6 +67,7 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
     - [Report](stages/verify/report.md): the comment and review a person reads
   - [Revise](stages/revise.md): fixing pull requests tolva did not produce
   - [Land](stages/land.md): keeping verified changes mergeable and merging them serially
+  - [Release](stages/release.md): merged changes to a candidate, verified strictly, released on one approval
 - **Structure**: how it is built
   - [Architecture](structure/architecture.md): packages, daemon, web server, execution, state
   - [Layout](structure/layout.md): the source and document trees and their rules

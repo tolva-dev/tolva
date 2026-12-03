@@ -16,26 +16,27 @@ and the intents its reports may propose. The schemas are in the
 
 The runner runs edit steps; judgment tasks are calls a stage makes itself, outside a recipe's steps.
 
-| Task kind           | Mode     | Used by                                                                                                                           |
-| ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `review`            | judgment | Review: the review of a pull request, alone or as a [panel](attempts.md)                                                          |
-| `dependency-review` | judgment | Review: an update bot's pull request; the step of the `dependency-update` recipe                                                  |
-| `refute`            | judgment | Review: a model finding, which must survive an attempt to prove it wrong before it counts                                         |
-| `judge-case`        | judgment | Verify: a claim case whose expected output no exact text can state                                                                |
-| `classify-work`     | judgment | Build (planned issues), Verify and Review (a person's pull request): [classification](classification.md)                          |
-| `judge-tradeoff`    | judgment | Verify: whether a pull request's stated intent justifies a neutral [trade-off](../stages/verify/tradeoff.md#intent-check), opt-in |
-| `rank`              | judgment | Improve and issue triage: reordering a bounded list code found, when policy enables it                                            |
-| `triage-idea`       | judgment | Issue triage: an idea issue checked against the purpose                                                                           |
-| `build-round`       | judgment | Build: one discussion round on an idea                                                                                            |
-| `plan-spec`         | judgment | Build: an approved spec split into planned issues (child work)                                                                    |
-| `draft-claim-cases` | judgment | `feature:cases --pr`: cases for uncovered claims                                                                                  |
-| `draft-model`       | judgment | `repo:init --draft`: a first purpose, features, and knowledge                                                                     |
-| `investigate-setup` | judgment | `repo:init --investigate`: setup and smoke commands                                                                               |
-| `implement-plan`    | edit     | Build: the `implement` step, the `bugfix` recipe's `fix`, and the `refactor` step                                                 |
-| `reproduce-bug`     | edit     | Build: the `bugfix` recipe's `reproduce` step                                                                                     |
-| `fix-signals`       | edit     | Improve: the `improve-fix` recipe's `fix` step                                                                                    |
-| `repair-tests`      | edit     | Revise: failing tests on an external pull request                                                                                 |
-| `resolve-conflicts` | edit     | Revise: merge conflicts with the base                                                                                             |
+| Task kind             | Mode     | Used by                                                                                                                           |
+| --------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `review`              | judgment | Review: the review of a pull request, alone or as a [panel](attempts.md)                                                          |
+| `dependency-review`   | judgment | Review: an update bot's pull request; the step of the `dependency-update` recipe                                                  |
+| `refute`              | judgment | Review: a model finding, which must survive an attempt to prove it wrong before it counts                                         |
+| `judge-case`          | judgment | Verify: a claim case whose expected output no exact text can state                                                                |
+| `classify-work`       | judgment | Build (planned issues), Verify and Review (a person's pull request): [classification](classification.md)                          |
+| `judge-tradeoff`      | judgment | Verify: whether a pull request's stated intent justifies a neutral [trade-off](../stages/verify/tradeoff.md#intent-check), opt-in |
+| `draft-release-notes` | judgment | Release: the prose of a candidate's notes; the step of the `release` recipe                                                       |
+| `rank`                | judgment | Improve and issue triage: reordering a bounded list code found, when policy enables it                                            |
+| `triage-idea`         | judgment | Issue triage: an idea issue checked against the purpose                                                                           |
+| `build-round`         | judgment | Build: one discussion round on an idea                                                                                            |
+| `plan-spec`           | judgment | Build: an approved spec split into planned issues (child work)                                                                    |
+| `draft-claim-cases`   | judgment | `feature:cases --pr`: cases for uncovered claims                                                                                  |
+| `draft-model`         | judgment | `repo:init --draft`: a first purpose, features, and knowledge                                                                     |
+| `investigate-setup`   | judgment | `repo:init --investigate`: setup and smoke commands                                                                               |
+| `implement-plan`      | edit     | Build: the `implement` step, the `bugfix` recipe's `fix`, and the `refactor` step                                                 |
+| `reproduce-bug`       | edit     | Build: the `bugfix` recipe's `reproduce` step                                                                                     |
+| `fix-signals`         | edit     | Improve: the `improve-fix` recipe's `fix` step                                                                                    |
+| `repair-tests`        | edit     | Revise: failing tests on an external pull request                                                                                 |
+| `resolve-conflicts`   | edit     | Revise: merge conflicts with the base                                                                                             |
 
 A plugin may register a task kind of its own; the runner runs only edit kinds of the agent
 contract, whose reply checks and kind layer the stages supply.

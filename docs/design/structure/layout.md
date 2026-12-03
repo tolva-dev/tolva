@@ -38,6 +38,7 @@ packages/
 │  ├─ limits/         model budgets, write rate limits, and the counters both read from the run log
 │  ├─ notifications/  what to tell the owner from the run log, the digest, and quiet hours
 │  ├─ trust/          pull request outcomes and reverts, and the rates trust levels read
+│  ├─ release/        the release policy, the trigger, the next version, and the notes
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env

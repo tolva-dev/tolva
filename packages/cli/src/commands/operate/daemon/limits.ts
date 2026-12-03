@@ -34,6 +34,7 @@ const uses: Readonly<Record<WorkKind, readonly Resource[]>> = {
   'build-implement': ['worktree', 'agent'],
   cases: ['worktree', 'agent'],
   promote: [],
+  release: ['agent'],
 };
 
 /** The resource keys an item holds while it runs; reviews may use both the reviewer and refuter. */

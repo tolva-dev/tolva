@@ -36,6 +36,7 @@ export type {
   PullRequestDetails,
   PullRequestInput,
   PushTarget,
+  ReleaseInput,
   RepoChanges,
   RepoRef,
   RepoWeb,

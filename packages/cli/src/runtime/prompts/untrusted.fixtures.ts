@@ -10,6 +10,7 @@ import { fixTask } from '../../commands/stage/improve/fix-task.ts';
 import { dependencyAttachments } from '../../commands/stage/review/dependency/prompt.ts';
 import { refuteTask } from '../../commands/stage/review/refute.ts';
 import { reviewTask } from '../../commands/stage/review/review-task.ts';
+import { notesTask } from '../../commands/stage/release/notes-task.ts';
 import { conflictTask, repairTask } from '../../commands/stage/revise/repair-tasks.ts';
 import { intentTask } from '../../commands/stage/verify/intent/task.ts';
 import { judgeTask } from '../../commands/stage/verify/runtime/judge-task.ts';
@@ -109,6 +110,11 @@ export const untrustedTasks: Record<AgentKind, () => AgentTask> = {
     classifyTask({ number: 1, title: u, body: u }, [{ id: u, summary: u }], revision),
   'judge-tradeoff': () =>
     intentTask({ pull: { number: 1, title: u, body: u }, tradeoff, workType: u }, scope),
+  'draft-release-notes': () =>
+    notesTask(
+      { version: u, entries: [{ pull: 1, title: u, url: u, section: 'Fixes', body: u }] },
+      scope,
+    ),
   'reproduce-bug': () => reproduceTask({ number: 1, title: u, body: u, reproduction: u }, revision),
   'implement-plan': () =>
     implementTask(

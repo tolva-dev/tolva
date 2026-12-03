@@ -35,18 +35,20 @@ A recipe is the ordered steps that do one or more work types. The plugin contrac
 | `bug-fix`           | A reported bug: reproduced by a failing test first, then fixed   | A `bug` label (`bug`, `type: bug`, `kind/bug`, `…:bug`)                             | Yes      |
 | `refactor`          | A change of structure whose tests behave the same                | A `refactor` label (`refactor`, `refactoring`, `type: refactor`, `kind/refactor`)   | Yes      |
 | `dependency-update` | An update bot's dependency update, judged by its upstream change | Origin `dependency` with a dependency, priority 10, so it wins over the label rules | Yes      |
+| `release`           | A release candidate: the next version, its notes, its manifests  | None: its pull request carries the work-type marker (plan)                          | Yes      |
 
 A work type's guidance is the first part of the work-type [prompt layer](tasks.md#prompt-layers).
 
 ## Built-in recipes
 
-| Recipe              | Work type           | Steps                                                                                           | Run by                        |
-| ------------------- | ------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------- |
-| `implement`         | `feature-slice`     | `implement` (`implement-plan`)                                                                  | Build                         |
-| `improve-fix`       | `signal-fix`        | `fix` (`fix-signals`)                                                                           | Improve                       |
-| `bugfix`            | `bug-fix`           | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | Build                         |
-| `refactor`          | `refactor`          | `refactor` (`implement-plan`) → `differential`                                                  | Build                         |
-| `dependency-update` | `dependency-update` | `review` (`dependency-review`)                                                                  | None; names Review's judgment |
+| Recipe              | Work type           | Steps                                                                                           | Run by                         |
+| ------------------- | ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------ |
+| `implement`         | `feature-slice`     | `implement` (`implement-plan`)                                                                  | Build                          |
+| `improve-fix`       | `signal-fix`        | `fix` (`fix-signals`)                                                                           | Improve                        |
+| `bugfix`            | `bug-fix`           | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | Build                          |
+| `refactor`          | `refactor`          | `refactor` (`implement-plan`) → `differential`                                                  | Build                          |
+| `dependency-update` | `dependency-update` | `review` (`dependency-review`)                                                                  | None; names Review's judgment  |
+| `release`           | `release`           | `notes` (`draft-release-notes`)                                                                 | None; `stage:release` calls it |
 
 - **`implement` and `improve-fix`** are one edit task each, decided by the stage's checks: the
   repository's tests and the test-weakening refusal for `implement-plan`; the rule re-run, the
@@ -63,6 +65,11 @@ A work type's guidance is the first part of the work-type [prompt layer](tasks.m
   issue as it. Its one step names the judgment Review already makes on the update, so
   `recipes.dependency-update` sets that call's agent, guidance, and budget. The runner does not run
   judgment steps, and no stage runs this recipe as steps.
+
+- **`release`.** [Release](../stages/release.md) builds its candidate with code (version, notes,
+  manifests, changelog) and makes one judgment call, the notes' prose, which this recipe's one step
+  names, so `recipes.release` sets its agent, guidance, and budget. Build cannot run it, and Verify
+  reads the type from the candidate's marker to compare it with the last release tag.
 
 In Build, the pull request is opened from the last agent step's edit when the recipe passes; a
 failing gate is a rejected round that names the gate.

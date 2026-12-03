@@ -58,4 +58,12 @@ describe('propose', () => {
       ['merge', { kind: 'pull', number: 4 }, { since: '2026-11-01' }],
     ]);
   });
+
+  it('proposes a release only while the sweep found release work', () => {
+    const swept = { slug: 'o/r', path: '/clone', pulls: [] };
+    expect(propose(swept, ['release'])).toEqual([]);
+    expect(propose({ ...swept, release: true }, ['release'])).toMatchObject([
+      { kind: 'release', subject: { kind: 'repository' } },
+    ]);
+  });
 });
