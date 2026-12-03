@@ -123,6 +123,10 @@ that writes it:
   (default 2). Verify raises each new signal as a `bench/regression` finding, fingerprinted by the
   benchmark's name, whose default effect is decide ([verdicts](verdicts.md)).
 
+A benchmark's `name` is stable across commits: it names the indicator and the regression's
+fingerprint, and the comparison pairs head and base by it (`compareBenchmarks` in
+`@tolva/plugin`, which code that measures both itself calls too).
+
 tolva's own CI produces it for the engine (`scripts/bench-engine.ts`,
 [metrics engine](../structure/metrics-engine.md#the-performance-loop)). Another harness converts its
 output: criterion's `estimates.json`, divan's or pytest-benchmark's JSON, `go test -bench` lines,

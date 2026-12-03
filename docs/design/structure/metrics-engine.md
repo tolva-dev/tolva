@@ -606,22 +606,16 @@ hotspot candidates; walking and diffing the commits takes 40 ms.
 
 Over the pinned corpus (below; 1,936 files), on the same machine shared with other work,
 `scripts/bench-engine.ts` timed 0.12.0 against 0.10.0 (medians of 10 samples on 32 threads, of 5
-on one):
+on one; the other subcommands moved within their noise):
 
-| Subcommand   | 0.10.0, 32 threads | 0.12.0, 32 threads | 0.10.0, 1 thread | 0.12.0, 1 thread |
-| ------------ | ------------------ | ------------------ | ---------------- | ---------------- |
-| metrics      | 236 ms             | 195 ms             | 2.29 s           | 1.79 s           |
-| `graph`      | 342 ms             | 191 ms             | 2.72 s           | 1.17 s           |
-| `history`    | 268 ms             | 226 ms             | 3.02 s           | 2.20 s           |
-| `duplicates` | 97 ms              | 93 ms              | 0.69 s           | 0.68 s           |
+| Subcommand | 0.10.0, 32 threads | 0.12.0, 32 threads | 0.10.0, 1 thread | 0.12.0, 1 thread |
+| ---------- | ------------------ | ------------------ | ---------------- | ---------------- |
+| `graph`    | 318 ms ± 9         | 195 ms ± 6         | 4.0 s ± 0.5      | 1.8 s ± 0.2      |
 
-The gains came from the loop below: `graph` parsed every file twice and measured its smells and
-assertions only to read its functions, and now measures the functions on the tree it already has;
-walks over a syntax tree reuse one cursor and one stack instead of a vector of children per node;
-smells and test cases stop walking up a node's ancestors (each step of which tree-sitter computes
-from the root) where a cheaper check already decides, skip the walks a language's table makes
-pointless, and find excluded test spans by binary search; and calls no longer build the text of a
-whole call chain to read its plain callee. The reports are byte for byte the same.
+`graph` parsed every file twice and measured its smells and assertions only to read its functions;
+it now measures the functions on the tree it already has. The metrics run and `history`'s hotspots
+already parsed each file once, so they stay as they were. The reports are byte for byte the same.
+Further optimizing is left to tolva itself, driven by the signals below.
 
 ### The performance loop
 
@@ -657,7 +651,31 @@ whole call chain to read its plain callee. The reports are byte for byte the sam
   opens the Firefox Profiler, and `flamegraph` (`cargo install --locked flamegraph`) writes
   `target/flamegraph.svg`, both needing `kernel.perf_event_paranoid` at 1 or lower on Linux. Where
   perf events are unavailable (WSL without root, containers), a `pprof`-based harness linking the
-  library samples through `SIGPROF` instead; the numbers above were found that way.
+  library samples through `SIGPROF` instead; the `graph` change above was found that way.
+
+### Signals and gates for optimizing
+
+The loop is built as the evidence a performance work type acts on and is gated by, for the engine
+and for any repository that publishes `tolva-bench`:
+
+- **Stable names.** A benchmark's `name` is its identity: the indicator `bench/result:<name>`, the
+  fingerprint of its `bench/regression` signal, and the key `compareBenchmarks` pairs head and base
+  by. Renaming one starts a new series. The engine's are `engine/<subcommand>` (`engine/metrics`,
+  `engine/duplicates`, `engine/graph`, `engine/history`, and `engine/api` where the build has it),
+  and divan's `subcommand::<name>` and `phase::<name>`.
+- **Spread with every value.** Each benchmark carries `samples` and `stddev`, so a change is judged
+  against the noise of the runs that measured it, not a fixed margin.
+- **Same-runner comparison in code.** `compareBenchmarks(head, base, limits)` (`@tolva/plugin`)
+  pairs benchmarks by name and unit and gives each `worse` (percent of the base, positive when
+  worse either way) and an outcome: `regressed` or `improved` only past both
+  `limits.threshold` percent and `limits.noise` standard deviations of the difference, else
+  `unchanged`. The `bench` module's `bench/regression` is its `regressed` outcomes over CI's
+  artifact; a recipe that builds and times base and head itself calls it on its own runs, and its
+  `improved` outcomes are the evidence an optimization worked.
+- **Profile contract.** `scripts/profile-engine.sh timings [--corpus <dir>] [-- <subcommand>]`
+  builds the `profiling` engine and prints the `--timings` JSON as the last line of stdout, with
+  build output on stderr; it exits non-zero when the build or the run fails. The other modes are
+  for people.
 
 Every optimization keeps the golden tests (`tests/golden.rs`, the graph, duplicates, smells, and
 history goldens) identical; a change that alters a report is not an optimization.
