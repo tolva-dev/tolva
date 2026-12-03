@@ -29,7 +29,7 @@ release:
   days: 30 # days since the last release tag
   features: true # a feature went from goal to invariant (default on)
   security: true # a merged security fix releases at once (default on)
-  breaking: [compat/breaking] # finding kinds on a merged pull request that make the release major
+  breaking: [api/breaking-change] # finding kinds on a merged pull request that make it major (default)
   tagPrefix: v # the tag is the prefix and the version, as v1.2.0 (default `v`)
   changelog: CHANGELOG.md # the changelog the candidate writes (default)
 ```
@@ -54,7 +54,8 @@ branch ([scope](../structure/scheduler.md#triggers)).
 
 1. **Version.** The bump is the highest the changes call for: `major` for a breaking commit (`!` or
    a `BREAKING CHANGE:` footer) or a merged pull request with a finding of a `release.breaking`
-   kind; `minor` for a `feat` commit or a direct dependency the manifests moved a major version
+   kind (by default `api/breaking-change`, a breaking change to the exported API Verify found on
+   it: [API](verify/static.md#api); `breaking: []` turns it off); `minor` for a `feat` commit or a direct dependency the manifests moved a major version
    (read with the ecosystems' dependency update readers); `patch` otherwise. Commit messages and the
    merged pull requests' titles both count. Before 1.0.0 a breaking change moves the minor version.
    The first release takes the version the manifests declare, else 0.1.0. The owner overrides it
@@ -94,6 +95,12 @@ real candidate `stage:verify` also:
   package). It runs where pull request code may run (under `--ci`, or with `runtime.local`), with
   no shell and no forge credentials; a failure is a `release/pack-failed` finding, `block` by
   default.
+- **Compares the exported API with the last release.** The [API diff](verify/static.md#api) runs
+  against the tag like the rest, so it covers the whole release, and every breaking change is
+  `high` there: an `api/breaking-change` blocks the candidate by default, so a release never breaks
+  its API without the owner accepting each change, and a repository that releases majors on
+  purpose lowers it with an effect rule. The report says how many breaking changes and additions
+  the release has since the tag.
 - **Asks for the release.** A `release/approval` finding, `decide` by default and fingerprinted by
   the version, is always raised, so a candidate never lands without the owner.
 
@@ -127,8 +134,8 @@ yank or rollback (always a decision, never automatic) are not built yet.
 
 ## Not built yet
 
-- Publish dry-runs per ecosystem, a public API or compatibility check where an ecosystem offers
-  one, vulnerability, license, and SBOM gates on the candidate, and required upgrade notes for a
+- Publish dry-runs per ecosystem, an ecosystem's own compatibility check where it offers one
+  (beyond the engine's API diff), vulnerability, license, and SBOM gates on the candidate, and required upgrade notes for a
   breaking change.
 - `repo:init` proposing the tag-triggered publish workflow per ecosystem.
 - Refreshing an open candidate when more changes merge, and manifests below the root (workspace

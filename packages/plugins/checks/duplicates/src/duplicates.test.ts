@@ -86,7 +86,7 @@ describe('duplicates module', () => {
   it('is skipped with the reasons when neither tolva-metrics nor jscpd is installed', async () => {
     const report = await check(toolsOf({}));
     expect(report.modules[0]?.reason).toBe(
-      'tolva-metrics 0.8.0 is not installed; jscpd 5.4.3 is not installed',
+      'tolva-metrics 0.9.0 is not installed; jscpd 5.4.3 is not installed',
     );
   });
 });

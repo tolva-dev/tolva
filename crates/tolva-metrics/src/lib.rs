@@ -4,6 +4,7 @@
 //! Each language is one table of node kinds ([`language::Language`]); the metrics themselves are
 //! language-neutral.
 
+pub mod api;
 mod assertions;
 mod collect;
 mod complexity;

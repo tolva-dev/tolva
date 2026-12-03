@@ -136,7 +136,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `release.days` | `number` | Days since the last release tag. |
 | `release.features` | `boolean` | A feature completed (goal → invariant); default on. |
 | `release.security` | `boolean` | A security fix releases at once; default on. |
-| `release.breaking` | `string[]` | Finding kinds on a merged pull request that make the release major. |
+| `release.breaking` | `string[]` | Finding kinds on a merged pull request that make the release major; default `api/breaking-change`. |
 | `release.tagPrefix` | `string` | Put before the version in the tag; default `v`. |
 | `release.changelog` | `string` | The changelog file; default `CHANGELOG.md`. |
 | `triage` | `object` | `repo:triage`: how many untriaged ideas one run asks the model about. |

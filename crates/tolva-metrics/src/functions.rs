@@ -75,12 +75,12 @@ fn maintainability(volume: f64, cyclomatic: u32, nloc: usize) -> f64 {
     round((raw * 100.0 / 171.0).clamp(0.0, 100.0))
 }
 
-fn is_function(node: Node, language: &Compiled) -> bool {
+pub(crate) fn is_function(node: Node, language: &Compiled) -> bool {
     language.role(node) == Some(Role::Function)
         && (!language.language.requires_body || node.child_by_field_name("body").is_some())
 }
 
-fn name(node: Node, source: &[u8], language: &Compiled) -> String {
+pub(crate) fn name(node: Node, source: &[u8], language: &Compiled) -> String {
     let naming = &language.language.naming;
     let base = field_text(node, "name", source)
         .or_else(|| {

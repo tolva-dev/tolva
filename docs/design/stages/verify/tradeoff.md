@@ -40,6 +40,7 @@ own finding, which is what an offsetting rule weighs:
 | ----------------------- | ----------------------------------------------------------------- |
 | `change/product-lines`  | Product code lines changed, against the origin's diff budget      |
 | `change/patch-coverage` | Patch coverage of the added lines, against `verify.patchCoverage` |
+| `api/breaking-changes`  | Breaking changes to the exported API ([API](static.md#api))       |
 
 ## Net score
 
@@ -100,7 +101,7 @@ An applied rule lowers each finding of the kinds in `finding` to `effect`, or on
 `decide`, `decide` to `inform`) without it, through the same [verdict](../../interfaces/verdicts.md#offsets)
 pipeline as effect rules. It never raises an effect, and a finding it lowered says so in its
 `because` and in the report. Some things are never offset, whatever the policy: CI failures,
-features, runtime checks, reviews, coverage, and security. A `never` entry, built in or configured,
+features, runtime checks, reviews, coverage, security, and the exported API. A `never` entry, built in or configured,
 names a check, a finding kind, an indicator, an indicator group (`coverage` names `coverage/lines`),
 or an aspect; a finding it names is never lowered, and an indicator it names that got worse cancels
 every rule, so a coverage drop cannot be bought back.

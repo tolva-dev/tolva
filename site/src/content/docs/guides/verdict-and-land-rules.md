@@ -40,24 +40,27 @@ A rule matches on `check`, `kind`, `severity`, `subject`, `origin` (`human`, `de
 
 ### Default effects
 
-| Kind                                                                                        | When                                                      | Default                                                |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
-| `ci/failed`                                                                                 | A CI check failed on the head                             | `block`                                                |
-| `features/claim-broken`                                                                     | A claim of an `invariant` feature fails                   | `block`                                                |
-| `features/evidence-lost`                                                                    | Tests backing an `invariant` feature were removed         | `block`                                                |
-| `features/change-needs-owner`                                                               | A change not by a person edits a feature                  | `decide`                                               |
-| `indicators/breach`                                                                         | The change takes an indicator past its tolerance or trend | `block`                                                |
-| `coverage/patch-below`                                                                      | Patch coverage under `verify.patchCoverage`               | `block`                                                |
-| `runtime/smoke-failed`                                                                      | A smoke check fails on the head                           | `block` if it passed on the base, else `inform`        |
-| `runtime/behavior-changed`                                                                  | A differential check's output differs                     | `decide` for `improve` and `dependency`, else `inform` |
-| `transition/over-budget`                                                                    | Product code changed exceeds the origin's budget          | `decide`                                               |
-| `transition/ignores-added`                                                                  | A tool's ignore file gains an entry                       | `decide`                                               |
-| `review/finding`                                                                            | A confirmed review finding                                | `high` → `decide`, else `inform`                       |
-| `review/unavailable`                                                                        | The reviewer failed, was rate limited, or declined        | `decide`                                               |
-| `signals/new`, `indicators/drawdown`, `transition/tests-reduced`, `features/claim-progress` | Information                                               | `inform`                                               |
+| Kind                                                                                                     | When                                                               | Default                                                |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| `ci/failed`                                                                                              | A CI check failed on the head                                      | `block`                                                |
+| `features/claim-broken`                                                                                  | A claim of an `invariant` feature fails                            | `block`                                                |
+| `features/evidence-lost`                                                                                 | Tests backing an `invariant` feature were removed                  | `block`                                                |
+| `features/change-needs-owner`                                                                            | A change not by a person edits a feature                           | `decide`                                               |
+| `indicators/breach`                                                                                      | The change takes an indicator past its tolerance or trend          | `block`                                                |
+| `coverage/patch-below`                                                                                   | Patch coverage under `verify.patchCoverage`                        | `block`                                                |
+| `runtime/smoke-failed`                                                                                   | A smoke check fails on the head                                    | `block` if it passed on the base, else `inform`        |
+| `runtime/behavior-changed`                                                                               | A differential check's output differs                              | `decide` for `improve` and `dependency`, else `inform` |
+| `transition/over-budget`                                                                                 | Product code changed exceeds the origin's budget                   | `decide`                                               |
+| `transition/ignores-added`                                                                               | A tool's ignore file gains an entry                                | `decide`                                               |
+| `api/breaking-change`                                                                                    | An export was removed, unexported, or its signature breaks callers | `decide`; `block` on a release candidate               |
+| `review/finding`                                                                                         | A confirmed review finding                                         | `high` → `decide`, else `inform`                       |
+| `review/unavailable`                                                                                     | The reviewer failed, was rate limited, or declined                 | `decide`                                               |
+| `signals/new`, `indicators/drawdown`, `transition/tests-reduced`, `features/claim-progress`, `api/added` | Information                                                        | `inform`                                               |
 
 A model finding with no evidence is at most `decide`: a person can weigh an unexplained claim, but
 it cannot fail a change on its own. A kind a plugin adds is `inform` until a rule says otherwise.
+An application whose exports are internal, not a library's API, can make breaking API changes
+information: `- match: { kind: api/breaking-change }` with `effect: inform`.
 
 ### The diff budget
 

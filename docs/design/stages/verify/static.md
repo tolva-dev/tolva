@@ -49,12 +49,43 @@ mutant, so it is opt-in:
 
 ## Contracts
 
-| Method             | Example tools                                    | Fails when                                              |
-| ------------------ | ------------------------------------------------ | ------------------------------------------------------- |
-| Public API diff    | API Extractor, cargo-semver-checks, buf breaking | Breaking change without a major version or a Build spec |
-| Schema diff        | OpenAPI and GraphQL diff                         | Breaking change to an external schema                   |
-| Migration safety   | squawk, strong_migrations                        | Locking or destructive migration without a plan         |
-| Architecture rules | dependency-cruiser, import boundaries            | Forbidden dependency between modules                    |
+| Method             | Example tools                                                         | Fails when                                      |
+| ------------------ | --------------------------------------------------------------------- | ----------------------------------------------- |
+| Public API diff    | tolva-metrics `api`; API Extractor, cargo-semver-checks, buf breaking | A breaking change to an export ([API](#api))    |
+| Schema diff        | OpenAPI and GraphQL diff                                              | Breaking change to an external schema           |
+| Migration safety   | squawk, strong_migrations                                             | Locking or destructive migration without a plan |
+| Architecture rules | dependency-cruiser, import boundaries                                 | Forbidden dependency between modules            |
+
+### API
+
+Built ([#401](https://github.com/tolva-dev/tolva/issues/401)): `stage:verify` reads the signatures
+of the base and the head with the [metrics engine](../../structure/metrics-engine.md#api-surface)
+(`tolva-metrics api`, the files of non-test, non-generated sources) and diffs the exported ones in
+core, deterministically:
+
+| Change       | When                                                                                                                                                | Breaking |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `removed`    | An export is gone from its file; a rename is a removal and an addition                                                                              | yes      |
+| `visibility` | It is still declared but no longer exported (`pub` → `pub(crate)`, `export` dropped, `public` → `protected`)                                        | yes      |
+| `signature`  | More required parameters, an optional one made required, fewer parameters, a lost rest parameter, or a parameter or return type written differently | yes      |
+| `added`      | A function or method is exported that was not                                                                                                       | no       |
+
+Same-named signatures of a file pair in their order (a getter and a setter). An export gone from
+its file that another file of the same language now exports under the same name and kind moved: only
+its signature changes count, so moving a function behind a re-export breaks nothing. A renamed
+parameter, a new optional or rest parameter, and a type written where none was break nothing.
+Types are compared as written, whitespace aside: an alias for the same type reads as a change.
+
+Each breaking change is one `api/breaking-change` finding ([verdicts](../../interfaces/verdicts.md#kinds)),
+fingerprinted by its file, export, and change, `decide` by default and `high`, so `block`, on a
+[release candidate](../release.md#strict-verification), whose base is the last release tag; new
+exports are one `api/added` per file, `inform`. The count of breaking changes is the change value
+`api/breaking-changes` in the [trade-off](tradeoff.md#deltas), shown but never scored, and no
+offsetting rule lowers an `api` finding. A merged pull request with an `api/breaking-change` makes
+the next release major by default (`release.breaking`). The report's API section lists the changes,
+breaking ones first. Without the engine, or where no active module reads it, the check is skipped
+and says why. An application whose exports are internal turns it down with an effect rule
+(`match: { kind: api/breaking-change }, effect: inform`), for an `area` or the whole repository.
 
 ## Budgets
 
