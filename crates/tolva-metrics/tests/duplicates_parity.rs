@@ -2,9 +2,11 @@
 //! tokens, 5 lines), the fixtures repeat the same blocks at the same lines as jscpd's recorded
 //! clones (`scripts/record-jscpd.sh`), except for the deliberate differences below.
 
+mod clone_fixtures;
+
+use clone_fixtures::{Copied, fixtures};
 use serde::Deserialize;
 use std::collections::BTreeSet;
-use std::path::Path;
 use tolva_metrics::duplicates::{Options, duplicates};
 
 /// (first path, why tolva-metrics differs from jscpd there).
@@ -94,10 +96,11 @@ fn jscpd() -> BTreeSet<Key> {
 }
 
 fn ours() -> BTreeSet<Key> {
-    let root = fixtures();
+    let copied = Copied::of("");
+    let root = copied.path();
     let report = duplicates(
-        &root,
-        &tolva_metrics::discover(&root, &[]),
+        root,
+        &tolva_metrics::discover(root, &[]),
         &Options::default(),
     );
     report
@@ -117,8 +120,4 @@ fn ours() -> BTreeSet<Key> {
             })
         })
         .collect()
-}
-
-fn fixtures() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/clones")
 }
