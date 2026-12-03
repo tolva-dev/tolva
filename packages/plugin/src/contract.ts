@@ -222,6 +222,9 @@ export interface FixContext {
   resolveRef?(slug: string, ref: string): Promise<string | undefined>;
 }
 
+/** What a metric's value is, beyond its unit; only `size` is known. */
+export type MetricKind = 'size';
+
 export interface Metric {
   direction: Direction;
   unit: string;
@@ -232,6 +235,11 @@ export interface Metric {
    * so it is never near or in breach, whatever the aspect's weight.
    */
   informational?: boolean;
+  /**
+   * `size` for a value that grows with the code base itself, such as lines of code or a complexity
+   * total: the trade-off of work that adds capability scores it against the change's growth.
+   */
+  kind?: MetricKind;
   /**
    * The value's breakdown by part, such as each function's complexity keyed `path#name`, for finer
    * deltas between two revisions; never judged.

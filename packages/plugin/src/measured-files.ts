@@ -1,5 +1,5 @@
 import { codeMetrics, type MeasuredFile } from './code-metrics.ts';
-import type { Aspect, Rule, RuleInput } from './contract.ts';
+import type { Aspect, MetricKind, Rule, RuleInput } from './contract.ts';
 import { outputIfRan } from './helpers.ts';
 import { isGenerated, isTestFile } from './source-files.ts';
 
@@ -10,6 +10,8 @@ export interface RawValueSpec {
   unit: string;
   aspect?: Aspect;
   direction?: 'up' | 'down';
+  /** `size` for a value that grows with the code base, such as a total. */
+  kind?: MetricKind;
   /** The value; undefined when the files have nothing to measure. */
   of(files: MeasuredFile[]): number | undefined;
   /** The value's breakdown by part, such as per function, keyed stably across revisions. */
@@ -21,6 +23,7 @@ export function rawValueRule(spec: RawValueSpec): Rule {
   const { id, summary, unit, aspect = 'maintainability', direction = 'down', of, parts } = spec;
   const value = overFiles(of);
   const breakdown = parts && { parts: overFiles(parts) };
+  const kind = spec.kind && { kind: spec.kind };
   return {
     id,
     summary,
@@ -28,7 +31,7 @@ export function rawValueRule(spec: RawValueSpec): Rule {
     severity: 'low',
     uses: [codeMetrics.id],
     detect: () => [],
-    metric: { direction, unit, value, informational: true, ...breakdown },
+    metric: { direction, unit, value, informational: true, ...kind, ...breakdown },
   };
 }
 

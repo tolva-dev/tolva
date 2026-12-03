@@ -59,6 +59,9 @@ describe('indicatorSections', () => {
     rule('sample/count', { thresholds: [{ key: 'max', default: 3 }] }),
     rule('sample/value', { metric }),
     rule('sample/raw', { metric: { ...metric, unit: 'lines', informational: true } }),
+    rule('sample/size', {
+      metric: { ...metric, unit: 'lines', informational: true, kind: 'size' },
+    }),
   ];
   const lines = indicatorSections([module(rules)]);
 
@@ -72,6 +75,9 @@ describe('indicatorSections', () => {
     );
     expect(lines.join('\n')).toContain(
       '| `sample/raw` | raw value | lines | up | sample | — | — |',
+    );
+    expect(lines.join('\n')).toContain(
+      '| `sample/size` | raw value, size | lines | up | sample | — | — |',
     );
   });
 

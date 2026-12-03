@@ -89,4 +89,35 @@ describe('the trade-off section', () => {
       '**Intent check** (claude, evidence only): justified yes. splits the parser',
     );
   });
+
+  it('shows size-like indicators against the change beside their absolute scores', () => {
+    const sized = (id: string, unit: string, base: number, value: number) => ({
+      ...raw(id, unit, base, value),
+      kind: 'size' as const,
+    });
+    const measured = quality([
+      sized('metrics/code-lines', 'lines', 4000, 4400),
+      sized('complexity/cyclomatic-total', 'cyclomatic', 400, 445),
+    ]);
+    const outcome = decideVerify({
+      ...{ quality: measured, checks: [], transition: [] },
+      verdicts: { context: { origin: 'human', areas: [] }, head },
+      tradeoff: { policy: {}, weights: {}, change: [] },
+    });
+    const report = verifyReport({ ...sampleInput(), outcome, quality: measured });
+    expect(outcome.tradeoff).toMatchObject({ net: -0.5, class: 'worse' });
+    expect(report).toContain(
+      '| `complexity/cyclomatic-total` | 400 → 445 cyclomatic | +45 (+5 beyond growth) | 10 | normal | -0.5 worse (absolute -3) |',
+    );
+    expect(report).toContain(
+      "Size-like indicators are scored against the change (an untyped human pull request is taken to add capability): each by its move beyond growing at the base's density, `metrics/code-lines` at 110% of the base. With absolute deltas the net would be -6, worse.",
+    );
+  });
+
+  it('says when size-like indicators are scored by absolute deltas', () => {
+    const { report } = reportWith([]);
+    expect(report).toContain(
+      'Size-like indicators are scored by their absolute deltas (an untyped improve pull request is not taken to add capability).',
+    );
+  });
 });

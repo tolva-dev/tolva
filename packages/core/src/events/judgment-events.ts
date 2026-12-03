@@ -1,5 +1,5 @@
 import type { Origin } from '../flow/change.ts';
-import type { TradeoffOutcome } from '../judgment/tradeoff.ts';
+import type { TradeoffDelta, TradeoffOutcome } from '../judgment/tradeoff.ts';
 import type { Judged } from '../judgment/verdicts.ts';
 import type { EventPayload } from './event-payloads.ts';
 import type { EventDraft } from './run-event.ts';
@@ -54,14 +54,8 @@ function byEffect(findings: readonly Judged[]): EventPayload<'verdict'>['finding
 
 /** The `tradeoff/result` of a head, recorded beside its verdict. */
 export function tradeoffEvent(scope: JudgmentScope, tradeoff: TradeoffOutcome): EventDraft {
-  const { net, band, change, offsets, requirements, lowered, decision, intent } = tradeoff;
-  const deltas = tradeoff.deltas.map(
-    ({ id, aspect, unit, base, head, delta, scale, weight, score, informational, parts }) => ({
-      ...{ id, aspect, unit, base, head, delta, scale, weight, score },
-      ...(informational && { informational }),
-      ...(parts && { parts }),
-    }),
-  );
+  const { net, band, sizing, change, offsets, requirements, lowered, decision, intent } = tradeoff;
+  const deltas = tradeoff.deltas.map(deltaPayload);
   return {
     repo: scope.repo,
     subject: { kind: 'pull', number: scope.pull },
@@ -69,9 +63,21 @@ export function tradeoffEvent(scope: JudgmentScope, tradeoff: TradeoffOutcome): 
     kind: 'tradeoff/result',
     payload: {
       ...{ status: scope.status, net, class: tradeoff.class, band, deltas, change, offsets },
+      ...(sizing && { sizing }),
       ...{ requirements, lowered },
       ...(decision && { decision: decision.findings }),
       ...(intent && { intent }),
     },
+  };
+}
+
+function deltaPayload(delta: TradeoffDelta) {
+  const { id, aspect, unit, base, head, delta: moved, scale, weight, score } = delta;
+  return {
+    ...{ id, aspect, unit, base, head, delta: moved, scale, weight, score },
+    ...(delta.informational && { informational: delta.informational }),
+    ...(delta.kind && { kind: delta.kind }),
+    ...(delta.relative && { relative: delta.relative }),
+    ...(delta.parts && { parts: delta.parts }),
   };
 }

@@ -47,10 +47,15 @@ interface SmellCountSpec {
   aspect?: Aspect;
 }
 
-/** An informational count of one smell in non-test, non-generated files, broken down by function. */
+/**
+ * An informational count of one smell in non-test, non-generated files, broken down by function.
+ * A maintainability smell is size-like, judged per line of feature work; a reliability or security
+ * smell is a risk wherever it lands, so it stays absolute.
+ */
 export function smellCount({ kind, ...spec }: SmellCountSpec) {
   return rawValueRule({
     ...spec,
+    ...(spec.aspect === undefined && { kind: 'size' as const }),
     of: (files) => smellsOf(files, kind).length,
     parts: (files) =>
       Object.fromEntries(

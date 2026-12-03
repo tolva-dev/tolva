@@ -8,7 +8,7 @@ justifies it, and requirements per work type that raise a finding when the chang
 is deterministic: no model computes, weighs, or overrides the numbers.
 
 ```
-indicators base → head ──► delta / scale × weight ──► net ──► improved | neutral | worse
+indicators base → head ──► delta (size-like: beyond growth) / scale × weight ──► net ──► class
                                                         │
 offsetting rules (base branch) ─────────────────────────┴──► lower a finding's effect, shown
 requirements of the work type (base branch) ─────────────────► raise `tradeoff/requirement-unmet`
@@ -67,6 +67,66 @@ purpose ([purpose](../../model/purpose.md)):
 The net score is the sum. It is `improved` at `+band` or above, `worse` at `-band` or below, and
 `neutral` in between; the band is `verify.tradeoff.neutral`, 0.5 by default. Adding 130 lines of code
 (−1.3) while lowering total cyclomatic complexity by 20 (+2) nets +0.7: improved.
+
+## Size-like indicators
+
+Some raw values grow with the code base itself: a feature that adds 2,500 lines adds lines, files,
+complexity, and exported functions, and scoring each by its delta would call any sizable feature
+worse for its size alone. Growth is the point of work that adds capability, so for it these
+indicators are scored per unit of change: by how far each moved beyond growing at the base's
+density of lines of code.
+
+```
+growth   = head ÷ base of metrics/code-lines
+expected = base × growth                  # the head at the base's density
+scored   = head − expected                # in place of head − base
+```
+
+The scored move is normalized, capped, and weighted like any delta. Lines of code score nothing by
+construction; the size of the change itself is `change/product-lines`, weighed by its own finding.
+Complexity per added line above the base's density, more smells per kLOC, or more duplicated lines
+than the base's ratio still score as worse; growing at the base's density nets 0.
+
+| Size-like (`kind: size`)                                                         | Why                                    |
+| -------------------------------------------------------------------------------- | -------------------------------------- |
+| `metrics/code-lines`, `metrics/files`, `metrics/churn-files`                     | Grow with every added file and line    |
+| `complexity/cyclomatic-total`, `complexity/cognitive-total`                      | Sums over functions: more code, more   |
+| `metrics/halstead-volume-total`, `classes/count`                                 | Sums over the code                     |
+| `api/exported-count`                                                             | A new capability exports new functions |
+| `duplicates/lines`                                                               | Its share is `duplicates/ratio`        |
+| Maintainability smell counts (`smells/magic-numbers`, `smells/flag-params`, ...) | Judged per kLOC                        |
+
+Not size-like: maxima and averages (`complexity/cyclomatic-max`, `metrics/function-length-p90`,
+`graph/max-fan-out`, `metrics/maintainability-avg`), which already judge the code per function;
+ratios (`duplicates/ratio`, `coverage/lines`); `graph/cycles`, since a feature needs no new cycle;
+reliability and security smell counts (`smells/empty-catch`, `security/dynamic-eval`), a risk
+wherever they land; test smells, since tests are not in the lines of code; and `deps/direct` and
+`deps/transitive`, since a dependency is a decision, not a function of lines written. A module marks
+its own metrics with `kind: 'size'` ([modules](../../interfaces/modules.md#measurements)).
+
+Which pull requests are scored this way is the base branch's policy:
+
+```yaml
+verify:
+  tradeoff:
+    normalize:
+      workTypes: [feature-slice] # the default
+      origins: [human, build] # untyped pull requests of these origins; the default
+      indicators: [complexity/cyclomatic-total, metrics/files] # ids or groups; `kind: size` by default
+```
+
+A pull request is scored against its growth when its [work type](../../work/classification.md#pull-requests)
+is one of `workTypes`, or it has no work type and its origin is one of `origins`: a Build pull
+request (`feature-slice` unless its planned issue says otherwise) and a person's pull request no
+label, answer, or `classify-work` typed. A `refactor`, `signal-fix`, `bug-fix`, or
+`dependency-update` keeps absolute deltas, so a refactor that shrinks the code still earns it, and a
+`refactor` requirement still holds a complexity total to its delta. `workTypes: []` and
+`origins: []` turn it off; `indicators: []` too. When either revision did not measure
+`metrics/code-lines`, or the base has none, every delta is absolute and the report says why.
+
+Offsetting rules and requirements read the scored view, the one the net sums. The report shows both:
+each size-like row gives its delta, its move beyond growth, its score, and the score its absolute
+delta would have had, and a line under the table gives the growth and the net with absolute deltas.
 
 ## Offsetting rules
 
@@ -178,7 +238,9 @@ only, never its instructions. Off by default.
 `stage:verify` records a `tradeoff/result` event beside the `verdict` of every head
 ([run log](../../structure/run-log.md#kinds)): every delta with its scale, weight, and score, the
 net and its class, the change's values, the functions that changed most, each offsetting rule with
-whether it applied and why, each requirement's indicators met or not and why, the findings it
+whether it applied and why, each requirement's indicators met or not and why, how size-like
+indicators were scored (relative or absolute, why, the growth, and the absolute net) with each
+relative delta's expected head, excess, and absolute score, the findings it
 lowered, the fingerprints a `tradeoff` decision asked about, and the intent check's answer. The Verify
 [report](report.md) shows the same as its Trade-off section.
 
@@ -190,6 +252,14 @@ rule describes and both commits recorded, normalized by its scale, signed so bet
 capped at ±3, and weighted by its aspect's weight in the repository's purpose. The scales and the
 neutral band are those of the repository's `verify.tradeoff`; a raw value's 5% scale is of the
 earlier commit's value. Indicators no rule describes are left out.
+
+A recorded commit has no work type, and most growth on the default branch is intended, so a
+[size-like](#size-like-indicators) indicator is always scored by its move beyond growing at the
+earlier commit's density of `metrics/code-lines`: the aspects chart quality per line, not the size
+of the code base. `verify.tradeoff.normalize.indicators` picks the size-like set here too, and
+`indicators: []` scores every commit by absolute deltas; `workTypes` and `origins` apply to pull
+requests only. So a merged refactor that shrinks the code at the same density earns its credit in
+its own pull request's net, shown beside, not in the aspect scores.
 
 | Number            | Is                                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------------- |

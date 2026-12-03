@@ -6,7 +6,7 @@ import {
   type Hotspot,
 } from './code-history.ts';
 import type { Ecosystem } from './ecosystem.ts';
-import type { Rule, RuleInput } from './contract.ts';
+import type { MetricKind, Rule, RuleInput } from './contract.ts';
 import { outputIfRan } from './helpers.ts';
 import { isGenerated, isTestFile } from './source-files.ts';
 import type { ToolSource } from './tools.ts';
@@ -16,6 +16,8 @@ export interface HistoryValueSpec {
   id: string;
   summary: string;
   unit: string;
+  /** `size` for a value that grows with the code base, such as files changed. */
+  kind?: MetricKind;
   /** The value; undefined when the history has nothing to measure. */
   of(history: CodeHistory): number | undefined;
 }
@@ -26,6 +28,7 @@ export function historyValueRule(spec: HistoryValueSpec): Rule {
     const history = outputIfRan(input, codeHistory);
     return history && spec.of(productHistory(history, input.ecosystems));
   };
+  const kind = spec.kind && { kind: spec.kind };
   return {
     id: spec.id,
     summary: spec.summary,
@@ -33,7 +36,7 @@ export function historyValueRule(spec: HistoryValueSpec): Rule {
     severity: 'low',
     uses: [codeHistory.id],
     detect: () => [],
-    metric: { direction: 'down', unit: spec.unit, value, informational: true },
+    metric: { direction: 'down', unit: spec.unit, value, informational: true, ...kind },
   };
 }
 

@@ -5,6 +5,7 @@ export const classCount = graphValue({
   id: 'classes/count',
   summary: 'Classes declared in non-test, non-generated sources (raw value)',
   unit: 'classes',
+  kind: 'size',
   of: (graph) => graph.classes.length,
 });
 

@@ -4,6 +4,7 @@ export const churnFiles = historyValueRule({
   id: 'metrics/churn-files',
   summary: 'Non-test, non-generated files changed in the last 180 days of history (raw value)',
   unit: 'files',
+  kind: 'size',
   of: (history) => history.files.length,
 });
 

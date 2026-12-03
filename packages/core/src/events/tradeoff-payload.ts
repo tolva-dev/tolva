@@ -14,6 +14,9 @@ const delta = z.object({
   weight: z.enum(['critical', 'high', 'normal', 'low']),
   score: z.number().nullable(),
   informational: z.literal(true).optional(),
+  kind: z.literal('size').optional(),
+  /** The head at the base's density, the excess scored, and the absolute score, when relative. */
+  relative: z.object({ expected: z.number(), excess: z.number(), absolute: z.number() }).optional(),
   /** The parts, such as functions, that changed most. */
   parts: z
     .array(
@@ -63,6 +66,15 @@ export const tradeoffResultPayload = z.object({
   class: z.enum(['improved', 'neutral', 'worse']),
   band: z.number(),
   deltas: z.array(delta),
+  /** Whether size-like indicators were scored against the change's growth, and why. */
+  sizing: z
+    .object({
+      relative: z.boolean(),
+      reason: z.string(),
+      growth: z.number().optional(),
+      absoluteNet: z.number().optional(),
+    })
+    .optional(),
   change: z.array(
     z.object({
       id: z.string(),

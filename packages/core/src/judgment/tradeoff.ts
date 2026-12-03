@@ -16,12 +16,15 @@ import {
   requirementFindings,
   type RequirementOutcome,
 } from './tradeoff-requirements.ts';
+import { sizeScoring, type SizeScoring } from './tradeoff-sizing.ts';
 import { judge, type Finding, type Judged, type Judgment } from './verdicts.ts';
 
 export type { ChangeValue, TradeoffDelta } from './tradeoff-deltas.ts';
 export type { NetClass, OffsetOutcome } from './tradeoff-offsets.ts';
 export * from './tradeoff-policy.ts';
+export * from './tradeoff-normalize-policy.ts';
 export * from './tradeoff-requirement-policy.ts';
+export type { RelativeMove, SizeScoring } from './tradeoff-sizing.ts';
 export { requirementKind, ruleSlug, type RequirementOutcome } from './tradeoff-requirements.ts';
 
 export interface TradeoffInput {
@@ -41,6 +44,8 @@ export interface TradeoffOutcome {
   class: NetClass;
   band: number;
   deltas: TradeoffDelta[];
+  /** Whether size-like indicators were scored against the change's growth, and the absolute net. */
+  sizing?: SizeScoring;
   change: ChangeValue[];
   offsets: OffsetOutcome[];
   /** The work type's requirements, each indicator met or not. */
@@ -70,7 +75,7 @@ export function judgeTradeoff(
   input: TradeoffInput,
 ): { judgment: Judgment; tradeoff: TradeoffOutcome } {
   const { policy, workType, rule } = input;
-  const deltas = tradeoffDeltas(quality, input.weights, policy);
+  const { deltas, sizing } = scoredDeltas(quality, input, options.context.origin);
   const { net, netClass, band } = netOf(deltas, policy);
   const requirements = evaluateRequirements(policy.require, { deltas, workType, rule });
   const findings = [...checked, ...requirementFindings(requirements)];
@@ -82,11 +87,25 @@ export function judgeTradeoff(
   return {
     judgment: judge(findings, withOffsets),
     tradeoff: {
-      ...{ net, class: netClass, band, deltas, change: input.change, offsets, requirements },
+      ...{ net, class: netClass, band, deltas, sizing, change: input.change, offsets },
+      requirements,
       lowered: unanswered.flatMap(loweredOf),
       ...decision,
     },
   };
+}
+
+/** The deltas, size-like ones relative to the change for work that adds capability. */
+function scoredDeltas(quality: DiffReport, input: TradeoffInput, origin: string) {
+  const { policy, workType } = input;
+  const sizing = sizeScoring(policy, { workType, origin }, quality);
+  const deltas = tradeoffDeltas(quality, input.weights, policy, sizing.growth);
+  if (!sizing.relative) return { deltas, sizing };
+  const absolute = deltas.reduce(
+    (sum, delta) => sum + (delta.relative?.absolute ?? delta.score ?? 0),
+    0,
+  );
+  return { deltas, sizing: { ...sizing, absoluteNet: round(absolute) } };
 }
 
 function netOf(deltas: readonly TradeoffDelta[], policy: TradeoffPolicy) {
