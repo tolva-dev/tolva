@@ -51,6 +51,11 @@ export interface ToolRequirement {
    * tool downloads nothing itself either: `GOPROXY=off`.
    */
   offlineEnv?: Readonly<Record<string, string>>;
+  /**
+   * What this invocation gives when a tool has several that resolve apart, such as `hotspots
+   * (history)`: repo:doctor names it when it cannot run while another invocation of the tool can.
+   */
+  feature?: string;
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;
