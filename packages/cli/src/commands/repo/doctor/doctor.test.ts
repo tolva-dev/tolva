@@ -22,8 +22,8 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(7).fill('ok'));
-    expect(checks[6]).toEqual({
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(8).fill('ok'));
+    expect(checks.at(-1)).toEqual({
       id: 'identity',
       status: 'ok',
       detail: 'no origin on a known forge',
@@ -65,7 +65,7 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(7);
+    expect(io.out[0]?.split('\n')).toHaveLength(8);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
@@ -103,8 +103,8 @@ describe('repo:doctor', () => {
         id: 'tool',
         status: 'warning',
         detail:
-          'tolva-metrics 0.5.0 is not installed; architecture skipped; optional: metrics, complexity, duplicates, docs runs without it',
-        fix: 'Install tolva-metrics 0.5.0',
+          'tolva-metrics 0.6.0 is not installed; architecture skipped; optional: metrics, complexity, duplicates, docs runs without it',
+        fix: 'Install tolva-metrics 0.6.0',
       },
       {
         id: 'tool',

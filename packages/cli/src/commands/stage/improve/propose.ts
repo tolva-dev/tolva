@@ -8,11 +8,14 @@ import { proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts'
 import type { FixOutcome } from './agent-fix.ts';
 import type { Applied, ApplyContext } from './apply.ts';
 import { afterValue, improveBody, improveTitle, withMeasurement } from './body.ts';
-import { guardBehavior } from './guard.ts';
+import { fileDifferences } from '../verify/runtime/difference-ideas.ts';
+import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { guardBehavior, type Guarded } from './guard.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';
 import { branchFor, type Candidate } from './select.ts';
 
 type Fixed = Extract<FixOutcome, { ok: true }>;
+type Refused = Extract<Guarded, { ok: false }>;
 
 /** Commits the fix on the rule's branch and, when its behavior guard passes, proposes it. */
 export async function proposeFix(
@@ -28,7 +31,7 @@ export async function proposeFix(
   const commit = await commitOn(path, branch, title, commitAuthor(context.forge.identity));
   const revisions = { base: `origin/${context.base}`, head: commit };
   const guard = await guardBehavior(context.ctx, revisions, candidate.rule);
-  if (!guard.ok) return { outcome: 'refused', detail: guard.detail };
+  if (!guard.ok) return refused(candidate.rule, guard, context);
   const body = bodyOf(candidate, fixed, withMeasurement(fixed, notes, guard.note));
   const remote = await remoteBranch(path, branch);
   const improve = {
@@ -37,6 +40,15 @@ export async function proposeFix(
   };
   const proposal = { branch, commit, remote, base: context.base, title, body, improve };
   return write(proposal, context, fixed);
+}
+
+/** A fix the guard refused; each difference is filed as a Build idea when the owner asks. */
+async function refused(rule: string, guard: Refused, context: ApplyContext): Promise<Applied> {
+  const access = { view: context.forge, writer: context.writer };
+  const from = { source: { kind: 'guard', rule } as const, write: { command: 'stage:improve' } };
+  const records = await fileDifferences(context.ctx, access, guard.changed, from);
+  throwFailure(records);
+  return { outcome: 'refused', detail: guard.detail, effects: records.map(writeEffect) };
 }
 
 /** The agent's notes on its edit, read before the commit while the edit is still uncommitted. */

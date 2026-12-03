@@ -1,4 +1,5 @@
 import {
+  acceptedDifferences,
   decideVerify,
   findingAnnotations,
   writeEffect,
@@ -16,13 +17,14 @@ import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
 import { withIntent, type IntentSources } from './intent/judge.ts';
-import { recipeEvidenceOf } from './recipe-evidence.ts';
+import { recipeEvidenceAt } from './recipe-evidence.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
+import { fileDifferences } from './runtime/difference-ideas.ts';
 import { loadRegistry, ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
+import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure, type Writer, type Written } from '../../../runtime/writer/writer.ts';
 
@@ -94,7 +96,8 @@ async function verify(
   const number = pullNumber(ctx.positionals[0] ?? (await ciPull(ctx)));
   const tolva = await forgeFor(ctx.cwd, ctx.env);
   const judged = await basePolicy(ctx, (await tolva.pullRequest(number)).baseRef);
-  const { view: forge, writer } = writeAccess(judged, { tolva });
+  const access = writeAccess(judged, { tolva });
+  const { view: forge, writer } = access;
   const resolved = await resolveModules(judged, modules);
   const change = await gatherChange(judged, forge, number, resolved, agentsFor);
   const outcome = await withIntent(
@@ -104,14 +107,24 @@ async function verify(
   );
   recordJudgment(ctx, forge, change, outcome);
   const pull = { repo: slugOf(forge.repo), number, origin: change.origin };
-  const recipe = recipeEvidenceOf(ctx.events.query, pull);
+  const recipe = await recipeEvidenceAt(judged, pull, change);
   const result = { ...resultOf(number, forge, change, outcome), ...(recipe && { recipe }) };
   if (ctx.values.ci)
     await writeSummary(ctx.env, verifyReport(result), (await loadRegistry(judged)).ci);
   // In CI a decision is not a failed job: the pending status carries it to the owner and to Land.
   const exitCode =
     ctx.values.ci && outcome.verdict === 'needs-decision' ? exitCodes.ok : exits[outcome.verdict];
-  return { result, effects: await publishIn(ctx, writer, result), exitCode };
+  const published = await publishIn(ctx, writer, result);
+  const filed = await accepted(judged, access, result);
+  return { result, effects: [...published, ...settled(ctx, filed)], exitCode };
+}
+
+/** Files the differences a person accepted on this head as Build ideas, when the owner asks. */
+function accepted(ctx: CommandContext, access: WriteAccess, result: VerifyResult) {
+  const { differential, findings } = result.outcome;
+  const changes = acceptedDifferences(differential?.results ?? [], findings);
+  const from = { source: { kind: 'accepted', pull: result.number } as const, write: source };
+  return fileDifferences(ctx, access, changes, from);
 }
 
 function intentSources(change: Change, forge: ForgeView): IntentSources {
@@ -137,7 +150,10 @@ function resultOf(number: number, forge: ForgeView, change: Change, outcome: Ver
 }
 
 async function publishIn(ctx: CommandContext, writer: Writer, result: VerifyResult) {
-  const records = await writer.write(publishWrites(result));
+  return settled(ctx, await writer.write(publishWrites(result)));
+}
+
+function settled(ctx: CommandContext, records: readonly Written[]): Effect[] {
   if (!ctx.values.ci) throwFailure(records);
   return records.map(ciEffect);
 }

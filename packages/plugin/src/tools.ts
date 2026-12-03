@@ -1,3 +1,5 @@
+import type { PackageReleaseLookup } from './package-releases.ts';
+
 /** How tolva launches a tool that is not installed, when the owner allows fetching (`tools.fetch`). */
 export type ToolLauncher = 'binary' | 'npx' | 'uvx';
 
@@ -51,6 +53,11 @@ export interface ToolRequirement {
    * tool downloads nothing itself either: `GOPROXY=off`.
    */
   offlineEnv?: Readonly<Record<string, string>>;
+  /**
+   * What this invocation gives when a tool has several that resolve apart, such as `hotspots
+   * (history)`: repo:doctor names it when it cannot run while another invocation of the tool can.
+   */
+  feature?: string;
   /** Arguments that print the version; `--version` when omitted. */
   versionArgs?: string[];
   timeoutMs?: number;
@@ -95,6 +102,8 @@ export interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>;
   /** Runs the tool, or a cached run of it on the same tree; throws when it times out or cannot start. */
   run(tool: ToolRequirement): Promise<ToolOutput>;
+  /** Release dates of registry packages, cached; absent where the runner has no registry access. */
+  releases?: PackageReleaseLookup;
 }
 
 export const noTools: ToolSource = {

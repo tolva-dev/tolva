@@ -26,7 +26,8 @@ export const toolTimeoutMs = 10 * 60_000;
 
 /**
  * Runs tools at one tree: each in a fresh checkout of it, from a scratch directory outside the
- * repository, with a timeout; outputs are cached by tool, version, invocation, and tree hash.
+ * repository, with a timeout; outputs are cached by tool, version, invocation, tree hash, and the
+ * SHA-256 of the build when known, so another build of the same version does not reuse them.
  */
 export function localTools(options: LocalToolsOptions): ToolSource {
   const run = options.run ?? runProcess;
@@ -59,7 +60,7 @@ type Options = LocalToolsOptions & { run: RunProcess };
 async function cachedRun(tool: ToolRequirement, launch: Resolved, options: Options) {
   const resolved = await launch(tool);
   if (typeof resolved === 'string') throw new Error(resolved);
-  const tree = await cacheKey(tool, options.tree);
+  const tree = await cacheKey(tool, options.tree, resolved);
   const cached = await options.cache.get(tool, tree);
   if (cached) return cached;
   const output = await withScratch((dir) => runOnce(tool, resolved, dir, options));
@@ -87,9 +88,13 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   return collectOutput({ exitCode, stdout, ...(exitCode !== 0 && { stderr }) }, dirs);
 }
 
-/** The tree hash, or `commit:<sha>` for a tool that reads the history of the commit. */
-async function cacheKey(tool: ToolRequirement, tree: GitTree): Promise<string> {
-  return readsHistory(tool) ? `commit:${await tree.commit()}` : tree.hash();
+/**
+ * The tree hash, or `commit:<sha>` for a tool that reads the history of the commit, followed by
+ * the SHA-256 of the build when it is known.
+ */
+async function cacheKey(tool: ToolRequirement, tree: GitTree, launch: Launch): Promise<string> {
+  const at = readsHistory(tool) ? `commit:${await tree.commit()}` : await tree.hash();
+  return launch.sha256 === undefined ? at : `${at} build:${launch.sha256}`;
 }
 
 /** The output directory, or the checkout for a binary tool that asks for it (`cwd: 'root'`). */

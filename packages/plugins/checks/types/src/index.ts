@@ -1,15 +1,16 @@
 import {
   outputOf,
   signalOf,
-  type Ecosystem,
   type Module,
   type Plugin,
   type Rule,
-  type TypeEscapeSpec,
+  type RuleInput,
 } from '@tolva/core';
-import { isTestFile, sourceFiles, type SourceFile } from '@tolva/plugin';
+import { sourceFiles } from '@tolva/plugin';
+import { typeCoverage } from './coverage.ts';
+import { escapeSpecs, scanFiles } from './scan.ts';
 
-const strings = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
+export { typeCoverage } from './coverage.ts';
 
 export const typeEscapes: Rule = {
   id: 'types/escapes',
@@ -22,14 +23,10 @@ export const typeEscapes: Rule = {
   metric: {
     direction: 'down',
     unit: 'escapes',
-    value: (input) =>
-      escapesIn(outputOf(input, sourceFiles), input.ecosystems).reduce(
-        (sum, file) => sum + file.count,
-        0,
-      ),
+    value: (input) => escapesIn(input).reduce((sum, file) => sum + file.count, 0),
   },
   detect: (input) =>
-    escapesIn(outputOf(input, sourceFiles), input.ecosystems)
+    escapesIn(input)
       .toSorted((a, b) => b.count - a.count)
       .map((file) =>
         signalOf(typeEscapes, 'types', {
@@ -46,42 +43,18 @@ export const typeEscapes: Rule = {
 /** Type safety; the ecosystems bring the escapes it counts and their compiler settings rules. */
 export const types: Module = {
   id: 'types',
-  summary: 'Type safety: escapes from the type checker and strict compiler settings',
+  summary:
+    'Type safety: escapes from the type checker, the share of code free of them, and strict compiler settings',
   appliesTo: (facts, ecosystems = []) =>
     escapeSpecs(ecosystems).some((spec) => facts.languages.includes(spec.language)),
   providers: [sourceFiles],
-  rules: [typeEscapes],
+  rules: [typeEscapes, typeCoverage],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-types', modules: [types] };
 
 export default plugin;
 
-function escapeSpecs(ecosystems: readonly Ecosystem[]): TypeEscapeSpec[] {
-  return ecosystems.flatMap((ecosystem) => ecosystem.typeEscapes ?? []);
-}
-
-function escapesIn(files: SourceFile[], ecosystems: readonly Ecosystem[]) {
-  const specs = escapeSpecs(ecosystems);
-  return files
-    .filter((file) => !isTestFile(file.path))
-    .flatMap((file) => {
-      const spec = specs.find((each) => each.extensions.some((e) => file.path.endsWith(`.${e}`)));
-      return spec ? [countIn(file, spec)] : [];
-    })
-    .filter((file) => file.count > 0);
-}
-
-function countIn(file: SourceFile, spec: TypeEscapeSpec) {
-  const hits = file.lines.flatMap((line, index) => (escapes(line, spec) ? [index + 1] : []));
-  return { path: file.path, count: hits.length, firstLine: hits[0] ?? 1 };
-}
-
-function escapes(line: string, spec: TypeEscapeSpec): boolean {
-  const text = line.replaceAll(strings, '""');
-  const trimmed = text.trimStart();
-  const inComment =
-    trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith(spec.comment);
-  const code = inComment ? '' : (text.split(spec.comment)[0] ?? '');
-  return spec.directive.test(text) || spec.code.test(code);
+function escapesIn(input: RuleInput) {
+  return scanFiles(outputOf(input, sourceFiles), input.ecosystems).filter((file) => file.count > 0);
 }

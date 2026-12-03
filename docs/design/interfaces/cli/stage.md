@@ -164,7 +164,9 @@ judged by, `outcome` (the `verdict` `pass`, `fail`, `pending`, or `needs-decisio
 with its effect, the CI checks, and the indicators), `quality` (the `quality:check --diff` report),
 `checks`, `change`, the `overrides` that applied, the `ignoredAnswers`, `typed` (the work type's
 classification and its `recipe`), and `recipe` (the latest recorded `recipe/result` of a pull
-request tolva opened, and its commit; [evidence](../../work/evidence.md)). `effects`: the
+request tolva opened, and its commit; on a later head, the gates run again there with
+`runtime.local: true` and outside `--ci`, or `notRerun` with why not;
+[evidence](../../work/evidence.md#verify-report)). `effects`: the
 `tolva/verify` check run bound to the head and the report comment; under `--ci` a write that fails
 is reported in its effect instead of failing the command.
 

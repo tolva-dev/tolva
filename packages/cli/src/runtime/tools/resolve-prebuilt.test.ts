@@ -1,7 +1,7 @@
 import type { ProcessInput, ProcessOutput } from '@tolva/agents';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { engine, installed, type FakePackage } from './prebuilt.fixtures.ts';
+import { contentSha256, engine, installed, type FakePackage } from './prebuilt.fixtures.ts';
 import { resolveTool } from './resolve.ts';
 
 /** The build a command starts: the platform package, the WebAssembly one, or the PATH's. */
@@ -20,8 +20,12 @@ function machine(versions: Record<string, string>) {
   };
 }
 
-async function resolve(packages: Record<string, FakePackage>, versions: Record<string, string>) {
-  const lookup = await installed(packages);
+async function resolve(
+  packages: Record<string, FakePackage>,
+  versions: Record<string, string>,
+  checksums: Record<string, Record<string, string>> = {},
+) {
+  const lookup = await installed(packages, checksums);
   const resolved = await resolveTool(engine, {
     run: machine(versions),
     env: {},
@@ -40,7 +44,19 @@ const all = { linux: 'engine 0.5.0', engine: 'engine 0.5.0', wasm: 'engine 0.5.0
 describe('resolveTool with prebuilt packages', () => {
   it('prefers the platform package over the PATH and the WebAssembly build', async () => {
     const { resolved, linux } = await resolve(both, all);
-    expect(resolved).toEqual({ command: linux, prefix: [] });
+    expect(resolved).toEqual({
+      command: linux,
+      prefix: [],
+      sha256: contentSha256('@x/engine-linux'),
+    });
+  });
+
+  it('refuses a package without the embedded SHA-256 instead of falling through', async () => {
+    const embedded = { '0.5.0': { '@x/engine-linux': 'ab'.repeat(32) } };
+    const { resolved } = await resolve(both, all, embedded);
+    expect(resolved).toBe(
+      '@x/engine-linux 0.5.0 does not have the SHA-256 tolva embedded at release; reinstall tolva',
+    );
   });
 
   it.each([
@@ -56,11 +72,24 @@ describe('resolveTool with prebuilt packages', () => {
   it('falls back to the WebAssembly build without a matching executable', async () => {
     const versions = { engine: 'engine 0.4.0', wasm: 'engine 0.5.0' };
     const { resolved, wasm } = await resolve({ '@x/engine-wasm': {} }, versions);
-    expect(resolved).toEqual({ command: 'node', prefix: ['wasi-run.js', wasm] });
+    expect(resolved).toEqual({
+      command: 'node',
+      prefix: ['wasi-run.js', wasm],
+      sha256: contentSha256('@x/engine-wasm'),
+    });
   });
 
   it('cannot run without any build, so the module falls back to its other tools', async () => {
     const { resolved } = await resolve({}, { engine: 'engine 0.4.0' });
     expect(resolved).toBe('engine 0.5.0 is not installed (found 0.4.0)');
+  });
+
+  it('says a tool without a WebAssembly build cannot run on a WebAssembly-only install', async () => {
+    const lookup = await installed({ '@x/engine-wasm': {} });
+    const history = { ...engine, prebuilt: { platforms: engine.prebuilt?.platforms ?? {} } };
+    const options = { run: machine({ wasm: 'engine 0.5.0' }), env: {}, fetch: false, cwd: '/' };
+    expect(await resolveTool(history, { ...options, packages: lookup })).toBe(
+      'engine 0.5.0 is not installed for this platform and has no WebAssembly build',
+    );
   });
 });

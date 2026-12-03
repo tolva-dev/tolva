@@ -160,6 +160,13 @@ function offset(
   return { ...finding, effect, because: `${finding.effect} → ${effect} by ${found.because}` };
 }
 
+const acceptedPrefix = 'accepted by ';
+
+/** Whether a person's `/tolva accept` is what lowered the finding to `inform`. */
+export function isAccepted(finding: Judged): boolean {
+  return finding.because?.startsWith(acceptedPrefix) === true;
+}
+
 function withOverrides(finding: Judged, overrides: readonly Override[]): Judged {
   if (finding.effect === 'inform') return finding;
   const accepted = overrides.find(
@@ -168,7 +175,7 @@ function withOverrides(finding: Judged, overrides: readonly Override[]): Judged 
       (override.fingerprint === undefined || override.fingerprint === finding.fingerprint),
   );
   return accepted
-    ? { ...finding, effect: 'inform', because: `accepted by ${accepted.by}` }
+    ? { ...finding, effect: 'inform', because: `${acceptedPrefix}${accepted.by}` }
     : finding;
 }
 

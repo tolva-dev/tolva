@@ -80,7 +80,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `tools` | `object` | Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. |
 | `tools.fetch` | `boolean` | — |
 | `tools.fetchInCi` | `boolean` | — |
-| `runtime` | `object` | Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it. |
+| `runtime` | `object` | Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set, which also lets `stage:verify` re-run a recipe's gates on a head pushed after tolva opened the pull request. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it. |
 | `runtime.local` | `boolean` | — |
 | `runtime.record` | `boolean` | — |
 | `runtime.judgeCalls` | `number` | — |
