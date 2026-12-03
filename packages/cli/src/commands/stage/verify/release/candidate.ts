@@ -1,0 +1,33 @@
+import { readReleaseMarker, type ReleaseMarker } from '@tolva/core';
+import type { HeadRepository, RepoRef } from '@tolva/forge';
+import { gitOrUndefined } from '../../../../runtime/git/git.ts';
+import { isReleaseBranch } from '../../release/branch.ts';
+
+/** A release candidate's marker, read only from tolva's release branch in the repository itself. */
+export function candidateOf(
+  pull: { headRef: string; body: string } & HeadRepository,
+  repo: RepoRef | string,
+): ReleaseMarker | undefined {
+  return isReleaseBranch(pull, repo) ? readReleaseMarker(pull.body) : undefined;
+}
+
+/**
+ * The commit a candidate is compared with: its last release tag, fetched from the origin; the
+ * merge base when there is no tag or it cannot be read.
+ */
+export async function releaseBase(
+  root: string,
+  marker: ReleaseMarker | undefined,
+  mergeBase: string,
+): Promise<string> {
+  const since = marker?.since;
+  if (!since) return mergeBase;
+  await gitOrUndefined(root, [
+    'fetch',
+    '--quiet',
+    'origin',
+    `+refs/tags/${since}:refs/tags/${since}`,
+  ]);
+  const commit = await gitOrUndefined(root, ['rev-parse', '--verify', `${since}^{commit}`]);
+  return commit?.trim() || mergeBase;
+}

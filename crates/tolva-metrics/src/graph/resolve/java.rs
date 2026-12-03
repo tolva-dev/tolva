@@ -2,7 +2,7 @@
 //! declares.
 
 use super::paths::{base, without_extension};
-use super::target::Target;
+use super::target::{Target, file as file_target};
 use crate::graph::extract::{Parsed, Raw};
 use crate::language::Resolver;
 use std::collections::{BTreeMap, HashMap};
@@ -23,12 +23,7 @@ impl Index {
         java.sort_by(|a, b| a.path.cmp(&b.path));
         java.iter().fold(Self::default(), |mut index, file| {
             let package = file.package.clone().unwrap_or_default();
-            let class = without_extension(base(&file.path));
-            let name = if package.is_empty() {
-                class.to_string()
-            } else {
-                format!("{package}.{class}")
-            };
+            let name = qualified(&package, without_extension(base(&file.path)));
             index
                 .classes
                 .entry(name)
@@ -44,7 +39,10 @@ impl Index {
 
     /// The class an import names (or its outer class for a nested or static member), or every
     /// file of a package for `a.b.*`; the package from outside otherwise.
-    pub fn resolve(&self, raw: &Raw) -> Vec<Target> {
+    pub fn resolve(&self, file: &Parsed, raw: &Raw) -> Vec<Target> {
+        if raw.reference {
+            return self.same_package(file, &raw.spec);
+        }
         if let Some(package) = raw.spec.strip_suffix(".*") {
             let files = self.packages.get(package).cloned().unwrap_or_default();
             let class = self.classes.get(package).cloned();
@@ -66,5 +64,25 @@ impl Index {
                 },
                 |found| vec![Target::File(found.clone())],
             )
+    }
+
+    /// The class of the file's own package that `name` refers to, unless a single-type import
+    /// names another class by it.
+    fn same_package(&self, file: &Parsed, name: &str) -> Vec<Target> {
+        let imported = file.imports.iter().any(|raw| {
+            !raw.reference && raw.spec.rsplit('.').next() == Some(name) && raw.spec.contains('.')
+        });
+        let package = file.package.as_deref().unwrap_or_default();
+        let class = qualified(package, name);
+        file_target(self.classes.get(&class).filter(|_| !imported).cloned())
+    }
+}
+
+/// `package.name`, or `name` in the default package.
+fn qualified(package: &str, name: &str) -> String {
+    if package.is_empty() {
+        name.to_string()
+    } else {
+        format!("{package}.{name}")
     }
 }

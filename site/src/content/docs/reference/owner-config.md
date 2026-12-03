@@ -22,7 +22,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
-| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff'` | — |
+| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff' \| 'draft-release-notes'` | — |
 | `agents.budget.kinds.<kind>` | `object` | — |
 | `agents.budget.kinds.<kind>.timeoutMs` | `number` | — |
 | `agents.budget.kinds.<kind>.maxCostUsd` | `number` | — |
@@ -77,9 +77,11 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `notifications.quiet.to` | `string` *required* | — |
 | `notifications.timeZone` | `string` | — |
 | `ci` | `map of any` | Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. |
-| `tools` | `object` | Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. |
+| `tools` | `object` | Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. `registryLookups: false` stops the package registry metadata lookups `deps/libyear` makes (on by default, cached a day), for offline or air-gapped machines; `registryBudgetSeconds` bounds their total time per run (60 by default). |
 | `tools.fetch` | `boolean` | — |
 | `tools.fetchInCi` | `boolean` | — |
+| `tools.registryLookups` | `boolean` | — |
+| `tools.registryBudgetSeconds` | `number` | — |
 | `runtime` | `object` | Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set, which also lets `stage:verify` re-run a recipe's gates on a head pushed after tolva opened the pull request. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it. |
 | `runtime.local` | `boolean` | — |
 | `runtime.record` | `boolean` | — |

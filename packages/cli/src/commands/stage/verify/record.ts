@@ -2,6 +2,8 @@ import {
   askedEvent,
   decisionId,
   judgmentEvents,
+  releaseDecision,
+  releaseTopic,
   runtimeResultEvents,
   tradeoffDecision,
   tradeoffEvent,
@@ -10,6 +12,7 @@ import {
   verdictTopic,
   type Decision,
   type EventDraft,
+  type ReleaseCheck,
   type Topic,
   type TradeoffOutcome,
   type VerifyOutcome,
@@ -25,7 +28,7 @@ export function recordJudgment(
   ctx: CommandContext,
   forge: ForgeView,
   change: Change,
-  { verdict, findings, tradeoff }: VerifyOutcome,
+  { verdict, findings, tradeoff, release }: VerifyOutcome,
 ): void {
   const repo = slugOf(forge.repo);
   const pull = change.pull.number;
@@ -34,11 +37,12 @@ export function recordJudgment(
   recordMeasurement(ctx.events, measured, change.inputs.quality);
   const runtime = change.runtimeResults ? runtimeResultEvents(measured, change.runtimeResults) : [];
   const scope = { repo, pull, head: change.head, status: statusContext, origin: change.origin };
-  const ask = askOf(pull, change.head, tradeoff);
+  const ask = release ? releaseAsk(pull, change.head, release) : askOf(pull, change.head, tradeoff);
   const asked = verdict === 'needs-decision' ? askedOnce(ctx.events, repo, ask) : [];
   const judged = [
     ...judgmentEvents(scope, verdict, findings),
     ...(tradeoff ? [tradeoffEvent(scope, tradeoff)] : []),
+    ...(release ? [verifiedEvent(measured, release)] : []),
   ];
   const answers = [...change.decisionEvents, ...mirrored(change.decisionEvents, ask.decision)];
   [...runtime, ...answers, ...judged, ...asked].forEach(ctx.events.record);
@@ -69,15 +73,34 @@ function askOf(pull: number, head: string, tradeoff: TradeoffOutcome | undefined
   return { decision: tradeoffDecision(pull, head), topic: tradeoffTopic, question, where };
 }
 
-/** The verdict's resolution, again for the trade-off decision its answers also settle. */
+/** A release candidate always asks the `release` decision: the owner approves its version. */
+function releaseAsk(pull: number, head: string, release: ReleaseCheck): Ask {
+  const question = `Release ${release.version}: approve it with \`/tolva accept\`, or reject this head with \`/tolva reject\`.`;
+  return {
+    decision: releaseDecision(pull, head),
+    topic: releaseTopic,
+    question,
+    where: `pull/${pull}`,
+  };
+}
+
+/** The verdict's resolution, again for the trade-off or release decision its answers settle. */
 function mirrored(events: readonly EventDraft[], decision: Decision): EventDraft[] {
-  if (decision.topic !== tradeoffTopic.id) return [];
+  if (decision.topic === verdictTopic.id) return [];
   const id = decisionId(decision);
   return events.flatMap((event) =>
     event.kind === 'decision/resolved'
-      ? [{ ...event, payload: { ...event.payload, id, topic: tradeoffTopic.id } }]
+      ? [{ ...event, payload: { ...event.payload, id, topic: decision.topic } }]
       : [],
   );
+}
+
+function verifiedEvent(
+  at: Pick<EventDraft, 'repo' | 'subject' | 'version'>,
+  release: ReleaseCheck,
+): EventDraft {
+  const { version, since, pack } = release;
+  return { ...at, kind: 'release/verified', payload: { version, ...(since && { since }), pack } };
 }
 
 /** `decision/asked` for this head, unless the log already has it. */

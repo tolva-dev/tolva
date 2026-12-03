@@ -64,6 +64,7 @@ export function closedOf(pull: PullResponse): ClosedPullRequest {
     number: pull.number,
     headRef: pull.head.ref,
     ...headRepoOf(pull),
+    title: pull.title,
     body: pull.body ?? '',
     merged,
     closedAt: pull.closed_at ?? '',

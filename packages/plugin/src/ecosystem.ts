@@ -8,6 +8,7 @@ import type {
 } from './ecosystem-checks.ts';
 import type { ReleaseHistorySource } from './package-releases.ts';
 import type { LicenseListing } from './providers.ts';
+import type { ReleaseSupport } from './release.ts';
 import type { RuntimeHinter } from './runtime-hints.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
@@ -47,6 +48,8 @@ export interface Ecosystem {
   moduleRules?: ModuleRules[];
   /** Install, start, and entry point commands its files declare, suggested by `repo:init`. */
   runtimeHints?: RuntimeHinter[];
+  /** How a release candidate writes its version and how its built package is smoke tested. */
+  release?: ReleaseSupport;
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */
@@ -125,8 +128,11 @@ export interface LockfileSpec {
   /** The package manager fact that writes it. */
   packageManager: string;
   parse?(text: string): Locked[];
-  /** Which packages the repository declares; absent when the lockfile does not record it. */
-  declared?(text: string): DeclaredPackages;
+  /**
+   * Which packages the repository declares; absent when tolva cannot tell. Reads the lockfile and,
+   * when it does not record the manifests (yarn v1, Poetry), the manifests beside it.
+   */
+  declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>;
 }
 
 /** What a lockfile records of the repository's own manifests. */

@@ -37,6 +37,10 @@ did, never in CI, and only when a `recipes` config could use the type. The type 
 review panel, the agents of the review, refute, and `judge-case` calls, the work type's guidance,
 and its budget.
 
+A release candidate (the `release` type, from tolva's release branch) is verified more strictly:
+against the last release tag rather than the merge base, with a pack → install → load smoke of its
+package and an approval the owner always gives ([release](../release.md#strict-verification)).
+
 ### Judgment tasks
 
 | Task kind           | Command        | What it judges                                                                                                  |

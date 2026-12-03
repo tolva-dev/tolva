@@ -68,6 +68,7 @@ loop on a subject, and running it may take up one work.
 | [Verify and Review](../stages/verify/README.md) | None: a pull request is classified only to pick its settings (`dependency-update` among them)    | `review`, `dependency-review`, `refute`, `judge-case`, `classify-work` |
 | [Revise](../stages/revise.md)                   | No recipe: the edit tasks `repair-tests` and `resolve-conflicts`                                 | None                                                                   |
 | [Land](../stages/land.md)                       | None                                                                                             | None                                                                   |
+| [Release](../stages/release.md)                 | `release` → `release`: code builds the candidate; the recipe names its one judgment              | `draft-release-notes`                                                  |
 
 Which stage or recipe uses each task kind is listed in [tasks](tasks.md#task-kinds).
 

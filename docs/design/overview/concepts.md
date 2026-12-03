@@ -68,12 +68,13 @@ A work item carries no write; running one may take up one work.
 A pull request in any state, regardless of who opened it. Verify and Land work on changes, not on
 work. A change records its origin (`build`, `improve`, `dependency`, `human`) because policy depends
 on it. A registered update bot that owns the pull request makes it `dependency`; otherwise tolva's
-branch names make it `improve` (`tolva/improve/`) or `build` (`tolva/build/`, `tolva/features/`),
+branch names make it `improve` (`tolva/improve/`) or `build` (`tolva/build/`, `tolva/features/`,
+`tolva/release/`),
 but only when the head branch lives in the repository itself. A fork's branch, named however it
 likes, is `human`, and so is one whose head repository the forge does not report (a deleted fork).
 The same rule covers every other place tolva reads its own branch names on a pull request: Improve's
-WIP and cool-down, Learn's declined improvements, Build's feature and implementation branches, the
-claim cases proposals, and the daemon's revise order all ignore fork pull requests.
+WIP and cool-down, Learn's declined improvements, Build's feature and implementation branches, Release's candidate
+and the merged candidate it tags, the claim cases proposals, and the daemon's revise order all ignore fork pull requests.
 
 ## Verdict
 

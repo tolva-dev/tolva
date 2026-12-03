@@ -1,4 +1,6 @@
-use crate::language::{Docs, Exports, Import, Imports, Language, Naming, Resolver, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, Naming, Resolver, Role, TypeOnly,
+};
 
 pub const JAVA: Language = Language {
     id: "java",
@@ -47,8 +49,29 @@ pub const JAVA: Language = Language {
         },
     },
     imports: Imports {
-        nodes: &[("import_declaration", Import::Path(None))],
+        nodes: &[
+            ("import_declaration", Import::Path(None)),
+            ("type_identifier", Import::Reference(None)),
+            ("method_invocation", Import::Reference(Some("object"))),
+            ("field_access", Import::Reference(Some("object"))),
+        ],
         package: Some("package_declaration"),
         resolver: Resolver::Java,
+        type_only: TypeOnly::Never,
     },
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class_declaration"],
+    superclass: &["superclass", "*"],
+    methods: &["method_declaration", "constructor_declaration"],
+    selves: &["this"],
+    accesses: &[
+        ("field_access", "object", "field"),
+        ("method_invocation", "object", "name"),
+    ],
+    members: &[],
+    bare: &["identifier"],
+    fields: &["variable_declarator"],
 };

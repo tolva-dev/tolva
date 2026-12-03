@@ -16,7 +16,8 @@ import { runLoop } from './loop.ts';
 import { runPass, type Loop } from './pass.ts';
 import { retention } from './retention.ts';
 import { createWatch } from './watch.ts';
-import { recordRuntime, repoLimits, schedulerPolicy } from './repo-config.ts';
+import { recordRuntime, releasePolicy, repoLimits, schedulerPolicy } from './repo-config.ts';
+import { releaseWork } from './release-due.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 
 export interface DaemonResult {
@@ -35,6 +36,7 @@ const knownLoops: Loop[] = [
   'build',
   'cases',
   'promote',
+  'release',
 ];
 const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
@@ -121,6 +123,13 @@ async function daemon(
     triage: loops.includes('triage'),
     build: loops.includes('build'),
     ...(loops.includes('cases') && { readUncovered: uncoveredCount }),
+    ...(loops.includes('release') && {
+      readRelease: async (path: string, forge: Forge) =>
+        releaseWork(path, forge, {
+          policy: await releasePolicy(path),
+          ecosystems: registry.ecosystems,
+        }),
+    }),
     readHead: cloneHead,
     topics: registry.topics,
     read: runLog.query,

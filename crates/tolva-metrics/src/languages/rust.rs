@@ -1,4 +1,12 @@
-use crate::language::{Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role};
+use crate::language::{
+    Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role, TypeOnly,
+};
+
+/// Paths through the crate's own modules in code, which need no `use`.
+const QUALIFIED: Import = Import::Qualified {
+    roots: &["crate", "self", "super"],
+    outside: &["use_declaration", "visibility_modifier"],
+};
 
 pub const RUST: Language = Language {
     id: "rust",
@@ -38,8 +46,12 @@ pub const RUST: Language = Language {
         nodes: &[
             ("mod_item", Import::Module),
             ("use_declaration", Import::Path(Some("argument"))),
+            ("scoped_identifier", QUALIFIED),
+            ("scoped_type_identifier", QUALIFIED),
         ],
         package: None,
         resolver: Resolver::Rust,
+        type_only: TypeOnly::Never,
     },
+    classes: None,
 };

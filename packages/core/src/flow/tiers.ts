@@ -44,6 +44,7 @@ export const kindTiers: Readonly<Record<WorkKind, TierName>> = {
   ledger: 'ledger',
   record: 'ledger',
   promote: 'ledger',
+  release: 'improve',
 };
 
 export function tierOrder(policy: SchedulerPolicy = {}): TierName[] {

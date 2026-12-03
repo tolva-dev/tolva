@@ -1,4 +1,6 @@
-use crate::language::{Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, PLAIN_NAMING, Resolver, Role, TypeOnly,
+};
 
 pub const PYTHON: Language = Language {
     id: "python",
@@ -48,5 +50,21 @@ pub const PYTHON: Language = Language {
         ],
         package: None,
         resolver: Resolver::Python,
+        type_only: TypeOnly::Guard {
+            kind: "if_statement",
+            name: "TYPE_CHECKING",
+        },
     },
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class_definition"],
+    superclass: &["superclasses", "*"],
+    methods: &["function_definition"],
+    selves: &["self"],
+    accesses: &[("attribute", "object", "attribute")],
+    members: &[],
+    bare: &[],
+    fields: &[],
 };

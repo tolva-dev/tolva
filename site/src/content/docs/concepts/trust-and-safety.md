@@ -50,13 +50,14 @@ lengths capped.
 ## A fork cannot pass as tolva
 
 tolva tells its own pull requests apart by their branch: `tolva/improve/…` is an Improve change,
-`tolva/build/…` and `tolva/features/…` are Build's. Policy depends on that origin (the diff budget,
+`tolva/build/…` and `tolva/features/…` are Build's, `tolva/release/next` is a release candidate. Policy depends on that origin (the diff budget,
 land rules, which runtime checks run, the work type, and the trust rates), so a branch name counts
 only when the head branch lives in the repository itself. A pull request from a fork is a person's
 change whatever its branch is called, and so is one whose fork was deleted: it gets no tolva diff
 budget, no `improve` or `build` land rule, no work-type marker read from its body, no Revise push,
-and it never counts toward Improve's WIP and cool-down, Learn's lessons, Build's progress, or the
-claim cases proposals.
+and it never counts toward Improve's WIP and cool-down, Learn's lessons, Build's progress, the
+claim cases proposals, or a release: a fork's `tolva/release/next` is never verified as a candidate
+and never tagged.
 
 Pushing a branch to the repository itself takes write access, which already lets someone merge or
 change the configuration, so a same-repository branch is trusted by its name. tolva does not also

@@ -3,7 +3,8 @@ import { moduleGraph, productGraph, type GraphCycle } from './graph.ts';
 
 export const dependencyCycle: Rule = {
   id: 'architecture/dependency-cycle',
-  summary: 'Source files that import each other in a cycle, measured by tolva-metrics',
+  summary:
+    'Source files that import each other in a cycle at run time (modules.architecture.typeOnlyEdges: include counts imports needed only for type checking), measured by tolva-metrics',
   aspect: 'maintainability',
   severity: 'low',
   uses: [moduleGraph.id],

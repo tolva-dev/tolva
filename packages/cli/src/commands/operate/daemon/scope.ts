@@ -40,7 +40,7 @@ export function scopeOf(
   return { pulls: new Map(named.toReversed()), repository: new Map(repository) };
 }
 
-const baseMerged = ['record', 'promote', 'build-implement'] as const;
+const baseMerged = ['record', 'promote', 'build-implement', 'release'] as const;
 
 /** Why the item is in scope, or undefined when no trigger names it. */
 export function triggerOf(item: WorkItem, scope: Scope): string | undefined {

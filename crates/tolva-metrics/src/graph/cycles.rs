@@ -5,8 +5,9 @@ use super::report::Cycle;
 use super::resolved::Resolved;
 use std::collections::HashMap;
 
-/// The cycles among `modules` (sorted by path), each with its members sorted.
-pub fn cycles(modules: &[Resolved]) -> Vec<Cycle> {
+/// The cycles among `modules` (sorted by path), each with its members sorted; through their
+/// runtime imports alone unless `type_only` keeps the imports needed only for type checking.
+pub fn cycles(modules: &[Resolved], type_only: bool) -> Vec<Cycle> {
     let index: HashMap<&str, usize> = modules
         .iter()
         .enumerate()
@@ -17,6 +18,7 @@ pub fn cycles(modules: &[Resolved]) -> Vec<Cycle> {
         .map(|each| {
             each.imports
                 .iter()
+                .filter(|target| type_only || !each.type_only.contains(*target))
                 .filter_map(|target| index.get(target.as_str()).copied())
                 .collect()
         })

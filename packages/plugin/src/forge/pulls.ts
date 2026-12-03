@@ -48,6 +48,7 @@ export interface ClosedPullRequest {
   headRef: string;
   /** The `owner/name` the head branch lived in, where the forge reports it; unknown counts as a fork. */
   headRepo?: string;
+  title?: string;
   body: string;
   merged: boolean;
   closedAt: string;
@@ -67,4 +68,12 @@ export interface MergeResult {
 export interface CompareFile {
   filename: string;
   patch?: string;
+}
+
+/** A release on the forge: a tag at a commit, with a title and notes. */
+export interface ReleaseInput {
+  tag: string;
+  sha: string;
+  title: string;
+  body: string;
 }

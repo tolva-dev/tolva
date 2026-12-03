@@ -20,6 +20,7 @@ import { sbomCommand } from './commands/quality/sbom/index.ts';
 import { buildCommand } from './commands/stage/build/index.ts';
 import { improveCommand } from './commands/stage/improve/index.ts';
 import { learnCommand } from './commands/stage/learn/index.ts';
+import { releaseCommand } from './commands/stage/release/index.ts';
 import { verifyCommand } from './commands/stage/verify/index.ts';
 import { reviewCommand } from './commands/stage/review/index.ts';
 import { reviseCommand } from './commands/stage/revise/index.ts';
@@ -54,6 +55,7 @@ export const commands: Command[] = [
   buildCommand() as Command,
   improveCommand() as Command,
   learnCommand() as Command,
+  releaseCommand() as Command,
   recordCommand() as Command,
   sbomCommand() as Command,
   verifyCommand() as Command,
