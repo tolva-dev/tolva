@@ -51,6 +51,12 @@ ${actions && token === undefined ? '<label>Action token <input id="token" type="
 <h2>Indicators on the default branch</h2>
 <p class="muted">Dashed line: high-water mark. Markers: circle ok, square dip, triangle near, cross breach; the last value is always marked.</p>
 <div class="table"><table><thead><tr><th>Repository</th><th>Indicator</th><th>Chart</th><th>Latest</th><th>Best</th><th>Drawdown</th><th>Trend</th></tr></thead><tbody id="indicators"></tbody></table></div>
+<h2>Aspects and trade-offs</h2>
+<p class="muted" id="tradeoff-summary"></p>
+<div id="tradeoff-chart"></div>
+<div class="table"><table><thead><tr><th>Aspect</th><th>Weight</th><th>Score</th><th>Trend</th></tr></thead><tbody id="aspects"></tbody></table></div>
+<ul id="payers"></ul>
+<div class="table"><table><thead><tr><th>Merge</th><th>Net</th><th>Class</th><th>Per aspect</th><th>Merged</th></tr></thead><tbody id="merges"></tbody></table></div>
 <h2>Features by status</h2>
 <p class="muted">Claims: \u2713 passes, \u2717 fails, ! could not run, \u00b7 not recorded; the newest result on the default branch.</p>
 <p class="muted" id="features-source"></p>

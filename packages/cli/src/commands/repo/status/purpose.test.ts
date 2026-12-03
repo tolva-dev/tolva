@@ -76,6 +76,8 @@ describe('repo:status', () => {
     expect(out).toMatch(
       /actions\/unpinned-action\s+2 signals {2}drawdown 2\/0 trend worse {2}breach/,
     );
+    expect(out).toContain('Aspects over the last 3 recorded commits: net -6 worse');
+    expect(out).toMatch(/security \(critical\)\s+-6 {2}worse/);
   });
 
   it('lists the hottest files after the quality', async () => {

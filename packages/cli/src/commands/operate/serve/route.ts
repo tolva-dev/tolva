@@ -11,6 +11,7 @@ const endpoints: Record<string, string[]> = {
   'operate:indicators': ['repo', 'since'],
   'operate:features': ['repo'],
   'operate:decisions': ['repo'],
+  'quality:tradeoff': ['repo', 'window', 'merges'],
 };
 
 /** The one write: answering a decision. */
