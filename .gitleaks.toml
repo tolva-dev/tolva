@@ -1,0 +1,8 @@
+# gitleaks configuration for tolva itself: the default rules, minus notification keys.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Notification keys (decision/<id>/<channel>) are identifiers, not credentials"
+regexTarget = "secret"
+regexes = ['''^decision/[0-9a-f]+/[\w-]+$''']

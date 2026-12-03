@@ -1,0 +1,15 @@
+# zizmor configuration for tolva itself: each ignore says why the finding stays.
+rules:
+  artipacked:
+    ignore:
+      # The release job pushes the release commit and tag with the checkout's credentials, and
+      # uploads no artifacts.
+      - release.yml
+  self-repository:
+    ignore:
+      # actionlint 1.7.12 rejects `uses: $/`; the gate runs the action of the checked-out head.
+      - ci.yml
+  adhoc-packages:
+    ignore:
+      # Installs pnpm, when missing, at the exact version package.json's packageManager pins.
+      - action.yml

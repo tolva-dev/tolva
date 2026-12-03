@@ -84,7 +84,8 @@ ecosystem.
   `secrets/committed` reported, `container/hadolint` drops DL3002, DL3006, and DL3007, and
   `workflows/zizmor` (`unpinned-uses`, `template-injection`) and `workflows/actionlint` (untrusted
   input in scripts) drop what the `actions/*` rules report. Signals are keyed by the text of their
-  line (zizmor: their place in the YAML), not its number. `shell/shellcheck` applies shellcheck's
+  line (zizmor: their place in the YAML, with each step named by its id, name, action, or
+  script digest rather than its index), not its number. zizmor reads the repository's `zizmor.yml`. `shell/shellcheck` applies shellcheck's
   own fix when it edits only the finding's line and the line has no tabs; other findings go to an
   agent. `lint/ruff` applies ruff's safe fixes, `lint/golangci-lint` a linter's one suggested fix,
   and `patterns/*` a Semgrep rule's `fix`, wherever the lines they edit are now.

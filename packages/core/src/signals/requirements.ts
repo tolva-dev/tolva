@@ -51,6 +51,12 @@ export function moduleTools(module: Module, here: ModuleSite): ToolRequirement[]
   return [module, ...runnableProviders(module, here)].flatMap(toolsOf);
 }
 
+/** The tools of each provider the module would run here, one list per provider, as opted in. */
+export function providerTools(module: Module, here: ModuleSite): ToolRequirement[][] {
+  if (!optedIn(module, here.config)) return [];
+  return runnableProviders(module, here).map(toolsOf);
+}
+
 /**
  * The tools of `moduleTools` the module runs without: one only some of its providers need, so
  * the module still runs its other providers when the tool is missing.

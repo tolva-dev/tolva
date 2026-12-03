@@ -138,7 +138,10 @@ A `tool` check names each local tool the applicable modules require (`requires.t
 pinned version, and whether it can run here: installed at that version, or fetchable when the
 owner set `tools.fetch`. A missing one is a warning naming the modules that are skipped. A tool
 only some providers of a module need, such as gitleaks for `secrets`, is marked optional: the
-module runs its other providers without it (`optional: secrets runs without it`). Modules apply
+module runs its other providers without it (`optional: secrets runs without it`). When none of
+a module's providers can run with the tools installed, the module is skipped and the check names
+the tool set each provider needs
+(`complexity is skipped: it needs one of tolva-metrics 0.8.0, lizard 1.26.1`). Modules apply
 by the repository's facts, so shellcheck is named only where there are shell scripts.
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and

@@ -10,9 +10,10 @@ import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import type { EmbeddedChecksums } from '../../../runtime/tools/checksums.ts';
 import { embeddedChecksums } from '../../../runtime/tools/embedded-checksums.ts';
+import { consequences } from './consequences.ts';
 import type { Check } from './index.ts';
 import { checksumChecks } from './checksum-checks.ts';
-import { requiredTools, type Need, type User } from './tool-needs.ts';
+import { requiredTools, type Need } from './tool-needs.ts';
 
 /**
  * One check per tool the applicable, opted-in modules and providers require: can it run here, and
@@ -33,7 +34,11 @@ export async function checkModuleTools(
   const applicable = modules.filter((module) => module.appliesTo(facts, ecosystems));
   const here = (module: Module) => ({ facts, ecosystems, config: config[module.id] });
   const needs = requiredTools(applicable, here);
-  const checks = await Promise.all(needs.map((need) => toolCheck(need, tools)));
+  const missing = await Promise.all(needs.map((need) => tools.missing(need.tool)));
+  const absent = new Set(needs.filter((_, i) => missing[i]).map((need) => toolLabel(need.tool)));
+  const checks = await Promise.all(
+    needs.map((need, i) => toolCheck(need, { missing: missing[i], absent }, tools)),
+  );
   return [
     ...checks,
     ...checksumChecks(
@@ -43,10 +48,19 @@ export async function checkModuleTools(
   ];
 }
 
-async function toolCheck({ tool, users, features }: Need, tools: ToolSource): Promise<Check> {
-  const missing = await tools.missing(tool);
+/** Whether the tool is missing, and every tool that is: a module may need one of several. */
+interface Availability {
+  missing: string | undefined;
+  absent: ReadonlySet<string>;
+}
+
+async function toolCheck(
+  { tool, users, features }: Need,
+  { missing, absent }: Availability,
+  tools: ToolSource,
+): Promise<Check> {
   if (missing) {
-    const detail = [missing, ...consequences(users)].join('; ');
+    const detail = [missing, ...consequences(users, absent)].join('; ');
     return { id: 'tool', status: 'warning', detail, fix: `Install ${toolLabel(tool)}` };
   }
   const names = users.map((user) => user.module).join(', ');
@@ -63,14 +77,4 @@ async function unavailable(features: readonly ToolRequirement[], tools: ToolSour
   return features.flatMap((tool, index) =>
     reasons[index] ? [`${tool.feature} unavailable: ${reasons[index]}`] : [],
   );
-}
-
-function consequences(users: readonly User[]): string[] {
-  const modules = (optional: boolean) =>
-    users.filter((user) => user.optional === optional).map((user) => user.module);
-  const [skipped, without] = [modules(false), modules(true)];
-  return [
-    ...(skipped.length > 0 ? [`${skipped.join(', ')} skipped`] : []),
-    ...(without.length > 0 ? [`optional: ${without.join(', ')} runs without it`] : []),
-  ];
 }
