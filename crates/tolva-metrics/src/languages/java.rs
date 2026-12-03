@@ -58,6 +58,7 @@ pub const JAVA: Language = Language {
         package: Some("package_declaration"),
         resolver: Resolver::Java,
         type_only: TypeOnly::Never,
+        reexport: None,
     },
     classes: Some(CLASSES),
 };

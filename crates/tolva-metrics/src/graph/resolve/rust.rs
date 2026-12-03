@@ -1,15 +1,19 @@
 //! Rust: `mod a;` declarations by the module file rules, and `use` paths through `crate`, `self`,
 //! `super`, a child module, or a crate of the workspace by its `Cargo.toml` name; paths in code
-//! through `crate`, `self`, and `super` the same way, except to an enclosing module.
+//! through `crate`, `self`, and `super` the same way, except to an enclosing module. An item a
+//! module re-exports (`pub use cart::Cart;` in `lib.rs`) resolves to the module that defines it.
 
 use super::files::Files;
 use super::manifests::Manifests;
 use super::paths::{base, join, parent, without_extension};
+use super::reexports::Reexports;
 use super::target::{Target, file};
 use crate::graph::extract::Raw;
 use std::collections::HashMap;
 
 const ROOTS: [&str; 3] = ["lib.rs", "main.rs", "mod.rs"];
+/// Re-exports followed at most, past which a loop of them stops.
+const HOPS: usize = 8;
 
 pub struct Index {
     /// Workspace crates by name (`-` as `_`), each the `src` directory of its root.
@@ -17,10 +21,11 @@ pub struct Index {
     /// Each module file by its crate's `src` directory and its path in the crate (`a::b`).
     modules: HashMap<(String, String), String>,
     sources: Vec<String>,
+    reexports: Reexports,
 }
 
 impl Index {
-    pub fn of(manifests: &Manifests, files: &[&str]) -> Self {
+    pub fn of(manifests: &Manifests, files: &[&str], reexports: Reexports) -> Self {
         let named: Vec<(String, String)> = manifests
             .named("Cargo.toml")
             .filter_map(|(path, text)| Some((crate_name(text)?, join(parent(path), "src")?)))
@@ -41,6 +46,7 @@ impl Index {
                 .collect(),
             modules,
             sources,
+            reexports,
         }
     }
 
@@ -56,6 +62,7 @@ impl Index {
         match self.start(path, &segments, raw.nesting) {
             Some(start) => file(
                 self.longest(&start)
+                    .map(|found| self.defining(&found, HOPS))
                     .filter(|found| !(raw.reference && self.encloses(found, path))),
             ),
             None => vec![Target::External(
@@ -92,8 +99,8 @@ impl Index {
         }
     }
 
-    /// The module file of the longest prefix of the path that is one.
-    fn longest(&self, start: &Start) -> Option<String> {
+    /// The module file of the longest prefix of the path that is one, with the rest of the path.
+    fn longest(&self, start: &Start) -> Option<Found> {
         (0..=start.rest.len()).rev().find_map(|length| {
             let path: Vec<String> = start
                 .module
@@ -101,8 +108,34 @@ impl Index {
                 .cloned()
                 .chain(start.rest[..length].iter().map(|each| (*each).to_string()))
                 .collect();
-            self.module(&start.src, &path)
+            self.module(&start.src, &path).map(|file| Found {
+                file,
+                rest: start.rest[length..]
+                    .iter()
+                    .map(|each| (*each).to_string())
+                    .collect(),
+            })
         })
+    }
+
+    /// The file that defines what the path names: through the module's re-export of its first
+    /// item to a file of the repository, up to `hops` times, else the module file itself.
+    fn defining(&self, found: &Found, hops: usize) -> String {
+        let through = |spec: &str| {
+            let segments: Vec<&str> = spec
+                .split("::")
+                .chain(found.rest[1..].iter().map(String::as_str))
+                .collect();
+            self.longest(&self.start(&found.file, &segments, 0)?)
+        };
+        found
+            .rest
+            .first()
+            .filter(|_| hops > 0)
+            .and_then(|name| self.reexports.from(&found.file, name))
+            .and_then(through)
+            .filter(|next| next.file != found.file)
+            .map_or_else(|| found.file.clone(), |next| self.defining(&next, hops - 1))
     }
 
     /// Whether `module` is an enclosing module of `path`, which declares it: a path in code to
@@ -131,6 +164,12 @@ struct Start<'s> {
     src: String,
     module: Vec<String>,
     rest: Vec<&'s str>,
+}
+
+/// A module file a path reaches and the segments past it.
+struct Found {
+    file: String,
+    rest: Vec<String>,
 }
 
 /// The `src` directory a file is under and its module path there; none outside every crate.
