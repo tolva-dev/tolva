@@ -1,12 +1,15 @@
-import { normalized, type DifferentialCheck, type Normalizer } from './differential-checks.ts';
-import { lineDiff } from './line-diff.ts';
+import type { DifferentialCheck, Normalizer } from './differential-checks.ts';
+import { isBinary, outputDiff, type RunOutput } from './differential-output.ts';
 
-/** What one run of a differential check produced: `files` are what it wrote to `{out}`. */
+/**
+ * What one run of a differential check produced: `files` are what it wrote to `{out}`, each output
+ * its text when valid UTF-8 and its bytes otherwise.
+ */
 export interface CapturedRun {
   exitCode: number | null;
   timedOut: boolean;
-  stdout: string;
-  files?: Record<string, string>;
+  stdout: RunOutput;
+  files?: Record<string, RunOutput>;
 }
 
 export interface Difference {
@@ -44,14 +47,17 @@ function exitPart(base: CapturedRun, head: CapturedRun): Part | undefined {
   return { summary: `exit ${from} → ${to}`, diff: [`- exit ${from}`, `+ exit ${to}`] };
 }
 
-function exitOf(run: CapturedRun): string {
+/** How a run ended: its exit code, `timed out`, or `by a signal`. */
+export function exitOf(run: CapturedRun): string {
   if (run.timedOut) return 'timed out';
   return run.exitCode === null ? 'by a signal' : String(run.exitCode);
 }
 
 function stdoutPart(base: CapturedRun, head: CapturedRun, normalize: readonly Normalizer[]) {
-  const diff = lineDiff(normalized(base.stdout, normalize), normalized(head.stdout, normalize));
-  return diff.length > 0 ? { summary: 'stdout differs', diff } : undefined;
+  const diff = outputDiff(base.stdout, head.stdout, normalize);
+  if (diff.length === 0) return undefined;
+  const bytes = isBinary(base.stdout, head.stdout) ? ' (bytes)' : '';
+  return { summary: `stdout differs${bytes}`, diff };
 }
 
 function filesPart(base: CapturedRun, head: CapturedRun, normalize: readonly Normalizer[]) {
@@ -68,13 +74,13 @@ function filesPart(base: CapturedRun, head: CapturedRun, normalize: readonly Nor
 }
 
 function fileDiff(
-  base: string | undefined,
-  head: string | undefined,
+  base: RunOutput | undefined,
+  head: RunOutput | undefined,
   normalize: readonly Normalizer[],
 ) {
   if (base === undefined) return ['+ (only on the head)'];
   if (head === undefined) return ['- (only on the base)'];
-  return lineDiff(normalized(base, normalize), normalized(head, normalize));
+  return outputDiff(base, head, normalize);
 }
 
 function capped(diff: readonly string[]): string[] {

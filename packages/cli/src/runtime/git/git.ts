@@ -30,6 +30,12 @@ export async function git(root: string, args: string[], options: GitOptions = {}
   return (await child).stdout;
 }
 
+/** The raw stdout of a git command, for content that may not be text. */
+export async function gitBytes(root: string, args: string[]): Promise<Buffer> {
+  const env = { ...process.env };
+  return (await run('git', args, { cwd: root, maxBuffer, encoding: 'buffer', env })).stdout;
+}
+
 export async function gitOrUndefined(root: string, args: string[]): Promise<string | undefined> {
   return git(root, args).catch(() => undefined);
 }

@@ -3,7 +3,8 @@ import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { verifyDifferential } from '../verify/runtime/differential.ts';
 import { ruleSlug } from './select.ts';
 
-export type Guarded = { ok: true; note?: string } | { ok: false; detail: string };
+export type Guarded =
+  { ok: true; note?: string } | { ok: false; detail: string; changed: DifferentialResult[] };
 
 /**
  * Improve's behavior guard: the base branch's differential checks run on `base` and the fixed
@@ -29,7 +30,11 @@ export function guarded(outcome: DifferentialOutcome | undefined): Guarded {
     };
   const changed = outcome.results.filter((result) => result.status === 'changed');
   if (changed.length > 0)
-    return { ok: false, detail: `the fix changes behavior: ${changed.map(described).join('; ')}` };
+    return {
+      ok: false,
+      detail: `the fix changes behavior: ${changed.map(described).join('; ')}`,
+      changed,
+    };
   const runs = outcome.results.length;
   return { ok: true, note: `**Behavior guard**: ${runs} differential run(s) same as the base.` };
 }
