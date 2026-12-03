@@ -1,7 +1,7 @@
 import type { ChangeValue, OffsetOutcome, TradeoffDelta, TradeoffOutcome } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { more, plural, table } from '../../../../runtime/report/markdown.ts';
-import { intentLines, partLines, requirementLines } from './tradeoff-details.ts';
+import { intentLines, partLines, requirementLines, sizingLines } from './tradeoff-details.ts';
 
 const maxRows = 30;
 
@@ -27,13 +27,17 @@ export function tradeoffSection({ outcome }: ReportInput): Section | undefined {
   };
 }
 
-function deltaRow({ id, base, head, delta, unit, scale, weight, score }: TradeoffDelta): string[] {
-  const share =
-    score === null
-      ? 'not scored (unmeasured on the base)'
-      : `${signed(score)} ${score > 0 ? 'better' : score < 0 ? 'worse' : 'even'}`;
-  const change = delta === null ? '—' : signed(delta);
-  return [`\`${id}\``, `${base ?? '—'} → ${head} ${unit}`, change, `${scale}`, weight, share];
+function deltaRow({ id, base, head, unit, scale, weight, ...each }: TradeoffDelta): string[] {
+  const moved = each.delta === null ? '—' : signed(each.delta);
+  const beyond = each.relative ? ` (${signed(each.relative.excess)} beyond growth)` : '';
+  const absolute = each.relative ? ` (absolute ${signed(each.relative.absolute)})` : '';
+  const range = `${base ?? '—'} → ${head} ${unit}`;
+  return [`\`${id}\``, range, moved + beyond, `${scale}`, weight, shareOf(each.score) + absolute];
+}
+
+function shareOf(score: number | null): string {
+  if (score === null) return 'not scored (unmeasured on the base)';
+  return `${signed(score)} ${score > 0 ? 'better' : score < 0 ? 'worse' : 'even'}`;
 }
 
 function changeRow({ id, unit, value, limit }: ChangeValue): string[] {
@@ -54,6 +58,7 @@ function summary(tradeoff: TradeoffOutcome, moved: readonly TradeoffDelta[]): st
   return [
     `**Up:** ${better.join(', ') || 'nothing'}. **Down:** ${worse.join(', ') || 'nothing'}. **Net:** ${signed(tradeoff.net)}, ${tradeoff.class} (neutral within ±${tradeoff.band}).`,
     ...(moved.length === 0 ? ['', 'No indicator moved.'] : []),
+    ...sizingLines(tradeoff.sizing, tradeoff.band),
     ...offsetLines(tradeoff.offsets),
     ...requirementLines(tradeoff.requirements),
     ...loweredLines(tradeoff),

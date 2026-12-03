@@ -275,6 +275,7 @@ Version 1.
 | `class` | `'improved' \| 'neutral' \| 'worse'` | yes |
 | `band` | `number` | yes |
 | `deltas` | `object[]` | yes |
+| `sizing` | `object` | no |
 | `change` | `object[]` | yes |
 | `offsets` | `object[]` | yes |
 | `requirements` | `object[]` | no |

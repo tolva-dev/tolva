@@ -1,10 +1,30 @@
-import type { IntentJudgment, RequirementOutcome, TradeoffDelta } from '@tolva/core';
+import {
+  sizeReference,
+  type IntentJudgment,
+  type RequirementOutcome,
+  type SizeScoring,
+  type TradeoffDelta,
+} from '@tolva/core';
 
 /** The functions whose share of an indicator changed most, under the deltas table. */
 export function partLines(moved: readonly TradeoffDelta[]): string[] {
   const broken = moved.filter((delta) => delta.parts?.length);
   if (broken.length === 0) return [];
   return ['', 'Functions that changed most:', ...broken.map(partLine)];
+}
+
+/** How size-like indicators were scored, and the absolute net beside the relative one. */
+export function sizingLines(sizing: SizeScoring | undefined, band: number): string[] {
+  if (!sizing) return [];
+  if (!sizing.relative || sizing.absoluteNet === undefined)
+    return ['', `Size-like indicators are scored by their absolute deltas (${sizing.reason}).`];
+  const growth = Math.round((sizing.growth ?? 1) * 10_000) / 100;
+  const absolute = Math.round(sizing.absoluteNet * 100) / 100;
+  const absoluteClass = absolute >= band ? 'improved' : absolute <= -band ? 'worse' : 'neutral';
+  return [
+    '',
+    `Size-like indicators are scored against the change (${sizing.reason}): each by its move beyond growing at the base's density, \`${sizeReference}\` at ${growth}% of the base. With absolute deltas the net would be ${absolute > 0 ? '+' : ''}${absolute}, ${absoluteClass}.`,
+  ];
 }
 
 /** Each work-type requirement's indicator, met or not, and why. */

@@ -48,3 +48,30 @@ describe('commitSteps', () => {
     expect(steps.map((step) => step.scores)).toEqual([{}, scores]);
   });
 });
+
+describe('commitSteps of size-like indicators', () => {
+  const sized = indicators.map((indicator) =>
+    indicator.id === 'metrics/code-lines' || indicator.id === 'lint/x'
+      ? { ...indicator, kind: 'size' as const }
+      : indicator,
+  );
+  const grow = (lint: number) => [
+    entry('a', { 'metrics/code-lines': 1000, 'lint/x': 10 }),
+    entry('b', { 'metrics/code-lines': 1100, 'lint/x': lint }),
+  ];
+
+  it.each([
+    ['growth at the earlier density as even', 11, { 'metrics/code-lines': 0, 'lint/x': 0 }],
+    ['growth denser than before as worse', 12, { 'metrics/code-lines': 0, 'lint/x': -3 }],
+  ])('scores %s', (_, lint, scores) => {
+    const [, step] = commitSteps(grow(lint), sized, {});
+    expect(step?.scores).toEqual(
+      Object.fromEntries(Object.entries(scores).map(([id, score]) => [id, expect.closeTo(score)])),
+    );
+  });
+
+  it('scores them by absolute moves when the policy lists no size-like indicator', () => {
+    const [, step] = commitSteps(grow(11), sized, { normalize: { indicators: [] } });
+    expect(step?.scores).toMatchObject({ 'lint/x': -3 });
+  });
+});

@@ -13,6 +13,7 @@ export function tradeoffSection(event: EventOf<'tradeoff/result'> | undefined): 
       ['Net', signed(tradeoff.net)],
       ['Class', badge(tradeoff.class)],
       ['Band', `±${tradeoff.band}`],
+      ...absoluteStat(tradeoff),
     ]),
     deltaTable(tradeoff),
     offsetTable(tradeoff),
@@ -38,10 +39,20 @@ function deltaTable({ deltas }: Tradeoff): Html {
       value(delta.base, delta.unit),
       value(delta.head, delta.unit),
       delta.delta === null ? '-' : signed(delta.delta),
-      delta.score === null ? '-' : signed(delta.score),
+      scoreOf(delta),
     ]),
     none: 'No indicator moved.',
   });
+}
+
+/** The net with absolute deltas, when size-like indicators were scored against the change. */
+function absoluteStat({ sizing }: Tradeoff): [string, string][] {
+  return sizing?.absoluteNet === undefined ? [] : [['Absolute net', signed(sizing.absoluteNet)]];
+}
+
+function scoreOf({ score, relative }: Tradeoff['deltas'][number]): string {
+  if (score === null) return '-';
+  return relative ? `${signed(score)} (absolute ${signed(relative.absolute)})` : signed(score);
 }
 
 function offsetTable({ offsets }: Tradeoff): Html {

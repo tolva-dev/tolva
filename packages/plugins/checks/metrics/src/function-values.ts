@@ -1,4 +1,4 @@
-import { rawValueRule, type MeasuredFunction } from '@tolva/plugin';
+import { rawValueRule, type MeasuredFunction, type MetricKind } from '@tolva/plugin';
 
 export const functionLengthP90 = functionValue({
   id: 'metrics/function-length-p90',
@@ -19,6 +19,7 @@ export const halsteadVolumeTotal = functionValue({
     'Halstead volume summed over the functions of non-test, non-generated sources (raw value)',
   unit: 'bits',
   direction: 'down',
+  kind: 'size',
   of: (functions) => round(sum(functions.map((fn) => fn.halstead.volume))),
 });
 
@@ -39,6 +40,7 @@ interface FunctionValueSpec {
   summary: string;
   unit: string;
   direction: 'up' | 'down';
+  kind?: MetricKind;
   of(functions: MeasuredFunction[]): number | undefined;
 }
 

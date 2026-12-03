@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Weight } from '../model/indicator.ts';
+import { normalizeSchema } from './tradeoff-normalize-policy.ts';
 import { requirementSchema } from './tradeoff-requirement-policy.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
@@ -59,6 +60,7 @@ export const tradeoffPolicySchema = z
       .describe(
         'What each work type must meet, raising a finding when it does not; replaces the built-in requirements, `[]` turns them off.',
       ),
+    normalize: normalizeSchema.optional(),
     judge: z
       .boolean()
       .optional()

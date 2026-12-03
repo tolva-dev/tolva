@@ -71,6 +71,10 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verify.tradeoff.require[].notWorse` | `string \| string[]` | Indicator ids or groups that must not get worse by more than `slack` scales. |
 | `verify.tradeoff.require[].improves` | `string \| string[]` | Indicator ids that must improve; `rule` names the indicator of the Improve rule the pull request fixes. |
 | `verify.tradeoff.require[].slack` | `number` | How many of its scales a `notWorse` indicator may get worse by; 0 by default. |
+| `verify.tradeoff.normalize` | `object` | Score size-like indicators of work that adds capability against the growth of the code, not by their absolute delta. |
+| `verify.tradeoff.normalize.workTypes` | `string[]` | The work types whose size-like indicators are scored against the change; `[feature-slice]` by default, `[]` for none. |
+| `verify.tradeoff.normalize.origins` | `string[]` | The origins whose pull requests no work type was given to are scored the same way; `[human, build]` by default. |
+| `verify.tradeoff.normalize.indicators` | `string[]` | Indicator ids or groups scored against the change; the indicators whose metric is `kind: size` by default, `[]` for none. |
 | `verify.tradeoff.judge` | `boolean` | Ask a bounded `judge-tradeoff` call whether the intent justifies a neutral trade-off; off by default. |
 | `agents` | `object` | — |
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
