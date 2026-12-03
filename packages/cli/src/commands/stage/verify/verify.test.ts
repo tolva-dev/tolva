@@ -65,6 +65,16 @@ function forgeFor(
   });
 }
 
+/** Runs `body` with `setTimeout` faked, restoring real timers even when it fails. */
+async function withFakeTimeouts<T>(body: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  try {
+    return await body();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 async function verify(root: string, forge: ReturnType<typeof fakeForge>, ...args: string[]) {
   const events: RunEvent[] = [];
   const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
@@ -228,17 +238,18 @@ describe('stage:verify --wait', () => {
       [{ name: 'ci', conclusion: 'success' as const }],
     ];
     forge.checks = vi.fn(async () => answers.shift() ?? []);
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
     const io = fakeIo({}, { cwd: root });
-    const running = run(
-      ['verify', '5', '--wait', '60'],
-      [verifyCommand(builtinModules, async () => forge)] as never,
-      io,
-    );
-    await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1));
-    await vi.advanceTimersByTimeAsync(15_000);
+    const running = withFakeTimeouts(async () => {
+      const code = run(
+        ['verify', '5', '--wait', '60'],
+        [verifyCommand(builtinModules, async () => forge)] as never,
+        io,
+      );
+      await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1), { timeout: 20_000 });
+      await vi.advanceTimersByTimeAsync(15_000);
+      return code;
+    });
     expect(await running).toBe(0);
-    vi.useRealTimers();
     expect(forge.checks).toHaveBeenCalledTimes(2);
   });
 
