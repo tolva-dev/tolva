@@ -1,6 +1,6 @@
 mod tax;
 
-use self::tax::rate;
+pub use self::tax::rate;
 use crate::cart::Cart;
 
 pub struct Price;

@@ -39,6 +39,7 @@ pub const GO: Language = Language {
         package: None,
         resolver: Resolver::Go,
         type_only: TypeOnly::Never,
+        reexport: None,
     },
     classes: None,
 };

@@ -54,6 +54,7 @@ pub const PYTHON: Language = Language {
             kind: "if_statement",
             name: "TYPE_CHECKING",
         },
+        reexport: None,
     },
     classes: Some(CLASSES),
 };

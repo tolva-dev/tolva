@@ -49,12 +49,16 @@ describe('architecture module', () => {
     expect(again.signals[0]?.fingerprint).toBe(signals[0]?.fingerprint);
   });
 
-  it('records cycles, fan-out, instability, and exported functions of product sources', async () => {
+  it('records cycles, fan-out, instability, exported functions, and classes of product sources', async () => {
     expect((await check(toolsOf({ 'tolva-metrics': engine }))).values).toEqual([
       ['graph/cycles', 1, 'cycles'],
       ['graph/max-fan-out', 2, 'files'],
       ['graph/avg-instability', 0.5, 'ratio'],
       ['api/exported-count', 6, 'functions'],
+      ['classes/count', 0, 'classes'],
+      ['classes/wmc-max', 0, 'cyclomatic'],
+      ['classes/lcom4-max', 0, 'groups'],
+      ['classes/dit-max', 0, 'depth'],
     ]);
   });
 
