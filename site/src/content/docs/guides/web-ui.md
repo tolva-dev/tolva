@@ -26,7 +26,9 @@ Top to bottom:
 4. **Recent runs.**
 5. **Indicators** of the default branch, charted with their high-water mark and each dip, near
    breach, or breach marked, with a table of the latest value, best, drawdown, and trend.
-6. **Features** by status, with each claim marked pass, fail, error, or not recorded.
+6. **Aspects and trade-offs**: the net score of the default branch over its recorded commits,
+   charted, each aspect's score and trend, which aspect paid for which, and the last merges' nets.
+7. **Features** by status, with each claim marked pass, fail, error, or not recorded.
 
 The page refreshes on its own, and loads nothing from elsewhere. Its data comes from the run log and
 the daemon's clones, so run it on the machine that runs the daemon.
@@ -57,7 +59,7 @@ The page then asks for the token instead of carrying it. Bind elsewhere only on 
 
 ## The API
 
-`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`, and
-`/api/operate:decisions` take those commands' options as query parameters and return the same JSON
+`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
+`/api/operate:decisions`, and `/api/quality:tradeoff` take those commands' options as query parameters and return the same JSON
 envelopes the CLI prints with `--json`. The commands are in the
 [CLI reference](../reference/cli.md#operate).

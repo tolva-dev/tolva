@@ -110,8 +110,8 @@ tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.
 ```
 
 `GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
-`/api/operate:decisions`, and `/api/operate:status` take those commands' options as query parameters
-and return their envelopes. The page lists the [decisions waiting for the owner](#operatedecisions) first, each with
+`/api/operate:decisions`, `/api/operate:status`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff)
+take those commands' options as query parameters and return their envelopes. The page lists the [decisions waiting for the owner](#operatedecisions) first, each with
 a button per option of its topic (`accept` and `reject` for a verdict, `discuss`, `park`, and
 `drop` for an idea, a plugin topic's own verbs), an argument field when an option takes one, and an
 optional reason. Then it reads `command/run` events and shows each pull request's latest command and
@@ -120,7 +120,9 @@ it charts each indicator of the default branch as an inline SVG line with its hi
 (dashed) and a marker on the last value and on every value judged `dip` (square), `near`
 (triangle), or `breach` (cross), so the status does not rest on colour alone; each chart has a
 title and a description, and the table beside it gives the latest value, best, drawdown, and trend
-as text. Then the features of the default branch, one table per status. Decisions, charts, and
+as text. Then the aspects and trade-offs: the repository's net score per recorded commit as a
+chart, each aspect's score and trend, which aspect paid for which, and the last merges with their
+nets per aspect. Then the features of the default branch, one table per status. Decisions, charts, and
 features refresh every five minutes and when the repository field changes. The page loads nothing
 from elsewhere: its styles, script, and charts are inline.
 

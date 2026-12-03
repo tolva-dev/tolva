@@ -14,12 +14,15 @@ import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { aspectsSummary, renderAspectsSummary, type AspectsSummary } from './aspects.ts';
 import { headHotspots, renderHotspots, type HotspotReader } from './hotspots.ts';
 
 export interface StatusView {
   purpose: { written: boolean; issues: string[] };
   features: Record<FeatureStatus, number>;
   quality: QualityStatus;
+  /** Per-aspect scores over the recorded commits, as `quality:tradeoff` has them. */
+  aspects: AspectsSummary;
   /** The hottest files at HEAD, by rank; empty without the metrics engine. */
   hotspots: Hotspot[];
 }
@@ -39,7 +42,8 @@ export function statusCommand(
       const fs = nodeFileSystem(context.cwd);
       const purpose = await loadPurpose(fs);
       const active = await resolveModules(context, modules);
-      const quality = qualityStatus(await history(context.cwd), active, purpose?.weights ?? {});
+      const entries = await history(context.cwd);
+      const quality = qualityStatus(entries, active, purpose?.weights ?? {});
       const counts = (await readFeatures(fs)).reduce(
         (map, feature) => ({ ...map, [feature.status]: map[feature.status] + 1 }),
         Object.fromEntries(featureStatuses.map((status) => [status, 0])) as Record<
@@ -52,6 +56,11 @@ export function statusCommand(
         purpose: written,
         features: counts,
         quality,
+        aspects: aspectsSummary(context, {
+          entries,
+          modules: active,
+          weights: purpose?.weights ?? {},
+        }),
         hotspots: await hotspots(context, active),
       };
       return { result: view, effects: [], exitCode: exitCodes.ok };
@@ -61,7 +70,11 @@ export function statusCommand(
 }
 
 function renderStatus(view: StatusView): string {
-  return [renderStanding(view), ...renderHotspots(view.hotspots)].join('\n\n');
+  return [
+    renderStanding(view),
+    ...renderAspectsSummary(view.aspects),
+    ...renderHotspots(view.hotspots),
+  ].join('\n\n');
 }
 
 function renderStanding({ purpose, features, quality }: StatusView): string {

@@ -188,6 +188,19 @@ Convert a package license listing into the tolva-sbom CycloneDX JSON.
 - Aliases: —
 - Scope: `read`
 
+### quality:tradeoff
+
+Per-aspect scores over recorded commits, the net trend, and who pays for whom.
+
+- Aliases: —
+- Scope: `read`
+
+| Option | Short | Repeatable |
+| --- | --- | --- |
+| `--repo <repo>` | — | no |
+| `--window <window>` | — | no |
+| `--merges <merges>` | — | no |
+
 ## stage
 
 Ideas and pull requests moving through the stages.
