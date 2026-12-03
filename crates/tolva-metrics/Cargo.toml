@@ -1,6 +1,6 @@
 [package]
 name = "tolva-metrics"
-version = "0.11.0"
+version = "0.12.0"
 description = "Fast tree-sitter metrics engine for tolva: size, complexity, nesting, Halstead, maintainability, and documentation per function, duplicated blocks, the import graph, and hotspots from git history"
 edition.workspace = true
 license.workspace = true
@@ -34,3 +34,12 @@ tree-sitter-typescript = "=0.23.2"
 
 [lints]
 workspace = true
+
+# Benchmarks (benches/): divan is pinned exactly so timings stay comparable across commits. Not
+# built for WebAssembly, where the crate's tests run but nothing is benchmarked.
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+divan = "=0.1.21"
+
+[[bench]]
+name = "engine"
+harness = false

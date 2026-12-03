@@ -39,6 +39,15 @@ Module structure: import cycles, coupling, exported API surface, and class metri
 | `graph/cycles` | Import cycles among non-test, non-generated sources (raw value). | maintainability | low | — |
 | `graph/max-fan-out` | The most sources one non-test, non-generated source imports (raw value). | maintainability | low | — |
 
+## bench
+
+Benchmarks from the tolva-bench CI artifact, head against base on the same runner.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `bench/regression` | Benchmarks worse than the base measured on the same runner, beyond the threshold and the noise. | performance-efficiency | medium | — |
+| `bench/result` | Each benchmark of the tolva-bench CI artifact, one indicator per benchmark. | performance-efficiency | low | — |
+
 ## ci
 
 CI configuration that no longer runs or soon will not.
