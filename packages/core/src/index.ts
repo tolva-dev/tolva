@@ -75,6 +75,7 @@ export * from './judgment/version-jump.ts';
 export * from './limits/budget.ts';
 export * from './limits/cost.ts';
 export * from './limits/lower.ts';
+export * from './limits/quota.ts';
 export * from './limits/spent.ts';
 export * from './limits/write-limits.ts';
 export * from './model/aspect.ts';

@@ -142,30 +142,33 @@ scheduler:
 One item per subject runs at a time: compare-and-set keeps parallel passes correct, but two passes on
 one pull request only waste work. Beyond that, each resource has a limit.
 
-| Resource                   | Limit                                  | Scope                        | Set in                                  |
-| -------------------------- | -------------------------------------- | ---------------------------- | --------------------------------------- |
-| Merge train                | 1                                      | Repository                   | Fixed ([Land](../stages/land.md))       |
-| Agent calls                | 2                                      | Machine                      | Fixed                                   |
-| Agent calls per runner     | 1                                      | Each agent runner            | Fixed                                   |
-| Worktrees                  | `--jobs` (default 1)                   | Machine                      | Daemon flag                             |
-| Forge-only items           | unlimited                              | Shared forge API rate budget | Writer                                  |
-| Open Improve pull requests | `improve.wip`                          | Repository                   | Repository policy                       |
-| Open Build implementations | `build.wip` (default 1)                | Repository                   | Repository policy                       |
-| Write rates                | [writes](writes.md#rate-limits)        | Repository and kind          | Owner config; policy may lower          |
-| Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind    | Owner `agents.budget`; policy may lower |
-| Model calls and cost       | unlimited                              | Machine, per day             | Owner `scheduler.budget`                |
+| Resource                   | Limit                                  | Scope                     | Set in                                  |
+| -------------------------- | -------------------------------------- | ------------------------- | --------------------------------------- |
+| Merge train                | 1                                      | Repository                | Fixed ([Land](../stages/land.md))       |
+| Agent calls                | 2                                      | Machine                   | Fixed                                   |
+| Agent calls per runner     | 1                                      | Each agent runner         | Fixed                                   |
+| Worktrees                  | `--jobs` (default 1)                   | Machine                   | Daemon flag                             |
+| Forge-only items           | unlimited                              | Machine                   | Fixed                                   |
+| Forge API rate limit       | [quota](#forge-quota), less a reserve  | Forge credential          | Owner `scheduler.quota.reserve`         |
+| Open Improve pull requests | `improve.wip`                          | Repository                | Repository policy                       |
+| Open Build implementations | `build.wip` (default 1)                | Repository                | Repository policy                       |
+| Write rates                | [writes](writes.md#rate-limits)        | Repository and kind       | Owner config; policy may lower          |
+| Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind | Owner `agents.budget`; policy may lower |
+| Model calls and cost       | unlimited                              | Machine, per day          | Owner `scheduler.budget`                |
 
 An agent item claims the first runner [agent selection](llm.md) would use, and a review every runner
 its panel may use (reviewer and refuter), so agent items mostly run one at a time. Worktrees are
 used by `revise`, `improve`, `learn`, `build-implement`, and `cases`; forge-only items are `record`,
 `decision`, and `promote`.
 
-Admission checks, in order: the hold, the subject lock, the resource limits, the budgets, and the
-write rate counters (`commands/operate/daemon/admission.ts`):
+Admission checks, in order: the hold, the subject lock, the resource limits, the forge quota, the
+budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
 
 - **Hold.** Read once per repository per pass; it stops the kinds that change code, branches, or
   history (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
   `build-implement`, `cases`, `promote`, `release`).
+- **Forge quota.** Every item calls the forge; an exhausted quota holds every item, and one inside
+  the reserve holds every tier but the reserve tiers ([forge quota](#forge-quota)).
 - **Budgets.** For items that call a model: the machine-wide daily budget, then the repository's
   and the kind's daily budgets, under the work its command's reports name as their `stage`: the
   item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
@@ -180,9 +183,63 @@ write rate counters (`commands/operate/daemon/admission.ts`):
 A repository's `agents.budget` and `writes.limits` are read from its clone. An item that is not
 admitted is `limited` with the limit that stopped it, the same outcome the
 [writer](writes.md#recording) uses: deferred, not an error, retried on the next pass. It is recorded
-when its reason changes, not every pass, as a `work/limited` event and a `limited` log line.
+when its reason changes, not every pass, as a `work/limited` event and a `limited` log line; a
+`quota` limit carries `until`, the quota's reset.
 `revise.attempts` and the Improve cooldown are not limits: the loops stop proposing when they are
 reached.
+
+## Forge quota
+
+The forge's API rate limit is shared by every loop, command, and repository that uses one
+credential, so it is admitted like a budget rather than discovered as a failure. The forge plugin
+normalizes what each answer reports into the forge's `quota()` ([providers](../interfaces/providers.md));
+commands run in the daemon's process, so what they spend is seen by the next admission.
+
+- **Reserve.** The owner keeps `scheduler.quota.reserve` (default 0.1) of each credential's limit for
+  the reserve tiers: merge-ready, unblocking, and people waiting (`reserveTiers`, core
+  `limits/quota.ts`). Once `remaining` is at or below `limit × reserve`, items of the other tiers are
+  `limited` with reason `quota` until the window resets.
+- **Pause.** Once `remaining` is 0, every item is `limited` with reason `quota`, and the sweep leaves
+  out the repositories whose credential is exhausted (a `limited` log line with `until`) instead of
+  failing on them. A quota whose `resetAt` has passed holds nothing back; the next answer refreshes it.
+- **Shared.** A quota is keyed by credential (an app installation, a user token's source), so
+  repositories under one installation pause together and others go on.
+
+```yaml
+# ~/.config/tolva/config.yml (owner)
+scheduler:
+  quota: { reserve: 0.1 } # share of each credential's rate limit kept for the reserve tiers
+  deadlines: { review: 60, improve: 180 } # minutes before a running item counts as stuck
+```
+
+## Stuck work
+
+Each running item has a deadline: `scheduler.deadlines.<kind>` minutes, else two hours for kinds that
+call a model or use a worktree and half an hour for the rest (`commands/operate/daemon/deadlines.ts`).
+An item still running past it is reported once, as a `work/stuck` event and a `stuck` log line, and
+the queue stops waiting for it: its subject and resources are freed, so the pass, and a drain, end
+by the deadline at the latest. A stuck item that finishes later is logged as usual.
+
+Each sweep refreshes the clone and removes the worktrees a killed or stuck run left in it
+(`commands/operate/daemon/worktrees.ts`): tolva's own temporary checkouts (`<tmp>/tolva-*`, with their
+directory) and entries whose directory is gone. The clone itself, locked worktrees, and checkouts
+tolva did not make are kept. Passes do not overlap, so only an item reported stuck can still be
+using one then, and taking its worktree away is how it is recovered.
+
+## Status and drain
+
+The daemon keeps its status in memory and writes it to a status file
+(`$TOLVA_DAEMON_STATUS`, else `$XDG_STATE_HOME/tolva/daemon.json`, `runtime/daemon/status-file.ts`)
+on every start, finish, stuck item, and pass, and as a heartbeat every 30 seconds: its pid and
+state (`running`, `draining`, `stopped`), the loops and flags, the passes, the last pass and the
+error count, the queue of the current pass, the running and stuck items with their deadlines, the
+limited items and why, and the quota of each credential it used. `operate:status` reads it and adds
+today's budgets from the run log; `--health` serves it at `/status`.
+
+On SIGTERM or SIGINT the daemon drains: it starts no item, lets the running ones finish (or pass
+their deadlines), and exits with the status `stopped`. A second signal ends it at once.
+`operate:daemon --drain` sends the running daemon (the pid in the status file) SIGTERM and waits
+until it has exited, which is what a self-update runs before replacing the code.
 
 ## Triggers
 

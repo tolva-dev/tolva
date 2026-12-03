@@ -292,6 +292,7 @@ Review and land pull requests of the configured repositories continuously.
 | `--loops <loops>` | — | no |
 | `--jobs <jobs>` | — | no |
 | `--health <health>` | — | no |
+| `--drain` | — | no |
 
 ### operate:log
 
@@ -321,6 +322,13 @@ Merge, revert, override, and accept rates per repository, origin, and rule.
 | --- | --- | --- |
 | `--repo <repo>` | — | no |
 | `--since <since>` | — | no |
+
+### operate:status
+
+The daemon's loops, queue, running items, last pass, forge quotas, and budgets.
+
+- Aliases: —
+- Scope: `read`
 
 ### operate:indicators
 
