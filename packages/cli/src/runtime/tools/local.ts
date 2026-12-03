@@ -3,6 +3,7 @@ import type { CommandContext } from '../cli/command.ts';
 import { gitTree } from '../git/tree.ts';
 import { fileToolCache, toolCacheDir } from './cache.ts';
 import { toolEnv } from './env.ts';
+import { installedPackages } from './packages.ts';
 import { localTools } from './source.ts';
 
 /**
@@ -23,6 +24,7 @@ export function toolsAt(context: CommandContext, root: string, revision?: string
     cache: fileToolCache(toolCacheDir(context.env, context.home)),
     env: toolEnv(context.env, [context.cwd, root]),
     fetch: fetchAllowed(context),
+    packages: installedPackages(),
   });
 }
 

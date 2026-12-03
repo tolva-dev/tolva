@@ -1,6 +1,8 @@
 //! Golden tests of `history`: a repository built here with fixed authors and dates reports exactly
 //! as `tests/history/expected.json` says. Regenerate with `BLESS=1 cargo test --test history` and
-//! review the diff by hand.
+//! review the diff by hand. Not on WASI: the fixture is built with `git`, and gitoxide cannot read
+//! objects there, so the WebAssembly build has no history.
+#![cfg(not(target_os = "wasi"))]
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
