@@ -14,6 +14,12 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { pullClassifyStage } from './work-type/judge.ts';
 import { judging } from './runtime/judge.fixtures.ts';
 
+/**
+ * Each test builds repositories and runs verify end to end, tens of git processes per run, whose
+ * spawn latency under a loaded machine adds up past the default five seconds.
+ */
+vi.setConfig({ testTimeout: 30_000 });
+
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>
   `on: push\npermissions: {}\njobs:\n  a:\n    steps:\n      - uses: ${action}\n`;
@@ -41,6 +47,7 @@ function forgeFor(
   head: string,
   checks = [{ name: 'ci', conclusion: 'success' as const }],
   headRef = 'feature',
+  headRepo = 'o/r',
 ) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({
@@ -51,7 +58,7 @@ function forgeFor(
       author: 'someone',
       headSha: head,
       headRef,
-      headRepo: 'o/r',
+      headRepo,
       baseRef: 'main',
       baseSha: 'b'.repeat(40),
       draft: false,
@@ -63,6 +70,16 @@ function forgeFor(
       { name: 'tolva/verify', conclusion: 'failure' as const },
     ]),
   });
+}
+
+/** Runs `body` with `setTimeout` faked, restoring real timers even when it fails. */
+async function withFakeTimeouts<T>(body: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  try {
+    return await body();
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 async function verify(root: string, forge: ReturnType<typeof fakeForge>, ...args: string[]) {
@@ -219,6 +236,20 @@ describe('stage:verify features', () => {
   );
 });
 
+describe('stage:verify fork pull requests', () => {
+  it.each(['tolva/improve/x', 'tolva/build/x', 'tolva/features/x', 'tolva/claim-cases-x'])(
+    'verifies a fork branch named %s as a person’s change',
+    async (branch) => {
+      const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+      const checks = [{ name: 'ci', conclusion: 'success' as const }];
+      const forge = forgeFor(head, checks, branch, 'fork/r');
+      const { events } = await verify(root, forge, '5');
+      const verdict = events.find((event) => event.kind === 'verdict');
+      expect(verdict?.payload).toMatchObject({ origin: 'human' });
+    },
+  );
+});
+
 describe('stage:verify --wait', () => {
   it('polls until pending checks settle', async () => {
     const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
@@ -228,17 +259,18 @@ describe('stage:verify --wait', () => {
       [{ name: 'ci', conclusion: 'success' as const }],
     ];
     forge.checks = vi.fn(async () => answers.shift() ?? []);
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
     const io = fakeIo({}, { cwd: root });
-    const running = run(
-      ['verify', '5', '--wait', '60'],
-      [verifyCommand(builtinModules, async () => forge)] as never,
-      io,
-    );
-    await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1));
-    await vi.advanceTimersByTimeAsync(15_000);
+    const running = withFakeTimeouts(async () => {
+      const code = run(
+        ['verify', '5', '--wait', '60'],
+        [verifyCommand(builtinModules, async () => forge)] as never,
+        io,
+      );
+      await vi.waitFor(() => expect(forge.checks).toHaveBeenCalledTimes(1), { timeout: 20_000 });
+      await vi.advanceTimersByTimeAsync(15_000);
+      return code;
+    });
     expect(await running).toBe(0);
-    vi.useRealTimers();
     expect(forge.checks).toHaveBeenCalledTimes(2);
   });
 

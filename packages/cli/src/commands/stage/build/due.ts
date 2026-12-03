@@ -5,7 +5,7 @@ import {
   specApprovedLabel,
   type DecisionComment,
 } from '@tolva/core';
-import type { ForgeView, Issue } from '@tolva/forge';
+import { repositoryPulls, type ForgeView, type Issue } from '@tolva/forge';
 import { authorsWhoWrite } from '../../../runtime/stage/answers.ts';
 import { approvedIdeas, featureStep, stepDue } from './feature-step.ts';
 import { discussedIdeas, goalIdeas, roundDue } from './ideas.ts';
@@ -22,7 +22,7 @@ export async function discussionsDue(forge: ForgeView): Promise<number> {
 async function featureStepsDue(forge: ForgeView): Promise<number> {
   const approved = approvedIdeas(await forge.openIssues(specApprovedLabel));
   if (approved.length === 0) return 0;
-  const [open, closed] = await Promise.all([forge.openPullRequests(), forge.closedPullRequests()]);
+  const { open, closed } = await repositoryPulls(forge);
   return approved.filter((idea) => stepDue(featureStep(idea, open, closed))).length;
 }
 

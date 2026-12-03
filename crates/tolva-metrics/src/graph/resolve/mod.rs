@@ -9,6 +9,7 @@ mod javascript;
 pub(super) mod manifests;
 pub mod paths;
 mod python;
+mod reexports;
 mod ruby;
 mod rust;
 mod target;
@@ -17,6 +18,7 @@ use super::extract::{Parsed, Raw};
 use crate::language::Resolver;
 use files::Files;
 use manifests::Manifests;
+use reexports::Reexports;
 use std::path::Path;
 pub use target::Target;
 
@@ -41,7 +43,11 @@ impl Workspace {
             javascript: javascript::Index::of(&manifests),
             python: python::Index::of(&of(Resolver::Python)),
             go: go::Index::of(&manifests, &of(Resolver::Go)),
-            rust: rust::Index::of(&manifests, &of(Resolver::Rust)),
+            rust: rust::Index::of(
+                &manifests,
+                &of(Resolver::Rust),
+                Reexports::of(in_family(parsed, Resolver::Rust)),
+            ),
             java: java::Index::of(parsed),
             ruby: ruby::Index::of(&of(Resolver::Ruby)),
             files,
@@ -64,11 +70,16 @@ impl Workspace {
 
 /// The paths of the files `resolver` resolves for, sorted.
 fn paths_of(parsed: &[Parsed], resolver: Resolver) -> Vec<&str> {
-    let mut paths: Vec<&str> = parsed
-        .iter()
-        .filter(|file| file.language.language.imports.resolver == resolver)
+    let mut paths: Vec<&str> = in_family(parsed, resolver)
         .map(|file| file.path.as_str())
         .collect();
     paths.sort_unstable();
     paths
+}
+
+/// The files `resolver` resolves for.
+fn in_family(parsed: &[Parsed], resolver: Resolver) -> impl Iterator<Item = &Parsed> {
+    parsed
+        .iter()
+        .filter(move |file| file.language.language.imports.resolver == resolver)
 }

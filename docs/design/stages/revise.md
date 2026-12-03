@@ -15,7 +15,8 @@ when the pull request conflicts with its base, or when a check on its head other
 ## Push policy
 
 tolva pushes only to a branch in the repository itself whose origin `revise.push` lists (`human`,
-`build`, `improve`; default `build` and `improve`). For every other pull request, Revise pushes
+`build`, `improve`; default `build` and `improve`). A fork's branch is never pushed to, and its
+origin is `human` whatever it is named ([change](../overview/concepts.md#change)). For every other pull request, Revise pushes
 nothing:
 
 - a conflicting pull request owned by a registered update bot is repaired by asking that bot to

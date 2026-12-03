@@ -232,6 +232,9 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | architecture    | `graph/cycles`, `graph/max-fan-out`          | maintainability        | R    | tolva-metrics                          |
 | architecture    | `graph/avg-instability`                      | maintainability        | R    | tolva-metrics                          |
 | architecture    | `api/exported-count`                         | maintainability        | R    | tolva-metrics                          |
+| architecture    | `architecture/low-cohesion` (opt-in)         | maintainability        | A    | tolva-metrics                          |
+| architecture    | `classes/count`, `classes/wmc-max`           | maintainability        | R    | tolva-metrics                          |
+| architecture    | `classes/lcom4-max`, `classes/dit-max`       | maintainability        | R    | tolva-metrics                          |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                                   |
 | unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)              |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo                   |
@@ -297,6 +300,10 @@ languages it supports, and have no value where it is not installed:
 | `graph/max-fan-out`             | The most source files one source file imports                  | files         | down      |
 | `graph/avg-instability`         | The mean instability (Ce / (Ca + Ce)) of directories           | ratio         | down      |
 | `api/exported-count`            | Exported functions: the public API surface                     | functions     | down      |
+| `classes/count`                 | Classes declared in source files                               | classes       | down      |
+| `classes/wmc-max`               | The highest weighted methods per class (WMC)                   | cyclomatic    | down      |
+| `classes/lcom4-max`             | The most method groups sharing no member in one class (LCOM4)  | groups        | down      |
+| `classes/dit-max`               | The deepest inheritance (DIT) of one class                     | depth         | down      |
 | `metrics/code-lines`            | Lines of code: lines a token other than a comment touches      | lines         | down      |
 | `metrics/files`                 | Source files measured                                          | files         | down      |
 | `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines         | down      |
@@ -381,17 +388,17 @@ the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/iss
 
 ### Stages and work types
 
-| Stage                                      | Status                                                                                                                                                                | Left                                                                                                       |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Verify](design/stages/verify/README.md)   | Static, transition, feature, patch coverage, runtime, and model checks on every pull request; [methods](#verify-methods)                                              | [#89](https://github.com/tolva-dev/tolva/issues/89)                                                        |
-| Review                                     | tolva's review with refutation and panels, dependency review for the registries in [Ecosystems](#ecosystems), and external reviewers                                  | [#91](https://github.com/tolva-dev/tolva/issues/91), [#235](https://github.com/tolva-dev/tolva/issues/235) |
-| [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` and `resolve-conflicts` repairs                                                                       |                                                                                                            |
-| [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                 | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
-| [Improve](design/stages/improve/README.md) | Deterministic fixes and the `improve-fix` recipe, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                      | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
-| Learn                                      | Ignore proposals for improvements closed unmerged                                                                                                                     |                                                                                                            |
-| [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes          | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
-| Release                                    | Not built                                                                                                                                                             | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
-| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, and `promote`; admission, budgets, notifications, and `operate:serve` | [#90](https://github.com/tolva-dev/tolva/issues/90)                                                        |
+| Stage                                      | Status                                                                                                                                                                                                                                                     | Left                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Verify](design/stages/verify/README.md)   | Static, transition, feature, patch coverage, runtime, and model checks on every pull request; [methods](#verify-methods)                                                                                                                                   | [#89](https://github.com/tolva-dev/tolva/issues/89)                                                        |
+| Review                                     | tolva's review with refutation and panels, dependency review for the registries in [Ecosystems](#ecosystems), and external reviewers                                                                                                                       | [#91](https://github.com/tolva-dev/tolva/issues/91), [#235](https://github.com/tolva-dev/tolva/issues/235) |
+| [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` and `resolve-conflicts` repairs                                                                                                                                                            |                                                                                                            |
+| [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                                                                                                      | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
+| [Improve](design/stages/improve/README.md) | Deterministic fixes and the `improve-fix` recipe, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                                                                                                           | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
+| Learn                                      | Ignore proposals for improvements closed unmerged                                                                                                                                                                                                          |                                                                                                            |
+| [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                               | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
+| [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke, the `release` decision, and the tag and forge release | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
+| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, notifications, and `operate:serve`                                                                           | [#90](https://github.com/tolva-dev/tolva/issues/90)                                                        |
 
 The [work model](design/work/README.md) is built: [layered prompts](design/work/tasks.md#prompt-layers),
 [classification](design/work/classification.md) with a work type per work, deterministic first
@@ -399,7 +406,7 @@ The [work model](design/work/README.md) is built: [layered prompts](design/work/
 does not classify), [attempts](design/work/attempts.md) (retry, best-of-N, and panels), and
 [configuration](design/work/configuration.md) of guidance, agents, attempts, budgets, and diff limits
 per work type. The built-in work types are `feature-slice`, `signal-fix`, `bug-fix`, `refactor`,
-and `dependency-update` ([recipes](design/work/recipes.md#built-in-recipes)).
+`dependency-update`, and `release` ([recipes](design/work/recipes.md#built-in-recipes)).
 
 ### Verify methods
 
@@ -429,7 +436,10 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 
 ### Not yet
 
-- Release stage: accumulate, verify strictly, release on one approval ([#322](https://github.com/tolva-dev/tolva/issues/322)).
+- Release: publish dry-runs, API compatibility, vulnerability and license gates on the candidate,
+  upgrade notes for breaking changes, the publish workflow from `repo:init`, refreshing an open
+  candidate, workspace manifests, and the install-from-registry smoke and regression watch after a
+  release ([#322](https://github.com/tolva-dev/tolva/issues/322)).
 - Visual comparison of affected screens on base and head ([#264](https://github.com/tolva-dev/tolva/issues/264)).
 - Generated properties and preview deploys as runtime methods ([#89](https://github.com/tolva-dev/tolva/issues/89)).
 - A conformance signal for repositories without an app setup ([#89](https://github.com/tolva-dev/tolva/issues/89)).

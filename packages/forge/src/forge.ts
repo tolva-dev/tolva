@@ -18,6 +18,7 @@ export const forgeWriteMethods = [
   'createReview',
   'comment',
   'updateBody',
+  'createRelease',
   'pushTarget',
 ] as const satisfies readonly (keyof Forge & ForgeWriteMethod)[];
 

@@ -18,6 +18,7 @@ export interface PullRequestDetails extends PullRequest {
   author: string;
   headSha: string;
   headRef: string;
+  /** The `owner/name` the head branch lives in: the repository itself, or a fork; empty when gone. */
   headRepo: string;
   baseRef: string;
   /** The base branch's head commit when the forge last computed the pull request. */
@@ -35,6 +36,8 @@ export interface OpenPullRequest {
   number: number;
   headSha: string;
   headRef: string;
+  /** The `owner/name` the head branch lives in, where the forge reports it; unknown counts as a fork. */
+  headRepo?: string;
   draft: boolean;
   /** When the pull request was opened, as an ISO date, where the forge reports it. */
   createdAt?: string;
@@ -43,6 +46,9 @@ export interface OpenPullRequest {
 export interface ClosedPullRequest {
   number: number;
   headRef: string;
+  /** The `owner/name` the head branch lived in, where the forge reports it; unknown counts as a fork. */
+  headRepo?: string;
+  title?: string;
   body: string;
   merged: boolean;
   closedAt: string;
@@ -62,4 +68,12 @@ export interface MergeResult {
 export interface CompareFile {
   filename: string;
   patch?: string;
+}
+
+/** A release on the forge: a tag at a commit, with a title and notes. */
+export interface ReleaseInput {
+  tag: string;
+  sha: string;
+  title: string;
+  body: string;
 }

@@ -166,6 +166,7 @@ const valid: AgentResults = {
   },
   'classify-work': { workType: 'bug-fix', reason: 'the issue reports a crash' },
   'judge-tradeoff': { justified: 'yes', reason: 'the intent is to split the parser' },
+  'draft-release-notes': { summary: 'Faster parsing.', lines: [{ pull: 3, text: 'Parse faster' }] },
 };
 
 function weights(weight: 'normal'): Record<Aspect, 'normal'> {
@@ -194,6 +195,7 @@ const invalid: Record<AgentKind, unknown> = {
   'reproduce-bug': { tests: [{ path: 'a.test.ts' }], cause: 'c' },
   'classify-work': { workType: 'bug-fix' },
   'judge-tradeoff': { justified: 'maybe', reason: 'r' },
+  'draft-release-notes': { summary: 's', lines: [{ pull: 0, text: 't' }] },
 };
 
 function reply(kind: AgentKind) {

@@ -14,6 +14,14 @@ const files = {
 };
 
 const branch = 'tolva/build/features-5';
+const closed = {
+  number: 8,
+  headRef: branch,
+  headRepo: 'o/r',
+  body: '',
+  merged: false,
+  closedAt: '',
+};
 
 function idea(extra: string[] = [], body = approvedBody()): Issue {
   const labels = ['tolva:idea', 'tolva:discussing', 'tolva:spec-approved', ...extra];
@@ -64,7 +72,7 @@ describe('stage:build on an approved idea', () => {
   });
 
   it('labels the idea when its pull request is open but unlabeled, and waits once labeled', async () => {
-    const open = [{ number: 8, headSha: 'a', headRef: branch, draft: false }];
+    const open = [{ number: 8, headSha: 'a', headRef: branch, headRepo: 'o/r', draft: false }];
     const unlabeled = forgeWith(idea(), open);
     expect((await build(unlabeled)).envelope.result.ideas).toEqual([
       { number: 5, outcome: 'features-proposed', pull: 8 },
@@ -79,7 +87,7 @@ describe('stage:build on an approved idea', () => {
   });
 
   it('comments on the idea once its pull request merged', async () => {
-    const merged = [{ number: 8, headRef: branch, body: '', merged: true, closedAt: '' }];
+    const merged = [{ ...closed, merged: true }];
     const forge = forgeWith(idea(['tolva:features-proposed']), [], merged);
     const { envelope } = await build(forge);
     expect(envelope.result.ideas).toEqual([{ number: 5, outcome: 'features-merged', pull: 8 }]);
@@ -89,6 +97,18 @@ describe('stage:build on an approved idea', () => {
     expect(comment).toContain('#8 merged');
     expect(comment).toContain('`order-export`, `order-cancel`');
     expect(comment).toContain('Planning the spec into issues comes next');
+  });
+
+  it('proposes again over a fork pull request named like its branch, open or merged', async () => {
+    const open = [{ number: 9, headSha: 'a', headRef: branch, headRepo: 'fork/r', draft: false }];
+    const merged = [{ ...closed, number: 9, headRepo: 'fork/r', merged: true }];
+    const forge = forgeWith(idea(['tolva:features-proposed']), open, merged);
+    expect((await build(forge)).envelope.result.ideas[0]).toMatchObject({
+      number: 5,
+      outcome: 'features-proposed',
+    });
+    expect(forge.addLabels).not.toHaveBeenCalledWith(5, ['tolva:features-goal']);
+    expect(await discussionsDue(forgeWith(idea(['tolva:features-proposed']), open))).toBe(1);
   });
 
   it('plans on --dry-run and skips a summary edited since the approval', async () => {
@@ -108,7 +128,7 @@ describe('stage:build on an approved idea', () => {
   });
 
   it('counts approved ideas due a step for the daemon', async () => {
-    const open = [{ number: 8, headSha: 'a', headRef: branch, draft: false }];
+    const open = [{ number: 8, headSha: 'a', headRef: branch, headRepo: 'o/r', draft: false }];
     expect(await discussionsDue(forgeWith(idea()))).toBe(1);
     expect(await discussionsDue(forgeWith(idea(['tolva:features-proposed']), open))).toBe(0);
   });

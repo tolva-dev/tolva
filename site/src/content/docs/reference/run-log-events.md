@@ -207,6 +207,41 @@ Version 1.
 | `steps` | `object[]` | yes |
 | `attempts` | `object[]` | yes |
 
+## release/candidate
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `version` | `string` | yes |
+| `since` | `string` | no |
+| `bump` | `'major' \| 'minor' \| 'patch'` | yes |
+| `reasons` | `string[]` | yes |
+| `pulls` | `number[]` | yes |
+| `manifests` | `string[]` | yes |
+| `prose` | `boolean` | yes |
+
+## release/published
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `version` | `string` | yes |
+| `tag` | `string` | yes |
+| `commit` | `string` | yes |
+| `url` | `string` | no |
+
+## release/verified
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `version` | `string` | yes |
+| `since` | `string` | no |
+| `pack` | `object[]` | yes |
+
 ## signal/snapshot
 
 Version 1.

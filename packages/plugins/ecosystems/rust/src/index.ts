@@ -10,6 +10,7 @@ import { cargoUpdates } from './updates.ts';
 import { withoutCrate } from './cargo-manifest.ts';
 import { unusedRules } from './unused.ts';
 import { cratesReleases } from './releases.ts';
+import { rustRelease } from './release.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
@@ -30,6 +31,7 @@ export const rust: Ecosystem = {
   commands: [cargoCommands],
   moduleRules: [unusedRules],
   coverage: [llvmCovCoverageCommand],
+  release: rustRelease,
   /** Fetching crates runs none of their build scripts. */
   runtimeHints: [
     {

@@ -13,7 +13,8 @@ export type Loop =
   | 'triage'
   | 'build'
   | 'cases'
-  | 'promote';
+  | 'promote'
+  | 'release';
 
 /** The repository's open ideas as the sweep counted them, when the triage loop runs. */
 export interface IdeaCounts {
@@ -38,6 +39,8 @@ export interface Swept {
   uncovered?: number | undefined;
   /** Whether the default branch opts in to proposed claims, when the cases loop runs. */
   proposeClaims?: boolean | undefined;
+  /** Whether a release is due or a merged candidate waits for its tag, when the release loop runs. */
+  release?: boolean | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
@@ -53,6 +56,7 @@ export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   build: 'build-round',
   cases: 'cases',
   promote: 'promote',
+  release: 'release',
 };
 
 /** The command that does an item's work, by kind. */
@@ -69,6 +73,7 @@ export const commands: Readonly<Partial<Record<WorkKind, string>>> = {
   'build-implement': 'stage:build',
   cases: 'feature:cases',
   promote: 'feature:promote',
+  release: 'stage:release',
 };
 
 const repositoryLoops: readonly Loop[] = [
@@ -79,6 +84,7 @@ const repositoryLoops: readonly Loop[] = [
   'triage',
   'build',
   'promote',
+  'release',
 ];
 const source = { trigger: 'sweep' };
 
@@ -125,8 +131,12 @@ function kindsDue(swept: Swept, loop: Loop): WorkKind[] {
   ];
 }
 
-/** Triage has work while an idea is untriaged or waits for an owner's answer; the others always. */
-function hasWork({ ideas }: Swept, loop: Loop): boolean {
+/**
+ * Triage has work while an idea is untriaged or waits for an owner's answer, release while a
+ * release is due or a merged candidate waits for its tag; the others always.
+ */
+function hasWork({ ideas, release }: Swept, loop: Loop): boolean {
+  if (loop === 'release') return release === true;
   return loop !== 'triage' || (ideas?.untriaged ?? 0) + (ideas?.asking ?? 0) > 0;
 }
 

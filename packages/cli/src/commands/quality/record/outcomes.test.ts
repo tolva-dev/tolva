@@ -29,9 +29,16 @@ async function recorded(closed: unknown[], earlier: RunEvent[] = []) {
   );
 }
 
-const pull = (number: number, merged: boolean, headRef = 'feature', body = '') => ({
+const pull = (
+  number: number,
+  merged: boolean,
+  headRef = 'feature',
+  body = '',
+  headRepo = 'o/r',
+) => ({
   number,
   headRef,
+  headRepo,
   body,
   merged,
   closedAt: '2000-01-01T00:00:00Z',
@@ -49,6 +56,18 @@ describe('recordOutcomes', () => {
       [6, { outcome: 'closed', origin: 'human' }],
       [5, { outcome: 'reverted', origin: 'improve', by: { commit: expect.any(String) } }],
     ]);
+  });
+
+  it('records a fork pull request named like an improvement as a person’s, without its rule', async () => {
+    const events = await recorded([
+      pull(7, false, 'tolva/improve/unused-export', improveBody, 'fork/r'),
+      pull(8, false, 'tolva/build/x', '', 'fork/r'),
+    ]);
+    expect(events).toEqual([
+      [7, expect.objectContaining({ outcome: 'closed', origin: 'human' })],
+      [8, expect.objectContaining({ outcome: 'closed', origin: 'human' })],
+    ]);
+    expect(events[0]?.[1]).not.toHaveProperty('rule');
   });
 
   it('records nothing it recorded before', async () => {

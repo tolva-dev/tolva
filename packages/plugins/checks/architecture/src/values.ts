@@ -32,7 +32,7 @@ export const exportedCount = graphValue({
   of: (graph) => graph.files.reduce((total, file) => total + file.exportedCount, 0),
 });
 
-interface GraphValueSpec {
+export interface GraphValueSpec {
   id: string;
   summary: string;
   unit: string;
@@ -40,7 +40,7 @@ interface GraphValueSpec {
 }
 
 /** An informational value over the import graph of product sources, lower is better; no signals. */
-function graphValue({ id, summary, unit, of }: GraphValueSpec): Rule {
+export function graphValue({ id, summary, unit, of }: GraphValueSpec): Rule {
   const value = (input: RuleInput) => {
     const graph = productGraph(input);
     return graph && of(graph);

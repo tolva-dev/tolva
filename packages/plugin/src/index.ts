@@ -24,6 +24,7 @@ export * from './notifiers.ts';
 export * from './package-releases.ts';
 export * from './providers.ts';
 export type * from './recipes.ts';
+export * from './release.ts';
 export * from './release-registries.ts';
 export * from './report-source.ts';
 export * from './reports.ts';

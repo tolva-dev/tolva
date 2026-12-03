@@ -68,6 +68,7 @@ interface RepoWeb {
   commit: string; // 'https://github.com/o/r/commit/{sha}'
   line: string; // '#L{start}'
   lines: string; // '#L{start}-L{end}'
+  pull?: string; // 'https://github.com/o/r/pull/{number}', which release notes link to
 }
 ```
 
@@ -90,6 +91,10 @@ left out. The templates are plain data, so the verify result carries them as `fo
 The optional `ensureLabels(labels)` creates the labels a repository does not have yet, with their
 color and description, and leaves the ones it has; GitHub creates each and ignores `422` (already
 exists). `PullRequestDetails.state` is `open`, `closed`, or `merged` (open when absent).
+The optional `createRelease(release)` tags `sha` with `tag` and publishes the forge release with a
+title and notes in one call, returning its URL; a tag that already has a release is left as it is.
+It is a write method, behind the writer's `release` write ([release](../stages/release.md#release)).
+`ClosedPullRequest.title` is what the release notes list for a merged pull request.
 `Forge.pushTarget()` returns a `PushTarget` for the credential the forge was opened with, so a push
 is made as the same identity as the API writes; it is a write method, which only the
 [writer](../structure/writes.md#identity) holds.
@@ -295,6 +300,22 @@ interface Ecosystem {
   moduleRules?: ModuleRules[]; // rules joined to a check module under its id
   commentMarkers?: CommentMarkers[]; // how comments start in its files, for `notes`
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
+  release?: ReleaseSupport; // the version in its manifests, and a pack → install → load smoke
+}
+
+interface ReleaseSupport {
+  // root manifests that declare a version, read and rewritten as text (only the version changes)
+  bump?: {
+    file: string;
+    version(text): string | undefined;
+    bump(text, version): string | undefined;
+  }[];
+  // steps with no shell: `root` at the candidate head, `scratch` in an empty directory outside it
+  pack?: {
+    id: string;
+    applies(facts, fs): Promise<boolean>;
+    steps(directory, fs, facts): Promise<PackStep[]>;
+  }[];
 }
 
 interface RuntimeHinter {
@@ -432,6 +453,8 @@ interface UpstreamTools {
 | `typeEscapes`       | `types/escapes`; the `types` module applies to their languages              | `javascript` (TypeScript), `python`                                                      |
 | `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript` (`manifest`, `types`, `unused`), `rust` (`unused`), `python`, `go` (`lint`) |
 | `commentMarkers`    | `notes`, before its own file formats (YAML, TOML, HTML, SQL, ...)           | every language ecosystem; `docker` (Dockerfile)                                          |
+| `release.bump`      | `stage:release`, writing the candidate's version into the root manifests    | `javascript` (package.json), `rust` (Cargo.toml `[package]`, `[workspace.package]`)      |
+| `release.pack`      | `stage:verify` on a release candidate: pack, install without scripts, load  | `javascript` (`npm pack` or `pnpm pack`, `npm install --ignore-scripts`, `import()`)     |
 
 Modules read the registered ecosystems as `ecosystems` in their provider context and rule input
 (and as the second argument of `appliesTo`); the cli passes the registry's ecosystems to

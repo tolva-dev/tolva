@@ -76,7 +76,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
-| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff'` | — |
+| `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff' \| 'draft-release-notes'` | — |
 | `agents.budget.kinds.<kind>` | `object` | — |
 | `agents.budget.kinds.<kind>.timeoutMs` | `number` | — |
 | `agents.budget.kinds.<kind>.maxCostUsd` | `number` | — |
@@ -130,6 +130,15 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `features.propose` | `boolean` | — |
 | `record` | `object` | `quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only. |
 | `record.runtime` | `boolean` | — |
+| `release` | `object` | `stage:release` and the daemon's release loop: when a release is due, what makes it major, and its tag prefix and changelog. |
+| `release.lines` | `number` | Unreleased lines of product code. |
+| `release.changes` | `number` | Changes merged since the last release. |
+| `release.days` | `number` | Days since the last release tag. |
+| `release.features` | `boolean` | A feature completed (goal → invariant); default on. |
+| `release.security` | `boolean` | A security fix releases at once; default on. |
+| `release.breaking` | `string[]` | Finding kinds on a merged pull request that make the release major. |
+| `release.tagPrefix` | `string` | Put before the version in the tag; default `v`. |
+| `release.changelog` | `string` | The changelog file; default `CHANGELOG.md`. |
 | `triage` | `object` | `repo:triage`: how many untriaged ideas one run asks the model about. |
 | `triage.perRun` | `number` | — |
 | `revise` | `object` | — |

@@ -134,6 +134,11 @@ const judgeTradeoff = z.object({
   reason: z.string(),
 });
 
+const draftReleaseNotes = z.object({
+  summary: z.string(),
+  lines: z.array(z.object({ pull: z.int().positive(), text: z.string() })),
+});
+
 /** The versioned `result` schema of each kind; its title names the version. */
 export const agentResults = {
   review: versioned('review', review),
@@ -188,6 +193,7 @@ export const agentResults = {
   'reproduce-bug': versioned('reproduce-bug', reproduceBug),
   'classify-work': versioned('classify-work', classifyWork),
   'judge-tradeoff': versioned('judge-tradeoff', judgeTradeoff),
+  'draft-release-notes': versioned('draft-release-notes', draftReleaseNotes),
 } satisfies Record<AgentKind, z.ZodType>;
 
 function versioned<T extends z.ZodType>(kind: AgentKind, schema: T): T {

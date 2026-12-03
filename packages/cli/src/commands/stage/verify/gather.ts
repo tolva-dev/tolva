@@ -28,6 +28,8 @@ import { caseJudge } from './runtime/judge.ts';
 import { selectionChange } from './selection-change.ts';
 import { tradeoffInput } from './tradeoff.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
+import { candidateOf, releaseBase } from './release/candidate.ts';
+import { releaseCheck } from './release/check.ts';
 import { classifyPull } from './work-type/classify.ts';
 import { countedIgnored } from './work-type/override.ts';
 import { pullProfile } from './work-type/profile.ts';
@@ -48,14 +50,16 @@ export async function gatherChange(
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const registry = await loadRegistry(ctx);
   const agents = boundAgents(agentsFor, registry.agents);
-  const origin = originOf(pull, registry.bots);
+  const origin = originOf(pull, registry.bots, forge.repo);
+  const candidate = candidateOf(pull, forge.repo);
+  const compared = await releaseBase(root, candidate, base);
   const isTest = testFiles(registry.ecosystems);
   const local = ctx.values.artifacts;
   const artifacts =
     typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : await ciArtifacts(ctx, forge, head);
   const measured = await measureChange(
     root,
-    { head, base, origin, artifacts },
+    { head, base: compared, origin, artifacts },
     modules,
     ctx,
     isTest,
@@ -84,7 +88,7 @@ export async function gatherChange(
   });
   const runtime = await verifyRuntime(
     ctx,
-    { policy: `origin/${pull.baseRef}`, head, base },
+    { policy: `origin/${pull.baseRef}`, head, base: compared },
     change,
     caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
     { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
@@ -124,6 +128,7 @@ export async function gatherChange(
     patch,
   });
   const answers = await readVerdictAnswers(forge, number, head);
+  const release = await releaseCheck(ctx, candidate, head, registry.ecosystems);
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
@@ -134,6 +139,7 @@ export async function gatherChange(
     pull: pull as PullRequestDetails,
     head,
     base,
+    ...(compared !== base && { compared }),
     origin,
     diff,
     files,
@@ -152,6 +158,7 @@ export async function gatherChange(
       skipChecks,
       verdicts,
       tradeoff,
+      ...(release && { release }),
       ...(patch && { patchCoverage: patch }),
       ...runtime.outcomes,
     },

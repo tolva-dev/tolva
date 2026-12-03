@@ -52,6 +52,7 @@ pub const RUST: Language = Language {
         package: None,
         resolver: Resolver::Rust,
         type_only: TypeOnly::Never,
+        reexport: Some("visibility_modifier"),
     },
     classes: None,
 };

@@ -13,6 +13,7 @@ import { unusedRules } from './knip/index.ts';
 import { typesRules, typescriptEscapes } from './types.ts';
 import { packageJsonHints } from './runtime-hints.ts';
 import { npmReleases } from './releases.ts';
+import { javascriptRelease } from './release.ts';
 import { npmDeclared, pnpmDeclared } from './declared.ts';
 import { npmReleaseHistory } from './release-history.ts';
 import { yarnDeclared } from './yarn-declared.ts';
@@ -65,6 +66,7 @@ export const javascript: Ecosystem = {
   typeEscapes: [typescriptEscapes],
   moduleRules: [manifestRules, typesRules, unusedRules],
   runtimeHints: [packageJsonHints],
+  release: javascriptRelease,
 };
 
 export const plugin: Plugin = {

@@ -5,7 +5,7 @@ import {
   type Observed,
   type RebaseRequest,
 } from '@tolva/core';
-import type { ForgeView, PullRequestDetails } from '@tolva/forge';
+import { fromRepository, type ForgeView, type PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -50,14 +50,15 @@ export async function readRevise(
     forge.comments(number),
     forge.checks(pull.headSha),
   ]);
-  const sameRepository = pull.headRepo === `${forge.repo.owner}/${forge.repo.name}`;
   const marked = (text: string) => text.includes(reviseMarker(pull.headSha));
   return {
     pull,
     head: pull.headSha,
     base: pull.baseSha,
     labels: pull.labels,
-    pushable: (settings.push ?? defaultPush).includes(originOf(pull, bots)) && sameRepository,
+    pushable:
+      (settings.push ?? defaultPush).includes(originOf(pull, bots, forge.repo)) &&
+      fromRepository(pull, forge.repo),
     revisedThisHead: marked(pull.body) || comments.some(marked),
     blockedThisHead: comments.some((comment) =>
       comment.includes(reviseBlockedMarker(pull.headSha)),

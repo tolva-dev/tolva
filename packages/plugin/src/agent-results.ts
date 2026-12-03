@@ -20,6 +20,7 @@ export interface AgentResults {
   'reproduce-bug': ReproduceBugResult;
   'classify-work': ClassifyWorkResult;
   'judge-tradeoff': JudgeTradeoffResult;
+  'draft-release-notes': DraftReleaseNotesResult;
 }
 
 export type Level = 'low' | 'medium' | 'high';
@@ -200,4 +201,13 @@ export interface ClassifyWorkResult {
 export interface JudgeTradeoffResult {
   justified: 'yes' | 'no' | 'unclear';
   reason: string;
+}
+
+/**
+ * The prose of a release's notes, one line per pull request code collected; code keeps a line only
+ * when it names one of them, and links it.
+ */
+export interface DraftReleaseNotesResult {
+  summary: string;
+  lines: { pull: number; text: string }[];
 }

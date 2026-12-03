@@ -214,7 +214,8 @@ file. Each dropped claim is listed with why, shaped as model text. The pull requ
 `feat(features): propose goal claims with cases`, its body says the claims are proposals, and its
 `pull-open` write names those features too, so later drafts leave them to it.
 
-They are never accepted by tolva. Claim cases branches have origin `build`, like tolva's other
+They are never accepted by tolva. Claim cases branches in the repository itself have origin `build` (a fork's branch named so is a
+person's), like tolva's other
 feature branches ([features](../../model/features.md#lifecycle)), so a feature added or edited there is `features/change-needs-owner`
 (`decide`): the owner reads the claims and their commands and merges, edits, or closes. Merged, the
 claims are goals like any other: Verify reports their progress, and `feature:promote` moves them on.

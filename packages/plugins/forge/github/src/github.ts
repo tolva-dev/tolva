@@ -14,8 +14,9 @@ import {
 } from './issues.ts';
 import { addLabels, mergePull, updateBranch } from './landing.ts';
 import { ensureLabels } from './labels.ts';
+import { createRelease } from './forge-releases.ts';
 import { canWrite, commitDate, issueComments } from './people.ts';
-import { closedOf, toDetails, type PullResponse } from './pulls.ts';
+import { closedOf, headRepoOf, toDetails, type PullResponse } from './pulls.ts';
 import { createReview, submittedReviews } from './reviews.ts';
 import { resolvedCommentIds } from './threads.ts';
 import { githubSite } from './site.ts';
@@ -113,6 +114,7 @@ export function githubForge(options: GitHubOptions): Forge {
     updateBody: async (number, body) => {
       await request('PATCH', `/pulls/${number}`, { body });
     },
+    createRelease: (release) => createRelease(request, release),
     hold: async () =>
       (
         await request<{ number: number }[]>(
@@ -125,6 +127,7 @@ export function githubForge(options: GitHubOptions): Forge {
         number: pull.number,
         headSha: pull.head.sha,
         headRef: pull.head.ref,
+        ...headRepoOf(pull),
         draft: pull.draft,
         ...(pull.created_at && { createdAt: pull.created_at }),
       })),

@@ -1,4 +1,4 @@
-import type { SchedulerPolicy } from '@tolva/core';
+import type { ReleasePolicy, SchedulerPolicy } from '@tolva/core';
 import { parseRepoConfig, type Config, type OwnerConfig } from '../../../runtime/config/config.ts';
 import { gitOrUndefined } from '../../../runtime/git/git.ts';
 import type { RepoLimits } from './admission.ts';
@@ -16,6 +16,11 @@ export async function repoLimits(path: string): Promise<RepoLimits> {
     writes: config?.writes?.limits,
     buildWip: config?.build?.wip,
   };
+}
+
+/** The clone's default-branch `release:` policy; none when the repository has not opted in. */
+export async function releasePolicy(path: string): Promise<ReleasePolicy | undefined> {
+  return (await repoConfigIn(path))?.release;
 }
 
 /** Whether the record item runs the default branch's runtime checks in the clone at `path`. */

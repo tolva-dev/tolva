@@ -37,7 +37,9 @@ deterministic:
 
 - **Land rules.** A `land` rule (matching origin, update type, author, label, or area) must allow
   `merge`; `comment` only reports that the change is ready, and no matching rule leaves it to a
-  person.
+  person. A pull request from a fork has origin `human` even when its branch is named like tolva's
+  (`tolva/improve/…`), so a rule for `improve` or `build` never merges it
+  ([change](../overview/concepts.md#change)).
 - **Verdicts on the exact head.** `tolva/verify` passed on the current head, and `tolva/review` has
   not failed and needs no decision. Land reads verdicts, it does not make them: `needs-decision`
   waits for the owner's answer on that head, and `fail` goes back to its producer

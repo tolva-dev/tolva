@@ -2,6 +2,7 @@ import { differentialFindings } from './differential-findings.ts';
 import { newSignals } from '../signals/diff.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { reviewFindingFingerprint, transitionFingerprint } from './finding-fingerprints.ts';
+import { releaseFindings } from './release-findings.ts';
 import { runtimeFindings } from './runtime-findings.ts';
 import { smokeFindings } from './smoke-findings.ts';
 import type { TransitionFinding } from './transition.ts';
@@ -22,6 +23,7 @@ export function verifyFindings(input: VerifyInput): Finding[] {
     ...runtimeFindings(input.runtime),
     ...smokeFindings(input.smoke),
     ...differentialFindings(input.differential),
+    ...releaseFindings(input.release),
     ...reviewFindings(input),
   ];
 }

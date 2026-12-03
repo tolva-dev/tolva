@@ -51,6 +51,8 @@ Checks only produce findings; none of them decides pass or fail.
 | `transition` | `transition/tests-reduced`    | Assertions removed or tests skipped                                                                         | `inform`                                                 |
 | `transition` | `transition/ignores-added`    | A tool's ignore file gains or widens an ignore                                                              | `decide`                                                 |
 | `tradeoff`   | `tradeoff/requirement-unmet`  | The change misses a [requirement](../stages/verify/tradeoff.md#requirements-per-work-type) of its work type | `decide`                                                 |
+| `release`    | `release/approval`            | Every [release candidate](../stages/release.md#strict-verification): the owner approves its version         | `decide`                                                 |
+| `release`    | `release/pack-failed`         | The candidate's built package did not pack, install, or load                                                | `block`                                                  |
 | `review`     | `review/finding`              | A confirmed model or external review finding                                                                | by severity: `high` → `decide`, else `inform`            |
 | `review`     | `review/disputed`             | A finding a review panel split on ([attempts](../work/attempts.md))                                         | by severity: `high` → `decide`, else `inform`            |
 | `review`     | `review/unavailable`          | The reviewer failed, was rate limited, blocked, or declined                                                 | `decide`                                                 |
@@ -91,7 +93,8 @@ verdicts:
 ```
 
 A rule matches on `check`, `kind`, `severity`, `subject`, `origin` (human, dependency, improve,
-build), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
+build; a fork pull request is never `improve` or `build`, whatever its branch is named:
+[change](../overview/concepts.md#change)), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
 pull request ([reconcile](../structure/reconcile.md#snapshot)). A model finding (from a review) with no evidence
 is at most `decide`: a person can weigh an unexplained claim, but it cannot fail a change on its own.
 A claim an agent [judged](../stages/verify/runtime.md#judged-cases) broken is a model finding whose
