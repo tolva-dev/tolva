@@ -12,7 +12,8 @@ updates:
       typescript-eslint:
         patterns: ['typescript-eslint', '@typescript-eslint/*']
   - package-ecosystem: github-actions
-    directory: /
+    # The root gate action and the composite actions of the measure, verify, and record jobs
+    directories: ['/', '/actions/measure', '/actions/verify', '/actions/record']
     schedule:
       interval: weekly
     cooldown:

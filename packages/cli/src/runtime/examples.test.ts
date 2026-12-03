@@ -22,6 +22,7 @@ const categories = [
   'topic',
   'tool',
   'recipe',
+  'producer',
 ];
 
 const example = (category: string) =>

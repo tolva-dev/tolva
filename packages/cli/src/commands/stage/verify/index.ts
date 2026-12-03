@@ -73,6 +73,7 @@ export function verifyCommand(
     options: {
       ci: { type: 'boolean' },
       artifacts: { type: 'string' },
+      bundle: { type: 'string' },
       wait: { type: 'string' },
     },
     run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),

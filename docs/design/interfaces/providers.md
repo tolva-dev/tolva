@@ -697,11 +697,12 @@ adds no second check.
 ### WorkType, TaskKind, Recipe
 
 Work types, task kinds, and recipes are plugin entries like the ones above; their contract is in
-[recipes](recipes.md).
+[recipes](recipes.md). Producers, the measurements `tolva measure` runs or collects into a bundle,
+are plugin entries too; their contract is in the [CI contract](ci-contract.md#producers).
 
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events?, topics?, asks?, releaseRegistries?, workTypes?, taskKinds?, recipes? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events?, topics?, asks?, releaseRegistries?, workTypes?, taskKinds?, recipes?, producers? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. How to write one per category, with examples that typecheck,
 is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no

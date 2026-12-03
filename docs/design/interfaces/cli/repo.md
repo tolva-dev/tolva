@@ -25,15 +25,19 @@ tolva init [--draft] [--investigate] [--update] [--dry-run]
 | CI               | Deterministic | Add the reusable workflows, or map existing jobs to the CI contract         |
 | Baseline         | Deterministic | Run `quality:check`, record initial values as high-water marks              |
 
-The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
-repository matches the CI steps of an ecosystem (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
-installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action
-(pnpm, Cargo, Python, Go, and Bundler projects get a license listing step, `pnpm licenses list --json`,
+The workflow `init` writes runs on pull requests and on pushes to the default branch, as three jobs
+([CI templates](../ci-contract.md#ci-templates-and-actions)): `measure` runs the repository-side
+producers' steps and `tolva measure`, uploading the bundle; `verify` (pull requests) and `record`
+(the default branch) read it. When the repository matches the CI steps of an ecosystem
+(JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the measure job installs,
+tests with JUnit and coverage, writes an SBOM, and passes the reports to the measure action (pnpm,
+Cargo, Python, Go, and Bundler projects get a license listing step, `pnpm licenses list --json`,
 `cargo metadata`, `pip inspect`, the license files of the modules `go mod download` fetched, or the
-specifications in Bundler's cached gems, and the action's `licenses` input instead of syft);
-otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
-commit SHA, resolved from its latest release, so the new workflow passes tolva's own
-`actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
+specifications in Bundler's cached gems, instead of syft); otherwise the measure job runs `tolva
+measure` alone, with a pointer to the producer table. Every action is pinned to a commit SHA,
+resolved from its latest release (tolva's three actions to one release of `tolva-dev/tolva`), so
+the new workflow passes tolva's own `actions/unpinned-action`; a recipe whose actions cannot be
+pinned is left out of the measure job.
 
 The runtime suggestion is never enabled: running it executes the repository's own code, so the
 config explains that and leaves it commented out for the owner to read and uncomment

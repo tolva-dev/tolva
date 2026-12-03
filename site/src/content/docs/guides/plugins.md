@@ -39,6 +39,7 @@ export default definePlugin({ name: 'tolva-plugin-example', modules: [exampleMod
 | `topics`, `asks`                    | Decision topics and the code that asks them |
 | `releaseRegistries`                 | Where tools publish versions, for tool pins |
 | `workTypes`, `taskKinds`, `recipes` | Kinds of work and the recipes that do them  |
+| `producers`                         | Measurements for `tolva measure`            |
 
 Packages are named `tolva-plugin-<name>` or `@scope/tolva-plugin-<name>`. A published package ships
 JavaScript; a local `.ts` file works through Node's type stripping.

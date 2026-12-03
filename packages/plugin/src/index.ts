@@ -35,6 +35,7 @@ export * from './table-updates.ts';
 export * from './tar.ts';
 export * from './toml-tables.ts';
 export * from './tool-files.ts';
+export * from './producers.ts';
 export * from './tools.ts';
 export type * from './topics.ts';
 export * from './tree-diff.ts';

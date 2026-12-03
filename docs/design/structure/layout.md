@@ -27,7 +27,7 @@ packages/
 ├─ core/              contracts and pure logic, no I/O
 │  ├─ contracts/      re-exports of the plugin contract, the schema registry, test doubles
 │  ├─ model/          purpose, features and evidence, aspects, indicators, history, status
-│  ├─ signals/        signal, check, report, fingerprint, diff, fix
+│  ├─ signals/        signal, check, report, fingerprint, diff, fix, producers, the bundle manifest
 │  ├─ facts/          repository facts and their detection
 │  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
@@ -61,6 +61,7 @@ packages/
 │     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
 │     ├─ rank/        the bounded `rank` call the scheduler's uses share
 │     ├─ tools/       local tools: resolving (prebuilt npm packages, PATH, WASI), running, caching
+│     ├─ measure/     measurement bundles: recording tool runs, reading a bundle back as a tool source
 │     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
@@ -78,6 +79,7 @@ packages/
    ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 crates/tolva-metrics/          the metrics engine in Rust: one table per language (src/languages/)
+actions/                       the measure, verify, and record composite actions (action.yml at the root: the gate)
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
 site/                          the user docs site (Astro Starlight), published to GitHub Pages
 ├─ scripts/                    the reference generator: commands, config keys, rules, events, verbs

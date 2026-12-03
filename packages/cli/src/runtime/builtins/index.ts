@@ -1,4 +1,4 @@
-import type { Module, Plugin } from '@tolva/core';
+import { repositoryProducers, type Module, type Plugin } from '@tolva/core';
 import { claudePlugin } from '@tolva/plugin-agents-claude';
 import { codexPlugin } from '@tolva/plugin-agents-codex';
 import dependabot from '@tolva/plugin-bots-dependabot';
@@ -34,6 +34,7 @@ const plugins: Plugin[] = [
   githubActionsPlugin,
   ...ecosystemPlugins,
   recipes,
+  { name: 'tolva built-in producers', producers: repositoryProducers },
 ];
 
 /** The registry of built-ins alone, for call sites that do not load configured plugins yet. */

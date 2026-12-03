@@ -152,11 +152,15 @@ The pull request is [classified](../../work/classification.md#pull-requests) int
 report under the head, and its settings pick the `judge-case` agent, guidance, and cost cap.
 
 ```
-tolva verify <pr> [--artifacts <dir>] [--wait <s>] [--dry-run]
-tolva verify --ci [--artifacts <dir>]
+tolva verify <pr> [--artifacts <dir>] [--bundle <dir>] [--wait <s>] [--dry-run]
+tolva verify --ci [--artifacts <dir>] [--bundle <dir>]
 ```
 
-Without `--artifacts`, the head's CI artifacts are downloaded from the forge. `--wait <s>` waits up to that many seconds (default 0), polling every 15, for the head's other
+Without `--artifacts`, the head's CI artifacts are downloaded from the forge. `--bundle <dir>` judges
+from the head's [measurement bundle](../ci-contract.md#consuming-a-bundle) (refusing one of another
+commit): its artifacts and tool runs replace measuring the head. The base comes from the
+`tolva-measure` bundle the merge base's CI uploaded when there is one, else it is measured in the same
+job and the head's bundle serves only as a cache, so both sides see the same tools. `--wait <s>` waits up to that many seconds (default 0), polling every 15, for the head's other
 checks to finish before judging.
 
 `result`: the pull request `number`, `repo`, `head`, `base`, `origin`, the `policy` branch it was

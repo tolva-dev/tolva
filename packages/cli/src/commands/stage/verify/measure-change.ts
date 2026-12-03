@@ -16,12 +16,16 @@ import { fetchHistory, readHistory } from '../../../runtime/history/history-stor
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import type { BundledTools } from '../../../runtime/measure/bundled-tools.ts';
 
 export interface Revisions {
   head: string;
   base: string;
   origin: Origin;
   artifacts: ArtifactSource;
+  /** Measurement bundles of the head (`--bundle`) and of the base (its CI's), when there are. */
+  headBundle?: BundledTools;
+  baseBundle?: BundledTools;
 }
 
 export async function measureChange(
@@ -31,7 +35,7 @@ export async function measureChange(
   ctx: CommandContext,
   isTest: IsTestFile,
 ) {
-  const { head, base, origin, artifacts } = revisions;
+  const { head, base, origin, artifacts, headBundle, baseBundle } = revisions;
   await fetchHistory(root);
   const history = seriesOf(await readHistory(root));
   const [headFs, baseFs] = await Promise.all([
@@ -41,8 +45,8 @@ export async function measureChange(
   const [weights, baseWeights] = await Promise.all([weightsAt(headFs), weightsAt(baseFs)]);
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([
-    measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head) }),
-    measure(baseFs, { ...options, tools: toolSource(ctx, root, base) }),
+    measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head, headBundle) }),
+    measure(baseFs, { ...options, tools: toolSource(ctx, root, base, baseBundle) }),
   ]);
   const [headFeatures, baseFeatures] = await Promise.all([
     featureState(headFs, isTest),

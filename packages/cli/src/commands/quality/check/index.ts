@@ -26,6 +26,7 @@ import type { Registry } from '../../../runtime/registry.ts';
 import { revisionPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { bundleArtifactSource, headBundle } from '../../../runtime/measure/option.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
@@ -58,6 +59,7 @@ export function checkCommand(
       'fail-on': { type: 'string' },
       diff: { type: 'string' },
       artifacts: { type: 'string' },
+      bundle: { type: 'string' },
     },
     async run(invoked) {
       const { format, threshold, base } = parseOptions(invoked);
@@ -66,7 +68,9 @@ export function checkCommand(
       const records = await sources.history(context.cwd);
       const history = seriesOf(records);
       const weights = (await loadPurpose(workingTree))?.weights ?? {};
-      const artifacts = artifactsFrom(context.cwd, context.values.artifacts);
+      const artifacts =
+        (await bundleArtifactSource(context)) ??
+        artifactsFrom(context.cwd, context.values.artifacts);
       const active = await resolveModules(context, modules);
       const options = {
         modules: active,
@@ -77,7 +81,8 @@ export function checkCommand(
         select: context.positionals,
       };
       const tools = (revision?: string) => toolSource(context, context.cwd, revision);
-      const head = await measure(workingTree, { ...options, artifacts, tools: tools() });
+      const headTools = toolSource(context, context.cwd, undefined, headBundle(context, !base));
+      const head = await measure(workingTree, { ...options, artifacts, tools: headTools });
       const baseFs = base && (await sources.revision(context.cwd, base));
       const baseReport = baseFs && (await measure(baseFs, { ...options, tools: tools(base) }));
       const report = base && baseReport ? diffReports(baseReport, head, base) : withoutParts(head);

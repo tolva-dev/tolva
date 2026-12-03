@@ -160,6 +160,7 @@ Measure quality aspects, indicators, and signals.
 | `--fail-on <fail-on>` | — | no |
 | `--diff <diff>` | — | no |
 | `--artifacts <artifacts>` | — | no |
+| `--bundle <bundle>` | — | no |
 
 ### quality:fix
 
@@ -167,6 +168,20 @@ Apply deterministic fixes to signals in the working tree and check they are gone
 
 - Aliases: `fix`
 - Scope: `worktree`
+
+### quality:measure
+
+Run the producers and write the measurement bundle verify, check, and record read.
+
+- Aliases: `measure`
+- Scope: `read`
+
+| Option | Short | Repeatable |
+| --- | --- | --- |
+| `--out <out>` | — | no |
+| `--rev <rev>` | — | no |
+| `--artifacts <artifacts>` | — | no |
+| `--ci` | — | no |
 
 ### quality:record
 
@@ -179,6 +194,7 @@ Record the indicator values of HEAD in the tolva/history branch.
 | --- | --- | --- |
 | `--local` | — | no |
 | `--artifacts <artifacts>` | — | no |
+| `--bundle <bundle>` | — | no |
 | `--runtime` | — | no |
 
 ### quality:sbom
@@ -252,6 +268,7 @@ Judge a pull request head and post the verdict and report.
 | --- | --- | --- |
 | `--ci` | — | no |
 | `--artifacts <artifacts>` | — | no |
+| `--bundle <bundle>` | — | no |
 | `--wait <wait>` | — | no |
 
 ### stage:review
