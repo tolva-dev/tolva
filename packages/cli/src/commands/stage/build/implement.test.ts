@@ -113,8 +113,8 @@ describe('stage:build --implement', () => {
   });
 
   it('waits while the build WIP is full', async () => {
-    const open = [{ number: 29, headRef: 'tolva/build/5-other', headSha: 'h', draft: false }];
-    const forge = forgeWith([planned(21)], open);
+    const other = { number: 29, headRef: 'tolva/build/5-other', headSha: 'h', draft: false };
+    const forge = forgeWith([planned(21)], [{ ...other, headRepo: 'o/r' }]);
     const agent = editingAgent([writesCsv]);
     const { result } = await implement(forge, agent);
     expect(result.implemented).toMatchObject([
@@ -127,6 +127,12 @@ describe('stage:build --implement', () => {
     expect(agent.prompts).toHaveLength(0);
     expect(await implementationsDue(forge)).toBe(0);
     expect(await implementationsDue(forge, 2)).toBe(1);
+  });
+
+  it('counts no fork pull request named like an implementation toward the WIP', async () => {
+    const other = { number: 29, headRef: 'tolva/build/5-other', headSha: 'h', draft: false };
+    const forge = forgeWith([planned(21)], [{ ...other, headRepo: 'fork/r' }]);
+    expect(await implementationsDue(forge)).toBe(1);
   });
 
   it('comments on the planned issue when the agent is blocked, and waits for it to change', async () => {

@@ -1,10 +1,14 @@
 import { readReleaseMarker, type ReleaseMarker } from '@tolva/core';
+import type { HeadRepository, RepoRef } from '@tolva/forge';
 import { gitOrUndefined } from '../../../../runtime/git/git.ts';
 import { isReleaseBranch } from '../../release/branch.ts';
 
-/** A release candidate's marker, read only from a pull request on tolva's release branch. */
-export function candidateOf(pull: { headRef: string; body: string }): ReleaseMarker | undefined {
-  return isReleaseBranch(pull.headRef) ? readReleaseMarker(pull.body) : undefined;
+/** A release candidate's marker, read only from tolva's release branch in the repository itself. */
+export function candidateOf(
+  pull: { headRef: string; body: string } & HeadRepository,
+  repo: RepoRef | string,
+): ReleaseMarker | undefined {
+  return isReleaseBranch(pull, repo) ? readReleaseMarker(pull.body) : undefined;
 }
 
 /**

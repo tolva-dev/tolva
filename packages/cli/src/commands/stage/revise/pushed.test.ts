@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { branch, repository, revise } from './revise.fixtures.ts';
+import { branch, repository, revise, settings } from './revise.fixtures.ts';
 
 describe('stage:revise pushed repairs', () => {
   it('runs the fix commands on a failing pull request and pushes the result', async () => {
@@ -14,6 +14,20 @@ describe('stage:revise pushed repairs', () => {
     );
     expect(vi.mocked(forge.comment).mock.calls[0]?.[1]).toContain(`<!-- tolva:revise ${head} -->`);
   });
+
+  it.each(['tolva/improve/x', 'tolva/build/x', 'tolva/features/x'])(
+    'never pushes to a fork branch named %s, even when people allow it',
+    async (headRef) => {
+      const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
+      const config = `${settings}\n  push: [improve, build]`;
+      const pull = { headRef, headRepo: 'fork/r' };
+      const fork = await revise(root, head, pull, { config });
+      expect(fork.out).toContain('nothing to repair');
+      const conflict = await revise(root, head, { ...pull, mergeability: 'conflict' }, { config });
+      expect(conflict.out).toContain('tolva does not push to this author’s branch');
+      expect(fork.forge.comment).not.toHaveBeenCalled();
+    },
+  );
 
   it('merges the base and regenerates a conflicting lockfile', async () => {
     const { root, head, git } = await repository(

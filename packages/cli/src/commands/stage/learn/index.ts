@@ -1,5 +1,5 @@
 import { writeEffect, type Effect } from '@tolva/core';
-import { commitAuthor, type ForgeView } from '@tolva/forge';
+import { commitAuthor, repositoryPulls, type ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
@@ -47,7 +47,7 @@ async function learn(context: CommandContext, forgeFor: ForgeFactory) {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
   const held = await heldBy(forge);
   if (held) return waiting({ outcome: 'held', detail: held, entries: [] });
-  const [open, closed] = await Promise.all([forge.openPullRequests(), forge.closedPullRequests()]);
+  const { open, closed } = await repositoryPulls(forge);
   if (open.some((pull) => pull.headRef === learnBranch))
     return done({ outcome: 'idle', detail: 'a learn pull request is already open', entries: [] });
   const entries = lessonsFrom(closed, ctx.config.repo?.improve?.ignore ?? []);

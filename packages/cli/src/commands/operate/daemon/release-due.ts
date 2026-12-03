@@ -26,7 +26,8 @@ export async function releaseWork(
   const prefix = policy.tagPrefix ?? defaultTagPrefix;
   const base = await forge.defaultBranch();
   if (await pendingRelease(path, forge, { base, prefix })) return true;
-  if ((await forge.openPullRequests()).some((pull) => isReleaseBranch(pull.headRef))) return false;
+  if ((await forge.openPullRequests()).some((pull) => isReleaseBranch(pull, forge.repo)))
+    return false;
   const history = await releaseHistory(path, `origin/${base}`, prefix);
   const isTest = testFiles(sources.ecosystems);
   const facts = await releaseFacts(path, history, { forge, isTest, now: new Date() });

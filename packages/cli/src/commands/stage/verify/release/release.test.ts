@@ -14,13 +14,23 @@ const change = { 'CHANGELOG.md': '# Changelog\n' };
 const marker = releaseMarker({ version: '1.1.0', since: 'v1.0.0' });
 
 describe('candidateOf', () => {
+  const next = { headRef: 'tolva/release/next', body: marker };
+
   it('reads the marker only on tolva’s release branch', () => {
-    expect(candidateOf({ headRef: 'tolva/release/next', body: marker })).toEqual({
+    expect(candidateOf({ ...next, headRepo: 'o/r' }, 'o/r')).toEqual({
       version: '1.1.0',
       since: 'v1.0.0',
     });
-    expect(candidateOf({ headRef: 'someone/release', body: marker })).toBeUndefined();
+    const other = { headRef: 'someone/release', body: marker, headRepo: 'o/r' };
+    expect(candidateOf(other, 'o/r')).toBeUndefined();
   });
+
+  it.each([['fork/r'], [''], [undefined]])(
+    'reads no marker from a release branch whose head repository is %s',
+    (headRepo) => {
+      expect(candidateOf({ ...next, headRepo }, 'o/r')).toBeUndefined();
+    },
+  );
 });
 
 describe('releaseBase', () => {

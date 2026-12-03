@@ -1,5 +1,11 @@
 import { plannedLabel, replanLabel } from '@tolva/core';
-import type { ClosedPullRequest, ForgeView, Issue, OpenPullRequest } from '@tolva/forge';
+import {
+  repositoryBranches,
+  type ClosedPullRequest,
+  type ForgeView,
+  type Issue,
+  type OpenPullRequest,
+} from '@tolva/forge';
 import {
   implementBranch,
   isImplementBranch,
@@ -54,11 +60,11 @@ export async function implementationsDue(
   wip: number = defaultBuildWip,
   tried: (issue: Issue) => boolean = () => false,
 ): Promise<number> {
-  const open = await forge.openPullRequests();
+  const open = repositoryBranches(await forge.openPullRequests(), forge.repo);
   if (openImplementations(open) >= wip) return 0;
   const [labeled, closed] = await Promise.all([
     forge.labeledIssues(plannedLabel),
-    forge.closedPullRequests(),
+    forge.closedPullRequests().then((pulls) => repositoryBranches(pulls, forge.repo)),
   ]);
   return readyIssues(labeled, { open, closed }).filter(({ issue }) => !tried(issue)).length;
 }

@@ -6,7 +6,8 @@ import { historyOf } from './history.ts';
 
 const pulls = [
   { number: 1, headSha: 'a', headRef: 'feature', draft: false },
-  { number: 2, headSha: 'b', headRef: 'tolva/improve/docs', draft: false },
+  { number: 2, headSha: 'b', headRef: 'tolva/improve/docs', headRepo: 'o/r', draft: false },
+  { number: 3, headSha: 'c', headRef: 'tolva/improve/docs', headRepo: 'fork/r', draft: false },
 ];
 
 function item(kind: WorkKind, subject: WorkSubject = { kind: 'pull', number: 1 }) {
@@ -45,6 +46,12 @@ describe('withFacts', () => {
       item('revise', { kind: 'pull', number: 2 }),
       inputs([]),
       { score: 0 },
+    ],
+    [
+      'revise of a fork’s change named like tolva’s first',
+      item('revise', { kind: 'pull', number: 3 }),
+      inputs([]),
+      { score: 1 },
     ],
     [
       'Improve’s score from its latest run',

@@ -67,7 +67,9 @@ describe('stage:release', () => {
 
   it('waits while a candidate is open or the default branch is red', async () => {
     const { root } = await releasedRepository();
-    const open = [{ number: 4, headSha: 'a', headRef: 'tolva/release/next', draft: false }];
+    const open = [
+      { number: 4, headSha: 'a', headRef: 'tolva/release/next', headRepo: 'o/r', draft: false },
+    ];
     const busy = await runRelease(root, fakeForge({ openPullRequests: vi.fn(async () => open) }));
     expect(busy.envelope.result).toMatchObject({
       outcome: 'idle',
@@ -91,7 +93,7 @@ describe('stage:release', () => {
     git('push', '-q', 'origin', 'main');
     const commit = git('rev-parse', 'HEAD');
     const body = `Release\n\n${releaseMarker({ version: '1.1.0', since: 'v1.0.0' })}`;
-    const candidate = pull(8, commit, { headRef: 'tolva/release/next', body });
+    const candidate = pull(8, commit, { headRef: 'tolva/release/next', headRepo: 'o/r', body });
     const createRelease = vi.fn(async () => 'https://github.com/o/r/releases/tag/v1.1.0');
     const forge = fakeForge({ closedPullRequests: vi.fn(async () => [candidate]), createRelease });
     const { envelope } = await runRelease(root, forge);
@@ -102,6 +104,24 @@ describe('stage:release', () => {
         body: expect.stringContaining('- Export'),
       },
     ]);
+  });
+
+  it('takes no fork pull request named like the release branch for a candidate', async () => {
+    const { root, git, merged } = await releasedRepository();
+    const fork = { headRef: 'tolva/release/next', headRepo: 'fork/r' };
+    const open = [{ number: 4, headSha: 'a', draft: false, ...fork }];
+    const forge = fakeForge({
+      openPullRequests: vi.fn(async () => open),
+      closedPullRequests: vi.fn(async () => [pull(7, merged)]),
+    });
+    expect((await runRelease(root, forge)).envelope.result.outcome).toBe('opened');
+    const commit = git('rev-parse', 'HEAD');
+    const body = `Release\n\n${releaseMarker({ version: '1.1.0', since: 'v1.0.0' })}`;
+    const spoofed = pull(8, commit, { ...fork, body });
+    const createRelease = vi.fn(async () => 'https://github.com/o/r/releases/tag/v1.1.0');
+    const tagger = fakeForge({ closedPullRequests: vi.fn(async () => [spoofed]), createRelease });
+    expect((await runRelease(root, tagger)).envelope.result.outcome).not.toBe('published');
+    expect(createRelease).not.toHaveBeenCalled();
   });
 
   it('refuses a version that is not semver', async () => {

@@ -1,5 +1,5 @@
 import { defaultPromoteAfter, type Effect, type FeatureFile } from '@tolva/core';
-import { slugOf, type Forge } from '@tolva/forge';
+import { repositoryPulls, slugOf, type Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
@@ -70,7 +70,7 @@ async function promoteOne(
 
 async function inputsOf(base: FeatureBase, openLog: RunLogOpener, after: number) {
   const view = base.access.view;
-  const [open, closed] = await Promise.all([view.openPullRequests(), view.closedPullRequests()]);
+  const { open, closed } = await repositoryPulls(view);
   const repo = slugOf(view.repo);
   const log = openLog(base.ctx.env, base.ctx.home);
   try {

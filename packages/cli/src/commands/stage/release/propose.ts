@@ -31,7 +31,7 @@ export interface Release {
 /** Proposes the next candidate, unless one is open, nothing changed, or the branch is red. */
 export async function propose(run: Release): Promise<Outcome> {
   const { ctx, forge } = run;
-  const open = (await forge.openPullRequests()).find((pull) => isReleaseBranch(pull.headRef));
+  const open = (await forge.openPullRequests()).find((pull) => isReleaseBranch(pull, forge.repo));
   if (open) return [{ outcome: 'idle', detail: `release candidate #${open.number} is open` }];
   const history = await releaseHistory(ctx.cwd, `origin/${run.base}`, run.prefix);
   if (history.merged.length === 0)

@@ -93,7 +93,8 @@ verdicts:
 ```
 
 A rule matches on `check`, `kind`, `severity`, `subject`, `origin` (human, dependency, improve,
-build), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
+build; a fork pull request is never `improve` or `build`, whatever its branch is named:
+[change](../overview/concepts.md#change)), and `area` (path groups from `areas:`). Rules come from the default branch, never from the
 pull request ([reconcile](../structure/reconcile.md#snapshot)). A model finding (from a review) with no evidence
 is at most `decide`: a person can weigh an unexplained claim, but it cannot fail a change on its own.
 A claim an agent [judged](../stages/verify/runtime.md#judged-cases) broken is a model finding whose

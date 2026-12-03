@@ -59,7 +59,7 @@ repository's CI, and the ledger is `repo:ledger`.
 | `blocks`   | Items that cannot move until this one does | Open pull requests whose latest `stage:land` result was `queued` behind it              |
 | `waiting`  | `person` when a person asked or answered   | A `/tolva` command on the subject newer than the item's command's last run              |
 | `deadline` | When a decision defaults                   | The earliest default deadline (topic `afterDays` after `since`) of open decision issues |
-| `score`    | The loop's own score                       | Revise: 1 for others' pull requests, 0 for tolva's own; Improve: its score              |
+| `score`    | The loop's own score                       | Revise: 1 for others' pull requests (forks' too), 0 for tolva's own; Improve: its score |
 | `risk`     | A recorded review risk level               | The newest review report of the pull request                                            |
 | `hotspot`  | Improve: how hot the chosen candidate is   | The `hotspot` of the newest `stage:improve` result that has a `score`                   |
 
@@ -71,8 +71,8 @@ while an idea is untriaged, or, to apply the owners' answers on triaged ideas, w
 command on an issue is newer than the last `repo:triage` run there. Applying answers calls
 no model, but the item is admitted as agent work, so a spent `triage` budget delays the answers
 too. A `cases` item is proposed for an open pull request only while the default branch has `goal`
-or `invariant` features with claims no case names, the pull request is not named like a claim cases
-proposal (`tolva/claim-cases*`), and the run log has no `feature:cases` run on it at its head (the
+or `invariant` features with claims no case names, the pull request is not a claim cases
+proposal's branch in the repository (`tolva/claim-cases*`; a fork's branch named so still gets one), and the run log has no `feature:cases` run on it at its head (the
 result names the head it read, also when a proposal for it is open), so each head is checked once. The command then drafts only for the features the change touches that no open
 proposal covers ([drafted cases](../stages/verify/runtime.md#drafted-cases)), calling no model when
 there are none. `cost` is the median of the same kind's recent runs in the repository (`limits/cost.ts`):

@@ -50,8 +50,8 @@ export async function gatherChange(
   const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
   const registry = await loadRegistry(ctx);
   const agents = boundAgents(agentsFor, registry.agents);
-  const origin = originOf(pull, registry.bots);
-  const candidate = candidateOf(pull);
+  const origin = originOf(pull, registry.bots, forge.repo);
+  const candidate = candidateOf(pull, forge.repo);
   const compared = await releaseBase(root, candidate, base);
   const isTest = testFiles(registry.ecosystems);
   const local = ctx.values.artifacts;

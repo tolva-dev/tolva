@@ -80,7 +80,10 @@ The candidate is recorded as `release/candidate` on its pull request.
 
 The candidate goes through Verify like every pull request. Its branch makes it `build` origin, and
 its markers, read only on tolva's release branch, make it the `release` work type and a release
-candidate, so `stage:verify` also:
+candidate. The branch counts only in the repository itself: a fork's `tolva/release/next` is a
+person's pull request, never a candidate, never the open candidate that keeps `stage:release`
+idle, and never a merged candidate to tag ([change](../overview/concepts.md#change)). So for the
+real candidate `stage:verify` also:
 
 - **Compares with the last release.** The head is measured against the tag's commit instead of the
   merge base: indicators, the trade-off, claim cases, smoke and differential checks all judge the

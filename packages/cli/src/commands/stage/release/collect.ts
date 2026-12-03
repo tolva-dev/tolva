@@ -25,7 +25,7 @@ export async function mergedPulls(forge: ForgeView, merged: readonly string[]) {
   const closed = await forge.closedPullRequests();
   return closed
     .filter((pull) => pull.mergeCommit !== undefined && commits.has(pull.mergeCommit))
-    .filter((pull) => !isReleaseBranch(pull.headRef))
+    .filter((pull) => !isReleaseBranch(pull, forge.repo))
     .map((pull) => mergedPull(forge, pull))
     .sort((a, b) => a.number - b.number);
 }

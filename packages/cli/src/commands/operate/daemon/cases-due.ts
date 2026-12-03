@@ -2,7 +2,7 @@ import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { uncoveredFeatures } from '../../feature/cases/coverage.ts';
 import { isCasesBranch } from '../../feature/cases/proposed.ts';
 import type { RunEvent, WorkItem } from '@tolva/core';
-import type { OpenPullRequest } from '@tolva/forge';
+import { fromRepository, type OpenPullRequest } from '@tolva/forge';
 
 /** The features on the clone's default branch with claims no case names, for the cases loop. */
 export async function uncoveredCount(path: string): Promise<number> {
@@ -11,14 +11,16 @@ export async function uncoveredCount(path: string): Promise<number> {
 
 /**
  * Pure: whether the cases loop proposes for a pull request: the default branch has uncovered
- * claims and the pull request is not named like a claim cases proposal. Whether a proposal for it
- * is open is the command's to say, once per head, since a branch name alone proves nothing.
+ * claims and the pull request is not a claim cases proposal's branch in the repository (a fork's
+ * branch named like one still gets cases). Whether a proposal for it is open is the command's to
+ * say, once per head, since a branch name alone proves nothing.
  */
 export function casesDue(
   pull: OpenPullRequest,
-  swept: { uncovered?: number | undefined },
+  swept: { slug: string; uncovered?: number | undefined },
 ): boolean {
-  return (swept.uncovered ?? 0) > 0 && !isCasesBranch(pull.headRef);
+  const proposal = fromRepository(pull, swept.slug) && isCasesBranch(pull.headRef);
+  return (swept.uncovered ?? 0) > 0 && !proposal;
 }
 
 /** Pure: whether `feature:cases` already ran for the item's pull request at its head. */

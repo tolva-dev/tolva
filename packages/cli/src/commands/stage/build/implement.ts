@@ -1,4 +1,5 @@
 import { plannedLabel } from '@tolva/core';
+import { repositoryPulls } from '@tolva/forge';
 import { dailyBudgetLimit } from '../../../runtime/limits/budget.ts';
 import { earlierAttempt, implementWork } from './implement-attempts.ts';
 import { defaultBuildWip, openImplementations, readyIssues } from './implement-due.ts';
@@ -20,10 +21,9 @@ export async function buildImplementations(
   run: ImplementRun,
   only?: number,
 ): Promise<Implementation[]> {
-  const [labeled, open, closed] = await Promise.all([
+  const [labeled, { open, closed }] = await Promise.all([
     run.forge.labeledIssues(plannedLabel),
-    run.forge.openPullRequests(),
-    run.forge.closedPullRequests(),
+    repositoryPulls(run.forge),
   ]);
   const ready = readyIssues(labeled, { open, closed }, only);
   const wip = run.ctx.config.repo?.build?.wip ?? defaultBuildWip;

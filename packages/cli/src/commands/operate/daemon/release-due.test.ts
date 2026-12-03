@@ -1,3 +1,4 @@
+import { releaseMarker } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
@@ -37,8 +38,28 @@ describe('releaseWork', () => {
 
   it('waits while a candidate is open', async () => {
     const { root } = await clone();
-    const open = [{ number: 4, headSha: 'a', headRef: 'tolva/release/next', draft: false }];
-    const forge = fakeForge({ openPullRequests: vi.fn(async () => open) });
+    const next = { number: 4, headSha: 'a', headRef: 'tolva/release/next', draft: false };
+    const open = (headRepo: string) => vi.fn(async () => [{ ...next, headRepo }]);
+    const forge = fakeForge({ openPullRequests: open('o/r') });
     expect(await releaseWork(root, forge, { policy: {}, ecosystems })).toBe(false);
+    const fork = fakeForge({ openPullRequests: open('fork/r') });
+    expect(await releaseWork(root, fork, { policy: {}, ecosystems })).toBe(true);
+  });
+
+  it('tags a merged candidate only from the repository’s own release branch', async () => {
+    const { root, git } = await clone();
+    const quiet = { security: false, lines: 100 };
+    const body = releaseMarker({ version: '1.1.0', since: 'v1.0.0' });
+    const merged = (headRepo: string) =>
+      vi.fn(async () => [
+        {
+          ...{ number: 8, headRef: 'tolva/release/next', headRepo, body, merged: true },
+          ...{ closedAt: '2026-12-01T00:00:00Z', mergeCommit: git('rev-parse', 'HEAD') },
+        },
+      ]);
+    const own = fakeForge({ closedPullRequests: merged('o/r') });
+    expect(await releaseWork(root, own, { policy: quiet, ecosystems })).toBe(true);
+    const fork = fakeForge({ closedPullRequests: merged('fork/r') });
+    expect(await releaseWork(root, fork, { policy: quiet, ecosystems })).toBe(false);
   });
 });

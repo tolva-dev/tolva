@@ -1,5 +1,5 @@
 import type { EventReader, RunEvent } from '@tolva/core';
-import type { ForgeView, OpenPullRequest } from '@tolva/forge';
+import { fromRepository, type ForgeView, type OpenPullRequest } from '@tolva/forge';
 
 /** The branch claim cases are proposed from: one for the default branch, one per pull request. */
 export function casesBranch(pull?: number): string {
@@ -43,7 +43,7 @@ export async function proposedFeatures(
   const own = ownProposals(read({ repo, kind: 'write', limit: 500 }));
   const open = (await forge.openPullRequests()).filter((pull) => candidate(pull, own));
   const sameRepo = await Promise.all(
-    open.map(async (pull) => (await forge.pullRequest(pull.number)).headRepo === repo),
+    open.map(async (pull) => fromRepository(await forge.pullRequest(pull.number), repo)),
   );
   const covered = open.flatMap((pull, index) => (sameRepo[index] ? [own.get(pull.number)] : []));
   if (covered.includes('all')) return 'all';

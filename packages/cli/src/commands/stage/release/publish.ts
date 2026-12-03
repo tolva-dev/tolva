@@ -22,7 +22,7 @@ export async function pendingRelease(
   where: { base: string; prefix: string },
 ): Promise<PendingRelease | undefined> {
   const merged = (await forge.closedPullRequests()).find(
-    (pull) => isReleaseBranch(pull.headRef) && pull.mergeCommit !== undefined,
+    (pull) => isReleaseBranch(pull, forge.repo) && pull.mergeCommit !== undefined,
   );
   const marker = merged && readReleaseMarker(merged.body);
   if (!merged?.mergeCommit || !marker) return undefined;

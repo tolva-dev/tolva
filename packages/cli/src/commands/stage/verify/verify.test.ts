@@ -47,6 +47,7 @@ function forgeFor(
   head: string,
   checks = [{ name: 'ci', conclusion: 'success' as const }],
   headRef = 'feature',
+  headRepo = 'o/r',
 ) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({
@@ -57,7 +58,7 @@ function forgeFor(
       author: 'someone',
       headSha: head,
       headRef,
-      headRepo: 'o/r',
+      headRepo,
       baseRef: 'main',
       baseSha: 'b'.repeat(40),
       draft: false,
@@ -231,6 +232,20 @@ describe('stage:verify features', () => {
         expect.objectContaining({ kind: 'features/change-needs-owner', effect: 'decide' }),
       );
       expect(findings.filter((finding) => finding.effect === 'block')).toEqual([]);
+    },
+  );
+});
+
+describe('stage:verify fork pull requests', () => {
+  it.each(['tolva/improve/x', 'tolva/build/x', 'tolva/features/x', 'tolva/claim-cases-x'])(
+    'verifies a fork branch named %s as a person’s change',
+    async (branch) => {
+      const { root, head } = await pullRequest({ 'docs.md': 'hello\n' });
+      const checks = [{ name: 'ci', conclusion: 'success' as const }];
+      const forge = forgeFor(head, checks, branch, 'fork/r');
+      const { events } = await verify(root, forge, '5');
+      const verdict = events.find((event) => event.kind === 'verdict');
+      expect(verdict?.payload).toMatchObject({ origin: 'human' });
     },
   );
 });

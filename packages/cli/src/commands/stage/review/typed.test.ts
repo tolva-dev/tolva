@@ -95,3 +95,46 @@ describe('stage:review work types', () => {
     });
   });
 });
+
+describe('stage:review fork pull requests', () => {
+  const body = '<!-- tolva:work-type bug-fix -->';
+
+  it.each([
+    ['tolva/build/x', 'o/r', { workType: 'bug-fix', source: 'plan' }],
+    ['tolva/build/x', 'fork/r', undefined],
+    ['tolva/features/x', 'fork/r', undefined],
+    ['tolva/improve/x', 'fork/r', undefined],
+    ['tolva/claim-cases-x', 'fork/r', undefined],
+  ])('reads the work-type marker of %s from %s only on tolva’s own branch', async (...each) => {
+    const [headRef, headRepo, expected] = each;
+    const typed = await reviewedType({ headRef, headRepo, body, author: 'someone' });
+    expect(typed?.classification).toEqual(expected && expect.objectContaining(expected));
+  });
+});
+
+async function reviewedType(details: Parameters<typeof pullDetails>[0]) {
+  const repo = await repositoryWithRemote({ 'src/sum.ts': 'export const sum = 1;\n' });
+  repo.git('switch', '-q', '-c', 'feature');
+  await writeFiles(repo.root, { 'src/mul.ts': 'export const mul = 2;\n' });
+  repo.git('add', '.');
+  repo.git('commit', '-qm', 'change');
+  repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+  const head = repo.git('rev-parse', 'HEAD');
+  repo.git('switch', '-q', 'main');
+  const forge = fakeForge({
+    pullRequest: vi.fn(async () => pullDetails({ ...details, headSha: head })),
+    checks: vi.fn(async () => [{ name: 'tolva/verify', conclusion: 'success' as const }]),
+  });
+  const message = reviewReply([], { summary: 'Fine.' });
+  const reviewer = {
+    name: 'claude',
+    run: vi.fn(async () => ({ agent: 'claude', ok: true, message })),
+  };
+  const io = fakeIo({}, { cwd: repo.root });
+  const command = reviewCommand(
+    async () => forge,
+    () => ({ reviewer, refuter: reviewer }) as never,
+  );
+  await run(['review', '5', '--json'], [command] as never, io);
+  return JSON.parse(io.out.join('\n')).result.typed;
+}

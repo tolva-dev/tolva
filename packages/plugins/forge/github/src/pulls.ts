@@ -63,6 +63,7 @@ export function closedOf(pull: PullResponse): ClosedPullRequest {
   return {
     number: pull.number,
     headRef: pull.head.ref,
+    ...headRepoOf(pull),
     title: pull.title,
     body: pull.body ?? '',
     merged,
@@ -71,6 +72,11 @@ export function closedOf(pull: PullResponse): ClosedPullRequest {
     ...(merged && pull.merge_commit_sha && { mergeCommit: pull.merge_commit_sha }),
     ...(reverts !== undefined && { reverts }),
   };
+}
+
+/** The repository a list entry's head branch lives in; none when its fork is gone. */
+export function headRepoOf(pull: Pick<PullResponse, 'head'>): { headRepo?: string } {
+  return pull.head.repo ? { headRepo: pull.head.repo.full_name } : {};
 }
 
 /** GitHub names a revert's branch `revert-<n>-<branch>` and opens its body with `Reverts o/r#<n>`. */
