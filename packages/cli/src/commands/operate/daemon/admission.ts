@@ -1,19 +1,24 @@
+import type { ForgeQuota } from '@tolva/forge';
 import {
   costSpent,
+  defaultQuotaReserve,
   dailyBudgetsOf,
   heldKinds,
   limitedBy,
   machineSpentQuery,
   overDailyBudget,
   overMachineBudget,
+  quotaLimit,
   spentByAll,
   repositorySubject,
   spentQuery,
   spentToday,
+  tierOf,
   writeLimitsOf,
   type BudgetConfig,
   type DailyBudget,
   type EventReader,
+  type SchedulerPolicy,
   type WorkItem,
   type WorkKind,
   type Write,
@@ -29,9 +34,13 @@ export interface RepoLimits {
   buildWip?: number | undefined;
 }
 
-/** A repository as admission sees it: its own limits and whether it is held. */
+/** A repository as admission sees it: its own limits, whether it is held, and its forge quota. */
 export interface RepoAdmission extends RepoLimits {
   held?: string | undefined;
+  /** What its credential has left of the forge's rate limit, read when the item is admitted. */
+  quota?: ForgeQuota | undefined;
+  /** Its scheduler policy, which places an item in the tier the quota reserve reads. */
+  policy?: SchedulerPolicy | undefined;
 }
 
 /** The owner's limits and the run log the counters are read from. */
@@ -41,12 +50,14 @@ export interface AdmissionSources {
   writes?: WriteLimits | undefined;
   /** The owner's machine-wide daily budget over every repository (`scheduler.budget`). */
   machine?: DailyBudget | undefined;
+  /** The share of a forge quota kept for the reserve tiers (`scheduler.quota.reserve`). */
+  quotaReserve?: number | undefined;
   now(): Date;
 }
 
 /**
  * Why the scheduler holds an item back, in order: the hold for kinds that change code, branches,
- * or history; today's model budgets (machine, repository, kind) for items that call a model,
+ * or history; the forge quota, exhausted or inside the reserve for the item's tier; today's model budgets (machine, repository, kind) for items that call a model,
  * against the item's `cost` estimate; and the write rate an item's write would exceed.
  */
 export function admission(
@@ -56,6 +67,7 @@ export function admission(
 ): string | undefined {
   return (
     holdLimit(item, repo) ??
+    forgeQuotaLimit(item, repo, sources) ??
     machineLimit(item, sources) ??
     budgetLimit(item, repo, sources) ??
     writeLimit(item, repo, sources)
@@ -64,6 +76,12 @@ export function admission(
 
 function holdLimit(item: WorkItem, repo: RepoAdmission) {
   return repo.held && heldKinds.includes(item.kind) ? repo.held : undefined;
+}
+
+function forgeQuotaLimit(item: WorkItem, repo: RepoAdmission, sources: AdmissionSources) {
+  const now = sources.now();
+  const tier = tierOf(item, repo.policy ?? {}, now);
+  return quotaLimit(repo.quota, tier, sources.quotaReserve ?? defaultQuotaReserve, now);
 }
 
 function machineLimit(item: WorkItem, sources: AdmissionSources) {

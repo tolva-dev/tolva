@@ -39,11 +39,50 @@ tolva operate:daemon                    # run until stopped
 
 Each pass refreshes every clone, lists its open pull requests, lets the loops propose work, orders
 it, admits what the limits allow, and runs it. It sweeps every 300 seconds (`--interval`) and polls
-for changes every 60 seconds in between (`--poll`). On stop it lets running work finish.
+for changes every 60 seconds in between (`--poll`).
 
 A systemd user unit is in
 [deploy/systemd/tolva.service](https://github.com/tolva-dev/tolva/blob/main/deploy/systemd/tolva.service).
-`--health <port>` serves `GET /health` on 127.0.0.1 for monitoring.
+`--health <port>` serves `GET /health` and `GET /status` on 127.0.0.1 for monitoring.
+
+## What it is doing
+
+```sh
+tolva operate:status          # loops, queue, running items, last pass, forge quotas, budgets
+tolva operate:status --json   # the same as the envelope the web UI reads
+```
+
+The daemon writes its status to `~/.local/state/tolva/daemon.json` (or `$XDG_STATE_HOME`, or
+`$TOLVA_DAEMON_STATUS`) on every change and every 30 seconds; `operate:status` reads it and calls the
+daemon not alive once the heartbeat is older than 90 seconds or its process is gone.
+`tolva operate:serve` serves the same at `/api/operate:status`.
+
+## Stopping and updating it
+
+SIGTERM or Ctrl-C drains the daemon: it starts nothing new, lets running work finish, and exits. A
+second signal stops it at once. From another shell:
+
+```sh
+tolva operate:daemon --drain                  # ask the running daemon to drain, wait until it exits
+tolva operate:daemon --drain --timeout 600    # give up after ten minutes (exit code 1)
+```
+
+Either way it lists any stuck work the daemon left unfinished.
+
+To update tolva in place, drain first, then replace the code and start the daemon again:
+
+```sh
+tolva operate:daemon --drain && npm install --global @tolva/cli@latest
+systemctl --user start tolva   # or however you run it
+```
+
+Under systemd, `systemctl --user stop tolva` sends the same SIGTERM; `TimeoutStopSec` in the unit
+bounds how long it waits.
+
+Work that runs past its deadline (two hours for agent and worktree work, half an hour for the rest,
+`scheduler.deadlines` in the owner config) is reported as stuck and no longer waited for, so a drain
+never hangs on it. Until it actually ends, nothing else starts on its pull request or issue, and its
+worktree is kept; worktrees are removed only once the process that made them is gone.
 
 ## Loops
 
@@ -98,8 +137,12 @@ See [verdict and land rules](../guides/verdict-and-land-rules.md).
 | Open Build implementations | 1                                | `build.wip` in the repository config      |
 | Model time and cost        | 20 minutes per call, no cost cap | `agents.budget` in the owner config       |
 | Model calls per day        | none                             | `agents.budget.daily`, `scheduler.budget` |
+| Forge API rate limit       | 10% kept for urgent work         | `scheduler.quota.reserve` (owner config)  |
 
-Work held back by a limit is `limited`, not an error, and is retried on the next pass. Setting
+Work held back by a limit is `limited`, not an error, and is retried on the next pass. When a
+credential's forge rate limit runs low, only merge-ready work, work others wait on, and work people
+asked for keep starting; when it runs out, the daemon pauses that credential's repositories until the
+limit resets instead of failing (`limited` with reason `quota`). Setting
 budgets is covered in [agents, models, and budgets](../guides/agents-and-budgets.md).
 
 ## Stopping tolva

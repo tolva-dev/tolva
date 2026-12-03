@@ -53,6 +53,11 @@ export function usesAgent(kind: WorkKind): boolean {
   return uses[kind].includes('agent');
 }
 
+/** Whether items of the kind check out a worktree of the clone. */
+export function usesWorktree(kind: WorkKind): boolean {
+  return uses[kind].includes('worktree');
+}
+
 /** The `stage` the agent reports of an item's command name, where its own kind is not it. */
 const reportStages: Partial<Record<WorkKind, string>> = {
   'build-round': buildWork,

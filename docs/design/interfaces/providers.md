@@ -106,6 +106,13 @@ first call, without a cursor, only takes a baseline. GitHub implements it with c
 (ETags, so an unchanged read costs no rate limit) on the open pull list sorted by `updated_at`, the
 combined status and check suites of each non-draft head, the comments since the last look, and the
 default branch. A forge without it leaves the daemon to its periodic sweep.
+The optional `quota()` returns the `ForgeQuota` the forge's last answer reported for its credential:
+`limit`, `remaining`, `resetAt`, when it was observed, and an opaque `key` naming the credential, so
+every forge opened with the same credential in one process shares it. It reads nothing itself; the
+daemon's [admission](../structure/scheduler.md#forge-quota) keeps a reserve of it. GitHub reads the
+`x-ratelimit-*` headers of every REST answer and the `rateLimit` of its GraphQL query, keyed by the
+app installation or the user token's source, and reports the resource with the least of its limit
+left.
 `personCredential` is the person's own credential for posting [answers](decisions.md#channels): it
 never resolves an app identity, and `stage:decide` refuses when the forge has none to offer.
 `originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first

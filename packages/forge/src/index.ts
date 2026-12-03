@@ -16,6 +16,7 @@ export type {
   Credential,
   Forge,
   ForgeLimits,
+  ForgeQuota,
   ForgeSite,
   ForgeView,
   ForgeWriteMethod,

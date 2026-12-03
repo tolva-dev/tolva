@@ -22,6 +22,7 @@ import type {
   ReleaseInput,
 } from './pulls.ts';
 import type { PushTarget } from './push.ts';
+import type { ForgeQuota } from './quota.ts';
 import type { RepoRef } from './repo.ts';
 import type { CheckRunInput, Gate, GateState } from './state.ts';
 import type { ForgeSite } from './web.ts';
@@ -108,6 +109,11 @@ export interface Forge extends ForgeSite {
    * answer cheaply. Without it the daemon relies on its periodic sweep alone.
    */
   changes?: ChangeFeed['changes'];
+  /**
+   * The API rate limit the credential had left at the forge's last answer, shared by every forge
+   * opened with the same credential; undefined before the first answer or where the forge has none.
+   */
+  quota?(): ForgeQuota | undefined;
 }
 
 /** The forge methods that change something; only the host's writer holds them. */

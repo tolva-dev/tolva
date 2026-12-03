@@ -28,6 +28,16 @@ describe('startHealth', () => {
     const ok = await fetch(`${url}/health`);
     expect(await ok.json()).toMatchObject({ status: 'ok', passes: 3, errors: 0 });
     expect((await fetch(`${url}/other`)).status).toBe(404);
+    expect((await fetch(`${url}/status`)).status).toBe(404);
+    server.close();
+  });
+
+  it('serves the full status at /status when given', async () => {
+    const state = healthState();
+    const server = await startHealth(0, state, 1000, () => ({ state: 'draining', running: [] }));
+    const { port } = server.address() as { port: number };
+    const status = await fetch(`http://127.0.0.1:${port}/status`);
+    expect(await status.json()).toEqual({ state: 'draining', running: [] });
     server.close();
   });
 });
@@ -47,6 +57,7 @@ describe('operate:daemon --health', () => {
       clone: async () => '/clone',
       forgeFor: async () => forge,
       openLog: () => openRunLog(':memory:'),
+      writeStatus: async () => undefined,
     });
     const io = fakeIo(config);
     expect(

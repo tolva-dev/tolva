@@ -107,7 +107,15 @@ const agentReport = z.object({
 const agentTask = agentCall.extend({ stage: z.string(), attempt: attemptIndex });
 
 /** A work item the scheduler did not admit, with the limit that stopped it; recorded on change. */
-const workLimited = z.object({ kind: z.string(), reason: z.string() });
+const workLimited = z.object({
+  kind: z.string(),
+  reason: z.string(),
+  /** When the limit lifts, where it is known: the forge quota's reset. */
+  until: z.string().optional(),
+});
+
+/** A work item still running past its kind's deadline; the daemon stops waiting for it. */
+const workStuck = z.object({ kind: z.string(), startedAt: z.string(), deadlineAt: z.string() });
 
 /** The work type a work was classified as for one attempt, how, and the recipe that does it. */
 const workClassified = z.object({
@@ -146,6 +154,7 @@ export const eventPayloads = {
   write: writePayload,
   'indicator/value': indicatorValue,
   'work/limited': workLimited,
+  'work/stuck': workStuck,
   'work/classified': workClassified,
   'rank/result': rankResult,
   'pull/outcome': pullOutcomePayload,
@@ -179,6 +188,7 @@ export const eventVersions: Record<EventKind, number> = {
   write: 1,
   'indicator/value': 1,
   'work/limited': 1,
+  'work/stuck': 1,
   'work/classified': 1,
   'rank/result': 1,
   'pull/outcome': 1,
