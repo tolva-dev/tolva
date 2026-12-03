@@ -18,7 +18,8 @@ export function toolSource(context: CommandContext, root: string, revision?: str
 /**
  * Local tools at `root` (the machine's `System.tools`). Fetching a pinned package is the owner's
  * choice (`tools.fetch` in the owner config), never the repository's. Registry release dates are
- * metadata only: they are looked up through their own cache whatever `tools.fetch` says.
+ * metadata only: they are looked up through their own cache whatever `tools.fetch` says, unless
+ * the owner sets `tools.registryLookups: false`.
  */
 export function toolsAt(context: CommandContext, root: string, revision?: string): ToolSource {
   const tools = localTools({
@@ -28,15 +29,32 @@ export function toolsAt(context: CommandContext, root: string, revision?: string
     fetch: fetchAllowed(context),
     packages: installedPackages(),
   });
-  return { ...tools, releases: releasesFor(context) };
+  return { ...tools, ...registryAccess(context) };
+}
+
+/** Why the owner config turned registry lookups off, or undefined when it did not. */
+export function registryLookupsOff(context: Pick<CommandContext, 'config'>): string | undefined {
+  return context.config.owner?.tools?.registryLookups === false
+    ? 'registry lookups are off (tools.registryLookups: false in the owner config)'
+    : undefined;
+}
+
+function registryAccess(context: CommandContext): Pick<ToolSource, 'releases' | 'releasesOff'> {
+  const off = registryLookupsOff(context);
+  return off ? { releasesOff: off } : { releases: releasesFor(context) };
 }
 
 const lookups = new Map<string, PackageReleaseLookup>();
 
-/** One release lookup per cache directory, so every tree a command measures shares its fetches. */
+/**
+ * One release lookup per cache directory, so every tree a command measures shares its fetches
+ * and the run's lookup budget.
+ */
 function releasesFor(context: CommandContext): PackageReleaseLookup {
   const dir = releaseCacheDir(context.env, context.home);
-  const lookup = lookups.get(dir) ?? packageReleaseLookup({ dir });
+  const seconds = context.config.owner?.tools?.registryBudgetSeconds;
+  const budget = seconds === undefined ? {} : { budgetMs: seconds * 1000 };
+  const lookup = lookups.get(dir) ?? packageReleaseLookup({ dir, ...budget });
   lookups.set(dir, lookup);
   return lookup;
 }

@@ -70,7 +70,7 @@ function unquote(text: string): string {
   return text.replaceAll("'", '').replaceAll('"', '');
 }
 
-function unique(entries: Locked[]): Locked[] {
+export function unique(entries: Locked[]): Locked[] {
   const keys = new Set(entries.map((entry) => `${entry.name}@${entry.version}`));
   return [...keys].toSorted().map((key) => {
     const at = key.lastIndexOf('@');

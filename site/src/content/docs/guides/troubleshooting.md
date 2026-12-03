@@ -35,6 +35,9 @@ requirements.
 - In CI tools come from the runner's PATH only. Install them in the job, or allow fetching there with
   `tools.fetchInCi`.
 - `tools.fetch` never fetches binary tools, and a repository's config cannot turn it on.
+- `deps/libyear` asks npm, crates.io, and PyPI for release dates. On an offline machine set
+  `tools.registryLookups: false` in the owner config; the value is then missing, with the reason on
+  the `package-ages` provider. `tools.registryBudgetSeconds` bounds the lookups per run.
 
 ## A fix is skipped
 

@@ -6,6 +6,7 @@ import { originProbe, type IdentityProbe } from './identity.ts';
 import { checkFixTools } from './tools.ts';
 import { checkModuleTools } from './module-tools.ts';
 import { checkRecipes } from './recipes.ts';
+import { checkRegistryLookups } from './registries.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { legacyForgeSections } from '../../../runtime/forge/settings.ts';
 
@@ -53,6 +54,7 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
         ...purpose,
         ...fixTools,
         ...moduleTools,
+        checkRegistryLookups(context),
       ];
       const all = [...checks, access];
       const failed = all.some((check) => check.status === 'problem');

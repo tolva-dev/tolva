@@ -79,6 +79,31 @@ describe('dependency raw values', () => {
     ]);
   });
 
+  it.each([
+    [
+      'the owner turned lookups off',
+      { ...noTools, releasesOff: 'registry lookups are off' },
+      'registry lookups are off',
+    ],
+    ['the runner has no registry access', noTools, 'no registry release lookups here'],
+    [
+      'a lookup finds no dates',
+      withReleases(async (_, name) => (name === 'a' ? undefined : releases[name])),
+      'failed: no release dates for 1 of 2 direct dependencies',
+    ],
+  ])('says why libyear is missing when %s', async (_, tools, reason) => {
+    const run = {
+      modules: [lockfile],
+      fs: memoryFs({ 'toy.lock': lock }),
+      facts,
+      ecosystems: [toy],
+      tools,
+    };
+    const [status] = (await runCheck(run)).modules;
+    expect(status?.skippedProviders?.[0]?.id).toBe('package-ages');
+    expect(status?.skippedProviders?.[0]?.reason).toContain(reason);
+  });
+
   it('has no counts without a lockfile that records the declared packages', async () => {
     expect(await values({ 'other.lock': 'z 1.0.0' })).toEqual({});
   });

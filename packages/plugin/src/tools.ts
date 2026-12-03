@@ -104,6 +104,8 @@ export interface ToolSource {
   run(tool: ToolRequirement): Promise<ToolOutput>;
   /** Release dates of registry packages, cached; absent where the runner has no registry access. */
   releases?: PackageReleaseLookup;
+  /** Why `releases` is absent, as an owner config that turns registry lookups off. */
+  releasesOff?: string;
 }
 
 export const noTools: ToolSource = {
