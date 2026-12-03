@@ -11,9 +11,11 @@ import { withoutCrate } from './cargo-manifest.ts';
 import { unusedRules } from './unused.ts';
 import { cratesReleases } from './releases.ts';
 import { rustRelease } from './release.ts';
+import { crateEntries } from './api-entries.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
+  apiEntries: crateEntries,
   commentMarkers: [{ ...cLikeComments, extensions: ['rs'] }],
   sourceExtensions: ['rs'],
   markers: [

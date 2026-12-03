@@ -1,0 +1,123 @@
+{
+  "files": [
+    {
+      "language": "java",
+      "path": "Account.java",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 4,
+          "name": "Account.Account",
+          "params": [
+            {
+              "name": "owner",
+              "optional": false,
+              "rest": false,
+              "type": "String"
+            }
+          ],
+          "visibility": "public"
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 6,
+          "name": "Account.balance",
+          "params": [],
+          "returns": "long",
+          "visibility": "public"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 10,
+          "name": "Account.deposit",
+          "params": [
+            {
+              "name": "amount",
+              "optional": false,
+              "rest": false,
+              "type": "long"
+            },
+            {
+              "name": "memos",
+              "optional": false,
+              "rest": true
+            }
+          ],
+          "returns": "void",
+          "visibility": "protected"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 12,
+          "name": "Account.audit",
+          "params": [],
+          "returns": "void",
+          "visibility": "private"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 14,
+          "name": "Account.packaged",
+          "params": [
+            {
+              "name": "a",
+              "optional": false,
+              "rest": false,
+              "type": "int"
+            },
+            {
+              "name": "b",
+              "optional": false,
+              "rest": false,
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 16,
+          "name": "Account.open",
+          "params": [
+            {
+              "name": "owner",
+              "optional": false,
+              "rest": false,
+              "type": "String"
+            },
+            {
+              "name": "tags",
+              "optional": false,
+              "rest": false,
+              "type": "java.util.List<String>"
+            }
+          ],
+          "returns": "Account",
+          "visibility": "public"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 21,
+          "name": "Account.Listener.changed",
+          "params": [
+            {
+              "name": "account",
+              "optional": false,
+              "rest": false,
+              "type": "Account"
+            }
+          ],
+          "returns": "void"
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}

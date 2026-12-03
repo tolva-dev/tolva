@@ -1,0 +1,73 @@
+import {
+  apiSurfaceAt,
+  apiSurfaceTool,
+  diffApi,
+  publicPaths,
+  type ApiFile,
+  type ApiOutcome,
+  type Ecosystem,
+  type Module,
+} from '@tolva/core';
+import type { CommandContext } from '../../../runtime/cli/command.ts';
+import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
+import { toolSource } from '../../../runtime/tools/local.ts';
+
+export interface ApiSources {
+  modules: readonly Module[];
+  ecosystems: readonly Ecosystem[];
+  /** `api.entries` from the base branch, in place of the ecosystems' entries. */
+  entries?: readonly string[] | undefined;
+}
+
+/**
+ * The exported API of the head against `base` (the merge base, or the last release tag for a
+ * candidate), read by the engine at both trees when an active module reads the engine, each
+ * change public where its file is reachable from an entry of that tree; skipped where no module
+ * reads the engine, or the engine cannot run or fails.
+ */
+export async function apiOutcome(
+  ctx: CommandContext,
+  revisions: { base: string; head: string },
+  sources: ApiSources,
+): Promise<ApiOutcome> {
+  if (!readsEngine(sources.modules)) return skipped('no active module reads tolva-metrics');
+  const missing = await toolSource(ctx, ctx.cwd, revisions.head).missing(apiSurfaceTool);
+  if (missing) return skipped(missing);
+  return Promise.all([surface(ctx, revisions.base, sources), surface(ctx, revisions.head, sources)])
+    .then(([before, after]): ApiOutcome => {
+      const scope = { base: before.public, head: after.public };
+      return { status: 'measured', changes: diffApi(before.files, after.files, scope) };
+    })
+    .catch((error: unknown) => skipped(error instanceof Error ? error.message : String(error)));
+}
+
+/** The signatures at `revision` and the files whose exports are public there. */
+async function surface(ctx: CommandContext, revision: string, sources: ApiSources) {
+  const files: ApiFile[] = await apiSurfaceAt(
+    toolSource(ctx, ctx.cwd, revision),
+    sources.ecosystems,
+  );
+  const entries =
+    sources.entries ?? (await ecosystemEntries(ctx.cwd, revision, sources.ecosystems));
+  return { files, public: publicPaths(files, entries) };
+}
+
+async function ecosystemEntries(
+  root: string,
+  revision: string,
+  ecosystems: readonly Ecosystem[],
+): Promise<string[]> {
+  const fs = await gitFileSystem(root, revision);
+  const lists = await Promise.all(ecosystems.map((each) => each.apiEntries?.(fs) ?? []));
+  return lists.flat();
+}
+
+function readsEngine(modules: readonly Module[]): boolean {
+  return modules
+    .flatMap((module) => [module.requires, ...module.providers.map((each) => each.requires)])
+    .some((requires) => requires?.tools?.some((tool) => tool.name === apiSurfaceTool.name));
+}
+
+function skipped(reason: string): ApiOutcome {
+  return { status: 'skipped', changes: [], reason };
+}

@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use tolva_metrics::duplicates::{Abstraction, Options};
 use tolva_metrics::history::Options as HistoryOptions;
 
-/// Size and complexity metrics of source files, their duplicated blocks, their import graph, or
-/// hotspots from git history, as JSON on stdout.
+/// Size and complexity metrics of source files, their duplicated blocks, their import graph, their
+/// API signatures, or hotspots from git history, as JSON on stdout.
 #[derive(Parser)]
 #[command(version, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -19,6 +19,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Signatures of named functions and methods outside other functions, exported or not.
+    Api(Graph),
     /// Blocks of code repeated across files, grouped by the block.
     Duplicates(Duplicates),
     /// The import graph: coupling per file and directory, cycles, and exported API surface.
@@ -88,6 +90,7 @@ struct History {
     pretty: bool,
 }
 
+/// The arguments of `graph` and `api`.
 #[derive(Args)]
 struct Graph {
     /// Files or directories to read, relative to the root; the root when none are given.
@@ -114,6 +117,10 @@ fn main() -> Result<()> {
             command: Some(Command::Graph(args)),
             ..
         } => graph(&args),
+        Cli {
+            command: Some(Command::Api(args)),
+            ..
+        } => api(&args),
         Cli { metrics, .. } => metrics_of(&metrics),
     }
 }
@@ -159,6 +166,11 @@ fn graph(args: &Graph) -> Result<()> {
         &tolva_metrics::graph::graph(&args.root, &files),
         args.pretty,
     )
+}
+
+fn api(args: &Graph) -> Result<()> {
+    let files = tolva_metrics::discover(&args.root, &args.paths);
+    print(&tolva_metrics::api::api(&args.root, &files), args.pretty)
 }
 
 fn print(report: &impl Serialize, pretty: bool) -> Result<()> {
