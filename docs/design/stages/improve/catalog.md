@@ -29,13 +29,13 @@ when it is obsolete, never the code. A bare keyword is report only, and
 
 ## Tests
 
-| Rule                                   | Signal source                  | Fix | Status                       |
-| -------------------------------------- | ------------------------------ | --- | ---------------------------- |
-| Coverage gaps                          | lcov, least-covered file first | A   | ✅ `coverage/lines`          |
-| Surviving mutants                      | Mutation testing on hot files  | A   | ⬜                           |
-| Flaky tests                            | JUnit history across runs      | A   | ✅ `tests/flaky`             |
-| Slow tests                             | JUnit durations                | A   | ✅ `tests/slow`              |
-| Missing test harness or coverage in CI | Repository facts               | A   | ✅ `manifest/no-test-script` |
+| Rule                                   | Signal source                  | Fix | Status                                                               |
+| -------------------------------------- | ------------------------------ | --- | -------------------------------------------------------------------- |
+| Coverage gaps                          | lcov, least-covered file first | A   | ✅ `coverage/lines`                                                  |
+| Surviving mutants                      | Mutation testing on hot files  | A   | ⬜ (designed, [#381](https://github.com/tolva-dev/tolva/issues/381)) |
+| Flaky tests                            | JUnit history across runs      | A   | ✅ `tests/flaky`                                                     |
+| Slow tests                             | JUnit durations                | A   | ✅ `tests/slow`                                                      |
+| Missing test harness or coverage in CI | Repository facts               | A   | ✅ `manifest/no-test-script`                                         |
 
 ## Code metrics
 
@@ -52,11 +52,11 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 
 ## Types
 
-| Rule                                              | Signal source               | Fix | Status                |
-| ------------------------------------------------- | --------------------------- | --- | --------------------- |
-| Type escapes (`any`, `ts-ignore`, `type: ignore`) | AST counts                  | A   | ✅ `types/escapes`    |
-| Strict mode not enabled                           | Compiler config             | A   | ✅ `types/strict-off` |
-| Type coverage                                     | type-coverage, mypy reports | A   | ⬜                    |
+| Rule                                              | Signal source               | Fix | Status                                                 |
+| ------------------------------------------------- | --------------------------- | --- | ------------------------------------------------------ |
+| Type escapes (`any`, `ts-ignore`, `type: ignore`) | AST counts                  | A   | ✅ `types/escapes`                                     |
+| Strict mode not enabled                           | Compiler config             | A   | ✅ `types/strict-off`                                  |
+| Type coverage                                     | type-coverage, mypy reports | A   | 🟡 `types/coverage` (lines without escapes, raw value) |
 
 ## Dependencies
 

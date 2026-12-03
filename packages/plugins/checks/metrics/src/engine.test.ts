@@ -57,6 +57,8 @@ describe('metrics module with tolva-metrics', () => {
       ['metrics/code-lines', 315, 'lines'],
       ['metrics/files', 2, 'files'],
       ['metrics/halstead-volume-total', 0, 'bits'],
+      ['tests/test-ratio', 2.54, 'ratio'],
+      ['tests/assertion-density', 0, 'per 100 lines'],
     ]);
   });
 

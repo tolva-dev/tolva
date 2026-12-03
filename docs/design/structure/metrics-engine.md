@@ -64,6 +64,8 @@ Supported: JavaScript, TypeScript, TSX, Python, Go, Rust, Java, Ruby.
 - **Documentation**: `exported` and `documented` per function, `commentDensity` per file (`comment`
   over `comment + code`, in percent), and `exported` and `documented` (exported and documented)
   functions in the totals; see [below](#documentation).
+- **Assertions**: `assertions` per file, the assertion statements and calls of test frameworks;
+  see [below](#assertions). The field is left out of a file without any.
 
 Floating-point values are rounded to two decimals.
 
@@ -95,6 +97,27 @@ A function nested in another is never exported. Otherwise each table says:
 
 "Right before" means the comment ends on the line before the declaration or the attribute that opens
 it, with no blank line between.
+
+### Assertions
+
+Assertions are counted in every file; tolva reads them in test files only. Each language has a table
+of its own in `src/assertions/tables.rs`, beside its language table rather than in it: statements
+that assert on their own, and call kinds whose callee is matched. A call counts when its callee, the
+text before its arguments (`::` read as `.`, a macro's `!` dropped), is a plain path of names and
+matches one of the patterns, where `*` stands for any run. A path with a call, block, or literal in
+it is not plain, so `expect(a).toBe(b)` counts once, for `expect`.
+
+| Language                    | Statements | Callee patterns                                                                                                |
+| --------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| JavaScript, TypeScript, TSX | —          | `expect`, `expectTypeOf`, `assert`, `assert.*`, `*.assert.*`, `*.should.*`, AVA, tap, and `node:test` `t.is` … |
+| Python                      | `assert`   | `assert*`, `*.assert*`, `self.fail`, `pytest.raises`, `pytest.warns`, `pytest.fail`                            |
+| Go                          | —          | `t.Error*`, `t.Fatal*`, `t.Fail*` (and `b.`), `assert.*`, `require.*`, `Expect`, `Ω`, `g.Expect`               |
+| Rust                        | —          | the macros `assert`, `assert_*`, `debug_assert*`, `prop_assert*`, `*.assert*`                                  |
+| Java                        | `assert`   | `assert*`, `*.assert*`, `fail`, `*.fail`, `verify`, `*.verify`                                                 |
+| Ruby                        | —          | `expect`, `is_expected.*`, `*.should`, `*.should_not`, `assert*`, `refute*`, `*.must_*`, `*.wont_*`            |
+
+`tests/assertions.rs` checks one snippet per language, with calls that must not count beside those
+that must.
 
 ## Duplicates
 
@@ -270,7 +293,8 @@ then name.
 `schema` is bumped on any incompatible change; fields are only added otherwise. Schema 2 added
 `commentDensity`, `nesting`, `halstead`, `maintainability`, `exported`, and `documented`, and the
 totals `exported` and `documented`; every field of schema 1 is unchanged, and the provider reads
-only the schema of the pinned binary. `language` is one of the table ids above.
+only the schema of the pinned binary. Version 0.6.0 added the per-file `assertions`, left out when
+0, within schema 2. `language` is one of the table ids above.
 
 `duplicates` reports with a `schema` of its own; groups are ordered by their locations:
 
@@ -490,8 +514,9 @@ provider instead of reading as an empty repository.
   paths as its fingerprint keys, so it keeps its fingerprint while the same files form it. It applies
   where the repository has a language the engine reads imports of, and has no fallback.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
-  non-generated files of the languages it supports. Without the engine they have no value, so
-  switching providers never moves them. They are recorded and charted, never judged
+  non-generated files of the languages it supports; the two `tests/` values read the test files
+  instead, by the language-neutral test paths and the ecosystems' own (`testFiles`). Without the
+  engine they have no value, so switching providers never moves them. They are recorded and charted, never judged
   ([measurements](../interfaces/modules.md#measurements)).
 
 | Indicator                       | Value                                                                       |
@@ -516,6 +541,8 @@ provider instead of reading as an empty repository.
 | `metrics/maintainability-avg`   | The mean `maintainability` of functions (up); none without any              |
 | `metrics/churn-files`           | Files the history changed in the window                                     |
 | `metrics/hotspot-top-score`     | The `score` of the hottest file; none without hotspots                      |
+| `tests/test-ratio`              | `code` of test files over `code` of the rest (up); none without the rest    |
+| `tests/assertion-density`       | `assertions` of test files per 100 lines of their `code` (up); none without |
 
 ### History in tolva
 
@@ -670,3 +697,7 @@ grammars are MIT.
    [History](#history)): churn, age, authors, change coupling, and hotspots with gitoxide; the raw
    values `metrics/churn-files` and `metrics/hotspot-top-score`, an Improve tie-breaker, and the
    hotspots in `repo:status`. The Web UI does not show them yet.
+8. **Test metrics** (done, [#368](https://github.com/tolva-dev/tolva/issues/368),
+   [Assertions](#assertions)): assertions per file in 0.6.0 and the raw values `tests/test-ratio`
+   and `tests/assertion-density`. Mutation testing is designed, not built
+   ([#381](https://github.com/tolva-dev/tolva/issues/381)).
