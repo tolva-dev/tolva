@@ -4,7 +4,7 @@ use crate::language::Role;
 use crate::smells::calls::matches;
 use crate::smells::report::TestCase;
 use crate::smells::scan::Scan;
-use crate::tree::{descendants, rows, text};
+use crate::tree::{children, rows, text, traverse};
 use std::ops::Range;
 use tree_sitter::Node;
 
@@ -23,25 +23,26 @@ pub struct Marks {
 
 pub fn found(node: Node, name: String, body: Option<Node>, marks: &Marks, scan: &Scan) -> Found {
     let lines = rows(node);
-    let inside: Vec<Node> = body.map_or_default(|body| descendants(body).collect());
+    let inside: Vec<Node> =
+        body.map_or_default(|body| traverse(body, |each| children(*each)).collect());
     let tests = &scan.table.tests;
-    let callees: Vec<String> = inside
-        .iter()
-        .filter(|each| scan.is_call(**each))
-        .filter_map(|each| scan.callee(*each))
-        .collect();
     let calls = |patterns: &[&str]| {
-        callees
+        inside
             .iter()
-            .filter(|callee| matches(callee, patterns))
+            .filter(|each| {
+                scan.is_call(**each)
+                    && scan
+                        .callee(**each)
+                        .is_some_and(|callee| matches(&callee, patterns))
+            })
             .count()
     };
     let words = inside
         .iter()
         .filter(|each| {
             each.kind() == "identifier"
-                && tests.skips.contains(&text(**each, scan.source))
                 && is_statement(**each)
+                && tests.skips.contains(&text(**each, scan.source))
         })
         .count();
     let conditionals = inside

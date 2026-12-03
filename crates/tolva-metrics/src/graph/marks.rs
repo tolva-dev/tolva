@@ -74,14 +74,14 @@ fn named(node: Node) -> Vec<Node> {
 mod tests {
     use super::type_only;
     use crate::languages::for_path;
-    use crate::tree::{descendants, text};
+    use crate::tree::{children, text, traverse};
 
     /// Each import node's text and mark, by text.
     fn marks(path: &str, source: &str) -> Vec<(String, bool)> {
         let language = for_path(std::path::Path::new(path)).expect("a supported language");
         let tree = language.parse(source.as_bytes()).expect("parsable");
         let imports = &language.language.imports;
-        let mut marks: Vec<(String, bool)> = descendants(tree.root_node())
+        let mut marks: Vec<(String, bool)> = traverse(tree.root_node(), |node| children(*node))
             .filter(|node| imports.nodes.iter().any(|(kind, _)| *kind == node.kind()))
             .map(|node| {
                 let marked = type_only(node, imports.type_only, source.as_bytes());

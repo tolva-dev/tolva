@@ -3,7 +3,7 @@
 use crate::language::{Docs, Exports, Role};
 use crate::languages::Compiled;
 use crate::lines::is_comment;
-use crate::tree::{descendants, rows, text};
+use crate::tree::{rows, text, traverse};
 use std::collections::HashSet;
 use tree_sitter::Node;
 
@@ -174,7 +174,7 @@ fn export_lists<'s>(root: Node, kind: &str, source: &'s [u8]) -> HashSet<&'s str
     let mut cursor = root.walk();
     root.named_children(&mut cursor)
         .filter(|each| each.kind() == kind && each.child_by_field_name("source").is_none())
-        .flat_map(|statement| descendants(statement))
+        .flat_map(|statement| traverse(statement, |node| crate::tree::children(*node)))
         .filter(|node| node.kind() == "export_specifier")
         .filter_map(|specifier| specifier.child_by_field_name("name"))
         .map(|name| text(name, source))

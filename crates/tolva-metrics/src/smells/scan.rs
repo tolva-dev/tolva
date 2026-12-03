@@ -2,10 +2,12 @@
 
 use super::report::Smell;
 use super::tables::Smells;
-use crate::functions::{is_anonymous, name};
+use crate::functions::name;
 use crate::language::Role;
 use crate::languages::Compiled;
 use tree_sitter::Node;
+
+pub const ANONYMOUS: &str = "(anonymous)";
 
 /// One file: its source, its language, and the language's smell table.
 pub struct Scan<'f> {
@@ -59,17 +61,8 @@ impl Scan<'_> {
             .collect();
         functions
             .iter()
-            .find(|each| !is_anonymous(**each, self.source, self.language))
+            .find(|each| self.name_of(**each) != ANONYMOUS)
             .or(functions.first())
             .copied()
-    }
-
-    /// Whether any function encloses `node`.
-    pub fn in_function(&self, node: Node) -> bool {
-        std::iter::successors(node.parent(), Node::parent).any(|each| self.is_function(each))
-    }
-
-    pub fn is_anonymous(&self, function: Node) -> bool {
-        is_anonymous(function, self.source, self.language)
     }
 }

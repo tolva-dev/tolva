@@ -27,8 +27,8 @@ fn is_magic(node: Node, scan: &Scan) -> bool {
     let numbers = &scan.table.numbers;
     numbers.kinds.contains(&node.kind())
         && value(text(node, scan.source)).is_some_and(|value| !ALLOWED.contains(&value))
+        && scan.enclosing(node).is_some()
         && !is_named(node, scan)
-        && scan.in_function(node)
         && !std::iter::successors(node.parent(), Node::parent)
             .any(|each| numbers.outside.contains(&each.kind()))
 }

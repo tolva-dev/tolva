@@ -109,5 +109,5 @@ fn depth(node: Node, scan: &Scan) -> usize {
 fn is_callback(node: Node, scan: &Scan) -> bool {
     node.is_named()
         && scan.table.callbacks.contains(&node.kind())
-        && (!scan.is_function(node) || scan.is_anonymous(node))
+        && (!scan.is_function(node) || scan.name_of(node) == super::scan::ANONYMOUS)
 }

@@ -4,7 +4,8 @@
 #
 #   scripts/profile-engine.sh [timings|allocs|samply|flamegraph] [--corpus <dir>] [-- <engine args>]
 #
-#   timings     per-phase durations from the engine's --timings flag (no extra tool; the default)
+#   timings     per-phase durations from the engine's --timings flag, as the last line of stdout
+#               (no extra tool; the default)
 #   allocs      allocations per phase from the crate's divan benchmarks (no extra tool)
 #   samply      a sampling profile opened in the Firefox Profiler (cargo install --locked samply)
 #   flamegraph  an SVG flame graph via perf (cargo install --locked flamegraph)
@@ -30,7 +31,7 @@ engine=target/profiling/tolva-metrics
 build() { cargo build --locked --profile profiling -p tolva-metrics; }
 
 case $mode in
-  timings) build && "$engine" "$@" --root "$corpus" --timings > /dev/null ;;
+  timings) build >&2 && { "$engine" "$@" --root "$corpus" --timings > /dev/null; } 2>&1 ;;
   allocs) TOLVA_BENCH_CORPUS=$corpus cargo bench --locked -p tolva-metrics --bench engine -- phase ;;
   samply) build && samply record -- "$engine" "$@" --root "$corpus" > /dev/null ;;
   flamegraph)

@@ -1,7 +1,7 @@
 //! Tables for languages without exceptions or test case calls, and shared helpers.
 
 use super::types::{Catches, Markers, Tests};
-use crate::tree::{descendants, text};
+use crate::tree::{children, text, traverse};
 use tree_sitter::Node;
 
 /// No exception handling.
@@ -36,7 +36,7 @@ pub const NO_CASE_CALLS: Tests = Tests {
 
 /// The names a handler's caught types are written with, as identifiers or constants.
 pub fn caught_names(node: Node, source: &[u8]) -> Vec<String> {
-    descendants(node)
+    traverse(node, |each| children(*each))
         .filter(|each| matches!(each.kind(), "identifier" | "type_identifier" | "constant"))
         .map(|each| text(each, source).to_string())
         .collect()

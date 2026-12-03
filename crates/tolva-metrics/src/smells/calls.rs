@@ -3,7 +3,7 @@
 use super::scan::Scan;
 use crate::assertions::{glob, is_plain};
 use crate::language::Role;
-use crate::tree::{children, descendants, text};
+use crate::tree::{children, text, traverse};
 use tree_sitter::Node;
 
 impl Scan<'_> {
@@ -14,36 +14,26 @@ impl Scan<'_> {
     /// The callee of a call: its text before the arguments, without whitespace, `::` read as `.`,
     /// and a macro's `!` dropped.
     pub fn callee(&self, call: Node) -> Option<String> {
-        let path: String = self.head(call)?.split_whitespace().collect();
+        let end = self
+            .arguments(call)
+            .map_or(call.end_byte(), |arguments| arguments.start_byte());
+        let head = text(call, self.source).get(..end - call.start_byte())?;
+        let path: String = head.split_whitespace().collect();
         Some(path.replace("::", ".").trim_end_matches('!').to_string())
     }
 
     /// The callee up to its first call or template: `it.each` of `it.each([…])('…', …)`.
     pub fn base_callee(&self, call: Node) -> Option<String> {
-        let head = self.head(call)?;
-        let base = head.split(['(', '`', '[']).next().unwrap_or_default();
-        let path: String = base.split_whitespace().collect();
-        let path = path.replace("::", ".");
-        let path = if base.len() == head.len() {
-            path.trim_end_matches('!')
-        } else {
-            &path
-        };
-        is_plain(path).then(|| path.to_string())
+        let callee = self.callee(call)?;
+        let base = callee.split(['(', '`', '[']).next().unwrap_or_default();
+        is_plain(base).then(|| base.to_string())
     }
 
     /// The first child of a call that holds its arguments.
     pub fn arguments<'t>(&self, call: Node<'t>) -> Option<Node<'t>> {
-        call.children(&mut call.walk())
+        children(call)
+            .into_iter()
             .find(|child| self.table.arguments.contains(&child.kind()))
-    }
-
-    /// The text of a call before its arguments.
-    fn head(&self, call: Node) -> Option<&str> {
-        let end = self
-            .arguments(call)
-            .map_or(call.end_byte(), |arguments| arguments.start_byte());
-        text(call, self.source).get(..end - call.start_byte())
     }
 
     /// The arguments of a call, without comments and blocks.
@@ -63,7 +53,8 @@ impl Scan<'_> {
     /// A string literal without interpolations.
     pub fn is_literal(&self, node: Node) -> bool {
         self.language.role(node) == Some(Role::String)
-            && descendants(node).all(|each| self.language.role(each) != Some(Role::Interpolation))
+            && traverse(node, |each| children(*each))
+                .all(|each| self.language.role(each) != Some(Role::Interpolation))
     }
 
     /// The text of a literal string without its quotes.

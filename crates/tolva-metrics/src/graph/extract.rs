@@ -10,7 +10,7 @@ use crate::languages::{self, Compiled};
 use crate::lines::LineMap;
 use crate::report::FunctionMetrics;
 use crate::timings::{Phase, time};
-use crate::tree::{children, descendants, text};
+use crate::tree::{children, text, traverse};
 use std::path::Path;
 use tree_sitter::Node;
 
@@ -75,7 +75,7 @@ fn parsed(
     functions: &[FunctionMetrics],
 ) -> Parsed {
     let table = &language.language.imports;
-    let nodes: Vec<Node> = descendants(root).collect();
+    let nodes: Vec<Node> = traverse(root, |node| children(*node)).collect();
     Parsed {
         path: path.to_string(),
         language,

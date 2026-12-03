@@ -4,7 +4,7 @@ use super::report::Smell;
 use super::scan::Scan;
 use super::tables::Body;
 use crate::language::Role;
-use crate::tree::{children, descendants};
+use crate::tree::{children, traverse};
 use tree_sitter::Node;
 
 /// Callee words that report or rethrow an error, so a catch-all calling one handles it.
@@ -53,12 +53,13 @@ fn is_empty(body: Node, scan: &Scan) -> bool {
 }
 
 fn has_comment(node: Node, scan: &Scan) -> bool {
-    descendants(node).any(|each| scan.language.role(each) == Some(Role::Comment))
+    traverse(node, |each| children(*each))
+        .any(|each| scan.language.role(each) == Some(Role::Comment))
 }
 
 /// Throws again, or calls something that logs or reports.
 fn handles(body: Node, scan: &Scan) -> bool {
-    descendants(body).any(|each| {
+    traverse(body, |each| children(*each)).any(|each| {
         scan.table.catches.throws.contains(&each.kind())
             || (scan.is_call(each)
                 && scan.callee(each).is_some_and(|callee| {

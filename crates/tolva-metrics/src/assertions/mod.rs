@@ -6,7 +6,7 @@
 
 mod tables;
 
-use crate::tree::{descendants, text};
+use crate::tree::{children, text, traverse};
 use tables::{Assertions, table};
 use tree_sitter::Node;
 
@@ -15,7 +15,7 @@ pub fn count(root: Node, source: &[u8], language: &str) -> usize {
     let Some(table) = table(language) else {
         return 0;
     };
-    descendants(root)
+    traverse(root, |node| children(*node))
         .filter(|node| is_assertion(*node, source, table))
         .count()
 }
@@ -29,19 +29,12 @@ fn is_assertion(node: Node, source: &[u8], table: &Assertions) -> bool {
 
 /// The callee of a call: its text before the arguments, as a dotted path; none unless plain.
 fn callee(node: Node, source: &[u8], table: &Assertions) -> Option<String> {
-    let end = node
-        .children(&mut node.walk())
+    let end = children(node)
+        .into_iter()
         .find(|child| table.arguments.contains(&child.kind()))
         .map_or(node.end_byte(), |child| child.start_byte());
     let head = text(node, source).get(..end - node.start_byte())?;
-    let head = head.trim().trim_end_matches('!');
-    if !head
-        .chars()
-        .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | ':'))
-    {
-        return None;
-    }
-    let path = head.replace("::", ".");
+    let path = head.trim().trim_end_matches('!').replace("::", ".");
     is_plain(&path).then_some(path)
 }
 

@@ -2,7 +2,7 @@
 
 use crate::language::Role;
 use crate::languages::Compiled;
-use crate::tree::{descendants_until, mark_rows, rows};
+use crate::tree::{children, mark_rows, rows, traverse};
 use tree_sitter::Node;
 
 /// Per-row flags: a row is code when any token other than a comment touches it.
@@ -22,9 +22,11 @@ impl LineMap {
             comment: vec![false; count],
             first: vec![usize::MAX; count],
         };
-        descendants_until(root, |node| leaf_kind(*node, language).is_some())
-            .filter_map(|node| leaf_kind(node, language).map(|kind| (node, kind)))
-            .for_each(|(node, kind)| map.mark(node, kind));
+        traverse(root, |node| {
+            leaf_kind(*node, language).map_or_else(|| children(*node), |_| Vec::new())
+        })
+        .filter_map(|node| leaf_kind(node, language).map(|kind| (node, kind)))
+        .for_each(|(node, kind)| map.mark(node, kind));
         map
     }
 
