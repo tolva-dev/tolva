@@ -11,6 +11,7 @@ the owner config, calling `stage:*` and `quality:*` commands with a global job l
 tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,cases,promote,release]
                      [--jobs <n>]
                      [--interval <s>] [--poll <s>] [--health <port>] [--once]
+tolva operate:daemon --drain
 ```
 
 Loops are `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`,
@@ -39,8 +40,18 @@ requests, and runs a pass over only the subjects they name. One item runs per su
 a time, and items of one subject keep the loop order (review, revise, land; record, learn, improve).
 Land runs serially per repository; agent calls are limited to two per machine and one per agent
 runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn, Build implementation, claim cases) in use at once and
-of repositories swept at once; forge-only items are not limited. On each pass the clone drops
-worktrees a killed run left behind, so work restarts from GitHub state.
+of repositories swept at once; forge-only items are not limited. Every item is admitted against
+the forge [quota](../../structure/scheduler.md#forge-quota) of its repository's credential: below
+the owner's `scheduler.quota.reserve` (default 0.1) only merge-ready, unblocking, and people-waiting
+items start, and an exhausted quota pauses the credential's repositories until it resets, each a
+`limited` line and a `work/limited` event with reason `quota` and `until`. An item still running past
+its kind's deadline (`scheduler.deadlines`, minutes; two hours for agent and worktree kinds, else
+half an hour) is reported as `stuck` and a `work/stuck` event, and no longer waited for, while its
+subject and resources stay reserved until it settles
+([stuck work](../../structure/scheduler.md#stuck-work)). On each pass the clone drops the worktrees
+a crashed run left behind: tolva's temporary checkouts whose owner process (`owner.pid` beside them)
+is gone, and missing directories; never a live run's, a stuck item's included, nor other checkouts.
+Work restarts from GitHub state.
 
 The record item runs `quality:record --runtime` when the repository sets `record.runtime: true` in
 its config on the default branch (a pull request cannot turn it on for itself) and the owner config
@@ -60,8 +71,20 @@ runtime:
   record: false # veto: never run merged code from the record loop on this machine
 ```
 
-Output is JSON Lines: one envelope per command it runs, plus loop events. On stop it drains running
-work before exiting. On start and then once a day it prunes the run log to counts past
+Output is JSON Lines: one envelope per command it runs, plus loop events. On SIGTERM or SIGINT it
+drains: it starts no new item, lets the running ones finish (or pass their deadlines), writes its
+status as `stopped`, and exits; stuck items that have not settled are listed in a `stopped` line and
+in `result.stuck`, and end with the process. A second signal ends it at once.
+
+```
+tolva operate:daemon --drain [--timeout <s>]   # default 10800
+```
+
+`--drain` does this to the daemon already running on the machine: it sends SIGTERM to the pid in the
+status file and waits until that process has exited or `--timeout` passes (`result.drained`: the
+`pid`, null when none was running, `waitedMs`, `exited`, and `stuck`, the stuck items the daemon left,
+plus the running ones when the wait timed out; exit code 1 on a timeout). A self-update runs `tolva operate:daemon --drain`, replaces the code, and starts the daemon again; under
+systemd, `systemctl --user stop` sends the same SIGTERM, and `TimeoutStopSec` bounds the wait. On start and then once a day it prunes the run log to counts past
 `runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).
 
 After every pass it sends the owner's `notifications.channels` (owner config only) what newly waits
@@ -70,8 +93,11 @@ budgets, once per item and channel, one message each or a daily digest, never in
 ([notifications](../decisions.md#notifications)). A channel naming an unregistered notifier stops
 the daemon at start; a failed send is an `error` line and is retried on later passes.
 
-`--health <port>` serves `GET /health` on 127.0.0.1: the passes, the last pass time, and the error
-count, with status 503 once no pass has finished for three intervals. A user unit that runs the
+The daemon writes its status to `$TOLVA_DAEMON_STATUS`, else `$XDG_STATE_HOME/tolva/daemon.json`
+(`~/.local/state/tolva/daemon.json`), on every change and every 30 seconds as a heartbeat; it is
+what [`operate:status`](#operatestatus) reads. `--health <port>` serves `GET /health` on 127.0.0.1:
+the passes, the last pass time, and the error count, with status 503 once no pass has finished for
+three intervals; and `GET /status`, the full status. A user unit that runs the
 daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service).
 
 ## `operate:serve`
@@ -84,8 +110,8 @@ tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.
 ```
 
 `GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
-`/api/operate:decisions`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff) take those
-commands' options as query parameters and return their envelopes. The page lists the [decisions waiting for the owner](#operatedecisions) first, each with
+`/api/operate:decisions`, `/api/operate:status`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff)
+take those commands' options as query parameters and return their envelopes. The page lists the [decisions waiting for the owner](#operatedecisions) first, each with
 a button per option of its topic (`accept` and `reject` for a verdict, `discuss`, `park`, and
 `drop` for an idea, a plugin topic's own verbs), an argument field when an option takes one, and an
 optional reason. Then it reads `command/run` events and shows each pull request's latest command and
@@ -136,6 +162,30 @@ serve:
   token: … # at least 32 characters; fixed instead of random per process
   remoteActions: true # allow actions when bound to a non-loopback address (needs token)
 ```
+
+## `operate:status`
+
+Scope `read`. What the daemon on this machine is doing: its loops, queue, running items, last pass,
+forge quotas, and today's budgets.
+
+```
+tolva operate:status
+```
+
+It reads the status file the daemon writes ([`operate:daemon`](#operatedaemon)) and the run log. The
+daemon is `alive` while its status is not `stopped`, its heartbeat is at most 90 seconds old, and its
+pid runs. The web UI reads the same envelope from `GET /api/operate:status`.
+
+`result`:
+
+- `daemon`: null when no daemon has run here, else `pid`, `alive`, `state` (`running`, `draining`,
+  `stopped`), `startedAt`, `heartbeatAt`, `loops`, `jobs`, `intervalMs`, `pollMs`, `passes`,
+  `lastPassAt`, `errors`; `queue` (the current pass's items not started yet) and `running` and
+  `stuck` items, each with `repo`, `kind`, `subject`, `version`, and for running and stuck ones
+  `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota`); and
+  `quotas`, one per forge credential: `key`, `limit`, `remaining`, `resetAt`, `observedAt`.
+- `budgets`: today's model spend (`calls`, `costUsd`) against its limit (null without one): the
+  machine's `scheduler.budget` first, then each configured repository's `agents.budget.daily`.
 
 ## `operate:decisions`
 

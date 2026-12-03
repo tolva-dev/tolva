@@ -12,7 +12,8 @@ EnvironmentFile=-%h/.config/tolva/env
 ExecStart=/usr/bin/env tolva operate:daemon --loops record,review,revise,land --health 7878
 Restart=on-failure
 RestartSec=30
-# SIGTERM lets the running command finish before the daemon exits.
+# SIGTERM drains: running work finishes (or passes its deadline), nothing new starts, then the
+# daemon exits. `tolva operate:daemon --drain` does the same from a shell, e.g. before an update.
 KillSignal=SIGTERM
 TimeoutStopSec=20min
 

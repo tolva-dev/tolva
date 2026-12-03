@@ -4,6 +4,7 @@ export type * from './identity.ts';
 export type * from './issues.ts';
 export type * from './pulls.ts';
 export type * from './push.ts';
+export type * from './quota.ts';
 export type * from './repo.ts';
 export type * from './state.ts';
 export type * from './web.ts';

@@ -57,10 +57,13 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.label` | `string \| string[]` | — |
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
-| `scheduler` | `object` | The daemon's machine-wide limits: today, a daily model budget over every repository. |
+| `scheduler` | `object` | The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work. |
 | `scheduler.budget` | `object` | — |
 | `scheduler.budget.calls` | `number` | — |
 | `scheduler.budget.costUsd` | `number` | — |
+| `scheduler.quota` | `object` | The share of each forge credential's rate limit kept for merge-ready, unblocking, and people-waiting work (default 0.1). |
+| `scheduler.quota.reserve` | `number` | — |
+| `scheduler.deadlines` | `map of number by 'verify' \| 'review' \| 'revise' \| 'update-base' \| 'regenerate' \| 'merge' \| 'escalate' \| 'decision' \| 'improve' \| 'learn' \| 'ledger' \| 'record' \| 'triage' \| 'build-round' \| 'build-implement' \| 'cases' \| 'promote' \| 'release'` | Minutes a work item of the kind may run before the daemon reports it stuck and stops waiting for it. |
 | `runLog` | `object` | — |
 | `runLog.retentionDays` | `number` | — |
 | `serve` | `object` | `operate:serve`: a fixed action `token` (else a random one per process), and `remoteActions`, which with a token allows owner actions while bound to a non-loopback host. |

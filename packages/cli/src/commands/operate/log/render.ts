@@ -28,7 +28,10 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${stage} ${agent} ${outcome}${reportOf(reports?.at(-1), checks)}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
-  'work/limited': ({ kind, reason }) => `${kind} limited: ${reason}`,
+  'work/limited': ({ kind, reason, until }) =>
+    `${kind} limited: ${reason}${until ? ` until ${until}` : ''}`,
+  'work/stuck': ({ kind, startedAt, deadlineAt }) =>
+    `${kind} stuck: started ${startedAt}, past its deadline ${deadlineAt}`,
   'work/classified': ({ workType, source, reason, recipe }) =>
     `${workType} by ${source} (${reason}), recipe ${recipe}`,
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,

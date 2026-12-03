@@ -313,6 +313,17 @@ Version 1.
 | --- | --- | --- |
 | `kind` | `string` | yes |
 | `reason` | `string` | yes |
+| `until` | `string` | no |
+
+## work/stuck
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `kind` | `string` | yes |
+| `startedAt` | `string` | yes |
+| `deadlineAt` | `string` | yes |
 
 ## write
 

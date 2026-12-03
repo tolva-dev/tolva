@@ -1,8 +1,15 @@
-import { asksIdeaDecision, ideaLabel, type SchedulerPolicy, type Topic } from '@tolva/core';
+import {
+  asksIdeaDecision,
+  ideaLabel,
+  quotaReason,
+  type SchedulerPolicy,
+  type Topic,
+} from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import type { RepoLimits } from './admission.ts';
 import { buildCounts, type BuildSources } from './build-counts.ts';
 import { decisionDeadline } from './deadline.ts';
+import { pausedUntil, type QuotaReader } from './quota.ts';
 import type { IdeaCounts, Swept } from './propose.ts';
 import { untriagedIdeas } from '../../repo/triage/ideas.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
@@ -14,6 +21,8 @@ export interface SweptRepository extends Swept {
   held?: string | undefined;
   /** The earliest default deadline of its open decisions, when the decisions loop runs. */
   deadline?: string | undefined;
+  /** What its forge credential has left of the rate limit, read live. */
+  quota?: QuotaReader | undefined;
 }
 
 export interface SweepDependencies extends BuildSources {
@@ -43,12 +52,14 @@ export interface SweepDependencies extends BuildSources {
   topics?: readonly Topic[];
   log(event: Record<string, unknown>): void;
   stopping(): boolean;
+  now?(): Date;
 }
 
 /**
  * Reads every repository once (or only those named): refreshes its clone, lists its open non-draft
  * pull requests, and reads its scheduler policy and hold, `jobs` repositories at a time. A
- * repository that fails is logged and left out of this pass.
+ * repository that fails is logged and left out of this pass, and so is one whose forge quota is
+ * exhausted, until it resets.
  */
 export async function sweep(
   deps: SweepDependencies,
@@ -61,7 +72,7 @@ export async function sweep(
     const slug = queue.shift();
     if (slug === undefined || deps.stopping()) return;
     await sweepOne(slug, deps)
-      .then((each) => swept.push(each))
+      .then((each) => each && swept.push(each))
       .catch((error: unknown) =>
         deps.log({ event: 'error', repo: slug, message: messageOf(error) }),
       );
@@ -71,9 +82,15 @@ export async function sweep(
   return repositories.flatMap((slug) => swept.filter((each) => each.slug === slug));
 }
 
-async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRepository> {
+async function sweepOne(
+  slug: string,
+  deps: SweepDependencies,
+): Promise<SweptRepository | undefined> {
   const path = await deps.clone(slug);
   const forge = await deps.forgeFor(path);
+  const quota = forge.quota && (() => forge.quota?.());
+  const until = pausedUntil(quota, deps.now?.() ?? new Date());
+  if (until) return void deps.log({ event: 'limited', repo: slug, reason: quotaReason, until });
   const pulls = (await forge.openPullRequests()).filter((pull) => !pull.draft);
   const policy = await deps.readPolicy(path);
   const limits = (await deps.readLimits?.(path)) ?? {};
@@ -88,7 +105,7 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const release = await deps.readRelease?.(path, forge);
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
   const counts = { ideas, ...build, recordRuntime, uncovered, proposeClaims, release };
-  return { slug, path, pulls, policy, limits, held, deadline, ...counts };
+  return { slug, path, pulls, policy, limits, held, deadline, quota, ...counts };
 }
 
 async function ideaCounts(forge: Forge): Promise<IdeaCounts> {
