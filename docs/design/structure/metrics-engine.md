@@ -434,7 +434,7 @@ their members, and external packages by name:
 
 `edges` counts each importing and imported pair once, `typeOnlyEdges` those of them that are
 type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `runtimeCycles`,
-`classes`, and their totals were added in tolva-metrics 0.7.0 without a schema change. `tests/graph.rs` checks every directory of
+`classes`, and their totals were added in tolva-metrics 0.7.0 without a schema change. Rust imports through a re-export resolve to the defining module since 0.8.0. `tests/graph.rs` checks every directory of
 `tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
 repository does not read them as its own, and the test copies each fixture under their real names.
 
