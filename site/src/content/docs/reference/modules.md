@@ -146,10 +146,13 @@ Language linters the ecosystems add, run locally when CI publishes no SARIF for 
 
 ## lockfile
 
-Lockfiles: duplicate versions a dedupe would merge.
+Lockfiles: duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `deps/direct` | Packages the manifests declare directly, by name per lockfile that records them (raw value). | maintainability | low | — |
+| `deps/libyear` | Years the locked direct dependencies lag behind their latest releases, summed (libyear, raw value). | maintainability | low | — |
+| `deps/transitive` | Locked packages, by name and version, that no manifest declares directly and the repository does not own (raw value). | maintainability | low | — |
 | `lockfile/duplicate-versions` | Packages locked at several versions within one compatible range. | performance-efficiency | low | deterministic |
 
 ## manifest
@@ -164,7 +167,7 @@ Manifests and conventions: package license fields, linters, and test scripts.
 
 ## metrics
 
-Code metrics: file length, and code size, function length, Halstead volume, maintainability, churn, and hotspots measured by tolva-metrics.
+Code metrics: file length, and code size, function length, Halstead volume, maintainability, churn, hotspots, test ratio, and assertion density measured by tolva-metrics.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
@@ -176,6 +179,8 @@ Code metrics: file length, and code size, function length, Halstead volume, main
 | `metrics/hotspot-top-score` | The score (0–100) of the hottest non-test, non-generated file: complexity × churn over the last 180 days (raw value). | maintainability | low | — |
 | `metrics/long-files` | Non-test source files longer than the line budget (modules.metrics.maxLines, default 400). | maintainability | low | agent |
 | `metrics/maintainability-avg` | The mean maintainability index (0–100) of the functions of non-test, non-generated sources (raw value). | maintainability | low | — |
+| `tests/assertion-density` | Assertions per 100 lines of test code, as tolva-metrics counts them (raw value). | maintainability | low | — |
+| `tests/test-ratio` | Lines of test code per line of non-test code, test files by the ecosystems’ test paths (raw value). | maintainability | low | — |
 
 ## notes
 
@@ -249,10 +254,11 @@ Tests from the tolva-tests JUnit artifact: slow and flaky tests.
 
 ## types
 
-Type safety: escapes from the type checker and strict compiler settings.
+Type safety: escapes from the type checker, the share of code free of them, and strict compiler settings.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
+| `types/coverage` | Code lines free of type escapes in non-test sources of typed languages, in percent (raw value). | maintainability | low | — |
 | `types/escapes` | Type escapes such as any, @ts-ignore, and type: ignore in non-test code. | maintainability | low | agent |
 | `types/strict-off` | TypeScript projects without strict mode. | maintainability | medium | agent |
 

@@ -43,4 +43,17 @@ describe('worktreeProbes', () => {
     expect(await probes.tests('base')).toEqual({ ran: false, ok: true, output: '' });
     expect(await probes.tests('head')).toEqual({ ran: false, ok: true, output: '' });
   });
+
+  it('fails a test run still going at the deadline, and starts none after it', async () => {
+    const { root, base } = await work();
+    const slow = { base, test: 'sleep 5', isTest: () => false };
+    const soon = worktreeProbes(root, { ...slow, deadline: Date.now() + 200 });
+    expect(await soon.tests('head')).toMatchObject({ ran: true, ok: false });
+    const past = worktreeProbes(root, { ...slow, deadline: Date.now() - 1 });
+    expect(await past.tests('head')).toEqual({
+      ran: true,
+      ok: false,
+      output: 'stopped: the time for the test runs ran out',
+    });
+  });
 });

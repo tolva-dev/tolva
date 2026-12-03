@@ -1,3 +1,5 @@
+import type { PackageReleaseLookup } from './package-releases.ts';
+
 /** How tolva launches a tool that is not installed, when the owner allows fetching (`tools.fetch`). */
 export type ToolLauncher = 'binary' | 'npx' | 'uvx';
 
@@ -24,6 +26,11 @@ export interface ToolRequirement {
    * for tolva's engine: its pin follows the crate's version there instead of a release registry.
    */
   builtFrom?: string;
+  /**
+   * Builds of a `binary` tool published as npm packages that tolva finds next to itself: one per
+   * platform, run before an executable on the PATH, and a WebAssembly build run after it.
+   */
+  prebuilt?: ToolPrebuilt;
   /**
    * Arguments: `{root}` is a checkout of the commit, `{output}` a directory for files it writes,
    * `{input}` a directory holding `files`. A tool that reads history takes `{repository}`, the
@@ -53,6 +60,20 @@ export interface ToolRequirement {
   cacheTtlMs?: number;
 }
 
+/**
+ * The npm packages a tool's builds ship in. Each package's `package.json` has the tool's version and
+ * a `tolvaTool` entry naming its file and the file's SHA-256 (`{ "file": "bin/x", "sha256": "…" }`).
+ */
+export interface ToolPrebuilt {
+  /**
+   * The package of each platform, by `<platform>-<arch>`, with the C library on Linux:
+   * `linux-x64-gnu`, `linux-arm64-musl`, `darwin-arm64`, `win32-x64`.
+   */
+  platforms: Readonly<Record<string, string>>;
+  /** The package of a `wasm32-wasip1` build, run through `node:wasi` where no platform package is. */
+  wasm?: string;
+}
+
 /** Where a tool's releases are listed: a registry a plugin contributes, by id, and the name there. */
 export interface ToolReleases {
   /** The id of a `ReleaseRegistry`, such as `npm`. */
@@ -76,6 +97,8 @@ export interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>;
   /** Runs the tool, or a cached run of it on the same tree; throws when it times out or cannot start. */
   run(tool: ToolRequirement): Promise<ToolOutput>;
+  /** Release dates of registry packages, cached; absent where the runner has no registry access. */
+  releases?: PackageReleaseLookup;
 }
 
 export const noTools: ToolSource = {

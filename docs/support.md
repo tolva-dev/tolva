@@ -139,7 +139,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
 | Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
 | Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
-| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine, on the PATH only (`complexity`, `metrics`, `architecture`); see its design         |
+| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine: the platform's npm package once released, the PATH, or WASI; see its design        |
 | Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
 | Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
 | Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |
@@ -282,28 +282,62 @@ tolerance, are never near or in breach, and never fail Verify. They are measured
 [tolva-metrics](design/structure/metrics-engine.md) over non-test, non-generated files of the
 languages it supports, and have no value where it is not installed:
 
-| Indicator                       | Value                                                          | Unit       | Direction |
-| ------------------------------- | -------------------------------------------------------------- | ---------- | --------- |
-| `complexity/cyclomatic-total`   | Cyclomatic complexity summed over every function               | cyclomatic | down      |
-| `complexity/cyclomatic-max`     | The highest cyclomatic complexity of one function              | cyclomatic | down      |
-| `complexity/cognitive-total`    | Cognitive complexity summed over every function                | cognitive  | down      |
-| `complexity/nesting-max`        | The deepest nesting of conditionals and loops in one function  | depth      | down      |
-| `complexity/params-max`         | The most parameters of one function                            | parameters | down      |
-| `docs/comment-density`          | Comment lines over comment and code lines, in percent          | %          | up        |
-| `docs/doc-coverage`             | Exported functions with a doc comment or docstring, in percent | %          | up        |
-| `duplicates/lines`              | Lines inside a block `duplicates/block` reports                | lines      | down      |
-| `duplicates/ratio`              | Those lines over every line, in percent                        | %          | down      |
-| `graph/cycles`                  | Import cycles: files that reach each other at run time         | cycles     | down      |
-| `graph/max-fan-out`             | The most source files one source file imports                  | files      | down      |
-| `graph/avg-instability`         | The mean instability (Ce / (Ca + Ce)) of directories           | ratio      | down      |
-| `api/exported-count`            | Exported functions: the public API surface                     | functions  | down      |
-| `metrics/code-lines`            | Lines of code: lines a token other than a comment touches      | lines      | down      |
-| `metrics/files`                 | Source files measured                                          | files      | down      |
-| `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines      | down      |
-| `metrics/halstead-volume-total` | Halstead volume summed over every function                     | bits       | down      |
-| `metrics/maintainability-avg`   | The mean maintainability index (0 to 100) of functions         | index      | up        |
-| `metrics/churn-files`           | Files changed in the last 180 days of history                  | files      | down      |
-| `metrics/hotspot-top-score`     | The score (0 to 100) of the hottest file, complexity × churn   | score      | down      |
+| Indicator                       | Value                                                          | Unit          | Direction |
+| ------------------------------- | -------------------------------------------------------------- | ------------- | --------- |
+| `complexity/cyclomatic-total`   | Cyclomatic complexity summed over every function               | cyclomatic    | down      |
+| `complexity/cyclomatic-max`     | The highest cyclomatic complexity of one function              | cyclomatic    | down      |
+| `complexity/cognitive-total`    | Cognitive complexity summed over every function                | cognitive     | down      |
+| `complexity/nesting-max`        | The deepest nesting of conditionals and loops in one function  | depth         | down      |
+| `complexity/params-max`         | The most parameters of one function                            | parameters    | down      |
+| `docs/comment-density`          | Comment lines over comment and code lines, in percent          | %             | up        |
+| `docs/doc-coverage`             | Exported functions with a doc comment or docstring, in percent | %             | up        |
+| `duplicates/lines`              | Lines inside a block `duplicates/block` reports                | lines         | down      |
+| `duplicates/ratio`              | Those lines over every line, in percent                        | %             | down      |
+| `graph/cycles`                  | Import cycles: files that reach each other at run time         | cycles        | down      |
+| `graph/max-fan-out`             | The most source files one source file imports                  | files         | down      |
+| `graph/avg-instability`         | The mean instability (Ce / (Ca + Ce)) of directories           | ratio         | down      |
+| `api/exported-count`            | Exported functions: the public API surface                     | functions     | down      |
+| `metrics/code-lines`            | Lines of code: lines a token other than a comment touches      | lines         | down      |
+| `metrics/files`                 | Source files measured                                          | files         | down      |
+| `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines         | down      |
+| `metrics/halstead-volume-total` | Halstead volume summed over every function                     | bits          | down      |
+| `metrics/maintainability-avg`   | The mean maintainability index (0 to 100) of functions         | index         | up        |
+| `metrics/churn-files`           | Files changed in the last 180 days of history                  | files         | down      |
+| `metrics/hotspot-top-score`     | The score (0 to 100) of the hottest file, complexity × churn   | score         | down      |
+| `tests/test-ratio`              | Lines of code of test files per line of code of other files    | ratio         | up        |
+| `tests/assertion-density`       | Assertions in test files per 100 lines of their code           | per 100 lines | up        |
+
+The two `tests/` values read test files: the language-neutral test paths (`tests/`, `.test.`, `_spec.`,
+...) and the ones each ecosystem adds (`*Test.java`, `Tests/` in Swift, ...), generated files left out.
+An assertion is a test framework's assertion statement or call (`expect(...)`, `assert`, `assert_eq!`,
+`t.Errorf`, `self.assertEqual`, ...), counted once per assertion; the engine's
+[assertion tables](design/structure/metrics-engine.md#assertions) list the patterns per language.
+
+Other raw values come from lockfiles and sources rather than the engine, with the same rules:
+
+| Indicator         | Value                                                                                   | Unit     | Direction |
+| ----------------- | --------------------------------------------------------------------------------------- | -------- | --------- |
+| `deps/direct`     | Packages the manifests declare, by name, summed over the lockfiles that record them     | packages | down      |
+| `deps/transitive` | Other locked packages, by name and version, without the repository's workspace packages | packages | down      |
+| `deps/libyear`    | Years each locked direct dependency lags behind its latest release, summed (libyear)    | years    | down      |
+| `types/coverage`  | Code lines of non-test TypeScript and Python sources without a type escape, in percent  | %        | up        |
+
+- **Dependencies** read `pnpm-lock.yaml` and `package-lock.json` (their importers and root
+  entries), and `Cargo.lock` (what its workspace members depend on). Other lockfiles do not say
+  which packages are direct, so they count toward none of the three; without such a lockfile the
+  values are missing.
+- **libyear** is, for each direct package at its locked version, the time from that version's
+  release to the release of the registry's latest stable version, never below 0, in years of
+  365.25 days. The release dates come from the npm registry and crates.io, cached for a day under
+  `$XDG_CACHE_HOME/tolva/releases` (`~/.cache/tolva/releases`). They are registry metadata, so
+  tolva looks them up whatever `tools.fetch` says. Offline it uses an older cache entry. When any
+  package has no answer at all, the value is missing, not 0. A package the registry does not know
+  (a private one), or a version it does not date, adds nothing.
+- **Type coverage** is `100 × (1 − escaping lines / code lines)` over the files `types/escapes`
+  reads. Escaping lines are the lines that count toward `types/escapes`, each once, a line holding
+  only `@ts-ignore` among them. Code lines are the lines that are neither blank nor only a comment,
+  plus those directive lines. It measures escapes, not missing annotations: an unannotated Python
+  file without `Any` or `type: ignore` counts as covered, and `@ts-nocheck` counts as one line.
 
 The engine's [metrics](design/structure/metrics-engine.md#metrics) define nesting, Halstead volume,
 the maintainability index, and what each language counts as exported and as documentation; its

@@ -231,6 +231,8 @@ interface ToolRequirement {
   package?: string; // the npm or PyPI package, when it differs from name
   releases?: { registry: string; name: string }; // a plugin's release registry id; required for binary
   builtFrom?: string; // tolva's own engine: the crate it is built from, whose version the pin follows
+  prebuilt?: { platforms: Record<string, string>; wasm?: string }; // npm packages of a binary tool's builds, by
+  // platform key (linux-x64-gnu, darwin-arm64, win32-x64) and a wasm32-wasip1 one, found next to tolva
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files,
   // {repository} and {revision} the repository and commit for a tool that reads history (no checkout, cached by commit)
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
@@ -245,8 +247,14 @@ interface ToolRequirement {
 interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>; // why it cannot run here
   run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, stderr when non-zero, files }
+  releases?(source: ReleaseHistorySource, name: string): Promise<PackageReleases | undefined>;
 }
 ```
+
+`releases` dates a registry package (`{ latest?, dates }`) for `deps/libyear`, through a cache of a
+day under `$XDG_CACHE_HOME/tolva/releases` shared by every tree a command measures. It is metadata,
+looked up whatever `tools.fetch` says; offline it answers from an older entry, and without one it
+answers undefined, never throws. A package the registry does not know has no dates.
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
 to judge, since scanners exit non-zero when they find something. A local tool that only stands in
@@ -262,7 +270,11 @@ findings are keyed by `anchored(findings, fs)`: the trimmed text of the line and
 among equal lines, so a finding keeps its fingerprint when lines above it move. The cli runs the tool so:
 
 - **Resolve.** An executable `name` on the PATH whose `--version` output names the pinned version
-  runs as is. Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
+  runs as is. A tool with `prebuilt` builds is looked up first in its package for this platform and,
+  after the PATH, in its WebAssembly package, run through tolva's WASI runner as its own process;
+  a package counts when it resolves from tolva's own location, has the pinned version, and its file
+  has the SHA-256 its `package.json` declares (`tolvaTool`), and then answers the same version probe
+  ([the engine's distribution](../structure/metrics-engine.md#distribution)). Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
   through its launcher (`npx --yes --package=<package>@<version> -- <name>`,
   `uvx --from <package>==<version> <name>`); a `binary` tool is never fetched. Anything else is
   missing, with the version found if any. Ranges and tags are refused.

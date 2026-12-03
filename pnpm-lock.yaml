@@ -529,6 +529,9 @@ importers:
       '@tolva/core':
         specifier: workspace:*
         version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
 
   packages/plugins/checks/manifest:
     dependencies:
