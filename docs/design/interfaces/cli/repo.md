@@ -109,7 +109,11 @@ tolva status
 - `purpose`: whether `.tolva/purpose.md` is written, and its parse issues;
 - `features`: counts by status;
 - `quality`: the recorded commit and time, and per aspect its weight and indicators with value,
-  tolerance, and status.
+  tolerance, and status;
+- `aspects`: the [repository trade-off](../../stages/verify/tradeoff.md#repository-level) over the
+  last 30 recorded commits: the net, its class and trend, each aspect's score and trend, and which
+  aspect paid for which, as [`quality:tradeoff`](quality.md#qualitytradeoff) gives them without
+  the points and movers. The text shows it once two commits are recorded.
 
 Indicator values come from the history store; `repo:status` does not run checks.
 

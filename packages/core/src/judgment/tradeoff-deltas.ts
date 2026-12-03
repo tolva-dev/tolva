@@ -2,7 +2,8 @@ import type { Aspect } from '../model/aspect.ts';
 import type { Direction, Weight } from '../model/indicator.ts';
 import type { DiffIndicatorReport, DiffReport } from '../signals/diff.ts';
 import type { PartDelta } from '../signals/parts.ts';
-import { defaultScales, scoreCap, weightFactors, type TradeoffPolicy } from './tradeoff-policy.ts';
+import { weightFactors, type TradeoffPolicy } from './tradeoff-policy.ts';
+import { indicatorScale, normalizedMove } from './tradeoff-scales.ts';
 
 /** One indicator base → head; `score` is its share of the net score, positive when it improved. */
 export interface TradeoffDelta {
@@ -54,28 +55,13 @@ function deltaOf(
   policy: TradeoffPolicy,
 ): TradeoffDelta {
   const { id, unit, direction, base, value } = indicator;
-  const scale = scaleOf(indicator, policy);
+  const scale = indicatorScale(indicator, policy);
   const delta = base === null ? null : value - base;
-  const normalized = delta === null ? null : clamp((direction === 'down' ? -delta : delta) / scale);
+  const normalized = delta === null ? null : normalizedMove(delta, direction, scale);
   return {
     ...{ id, aspect, unit, direction, base, head: value, delta, scale, weight, normalized },
     score: normalized === null ? null : normalized * weightFactors[weight],
     ...(indicator.informational && { informational: true as const }),
     ...(indicator.partDeltas?.length && { parts: indicator.partDeltas.slice(0, shownParts) }),
   };
-}
-
-/**
- * The policy's scale for the indicator, else the tolerance of a judged indicator (at least 1),
- * else the unit's default for an informational one, else 5% of its base (at least 1).
- */
-function scaleOf(indicator: DiffIndicatorReport, policy: TradeoffPolicy): number {
-  const configured = policy.scales?.[indicator.id];
-  if (configured !== undefined) return configured;
-  if (!indicator.informational) return Math.max(indicator.tolerance ?? 1, 1);
-  return defaultScales[indicator.unit] ?? Math.max(Math.abs(indicator.base ?? 0) * 0.05, 1);
-}
-
-function clamp(value: number): number {
-  return Math.max(-scoreCap, Math.min(scoreCap, value));
 }

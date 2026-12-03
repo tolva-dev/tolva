@@ -1,4 +1,5 @@
 import { chartScript } from './charts.ts';
+import { tradeoffScript } from './tradeoff-script.ts';
 
 /**
  * The page's indicator charts and features table. It uses `cell` and `row` from the page script
@@ -54,5 +55,6 @@ function loadInsights() {
   const repo = document.getElementById('repo').value.trim();
   loadIndicators(repo);
   loadFeatures(repo);
+  loadTradeoff(repo);
 }
-`;
+${tradeoffScript}`;
