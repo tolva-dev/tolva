@@ -29,11 +29,16 @@ export async function headArtifacts(
  * job on the default branch uploads it), or none, so the base is measured here. The head's tools
  * count as available only when the base has a bundle too, or the two sides would differ.
  */
+export interface ChangeBundles {
+  headBundle?: BundledTools;
+  baseBundle?: BundledTools;
+}
+
 export async function changeBundles(
   ctx: CommandContext,
   forge: ForgeView,
   base: string,
-): Promise<{ headBundle?: BundledTools; baseBundle?: BundledTools }> {
+): Promise<ChangeBundles> {
   const head = bundleOption(ctx);
   if (!head) return {};
   const recorded = await recordedBundle(ctx, forge, base);

@@ -45,7 +45,8 @@ measure step.
 project toolchain: one per subcommand of the tolva-metrics engine (`tolva-metrics`,
 `tolva-metrics:history`, `tolva-metrics:duplicates`, `tolva-metrics:graph`) and one per pinned local
 tool (lizard, jscpd, knip, gitleaks, osv-scanner, …), derived from the tools the check modules
-require, so a module that adds a tool adds its producer. Their outputs go into the bundle's
+require, so a module that adds a tool adds its producer; `tolva-metrics:api`, the exported API
+Verify diffs, is registered on its own since no module runs it. Their outputs go into the bundle's
 `tolva-tools` artifact. A plugin's producer with its own `run` (a benchmark harness, say) runs
 first, through the same recording tool runner.
 
@@ -87,7 +88,8 @@ producer looked, a module that did not run it here.
 replace `--artifacts`, and its tool runs answer the tool runner before it runs anything: a run is
 taken from the bundle when the bundle measured the same tree (the same commit, for a tool that reads
 history) and the same invocation, which is the key the tool cache uses, so a bundle is a cache that
-travels between jobs. `stage:verify` and `quality:record` refuse a bundle of another commit.
+travels between jobs. The API diff reads its engine runs the same way, from the head's and the
+base's bundles. `stage:verify` and `quality:record` refuse a bundle of another commit.
 
 A tool the bundle ran counts as available although it is not installed in the consuming job, so a
 verify or record job needs no tools of its own, except where a comparison would see different tools

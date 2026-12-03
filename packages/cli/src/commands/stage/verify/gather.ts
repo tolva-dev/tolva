@@ -67,7 +67,10 @@ export async function gatherChange(
   const api = await apiOutcome(
     ctx,
     { base: compared, head },
-    { modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
+    {
+      ...{ modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
+      bundles,
+    },
   );
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);

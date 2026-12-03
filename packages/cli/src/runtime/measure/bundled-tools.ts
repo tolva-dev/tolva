@@ -13,6 +13,9 @@ export interface BundledTools {
   trusted: boolean;
 }
 
+/** No bundle: passed where a revision must not pick up `--bundle`, which measured another one. */
+export const noBundle: BundledTools = { bundle: Promise.resolve(undefined), trusted: false };
+
 /** Tool runs from a bundle of the same tree (or commit), the other source's runs otherwise. */
 export function bundledTools(inner: ToolSource, given: BundledTools, tree: GitTree): ToolSource {
   let at: Promise<{ commit: string; tree: string }> | undefined;

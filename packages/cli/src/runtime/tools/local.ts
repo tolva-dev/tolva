@@ -6,7 +6,7 @@ import { toolEnv } from './env.ts';
 import { packageReleaseLookup, releaseCacheDir } from './releases.ts';
 import { installedPackages } from './packages.ts';
 import { localTools } from './source.ts';
-import { bundledTools, type BundledTools } from '../measure/bundled-tools.ts';
+import { bundledTools, noBundle, type BundledTools } from '../measure/bundled-tools.ts';
 import { bundleOption } from '../measure/option.ts';
 
 /**
@@ -21,7 +21,8 @@ export function toolSource(
   bundled?: BundledTools,
 ): ToolSource {
   const tools = context.system.tools(context, root, revision);
-  const option = bundleOption(context);
+  if (bundled === noBundle) return tools;
+  const option = bundled ? undefined : bundleOption(context);
   const given = bundled ?? (option && { bundle: option, trusted: true });
   return given ? bundledTools(tools, given, gitTree(root, revision)) : tools;
 }

@@ -1,7 +1,10 @@
 import type { CiRecipe, Producer, ProducerInput, ToolRequirement } from '../contracts/plugin.ts';
-import { reportArtifacts } from '../contracts/plugin.ts';
+import { apiSurfaceTool, reportArtifacts } from '../contracts/plugin.ts';
 import type { Module } from '../contracts/module.ts';
 import { moduleTools, type ModuleSite } from './requirements.ts';
+
+/** The bundle artifact that holds every tool run of the measurement. */
+export const toolArtifact = 'tolva-tools';
 
 /**
  * The repository-side producers of the CI contract artifacts: tests, coverage, and the SBOM come
@@ -38,6 +41,22 @@ export const repositoryProducers: Producer[] = [
 ];
 
 /**
+ * The engine's exported API of the tree, which Verify diffs between the base and the head; no
+ * check module runs it, so it is a producer of its own and runs its one invocation.
+ */
+export const apiProducer: Producer = {
+  id: producerOfTool(apiSurfaceTool),
+  summary: 'The exported API, for the API diff of Verify',
+  side: 'tolva',
+  artifact: { name: toolArtifact, format: 'tolva tool output' },
+  tools: [apiSurfaceTool],
+  run: async ({ tools }) => {
+    await tools.run(apiSurfaceTool);
+    return new Map();
+  },
+};
+
+/**
  * One tolva-side producer per tool the modules would run here: one per subcommand for tolva's own
  * engine (a tool `builtFrom` this repository), one per tool otherwise. They have no `run`: their
  * tools run as the modules call them.
@@ -59,9 +78,6 @@ export function moduleProducers(
     tools: uniqueInvocations(grouped),
   }));
 }
-
-/** The bundle artifact that holds every tool run of the measurement. */
-export const toolArtifact = 'tolva-tools';
 
 /** The id of the producer a tool invocation belongs to. */
 export function producerOfTool(tool: ToolRequirement): string {

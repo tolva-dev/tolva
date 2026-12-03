@@ -808,22 +808,23 @@ says where it runs:
   tool a check module requires needs no producer of its own: tolva derives one per tool.
 
 ```ts
-export const benchProducer: Producer = {
-  id: 'hyperfine-bench',
-  summary: 'Command timings from hyperfine',
+export const tapTests: Producer = {
+  id: 'tap-tests',
+  summary: 'Test results from node --test as TAP',
   side: 'repository',
-  artifact: { name: 'tolva-bench', format: 'hyperfine JSON' },
-  reports: async ({ fs }) => ((await fs.read('bench.sh')) === undefined ? [] : [report]),
+  artifact: { name: reportArtifacts.tests, format: 'TAP' },
+  reports: async ({ facts }) => (facts.languages.includes('javascript') ? [tapReport] : []),
   steps: async () => [
-    '      - name: Benchmark',
-    `        run: mkdir -p reports && hyperfine --export-json ${report} ./bench.sh`,
+    '      - name: Test with TAP output',
+    `        run: mkdir -p reports && node --test --test-reporter=tap > ${tapReport}`,
   ],
 };
 ```
 
 The manifest records every producer as `ran` or `skipped` with the reason, so a missing report
 shows up instead of silently disabling the rules that read it
-([examples/plugins/producer](../../examples/plugins/producer/index.ts)).
+([examples/plugins/report](../../examples/plugins/report/index.ts), beside the TAP format it
+writes).
 
 ## Testing
 

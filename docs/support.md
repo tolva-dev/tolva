@@ -136,6 +136,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | `tolva-metrics:history`    | tolva      | `tolva-tools`    | ✅     | the engine's hotspots from history                                    |
 | `tolva-metrics:duplicates` | tolva      | `tolva-tools`    | ✅     | the engine's duplicate blocks                                         |
 | `tolva-metrics:graph`      | tolva      | `tolva-tools`    | ✅     | the engine's module graph                                             |
+| `tolva-metrics:api`        | tolva      | `tolva-tools`    | ✅     | the engine's exported API, which Verify diffs between base and head   |
 | pinned local tools         | tolva      | `tolva-tools`    | ✅     | one per tool the modules require (see below), at its pinned version   |
 | benchmarks (`tolva-bench`) | repository | `tolva-bench`    | ⬜     | planned: the bench harness as a producer                              |
 

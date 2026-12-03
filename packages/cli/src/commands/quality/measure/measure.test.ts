@@ -43,7 +43,10 @@ describe('quality:measure', () => {
       'tolva-tests',
       'tolva-tools',
     ]);
-    expect(calls.flatMap((call) => call.runs)).toEqual(['toy 1.2.3']);
+    expect(calls.flatMap((call) => call.runs)).toContain('toy 1.2.3');
+    expect(manifest.producers).toContainEqual(
+      expect.objectContaining({ id: 'tolva-metrics:api', side: 'tolva', status: 'ran' }),
+    );
   });
 
   it('lets quality:check read the bundle where the tool is not installed', async () => {
