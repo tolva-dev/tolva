@@ -325,13 +325,16 @@ reported like any other; tolva leaves them out of what it reads ([In tolva](#in-
 ## Command and output
 
 ```
-tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [PATH...]
+tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [--timings] [PATH...]
 tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstract-identifiers]
-                         [--abstract-literals] [--pretty] [PATH...]
-tolva-metrics graph [--root DIR] [--pretty] [PATH...]
+                         [--abstract-literals] [--pretty] [--timings] [PATH...]
+tolva-metrics graph [--root DIR] [--pretty] [--timings] [PATH...]
 tolva-metrics history [--root REPO] [--rev HEAD] [--since 180] [--min-coupling 3]
-                      [--max-changeset 30] [--pretty]
+                      [--max-changeset 30] [--pretty] [--timings]
 ```
+
+`--timings` (0.12.0) writes the duration of each phase to stderr as one JSON line after the
+report, which stays as it is on stdout ([Performance](#performance)).
 
 Paths are files or directories relative to `--root` (default `.`); directories are walked honoring
 `.gitignore` and hidden files are skipped. `--changed` measures only the listed files (one path per
@@ -596,11 +599,68 @@ differences:
 On a 13th Gen Core i9-13900 (32 threads), measuring `packages/` (93k lines) takes 0.08 s, or 0.85 s
 on one thread; lizard 1.26.1 takes 5.0 s, or 0.86 s with `-t 32`. A two-file `--changed` run is
 under 10 ms. Finding the duplicates of `packages/` (730k tokens) at the scan floor of 25 tokens takes
-0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The import graph of
-the whole repository (1,600 files) takes 0.5 s, most of it the exported functions. The release
+0.08 s, or 0.6 s on one thread; jscpd 5.4.3's binary takes 0.12 s (0.6 s through `npx`). The release
 binary with all grammars and gitoxide is about 15 MB. `history` over this repository's last 180 days
 (313 commits, 1,887 files) takes 0.12 s, or 1.0 s on one thread, almost all of it parsing the
 hotspot candidates; walking and diffing the commits takes 40 ms.
+
+Over the pinned corpus (below; 1,936 files), on the same machine shared with other work,
+`scripts/bench-engine.ts` timed 0.12.0 against 0.10.0 (medians of 10 samples on 32 threads, of 5
+on one):
+
+| Subcommand   | 0.10.0, 32 threads | 0.12.0, 32 threads | 0.10.0, 1 thread | 0.12.0, 1 thread |
+| ------------ | ------------------ | ------------------ | ---------------- | ---------------- |
+| metrics      | 236 ms             | 195 ms             | 2.29 s           | 1.79 s           |
+| `graph`      | 342 ms             | 191 ms             | 2.72 s           | 1.17 s           |
+| `history`    | 268 ms             | 226 ms             | 3.02 s           | 2.20 s           |
+| `duplicates` | 97 ms              | 93 ms              | 0.69 s           | 0.68 s           |
+
+The gains came from the loop below: `graph` parsed every file twice and measured its smells and
+assertions only to read its functions, and now measures the functions on the tree it already has;
+walks over a syntax tree reuse one cursor and one stack instead of a vector of children per node;
+smells and test cases stop walking up a node's ancestors (each step of which tree-sitter computes
+from the root) where a cheaper check already decides, skip the walks a language's table makes
+pointless, and find excluded test spans by binary search; and calls no longer build the text of a
+whole call chain to read its plain callee. The reports are byte for byte the same.
+
+### The performance loop
+
+- **Corpus.** `crates/tolva-metrics/scripts/bench-corpus.sh <dir>` clones this repository at a
+  pinned commit from the local clone (or `TOLVA_BENCH_SOURCE`) and checks the commit and tree
+  hashes, git's checksums of every file, so nothing is vendored and every run reads the same
+  bytes; `history` reads the clone's own history up to that commit.
+- **Benchmarks in the crate.** `cargo bench -p tolva-metrics --bench engine` runs divan (pinned)
+  over `TOLVA_BENCH_CORPUS`, or the crate's test fixtures without it: each subcommand end to end
+  (`subcommand::metrics`, `duplicates`, `graph`, `history`) and each phase alone over files parsed
+  once (`phase::parse`, `lines`, `functions`, `smells`, `assertions`, `tokens`, `imports`), with
+  warm-up, a fixed sample count, and allocations counted per phase. Divan is not built for
+  WebAssembly.
+- **End to end in CI.** `scripts/bench-engine.ts --corpus <dir> --head <binary> [--base <binary>]`
+  times each subcommand both builds have, after warm-up runs, the builds taking turns within each
+  sample in alternating order so that drift of the runner reaches both alike, and writes a
+  [`tolva-bench`](../interfaces/ci-contract.md#tolva-bench) file: the median wall time in
+  milliseconds, the sample count, and the standard deviation per subcommand, the base's beside the
+  head's. The `bench` job of tolva's CI builds the engine of the pull request's head and of its
+  merge base on one runner, times both, and uploads the file, which Verify reads (the `bench`
+  module: one indicator per benchmark, and `bench/regression` for a benchmark worse than its base
+  beyond the threshold and the noise). It runs on pull requests that change `crates/`, the Cargo
+  manifests, or the toolchain, and on `main`, where it times the head alone for `quality:record`.
+- **Phases of one run.** `--timings` writes `{"timings":{"total_ms":…,"phases":{"parse":{"ms":…,"calls":…},…}}}`
+  to stderr: `discover`, `read`, `parse`, `lines`, `functions`, `smells`, `assertions`, `tokens`,
+  `groups`, `imports`, `resolve`, `history`, `report`, and `serialize`, those that ran. Phases run
+  per file (`read` through `imports`) are summed over every file and thread, so on several cores
+  they add up to more than `total_ms`, the wall time; with `RAYON_NUM_THREADS=1` they add up to it.
+  Schema consumers read stdout and never see it.
+- **Profiles.** `scripts/profile-engine.sh [timings|allocs|samply|flamegraph] [--corpus <dir>] [-- <subcommand>]`
+  prepares the corpus and runs the engine built with the `profiling` profile (release with line
+  tables): `timings` and `allocs` need nothing beyond cargo; `samply` (`cargo install --locked samply`)
+  opens the Firefox Profiler, and `flamegraph` (`cargo install --locked flamegraph`) writes
+  `target/flamegraph.svg`, both needing `kernel.perf_event_paranoid` at 1 or lower on Linux. Where
+  perf events are unavailable (WSL without root, containers), a `pprof`-based harness linking the
+  library samples through `SIGPROF` instead; the numbers above were found that way.
+
+Every optimization keeps the golden tests (`tests/golden.rs`, the graph, duplicates, smells, and
+history goldens) identical; a change that alters a report is not an optimization.
 
 ## In tolva
 
