@@ -59,10 +59,15 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | Indicator | Kind | Unit | Direction | Module | Needs | Threshold |
 | --- | --- | --- | --- | --- | --- | --- |
 | `architecture/dependency-cycle` | signal count | signals | down | architecture | tolva-metrics 0.7.0 | — |
+| `architecture/low-cohesion` | signal count | signals | down | architecture | tolva-metrics 0.7.0 | `modules.architecture.maxLcom4` (default 0) |
 | `graph/cycles` | raw value | cycles | down | architecture | tolva-metrics 0.7.0 | — |
 | `graph/max-fan-out` | raw value | files | down | architecture | tolva-metrics 0.7.0 | — |
 | `graph/avg-instability` | raw value | ratio | down | architecture | tolva-metrics 0.7.0 | — |
 | `api/exported-count` | raw value | functions | down | architecture | tolva-metrics 0.7.0 | — |
+| `classes/count` | raw value | classes | down | architecture | tolva-metrics 0.7.0 | — |
+| `classes/wmc-max` | raw value | cyclomatic | down | architecture | tolva-metrics 0.7.0 | — |
+| `classes/lcom4-max` | raw value | groups | down | architecture | tolva-metrics 0.7.0 | — |
+| `classes/dit-max` | raw value | depth | down | architecture | tolva-metrics 0.7.0 | — |
 | `complexity/complex-function` | signal count | signals | down | complexity | tolva-metrics 0.7.0 or lizard 1.26.1 | `modules.complexity.maxCcn` (default 15) |
 | `complexity/long-function` | signal count | signals | down | complexity | tolva-metrics 0.7.0 or lizard 1.26.1 | `modules.complexity.maxLength` (default 80) |
 | `complexity/deep-nesting` | signal count | signals | down | complexity | tolva-metrics 0.7.0 | `modules.complexity.maxNesting` (default 4) |
