@@ -2,6 +2,12 @@
   "files": [
     {
       "language": "python",
+      "path": "__init__.py",
+      "reexports": ["billing.py", "helpers.py"],
+      "signatures": []
+    },
+    {
+      "language": "python",
       "path": "billing.py",
       "signatures": [
         {
@@ -115,6 +121,27 @@
               "rest": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "path": "helpers.py",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "shout",
+          "params": [
+            {
+              "name": "text",
+              "optional": false,
+              "rest": false,
+              "type": "str"
+            }
+          ],
+          "returns": "str"
         }
       ]
     }

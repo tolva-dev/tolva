@@ -301,6 +301,7 @@ interface Ecosystem {
   commentMarkers?: CommentMarkers[]; // how comments start in its files, for `notes`
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
   release?: ReleaseSupport; // the version in its manifests, and a pack → install → load smoke
+  apiEntries?(fs): Promise<string[]>; // where the public API starts: package exports, lib.rs, __init__.py
 }
 
 interface ReleaseSupport {

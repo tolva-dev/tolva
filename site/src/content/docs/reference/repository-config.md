@@ -130,6 +130,8 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `features.propose` | `boolean` | — |
 | `record` | `object` | `quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only. |
 | `record.runtime` | `boolean` | — |
+| `api` | `object` | `stage:verify`: where the public API starts; breaking changes elsewhere are `api/internal-change`. |
+| `api.entries` | `string[]` | Entry files of the public API (a directory ends in `/`); replace the ecosystems' (package exports, `lib.rs`, `__init__.py`, non-internal Go and Java packages). |
 | `release` | `object` | `stage:release` and the daemon's release loop: when a release is due, what makes it major, and its tag prefix and changelog. |
 | `release.lines` | `number` | Unreleased lines of product code. |
 | `release.changes` | `number` | Changes merged since the last release. |

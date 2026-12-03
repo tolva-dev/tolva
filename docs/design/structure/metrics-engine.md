@@ -243,9 +243,14 @@ keyed by language id like the assertion patterns, read by `src/api/`:
   of `public`, `protected`, `private` in Java's modifiers; left out when none is written.
 - **`exported`**: whether it is part of the public interface, so a function that is still declared
   but no longer exported tells a visibility reduction apart from a removal.
+- **`reexports`** per file: the files of the repository it exports again to its importers, resolved
+  like the [import graph](#import-graph): Rust's `pub use` and `pub mod` (the `reexport` modifier of
+  its table), JavaScript's `export … from` (the statement's `export` token), and every import of a
+  Python `__init__.py`. tolva follows them from the ecosystems' entry points to tell the public
+  API apart.
 
 Files are read in parallel and sorted by path, signatures by line, then name; files without a
-signature are left out.
+signature or a re-export are left out.
 
 ## History
 
@@ -469,9 +474,10 @@ type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `
 `tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
 repository does not read them as its own, and the test copies each fixture under their real names.
 
-`api` reports with a `schema` of its own, added in tolva-metrics 0.9.0; `type`, `visibility`, and
-`returns` are left out where nothing is written. `tests/api.rs` checks every directory of
-`tests/apis` against its `expected.json`:
+`api` reports with a `schema` of its own, added in tolva-metrics 0.9.0; `type`, `visibility`,
+`returns`, and `reexports` are left out where nothing is written. `tests/api.rs` checks every
+directory of `tests/apis` against its `expected.json`, copying manifests stored as `<name>.fixture`
+as the graph tests do:
 
 ```json
 {
@@ -494,6 +500,12 @@ repository does not read them as its own, and the test copies each fixture under
           "returns": "void"
         }
       ]
+    },
+    {
+      "path": "src/index.ts",
+      "language": "typescript",
+      "signatures": [],
+      "reexports": ["src/cart.ts"]
     }
   ]
 }
@@ -677,7 +689,9 @@ provider instead of reading as an empty repository.
 `stage:verify` runs `tolva-metrics api --root {root}` (`apiSurfaceTool` and `apiSurfaceAt` in
 `@tolva/plugin`) as a [local tool](../interfaces/modules.md#local-tools) at the base and the head
 trees, cached per tree like every engine run, keeps non-test, non-generated files, and diffs the
-exported signatures in core (`diffApi`): the [API check](../stages/verify/static.md#api). It runs
+exported signatures in core (`diffApi`), public where `publicPaths` reaches the file from the
+ecosystems' `apiEntries` (or `api.entries`) through `reexports`: the
+[API check](../stages/verify/static.md#api). It runs
 where an active module reads the engine; without the binary it is skipped, never failed.
 
 ### History in tolva

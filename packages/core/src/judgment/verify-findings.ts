@@ -25,7 +25,7 @@ export function verifyFindings(input: VerifyInput): Finding[] {
     ...smokeFindings(input.smoke),
     ...differentialFindings(input.differential),
     ...releaseFindings(input.release),
-    ...apiFindings(input.api, input.release !== undefined),
+    ...apiFindings(input.api, input.release),
     ...reviewFindings(input),
   ];
 }

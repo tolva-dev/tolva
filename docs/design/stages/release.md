@@ -95,12 +95,13 @@ real candidate `stage:verify` also:
   package). It runs where pull request code may run (under `--ci`, or with `runtime.local`), with
   no shell and no forge credentials; a failure is a `release/pack-failed` finding, `block` by
   default.
-- **Compares the exported API with the last release.** The [API diff](verify/static.md#api) runs
-  against the tag like the rest, so it covers the whole release, and every breaking change is
-  `high` there: an `api/breaking-change` blocks the candidate by default, so a release never breaks
-  its API without the owner accepting each change, and a repository that releases majors on
-  purpose lowers it with an effect rule. The report says how many breaking changes and additions
-  the release has since the tag.
+- **Compares the public API with the last release.** The [API diff](verify/static.md#api) runs
+  against the tag like the rest, so it covers the whole release. A breaking change to the public
+  API blocks the candidate (`high`) unless its version already makes a breaking bump over the tag
+  (a new major, or a new minor before 1.0.0), as when the owner overrides the version with
+  `--version` below what the changes call for; with the bump it needs a decision like any other.
+  Internal changes never block. The report says how many breaking changes, internal changes, and
+  additions the release has since the tag.
 - **Asks for the release.** A `release/approval` finding, `decide` by default and fingerprinted by
   the version, is always raised, so a candidate never lands without the owner.
 

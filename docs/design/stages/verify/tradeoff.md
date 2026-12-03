@@ -40,7 +40,7 @@ own finding, which is what an offsetting rule weighs:
 | ----------------------- | ----------------------------------------------------------------- |
 | `change/product-lines`  | Product code lines changed, against the origin's diff budget      |
 | `change/patch-coverage` | Patch coverage of the added lines, against `verify.patchCoverage` |
-| `api/breaking-changes`  | Breaking changes to the exported API ([API](static.md#api))       |
+| `api/breaking-changes`  | Breaking changes to the public API ([API](static.md#api))         |
 
 ## Net score
 

@@ -54,6 +54,7 @@ export * from './flow/work-items.ts';
 export * from './flow/work-type.ts';
 export * from './judgment/api-diff.ts';
 export * from './judgment/api-findings.ts';
+export * from './judgment/api-public.ts';
 export * from './judgment/api-signatures.ts';
 export * from './judgment/dependency-updates.ts';
 export * from './judgment/differential-findings.ts';

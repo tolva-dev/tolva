@@ -1,5 +1,6 @@
 //! The API surface: the signature of every named function and method outside other functions,
-//! with whether it is exported, as the base and head of a change are compared by tolva.
+//! with whether it is exported, and the files each file exports again, from which tolva tells the
+//! public API apart when it compares the base and head of a change.
 
 mod owners;
 mod params;
@@ -15,6 +16,7 @@ use crate::language::Role;
 use crate::languages::{self, Compiled};
 use crate::tree::{children, text, traverse};
 use rayon::prelude::*;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tables::{Signatures, table};
 use tree_sitter::Node;
@@ -23,10 +25,20 @@ const ANONYMOUS: &str = "(anonymous)";
 
 /// The signatures of `files`, labeled relative to `root`; unreadable files are left out.
 pub fn api(root: &Path, files: &[PathBuf]) -> ApiReport {
+    let mut reexports: HashMap<String, Vec<String>> = crate::graph::reexports(root, files)
+        .into_iter()
+        .map(|(path, targets)| (path, targets.into_iter().collect()))
+        .collect();
     let mut files: Vec<ApiFile> = files
         .par_iter()
         .filter_map(|path| api_file(root, path))
-        .filter(|file| !file.signatures.is_empty())
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|file| ApiFile {
+            reexports: reexports.remove(&file.path).unwrap_or_default(),
+            ..file
+        })
+        .filter(|file| !file.signatures.is_empty() || !file.reexports.is_empty())
         .collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
     ApiReport {
@@ -65,6 +77,7 @@ pub fn api_source(path: &str, source: &[u8]) -> Option<ApiFile> {
         path: path.to_string(),
         language: language.language.id.to_string(),
         signatures,
+        reexports: Vec::new(),
     })
 }
 

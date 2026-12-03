@@ -159,6 +159,33 @@
           ]
         }
       ]
+    },
+    {
+      "language": "typescript",
+      "path": "format.ts",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "money",
+          "params": [
+            {
+              "name": "amount",
+              "optional": false,
+              "rest": false,
+              "type": "number"
+            }
+          ],
+          "returns": "string"
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "path": "index.ts",
+      "reexports": ["cart.ts", "format.ts"],
+      "signatures": []
     }
   ],
   "schema": 1

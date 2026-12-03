@@ -371,14 +371,14 @@ unit, direction, the artifacts and tools it needs, and its threshold option.
 Verify also computes values per pull request that are judged on the change and not recorded as
 indicators:
 
-| Value                                                                      | Finding                                                                     | Limit                                                        |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Patch coverage                                                             | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown     |
-| Changed lines outside tests, documentation, generated files, and lockfiles | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none |
-| Assertions and skips                                                       | `transition/tests-reduced`                                                  | Any net removal or new skip                                  |
-| Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                   |
-| Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                    |
-| Breaking changes to the exported API (`api/breaking-changes`)              | `api/breaking-change`, with `api/added` for new exports                     | Any removed, unexported, or incompatibly changed export      |
+| Value                                                                      | Finding                                                                     | Limit                                                          |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Patch coverage                                                             | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown       |
+| Changed lines outside tests, documentation, generated files, and lockfiles | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none   |
+| Assertions and skips                                                       | `transition/tests-reduced`                                                  | Any net removal or new skip                                    |
+| Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                     |
+| Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                      |
+| Breaking changes to the public API (`api/breaking-changes`)                | `api/breaking-change`; `api/internal-change` and `api/added` inform         | Any removed, unexported, or incompatibly changed public export |
 
 Not measured yet: distributions such as complexity per function, and a pull request's net change
 across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).

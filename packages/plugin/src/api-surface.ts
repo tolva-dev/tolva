@@ -8,6 +8,8 @@ export interface ApiFile {
   path: string;
   language: string;
   signatures: ApiSignature[];
+  /** The files of the repository it exports again (`pub use`, `export … from`, `__init__.py` imports). */
+  reexports?: string[];
 }
 
 export interface ApiSignature {

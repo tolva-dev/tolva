@@ -2,7 +2,8 @@
   "files": [
     {
       "language": "rust",
-      "path": "lib.rs",
+      "path": "src/lib.rs",
+      "reexports": ["src/util.rs"],
       "signatures": [
         {
           "exported": true,
@@ -124,6 +125,36 @@
             }
           ],
           "returns": "f64",
+          "visibility": "pub"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "path": "src/util.rs",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "helper",
+          "params": [
+            {
+              "name": "x",
+              "optional": false,
+              "rest": false,
+              "type": "u8"
+            }
+          ],
+          "returns": "u8",
+          "visibility": "pub"
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 5,
+          "name": "hidden",
+          "params": [],
           "visibility": "pub"
         }
       ]

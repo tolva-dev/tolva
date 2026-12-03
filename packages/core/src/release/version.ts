@@ -54,6 +54,21 @@ export function nextVersion(current: string, bump: ReleaseBump): string | undefi
   return `${major}.${minor}.${patch + 1}`;
 }
 
+/**
+ * Whether `version` already makes a breaking bump over the release tag `since` (any prefix): a new
+ * major, or a new minor before 1.0.0. A first release, or a tag without a version, breaks nothing.
+ */
+export function bumpsBreaking(version: string, since: string | undefined): boolean {
+  const [to, from] = [semver(version), since === undefined ? undefined : semver(since)];
+  if (!to || !from) return true;
+  const [[major = 0, minor = 0], [released = 0, releasedMinor = 0]] = [to, from];
+  return major > released || (released === 0 && major === 0 && minor > releasedMinor);
+}
+
+function semver(text: string): number[] | undefined {
+  return /(\d+)\.(\d+)\.(\d+)/.exec(text)?.slice(1).map(Number);
+}
+
 /** Whether `text` is a plain semver version without a leading `v`. */
 export function isVersion(text: string): boolean {
   return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(text);

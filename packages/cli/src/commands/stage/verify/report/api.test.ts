@@ -15,35 +15,41 @@ function reportWith(api: ApiOutcome, release?: { version: string; since: string 
   return { outcome, report: verifyReport({ ...sampleInput(), outcome, quality: measured }) };
 }
 
+const at = (name: string, line: number) => ({ path: 'src/a.ts', name, line });
 const changes: ApiOutcome['changes'] = [
-  { kind: 'added', path: 'src/a.ts', name: 'g', line: 9, detail: 'added' },
-  {
-    kind: 'signature',
-    path: 'src/a.ts',
-    name: 'f',
-    line: 3,
-    detail: 'requires 2 parameters, was 1',
-  },
+  { kind: 'added', ...at('g', 9), detail: 'added', public: true },
+  { kind: 'removed', ...at('helper', 5), detail: 'removed', public: false },
+  { kind: 'signature', ...at('f', 3), detail: 'requires 2 parameters, was 1', public: true },
 ];
 
 describe('the API section', () => {
-  it('lists breaking changes first, asks for a decision, and shows the trade-off value', () => {
+  it('lists public breaking changes, then internal ones, asks for a decision, and shows the value', () => {
     const { outcome, report } = reportWith({ status: 'measured', changes });
     expect(outcome.verdict).toBe('needs-decision');
-    expect(report).toContain('API</b> · 1 breaking change, 1 addition');
+    expect(report).toContain('API</b> · 1 breaking change, 1 internal change, 1 addition');
     expect(report).toMatch(
-      /breaking: signature \| `src\/a.ts:3` `f` \| requires 2 parameters, was 1 \|\n\| added \| `src\/a.ts:9` `g`/,
+      /breaking: signature \| `src\/a.ts:3` `f` \| requires 2 parameters, was 1 \|\n\| breaking: removed \(internal\) \| `src\/a.ts:5` `helper` \| removed \|\n\| added \| `src\/a.ts:9` `g`/,
     );
     expect(report).toContain('| `api/breaking-changes` | 1 changes | — | no limit |');
   });
 
-  it('blocks a release candidate and compares it with the last release', () => {
-    const { outcome, report } = reportWith(
+  it('only informs when every breaking change is internal', () => {
+    const internal = changes.filter((change) => !change.public);
+    expect(reportWith({ status: 'measured', changes: internal }).outcome.verdict).toBe('pass');
+  });
+
+  it('blocks a release candidate whose version does not bump major', () => {
+    const minor = reportWith(
+      { status: 'measured', changes },
+      { version: '1.5.0', since: 'v1.4.0' },
+    );
+    expect(minor.outcome.verdict).toBe('fail');
+    expect(minor.report).toContain('1 addition since the last release');
+    const major = reportWith(
       { status: 'measured', changes },
       { version: '2.0.0', since: 'v1.4.0' },
     );
-    expect(outcome.verdict).toBe('fail');
-    expect(report).toContain('1 breaking change, 1 addition since the last release');
+    expect(major.outcome.verdict).toBe('needs-decision');
   });
 
   it('says why the API was not compared', () => {

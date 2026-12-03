@@ -17,8 +17,8 @@ describe('diffApi', () => {
   it('reports a removed export as breaking and a new one as an addition', () => {
     const changes = diffApi([file('x.ts', fn('old'))], [file('x.ts', fn('fresh', { line: 3 }))]);
     expect(changes).toEqual([
-      { kind: 'removed', path: 'x.ts', name: 'old', line: 1, detail: 'removed' },
-      { kind: 'added', path: 'x.ts', name: 'fresh', line: 3, detail: 'added' },
+      { kind: 'removed', path: 'x.ts', name: 'old', line: 1, detail: 'removed', public: true },
+      { kind: 'added', path: 'x.ts', name: 'fresh', line: 3, detail: 'added', public: true },
     ]);
     expect(changes.map(isBreaking)).toEqual([true, false]);
   });
@@ -31,6 +31,7 @@ describe('diffApi', () => {
         kind: 'visibility',
         ...{ path: 'x.rs', name: 'f', line: 1 },
         detail: 'no longer exported: `pub` → `pub(crate)`',
+        public: true,
       },
     ]);
   });
@@ -52,6 +53,7 @@ describe('diffApi', () => {
         name: 'f',
         line: 1,
         detail: 'requires 1 parameters, was 0',
+        public: true,
       },
     ]);
   });
@@ -64,6 +66,7 @@ describe('diffApi', () => {
         kind: 'signature',
         ...{ path: 'b.ts', name: 'f', line: 1 },
         detail: 'requires 1 parameters, was 0 (moved from `a.ts`)',
+        public: true,
       },
     ]);
     const python = { ...file('b.py', fn('f')), language: 'python' };
@@ -74,7 +77,19 @@ describe('diffApi', () => {
     const base = [file('x.ts', fn('get'), fn('get', { line: 2, params: [a] }))];
     const head = [file('x.ts', fn('get'))];
     expect(diffApi(base, head)).toEqual([
-      { kind: 'removed', path: 'x.ts', name: 'get', line: 2, detail: 'removed' },
+      { kind: 'removed', path: 'x.ts', name: 'get', line: 2, detail: 'removed', public: true },
+    ]);
+  });
+
+  it('marks a breaking change public by the base and an addition by the head', () => {
+    const base = [file('pub.ts', fn('a')), file('lib.ts', fn('b'))];
+    const head = [file('pub.ts', fn('c')), file('lib.ts', fn('d'))];
+    const scope = { base: new Set(['pub.ts']), head: new Set(['lib.ts']) };
+    expect(diffApi(base, head, scope).map((change) => [change.name, change.public])).toEqual([
+      ['b', false],
+      ['d', true],
+      ['a', true],
+      ['c', false],
     ]);
   });
 });

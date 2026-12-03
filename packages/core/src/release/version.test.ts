@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bumpOf, conventional, isVersion, nextVersion, plannedVersion } from './version.ts';
+import {
+  bumpOf,
+  bumpsBreaking,
+  conventional,
+  isVersion,
+  nextVersion,
+  plannedVersion,
+} from './version.ts';
 
 const none = { messages: [], breaking: [], dependencyMajors: [] };
 
@@ -72,5 +79,18 @@ describe('plannedVersion', () => {
     [{ released: 'nightly', bump: minor }, undefined],
   ])('plans %j as %j', (inputs, plan) => {
     expect(plannedVersion(inputs)).toEqual(plan);
+  });
+});
+
+describe('bumpsBreaking', () => {
+  it.each([
+    ['2.0.0', 'v1.4.2', true],
+    ['1.5.0', 'v1.4.2', false],
+    ['0.5.0', 'v0.4.2', true],
+    ['0.4.3', 'v0.4.2', false],
+    ['1.0.0', 'release-0.9.0', true],
+    ['1.0.0', undefined, true],
+  ])('%s over %s is %s', (version, since, expected) => {
+    expect(bumpsBreaking(version, since)).toBe(expected);
   });
 });

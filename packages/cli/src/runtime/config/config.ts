@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import {
+  apiPolicySchema,
   aspects,
   differentialChecksSchema,
   releasePolicySchema,
@@ -171,6 +172,11 @@ export const repoConfig = z.strictObject({
     .optional()
     .describe(
       '`quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only.',
+    ),
+  api: apiPolicySchema
+    .optional()
+    .describe(
+      '`stage:verify`: where the public API starts; breaking changes elsewhere are `api/internal-change`.',
     ),
   release: releasePolicySchema
     .optional()

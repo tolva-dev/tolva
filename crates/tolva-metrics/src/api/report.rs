@@ -8,7 +8,7 @@ pub const API_SCHEMA_VERSION: u32 = 1;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ApiReport {
     pub schema: u32,
-    /// By path; files without a named top-level function or method are left out.
+    /// By path; files without a signature or a re-export are left out.
     pub files: Vec<ApiFile>,
 }
 
@@ -19,6 +19,10 @@ pub struct ApiFile {
     pub language: String,
     /// By line, then name.
     pub signatures: Vec<Signature>,
+    /// The files of the repository it exports again (`pub use`, `export … from`, imports of a
+    /// Python `__init__.py`), sorted; left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reexports: Vec<String>,
 }
 
 /// One named function or method outside other functions, exported or not.

@@ -50,6 +50,12 @@ export interface Ecosystem {
   runtimeHints?: RuntimeHinter[];
   /** How a release candidate writes its version and how its built package is smoke tested. */
   release?: ReleaseSupport;
+  /**
+   * The entry points of the public API at a tree: files whose exports, and the exports of what
+   * they re-export, are public (a package's entry file, a crate's `lib.rs`), or directories ending
+   * in `/` all of whose files are.
+   */
+  apiEntries?(fs: FileSystem): Promise<string[]>;
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */

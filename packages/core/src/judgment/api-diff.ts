@@ -13,6 +13,14 @@ export interface ApiChange {
   line: number;
   /** What changed, for people. */
   detail: string;
+  /** Part of the public API: at the base for a breaking change, at the head for an addition. */
+  public: boolean;
+}
+
+/** Which files' exports are public at the base and at the head; everything when not given. */
+export interface ApiScope {
+  base: ReadonlySet<string>;
+  head: ReadonlySet<string>;
 }
 
 export function isBreaking(change: ApiChange): boolean {
@@ -20,10 +28,16 @@ export function isBreaking(change: ApiChange): boolean {
 }
 
 /**
- * The exported API of `head` against `base`. An export that left its file for another file of the
- * same language under the same name and kind moved: only its signature changes count.
+ * The exported API of `head` against `base`, each change public where `scope` says its file is (at
+ * the base for a breaking change, at the head for an addition). An export that left its file for
+ * another file of the same language under the same name and kind moved: only its signature
+ * changes count.
  */
-export function diffApi(base: readonly ApiFile[], head: readonly ApiFile[]): ApiChange[] {
+export function diffApi(
+  base: readonly ApiFile[],
+  head: readonly ApiFile[],
+  scope?: ApiScope,
+): ApiChange[] {
   const [before, after] = [base.flatMap(entries), head.flatMap(entries)];
   const [baseAt, headAt] = [byKey(before), byKey(after)];
   const exported = before.filter((entry) => entry.signature.exported);
@@ -36,9 +50,20 @@ export function diffApi(base: readonly ApiFile[], head: readonly ApiFile[]): Api
   );
   const targets = new Set([...moves.values()].map((entry) => entry.key));
   return [
-    ...exported.flatMap((entry) => changesOf(entry, headAt.get(entry.key) ?? moves.get(entry.key))),
-    ...fresh.filter((entry) => !targets.has(entry.key)).map(addedChange),
+    ...exported.flatMap((entry) =>
+      changesOf(entry, headAt.get(entry.key) ?? moves.get(entry.key)).map((change) => ({
+        ...change,
+        public: isPublic(scope?.base, entry),
+      })),
+    ),
+    ...fresh
+      .filter((entry) => !targets.has(entry.key))
+      .map((entry) => ({ ...addedChange(entry), public: isPublic(scope?.head, entry) })),
   ].sort(byPlace);
+}
+
+function isPublic(paths: ReadonlySet<string> | undefined, entry: Entry): boolean {
+  return paths ? paths.has(entry.path) : true;
 }
 
 /** A signature where it is declared; `key` tells apart same-named ones in a file by their order. */
@@ -96,7 +121,7 @@ function addedChange(entry: Entry): ApiChange {
 
 function change(kind: ApiChange['kind'], entry: Entry, detail: string): ApiChange {
   const { name, line } = entry.signature;
-  return { kind, path: entry.path, name, line, detail };
+  return { kind, path: entry.path, name, line, detail, public: true };
 }
 
 function byPlace(a: ApiChange, b: ApiChange): number {

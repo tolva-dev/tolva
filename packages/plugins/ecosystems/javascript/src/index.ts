@@ -17,9 +17,11 @@ import { javascriptRelease } from './release.ts';
 import { npmDeclared, pnpmDeclared } from './declared.ts';
 import { npmReleaseHistory } from './release-history.ts';
 import { yarnDeclared } from './yarn-declared.ts';
+import { packageEntries } from './api-entries.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
+  apiEntries: packageEntries,
   commentMarkers: [
     { ...cLikeComments, extensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'] },
     { inline: ['<!--', '//', '/*'], leading: ['*'], extensions: ['vue', 'svelte'] },

@@ -5,34 +5,45 @@ import { more, plural, table } from '../../../../runtime/report/markdown.ts';
 const title = 'API';
 const maxRows = 30;
 
-/** The exported API's changes against the base: breaking ones first, then additions. */
+/** The exported API's changes against the base: public breaking ones first, internal ones after. */
 export function apiSection({ outcome }: ReportInput): Section | undefined {
   const api = outcome.api;
   if (!api) return undefined;
   if (api.status === 'skipped')
     return { status: 'none', title, result: 'skipped', body: [`Skipped: ${api.reason ?? ''}`] };
-  const breaking = api.changes.filter(isBreaking);
-  const added = api.changes.length - breaking.length;
-  const ordered = [...breaking, ...api.changes.filter((change) => !isBreaking(change))];
+  const ordered = [...api.changes].sort((a, b) => rank(a) - rank(b));
+  const breaking = ordered.filter((change) => rank(change) === 0).length;
   return {
-    status: breaking.length > 0 ? 'fail' : added > 0 ? 'info' : 'pass',
+    status: breaking > 0 ? 'fail' : ordered.length > 0 ? 'info' : 'pass',
     title,
-    result: resultOf(breaking.length, added, outcome.release !== undefined),
+    result: resultOf(ordered, outcome.release !== undefined),
     body: [
       ...table(['Change', 'Export', 'Detail'], ordered.slice(0, maxRows).map(changeRow)),
       ...more(ordered.length - maxRows, 'changes'),
-      ...(api.changes.length === 0 ? ['No exported function or method changed.'] : []),
+      ...(ordered.length === 0 ? ['No exported function or method changed.'] : []),
     ],
   };
 }
 
-function resultOf(breaking: number, added: number, candidate: boolean): string {
-  if (breaking + added === 0) return 'no change';
-  const against = candidate ? ' since the last release' : '';
-  return `${plural(breaking, 'breaking change')}, ${plural(added, 'addition')}${against}`;
+/** Public breaking, internal breaking, public additions, internal additions. */
+function rank(change: ApiChange): number {
+  return (isBreaking(change) ? 0 : 2) + (change.public ? 0 : 1);
+}
+
+function resultOf(changes: readonly ApiChange[], candidate: boolean): string {
+  if (changes.length === 0) return 'no change';
+  const count = (wanted: number) => changes.filter((change) => rank(change) === wanted).length;
+  const parts = [
+    plural(count(0), 'breaking change'),
+    ...(count(1) > 0 ? [plural(count(1), 'internal change')] : []),
+    plural(count(2), 'addition'),
+  ];
+  return `${parts.join(', ')}${candidate ? ' since the last release' : ''}`;
 }
 
 function changeRow(change: ApiChange): string[] {
   const where = `\`${change.path}:${change.line}\` \`${change.name}\``;
-  return [isBreaking(change) ? `breaking: ${change.kind}` : change.kind, where, change.detail];
+  const scope = change.public ? '' : ' (internal)';
+  const label = isBreaking(change) ? `breaking: ${change.kind}` : change.kind;
+  return [`${label}${scope}`, where, change.detail];
 }
