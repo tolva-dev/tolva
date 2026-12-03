@@ -90,6 +90,9 @@ describe('bumpsBreaking', () => {
     ['0.4.3', 'v0.4.2', false],
     ['1.0.0', 'release-0.9.0', true],
     ['1.0.0', undefined, true],
+    ['1.5.0', 'v1.4.0-rc.1', false],
+    ['1.5.0', 'v1.x', true],
+    ['1.5.0', `v${'9'.repeat(5000)}`, true],
   ])('%s over %s is %s', (version, since, expected) => {
     expect(bumpsBreaking(version, since)).toBe(expected);
   });

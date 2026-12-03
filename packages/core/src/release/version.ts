@@ -65,8 +65,28 @@ export function bumpsBreaking(version: string, since: string | undefined): boole
   return major > released || (released === 0 && major === 0 && minor > releasedMinor);
 }
 
+/**
+ * The major, minor, and patch of the `x.y.z` that starts at the first digit of `text` (after any tag
+ * prefix), read without a regular expression, as tags are untrusted; the patch may run on into a
+ * pre-release (`3-rc.1`).
+ */
 function semver(text: string): number[] | undefined {
-  return /(\d+)\.(\d+)\.(\d+)/.exec(text)?.slice(1).map(Number);
+  const start = [...text].findIndex(isDigit);
+  if (start < 0) return undefined;
+  const [major = '', minor = '', patch = ''] = text.slice(start).split('.', 3);
+  const parts = [major, minor, leadingDigits(patch)];
+  return parts.every((part) => part.length > 0 && [...part].every(isDigit))
+    ? parts.map(Number)
+    : undefined;
+}
+
+function leadingDigits(part: string): string {
+  const end = [...part].findIndex((char) => !isDigit(char));
+  return end < 0 ? part : part.slice(0, end);
+}
+
+function isDigit(char: string): boolean {
+  return char >= '0' && char <= '9';
 }
 
 /** Whether `text` is a plain semver version without a leading `v`. */

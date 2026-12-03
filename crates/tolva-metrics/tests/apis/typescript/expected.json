@@ -7,7 +7,7 @@
         {
           "exported": true,
           "kind": "function",
-          "line": 4,
+          "line": 3,
           "name": "total",
           "params": [
             {
@@ -28,7 +28,7 @@
         {
           "exported": true,
           "kind": "function",
-          "line": 9,
+          "line": 8,
           "name": "format",
           "params": [
             {
@@ -54,7 +54,7 @@
         {
           "exported": false,
           "kind": "function",
-          "line": 12,
+          "line": 11,
           "name": "internal",
           "params": [
             {
@@ -68,7 +68,7 @@
         {
           "exported": true,
           "kind": "method",
-          "line": 17,
+          "line": 16,
           "name": "Cart.constructor",
           "params": [
             {
@@ -82,7 +82,7 @@
         {
           "exported": true,
           "kind": "method",
-          "line": 19,
+          "line": 18,
           "name": "Cart.add",
           "params": [
             {
@@ -104,7 +104,7 @@
         {
           "exported": false,
           "kind": "method",
-          "line": 23,
+          "line": 22,
           "name": "Cart.count",
           "params": [],
           "returns": "number",
@@ -113,14 +113,14 @@
         {
           "exported": false,
           "kind": "method",
-          "line": 27,
+          "line": 26,
           "name": "Cart.#secret",
           "params": []
         },
         {
           "exported": true,
           "kind": "method",
-          "line": 33,
+          "line": 32,
           "name": "Prices.round",
           "params": [
             {
@@ -141,7 +141,7 @@
         {
           "exported": true,
           "kind": "function",
-          "line": 38,
+          "line": 37,
           "name": "listed",
           "params": [
             {

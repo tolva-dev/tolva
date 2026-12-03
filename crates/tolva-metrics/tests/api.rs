@@ -1,6 +1,7 @@
 //! Golden tests: every directory of `tests/apis` reports exactly the signatures and re-exports its
-//! `expected.json` says. Manifests are stored as `<name>.fixture` and copied under their real names
-//! to a temporary directory, as the graph tests do. Regenerate with `BLESS=1 cargo test --test api`
+//! `expected.json` says. Manifests and JavaScript and TypeScript sources are stored as
+//! `<name>.fixture`, so the repository's own tools (knip, ESLint) do not read them, and copied under
+//! their real names to a temporary directory, as the graph tests do. Regenerate with `BLESS=1 cargo test --test api`
 //! and review the diff by hand.
 
 use serde_json::Value;

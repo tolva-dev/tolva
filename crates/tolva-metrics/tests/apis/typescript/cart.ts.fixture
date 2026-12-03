@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-namespace -- a namespace owns the methods it declares */
 import type { Item } from './item';
 
 export function total(items: Item[], discount?: number): number {
