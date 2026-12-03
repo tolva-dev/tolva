@@ -1,0 +1,54 @@
+{
+  "files": [
+    {
+      "language": "tsx",
+      "path": "panel.tsx",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 3,
+          "name": "Panel",
+          "params": [
+            {
+              "name": "{ title, open = false }",
+              "optional": false,
+              "rest": false,
+              "type": "Props"
+            }
+          ],
+          "returns": "JSX.Element"
+        },
+        {
+          "exported": false,
+          "kind": "function",
+          "line": 7,
+          "name": "Hidden",
+          "params": [
+            {
+              "name": "props",
+              "optional": false,
+              "rest": false,
+              "type": "Props"
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 9,
+          "name": "App",
+          "params": [
+            {
+              "name": "props",
+              "optional": false,
+              "rest": false,
+              "type": "Props"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}

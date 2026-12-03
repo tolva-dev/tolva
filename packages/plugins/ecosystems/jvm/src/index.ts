@@ -9,10 +9,12 @@ import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
 import { java } from './runtime.ts';
 import { mavenUpdates } from './updates.ts';
+import { packageSources } from './api-entries.ts';
 
 /** Java and Kotlin on the JVM, built with Maven or Gradle; Scala with sbt is detected and read only. */
 export const jvm: Ecosystem = {
   id: 'jvm',
+  apiEntries: packageSources,
   commentMarkers: [
     { ...cLikeComments, extensions: ['java', 'kt', 'kts', 'scala', 'groovy', 'gradle'] },
   ],

@@ -1,5 +1,8 @@
 export type {
   AgentRunner,
+  ApiFile,
+  ApiParam,
+  ApiSignature,
   AppForm,
   AppRequest,
   AppSetup,
@@ -103,6 +106,8 @@ export type {
 export {
   agentKindNames,
   agentKinds,
+  apiSurfaceAt,
+  apiSurfaceTool,
   codeHistory,
   definePlugin,
   failedTestIds,

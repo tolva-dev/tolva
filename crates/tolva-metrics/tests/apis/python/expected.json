@@ -1,0 +1,150 @@
+{
+  "files": [
+    {
+      "language": "python",
+      "path": "__init__.py",
+      "reexports": ["billing.py", "helpers.py"],
+      "signatures": []
+    },
+    {
+      "language": "python",
+      "path": "billing.py",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 4,
+          "name": "charge",
+          "params": [
+            {
+              "name": "amount",
+              "optional": false,
+              "rest": false,
+              "type": "int"
+            },
+            {
+              "name": "currency",
+              "optional": true,
+              "rest": false,
+              "type": "str"
+            },
+            {
+              "name": "items",
+              "optional": false,
+              "rest": true
+            },
+            {
+              "name": "note",
+              "optional": true,
+              "rest": false,
+              "type": "Optional[str]"
+            },
+            {
+              "name": "meta",
+              "optional": false,
+              "rest": true
+            }
+          ],
+          "returns": "bool"
+        },
+        {
+          "exported": false,
+          "kind": "function",
+          "line": 11,
+          "name": "_private",
+          "params": [
+            {
+              "name": "x",
+              "optional": false,
+              "rest": false
+            }
+          ]
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 16,
+          "name": "Invoice.__init__",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "number",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "lines",
+              "optional": false,
+              "rest": false,
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 19,
+          "name": "Invoice.total",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "tax",
+              "optional": false,
+              "rest": false,
+              "type": "float"
+            },
+            {
+              "name": "rounding",
+              "optional": true,
+              "rest": false
+            }
+          ],
+          "returns": "float"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 22,
+          "name": "Invoice._hidden",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "path": "helpers.py",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "shout",
+          "params": [
+            {
+              "name": "text",
+              "optional": false,
+              "rest": false,
+              "type": "str"
+            }
+          ],
+          "returns": "str"
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}

@@ -13,7 +13,9 @@ export const releasePolicySchema = z.strictObject({
   breaking: z
     .array(z.string())
     .optional()
-    .describe('Finding kinds on a merged pull request that make the release major.'),
+    .describe(
+      'Finding kinds on a merged pull request that make the release major; default `api/breaking-change`.',
+    ),
   tagPrefix: z.string().optional().describe('Put before the version in the tag; default `v`.'),
   changelog: z.string().optional().describe('The changelog file; default `CHANGELOG.md`.'),
 });
@@ -21,4 +23,11 @@ export const releasePolicySchema = z.strictObject({
 export type ReleasePolicy = z.infer<typeof releasePolicySchema>;
 
 export const defaultTagPrefix = 'v';
+/** The finding kinds that make a release major when `release.breaking` is not set. */
+export const defaultBreakingKinds: readonly string[] = ['api/breaking-change'];
+
+/** The finding kinds on a merged pull request that make the release major; `[]` turns them off. */
+export function breakingKinds(policy: ReleasePolicy): readonly string[] {
+  return policy.breaking ?? defaultBreakingKinds;
+}
 export const defaultChangelog = 'CHANGELOG.md';

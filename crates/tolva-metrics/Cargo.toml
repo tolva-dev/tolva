@@ -1,6 +1,6 @@
 [package]
 name = "tolva-metrics"
-version = "0.10.0"
+version = "0.11.0"
 description = "Fast tree-sitter metrics engine for tolva: size, complexity, nesting, Halstead, maintainability, and documentation per function, duplicated blocks, the import graph, and hotspots from git history"
 edition.workspace = true
 license.workspace = true

@@ -1,0 +1,164 @@
+{
+  "files": [
+    {
+      "language": "rust",
+      "path": "src/lib.rs",
+      "reexports": ["src/util.rs"],
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 6,
+          "name": "Ledger.new",
+          "params": [],
+          "returns": "Self",
+          "visibility": "pub"
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 10,
+          "name": "Ledger.post",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "amount",
+              "optional": false,
+              "rest": false,
+              "type": "i64"
+            },
+            {
+              "name": "memo",
+              "optional": false,
+              "rest": false,
+              "type": "Option<&str>"
+            }
+          ],
+          "returns": "Result<(), String>",
+          "visibility": "pub"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 15,
+          "name": "Ledger.audit",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            }
+          ],
+          "returns": "usize",
+          "visibility": "pub(crate)"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 19,
+          "name": "Ledger.private",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            }
+          ]
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 23,
+          "name": "Report.render",
+          "params": [
+            {
+              "name": "self",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "width",
+              "optional": false,
+              "rest": false,
+              "type": "usize"
+            }
+          ],
+          "returns": "String"
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 28,
+          "name": "balance",
+          "params": [
+            {
+              "name": "ledger",
+              "optional": false,
+              "rest": false,
+              "type": "&Ledger"
+            },
+            {
+              "name": "at",
+              "optional": false,
+              "rest": false,
+              "type": "u64"
+            }
+          ],
+          "returns": "i64",
+          "visibility": "pub"
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 33,
+          "name": "tax.rate",
+          "params": [
+            {
+              "name": "region",
+              "optional": false,
+              "rest": false,
+              "type": "&str"
+            }
+          ],
+          "returns": "f64",
+          "visibility": "pub"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "path": "src/util.rs",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "helper",
+          "params": [
+            {
+              "name": "x",
+              "optional": false,
+              "rest": false,
+              "type": "u8"
+            }
+          ],
+          "returns": "u8",
+          "visibility": "pub"
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 5,
+          "name": "hidden",
+          "params": [],
+          "visibility": "pub"
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}
