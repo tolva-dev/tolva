@@ -17,8 +17,11 @@ pub mod history;
 pub mod language;
 pub mod languages;
 mod lines;
+#[doc(hidden)]
+pub mod phases;
 pub mod report;
 mod smells;
+pub mod timings;
 mod tree;
 
 pub use collect::{changed, discover, label};
@@ -26,40 +29,40 @@ pub use report::{
     FileMetrics, FunctionMetrics, Halstead, Report, SCHEMA_VERSION, Smell, TestCase, Totals,
 };
 
+use languages::Compiled;
 use lines::LineMap;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+use timings::{Phase, time};
+use tree_sitter::Node;
 
 /// Measures every file in parallel; unsupported or unreadable files are left out.
 pub fn analyze(root: &Path, files: &[PathBuf]) -> Report {
-    Report::of(
-        files
-            .par_iter()
-            .filter_map(|path| analyze_file(root, path))
-            .collect(),
-    )
+    let measured = files
+        .par_iter()
+        .filter_map(|path| analyze_file(root, path))
+        .collect();
+    time(Phase::Report, || Report::of(measured))
 }
 
 /// Measures one file, labeled relative to `root`.
 pub fn analyze_file(root: &Path, path: &Path) -> Option<FileMetrics> {
-    let source = std::fs::read(path)
-        .inspect_err(|error| eprintln!("tolva-metrics: skipping {}: {error}", path.display()))
-        .ok()?;
+    let source = read_source(path)?;
     analyze_source(&label(root, path), &source)
 }
 
 /// Measures `source` as the language its `path` extension names.
 pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
     let language = languages::for_path(Path::new(path))?;
-    let mut parser = tree_sitter::Parser::new();
-    parser.set_language(&language.grammar()).ok()?;
-    let tree = parser.parse(source, None)?;
+    let tree = language.parse(source)?;
     let root = tree.root_node();
-    let map = LineMap::of(root, source, language);
-    let mut functions = functions::functions(root, source, language, &map);
-    functions.sort_by(|a, b| (a.start, a.end, &a.name).cmp(&(b.start, b.end, &b.name)));
+    let map = time(Phase::Lines, || LineMap::of(root, source, language));
+    let functions = sorted_functions(root, source, language, &map);
     let (code, comment) = (map.code_lines(), map.comment_lines());
-    let found = smells::find(root, source, language);
+    let found = time(Phase::Smells, || smells::find(root, source, language));
+    let assertions = time(Phase::Assertions, || {
+        assertions::count(root, source, language.language.id)
+    });
     Some(FileMetrics {
         path: path.to_string(),
         language: language.language.id.to_string(),
@@ -69,9 +72,30 @@ pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
         blank: map.lines() - code - comment,
         comment_density: density(comment, code),
         functions,
-        assertions: assertions::count(root, source, language.language.id),
+        assertions,
         smells: found.smells,
         tests: found.tests,
+    })
+}
+
+/// The file's bytes; an unreadable file is reported on stderr and left out.
+pub(crate) fn read_source(path: &Path) -> Option<Vec<u8>> {
+    time(Phase::Read, || std::fs::read(path))
+        .inspect_err(|error| eprintln!("tolva-metrics: skipping {}: {error}", path.display()))
+        .ok()
+}
+
+/// Every function of the tree, ordered by start line, then end line, then name.
+pub(crate) fn sorted_functions(
+    root: Node,
+    source: &[u8],
+    language: &Compiled,
+    map: &LineMap,
+) -> Vec<FunctionMetrics> {
+    time(Phase::Functions, || {
+        let mut functions = functions::functions(root, source, language, map);
+        functions.sort_by(|a, b| (a.start, a.end, &a.name).cmp(&(b.start, b.end, &b.name)));
+        functions
     })
 }
 

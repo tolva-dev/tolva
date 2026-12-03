@@ -50,9 +50,11 @@ impl Compiled {
 
     /// The syntax tree of `source` in this language.
     pub fn parse(&self, source: &[u8]) -> Option<tree_sitter::Tree> {
-        let mut parser = tree_sitter::Parser::new();
-        parser.set_language(&self.grammar()).ok()?;
-        parser.parse(source, None)
+        crate::timings::time(crate::timings::Phase::Parse, || {
+            let mut parser = tree_sitter::Parser::new();
+            parser.set_language(&self.grammar()).ok()?;
+            parser.parse(source, None)
+        })
     }
 }
 

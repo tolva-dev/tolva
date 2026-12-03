@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the reports a job produced into <dir>/<artifact name>/, the layout tolva reads with
-# --artifacts. Reads LCOV, JUNIT, SARIF, and LICENSES (each optional); prints nothing but notes.
+# --artifacts. Reads LCOV, JUNIT, SARIF, LICENSES, and BENCH (each optional); prints nothing but notes.
 # Usage: collect.sh <dir>
 set -euo pipefail
 
@@ -16,3 +16,4 @@ collect tolva-coverage "${LCOV:-}"
 collect tolva-tests "${JUNIT:-}"
 collect tolva-findings "${SARIF:-}"
 collect tolva-sbom "${LICENSES:-}"
+collect tolva-bench "${BENCH:-}"

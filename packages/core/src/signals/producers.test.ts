@@ -68,6 +68,13 @@ describe('repositoryProducers', () => {
     ]);
   });
 
+  it('collects benchmarks from the conventional report path, without a recipe', async () => {
+    expect(await producer('bench')?.reports?.({ ...input, ecosystems: [] })).toEqual([
+      'reports/bench.json',
+    ]);
+    expect(producer('bench')?.artifact.name).toBe('tolva-bench');
+  });
+
   it('has nothing to collect without a recipe', async () => {
     expect(await producer('tests')?.reports?.({ ...input, ecosystems: [] })).toEqual([]);
   });

@@ -15,6 +15,9 @@ inputs:
   sbom:
     description: Path to a CycloneDX SBOM or a license listing of the installed packages (pnpm licenses list --json, cargo metadata, pip inspect, Go module license files, gem metadata), kept as tolva-sbom
     required: false
+  bench:
+    description: Path to a tolva-bench JSON file of the repository's benchmark harness
+    required: false
   artifacts:
     description: Directory already holding reports as tolva-coverage/, tolva-tests/, tolva-findings/, tolva-sbom/
     required: false
@@ -43,6 +46,7 @@ runs:
         JUNIT: ${{ inputs.junit }}
         SARIF: ${{ inputs.sarif }}
         LICENSES: ${{ inputs.sbom }}
+        BENCH: ${{ inputs.bench }}
         ARTIFACTS: ${{ inputs.artifacts }}
       run: bash "$GITHUB_ACTION_PATH/../collect.sh" "${ARTIFACTS:-$RUNNER_TEMP/tolva-reports}"
     - name: Measure

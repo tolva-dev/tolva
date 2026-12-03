@@ -15,6 +15,7 @@ pub use tokens::Abstraction;
 use crate::collect::label;
 use crate::languages;
 use crate::lines::line_count;
+use crate::timings::{Phase, time};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use tokens::Token;
@@ -44,8 +45,11 @@ pub fn duplicates(root: &Path, files: &[PathBuf], options: &Options) -> Duplicat
         .filter_map(|path| read(root, path, options.abstraction))
         .collect();
     sources.sort_by(|a, b| a.path.cmp(&b.path));
-    let groups = groups::groups(&sources, options);
-    let files = groups::files(&sources, &groups);
+    let (groups, files) = time(Phase::Groups, || {
+        let groups = groups::groups(&sources, options);
+        let files = groups::files(&sources, &groups);
+        (groups, files)
+    });
     DuplicatesReport {
         schema: DUPLICATES_SCHEMA_VERSION,
         min_tokens: options.min_tokens,
@@ -54,6 +58,16 @@ pub fn duplicates(root: &Path, files: &[PathBuf], options: &Options) -> Duplicat
         groups,
         files,
     }
+}
+
+/// The number of tokens of one parsed file, for the benchmarks.
+pub(crate) fn tokens_of(
+    root: tree_sitter::Node,
+    source: &[u8],
+    language: &languages::Compiled,
+    abstraction: Abstraction,
+) -> usize {
+    tokens::tokens(root, source, language, abstraction).len()
 }
 
 /// One tokenized file.
@@ -67,19 +81,17 @@ struct Source {
 }
 
 fn read(root: &Path, path: &Path, abstraction: Abstraction) -> Option<Source> {
-    let bytes = std::fs::read(path)
-        .inspect_err(|error| eprintln!("tolva-metrics: skipping {}: {error}", path.display()))
-        .ok()?;
+    let bytes = crate::read_source(path)?;
     source(label(root, path), &bytes, abstraction)
 }
 
 fn source(path: String, bytes: &[u8], abstraction: Abstraction) -> Option<Source> {
     let language = languages::for_path(Path::new(&path))?;
     let text = String::from_utf8_lossy(bytes).into_owned();
-    let mut parser = tree_sitter::Parser::new();
-    parser.set_language(&language.grammar()).ok()?;
-    let tree = parser.parse(text.as_bytes(), None)?;
-    let tokens = tokens::tokens(tree.root_node(), text.as_bytes(), language, abstraction);
+    let tree = language.parse(text.as_bytes())?;
+    let tokens = time(Phase::Tokens, || {
+        tokens::tokens(tree.root_node(), text.as_bytes(), language, abstraction)
+    });
     Some(Source {
         path,
         language: language.language.id,

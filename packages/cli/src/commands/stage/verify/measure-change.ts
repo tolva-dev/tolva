@@ -17,6 +17,7 @@ import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { noBundle, type BundledTools } from '../../../runtime/measure/bundled-tools.ts';
+import { baselineArtifacts } from '../../../runtime/forge/baseline-artifacts.ts';
 
 export interface Revisions {
   head: string;
@@ -46,7 +47,11 @@ export async function measureChange(
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([
     measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head, headBundle) }),
-    measure(baseFs, { ...options, tools: toolSource(ctx, root, base, baseBundle ?? noBundle) }),
+    measure(baseFs, {
+      ...options,
+      artifacts: baselineArtifacts(artifacts),
+      tools: toolSource(ctx, root, base, baseBundle ?? noBundle),
+    }),
   ]);
   const [headFeatures, baseFeatures] = await Promise.all([
     featureState(headFs, isTest),

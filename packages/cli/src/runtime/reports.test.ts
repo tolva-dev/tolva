@@ -11,6 +11,7 @@ describe('built-in report formats', () => {
       ['junit', 'tolva-tests'],
       ['sarif', 'tolva-findings'],
       ['cyclonedx', 'tolva-sbom'],
+      ['tolva-bench', 'tolva-bench'],
       ['pnpm-licenses', 'tolva-sbom'],
       ['pip-inspect', 'tolva-sbom'],
       ['gem-metadata', 'tolva-sbom'],

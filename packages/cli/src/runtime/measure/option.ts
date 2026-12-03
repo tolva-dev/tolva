@@ -2,6 +2,8 @@ import { resolve } from 'node:path';
 import { manifestFile, type ArtifactSource } from '@tolva/core';
 import type { CommandContext } from '../cli/command.ts';
 import { CliError } from '../cli/errors.ts';
+import { artifactsFrom } from '../forge/artifacts.ts';
+import { firstArtifacts } from '../forge/ci-artifacts.ts';
 import { readBundleDir, type Bundle } from './bundle.ts';
 import type { BundledTools } from './bundled-tools.ts';
 
@@ -19,7 +21,10 @@ export function bundleOption(context: BundleContext): Promise<Bundle | undefined
   return bundle;
 }
 
-/** The artifacts of `--bundle`; throws when the directory holds no bundle. */
+/**
+ * The artifacts of `--bundle`, then of `--artifacts` for what other jobs produced beside it (a
+ * benchmark job); throws when the directory holds no bundle.
+ */
 export async function bundleArtifactSource(
   context: BundleContext,
 ): Promise<ArtifactSource | undefined> {
@@ -30,7 +35,9 @@ export async function bundleArtifactSource(
     throw new CliError(
       `${String(context.values.bundle)} holds no ${manifestFile}; write one with tolva measure --out`,
     );
-  return bundle.artifacts;
+  const others = context.values.artifacts;
+  if (typeof others !== 'string') return bundle.artifacts;
+  return firstArtifacts([bundle.artifacts, artifactsFrom(context.cwd, others)]);
 }
 
 /** `--bundle` for the measured head; trusted only when nothing beside it is measured without one. */

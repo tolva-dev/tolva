@@ -18,3 +18,8 @@ must_use_candidate = "allow"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# Release code with line tables, for profilers to name the functions (scripts/profile-engine.sh).
+[profile.profiling]
+inherits = "release"
+debug = "line-tables-only"

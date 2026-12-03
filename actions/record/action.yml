@@ -6,6 +6,9 @@ inputs:
   bundle:
     description: Directory holding the measurement bundle; the tolva-measure artifact of this run when empty
     required: false
+  artifacts:
+    description: Directory of reports other jobs produced, as tolva-bench/; the bundle's artifacts come first
+    required: false
   token:
     description: Token that pushes the tolva/history branch and reads how pull requests ended
     default: ${{ github.token }}
@@ -30,6 +33,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         BUNDLE: ${{ inputs.bundle }}
+        ARTIFACTS: ${{ inputs.artifacts }}
       run: |
         node "$GITHUB_ACTION_PATH/../../packages/cli/dist/tolva.js" quality:record \
-          --bundle "${BUNDLE:-$RUNNER_TEMP/tolva-measure}"
+          --bundle "${BUNDLE:-$RUNNER_TEMP/tolva-measure}" ${ARTIFACTS:+--artifacts "$ARTIFACTS"}

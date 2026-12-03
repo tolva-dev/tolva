@@ -38,7 +38,17 @@ export const repositoryProducers: Producer[] = [
     side: 'repository',
     artifact: { name: reportArtifacts.findings, format: 'SARIF' },
   },
+  {
+    id: 'bench',
+    summary: 'Benchmarks of the head, with its merge base measured beside it on pull requests',
+    side: 'repository',
+    artifact: { name: reportArtifacts.bench, format: 'tolva-bench JSON' },
+    reports: async () => [benchReport],
+  },
 ];
+
+/** Where a repository's benchmark harness leaves its tolva-bench file, by convention. */
+export const benchReport = 'reports/bench.json';
 
 /**
  * The engine's exported API of the tree, which Verify diffs between the base and the head; no

@@ -237,6 +237,21 @@ export interface Metric {
    * deltas between two revisions; never judged.
    */
   parts?(input: RuleInput): Record<string, number> | undefined;
+  /**
+   * One indicator per item instead of the rule's own, such as one per benchmark of a CI artifact:
+   * each is `<rule id>:<key>` in the rule's aspect, with its own unit and direction where it gives
+   * them, and `informational` applies to every one. `value` is then not reported.
+   */
+  series?(input: RuleInput): MetricPoint[];
+}
+
+/** One indicator of a rule's series. */
+export interface MetricPoint {
+  key: string;
+  value: number;
+  unit?: string;
+  direction?: Direction;
+  summary?: string;
 }
 
 /** A numeric option in the rule's module section of `modules:` in .tolva/config.yml. */
