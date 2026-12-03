@@ -3,8 +3,8 @@ import {
   apiSurfaceTool,
   diffApi,
   publicPaths,
-  type ApiFile,
   type ApiOutcome,
+  type ApiSurface,
   type Ecosystem,
   type Module,
 } from '@tolva/core';
@@ -34,22 +34,36 @@ export async function apiOutcome(
   const missing = await toolSource(ctx, ctx.cwd, revisions.head).missing(apiSurfaceTool);
   if (missing) return skipped(missing);
   return Promise.all([surface(ctx, revisions.base, sources), surface(ctx, revisions.head, sources)])
-    .then(([before, after]): ApiOutcome => {
-      const scope = { base: before.public, head: after.public };
-      return { status: 'measured', changes: diffApi(before.files, after.files, scope) };
-    })
+    .then(([before, after]) => measured(before, after))
     .catch((error: unknown) => skipped(error instanceof Error ? error.message : String(error)));
 }
 
-/** The signatures at `revision` and the files whose exports are public there. */
-async function surface(ctx: CommandContext, revision: string, sources: ApiSources) {
-  const files: ApiFile[] = await apiSurfaceAt(
-    toolSource(ctx, ctx.cwd, revision),
-    sources.ecosystems,
-  );
+/** The signatures at one tree, the files whose exports are public there, and those not read. */
+interface Surface extends ApiSurface {
+  public: Set<string>;
+}
+
+/** The changes between the trees, leaving out the files either could not measure. */
+function measured(before: Surface, after: Surface): ApiOutcome {
+  const unmeasured = new Set([...before.unmeasured, ...after.unmeasured]);
+  const scope = { base: before.public, head: after.public };
+  const changes = diffApi(before.files, after.files, scope, unmeasured);
+  return {
+    status: 'measured',
+    changes,
+    ...(unmeasured.size > 0 && { unmeasured: [...unmeasured].sort() }),
+  };
+}
+
+async function surface(
+  ctx: CommandContext,
+  revision: string,
+  sources: ApiSources,
+): Promise<Surface> {
+  const read = await apiSurfaceAt(toolSource(ctx, ctx.cwd, revision), sources.ecosystems);
   const entries =
     sources.entries ?? (await ecosystemEntries(ctx.cwd, revision, sources.ecosystems));
-  return { files, public: publicPaths(files, entries) };
+  return { ...read, public: publicPaths(read.files, entries) };
 }
 
 async function ecosystemEntries(
