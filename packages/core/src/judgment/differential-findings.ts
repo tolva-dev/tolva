@@ -14,6 +14,8 @@ export interface DifferentialResult {
   diff: string[];
   /** For a change: what each side printed or wrote, capped, as filed with an unexplained difference. */
   outputs?: { base: string; head: string };
+  /** Where the base's and the head's output were kept, relative to the recordings directory. */
+  recordings?: string[];
 }
 
 export interface DifferentialOutcome {

@@ -1,6 +1,7 @@
 import { isSmokeRegression, type CaseResult, type SmokeResult } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { table } from '../../../../runtime/report/markdown.ts';
+import { caseRecordings, recordingLines } from './recordings.ts';
 
 const title = 'Smoke checks';
 
@@ -22,7 +23,7 @@ export function smokeSection(input: ReportInput): Section {
     status: broken > 0 ? 'fail' : failing > 0 ? 'info' : 'pass',
     title,
     result: smokeResult(smoke.checks, broken),
-    body: smokeTable(smoke.checks),
+    body: [...smokeTable(smoke.checks), ...recordingLines(caseRecordings(smoke.checks))],
   };
 }
 

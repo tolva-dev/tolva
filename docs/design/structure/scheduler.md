@@ -71,7 +71,8 @@ while an idea is untriaged, or, to apply the owners' answers on triaged ideas, w
 command on an issue is newer than the last `repo:triage` run there. Applying answers calls
 no model, but the item is admitted as agent work, so a spent `triage` budget delays the answers
 too. A `cases` item is proposed for an open pull request only while the default branch has `goal`
-or `invariant` features with claims no case names, the pull request is not a claim cases
+or `invariant` features with claims no case names (or sets `features.propose: true`, to
+[propose claims](../stages/verify/runtime.md#proposed-claims) for unclaimed behavior), the pull request is not a claim cases
 proposal's branch in the repository (`tolva/claim-cases*`; a fork's branch named so still gets one), and the run log has no `feature:cases` run on it at its head (the
 result names the head it read, also when a proposal for it is open), so each head is checked once. The command then drafts only for the features the change touches that no open
 proposal covers ([drafted cases](../stages/verify/runtime.md#drafted-cases)), calling no model when

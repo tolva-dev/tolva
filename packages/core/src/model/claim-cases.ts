@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+/** Pure: whether a path stays inside the worktree: relative, with no `..` segment. */
+export function isInsidePath(path: string): boolean {
+  return !path.startsWith('/') && !path.includes('\\') && !path.split('/').includes('..');
+}
+
+/** Files a command writes, such as a screenshot, kept with its recording: paths in the worktree. */
+export const recordSchema = z
+  .array(z.string().min(1).refine(isInsidePath, 'a relative path inside the worktree'))
+  .max(5);
+
 /** One executable case for a claim: a shell command and what it must print and exit with. */
 export const claimCaseSchema = z.strictObject({
   claim: z.string().min(1),
@@ -10,6 +20,7 @@ export const claimCaseSchema = z.strictObject({
   /** What the output must show that no exact text can state, judged by an agent. */
   judge: z.string().min(1).optional(),
   timeoutSeconds: z.number().positive().optional(),
+  record: recordSchema.optional(),
 });
 
 export const claimCasesSchema = z.array(claimCaseSchema);
@@ -33,6 +44,8 @@ export interface CaseResult {
   reason?: string;
   /** The agent that judged the output against the case's `judge` expectation. */
   judgedBy?: string;
+  /** Where its output was kept, relative to the recordings directory. */
+  recording?: string;
 }
 
 /** `.tolva/features/order-cancel.md` → `.tolva/features/order-cancel.cases.yml`. */

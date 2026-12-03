@@ -8,6 +8,8 @@ export type RuntimeResult = (typeof runtimeResultValues)[number];
 
 const side = z.enum(runtimeSides);
 const result = z.enum(runtimeResultValues);
+/** Where the runs' output was kept, relative to the recordings directory. */
+const recordings = z.array(z.string()).optional();
 
 /** A feature claim's cases on one side: `fail` when any case failed, `error` when none could run. */
 export const claimResultPayload = z.object({
@@ -17,6 +19,7 @@ export const claimResultPayload = z.object({
   result,
   /** Why it failed or errored: the first failing case's reason, or the setup's. */
   reason: z.string().optional(),
+  recordings,
 });
 
 /** A smoke check on one side, as `claim/result` is for a claim. */
@@ -25,6 +28,7 @@ export const smokeResultPayload = z.object({
   side,
   result,
   reason: z.string().optional(),
+  recordings,
 });
 
 export const differentialResultValues = ['same', 'changed', 'error'] as const;
@@ -37,4 +41,5 @@ export const differentialResultPayload = z.object({
   result: z.enum(differentialResultValues),
   /** How the outputs differ, or why the check could not run. */
   reason: z.string().optional(),
+  recordings,
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { RunnableCase } from './claim-cases.ts';
+import { recordSchema, type RunnableCase } from './claim-cases.ts';
 
 /** A command exercising an entry point of the app or CLI, and what it must exit with and print. */
 export const smokeCheckSchema = z.strictObject({
@@ -9,6 +9,7 @@ export const smokeCheckSchema = z.strictObject({
     .strictObject({ exit: z.number().int().optional(), stdout: z.string().optional() })
     .optional(),
   timeoutSeconds: z.number().positive().optional(),
+  record: recordSchema.optional(),
 });
 
 export const smokeChecksSchema = z.array(smokeCheckSchema);
@@ -21,5 +22,6 @@ export function smokeCase(check: SmokeCheck): RunnableCase {
     run: check.run,
     ...check.expect,
     ...(check.timeoutSeconds !== undefined && { timeoutSeconds: check.timeoutSeconds }),
+    ...(check.record && { record: check.record }),
   };
 }

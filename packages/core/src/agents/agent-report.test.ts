@@ -137,6 +137,7 @@ const valid: AgentResults = {
         stderr: 'not found',
       },
     ],
+    proposed: [],
   },
   'investigate-setup': {
     setup: 'make deps',

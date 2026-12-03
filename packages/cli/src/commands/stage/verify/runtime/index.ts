@@ -8,6 +8,8 @@ import type {
 } from '@tolva/core';
 import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
+import { recordingsPath } from '../../../../runtime/recordings/location.ts';
+import { createRecorder, type RecordingScope } from '../../../../runtime/recordings/recorder.ts';
 import { readClaimCases } from './cases.ts';
 import { planDifferential, withScratch } from './differential-plan.ts';
 import { runOptions, trustReason } from './options.ts';
@@ -38,13 +40,15 @@ export interface RuntimeVerification {
  * Claim cases, smoke checks, and differential checks declared on the base branch, run against the
  * head, and against the base where a change between the two is what counts. Claim cases always run;
  * smoke and differential checks only for the changes they are selected for. `judge` decides the
- * cases whose expectation no exact text states.
+ * cases whose expectation no exact text states. With a `scope`, each run's output is kept as a
+ * recording under it.
  */
 export async function verifyRuntime(
   ctx: CommandContext,
   revisions: RuntimeRevisions,
   change: SelectionChange,
   judge?: CaseJudge,
+  scope?: RecordingScope,
 ): Promise<RuntimeVerification> {
   const policy = await gitFileSystem(ctx.cwd, revisions.policy);
   const configured = ctx.config.repo?.verify?.runtime;
@@ -53,7 +57,7 @@ export async function verifyRuntime(
   const checks = selectMethod('differential', change, configured?.differential);
   const differential = await planDifferential(policy, checks.run);
   const declared = { cases: planned.cases, smoke: smoke.run, differential: differential.runs };
-  const runs = await runDeclared(ctx, revisions, declared, policy, judge);
+  const runs = await runDeclared(ctx, revisions, declared, policy, { judge, scope });
   const hasClaims = planned.cases.length > 0 || planned.notes.length > 0;
   const outcomes = {
     ...(hasClaims && { runtime: claimOutcome(runs, planned) }),
@@ -74,11 +78,12 @@ async function runDeclared(
   revisions: RuntimeRevisions,
   declared: Declared,
   policy: FileSystem,
-  judge: CaseJudge | undefined,
+  { judge, scope }: { judge?: CaseJudge | undefined; scope?: RecordingScope | undefined },
 ): Promise<Runs> {
   const reason = trustReason(ctx);
   if (reason) return { status: 'skipped', reason };
-  const options = { ...runOptions(ctx), ...(judge && { judge }) };
+  const recorder = scope && createRecorder(recordingsPath(ctx.env, ctx.home), scope, ctx.env);
+  const options = { ...runOptions(ctx), ...(judge && { judge }), ...(recorder && { recorder }) };
   if (declared.differential.length === 0)
     return runOnHeadAndBase(ctx.cwd, revisions, declared, options);
   return withScratch(policy, declared.differential, (scratch) =>

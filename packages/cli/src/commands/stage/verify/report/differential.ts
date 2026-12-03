@@ -1,6 +1,7 @@
 import { fenceFor, type DifferentialOutcome, type DifferentialResult } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { table } from '../../../../runtime/report/markdown.ts';
+import { recordingLines } from './recordings.ts';
 
 const title = 'Differential checks';
 
@@ -31,6 +32,7 @@ export function differentialSection(input: ReportInput): Section {
       ...resultTable(differential.results),
       ...notes,
       ...changed.filter(hasDiff).flatMap(diffBlock),
+      ...recordingLines(differential.results.flatMap((result) => result.recordings ?? [])),
     ],
   };
 }

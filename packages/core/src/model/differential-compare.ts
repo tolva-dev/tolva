@@ -10,6 +10,8 @@ export interface CapturedRun {
   timedOut: boolean;
   stdout: RunOutput;
   files?: Record<string, RunOutput>;
+  /** Where its output was kept, relative to the recordings directory. */
+  recording?: string;
 }
 
 export interface Difference {

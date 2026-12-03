@@ -158,10 +158,13 @@ export const repoConfig = z.strictObject({
       '`stage:build --implement`: how many implementation pull requests may be open at once.',
     ),
   features: z
-    .strictObject({ promoteAfter: z.number().int().positive().optional() })
+    .strictObject({
+      promoteAfter: z.number().int().positive().optional(),
+      propose: z.boolean().optional(),
+    })
     .optional()
     .describe(
-      '`feature:promote`: passing default-branch records in a row each claim needs to promote.',
+      '`feature:promote`: passing default-branch records in a row each claim needs to promote; `propose`: `feature:cases --pr` also proposes goal claims for behavior no claim states.',
     ),
   record: z
     .strictObject({ runtime: z.boolean().optional() })

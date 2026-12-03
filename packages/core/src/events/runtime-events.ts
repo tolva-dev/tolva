@@ -55,8 +55,8 @@ function claimEvents(scope: MeasurementScope, claims: readonly ClaimCheck[]): Ev
   return [...groups.values()].flatMap((group) =>
     sidesOf(group).map((side) => {
       const { feature, claim } = group[0] as ClaimCheck;
-      const outcome = outcomeOf(group.flatMap((check) => check[side] ?? []));
-      const payload = { feature, claim, side, ...outcome };
+      const results = group.flatMap((check) => check[side] ?? []);
+      const payload = { feature, claim, side, ...outcomeOf(results), ...recordingsOf(results) };
       return { ...scope, kind: 'claim/result' as const, payload };
     }),
   );
@@ -66,7 +66,12 @@ function smokeEvents(scope: MeasurementScope, check: SmokeResult): EventDraft[] 
   return sidesOf([check]).map((side) => ({
     ...scope,
     kind: 'smoke/result' as const,
-    payload: { name: check.name, side, ...outcomeOf(check[side] ? [check[side]] : []) },
+    payload: {
+      name: check.name,
+      side,
+      ...outcomeOf(listed(check[side])),
+      ...recordingsOf(listed(check[side])),
+    },
   }));
 }
 
@@ -89,6 +94,15 @@ function errorEvents(scope: MeasurementScope, errored: RuntimeError): EventDraft
 
 function sidesOf(checks: readonly { base?: CaseResult }[]): RuntimeSide[] {
   return checks.some((check) => check.base) ? ['head', 'base'] : ['head'];
+}
+
+function listed(result: CaseResult | undefined): CaseResult[] {
+  return result ? [result] : [];
+}
+
+function recordingsOf(results: readonly CaseResult[]): { recordings?: string[] } {
+  const recordings = results.flatMap((result) => result.recording ?? []);
+  return recordings.length > 0 ? { recordings } : {};
 }
 
 /** `fail` when any case failed, else `error` when any could not be judged, else `pass`. */

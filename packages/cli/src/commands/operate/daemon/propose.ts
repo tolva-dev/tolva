@@ -37,6 +37,8 @@ export interface Swept {
   recordRuntime?: boolean | undefined;
   /** Features on the default branch with claims no case names, when the cases loop runs. */
   uncovered?: number | undefined;
+  /** Whether the default branch opts in to proposed claims, when the cases loop runs. */
+  proposeClaims?: boolean | undefined;
   /** Whether a release is due or a merged candidate waits for its tag, when the release loop runs. */
   release?: boolean | undefined;
 }

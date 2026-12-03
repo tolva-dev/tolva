@@ -91,6 +91,7 @@ export async function gatherChange(
     { policy: `origin/${pull.baseRef}`, head, base: compared },
     change,
     caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
+    { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
   );
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
   const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);

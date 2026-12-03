@@ -1,3 +1,4 @@
+import type { ProcessOutput } from '@tolva/agents';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import {
@@ -9,6 +10,7 @@ import {
   type RunOutput,
 } from '@tolva/core';
 import { inputPath, type PlannedDifferential } from './differential-plan.ts';
+import { withRecording, type Keep } from './keep.ts';
 import type { Shell } from './run.ts';
 
 export interface CaptureContext {
@@ -16,6 +18,7 @@ export interface CaptureContext {
   tree: string;
   scratch: string;
   timeoutSeconds: number;
+  keep?: Keep;
 }
 
 /**
@@ -45,11 +48,13 @@ export function differentialResults(
       ...(run.input && { input: run.input }),
     };
     const [from, to] = [base[index] ?? notRun, head[index] ?? notRun];
+    const recordings = [base[index], head[index]].flatMap((side) => side?.recording ?? []);
+    const kept = { ...named, ...(recordings.length > 0 && { recordings }) };
     const difference = differenceOf(run.check, from, to);
-    if (!difference) return { ...named, status: 'same', diff: [] };
+    if (!difference) return { ...kept, status: 'same', diff: [] };
     const outputs = { base: runExcerpt(run.check, from), head: runExcerpt(run.check, to) };
     const { summary, diff } = difference;
-    return { ...named, status: 'changed', summary, diff, outputs };
+    return { ...kept, status: 'changed', summary, diff, outputs };
   });
 }
 
@@ -60,12 +65,30 @@ async function capture(run: PlannedDifferential, context: CaptureContext): Promi
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   const seconds = run.check.timeoutSeconds ?? context.timeoutSeconds;
-  const output = await context.shell(commandOf(run, context.scratch, out), seconds);
+  const command = commandOf(run, context.scratch, out);
+  const output = await context.shell(command, seconds);
   const masked = maskedIn(context.tree);
   const files = run.check.compare === 'files' ? await filesIn(out, masked) : undefined;
   const { exitCode, timedOut } = output;
   const stdout = output.stdoutBytes ? decodedOutput(output.stdoutBytes) : output.stdout;
-  return { exitCode, timedOut, stdout: masked(stdout), ...(files && { files }) };
+  const captured = { exitCode, timedOut, stdout: masked(stdout), ...(files && { files }) };
+  return withRecording(captured, await keepRun(run, { command, output, files }, context));
+}
+
+function keepRun(
+  run: PlannedDifferential,
+  ran: { command: string; output: ProcessOutput; files: Record<string, RunOutput> | undefined },
+  context: CaptureContext,
+): Promise<string | undefined> {
+  const name = run.input ? `${run.check.name} ${run.input}` : run.check.name;
+  const { command, output, files } = ran;
+  const named = {
+    method: 'differential' as const,
+    name,
+    command,
+    ...(files && { written: files }),
+  };
+  return context.keep?.(named, output) ?? Promise.resolve(undefined);
 }
 
 /** Masks the worktree's path in text; bytes are compared as they are. */

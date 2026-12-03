@@ -16,10 +16,11 @@ const budgets: Record<Origin, number | null> = {
 
 /**
  * Pull requests a registered update bot owns are dependency updates; tolva's own branches are its
- * origins: `tolva/improve/` is Improve, and Build's `tolva/build/` and the feature pull requests of
- * `tolva/features/` are `build`, as is a release candidate from `tolva/release/`, so a change tolva
- * opened never passes as a person's. A branch name is read only when the head lives in `repo`
- * itself: a fork's branch, named however it likes, is a person's.
+ * origins: `tolva/improve/` is Improve, and Build's `tolva/build/`, the feature pull requests of
+ * `tolva/features/`, the claim cases proposals of `tolva/claim-cases` (which may propose goal
+ * claims), and a release candidate from `tolva/release/` are `build`, so a change tolva opened
+ * never passes as a person's. A branch name is read only when the head lives in `repo` itself: a
+ * fork's branch, named however it likes, is a person's.
  */
 export function originOf(
   pull: Pick<PullRequestDetails, 'author' | 'headRef'> & HeadRepository,
@@ -42,7 +43,7 @@ function branchOrigin(headRef: string): Origin {
 }
 
 const improveBranch = 'tolva/improve/';
-const buildBranches = ['tolva/build/', 'tolva/features/', 'tolva/release/'];
+const buildBranches = ['tolva/build/', 'tolva/features/', 'tolva/claim-cases', 'tolva/release/'];
 
 export function budgetFor(
   origin: Origin,

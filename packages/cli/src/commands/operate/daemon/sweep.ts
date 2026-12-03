@@ -35,6 +35,8 @@ export interface SweepDependencies extends BuildSources {
   build?: boolean;
   /** Features with uncovered claims on the clone's default branch, read when the cases loop runs. */
   readUncovered?(path: string): Promise<number>;
+  /** Whether the default branch opts in to proposed claims (`features.propose`), read the same way. */
+  readProposeClaims?(path: string): Promise<boolean>;
   /** Whether the release loop has work in the clone, read when the release loop runs. */
   readRelease?(path: string, forge: Forge): Promise<boolean>;
   /** The decision topics plugins registered, so their deadlines count too. */
@@ -82,9 +84,10 @@ async function sweepOne(slug: string, deps: SweepDependencies): Promise<SweptRep
   const wip = limits.buildWip;
   const build = deps.build ? await buildCounts({ slug, path, wip }, forge, deps) : {};
   const uncovered = await deps.readUncovered?.(path);
+  const proposeClaims = (await deps.readProposeClaims?.(path)) ?? false;
   const release = await deps.readRelease?.(path, forge);
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
-  const counts = { ideas, ...build, recordRuntime, uncovered, release };
+  const counts = { ideas, ...build, recordRuntime, uncovered, proposeClaims, release };
   return { slug, path, pulls, policy, limits, held, deadline, ...counts };
 }
 

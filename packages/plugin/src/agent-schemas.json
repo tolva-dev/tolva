@@ -1363,9 +1363,36 @@
                 "required": ["feature", "claim", "run", "exit", "stdout", "stderr"],
                 "additionalProperties": false
               }
+            },
+            "proposed": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "feature": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "claim": { "type": "string" },
+                  "run": { "type": "string" },
+                  "exit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "stdout": { "type": ["string", "null"] },
+                  "stderr": { "type": ["string", "null"] },
+                  "title": { "type": ["string", "null"] }
+                },
+                "required": ["feature", "claim", "run", "exit", "stdout", "stderr", "title"],
+                "additionalProperties": false
+              }
             }
           },
-          "required": ["cases"],
+          "required": ["cases", "proposed"],
           "additionalProperties": false,
           "title": "tolva.agent-result.draft-claim-cases/v1"
         }
@@ -3874,9 +3901,36 @@
                 "required": ["feature", "claim", "run", "exit", "stdout", "stderr"],
                 "additionalProperties": false
               }
+            },
+            "proposed": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "feature": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "claim": { "type": "string" },
+                  "run": { "type": "string" },
+                  "exit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "stdout": { "type": ["string", "null"] },
+                  "stderr": { "type": ["string", "null"] },
+                  "title": { "type": ["string", "null"] }
+                },
+                "required": ["feature", "claim", "run", "exit", "stdout", "stderr", "title"],
+                "additionalProperties": false
+              }
             }
           },
-          "required": ["cases"],
+          "required": ["cases", "proposed"],
           "additionalProperties": false,
           "title": "tolva.agent-result.draft-claim-cases/v1"
         },

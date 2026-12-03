@@ -1,4 +1,4 @@
-import { writeEffect, type Effect } from '@tolva/core';
+import { readFeatureFiles, writeEffect, type Effect, type FileSystem } from '@tolva/core';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
 import {
   boundAgents,
@@ -23,13 +23,15 @@ import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { draftEvents } from '../../repo/init/draft-event.ts';
 import { draftCases, type CasesDraft } from './draft.ts';
 import { casesBranch } from './proposed.ts';
-import { featuresToDraft } from './selection.ts';
+import { proposesClaims, type Proposing } from './proposing.ts';
+import { draftSelection, type DraftSelection } from './selection.ts';
 import { draftedFrom, pullOption, type DraftSource } from './source.ts';
 import { casesBody, renderCases, type CasesResult } from './render.ts';
 
 export type { CasesResult } from './render.ts';
 
-const title = 'test(features): draft claim cases';
+const casesTitle = 'test(features): draft claim cases';
+const proposalTitle = 'feat(features): propose goal claims with cases';
 /** The work the drafting calls count against: `agents.budget.daily.kinds.cases`. */
 export const casesWork = 'cases';
 const stage = casesWork;
@@ -70,14 +72,17 @@ async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
   const repo = slugOf(forge.repo);
   const where = { fs: await gitFileSystem(ctx.cwd, head), read: ctx.events.query, repo };
-  const features = await featuresToDraft(forge, where, details);
-  if (features.length === 0) return done({ ...empty, base }, []);
+  const proposes = proposesClaims(ctx.config.repo?.features?.propose, details);
+  const selection = await draftSelection(forge, where, details, proposes);
+  const { features } = selection;
+  const proposing = proposes ? await proposingFrom(where.fs, selection) : undefined;
+  if (features.length === 0 && !proposing) return done({ ...empty, base }, []);
   const source = await draftedFrom(ctx, head, details);
   const { reviewer: agent } = agentsFor(ctx);
   const budget = taskBudget(ctx, 'draft-claim-cases', { repo, work: stage });
   const scope = { repository: repo, head: source.head, budget, ...changeOf(source) };
   const draft = await withWorktree(ctx.cwd, source.head, (cwd) =>
-    draftCases(agent, cwd, features, scope),
+    draftCases(agent, cwd, features, scope, proposing),
   );
   draftEvents({ repo, base: head, stage }, draft).forEach(ctx.events.record);
   const result = { ...empty, base, agent: agent.name, ...outcomeOf(draft) };
@@ -86,21 +91,22 @@ async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   return propose(ctx, access, { head, base, draft, result });
 }
 
-interface Proposing {
+interface Opening {
   head: string;
   base: string;
   draft: CasesDraft;
   result: CasesResult;
 }
 
-async function propose(ctx: CommandContext, access: WriteAccess, proposing: Proposing) {
-  const { head, base, draft, result } = proposing;
+async function propose(ctx: CommandContext, access: WriteAccess, opening: Opening) {
+  const { head, base, draft, result } = opening;
   const { branch } = result;
   const author = commitAuthor(access.view.identity);
+  const title = draft.proposed.length > 0 ? proposalTitle : casesTitle;
   const commit = await commitFiles(ctx.cwd, head, draft.files, title, author);
   const remote = await remoteBranch(ctx.cwd, branch);
-  const body = casesBody(draft.features, result.pull);
-  const cases = draft.features.filter((each) => each.cases > 0).map((each) => each.feature);
+  const body = casesBody(draft, result.pull);
+  const cases = proposalFeatures(draft);
   const proposal = { branch, commit, remote, base, title, body, cases };
   const records = await access.writer.write(proposalWrites(proposal, { command: 'feature:cases' }));
   const proposed = proposedBy(records);
@@ -109,12 +115,23 @@ async function propose(ctx: CommandContext, access: WriteAccess, proposing: Prop
   return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
 }
 
+async function proposingFrom(fs: FileSystem, selection: DraftSelection): Promise<Proposing> {
+  return { known: await readFeatureFiles(fs), covered: selection.covered, read: (p) => fs.read(p) };
+}
+
+/** The features a proposal adds cases or claims to, which later drafts leave to it while open. */
+function proposalFeatures({ features, proposed }: CasesDraft): string[] {
+  const drafted = features.filter((each) => each.cases > 0).map((each) => each.feature);
+  return [...new Set([...drafted, ...proposed.map((each) => each.feature)])];
+}
+
 function changeOf({ pull, diff }: DraftSource) {
   return pull === undefined ? {} : { change: { pull, diff } };
 }
 
-function outcomeOf({ features, error, stopped }: CasesDraft) {
-  return { features, ...(error && { error }), ...(stopped && { stopped }) };
+function outcomeOf({ features, proposed, dropped, error, stopped }: CasesDraft) {
+  const proposals = proposed.length > 0 || dropped.length > 0 ? { proposed, dropped } : {};
+  return { features, ...proposals, ...(error && { error }), ...(stopped && { stopped }) };
 }
 
 function commitEffect(branch: string, applied: boolean, commit?: string): Effect {

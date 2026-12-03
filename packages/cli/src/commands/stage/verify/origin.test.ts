@@ -29,6 +29,7 @@ describe('originOf', () => {
     expect(originOf(own('tolva[bot]', 'tolva/improve/x'), [snyk], repo)).toBe('improve');
     expect(originOf(own('someone', 'tolva/build/x'), [snyk], repo)).toBe('build');
     expect(originOf(own('tolva[bot]', 'tolva/features/promote-x'), [snyk], repo)).toBe('build');
+    expect(originOf(own('tolva[bot]', 'tolva/claim-cases-pr-4'), [snyk], repo)).toBe('build');
     expect(originOf(own('someone', 'feature'), [snyk], repo)).toBe('human');
   });
 

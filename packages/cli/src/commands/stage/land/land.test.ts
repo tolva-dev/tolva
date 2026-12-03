@@ -123,7 +123,7 @@ describe('stage:land', () => {
     ['tolva/improve/x', true],
     ['tolva/build/x', true],
     ['tolva/features/x', true],
-    ['tolva/claim-cases-x', false],
+    ['tolva/claim-cases-x', true],
   ])('never applies a tolva land rule to a fork branch named %s', async (headRef, tolvaOrigin) => {
     const tolva = 'land:\n  - match: { origin: [improve, build] }\n    action: merge\n';
     const pull = { author: 'someone', headRef, title: 'refactor: x' };

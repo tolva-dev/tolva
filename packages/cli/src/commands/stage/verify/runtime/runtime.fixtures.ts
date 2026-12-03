@@ -1,3 +1,6 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { vi } from 'vitest';
 import { matchesQuery, type EventReader, type RunEvent } from '@tolva/core';
 import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
@@ -44,7 +47,8 @@ export async function verify(
   log?: RunEvent[],
   prepare: (forge: ReturnType<typeof forgeFor>) => void = () => undefined,
 ) {
-  const env = { PATH: process.env.PATH };
+  const recordings = await mkdtemp(join(tmpdir(), 'tolva-recordings-'));
+  const env = { PATH: process.env.PATH, TOLVA_RECORDINGS: recordings };
   const events: RunEvent[] = [];
   const sink = (event: RunEvent) => [events, ...(log ? [log] : [])].forEach((to) => to.push(event));
   const history: EventReader | undefined =
@@ -57,11 +61,18 @@ export async function verify(
   prepare(forge);
   const command = verifyCommand(builtinModules, async () => forge, agentsFor);
   const code = await run(['verify', '5'], [command] as never, io);
-  return { code, out: io.out.join('\n'), events, forge };
+  return { code, out: io.out.join('\n'), events, forge, recordings };
 }
 
-/** The payloads of the events of `kind`. */
+/** The payloads of the events of `kind`, without where their output was kept. */
 export function payloadsOf(events: readonly RunEvent[], kind: RunEvent['kind']) {
+  return recordedPayloadsOf(events, kind).map((payload) =>
+    Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'recordings')),
+  );
+}
+
+/** The payloads of the events of `kind` as recorded. */
+export function recordedPayloadsOf(events: readonly RunEvent[], kind: RunEvent['kind']) {
   return events.flatMap((event) => (event.kind === kind ? [event.payload] : []));
 }
 

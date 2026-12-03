@@ -65,6 +65,7 @@ Version 1.
 | `side` | `'head' \| 'base'` | yes |
 | `result` | `'pass' \| 'fail' \| 'error'` | yes |
 | `reason` | `string` | no |
+| `recordings` | `string[]` | no |
 
 ## command/run
 
@@ -131,6 +132,7 @@ Version 1.
 | `input` | `string` | no |
 | `result` | `'same' \| 'changed' \| 'error'` | yes |
 | `reason` | `string` | no |
+| `recordings` | `string[]` | no |
 
 ## finding
 
@@ -260,6 +262,7 @@ Version 1.
 | `side` | `'head' \| 'base'` | yes |
 | `result` | `'pass' \| 'fail' \| 'error'` | yes |
 | `reason` | `string` | no |
+| `recordings` | `string[]` | no |
 
 ## tradeoff/result
 
