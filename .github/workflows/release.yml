@@ -1,8 +1,10 @@
 name: Release
 
 # Dispatched by hand on main: bumps the version, writes CHANGELOG.md from Conventional Commits,
-# commits and tags the release, publishes @tolva/cli and @tolva/plugin with npm trusted publishing,
-# creates the GitHub release, and moves the major tag the gate action is used by.
+# commits and tags the release, publishes @tolva/cli (with the @tolva/metrics-* packages of the
+# pinned engine as optional dependencies, once engine-release.yml published them) and @tolva/plugin
+# with npm trusted publishing, creates the GitHub release, and moves the major tag the gate action is
+# used by.
 on:
   workflow_dispatch:
     inputs:
@@ -79,6 +81,14 @@ jobs:
           git tag "v$VERSION"
           git push origin HEAD:main "v$VERSION"
       - run: pnpm build
+      - name: Depend on the engine packages of the pinned crate version, once they are published
+        run: |
+          engine=$(node scripts/engine-packages.ts version)
+          if npm view "@tolva/metrics-wasm@$engine" version > /dev/null 2>&1; then
+            node scripts/engine-packages.ts depend packages/cli/package.json
+          else
+            echo "::warning::@tolva/metrics-* $engine is not published; @tolva/cli ships without the engine (see engine-release.yml)"
+          fi
       - name: Publish @tolva/cli with provenance
         working-directory: packages/cli
         run: |

@@ -5,8 +5,10 @@ import { runProcess, type RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
 import type { GitTree } from '../git/tree.ts';
 import { invocationKey, type ToolCache } from './cache.ts';
+import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
-import { resolveTool, type Launch } from './resolve.ts';
+import type { Launch } from './launch.ts';
+import { resolveTool } from './resolve.ts';
 
 export interface LocalToolsOptions {
   tree: GitTree;
@@ -14,6 +16,8 @@ export interface LocalToolsOptions {
   /** The tool environment (`toolEnv`): no forge credentials, no PATH entries in the repository. */
   env: Record<string, string>;
   fetch: boolean;
+  /** Where the packages of tools' `prebuilt` builds are installed. */
+  packages?: PackageLookup;
   run?: RunProcess;
   timeoutMs?: number;
 }
@@ -29,7 +33,7 @@ export function localTools(options: LocalToolsOptions): ToolSource {
   const launches = new Map<string, Promise<Launch | string>>();
   const runs = new Map<string, Promise<ToolOutput>>();
   const launch = (tool: ToolRequirement) =>
-    memo(launches, toolLabel(tool), () => resolveIn(tool, { ...options, run }));
+    memo(launches, launchKey(tool), () => resolveIn(tool, { ...options, run }));
   return {
     missing: async (tool) => {
       const resolved = await launch(tool);
@@ -122,6 +126,11 @@ async function withScratch<T>(use: (dir: string) => Promise<T>): Promise<T> {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** Tools resolve alike when they share a name, a version, and prebuilt builds. */
+function launchKey(tool: ToolRequirement): string {
+  return JSON.stringify([toolLabel(tool), tool.prebuilt ?? null]);
 }
 
 function memo<T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>) {
