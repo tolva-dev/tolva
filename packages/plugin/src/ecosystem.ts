@@ -126,6 +126,12 @@ export interface RuntimeSpec {
 export interface Locked {
   name: string;
   version: string;
+  /**
+   * The environments this version is locked for, when the lockfile locks the package at several
+   * versions split by environment (Python markers); versions for different environments never
+   * install together, so they are not duplicates.
+   */
+  environment?: string;
 }
 
 /** A lockfile by name; tolva reads the packages of those with a parser. */

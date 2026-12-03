@@ -281,7 +281,8 @@ interface Ecosystem {
   lockfiles?: {
     path: string;
     packageManager: string;
-    parse?(text: string): Locked[];
+    parse?(text: string): Locked[]; // { name, version, environment? }: environment when the lockfile
+    // splits a package's versions by environment markers (uv, Poetry), which are not duplicates
     // what the manifests declare; reads the manifests through fs when the lockfile does not record
     // them (yarn v1: package.json files, Poetry: pyproject.toml)
     declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>; // { direct, workspace }
