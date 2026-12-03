@@ -1,4 +1,5 @@
 import { answers } from './answers.ts';
+import { apiSection } from './api.ts';
 import { ciSection } from './ci.ts';
 import { coverageSection } from './coverage.ts';
 import { differentialSection } from './differential.ts';
@@ -26,6 +27,7 @@ const checks = [
   signalSection,
   transitionSection,
   tradeoffSection,
+  apiSection,
   featureSection,
   runtimeSection,
   smokeSection,

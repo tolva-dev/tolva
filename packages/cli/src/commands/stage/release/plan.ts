@@ -1,5 +1,6 @@
 import {
   bumpOf,
+  breakingKinds,
   plannedVersion,
   releaseEntry,
   type ReleaseEntry,
@@ -38,7 +39,7 @@ export async function planCandidate(ctx: CommandContext, inputs: PlanInputs) {
   const { forge, policy, prefix, history } = inputs;
   const pulls = await mergedPulls(forge, history.merged);
   const repo = slugOf(forge.repo);
-  const breaking = breakingPulls(ctx.events.query, repo, pulls, policy.breaking ?? []);
+  const breaking = breakingPulls(ctx.events.query, repo, pulls, breakingKinds(policy));
   const manifests = await versionedManifests(
     await gitFileSystem(ctx.cwd, history.head),
     inputs.registry.ecosystems,

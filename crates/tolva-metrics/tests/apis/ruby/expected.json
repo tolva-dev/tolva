@@ -1,0 +1,95 @@
+{
+  "files": [
+    {
+      "language": "ruby",
+      "path": "shop.rb",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 3,
+          "name": "Shop.Basket.initialize",
+          "params": [
+            {
+              "name": "owner",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "items",
+              "optional": true,
+              "rest": false
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 7,
+          "name": "Shop.Basket.add",
+          "params": [
+            {
+              "name": "item",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "quantity",
+              "optional": true,
+              "rest": false
+            },
+            {
+              "name": "gift",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "options",
+              "optional": false,
+              "rest": true
+            },
+            {
+              "name": "block",
+              "optional": true,
+              "rest": false
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 11,
+          "name": "Shop.Basket.self.build",
+          "params": [
+            {
+              "name": "args",
+              "optional": false,
+              "rest": true
+            }
+          ]
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 17,
+          "name": "Shop.Basket.recount",
+          "params": []
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 23,
+          "name": "checkout",
+          "params": [
+            {
+              "name": "basket",
+              "optional": false,
+              "rest": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}

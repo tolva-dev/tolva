@@ -85,7 +85,8 @@ pub const IMPORTS: Imports = Imports {
         clauses: &["import_clause"],
         lists: &["named_imports", "export_clause"],
     },
-    reexport: None,
+    // `export … from` exports what it imports again; the statement's `export` token marks it.
+    reexport: Some("export"),
 };
 
 pub const JAVASCRIPT: Language = Language {

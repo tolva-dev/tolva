@@ -19,3 +19,9 @@ modules:
       - CC-BY-4.0
       - MPL-2.0
       - Unicode-3.0
+
+# Land merges tolva's own Improve pull requests once tolva/verify passed on the exact head (and
+# tolva/review, when present). Everything else only gets a "ready" comment. Exit criteria: #84.
+land:
+  - match: { origin: improve }
+    action: merge

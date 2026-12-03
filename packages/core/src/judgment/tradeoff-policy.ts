@@ -92,7 +92,7 @@ export const defaultScales: Readonly<Record<string, number>> = {
 
 /**
  * Never offset whatever the policy says: failures, features, behavior, reviews, coverage, security,
- * and the trade-off's own requirements.
+ * the exported API, and the trade-off's own requirements.
  */
 export const builtInNever: readonly string[] = [
   'ci',
@@ -101,6 +101,7 @@ export const builtInNever: readonly string[] = [
   'review',
   'coverage',
   'security',
+  'api',
   'tradeoff',
 ];
 

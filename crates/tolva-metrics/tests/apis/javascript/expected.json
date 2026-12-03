@@ -1,0 +1,72 @@
+{
+  "files": [
+    {
+      "language": "javascript",
+      "path": "orders.js",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "place",
+          "params": [
+            {
+              "name": "order",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "options = {}",
+              "optional": true,
+              "rest": false
+            },
+            {
+              "name": "extras",
+              "optional": false,
+              "rest": true
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 5,
+          "name": "cancel",
+          "params": [
+            {
+              "name": "id",
+              "optional": false,
+              "rest": false
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 8,
+          "name": "Orders.list",
+          "params": [
+            {
+              "name": "{ page, size }",
+              "optional": false,
+              "rest": false
+            },
+            {
+              "name": "filter",
+              "optional": false,
+              "rest": false
+            }
+          ]
+        },
+        {
+          "exported": false,
+          "kind": "function",
+          "line": 13,
+          "name": "helper",
+          "params": []
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}

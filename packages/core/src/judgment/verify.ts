@@ -1,6 +1,7 @@
 import type { ReviewOutcome } from '@tolva/plugin';
 import { newSignals, type DiffReport } from '../signals/diff.ts';
 import type { FeatureOutcome } from '../model/feature-diff.ts';
+import type { ApiOutcome } from './api-findings.ts';
 import type { DifferentialOutcome } from './differential-findings.ts';
 import type { ReleaseCheck } from './release-findings.ts';
 import type { RuntimeOutcome } from './runtime-findings.ts';
@@ -59,6 +60,8 @@ export interface VerifyInput {
   differential?: DifferentialOutcome;
   /** A release candidate's approval and package smoke, compared with the last release tag. */
   release?: ReleaseCheck;
+  /** The exported API of the head against the base, or the last release tag for a candidate. */
+  api?: ApiOutcome;
   /** The base branch's trade-off policy and weights; without it no trade-off is judged. */
   tradeoff?: TradeoffInput;
   /** In CI the gate is one of the checks, so CI results are left to the checks themselves. */
@@ -94,6 +97,7 @@ export interface VerifyOutcome {
   smoke?: SmokeOutcome;
   differential?: DifferentialOutcome;
   release?: ReleaseCheck;
+  api?: ApiOutcome;
   tradeoff?: TradeoffOutcome;
 }
 
@@ -101,7 +105,7 @@ const blocking = new Set(['medium', 'high']);
 
 export function decideVerify(input: VerifyInput): VerifyOutcome {
   const { quality, checks, transition, review, features, patchCoverage, runtime, smoke } = input;
-  const { differential, release } = input;
+  const { differential, release, api } = input;
   const failing = checks.filter((check) => check.conclusion === 'failure');
   const pending = checks.filter((check) => check.conclusion === 'pending');
   const ciStatus = input.skipChecks
@@ -143,6 +147,7 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
     ...(smoke && { smoke }),
     ...(differential && { differential }),
     ...(release && { release }),
+    ...(api && { api }),
     ...(tradeoff && { tradeoff }),
   };
   return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
