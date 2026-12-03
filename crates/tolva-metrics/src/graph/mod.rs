@@ -17,6 +17,7 @@ pub use report::{
     GraphTotals, ModuleMetrics,
 };
 
+use crate::timings::{Phase, time};
 use extract::{Parsed, Raw};
 use rayon::prelude::*;
 use resolve::{Target, Workspace};
@@ -30,13 +31,24 @@ pub fn graph(root: &Path, files: &[PathBuf]) -> GraphReport {
         .par_iter()
         .filter_map(|path| extract::parse(root, path))
         .collect();
-    let workspace = Workspace::of(root, &parsed);
-    GraphReport::of(
+    let resolved = time(Phase::Resolve, || {
+        let workspace = Workspace::of(root, &parsed);
         parsed
             .par_iter()
             .map(|file| resolve_file(&workspace, file))
-            .collect(),
-    )
+            .collect()
+    });
+    time(Phase::Report, || GraphReport::of(resolved))
+}
+
+/// The imports of one parsed file, for the benchmarks.
+pub(crate) fn imports_of(
+    path: &str,
+    language: &'static crate::languages::Compiled,
+    root: tree_sitter::Node,
+    source: &[u8],
+) -> usize {
+    extract::of_tree(path, language, root, source).imports.len()
 }
 
 fn resolve_file(workspace: &Workspace, file: &Parsed) -> Resolved {

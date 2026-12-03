@@ -7,7 +7,10 @@ use super::syntax::{expand, package, unquote, wildcard};
 use crate::collect::label;
 use crate::language::{Import, Imports};
 use crate::languages::{self, Compiled};
-use crate::tree::{children, text, traverse};
+use crate::lines::LineMap;
+use crate::report::FunctionMetrics;
+use crate::timings::{Phase, time};
+use crate::tree::{children, descendants, text};
 use std::path::Path;
 use tree_sitter::Node;
 
@@ -44,9 +47,7 @@ pub struct Raw {
 
 /// Reads and parses one file; unsupported or unreadable files are left out.
 pub fn parse(root: &Path, path: &Path) -> Option<Parsed> {
-    let source = std::fs::read(path)
-        .inspect_err(|error| eprintln!("tolva-metrics: skipping {}: {error}", path.display()))
-        .ok()?;
+    let source = crate::read_source(path)?;
     parse_source(&label(root, path), &source)
 }
 
@@ -54,11 +55,28 @@ pub fn parse(root: &Path, path: &Path) -> Option<Parsed> {
 pub fn parse_source(path: &str, source: &[u8]) -> Option<Parsed> {
     let language = languages::for_path(Path::new(path))?;
     let tree = language.parse(source)?;
-    let root = tree.root_node();
+    Some(of_tree(path, language, tree.root_node(), source))
+}
+
+/// What the parsed file `root` imports, exports, and declares.
+pub fn of_tree(path: &str, language: &'static Compiled, root: Node, source: &[u8]) -> Parsed {
+    let map = time(Phase::Lines, || LineMap::of(root, source, language));
+    let functions = crate::sorted_functions(root, source, language, &map);
+    time(Phase::Imports, || {
+        parsed(path, language, root, source, &functions)
+    })
+}
+
+fn parsed(
+    path: &str,
+    language: &'static Compiled,
+    root: Node,
+    source: &[u8],
+    functions: &[FunctionMetrics],
+) -> Parsed {
     let table = &language.language.imports;
-    let nodes: Vec<Node> = traverse(root, |node| children(*node)).collect();
-    let functions = crate::analyze_source(path, source).map_or_default(|file| file.functions);
-    Some(Parsed {
+    let nodes: Vec<Node> = descendants(root).collect();
+    Parsed {
         path: path.to_string(),
         language,
         imports: distinct_references(
@@ -68,13 +86,13 @@ pub fn parse_source(path: &str, source: &[u8]) -> Option<Parsed> {
                 .collect(),
         ),
         package: table.package.and_then(|kind| package(&nodes, kind, source)),
-        exported: exported(&functions),
+        exported: exported(functions),
         classes: language
             .language
             .classes
             .as_ref()
-            .map_or_default(|table| declared(&nodes, table, source, &functions)),
-    })
+            .map_or_default(|table| declared(&nodes, table, source, functions)),
+    }
 }
 
 fn imports_of(node: Node, source: &[u8], table: &Imports) -> Vec<Raw> {
@@ -199,7 +217,7 @@ fn referenced(spec: String) -> Raw {
 }
 
 /// Names of the exported functions, as the documentation metrics mark them.
-fn exported(functions: &[crate::report::FunctionMetrics]) -> Vec<String> {
+fn exported(functions: &[FunctionMetrics]) -> Vec<String> {
     let mut names: Vec<String> = functions
         .iter()
         .filter(|function| function.exported)

@@ -7,7 +7,7 @@ use crate::language::Role;
 use crate::languages::Compiled;
 use crate::lines::LineMap;
 use crate::report::{FunctionMetrics, round};
-use crate::tree::{children, rows, text, traverse};
+use crate::tree::{descendants, rows, text};
 use tree_sitter::Node;
 
 const ANONYMOUS: &str = "(anonymous)";
@@ -25,7 +25,7 @@ pub fn functions(
         map,
         exported: Exported::of(root, source, language),
     };
-    traverse(root, |node| children(*node))
+    descendants(root)
         .filter(|node| is_function(*node, language))
         .map(|node| file.metrics(node))
         .collect()
@@ -82,17 +82,7 @@ fn is_function(node: Node, language: &Compiled) -> bool {
 
 pub(crate) fn name(node: Node, source: &[u8], language: &Compiled) -> String {
     let naming = &language.language.naming;
-    let base = field_text(node, "name", source)
-        .or_else(|| {
-            naming.parents.iter().find_map(|(kind, field)| {
-                node.parent()
-                    .filter(|parent| parent.kind() == *kind)
-                    .and_then(|parent| parent.child_by_field_name(field))
-                    .filter(|name| !name.kind().contains("string"))
-                    .map(|name| text(name, source))
-            })
-        })
-        .unwrap_or(ANONYMOUS);
+    let base = base_name(node, source, language);
     let receiver = naming
         .receiver
         .and_then(|field| field_text(node, field, source));
@@ -105,12 +95,44 @@ pub(crate) fn name(node: Node, source: &[u8], language: &Compiled) -> String {
     }
 }
 
+/// Whether [`name`] reads `(anonymous)`, without building it: a receiver or qualifier adds a
+/// separator the placeholder lacks.
+pub(crate) fn is_anonymous(node: Node, source: &[u8], language: &Compiled) -> bool {
+    let naming = &language.language.naming;
+    base_name(node, source, language) == ANONYMOUS
+        && naming
+            .receiver
+            .is_none_or(|field| field_text(node, field, source).is_none())
+        && enclosing(node, naming.qualifiers)
+            .is_none_or(|owner| field_text(owner, "name", source).is_none())
+}
+
+/// The function's own name, or the name its parent gives it (`const f = () => …`).
+fn base_name<'s>(node: Node, source: &'s [u8], language: &Compiled) -> &'s str {
+    let parents = language.language.naming.parents;
+    field_text(node, "name", source)
+        .or_else(|| {
+            let parent = node.parent().filter(|_| !parents.is_empty())?;
+            parents.iter().find_map(|(kind, field)| {
+                Some(parent)
+                    .filter(|parent| parent.kind() == *kind)
+                    .and_then(|parent| parent.child_by_field_name(field))
+                    .filter(|name| !name.kind().contains("string"))
+                    .map(|name| text(name, source))
+            })
+        })
+        .unwrap_or(ANONYMOUS)
+}
+
 fn field_text<'s>(node: Node, field: &str, source: &'s [u8]) -> Option<&'s str> {
     node.child_by_field_name(field)
         .map(|child| text(child, source))
 }
 
 fn enclosing<'t>(node: Node<'t>, kinds: &[&str]) -> Option<Node<'t>> {
+    if kinds.is_empty() {
+        return None;
+    }
     std::iter::successors(node.parent(), Node::parent).find(|each| kinds.contains(&each.kind()))
 }
 

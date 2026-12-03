@@ -17,7 +17,7 @@ mod tables;
 mod testcases;
 
 use crate::languages::Compiled;
-use crate::tree::{children, traverse};
+use crate::tree::descendants_where;
 use report::{Smell, TestCase};
 use scan::Scan;
 use std::ops::Range;
@@ -41,18 +41,16 @@ pub fn find(root: Node, source: &[u8], language: &Compiled) -> Findings {
         table,
     };
     let cases = testcases::cases(root, &scan);
-    let excluded: Vec<Range<usize>> = cases
-        .iter()
-        .map(|case| case.span.clone())
-        .chain(testcases::modules(root, &scan))
+    let excluded = outermost(
+        cases
+            .iter()
+            .map(|case| case.span.clone())
+            .chain(testcases::modules(root, &scan))
+            .collect(),
+    );
+    let nodes: Vec<Node> = descendants_where(root, |child| !inside(*child, &excluded))
+        .filter(Node::is_named)
         .collect();
-    let nodes: Vec<Node> = traverse(root, |node| {
-        children(*node)
-            .into_iter()
-            .filter(|child| !inside(*child, &excluded))
-    })
-    .filter(Node::is_named)
-    .collect();
     Findings {
         smells: smells(root, &nodes, &scan),
         tests: cases.into_iter().map(|case| case.test).collect(),
@@ -75,8 +73,23 @@ fn smells(root: Node, nodes: &[Node], scan: &Scan) -> Vec<Smell> {
     smells
 }
 
+/// The spans no other span contains, ordered by start: syntax nodes nest or are apart, so these
+/// never overlap.
+fn outermost(mut spans: Vec<Range<usize>>) -> Vec<Range<usize>> {
+    spans.sort_by(|a, b| a.start.cmp(&b.start).then(b.end.cmp(&a.end)));
+    spans.into_iter().fold(Vec::new(), |mut kept, span| {
+        if kept
+            .last()
+            .is_none_or(|last: &Range<usize>| span.end > last.end)
+        {
+            kept.push(span);
+        }
+        kept
+    })
+}
+
+/// Whether `node` lies within one of `spans`, which [`outermost`] made apart and ordered.
 fn inside(node: Node, spans: &[Range<usize>]) -> bool {
-    spans
-        .iter()
-        .any(|span| span.start <= node.start_byte() && node.end_byte() <= span.end)
+    let before = spans.partition_point(|span| span.start <= node.start_byte());
+    before > 0 && node.end_byte() <= spans[before - 1].end
 }

@@ -2,9 +2,11 @@ use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
 use tolva_metrics::duplicates::{Abstraction, Options};
 use tolva_metrics::history::Options as HistoryOptions;
+use tolva_metrics::timings::{Phase, time};
 
 /// Size and complexity metrics of source files, their duplicated blocks, their import graph, or
 /// hotspots from git history, as JSON on stdout.
@@ -37,9 +39,19 @@ struct Metrics {
     /// Measure only the files listed in this file, one per line ("-" reads stdin).
     #[arg(long, value_name = "FILE")]
     changed: Option<PathBuf>,
+    #[command(flatten)]
+    output: Output,
+}
+
+/// How every subcommand writes its report.
+#[derive(Args)]
+struct Output {
     /// Indent the JSON.
     #[arg(long)]
     pretty: bool,
+    /// Write per-phase durations to stderr as JSON.
+    #[arg(long)]
+    timings: bool,
 }
 
 #[derive(Args)]
@@ -61,9 +73,8 @@ struct Duplicates {
     /// Compare literals by kind, so copies with other strings and numbers match.
     #[arg(long)]
     abstract_literals: bool,
-    /// Indent the JSON.
-    #[arg(long)]
-    pretty: bool,
+    #[command(flatten)]
+    output: Output,
 }
 
 #[derive(Args)]
@@ -83,9 +94,8 @@ struct History {
     /// Commits changing more files than this are left out of coupling.
     #[arg(long, default_value_t = 30)]
     max_changeset: usize,
-    /// Indent the JSON.
-    #[arg(long)]
-    pretty: bool,
+    #[command(flatten)]
+    output: Output,
 }
 
 #[derive(Args)]
@@ -95,13 +105,39 @@ struct Graph {
     /// The directory paths are resolved against and reported relative to.
     #[arg(long, default_value = ".")]
     root: PathBuf,
-    /// Indent the JSON.
-    #[arg(long)]
-    pretty: bool,
+    #[command(flatten)]
+    output: Output,
 }
 
 fn main() -> Result<()> {
-    match Cli::parse() {
+    let start = Instant::now();
+    let cli = Cli::parse();
+    let timings = cli.timings();
+    if timings {
+        tolva_metrics::timings::enable();
+    }
+    run(cli)?;
+    if timings {
+        let json = serde_json::json!({ "timings": tolva_metrics::timings::snapshot(start) });
+        writeln!(std::io::stderr().lock(), "{json}")?;
+    }
+    Ok(())
+}
+
+impl Cli {
+    fn timings(&self) -> bool {
+        let output = match &self.command {
+            Some(Command::Duplicates(args)) => &args.output,
+            Some(Command::History(args)) => &args.output,
+            Some(Command::Graph(args)) => &args.output,
+            None => &self.metrics.output,
+        };
+        output.timings
+    }
+}
+
+fn run(cli: Cli) -> Result<()> {
+    match cli {
         Cli {
             command: Some(Command::Duplicates(args)),
             ..
@@ -119,11 +155,14 @@ fn main() -> Result<()> {
 }
 
 fn metrics_of(args: &Metrics) -> Result<()> {
-    let files = match &args.changed {
-        Some(list) => tolva_metrics::changed(&args.root, &read_list(list)?),
-        None => tolva_metrics::discover(&args.root, &args.paths),
-    };
-    print(&tolva_metrics::analyze(&args.root, &files), args.pretty)
+    let files = time(Phase::Discover, || match &args.changed {
+        Some(list) => read_list(list).map(|list| tolva_metrics::changed(&args.root, &list)),
+        None => Ok(tolva_metrics::discover(&args.root, &args.paths)),
+    })?;
+    print(
+        &tolva_metrics::analyze(&args.root, &files),
+        args.output.pretty,
+    )
 }
 
 fn duplicates(args: &Duplicates) -> Result<()> {
@@ -135,9 +174,9 @@ fn duplicates(args: &Duplicates) -> Result<()> {
             literals: args.abstract_literals,
         },
     };
-    let files = tolva_metrics::discover(&args.root, &args.paths);
+    let files = discover(&args.root, &args.paths);
     let report = tolva_metrics::duplicates::duplicates(&args.root, &files, &options);
-    print(&report, args.pretty)
+    print(&report, args.output.pretty)
 }
 
 fn history(args: &History) -> Result<()> {
@@ -147,26 +186,32 @@ fn history(args: &History) -> Result<()> {
         min_coupling: args.min_coupling,
         max_changeset: args.max_changeset,
     };
-    print(
-        &tolva_metrics::history::history(&args.root, &options)?,
-        args.pretty,
-    )
+    let report = time(Phase::History, || {
+        tolva_metrics::history::history(&args.root, &options)
+    })?;
+    print(&report, args.output.pretty)
 }
 
 fn graph(args: &Graph) -> Result<()> {
-    let files = tolva_metrics::discover(&args.root, &args.paths);
+    let files = discover(&args.root, &args.paths);
     print(
         &tolva_metrics::graph::graph(&args.root, &files),
-        args.pretty,
+        args.output.pretty,
     )
 }
 
+fn discover(root: &Path, paths: &[PathBuf]) -> Vec<PathBuf> {
+    time(Phase::Discover, || tolva_metrics::discover(root, paths))
+}
+
 fn print(report: &impl Serialize, pretty: bool) -> Result<()> {
-    let json = if pretty {
-        serde_json::to_string_pretty(report)?
-    } else {
-        serde_json::to_string(report)?
-    };
+    let json = time(Phase::Serialize, || {
+        if pretty {
+            serde_json::to_string_pretty(report)
+        } else {
+            serde_json::to_string(report)
+        }
+    })?;
     writeln!(std::io::stdout().lock(), "{json}")?;
     Ok(())
 }

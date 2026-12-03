@@ -34,3 +34,12 @@ tree-sitter-typescript = "=0.23.2"
 
 [lints]
 workspace = true
+
+# Benchmarks (benches/): divan is pinned exactly so timings stay comparable across commits. Not
+# built for WebAssembly, where the crate's tests run but nothing is benchmarked.
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+divan = "=0.1.21"
+
+[[bench]]
+name = "engine"
+harness = false

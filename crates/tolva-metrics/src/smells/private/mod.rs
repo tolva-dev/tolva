@@ -7,7 +7,7 @@ mod rules;
 use crate::docs::Exported;
 use crate::smells::report::Smell;
 use crate::smells::scan::Scan;
-use crate::tree::{children, text, traverse};
+use crate::tree::{descendants, text};
 use rules::rule;
 use std::collections::HashMap;
 use tree_sitter::Node;
@@ -30,7 +30,7 @@ pub fn smells(root: Node, nodes: &[Node], scan: &Scan) -> Vec<Smell> {
     let Some(is_private) = rule(scan.language.language.id) else {
         return Vec::new();
     };
-    if declares_module_files(root) {
+    if declares_module_files(root, scan) {
         return Vec::new();
     }
     let exported = Exported::of(root, scan.source, scan.language);
@@ -51,14 +51,17 @@ pub fn smells(root: Node, nodes: &[Node], scan: &Scan) -> Vec<Smell> {
 
 /// Whether the file declares Rust modules in files of their own (`mod a;`), which may call its
 /// private functions through `super::`.
-fn declares_module_files(root: Node) -> bool {
-    traverse(root, |node| children(*node))
+fn declares_module_files(root: Node, scan: &Scan) -> bool {
+    if scan.language.grammar().id_for_node_kind("mod_item", true) == 0 {
+        return false;
+    }
+    descendants(root)
         .any(|node| node.kind() == "mod_item" && node.child_by_field_name("body").is_none())
 }
 
 /// How often each name is written in the file: identifiers, symbols, and identifier-like strings.
 fn references<'s>(root: Node, source: &'s [u8]) -> HashMap<&'s str, usize> {
-    traverse(root, |node| children(*node))
+    descendants(root)
         .filter(|node| node.is_named() && node.child_count() == 0)
         .filter(|node| {
             let kind = node.kind();
