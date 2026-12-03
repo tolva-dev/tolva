@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { findingsOn, latestHead, runtimeOn, verdictsOn } from './pull-model.ts';
+import { recordingHref } from './pull-evidence.ts';
+import { pullSections } from './view-pull.ts';
+import { pullEvents, squashed } from './pull.fixtures.ts';
+
+describe('the pull request page', () => {
+  const page = squashed(pullSections(pullEvents).html);
+
+  it('reads the newest verdict and only the findings recorded with it', () => {
+    expect(latestHead(pullEvents)).toBe('h1');
+    expect(verdictsOn(pullEvents, 'h1').map((event) => event.payload.verdict)).toEqual(['fail']);
+    expect(findingsOn(pullEvents, 'h1')).toHaveLength(2);
+    expect(page).not.toContain('stale head');
+  });
+
+  it('groups findings by effect, blocking first', () => {
+    expect(page.indexOf('Blocking (1)')).toBeLessThan(page.indexOf('For information (1)'));
+    expect(page).not.toContain('Needs your decision');
+    expect(page).toContain('<code>a.ts:3</code>');
+  });
+
+  it('shows forge and run text as text and drops links that are not http', () => {
+    expect(page).not.toContain('<script>');
+    expect(page).toContain('&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#39;&amp;');
+    expect(page).not.toContain('javascript:');
+  });
+
+  it('tables the trade-off, the recipe steps, and the runtime results with recordings', () => {
+    expect(page).toContain('<code>coverage/line</code>');
+    expect(page).toContain('<td>80 %</td><td>78 %</td><td>-2</td><td>-0.25</td>');
+    expect(page).toContain('<code>reproduce</code>');
+    expect(runtimeOn(pullEvents, 'h1')).toHaveLength(1);
+    expect(page).toContain('href="/recordings/o/r/pull-7/h1/claim-cancel-ab/head"');
+  });
+
+  it('says what is missing on a pull request nothing was recorded for', () => {
+    const empty = pullSections([]).html;
+    expect(empty).toContain('No verdict recorded for this pull request.');
+    expect(empty).toContain('No trade-off recorded for this pull request.');
+  });
+});
+
+describe('recordingHref', () => {
+  it.each([
+    ['o/r/pull-1/h/x/head', '/recordings/o/r/pull-1/h/x/head'],
+    ['a b/c#d', '/recordings/a%20b/c%23d'],
+  ])('%s', (path, expected) => expect(recordingHref(path)).toBe(expected));
+});

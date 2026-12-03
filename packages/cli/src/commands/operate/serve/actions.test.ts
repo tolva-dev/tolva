@@ -20,7 +20,7 @@ describe('operate:serve owner actions', () => {
     const calls: Call[] = [];
     const server = await start([fakeDecide(calls)]);
     const html = (await call(server, 'GET', '/')).body;
-    expect(html).toContain(`<meta name="tolva-token" content="${server.token}">`);
+    expect(html).toContain(`<meta name="tolva-token" content="${server.token}" />`);
     const answer = { repo: 'o/r', number: 5, verb: 'accept', argument: 'fp', reason: 'looks fine' };
     const ok = await call(server, 'POST', '/api/stage:decide', answer, server.headers);
     expect(ok.status).toBe(200);

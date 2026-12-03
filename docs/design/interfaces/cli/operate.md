@@ -85,18 +85,37 @@ tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.
 
 `GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
 and `/api/operate:decisions` take those commands' options as query parameters and return their
-envelopes. The page lists the [decisions waiting for the owner](#operatedecisions) first, each with
-a button per option of its topic (`accept` and `reject` for a verdict, `discuss`, `park`, and
-`drop` for an idea, a plugin topic's own verbs), an argument field when an option takes one, and an
-optional reason. Then it reads `command/run` events and shows each pull request's latest command and
-outcome, the rates of the last 90 days, and the recent runs, refreshed every 30 seconds. Below them
-it charts each indicator of the default branch as an inline SVG line with its high-water mark
-(dashed) and a marker on the last value and on every value judged `dip` (square), `near`
-(triangle), or `breach` (cross), so the status does not rest on colour alone; each chart has a
-title and a description, and the table beside it gives the latest value, best, drawdown, and trend
-as text. Then the features of the default branch, one table per status. Decisions, charts, and
-features refresh every five minutes and when the repository field changes. The page loads nothing
-from elsewhere: its styles, script, and charts are inline.
+envelopes.
+
+### Pages
+
+Every page is rendered on the server from the same envelopes, by invoking the commands with
+`--json`; it loads only `/assets/app.css` and `/assets/app.js` from the server and nothing from
+elsewhere, and reads without the script (which only switches the theme, answers decisions, and
+refreshes). `?repo=owner/name` picks the repository on every page; any other value is refused with
+a note.
+
+| Path          | Shows                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`           | Without a repository, each repository the run log names with its newest command and open decisions. With one: status (`repo:status` in its clone: purpose, features, recorded commit), open work (open decisions, each pull request's latest command and verdict), aspects and trade-offs (`quality:tradeoff` in the clone when this build has it, else the aspects `repo:status` reports), and hotspots |
+| `/pull`       | `?repo&number`: the newest verdict per status on the newest judged head, its findings grouped by effect (block, decide, inform), the `tradeoff/result` table (deltas, offsets, requirements, intent), the `recipe/result` steps and evidence, the head's `claim/result`, `smoke/result`, and `differential/result` with links to their recordings, the open decision on it, and every command run        |
+| `/decisions`  | The [decisions waiting for the owner](#operatedecisions), one card each with a submit button per option of its topic, a labelled argument field when an option takes one, and an optional reason                                                                                                                                                                                                         |
+| `/indicators` | `?range=30\|90\|365\|all` (default 90 days): each indicator series charted as inline SVG with its high-water mark (dashed) and a marker on the last value and on every value judged `dip` (square), `near` (triangle), or `breach` (cross), the latest value, best, drawdown, and trend as text, and every point in a table                                                                              |
+| `/graph`      | The `graph/*` indicators over time; with `?measure=1` (the page's button) the import cycles, read from the signals of `quality:check architecture` run in the clone with nothing recorded, each drawn as a ring of its files and listed                                                                                                                                                                  |
+| `/queue`      | From `operate:status`, when this build has that command: the daemon's state, passes, and errors, each forge quota left, today's model budgets, and the items running, stuck past their deadline, waiting, and held back with why; then the `work/limited` events of the run log                                                                                                                          |
+| `/log`        | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                  |
+
+All text from the run log, the forge, and runs is escaped; outside links are kept only when they are
+`http` or `https`. Status words are always written out, colour only repeats them. Pages send a
+`Content-Security-Policy` that allows only the server's own script and stylesheet (`default-src
+'none'`, no inline script, `frame-ancestors 'none'`). A request another site makes the browser send
+without showing it (`Sec-Fetch-Site` cross-site or same-site and a destination other than a
+document, such as an image tag) is refused (403), so another site cannot make the server read the
+forge or measure; `?measure=1` runs only for a request from the server's own pages or the address
+bar. `/recordings/<path>` serves the [recordings directory](../../stages/verify/runtime.md#recordings)
+read-only: a directory as a listing, `.txt`, `.json`, `.log` as plain text, images as images, any
+other file as a download, all sandboxed; a path that leaves the directory (`..`, an encoded
+separator, a link pointing elsewhere) is not found.
 
 ### Owner actions
 

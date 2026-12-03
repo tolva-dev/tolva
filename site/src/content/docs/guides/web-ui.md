@@ -1,6 +1,6 @@
 ---
 title: Web UI
-description: Serve the local dashboard with operate:serve to see decisions, runs, indicators, and features, and answer decisions.
+description: Serve the local dashboard with operate:serve to watch repositories, pull requests, indicators, and the scheduler, and answer decisions.
 sidebar:
   order: 7
 ---
@@ -15,21 +15,33 @@ tolva operate:serve --port 8080
 
 ## What it shows
 
-Top to bottom:
+The header links every section and has a **Repository** field (`owner/name`) that the pages keep
+as you move between them, and a theme switch (dark by default, light on request).
 
-1. **Decisions waiting for you**, each with a button per answer (`accept` and `reject` for a verdict,
-   `discuss`, `park`, and `drop` for an idea), an argument field where the answer takes one, and an
-   optional reason.
-2. **Pull requests**: each one's latest command and outcome.
-3. **Rates** of the last 90 days: merged, closed, reverted, and how often a person was needed, per
-   origin and Improve rule.
-4. **Recent runs.**
-5. **Indicators** of the default branch, charted with their high-water mark and each dip, near
-   breach, or breach marked, with a table of the latest value, best, drawdown, and trend.
-6. **Features** by status, with each claim marked pass, fail, error, or not recorded.
+- **Overview** (`/`): every repository the run log names. Pick one to see its status (purpose,
+  features, the last recorded commit), open work (decisions waiting and each pull request's latest
+  command and verdict), aspects and trade-offs, and hotspots (complexity times churn).
+- **Pull request** (`/pull?repo=…&number=…`, linked from every pull request number): the verdict,
+  findings grouped into blocking, needing your decision, and for information, the trade-off table,
+  the recipe's steps and evidence, feature claims, smoke and differential checks with links to their
+  recordings, the decision waiting on it, and every command run.
+- **Decisions**: each decision waiting for you with a button per answer (`accept` and `reject` for a
+  verdict, `discuss`, `park`, and `drop` for an idea), an argument field where an answer takes one,
+  and an optional reason.
+- **Indicators**: each indicator of the default branch charted over the last 30, 90, or 365 days or
+  everything, with its high-water mark and each dip, near breach, or breach marked by shape, and
+  every value in a table.
+- **Graph**: the import graph's indicators over time, and on request its import cycles, measured on
+  the daemon's clone without recording anything.
+- **Queue**: once the daemon reports its status, whether it runs, the forge quota left, today's
+  model budgets, and the work running, stuck, waiting, and held back and why; and the work held
+  back recently.
+- **Run log**: every event, filtered by repository, kind, subject, command, and date, each with a
+  one-line summary and its full payload.
 
-The page refreshes on its own, and loads nothing from elsewhere. Its data comes from the run log and
-the daemon's clones, so run it on the machine that runs the daemon.
+Pages refresh on their own while you are not typing, work at phone width, and load nothing from
+elsewhere. Their data comes from the run log and the daemon's clones, so run it on the machine that
+runs the daemon.
 
 ## Answering from the UI
 
@@ -39,7 +51,8 @@ With `--dry-run` on `operate:serve`, nothing is posted.
 
 A local website must not be able to answer for you, so an action is refused unless the request
 comes from the page itself: the `Host` is a loopback name, the `Origin` matches it, and it carries
-the action token, which is printed on startup and embedded in the page.
+the action token, which is printed on startup and embedded in the page. Another site cannot embed
+the pages or make the server read for it either.
 
 ## Serving beyond localhost
 

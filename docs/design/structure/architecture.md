@@ -69,6 +69,8 @@ not correctness, because the current stage can be rebuilt from the forge.
 
 ## Web server
 
-Read-mostly: repositories, open changes by stage, signals, the run log, and pending decisions.
+Read-mostly: repositories, pull requests with their verdicts and evidence, indicators, the import
+graph, the scheduler, the run log, and pending decisions. Pages are rendered on the server from the
+`--json` envelopes of the same commands ([`operate:serve`](../interfaces/cli/operate.md#operateserve)).
 Writes are limited to owner decisions (approve, choose an approach, park) and call the same
 operations as the CLI.

@@ -1,7 +1,4 @@
-/**
- * Inline SVG line charts of indicator series. The page embeds these functions' source, so each is
- * a plain function declaration that uses only the others and the series fields it is given.
- */
+/** Inline SVG line charts of indicator series, drawn on the server into the page. */
 
 interface ChartPoint {
   at: string;
@@ -83,8 +80,3 @@ export function escapeXml(text: string): string {
 function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
-
-/** The functions above as script source, for the page to declare them. */
-export const chartScript = [chartSvg, markerSvg, chartTitle, chartDescription, escapeXml, round]
-  .map(String)
-  .join('\n');
