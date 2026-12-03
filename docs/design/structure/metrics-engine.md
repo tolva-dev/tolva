@@ -1,8 +1,8 @@
 # Metrics engine
 
 `tolva-metrics` measures size, complexity, and documentation of source files, finds blocks
-repeated across them, builds the import graph between them, and reads hotspots from the git
-history, with tree-sitter and gitoxide, in one Rust crate at `crates/tolva-metrics`
+repeated across them, builds the import graph between them, reads their API signatures, and reads
+hotspots from the git history, with tree-sitter and gitoxide, in one Rust crate at `crates/tolva-metrics`
 ([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
 parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
 fetch, or a pinned tool on the machine. Rule ids and
@@ -286,6 +286,41 @@ type-only. The language table says how its imports are marked (`TypeOnly::Keywor
     declares as a method or field (Java's `x` for `this.x`, Ruby's call `m`). 1 is cohesive; 0
     without methods. Inherited members are not seen.
 
+## API surface
+
+`tolva-metrics api` reads the signature of every named function and method outside other functions
+([#401](https://github.com/tolva-dev/tolva/issues/401)), so tolva can diff the exported API of two
+revisions ([API](../stages/verify/static.md#api)). Whether one is exported is what
+[documentation](#documentation) says; the rest is a table per language in `src/api/tables.rs`,
+keyed by language id like the assertion patterns, read by `src/api/`:
+
+- **`name`**: the function's name as the metrics name it, qualified by the declarations around it
+  outermost first and joined by `.`: classes, interfaces, enums, and records (Java), classes and
+  namespaces (JavaScript, TypeScript), classes (Python), classes and modules (Ruby), `impl` types,
+  traits, and inline modules (Rust), and the receiver's type without pointer or generic arguments
+  (Go's `(s *Store) Get` is `Store.Get`). `kind` is `method` with any of them, else `function`.
+  Anonymous functions are left out.
+- **`params`**: one per declared name (Go's `a, b int` is two), each with its `name` or pattern as
+  written without `...`, `*`, `**`, or `&` (empty for Go's unnamed `int`), its `type` as written
+  without the annotation's `:` and with whitespace runs as one space, `optional` (a default value,
+  TypeScript's `a?: T`, Python's `b=1`, Ruby's `b = 1`, `k: 1`, and `&block`), and `rest` (`...rest`,
+  `*args`, `**kwargs`, `...T`, `String...`, Ruby's splats). Destructuring patterns are named by
+  their text; Python's `self` and Rust's `self` are parameters like any other.
+- **`returns`**: the declared return type as written (TypeScript, Python, Rust, Go, Java).
+- **`visibility`**: the visibility as written, where the language writes one: Rust's
+  `visibility_modifier` (`pub`, `pub(crate)`), TypeScript's accessibility modifier, and the first
+  of `public`, `protected`, `private` in Java's modifiers; left out when none is written.
+- **`exported`**: whether it is part of the public interface, so a function that is still declared
+  but no longer exported tells a visibility reduction apart from a removal.
+- **`reexports`** per file: the files of the repository it exports again to its importers, resolved
+  like the [import graph](#import-graph): Rust's `pub use` and `pub mod` (the `reexport` modifier of
+  its table), JavaScript's `export … from` (the statement's `export` token), and every import of a
+  Python `__init__.py`. tolva follows them from the ecosystems' entry points to tell the public
+  API apart.
+
+Files are read in parallel and sorted by path, signatures by line, then name; files without a
+signature or a re-export are left out.
+
 ## History
 
 `tolva-metrics history` reads the git history with [gitoxide](https://github.com/GitoxideLabs/gitoxide)
@@ -329,6 +364,7 @@ tolva-metrics [--root DIR] [--changed FILE|-] [--pretty] [--timings] [PATH...]
 tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstract-identifiers]
                          [--abstract-literals] [--pretty] [--timings] [PATH...]
 tolva-metrics graph [--root DIR] [--pretty] [--timings] [PATH...]
+tolva-metrics api [--root DIR] [--pretty] [--timings] [PATH...]
 tolva-metrics history [--root REPO] [--rev HEAD] [--since 180] [--min-coupling 3]
                       [--max-changeset 30] [--pretty] [--timings]
 ```
@@ -510,6 +546,43 @@ type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `
 `tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
 repository does not read them as its own, and the test copies each fixture under their real names.
 
+`api` reports with a `schema` of its own, added in tolva-metrics 0.11.0; `type`, `visibility`,
+`returns`, and `reexports` are left out where nothing is written. `tests/api.rs` checks every
+directory of `tests/apis` against its `expected.json`, copying manifests stored as `<name>.fixture`
+as the graph tests do:
+
+```json
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "src/cart.ts",
+      "language": "typescript",
+      "signatures": [
+        {
+          "name": "Cart.add",
+          "kind": "method",
+          "line": 18,
+          "exported": true,
+          "visibility": "public",
+          "params": [
+            { "name": "item", "type": "Item", "optional": false, "rest": false },
+            { "name": "quantity", "type": "number", "optional": true, "rest": false }
+          ],
+          "returns": "void"
+        }
+      ]
+    },
+    {
+      "path": "src/index.ts",
+      "language": "typescript",
+      "signatures": [],
+      "reexports": ["src/cart.ts"]
+    }
+  ]
+}
+```
+
 `history` reports with a `schema` of its own; `head` is the commit id, `headTime`, `since`,
 `firstCommit`, and `lastCommit` are seconds since the epoch, `commits` and `authors` count the
 window, and files are by path:
@@ -625,7 +698,7 @@ Further optimizing is left to tolva itself, driven by the signals below.
   bytes; `history` reads the clone's own history up to that commit.
 - **Benchmarks in the crate.** `cargo bench -p tolva-metrics --bench engine` runs divan (pinned)
   over `TOLVA_BENCH_CORPUS`, or the crate's test fixtures without it: each subcommand end to end
-  (`subcommand::metrics`, `duplicates`, `graph`, `history`) and each phase alone over files parsed
+  (`subcommand::metrics`, `duplicates`, `graph`, `api`, `history`) and each phase alone over files parsed
   once (`phase::parse`, `lines`, `functions`, `smells`, `assertions`, `tokens`, `imports`), with
   warm-up, a fixed sample count, and allocations counted per phase. Divan is not built for
   WebAssembly.
@@ -787,6 +860,16 @@ provider instead of reading as an empty repository.
 | `tests/skipped`                 | Skipped test cases                                                          |
 | `tests/sleep`                   | Test cases with a sleep                                                     |
 | `tests/conditional`             | Test cases with a conditional                                               |
+
+### API in tolva
+
+`stage:verify` runs `tolva-metrics api --root {root}` (`apiSurfaceTool` and `apiSurfaceAt` in
+`@tolva/plugin`) as a [local tool](../interfaces/modules.md#local-tools) at the base and the head
+trees, cached per tree like every engine run, keeps non-test, non-generated files, and diffs the
+exported signatures in core (`diffApi`), public where `publicPaths` reaches the file from the
+ecosystems' `apiEntries` (or `api.entries`) through `reexports`: the
+[API check](../stages/verify/static.md#api). It runs
+where an active module reads the engine; without the binary it is skipped, never failed.
 
 ### History in tolva
 
@@ -991,3 +1074,7 @@ grammars are MIT.
    [Assertions](#assertions)): assertions per file in 0.6.0 and the raw values `tests/test-ratio`
    and `tests/assertion-density`. Mutation testing is designed, not built
    ([#381](https://github.com/tolva-dev/tolva/issues/381)).
+9. **API surface** (done, [#401](https://github.com/tolva-dev/tolva/issues/401),
+   [API surface](#api-surface)): signatures per file in 0.11.0, the base ↔ head API diff, the
+   `api/breaking-change` and `api/added` findings, `api/breaking-changes` in the trade-off, and
+   breaking changes making a release major.

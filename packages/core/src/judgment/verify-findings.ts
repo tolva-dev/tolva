@@ -1,3 +1,4 @@
+import { apiFindings } from './api-findings.ts';
 import { differentialFindings } from './differential-findings.ts';
 import { newSignals } from '../signals/diff.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
@@ -32,6 +33,7 @@ export function verifyFindings(input: VerifyInput): Finding[] {
     ...smokeFindings(input.smoke),
     ...differentialFindings(input.differential),
     ...releaseFindings(input.release),
+    ...apiFindings(input.api, input.release),
     ...reviewFindings(input),
   ];
 }

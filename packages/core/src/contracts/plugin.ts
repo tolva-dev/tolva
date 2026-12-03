@@ -1,5 +1,8 @@
 export type {
   AgentRunner,
+  ApiFile,
+  ApiParam,
+  ApiSignature,
   AppForm,
   AppRequest,
   AppSetup,
@@ -113,6 +116,8 @@ export {
   defaultBenchLimits,
   benchResults,
   agentKinds,
+  apiSurfaceAt,
+  apiSurfaceTool,
   codeHistory,
   definePlugin,
   failedTestIds,

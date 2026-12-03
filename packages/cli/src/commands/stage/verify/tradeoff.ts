@@ -1,9 +1,12 @@
-import type {
-  Aspect,
-  PatchCoverageOutcome,
-  TradeoffInput,
-  TradeoffPolicy,
-  Weight,
+import {
+  apiBreakingIndicator,
+  breakingCount,
+  type ApiOutcome,
+  type Aspect,
+  type PatchCoverageOutcome,
+  type TradeoffInput,
+  type TradeoffPolicy,
+  type Weight,
 } from '@tolva/core';
 import type { ChangeSummary } from './change-summary.ts';
 
@@ -15,12 +18,14 @@ export interface TradeoffSources {
   rule: string | undefined;
   summary: ChangeSummary;
   patch: PatchCoverageOutcome | undefined;
+  /** The exported API against the base; the trade-off shows its breaking changes. */
+  api?: ApiOutcome;
 }
 
 /** The trade-off's inputs: the base branch's policy and weights, the work type, the change's values. */
 export function tradeoffInput(sources: TradeoffSources): TradeoffInput {
-  const { policy = {}, weights, workType, rule, summary, patch } = sources;
-  const change = [productLines(summary), patchCoverage(patch)];
+  const { policy = {}, weights, workType, rule, summary, patch, api } = sources;
+  const change = [productLines(summary), patchCoverage(patch), apiBreaking(api)];
   return { policy, weights, workType, ...(rule && { rule }), change };
 }
 
@@ -28,6 +33,10 @@ function productLines({ files, budget }: ChangeSummary) {
   const counted = files.filter((file) => file.counted);
   const value = counted.reduce((sum, file) => sum + file.added + file.removed, 0);
   return { id: 'change/product-lines', unit: 'lines', value, limit: budget };
+}
+
+function apiBreaking(api: ApiOutcome | undefined) {
+  return { id: apiBreakingIndicator, unit: 'changes', value: breakingCount(api), limit: null };
 }
 
 function patchCoverage(patch: PatchCoverageOutcome | undefined) {

@@ -54,6 +54,41 @@ export function nextVersion(current: string, bump: ReleaseBump): string | undefi
   return `${major}.${minor}.${patch + 1}`;
 }
 
+/**
+ * Whether `version` already makes a breaking bump over the release tag `since` (any prefix): a new
+ * major, or a new minor before 1.0.0. A first release, or a tag without a version, breaks nothing.
+ */
+export function bumpsBreaking(version: string, since: string | undefined): boolean {
+  const [to, from] = [semver(version), since === undefined ? undefined : semver(since)];
+  if (!to || !from) return true;
+  const [[major = 0, minor = 0], [released = 0, releasedMinor = 0]] = [to, from];
+  return major > released || (released === 0 && major === 0 && minor > releasedMinor);
+}
+
+/**
+ * The major, minor, and patch of the `x.y.z` that starts at the first digit of `text` (after any tag
+ * prefix), read without a regular expression, as tags are untrusted; the patch may run on into a
+ * pre-release (`3-rc.1`).
+ */
+function semver(text: string): number[] | undefined {
+  const start = [...text].findIndex(isDigit);
+  if (start < 0) return undefined;
+  const [major = '', minor = '', patch = ''] = text.slice(start).split('.', 3);
+  const parts = [major, minor, leadingDigits(patch)];
+  return parts.every((part) => part.length > 0 && [...part].every(isDigit))
+    ? parts.map(Number)
+    : undefined;
+}
+
+function leadingDigits(part: string): string {
+  const end = [...part].findIndex((char) => !isDigit(char));
+  return end < 0 ? part : part.slice(0, end);
+}
+
+function isDigit(char: string): boolean {
+  return char >= '0' && char <= '9';
+}
+
 /** Whether `text` is a plain semver version without a leading `v`. */
 export function isVersion(text: string): boolean {
   return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(text);

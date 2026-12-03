@@ -51,6 +51,33 @@ pub(crate) fn imports_of(
     extract::of_tree(path, language, root, source).imports.len()
 }
 
+/// Each file of `files` with the files of the repository it exports again to its importers: Rust's
+/// `pub use` and `pub mod`, JavaScript's `export … from`, and every import of a Python
+/// `__init__.py`; files without any are left out.
+pub fn reexports(root: &Path, files: &[PathBuf]) -> Vec<(String, BTreeSet<String>)> {
+    let parsed: Vec<Parsed> = files
+        .par_iter()
+        .filter_map(|path| extract::parse(root, path))
+        .collect();
+    let workspace = Workspace::of(root, &parsed);
+    parsed
+        .par_iter()
+        .map(|file| (file.path.clone(), reexported(&workspace, file)))
+        .filter(|(_, targets)| !targets.is_empty())
+        .collect()
+}
+
+fn reexported(workspace: &Workspace, file: &Parsed) -> BTreeSet<String> {
+    let init = file.path.ends_with("__init__.py");
+    let raws: Vec<(&Raw, Vec<Target>)> = file
+        .imports
+        .iter()
+        .filter(|raw| (raw.reexport || init) && !raw.reference)
+        .map(|raw| (raw, workspace.resolve(file, raw)))
+        .collect();
+    files(&raws, &file.path, false)
+}
+
 fn resolve_file(workspace: &Workspace, file: &Parsed) -> Resolved {
     let resolved: Vec<(&Raw, Vec<Target>)> = file
         .imports

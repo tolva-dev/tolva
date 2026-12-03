@@ -49,12 +49,67 @@ mutant, so it is opt-in:
 
 ## Contracts
 
-| Method             | Example tools                                    | Fails when                                              |
-| ------------------ | ------------------------------------------------ | ------------------------------------------------------- |
-| Public API diff    | API Extractor, cargo-semver-checks, buf breaking | Breaking change without a major version or a Build spec |
-| Schema diff        | OpenAPI and GraphQL diff                         | Breaking change to an external schema                   |
-| Migration safety   | squawk, strong_migrations                        | Locking or destructive migration without a plan         |
-| Architecture rules | dependency-cruiser, import boundaries            | Forbidden dependency between modules                    |
+| Method             | Example tools                                                         | Fails when                                      |
+| ------------------ | --------------------------------------------------------------------- | ----------------------------------------------- |
+| Public API diff    | tolva-metrics `api`; API Extractor, cargo-semver-checks, buf breaking | A breaking change to an export ([API](#api))    |
+| Schema diff        | OpenAPI and GraphQL diff                                              | Breaking change to an external schema           |
+| Migration safety   | squawk, strong_migrations                                             | Locking or destructive migration without a plan |
+| Architecture rules | dependency-cruiser, import boundaries                                 | Forbidden dependency between modules            |
+
+### API
+
+Built ([#401](https://github.com/tolva-dev/tolva/issues/401)): `stage:verify` reads the signatures
+of the base and the head with the [metrics engine](../../structure/metrics-engine.md#api-surface)
+(`tolva-metrics api`, the files of non-test, non-generated sources) and diffs the exported ones in
+core, deterministically:
+
+| Change       | When                                                                                                                                                | Breaking |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `removed`    | An export is gone from its file; a rename is a removal and an addition                                                                              | yes      |
+| `visibility` | It is still declared but no longer exported (`pub` → `pub(crate)`, `export` dropped, `public` → `protected`)                                        | yes      |
+| `signature`  | More required parameters, an optional one made required, fewer parameters, a lost rest parameter, or a parameter or return type written differently | yes      |
+| `added`      | A function or method is exported that was not                                                                                                       | no       |
+
+Same-named signatures of a file pair in their order (a getter and a setter). An export gone from
+its file that another file of the same language now exports under the same name and kind moved: only
+its signature changes count, so moving a function behind a re-export breaks nothing. A renamed
+parameter, a new optional or rest parameter, and a type written where none was break nothing.
+Types are compared as written, whitespace aside: an alias for the same type reads as a change.
+
+Only the **public API** decides. An export is public when its file is reachable from an entry
+point of the tree it is in, the base's for a breaking change and the head's for an addition:
+
+| Ecosystem             | Entry points (`apiEntries`)                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| JavaScript/TypeScript | What a package.json that is not `private` names in `exports`, `main`, `module`, `types`, `typings`, with `dist/x.js` read as `src/x.ts` where only the source exists; a wildcard export makes its directory public |
+| Rust                  | `src/lib.rs` of every crate without `publish = false`                                                                                                                                                              |
+| Python                | Every package's `__init__.py`                                                                                                                                                                                      |
+| Go                    | Every file of a package outside `internal` directories that is not `package main`                                                                                                                                  |
+| Java                  | Every source outside an `internal` package                                                                                                                                                                         |
+
+From the entries the engine's `reexports` reach further, transitively: Rust's `pub use` and `pub
+mod`, JavaScript's `export … from`, and every import of a Python `__init__.py`. Whatever the entries
+do not reach is internal: an application has no public API at all, and a monorepo's private
+workspace packages are internal to it. `api.entries` in the base branch's `.tolva/config.yml` lists
+the entry files (a directory ends in `/`) in place of the ecosystems':
+
+```yaml
+api:
+  entries: [src/index.ts, src/plugins/]
+```
+
+Each public breaking change is one `api/breaking-change` finding ([verdicts](../../interfaces/verdicts.md#kinds)),
+fingerprinted by its file, export, and change, and `decide` by default. On a
+[release candidate](../release.md#strict-verification), whose base is the last release tag, it is
+`high`, so `block`, unless the candidate's version already makes a breaking bump over the tag (a new
+major, or a new minor before 1.0.0). A breaking change outside the public API is an
+`api/internal-change`, `inform`, never blocking; new public exports are one `api/added` per file,
+`inform`. The count of public breaking changes is the change value `api/breaking-changes` in the
+[trade-off](tradeoff.md#deltas), shown but never scored, and no offsetting rule lowers an `api`
+finding. A merged pull request with an `api/breaking-change` makes the next release major by
+default (`release.breaking`). The report's API section lists every change, public breaking ones
+first, then internal ones marked `(internal)`, then additions. Without the engine, or where no
+active module reads it, the check is skipped and says why.
 
 ## Budgets
 

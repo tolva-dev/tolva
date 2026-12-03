@@ -44,6 +44,11 @@ mod subcommand {
     }
 
     #[divan::bench(sample_count = 10)]
+    fn api(bencher: Bencher) {
+        bencher.bench(|| tolva_metrics::api::api(corpus(), files()));
+    }
+
+    #[divan::bench(sample_count = 10)]
     fn history(bencher: Bencher) {
         let options = HistoryOptions {
             rev: PINNED.to_string(),

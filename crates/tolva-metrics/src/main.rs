@@ -8,8 +8,8 @@ use tolva_metrics::duplicates::{Abstraction, Options};
 use tolva_metrics::history::Options as HistoryOptions;
 use tolva_metrics::timings::{Phase, time};
 
-/// Size and complexity metrics of source files, their duplicated blocks, their import graph, or
-/// hotspots from git history, as JSON on stdout.
+/// Size and complexity metrics of source files, their duplicated blocks, their import graph, their
+/// API signatures, or hotspots from git history, as JSON on stdout.
 #[derive(Parser)]
 #[command(version, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -21,6 +21,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Signatures of named functions and methods outside other functions, exported or not.
+    Api(Graph),
     /// Blocks of code repeated across files, grouped by the block.
     Duplicates(Duplicates),
     /// The import graph: coupling per file and directory, cycles, and exported API surface.
@@ -98,6 +100,7 @@ struct History {
     output: Output,
 }
 
+/// The arguments of `graph` and `api`.
 #[derive(Args)]
 struct Graph {
     /// Files or directories to read, relative to the root; the root when none are given.
@@ -129,7 +132,7 @@ impl Cli {
         let output = match &self.command {
             Some(Command::Duplicates(args)) => &args.output,
             Some(Command::History(args)) => &args.output,
-            Some(Command::Graph(args)) => &args.output,
+            Some(Command::Graph(args) | Command::Api(args)) => &args.output,
             None => &self.metrics.output,
         };
         output.timings
@@ -150,6 +153,10 @@ fn run(cli: Cli) -> Result<()> {
             command: Some(Command::Graph(args)),
             ..
         } => graph(&args),
+        Cli {
+            command: Some(Command::Api(args)),
+            ..
+        } => api(&args),
         Cli { metrics, .. } => metrics_of(&metrics),
     }
 }
@@ -196,6 +203,14 @@ fn graph(args: &Graph) -> Result<()> {
     let files = discover(&args.root, &args.paths);
     print(
         &tolva_metrics::graph::graph(&args.root, &files),
+        args.output.pretty,
+    )
+}
+
+fn api(args: &Graph) -> Result<()> {
+    let files = discover(&args.root, &args.paths);
+    print(
+        &tolva_metrics::api::api(&args.root, &files),
         args.output.pretty,
     )
 }

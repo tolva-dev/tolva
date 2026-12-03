@@ -7,9 +7,11 @@ import { goRecipe } from './recipe.ts';
 import { go as goRuntime } from './runtime.ts';
 import { goModUpdates } from './updates.ts';
 import { lintRules } from './golangci-lint/index.ts';
+import { packageFiles } from './api-entries.ts';
 
 export const go: Ecosystem = {
   id: 'go',
+  apiEntries: packageFiles,
   commentMarkers: [{ ...cLikeComments, extensions: ['go'] }],
   sourceExtensions: ['go'],
   markers: [

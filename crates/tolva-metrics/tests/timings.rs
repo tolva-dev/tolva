@@ -20,7 +20,7 @@ fn run(args: &[&str]) -> (String, String) {
 
 #[test]
 fn writes_phase_durations_to_stderr_only() {
-    for subcommand in [&[][..], &["duplicates"], &["graph"]] {
+    for subcommand in [&[][..], &["duplicates"], &["graph"], &["api"]] {
         let (plain, _) = run(subcommand);
         let (timed, stderr) = run(&[subcommand, &["--timings"]].concat());
         assert_eq!(plain, timed, "{subcommand:?} report changed");
