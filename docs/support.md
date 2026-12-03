@@ -271,6 +271,12 @@ the Gemfile, Poetry cannot pin a version and builds path dependencies, and NuGet
 `packages.lock.json` is rewritten only by a restore, which runs the repository's MSBuild targets.
 The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lock --no-build`,
 `composer update --lock`).
+
+`lockfile/duplicate-versions` groups versions within one compatible range (the major, or the minor
+below 1.0). uv and Poetry lock a package at several versions on purpose when they split it by
+environment markers (uv's `resolution-markers` and the `marker` of the dependency entries naming a
+version, Poetry's `markers`, else `python-versions`); those versions install apart, so they are not
+reported. Without a dedupe command (yarn, uv, Poetry) the rule only reports.
 | community | `community/*` (5 files) | usability | A | a license file |
 | licenses | `licenses/not-allowed` | compatibility | R | `tolva-sbom` |
 | licenses | `licenses/unknown` | compatibility | R, A | `tolva-sbom` |

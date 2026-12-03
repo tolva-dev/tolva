@@ -28,7 +28,7 @@ export function yarnPackages(text: string): Locked[] {
   let name: string | undefined;
   return text.split('\n').flatMap((line) => {
     if (/^\S/.test(line) && line.endsWith(':') && !line.startsWith('#')) {
-      name = splitAt(line.slice(0, -1).split(',')[0]?.trim().replaceAll('"', '') ?? '')[0]?.name;
+      name = yarnName(line.slice(0, -1).split(',')[0]?.trim().replaceAll('"', '') ?? '');
       return [];
     }
     const trimmed = line.trim();
@@ -36,6 +36,12 @@ export function yarnPackages(text: string): Locked[] {
     const version = prefix ? trimmed.slice(prefix.length).replaceAll('"', '') : undefined;
     return name && version ? [{ name, version }] : [];
   });
+}
+
+/** The name a yarn descriptor starts with, before its range: `a` of `a@patch:a@npm%3A1.0.0#...`. */
+function yarnName(descriptor: string): string | undefined {
+  const at = descriptor.indexOf('@', 1);
+  return at > 0 ? descriptor.slice(0, at) : undefined;
 }
 
 function splitAt(key: string): Locked[] {
