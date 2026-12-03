@@ -2,7 +2,7 @@
 title: Troubleshooting
 description: Diagnose a setup with repo:doctor and fix skipped modules, missing tools, waiting commands, and rate limits.
 sidebar:
-  order: 9
+  order: 10
   label: Troubleshooting and FAQ
 ---
 

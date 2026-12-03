@@ -98,7 +98,9 @@ The daemon writes its status to `$TOLVA_DAEMON_STATUS`, else `$XDG_STATE_HOME/to
 what [`operate:status`](#operatestatus) reads. `--health <port>` serves `GET /health` on 127.0.0.1:
 the passes, the last pass time, and the error count, with status 503 once no pass has finished for
 three intervals; and `GET /status`, the full status. A user unit that runs the
-daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service).
+daemon under systemd is in [`deploy/systemd/tolva.service`](../../../../deploy/systemd/tolva.service),
+and the [container guide](../../../../site/src/content/docs/guides/container.md) runs it from the
+image the repository's `Dockerfile` builds.
 
 ## `operate:serve`
 

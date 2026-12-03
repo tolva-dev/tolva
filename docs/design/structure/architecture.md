@@ -43,7 +43,11 @@ snapshot still holds.
 
 It polls the forge instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
 serialized per subject, and per repository where invariants require it (merges), and bounded by the
-scheduler's [resource limits](scheduler.md#concurrency-and-admission).
+scheduler's [resource limits](scheduler.md#concurrency-and-admission). It runs as a systemd user
+unit (`deploy/systemd/`) or from the container image the root `Dockerfile` builds
+([container guide](../../../site/src/content/docs/guides/container.md)); either way its state is the
+owner config, the run log, and caches outside any repository, and credentials come from the
+environment at run time.
 
 ## Execution
 
