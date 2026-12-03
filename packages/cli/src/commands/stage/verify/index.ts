@@ -16,7 +16,7 @@ import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
 import { withIntent, type IntentSources } from './intent/judge.ts';
-import { recipeEvidenceOf } from './recipe-evidence.ts';
+import { recipeEvidenceAt } from './recipe-evidence.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
 import { loadRegistry, ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
@@ -104,7 +104,7 @@ async function verify(
   );
   recordJudgment(ctx, forge, change, outcome);
   const pull = { repo: slugOf(forge.repo), number, origin: change.origin };
-  const recipe = recipeEvidenceOf(ctx.events.query, pull);
+  const recipe = await recipeEvidenceAt(judged, pull, change);
   const result = { ...resultOf(number, forge, change, outcome), ...(recipe && { recipe }) };
   if (ctx.values.ci)
     await writeSummary(ctx.env, verifyReport(result), (await loadRegistry(judged)).ci);

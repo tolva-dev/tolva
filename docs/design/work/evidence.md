@@ -52,6 +52,19 @@ request, rather than parsing the body, and renders the same lines as a collapsed
 section, with paths linked into the commit tolva opened ([report](../stages/verify/report.md#layout)).
 
 - **It informs.** The section never changes the verdict.
-- **Stale marking.** The evidence is for the commit tolva opened, and the recipe is not run again
-  on heads pushed later (by Revise or a person). Once the head moves, the section is marked stale
-  (`info`) and names both commits.
+- **Gates on later heads.** The evidence is for the commit tolva opened. When the head has moved
+  since (Revise or a person pushed), Verify runs the recipe's deterministic steps again on the new
+  head, and records the result as a fresh `recipe/result` on the pull request at that head (stage
+  `verify`), which the section then shows.
+  - **Agents never run.** Each agent step is replayed from the recorded result, with its status and
+    evidence (the reproduction's test files); only gates run, with the same conditions and required
+    evidence as the first time. Base is the merge base of the head and the base branch.
+  - **Trust.** Gates run the pull request's tests, so they run on this machine only with the owner's
+    `runtime.local: true`, like the runtime methods, and never under `--ci` (the recorded result
+    lives in the local run log).
+  - **Bounds.** The test command is `revise.test` from the base branch. All test runs of one re-run
+    share 600 seconds; a run still going then fails, and none starts after it. A head that already
+    has a result is not run again.
+  - **Stale marking.** When the gates cannot run again (no opt-in, `--ci`, no `revise.test`, the
+    recipe no longer registered or its agent steps not recorded, or a failure), the section is marked
+    stale (`info`), names both commits, and says why the gates were not run again.
