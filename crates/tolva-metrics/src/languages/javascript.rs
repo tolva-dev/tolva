@@ -1,4 +1,6 @@
-use crate::language::{Docs, Exports, Import, Imports, Language, Naming, Resolver, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, Naming, Resolver, Role, TypeOnly,
+};
 
 pub const NODES: &[(&str, Role)] = &[
     ("function_declaration", Role::Function),
@@ -78,6 +80,11 @@ pub const IMPORTS: Imports = Imports {
     ],
     package: None,
     resolver: Resolver::JavaScript,
+    type_only: TypeOnly::Keyword {
+        keyword: "type",
+        clauses: &["import_clause"],
+        lists: &["named_imports", "export_clause"],
+    },
 };
 
 pub const JAVASCRIPT: Language = Language {
@@ -91,4 +98,23 @@ pub const JAVASCRIPT: Language = Language {
     naming: NAMING,
     docs: DOCS,
     imports: IMPORTS,
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class_declaration", "class"],
+    superclass: &["class_heritage", "*"],
+    ..TS_CLASSES
+};
+
+/// TypeScript's classes, which name their superclass in an `extends` clause.
+pub const TS_CLASSES: Classes = Classes {
+    kinds: &["class_declaration", "abstract_class_declaration", "class"],
+    superclass: &["class_heritage", "extends_clause", "value"],
+    methods: &["method_definition"],
+    selves: &["this"],
+    accesses: &[("member_expression", "object", "property")],
+    members: &[],
+    bare: &[],
+    fields: &[],
 };

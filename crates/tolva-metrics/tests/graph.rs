@@ -13,7 +13,7 @@ macro_rules! golden {
     };
 }
 
-golden!(javascript, python, go, rust, java, ruby);
+golden!(javascript, python, go, rust, java, ruby, classes);
 
 #[test]
 fn is_the_same_on_every_run() {

@@ -1,4 +1,6 @@
-use crate::language::{Docs, Exports, Import, Imports, Language, Naming, Resolver, Role};
+use crate::language::{
+    Classes, Docs, Exports, Import, Imports, Language, Naming, Resolver, Role, TypeOnly,
+};
 
 pub const RUBY: Language = Language {
     id: "ruby",
@@ -61,5 +63,18 @@ pub const RUBY: Language = Language {
         nodes: &[("call", Import::Call(&["require", "require_relative"]))],
         package: None,
         resolver: Resolver::Ruby,
+        type_only: TypeOnly::Never,
     },
+    classes: Some(CLASSES),
+};
+
+const CLASSES: Classes = Classes {
+    kinds: &["class"],
+    superclass: &["superclass", "*"],
+    methods: &["method", "singleton_method"],
+    selves: &["self"],
+    accesses: &[("call", "receiver", "method")],
+    members: &["instance_variable"],
+    bare: &["identifier"],
+    fields: &[],
 };

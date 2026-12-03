@@ -1,5 +1,6 @@
 //! Coupling per file and per directory, and the report built from them.
 
+use super::classes::Located;
 use super::cycles::cycles;
 use super::report::{
     Cycle, DirectoryMetrics, ExternalPackage, GRAPH_SCHEMA_VERSION, GraphReport, GraphTotals,
@@ -16,18 +17,38 @@ impl GraphReport {
         modules.sort_by(|a, b| a.path.cmp(&b.path));
         let fan_in = fan_in(&modules);
         let files: Vec<ModuleMetrics> = modules.iter().map(|each| module(each, &fan_in)).collect();
-        let cycles = cycles(&modules);
+        let cycles = cycles(&modules, true);
+        let runtime_cycles = super::cycles::cycles(&modules, false);
         let external = external(&modules);
-        let totals = totals(&files, &cycles, external.len());
+        let classes = super::classes::metrics(&located(&modules));
+        let totals = GraphTotals {
+            classes: classes.len(),
+            ..totals(&files, [&cycles, &runtime_cycles], external.len())
+        };
         Self {
             schema: GRAPH_SCHEMA_VERSION,
             directories: directories(&modules),
             files,
             cycles,
+            runtime_cycles,
             external,
+            classes,
             totals,
         }
     }
+}
+
+fn located(modules: &[Resolved]) -> Vec<Located<'_>> {
+    modules
+        .iter()
+        .flat_map(|each| {
+            each.classes.iter().map(|class| Located {
+                path: &each.path,
+                family: each.family,
+                class,
+            })
+        })
+        .collect()
 }
 
 fn module(resolved: &Resolved, fan_in: &BTreeMap<&str, usize>) -> ModuleMetrics {
@@ -40,6 +61,7 @@ fn module(resolved: &Resolved, fan_in: &BTreeMap<&str, usize>) -> ModuleMetrics 
         fan_out,
         instability: instability(fan_in, fan_out),
         imports: resolved.imports.iter().cloned().collect(),
+        type_only: resolved.type_only.iter().cloned().collect(),
         external: resolved.external.iter().cloned().collect(),
         unresolved: resolved.unresolved,
         exported_count: resolved.exported.len(),
@@ -103,7 +125,11 @@ fn external(modules: &[Resolved]) -> Vec<ExternalPackage> {
         .collect()
 }
 
-fn totals(files: &[ModuleMetrics], cycles: &[Cycle], external: usize) -> GraphTotals {
+fn totals(
+    files: &[ModuleMetrics],
+    [cycles, runtime]: [&[Cycle]; 2],
+    external: usize,
+) -> GraphTotals {
     let in_cycles: BTreeSet<&str> = cycles
         .iter()
         .flat_map(|cycle| cycle.members.iter().map(String::as_str))
@@ -111,12 +137,15 @@ fn totals(files: &[ModuleMetrics], cycles: &[Cycle], external: usize) -> GraphTo
     GraphTotals {
         files: files.len(),
         edges: files.iter().map(|file| file.fan_out).sum(),
+        type_only_edges: files.iter().map(|file| file.type_only.len()).sum(),
         external,
         unresolved: files.iter().map(|file| file.unresolved).sum(),
         cycles: cycles.len(),
+        runtime_cycles: runtime.len(),
         files_in_cycles: in_cycles.len(),
         max_fan_out: files.iter().map(|file| file.fan_out).max().unwrap_or(0),
         exported: files.iter().map(|file| file.exported_count).sum(),
+        classes: 0,
     }
 }
 

@@ -6,16 +6,22 @@ use serde::{Deserialize, Serialize};
 pub const GRAPH_SCHEMA_VERSION: u32 = 1;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GraphReport {
     pub schema: u32,
     /// By path.
     pub files: Vec<ModuleMetrics>,
     /// By path.
     pub directories: Vec<DirectoryMetrics>,
-    /// By their first member.
+    /// Through every import, by their members.
     pub cycles: Vec<Cycle>,
+    /// Through runtime imports alone, without those needed only for type checking, by their
+    /// members.
+    pub runtime_cycles: Vec<Cycle>,
     /// By name.
     pub external: Vec<ExternalPackage>,
+    /// By path, then line.
+    pub classes: Vec<ClassMetrics>,
     pub totals: GraphTotals,
 }
 
@@ -33,6 +39,9 @@ pub struct ModuleMetrics {
     pub instability: f64,
     /// The files it imports, by path.
     pub imports: Vec<String>,
+    /// Those of them it imports only for type checking (`import type`, `if TYPE_CHECKING:`): no
+    /// edge at run time.
+    pub type_only: Vec<String>,
     /// The external packages it imports, by name.
     pub external: Vec<String>,
     /// Imports that named nothing found: a relative path to a missing or unsupported file.
@@ -69,6 +78,29 @@ pub struct Cycle {
     pub members: Vec<String>,
 }
 
+/// One class with its CK metrics (Chidamber and Kemerer).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClassMetrics {
+    pub path: String,
+    pub name: String,
+    /// One-based line of its declaration.
+    pub line: usize,
+    /// The simple name of its first superclass, as written.
+    pub superclass: Option<String>,
+    /// Methods in its body, constructors included.
+    pub methods: usize,
+    /// Weighted methods per class: the cyclomatic complexity summed over its methods.
+    pub wmc: u32,
+    /// Depth of inheritance: superclasses above it, one for a superclass from outside the
+    /// repository; 0 without one.
+    pub dit: usize,
+    /// Number of children: classes of the repository whose superclass it is.
+    pub noc: usize,
+    /// Groups its methods fall into, linked where they use one member (a field or a method);
+    /// 1 is cohesive, 0 without methods.
+    pub lcom4: usize,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExternalPackage {
     pub name: String,
@@ -82,12 +114,17 @@ pub struct GraphTotals {
     pub files: usize,
     /// Imports between files of the repository, each pair once.
     pub edges: usize,
+    /// Those of them through imports needed only for type checking.
+    pub type_only_edges: usize,
     /// Distinct external packages.
     pub external: usize,
     pub unresolved: usize,
     pub cycles: usize,
+    /// Cycles through runtime imports alone.
+    pub runtime_cycles: usize,
     /// Files in some cycle.
     pub files_in_cycles: usize,
     pub max_fan_out: usize,
     pub exported: usize,
+    pub classes: usize,
 }

@@ -1,4 +1,5 @@
 {
+  "classes": [],
   "cycles": [],
   "directories": [
     {
@@ -51,6 +52,7 @@
       "instability": 0.67,
       "language": "go",
       "path": "internal/cart/cart.go",
+      "typeOnly": [],
       "unresolved": 0
     },
     {
@@ -63,6 +65,7 @@
       "instability": 0.0,
       "language": "go",
       "path": "internal/price/price.go",
+      "typeOnly": [],
       "unresolved": 0
     },
     {
@@ -75,6 +78,7 @@
       "instability": 0.0,
       "language": "go",
       "path": "internal/price/price_test.go",
+      "typeOnly": [],
       "unresolved": 0
     },
     {
@@ -87,6 +91,7 @@
       "instability": 0.0,
       "language": "go",
       "path": "internal/price/tax.go",
+      "typeOnly": [],
       "unresolved": 0
     },
     {
@@ -99,11 +104,14 @@
       "instability": 1.0,
       "language": "go",
       "path": "main.go",
+      "typeOnly": [],
       "unresolved": 0
     }
   ],
+  "runtimeCycles": [],
   "schema": 1,
   "totals": {
+    "classes": 0,
     "cycles": 0,
     "edges": 3,
     "exported": 4,
@@ -111,6 +119,8 @@
     "files": 5,
     "filesInCycles": 0,
     "maxFanOut": 2,
+    "runtimeCycles": 0,
+    "typeOnlyEdges": 0,
     "unresolved": 0
   }
 }

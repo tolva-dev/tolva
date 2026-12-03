@@ -293,7 +293,7 @@ languages it supports, and have no value where it is not installed:
 | `docs/doc-coverage`             | Exported functions with a doc comment or docstring, in percent | %             | up        |
 | `duplicates/lines`              | Lines inside a block `duplicates/block` reports                | lines         | down      |
 | `duplicates/ratio`              | Those lines over every line, in percent                        | %             | down      |
-| `graph/cycles`                  | Import cycles: files that reach each other through imports     | cycles        | down      |
+| `graph/cycles`                  | Import cycles: files that reach each other at run time         | cycles        | down      |
 | `graph/max-fan-out`             | The most source files one source file imports                  | files         | down      |
 | `graph/avg-instability`         | The mean instability (Ce / (Ca + Ce)) of directories           | ratio         | down      |
 | `api/exported-count`            | Exported functions: the public API surface                     | functions     | down      |
@@ -350,7 +350,8 @@ Other raw values come from lockfiles and sources rather than the engine, with th
 The engine's [metrics](design/structure/metrics-engine.md#metrics) define nesting, Halstead volume,
 the maintainability index, and what each language counts as exported and as documentation; its
 [import graph](design/structure/metrics-engine.md#import-graph) defines how imports resolve per
-ecosystem, coupling, and cycles; its
+ecosystem, which imports are type-only (no edge unless `modules.architecture.typeOnlyEdges` is
+`include`), coupling, cycles, and the CK metrics of classes; its
 [history](design/structure/metrics-engine.md#history) defines churn and hotspots, which also break
 ties between Improve candidates and are listed by `repo:status`.
 
