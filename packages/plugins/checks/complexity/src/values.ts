@@ -1,9 +1,15 @@
-import { rawValueRule, type MeasuredFile, type MeasuredFunction } from '@tolva/plugin';
+import {
+  rawValueRule,
+  type MeasuredFile,
+  type MeasuredFunction,
+  type MetricKind,
+} from '@tolva/plugin';
 
 export const cyclomaticTotal = functionValue({
   id: 'complexity/cyclomatic-total',
   summary: 'Cyclomatic complexity summed over the functions of non-test sources (raw value)',
   unit: 'cyclomatic',
+  kind: 'size',
   of: (functions) => sum(functions.map((fn) => fn.cyclomatic)),
   part: (fn) => fn.cyclomatic,
 });
@@ -19,6 +25,7 @@ export const cognitiveTotal = functionValue({
   id: 'complexity/cognitive-total',
   summary: 'Cognitive complexity summed over the functions of non-test sources (raw value)',
   unit: 'cognitive',
+  kind: 'size',
   of: (functions) => sum(functions.map((fn) => fn.cognitive)),
   part: (fn) => fn.cognitive,
 });
@@ -41,6 +48,7 @@ interface FunctionValueSpec {
   id: string;
   summary: string;
   unit: string;
+  kind?: MetricKind;
   of(functions: MeasuredFunction[]): number;
   /** Each function's share of a total, so a trade-off can show which functions changed. */
   part?(fn: MeasuredFunction): number;

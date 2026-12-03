@@ -1,4 +1,4 @@
-import { outputIfRan, type Rule, type RuleInput } from '@tolva/plugin';
+import { outputIfRan, type MetricKind, type Rule, type RuleInput } from '@tolva/plugin';
 import type { Clone } from './clone.ts';
 import { engineDuplicates } from './engine.ts';
 import { isProduct, reviewedClones } from './reviewed.ts';
@@ -7,6 +7,7 @@ export const duplicatedLines = valueRule({
   id: 'duplicates/lines',
   summary: 'Lines of non-test, non-generated sources inside a duplicated block (raw value)',
   unit: 'lines',
+  kind: 'size',
   of: ({ duplicated }) => duplicated,
 });
 
@@ -28,11 +29,12 @@ interface ValueSpec {
   id: string;
   summary: string;
   unit: string;
+  kind?: MetricKind;
   of(duplication: Duplication): number;
 }
 
 /** An informational value metric over the engine's clones; it has no signals. */
-function valueRule({ id, summary, unit, of }: ValueSpec): Rule {
+function valueRule({ id, summary, unit, kind, of }: ValueSpec): Rule {
   const value = (input: RuleInput) => {
     const duplication = productDuplication(input);
     return duplication && of(duplication);
@@ -44,7 +46,7 @@ function valueRule({ id, summary, unit, of }: ValueSpec): Rule {
     severity: 'low',
     uses: [engineDuplicates.id],
     detect: () => [],
-    metric: { direction: 'down', unit, value, informational: true },
+    metric: { direction: 'down', unit, value, informational: true, ...(kind && { kind }) },
   };
 }
 

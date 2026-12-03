@@ -21,6 +21,8 @@ export interface IndicatorReport extends IndicatorEvaluation {
   signals: Signal[];
   /** A raw value that is charted but never judged, such as lines of code. */
   informational?: true;
+  /** `size` for a value that grows with the code base, scored per line of feature work. */
+  kind?: 'size';
   /** The value's breakdown by part, such as per function, when its rule gives one. */
   parts?: Record<string, number>;
 }
@@ -50,10 +52,12 @@ function indicatorOf(
   const history = options.history?.get(rule.id) ?? [];
   const { direction, unit, ...indicator } = ruleIndicator(rule, { value, history, weight });
   const informational = rule.metric?.informational === true && { informational: true as const };
+  const kind = rule.metric?.kind && { kind: rule.metric.kind };
   return [
     {
       ...{ id: rule.id, summary: rule.summary, direction, unit, value, ...indicator, signals },
       ...informational,
+      ...kind,
       ...(parts && { parts }),
     },
   ];

@@ -44,7 +44,7 @@ export function needsOf(module: Module, rule: Rule): string {
 function intro(): string[] {
   const tolerances = weights.map((weight) => `${weight} ${countTolerance(weight) ?? 'none'}`);
   return [
-    'Every rule of a module is an indicator. Most are *signal counts*: the value is the number of signals the rule found, and lower is better. A rule with a *value metric* reports a measured value instead, in its own unit and direction. A *raw value*, such as lines of code, is informational: recorded and charted with its trend, but without a tolerance, so it is never near or in breach. The value of every indicator is recorded per default-branch commit in `indicators.jsonl` on the `tolva/history` branch, which drawdown and trend are computed from.',
+    'Every rule of a module is an indicator. Most are *signal counts*: the value is the number of signals the rule found, and lower is better. A rule with a *value metric* reports a measured value instead, in its own unit and direction. A *raw value*, such as lines of code, is informational: recorded and charted with its trend, but without a tolerance, so it is never near or in breach. A *size* raw value grows with the code base itself, such as lines of code or a complexity total: the trade-off of work that adds capability scores it by its move beyond growing at the base density of lines of code, not by its delta (`verify.tradeoff.normalize`). The value of every indicator is recorded per default-branch commit in `indicators.jsonl` on the `tolva/history` branch, which drawdown and trend are computed from.',
     '',
     `The tolerance, the drawdown allowed from the best recorded value, comes from the weight of the indicator's aspect in the purpose: ${tolerances.join(', ')}. It applies in the indicator's unit.`,
     '',
@@ -79,7 +79,8 @@ function primaryNeeds(rule: Rule, used: readonly Provider[]): string | undefined
 
 function kindOf(rule: Rule): string {
   if (!rule.metric) return 'signal count';
-  return rule.metric.informational ? 'raw value' : 'value metric';
+  if (!rule.metric.informational) return 'value metric';
+  return rule.metric.kind === 'size' ? 'raw value, size' : 'raw value';
 }
 
 function providerNeeds(provider: Provider): string {
