@@ -1,7 +1,9 @@
+import type { ProcessOutput } from '@tolva/agents';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { differenceOf, type CapturedRun, type DifferentialResult } from '@tolva/core';
 import { inputPath, type PlannedDifferential } from './differential-plan.ts';
+import { withRecording, type Keep } from './keep.ts';
 import type { Shell } from './run.ts';
 
 export interface CaptureContext {
@@ -9,6 +11,7 @@ export interface CaptureContext {
   tree: string;
   scratch: string;
   timeoutSeconds: number;
+  keep?: Keep;
 }
 
 /**
@@ -37,9 +40,12 @@ export function differentialResults(
       run: run.check.run,
       ...(run.input && { input: run.input }),
     };
-    const difference = differenceOf(run.check, base[index] ?? notRun, head[index] ?? notRun);
-    if (!difference) return { ...named, status: 'same', diff: [] };
-    return { ...named, status: 'changed', summary: difference.summary, diff: difference.diff };
+    const sides = [base[index], head[index]];
+    const recordings = sides.flatMap((side) => side?.recording ?? []);
+    const kept = { ...named, ...(recordings.length > 0 && { recordings }) };
+    const difference = differenceOf(run.check, sides[0] ?? notRun, sides[1] ?? notRun);
+    if (!difference) return { ...kept, status: 'same', diff: [] };
+    return { ...kept, status: 'changed', summary: difference.summary, diff: difference.diff };
   });
 }
 
@@ -50,11 +56,25 @@ async function capture(run: PlannedDifferential, context: CaptureContext): Promi
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   const seconds = run.check.timeoutSeconds ?? context.timeoutSeconds;
-  const output = await context.shell(commandOf(run, context.scratch, out), seconds);
+  const command = commandOf(run, context.scratch, out);
+  const output = await context.shell(command, seconds);
   const masked = (text: string) => text.replaceAll(context.tree, '<worktree>');
   const files = run.check.compare === 'files' ? await filesIn(out, masked) : undefined;
   const { exitCode, timedOut } = output;
-  return { exitCode, timedOut, stdout: masked(output.stdout), ...(files && { files }) };
+  const captured = { exitCode, timedOut, stdout: masked(output.stdout), ...(files && { files }) };
+  return withRecording(captured, await keepRun(run, command, output, context));
+}
+
+function keepRun(
+  run: PlannedDifferential,
+  command: string,
+  output: ProcessOutput,
+  context: CaptureContext,
+): Promise<string | undefined> {
+  const name = run.input ? `${run.check.name} ${run.input}` : run.check.name;
+  return (
+    context.keep?.({ method: 'differential', name, command }, output) ?? Promise.resolve(undefined)
+  );
 }
 
 function commandOf(run: PlannedDifferential, scratch: string, out: string): string {

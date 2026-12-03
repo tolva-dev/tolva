@@ -1,6 +1,8 @@
 import { runProcess, type ProcessOutput, type RunProcess } from '@tolva/agents';
 import { judgeCase, unjudgedResult, type CaseResult, type RunnableCase } from '@tolva/core';
 import { withWorktree } from '../../../../runtime/git/worktree.ts';
+import type { Recorder } from '../../../../runtime/recordings/recorder.ts';
+import { withRecording } from './keep.ts';
 
 export interface RunOptions {
   /** The whole environment of every command; nothing else is inherited. */
@@ -10,6 +12,8 @@ export interface RunOptions {
   run?: RunProcess;
   /** Judges the output of a case with a `judge` expectation; such cases error without one. */
   judge?: CaseJudge;
+  /** Keeps each run's output with its result; nothing is kept without one. */
+  recorder?: Recorder;
 }
 
 /** A case as the runner sees it: claim cases carry their claim, smoke checks none. */
@@ -17,6 +21,9 @@ export type JudgedCase = RunnableCase & { claim?: string };
 
 /** An agent's verdict on what a case printed, once its exact expectations held. */
 export type CaseJudge = (claimCase: JudgedCase, output: ProcessOutput) => Promise<CaseResult>;
+
+/** Keeps the output of the case at `index`, returning where it went. */
+export type KeepAt = (index: number, output: ProcessOutput) => Promise<string | undefined>;
 
 /** Runs a command at the worktree root, in its own process group, with the given timeout. */
 export type Shell = (command: string, seconds: number) => Promise<ProcessOutput>;
@@ -49,12 +56,14 @@ export function runCases(
   shell: Shell,
   timeout: number,
   judge?: CaseJudge,
+  keep?: KeepAt,
 ): Promise<CaseResult[]> {
-  return cases.reduce(async (done, claimCase) => {
+  return cases.reduce(async (done, claimCase, index) => {
     const earlier = await done;
     const seconds = claimCase.timeoutSeconds ?? timeout;
     const output = await shell(claimCase.run, seconds);
-    return [...earlier, await resultOf(claimCase, output, seconds, judge)];
+    const result = await resultOf(claimCase, output, seconds, judge);
+    return [...earlier, withRecording(result, await keep?.(index, output))];
   }, Promise.resolve<CaseResult[]>([]));
 }
 

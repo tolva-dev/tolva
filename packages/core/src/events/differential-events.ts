@@ -15,7 +15,8 @@ export function differentialEvents(
 ): EventDraft[] {
   return results.map((result) => {
     const reason = result.status === 'changed' ? (result.summary ?? 'output differs') : undefined;
-    return differentialEvent(scope, result, { result: result.status, reason });
+    const { recordings } = result;
+    return differentialEvent(scope, result, { result: result.status, reason, recordings });
   });
 }
 
@@ -31,14 +32,19 @@ export function differentialErrorEvents(
 function differentialEvent(
   scope: MeasurementScope,
   run: DifferentialRun,
-  outcome: { result: 'same' | 'changed' | 'error'; reason: string | undefined },
+  outcome: {
+    result: 'same' | 'changed' | 'error';
+    reason: string | undefined;
+    recordings?: string[] | undefined;
+  },
 ): EventDraft {
-  const { result, reason } = outcome;
+  const { result, reason, recordings = [] } = outcome;
   const payload = {
     name: run.name,
     ...(run.input !== undefined && { input: run.input }),
     result,
     ...(reason !== undefined && { reason }),
+    ...(recordings.length > 0 && { recordings }),
   };
   return { ...scope, kind: 'differential/result' as const, payload };
 }

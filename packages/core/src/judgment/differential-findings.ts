@@ -12,6 +12,8 @@ export interface DifferentialResult {
   summary?: string;
   /** For a change: the compact diff, base lines `-` and head lines `+`. */
   diff: string[];
+  /** Where the base's and the head's output were kept, relative to the recordings directory. */
+  recordings?: string[];
 }
 
 export interface DifferentialOutcome {

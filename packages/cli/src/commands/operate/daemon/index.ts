@@ -18,6 +18,8 @@ import { retention } from './retention.ts';
 import { createWatch } from './watch.ts';
 import { recordRuntime, repoLimits, schedulerPolicy } from './repo-config.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
+import { recordingsPath } from '../../../runtime/recordings/location.ts';
+import { pruneRecordings } from '../../../runtime/recordings/prune.ts';
 
 export interface DaemonResult {
   passes: number;
@@ -142,7 +144,9 @@ async function daemon(
     },
     { record: eventRecorder(record).record, log: deps.log },
   );
-  const prune = retention(runLog, ctx.config.owner?.runLog?.retentionDays);
+  const recordings = (before: number) => pruneRecordings(recordingsPath(ctx.env, ctx.home), before);
+  const retained = { prune: (before: string) => runLog.prune(before), recordings };
+  const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
   const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
   const passDeps = { ...deps, admit, comments: watch.comments };
   const notified = daemonNotify({
