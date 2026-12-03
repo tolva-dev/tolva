@@ -53,11 +53,34 @@ describe('operate:serve', () => {
     const serving = run(['operate:serve', '--port', '0'], commands, io);
     await expect.poll(() => io.out[0]).toMatch(/^Serving http:\/\/127\.0\.0\.1:\d+$/);
     const url = (io.out[0] ?? '').replace('Serving ', '');
-    const html = await (await fetch(url)).text();
-    expect(html).toContain('<title>tolva</title>');
-    expect(html).toContain('<tbody id="indicators">');
-    expect(html).toContain('function chartSvg(');
-    expect(html).not.toMatch(/<script src|https?:\/\/(?!127\.0\.0\.1|www\.w3\.org)/);
+    const home = await fetch(url);
+    expect(home.headers.get('content-security-policy')).toContain("script-src 'self'");
+    const html = await home.text();
+    expect(html).toContain('<title>Overview · tolva</title>');
+    expect(html).toContain('href="/?repo=o%2Fb">o/b</a>');
+    expect(html).not.toMatch(/<script\b(?![^>]*\bsrc="\/assets\/app\.js")/i);
+    expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1|www\.w3\.org)/);
+    const pull = await (await fetch(`${url}/pull?repo=o/b&number=2`)).text();
+    expect(pull).toContain('<code>stage:review</code>');
+    expect(pull).toContain('No verdict recorded for this pull request.');
+    const indicatorsPage = await (await fetch(`${url}/indicators?repo=o/b&range=all`)).text();
+    expect(indicatorsPage).toContain('<code>unused/export</code>');
+    expect(indicatorsPage).toContain('class="chart"');
+    const queue = await (await fetch(`${url}/queue`)).text();
+    expect(queue).toContain('No daemon has run on this machine.');
+    const logPage = await (await fetch(`${url}/log?kind=indicator/value`)).text();
+    expect(logPage).toContain('unused/export = 3');
+    expect(await (await fetch(`${url}/decisions?repo=o/b`)).text()).toContain(
+      'Nothing is waiting for you.',
+    );
+    expect(await (await fetch(`${url}/?repo=bad`)).text()).toContain('Not a repository: bad');
+    expect((await fetch(`${url}/assets/app.js`)).headers.get('content-type')).toContain(
+      'javascript',
+    );
+    expect((await fetch(`${url}/nowhere`)).status).toBe(404);
+    expect((await fetch(`${url}/recordings/..%2F..%2Fetc%2Fpasswd`)).status).toBe(404);
+    const embedded = { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'image' };
+    expect((await fetch(`${url}/graph?repo=o/b`, { headers: embedded })).status).toBe(403);
     const query = 'repo=o/b&kind=command/run&subject=pull/2';
     const envelope = await (await fetch(`${url}/api/operate:log?${query}`)).json();
     expect(envelope).toMatchObject({
@@ -84,7 +107,6 @@ describe('operate:serve', () => {
     });
     const status = await (await fetch(`${url}/api/operate:status`)).json();
     expect(status).toMatchObject({ schema: 'tolva.operate.status/v1', result: { daemon: null } });
-    expect(html).toContain('<tbody id="decisions">');
     expect((await fetch(`${url}/api/repo:init`)).status).toBe(404);
     expect((await fetch(`${url}/api/constructor`)).status).toBe(404);
     expect((await fetch(url, { method: 'POST' })).status).toBe(405);
