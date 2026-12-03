@@ -459,7 +459,7 @@ the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/iss
 | Learn                                      | Ignore proposals for improvements closed unmerged                                                                                                                                                                                                                                                                          |                                                                                                            |
 | [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                                                                                               | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
 | [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke and the API diff, breaking API changes making the release major, the `release` decision, and the tag and forge release | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
-| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, `operate:status`, and `operate:serve`                                                                                         | [#90](https://github.com/tolva-dev/tolva/issues/90)                                                        |
+| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, `operate:status`, `operate:serve`, and the container image                                                                    |                                                                                                            |
 
 The [work model](design/work/README.md) is built: [layered prompts](design/work/tasks.md#prompt-layers),
 [classification](design/work/classification.md) with a work type per work, deterministic first
@@ -515,7 +515,6 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 - Trust levels (L0–L2) as a policy setting, and trust level proposals from `operate:rates`; trust is
   set through land rules, verdict rules, and the intent policy ([#125](https://github.com/tolva-dev/tolva/issues/125)).
 - Copilot code review and Greptile confirmed on real pull requests ([#91](https://github.com/tolva-dev/tolva/issues/91)).
-- Container image for the daemon ([#90](https://github.com/tolva-dev/tolva/issues/90)).
 
 ## CI artifacts
 

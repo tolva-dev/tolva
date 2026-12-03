@@ -81,6 +81,8 @@ packages/
 crates/tolva-metrics/          the metrics engine in Rust: one table per language (src/languages/)
 actions/                       the measure, verify, and record composite actions (action.yml at the root: the gate)
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
+deploy/systemd/                the user unit that runs the daemon
+deploy/container/              the image's entrypoint, tool scripts, and pinned tools (Dockerfile at the root)
 site/                          the user docs site (Astro Starlight), published to GitHub Pages
 ├─ scripts/                    the reference generator: commands, config keys, rules, events, verbs
 │  └─ brand/                   copies the icons and social preview from docs/assets/brand into public/

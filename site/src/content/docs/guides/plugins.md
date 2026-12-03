@@ -2,7 +2,7 @@
 title: Writing plugins
 description: What a tolva plugin is, how it is loaded and trusted, and where the full guide with an example per category lives.
 sidebar:
-  order: 8
+  order: 9
 ---
 
 Everything concrete in tolva is a plugin: the checks, GitHub, Claude and Codex, CodeRabbit,

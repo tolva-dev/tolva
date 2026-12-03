@@ -94,7 +94,8 @@ tolva land <pr>       # merge a verified pull request under the land rules
 
 Or list repositories in `~/.config/tolva/config.yml` (`repositories: [owner/name]`) and run
 `tolva operate:daemon`. By default it reviews, revises, and lands; add `--loops` to also improve,
-build, and triage. A systemd unit is in [deploy/systemd](deploy/systemd/tolva.service).
+build, and triage. A systemd unit is in [deploy/systemd](deploy/systemd/tolva.service), and the
+[container guide](https://tolva-dev.github.io/tolva/guides/container/) runs it from the image.
 
 Every command takes `--json`, and every command that writes takes `--dry-run`.
 

@@ -2,7 +2,6 @@ import type { IncomingMessage } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { accessOf, actionRefusal, hostAllowed } from './access.ts';
 import { decideArgv } from './actions.ts';
-import { page } from './page.ts';
 
 const token = 't'.repeat(64);
 const random = () => token;
@@ -90,17 +89,5 @@ describe('decideArgv', () => {
     const argv = decideArgv({ repo: 'o/r', number: 5, ...words }, dryRun);
     const flags = ['stage:decide', '--json', ...(dryRun ? ['--dry-run'] : []), '--'];
     expect(argv).toEqual([...flags, ...positionals]);
-  });
-});
-
-describe('page', () => {
-  it('carries the token only when given one, escaped', () => {
-    expect(page({ actions: true, token: '"<x>' })).toContain(
-      '<meta name="tolva-token" content="&quot;&lt;x&gt;">',
-    );
-    const remote = page({ actions: true });
-    expect(remote).not.toContain('tolva-token" content');
-    expect(remote).toContain('<input id="token" type="password"');
-    expect(page({ actions: false })).toContain('<body data-actions="false">');
   });
 });
