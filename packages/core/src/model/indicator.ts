@@ -85,7 +85,8 @@ function trendOf(values: number[], direction: Direction): Trend | null {
   return { window: values.length, slope, heading };
 }
 
-function slopeOf(values: number[]): number {
+/** The least-squares slope of the values per step. */
+export function slopeOf(values: readonly number[]): number {
   const meanX = (values.length - 1) / 2;
   const meanY = values.reduce((sum, y) => sum + y, 0) / values.length;
   const covariance = values.reduce((sum, y, x) => sum + (x - meanX) * (y - meanY), 0);

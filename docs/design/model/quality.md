@@ -65,3 +65,12 @@ when a breach happens or the owner wants a different trade-off.
 Every merge to the default branch records each indicator's value. Drawdown and trend are computed
 from this history, so local runs and CI share it: it lives in `indicators.jsonl` on the orphan
 branch `tolva/history`, written by `quality:record` and read by `quality:check`.
+
+## Aspect scores
+
+Indicators are judged one by one; the aspects are compared over time. Each recorded commit scores
+each indicator's move from the commit before by the per-change
+[trade-off](../stages/verify/tradeoff.md#repository-level) scales and the purpose's weights, so an
+aspect has a running score over a window of commits, the repository a net with a trend, and two
+aspects moving opposite ways show which one pays for the other, such as maintainability rising
+while performance falls. The scores explain the trend; they gate nothing.
