@@ -24,6 +24,7 @@ export * from './events/agent-events.ts';
 export * from './events/attempt-payload.ts';
 export * from './events/decision-events.ts';
 export * from './events/event-payloads.ts';
+export * from './events/improve-payload.ts';
 export * from './events/judgment-events.ts';
 export * from './events/notification-payload.ts';
 export * from './events/outcome-payload.ts';

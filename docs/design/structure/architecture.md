@@ -59,14 +59,14 @@ environment-specific work can move to a self-hosted runner without changing comm
 
 ## State
 
-| State                                | Lives in                                           | Why                                                        |
-| ------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------- |
-| Stage of a change                    | Labels and the summary comment on the pull request | Visible, survives restarts, no extra storage               |
-| Ideas, discussions, decisions        | Labeled issues ([issues](issues.md))               | Where people already look and answer                       |
-| Suppressed fingerprints              | `improve.ignore` in `.tolva/config.yml`            | Reviewed by the owner; cool-downs come from closed PRs     |
-| Run log                              | Local database                                     | Append-only history for the web UI and trust decisions     |
-| Indicator history                    | Orphan branch `tolva/history` in the repository    | Drawdown and trend need the same history locally and in CI |
-| Purpose, features, config, knowledge | `.tolva/` in the repository                        | Versioned with the code, reviewed like code                |
+| State                                | Lives in                                           | Why                                                                                |
+| ------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Stage of a change                    | Labels and the summary comment on the pull request | Visible, survives restarts, no extra storage                                       |
+| Ideas, discussions, decisions        | Labeled issues ([issues](issues.md))               | Where people already look and answer                                               |
+| Suppressed fingerprints              | `improve.ignore` in `.tolva/config.yml`            | Reviewed by the owner; cool-downs come from closed PRs and declines in the run log |
+| Run log                              | Local database                                     | Append-only history for the web UI and trust decisions                             |
+| Indicator history                    | Orphan branch `tolva/history` in the repository    | Drawdown and trend need the same history locally and in CI                         |
+| Purpose, features, config, knowledge | `.tolva/` in the repository                        | Versioned with the code, reviewed like code                                        |
 
 The local database is SQLite by default; it is a cache plus a log, and losing it loses history but
 not correctness, because the current stage can be rebuilt from the forge.

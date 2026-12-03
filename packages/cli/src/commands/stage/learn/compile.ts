@@ -19,12 +19,7 @@ export interface IgnoreEntry {
 
 /** Turns improvements closed unmerged since the last learn pull request into ignore entries. */
 export function lessonsFrom(closed: ClosedPull[], ignore: IgnoreEntry[]): IgnoreEntry[] {
-  const since = Math.max(
-    0,
-    ...closed
-      .filter((pull) => pull.headRef === learnBranch)
-      .map((pull) => Date.parse(pull.closedAt)),
-  );
+  const since = lastLesson(closed);
   const declined = closed.flatMap((pull) => {
     const marker =
       pull.headRef.startsWith(branchPrefix) && !pull.merged && Date.parse(pull.closedAt) > since
@@ -43,6 +38,16 @@ export function lessonsFrom(closed: ClosedPull[], ignore: IgnoreEntry[]): Ignore
     .filter((entry) => !known(entry, ignore));
 }
 
+/** When the last learn pull request closed, merged or not, in milliseconds; 0 before any. */
+export function lastLesson(closed: ClosedPull[]): number {
+  return Math.max(
+    0,
+    ...closed
+      .filter((pull) => pull.headRef === learnBranch)
+      .map((pull) => Date.parse(pull.closedAt)),
+  );
+}
+
 function lessonFor(
   rule: string,
   pulls: { number: number; fingerprints: string[] }[],
@@ -57,7 +62,7 @@ function lessonFor(
   }));
 }
 
-function known(entry: IgnoreEntry, ignore: IgnoreEntry[]): boolean {
+export function known(entry: IgnoreEntry, ignore: IgnoreEntry[]): boolean {
   return ignore.some((each) =>
     each.fingerprint ? each.fingerprint === entry.fingerprint : each.rule === entry.rule,
   );
