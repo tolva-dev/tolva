@@ -24,29 +24,32 @@ pub fn descendants(root: Node<'_>) -> impl Iterator<Item = Node<'_>> {
 /// The nodes from `root` down in the same order, not descending below the nodes `stop` accepts.
 pub fn descendants_until<'t>(
     root: Node<'t>,
-    mut stop: impl FnMut(&Node<'t>) -> bool,
+    stop: impl FnMut(&Node<'t>) -> bool,
 ) -> impl Iterator<Item = Node<'t>> {
-    let mut stack = vec![root];
-    let mut cursor = root.walk();
-    std::iter::from_fn(move || {
-        let node = stack.pop()?;
-        if !stop(&node) {
-            stack.extend(node.children(&mut cursor));
-        }
-        Some(node)
-    })
+    walk(root, stop, |_| true)
 }
 
 /// [`descendants`] without the nodes `keep` rejects and everything below them.
 pub fn descendants_where<'t>(
     root: Node<'t>,
+    keep: impl FnMut(&Node<'t>) -> bool,
+) -> impl Iterator<Item = Node<'t>> {
+    walk(root, |_| false, keep)
+}
+
+/// Depth-first, last child first: below every node `stop` rejects, the children `keep` accepts.
+fn walk<'t>(
+    root: Node<'t>,
+    mut stop: impl FnMut(&Node<'t>) -> bool,
     mut keep: impl FnMut(&Node<'t>) -> bool,
 ) -> impl Iterator<Item = Node<'t>> {
     let mut stack = vec![root];
     let mut cursor = root.walk();
     std::iter::from_fn(move || {
         let node = stack.pop()?;
-        stack.extend(node.children(&mut cursor).filter(|child| keep(child)));
+        if !stop(&node) {
+            stack.extend(node.children(&mut cursor).filter(|child| keep(child)));
+        }
         Some(node)
     })
 }
