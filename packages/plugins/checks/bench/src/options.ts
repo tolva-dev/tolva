@@ -1,13 +1,11 @@
-const defaults = { threshold: 10, noise: 2 };
+import { defaultBenchLimits, type BenchLimits } from '@tolva/core';
 
-export type Option = keyof typeof defaults;
-
-/** The option `key` from the module config, or its default when it is not a positive number. */
-export function optionOf(config: unknown, key: Option): number {
-  const value = (config as Record<string, unknown> | undefined)?.[key];
-  return typeof value === 'number' && value > 0 ? value : defaults[key];
-}
-
-export function defaultOf(key: Option): number {
-  return defaults[key];
+/** The limits from the module config, each its default unless a positive number. */
+export function limitsOf(config: unknown): BenchLimits {
+  const section = config as Record<string, unknown> | undefined;
+  const option = (key: keyof BenchLimits) => {
+    const value = section?.[key];
+    return typeof value === 'number' && value > 0 ? value : defaultBenchLimits[key];
+  };
+  return { threshold: option('threshold'), noise: option('noise') };
 }

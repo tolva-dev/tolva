@@ -7,6 +7,8 @@ export type {
   Asker,
   AskInput,
   Benchmark,
+  BenchComparison,
+  BenchLimits,
   BenchmarkResult,
   BenchFile,
   BenchRun,
@@ -107,6 +109,8 @@ export type {
 export {
   agentKindNames,
   benchBaseline,
+  compareBenchmarks,
+  defaultBenchLimits,
   benchResults,
   agentKinds,
   codeHistory,

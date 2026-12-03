@@ -1,15 +1,17 @@
 import {
+  compareBenchmarks,
+  defaultBenchLimits,
   outputOf,
   reportArtifacts,
   signalOf,
+  type BenchComparison,
   type BenchmarkResult,
   type Module,
   type Plugin,
   type Provider,
   type Rule,
 } from '@tolva/core';
-import { regressions, type Regression } from './compare.ts';
-import { defaultOf, optionOf } from './options.ts';
+import { limitsOf } from './options.ts';
 
 export const benchmarks: Provider<BenchmarkResult[]> = {
   id: 'tolva-bench',
@@ -49,8 +51,8 @@ export const regression: Rule = {
   severity: 'medium',
   uses: [benchmarks.id],
   thresholds: [
-    { key: 'threshold', default: defaultOf('threshold') },
-    { key: 'noise', default: defaultOf('noise') },
+    { key: 'threshold', default: defaultBenchLimits.threshold },
+    { key: 'noise', default: defaultBenchLimits.noise },
   ],
   metric: {
     direction: 'down',
@@ -74,21 +76,21 @@ export const plugin: Plugin = { name: '@tolva/plugin-checks-bench', modules: [be
 
 export default plugin;
 
-function regressionsOf(input: Parameters<Rule['detect']>[0]): Regression[] {
-  const limits = {
-    threshold: optionOf(input.config, 'threshold'),
-    noise: optionOf(input.config, 'noise'),
-  };
-  return regressions(outputOf(input, benchmarks), limits);
+function regressionsOf(input: Parameters<Rule['detect']>[0]): BenchComparison[] {
+  const results = outputOf(input, benchmarks);
+  const of = (run: BenchmarkResult['run']) => results.filter((result) => result.run === run);
+  return compareBenchmarks(of('head'), of('base'), limitsOf(input.config)).filter(
+    (comparison) => comparison.outcome === 'regressed',
+  );
 }
 
-function signalFor({ head, base, percent }: Regression): ReturnType<typeof signalOf> {
+function signalFor({ head, base, worse }: BenchComparison): ReturnType<typeof signalOf> {
   const change = `${base.value} → ${head.value} ${head.unit}`;
   return signalOf(regression, 'bench', {
     target: { kind: 'benchmark', id: head.name },
     location: null,
-    message: `is ${percent}% worse than the base (${change}, ±${head.stddev})`,
-    value: { base: base.value, head: head.value, unit: head.unit, percent },
+    message: `is ${worse}% worse than the base (${change}, ±${head.stddev})`,
+    value: { base: base.value, head: head.value, unit: head.unit, percent: worse },
     key: [head.name],
     fixable: 'none',
   });
