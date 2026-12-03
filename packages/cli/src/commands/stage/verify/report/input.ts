@@ -32,10 +32,12 @@ export interface ReportInput {
   recipe?: RecipeEvidence | undefined;
 }
 
-/** A recorded `recipe/result`, and the commit tolva opened the pull request at. */
+/** A recorded `recipe/result`, and the commit it is for: the one tolva opened, or a later head. */
 export interface RecipeEvidence {
   result: RecipeResult;
   commit: string;
+  /** Why the gates were not run again on a head past `commit`. */
+  notRerun?: string;
 }
 
 export type { Section, SectionStatus } from '../../../../runtime/report/markdown.ts';
