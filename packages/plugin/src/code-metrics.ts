@@ -1,5 +1,5 @@
 import type { Provider } from './contract.ts';
-import type { ToolRequirement } from './tools.ts';
+import type { ToolPrebuilt, ToolRequirement } from './tools.ts';
 
 /** One source file as tolva's metrics engine measured it; `path` is relative to the repository root. */
 export interface MeasuredFile {
@@ -56,15 +56,31 @@ const schema = 2;
 /** The version of `crates/tolva-metrics` every run of the engine pins. */
 export const tolvaMetricsVersion = '0.5.0';
 
+/** The npm packages of the engine's builds, which `@tolva/cli` installs as optional dependencies. */
+export const tolvaMetricsPackages: ToolPrebuilt = {
+  platforms: {
+    'linux-x64-gnu': '@tolva/metrics-linux-x64-gnu',
+    'linux-arm64-gnu': '@tolva/metrics-linux-arm64-gnu',
+    'linux-x64-musl': '@tolva/metrics-linux-x64-musl',
+    'linux-arm64-musl': '@tolva/metrics-linux-arm64-musl',
+    'darwin-x64': '@tolva/metrics-darwin-x64',
+    'darwin-arm64': '@tolva/metrics-darwin-arm64',
+    'win32-x64': '@tolva/metrics-win32-x64-msvc',
+  },
+  wasm: '@tolva/metrics-wasm',
+};
+
 /**
- * tolva-metrics, tolva's tree-sitter engine (`crates/tolva-metrics`), at the crate's version. It is
- * an installed binary on the PATH only: it reads the files of the checkout and runs nothing from it.
+ * tolva-metrics, tolva's tree-sitter engine (`crates/tolva-metrics`), at the crate's version: the
+ * package of this platform, an installed binary on the PATH, or the WebAssembly package. It reads
+ * the files of the checkout and runs nothing from it.
  */
 export const tolvaMetricsTool: ToolRequirement = {
   name: 'tolva-metrics',
   version: tolvaMetricsVersion,
   launcher: 'binary',
   builtFrom: 'crates/tolva-metrics',
+  prebuilt: tolvaMetricsPackages,
   run: ['--root', '{root}'],
 };
 

@@ -60,7 +60,7 @@ packages/
 │     ├─ limits/      the budgets of agent tasks and of one work, from the config and run log
 │     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
 │     ├─ rank/        the bounded `rank` call the scheduler's uses share
-│     ├─ tools/       local tools: resolving, running, and caching pinned executables
+│     ├─ tools/       local tools: resolving (prebuilt npm packages, PATH, WASI), running, caching
 │     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log

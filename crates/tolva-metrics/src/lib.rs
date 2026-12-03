@@ -47,7 +47,7 @@ pub fn analyze_file(root: &Path, path: &Path) -> Option<FileMetrics> {
 pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
     let language = languages::for_path(Path::new(path))?;
     let mut parser = tree_sitter::Parser::new();
-    parser.set_language(&language.grammar).ok()?;
+    parser.set_language(&language.grammar()).ok()?;
     let tree = parser.parse(source, None)?;
     let root = tree.root_node();
     let map = LineMap::of(root, source, language);
