@@ -232,6 +232,9 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | architecture    | `graph/cycles`, `graph/max-fan-out`          | maintainability        | R    | tolva-metrics                          |
 | architecture    | `graph/avg-instability`                      | maintainability        | R    | tolva-metrics                          |
 | architecture    | `api/exported-count`                         | maintainability        | R    | tolva-metrics                          |
+| architecture    | `architecture/low-cohesion` (opt-in)         | maintainability        | A    | tolva-metrics                          |
+| architecture    | `classes/count`, `classes/wmc-max`           | maintainability        | R    | tolva-metrics                          |
+| architecture    | `classes/lcom4-max`, `classes/dit-max`       | maintainability        | R    | tolva-metrics                          |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                                   |
 | unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)              |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo                   |
@@ -297,6 +300,10 @@ languages it supports, and have no value where it is not installed:
 | `graph/max-fan-out`             | The most source files one source file imports                  | files         | down      |
 | `graph/avg-instability`         | The mean instability (Ce / (Ca + Ce)) of directories           | ratio         | down      |
 | `api/exported-count`            | Exported functions: the public API surface                     | functions     | down      |
+| `classes/count`                 | Classes declared in source files                               | classes       | down      |
+| `classes/wmc-max`               | The highest weighted methods per class (WMC)                   | cyclomatic    | down      |
+| `classes/lcom4-max`             | The most method groups sharing no member in one class (LCOM4)  | groups        | down      |
+| `classes/dit-max`               | The deepest inheritance (DIT) of one class                     | depth         | down      |
 | `metrics/code-lines`            | Lines of code: lines a token other than a comment touches      | lines         | down      |
 | `metrics/files`                 | Source files measured                                          | files         | down      |
 | `metrics/function-length-p90`   | The 90th percentile of the lines of code of functions          | lines         | down      |

@@ -154,14 +154,14 @@ an external package ([#367](https://github.com/tolva-dev/tolva/issues/367)). A l
 `imports` entry lists the node kinds that import, how each names its target, and the resolver of
 its ecosystem:
 
-| Language                    | Imports read                                                                              | Resolved to a file of the repository                                                                                                                                                                                                                                                                                     | External, by                 |
-| --------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| JavaScript, TypeScript, TSX | `import … from`, `export … from`, `require('…')`, `import('…')`; type-only imports marked | a relative path as written, with an extension, as the `.ts` behind a `.js`, or a directory's `index`; the `paths` of the nearest `tsconfig.json` (following `extends`); a workspace package by its `package.json` `name`, through `exports`, `types`, `module`, `main`, then `src/index`                                 | package name (`@scope/name`) |
-| Python                      | `import a.b`, `from m import a, b`; under `if TYPE_CHECKING:` marked type-only            | relative imports from the file's package; absolute ones by dotted name from the outermost package (directories with `__init__.py`), the root, or `src`; `from m import a` prefers the submodule `m.a`                                                                                                                    | top-level module             |
-| Go                          | import specs                                                                              | under the `module` path of a `go.mod`: every non-test file of the package directory                                                                                                                                                                                                                                      | import path                  |
-| Rust                        | `mod a;`, `use` paths with lists expanded, `crate::`/`self::`/`super::` paths in code     | `mod a;` by the module file rules (`a.rs`, `a/mod.rs`); `use` through `crate`, `self`, `super` (an inline `mod tests { … }` is part of its file), a child module, or a workspace crate by its `Cargo.toml` name, to the longest prefix that is a module file; a path in code the same way, except to an enclosing module | crate name                   |
-| Java                        | `import a.b.C`, `import a.b.*`, `import static`, names of same-package classes in code    | the file of a class by its `package` and file name (an outer class for a nested or static member); every file of a package for `*`; a type or receiver name in code that is a class of the file's own package, unless a single-type import names another class by it                                                     | package                      |
-| Ruby                        | `require_relative`, `require`                                                             | `require_relative` from the file's directory; `require` of a file under a `lib` directory                                                                                                                                                                                                                                | first path segment           |
+| Language                    | Imports read                                                                              | Resolved to a file of the repository                                                                                                                                                                                                                                                                                                                                                                                                     | External, by                 |
+| --------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| JavaScript, TypeScript, TSX | `import … from`, `export … from`, `require('…')`, `import('…')`; type-only imports marked | a relative path as written, with an extension, as the `.ts` behind a `.js`, or a directory's `index`; the `paths` of the nearest `tsconfig.json` (following `extends`); a workspace package by its `package.json` `name`, through `exports`, `types`, `module`, `main`, then `src/index`                                                                                                                                                 | package name (`@scope/name`) |
+| Python                      | `import a.b`, `from m import a, b`; under `if TYPE_CHECKING:` marked type-only            | relative imports from the file's package; absolute ones by dotted name from the outermost package (directories with `__init__.py`), the root, or `src`; `from m import a` prefers the submodule `m.a`                                                                                                                                                                                                                                    | top-level module             |
+| Go                          | import specs                                                                              | under the `module` path of a `go.mod`: every non-test file of the package directory                                                                                                                                                                                                                                                                                                                                                      | import path                  |
+| Rust                        | `mod a;`, `use` paths with lists expanded, `crate::`/`self::`/`super::` paths in code     | `mod a;` by the module file rules (`a.rs`, `a/mod.rs`); `use` through `crate`, `self`, `super` (an inline `mod tests { … }` is part of its file), a child module, or a workspace crate by its `Cargo.toml` name, to the longest prefix that is a module file, and on through the module's named re-export of the next item (`pub use cart::Cart;`) to the module defining it; a path in code the same way, except to an enclosing module | crate name                   |
+| Java                        | `import a.b.C`, `import a.b.*`, `import static`, names of same-package classes in code    | the file of a class by its `package` and file name (an outer class for a nested or static member); every file of a package for `*`; a type or receiver name in code that is a class of the file's own package, unless a single-type import names another class by it                                                                                                                                                                     | package                      |
+| Ruby                        | `require_relative`, `require`                                                             | `require_relative` from the file's directory; `require` of a file under a `lib` directory                                                                                                                                                                                                                                                                                                                                                | first path segment           |
 
 Manifests (`package.json`, `tsconfig*.json`, `go.mod`, `Cargo.toml`) are read from the whole root,
 honoring `.gitignore` and skipping `node_modules`. A relative import that names no file the graph
@@ -434,7 +434,7 @@ their members, and external packages by name:
 
 `edges` counts each importing and imported pair once, `typeOnlyEdges` those of them that are
 type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `runtimeCycles`,
-`classes`, and their totals were added in tolva-metrics 0.7.0 without a schema change. `tests/graph.rs` checks every directory of
+`classes`, and their totals were added in tolva-metrics 0.7.0 without a schema change. Rust imports through a re-export resolve to the defining module since 0.8.0. `tests/graph.rs` checks every directory of
 `tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
 repository does not read them as its own, and the test copies each fixture under their real names.
 
@@ -571,7 +571,11 @@ provider instead of reading as an empty repository.
   `cycles`). `architecture/dependency-cycle` reports each cycle, with the sorted member paths as
   its fingerprint keys, so it keeps its fingerprint while the same files form it, whichever edges
   count. It applies where the repository has a language the engine reads imports of, and has no
-  fallback. The class metrics are in the report and not read by tolva yet.
+  fallback. The classes of product files feed the `classes/*` raw values, and
+  `architecture/low-cohesion` reports each class whose `lcom4` is over
+  `modules.architecture.maxLcom4`, fingerprinted by `[path, class name]`. It is off unless that
+  option is a positive whole number: LCOM4 splits a class whose methods reach shared state only
+  through other objects, so a budget is the repository's call.
 - **Raw values**: informational value metrics fed by the engine alone, over non-test,
   non-generated files of the languages it supports; the two `tests/` values read the test files
   instead, by the language-neutral test paths and the ecosystems' own (`testFiles`). Without the
@@ -593,6 +597,10 @@ provider instead of reading as an empty repository.
 | `graph/max-fan-out`             | The most product files one product file imports                             |
 | `graph/avg-instability`         | The mean `Ce / (Ca + Ce)` of directories with an import across their border |
 | `api/exported-count`            | Exported functions summed over files: the public API surface                |
+| `classes/count`                 | Classes of product files                                                    |
+| `classes/wmc-max`               | The highest `wmc` of one                                                    |
+| `classes/lcom4-max`             | The highest `lcom4` of one                                                  |
+| `classes/dit-max`               | The highest `dit` of one                                                    |
 | `metrics/code-lines`            | Lines of code (`code`), without comments                                    |
 | `metrics/files`                 | Files the engine measured                                                   |
 | `metrics/function-length-p90`   | The nearest-rank 90th percentile of `nloc` over functions; none without any |
@@ -795,7 +803,9 @@ grammars are MIT.
    the `graph/*` and `api/exported-count` raw values, which the [trade-off](../stages/verify/tradeoff.md)
    scores like every indicator. Follow-ups ([#379](https://github.com/tolva-dev/tolva/issues/379)):
    type-only edges and runtime cycles, Rust paths and Java same-package names in code, and the CK
-   metrics of classes (WMC, DIT, NOC, LCOM4).
+   metrics of classes (WMC, DIT, NOC, LCOM4). Then ([#388](https://github.com/tolva-dev/tolva/issues/388)):
+   the `classes/*` raw values, the opt-in `architecture/low-cohesion`, and Rust imports through a
+   re-export resolved to the defining module.
 7. **History** (done, [#366](https://github.com/tolva-dev/tolva/issues/366),
    [History](#history)): churn, age, authors, change coupling, and hotspots with gitoxide; the raw
    values `metrics/churn-files` and `metrics/hotspot-top-score`, an Improve tie-breaker, and the

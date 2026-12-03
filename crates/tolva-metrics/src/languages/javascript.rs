@@ -85,6 +85,7 @@ pub const IMPORTS: Imports = Imports {
         clauses: &["import_clause"],
         lists: &["named_imports", "export_clause"],
     },
+    reexport: None,
 };
 
 pub const JAVASCRIPT: Language = Language {

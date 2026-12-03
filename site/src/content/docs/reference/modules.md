@@ -24,12 +24,17 @@ Hardening of GitHub Actions workflows.
 
 ## architecture
 
-Module structure: import cycles, coupling, and exported API surface from the import graph tolva-metrics builds.
+Module structure: import cycles, coupling, exported API surface, and class metrics from the import graph tolva-metrics builds.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
 | `api/exported-count` | Exported functions of non-test, non-generated sources: the public API surface (raw value). | maintainability | low | — |
 | `architecture/dependency-cycle` | Source files that import each other in a cycle at run time (modules.architecture.typeOnlyEdges: include counts imports needed only for type checking), measured by tolva-metrics. | maintainability | low | agent |
+| `architecture/low-cohesion` | Classes whose methods fall into more groups sharing no member (LCOM4) than modules.architecture.maxLcom4 allows; off unless it is set. | maintainability | low | agent |
+| `classes/count` | Classes declared in non-test, non-generated sources (raw value). | maintainability | low | — |
+| `classes/dit-max` | The deepest inheritance (DIT) of a non-test, non-generated class (raw value). | maintainability | low | — |
+| `classes/lcom4-max` | The most groups of methods that share no member (LCOM4) in one non-test, non-generated class (raw value). | maintainability | low | — |
+| `classes/wmc-max` | The highest weighted methods per class (WMC), cyclomatic complexity summed over its methods, of a non-test, non-generated class (raw value). | maintainability | low | — |
 | `graph/avg-instability` | The mean instability, outgoing over all imports across its border, of directories of non-test, non-generated sources (raw value). | maintainability | low | — |
 | `graph/cycles` | Import cycles among non-test, non-generated sources (raw value). | maintainability | low | — |
 | `graph/max-fan-out` | The most sources one non-test, non-generated source imports (raw value). | maintainability | low | — |

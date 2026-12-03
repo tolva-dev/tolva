@@ -38,6 +38,8 @@ pub struct Raw {
     /// Written in code rather than imported (`crate::a::f()`, a class of the same package): an
     /// edge where it names a file, never external or unresolved.
     pub reference: bool,
+    /// Exported again to the file's importers (Rust's `pub use`).
+    pub reexport: bool,
 }
 
 /// Reads and parses one file; unsupported or unreadable files are left out.
@@ -84,9 +86,14 @@ fn imports_of(node: Node, source: &[u8], table: &Imports) -> Vec<Raw> {
         .map(|raw| Raw {
             nesting: inline_modules(node, table.nodes),
             type_only: type_only(node, table.type_only, source),
+            reexport: table.reexport.is_some_and(|kind| has_child(node, kind)),
             ..raw
         })
         .collect()
+}
+
+fn has_child(node: Node, kind: &str) -> bool {
+    children(node).iter().any(|child| child.kind() == kind)
 }
 
 /// The imports with each reference once: a class is named many times in its file.

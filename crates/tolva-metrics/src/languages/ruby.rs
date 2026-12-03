@@ -64,6 +64,7 @@ pub const RUBY: Language = Language {
         package: None,
         resolver: Resolver::Ruby,
         type_only: TypeOnly::Never,
+        reexport: None,
     },
     classes: Some(CLASSES),
 };

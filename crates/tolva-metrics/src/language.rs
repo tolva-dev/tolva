@@ -107,6 +107,9 @@ pub struct Imports {
     pub resolver: Resolver,
     /// How an import says it is needed only for type checking.
     pub type_only: TypeOnly,
+    /// The kind of the modifier child that exports an import again to the file's importers
+    /// (Rust's `pub use`).
+    pub reexport: Option<&'static str>,
 }
 
 /// How an import is marked as needed only for type checking, an edge that does not exist at run
