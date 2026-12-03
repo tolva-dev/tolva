@@ -1,0 +1,142 @@
+[
+  {
+    "path": "orders.py",
+    "smells": [
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 3,
+        "name": "b"
+      },
+      {
+        "function": "f",
+        "kind": "flag-param",
+        "line": 3,
+        "name": "flag"
+      },
+      {
+        "function": "f",
+        "kind": "empty-catch",
+        "line": 6
+      },
+      {
+        "function": "f",
+        "kind": "catch-all",
+        "line": 10
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-eval",
+        "line": 16,
+        "name": "eval"
+      },
+      {
+        "function": "f",
+        "kind": "dynamic-eval",
+        "line": 17,
+        "name": "subprocess.run"
+      },
+      {
+        "function": "f",
+        "kind": "magic-number",
+        "line": 18,
+        "name": "42"
+      },
+      {
+        "function": "f",
+        "kind": "long-condition",
+        "line": 19,
+        "value": 4
+      },
+      {
+        "function": "f",
+        "kind": "deep-callback",
+        "line": 20,
+        "value": 3
+      },
+      {
+        "function": "_unused",
+        "kind": "unused-private",
+        "line": 22
+      }
+    ],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 33,
+        "focused": false,
+        "name": "test_a",
+        "skipped": true,
+        "sleeps": 1,
+        "start": 31
+      },
+      {
+        "assertions": 0,
+        "conditionals": 1,
+        "end": 37,
+        "focused": false,
+        "name": "test_b",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 35
+      }
+    ]
+  },
+  {
+    "path": "test_orders.py",
+    "smells": [],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 7,
+        "focused": false,
+        "name": "test_loads",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 6
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 13,
+        "focused": false,
+        "name": "test_slow",
+        "skipped": true,
+        "sleeps": 1,
+        "start": 11
+      },
+      {
+        "assertions": 0,
+        "conditionals": 1,
+        "end": 19,
+        "focused": false,
+        "name": "test_runs",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 16
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 29,
+        "focused": false,
+        "name": "test_method",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 28
+      },
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 32,
+        "focused": false,
+        "name": "test_skips",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 31
+      }
+    ]
+  }
+]

@@ -134,7 +134,21 @@
       ],
       "language": "ruby",
       "lines": 44,
-      "path": "sample.rb"
+      "path": "sample.rb",
+      "smells": [
+        {
+          "function": "self.grade",
+          "kind": "magic-number",
+          "line": 6,
+          "name": "90"
+        },
+        {
+          "function": "self.grade",
+          "kind": "magic-number",
+          "line": 8,
+          "name": "80"
+        }
+      ]
     }
   ],
   "schema": 2,

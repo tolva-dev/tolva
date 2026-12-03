@@ -1,0 +1,174 @@
+[
+  {
+    "path": "orders.js",
+    "smells": [
+      {
+        "function": "load",
+        "kind": "flag-param",
+        "line": 5,
+        "name": "strict"
+      },
+      {
+        "function": "load",
+        "kind": "empty-catch",
+        "line": 8
+      },
+      {
+        "function": "load",
+        "kind": "magic-number",
+        "line": 15,
+        "name": "1.19"
+      },
+      {
+        "function": "load",
+        "kind": "long-condition",
+        "line": 16,
+        "value": 5
+      },
+      {
+        "function": "load",
+        "kind": "dynamic-eval",
+        "line": 17,
+        "name": "execSync"
+      },
+      {
+        "function": "load",
+        "kind": "dynamic-import",
+        "line": 19,
+        "name": "require"
+      },
+      {
+        "function": "load",
+        "kind": "deep-callback",
+        "line": 21,
+        "value": 4
+      },
+      {
+        "function": "classify",
+        "kind": "large-switch",
+        "line": 25,
+        "value": 10
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 28,
+        "name": "3"
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 29,
+        "name": "4"
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 30,
+        "name": "5"
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 31,
+        "name": "6"
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 32,
+        "name": "7"
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 33,
+        "name": "8"
+      },
+      {
+        "function": "classify",
+        "kind": "magic-number",
+        "line": 34,
+        "name": "9"
+      },
+      {
+        "function": "unused",
+        "kind": "unused-private",
+        "line": 39
+      },
+      {
+        "function": "unused",
+        "kind": "dynamic-eval",
+        "line": 40,
+        "name": "newFunction"
+      }
+    ],
+    "tests": []
+  },
+  {
+    "path": "orders.test.js",
+    "smells": [],
+    "tests": [
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 4,
+        "focused": false,
+        "name": "orders > loads",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 2
+      },
+      {
+        "assertions": 1,
+        "conditionals": 1,
+        "end": 10,
+        "focused": true,
+        "name": "orders > classifies",
+        "skipped": false,
+        "sleeps": 1,
+        "start": 6
+      },
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 14,
+        "focused": false,
+        "name": "orders > runs",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 12
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 18,
+        "focused": false,
+        "name": "orders > handles %s",
+        "skipped": false,
+        "sleeps": 0,
+        "start": 16
+      },
+      {
+        "assertions": 0,
+        "conditionals": 0,
+        "end": 20,
+        "focused": false,
+        "name": "orders > retries",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 20
+      },
+      {
+        "assertions": 1,
+        "conditionals": 0,
+        "end": 26,
+        "focused": false,
+        "name": "legacy > exports",
+        "skipped": true,
+        "sleeps": 0,
+        "start": 24
+      }
+    ]
+  }
+]

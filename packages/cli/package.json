@@ -50,6 +50,7 @@
     "@tolva/plugin-checks-sarif": "workspace:*",
     "@tolva/plugin-checks-secrets": "workspace:*",
     "@tolva/plugin-checks-shell": "workspace:*",
+    "@tolva/plugin-checks-smells": "workspace:*",
     "@tolva/plugin-checks-tests": "workspace:*",
     "@tolva/plugin-checks-types": "workspace:*",
     "@tolva/plugin-checks-unused": "workspace:*",

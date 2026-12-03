@@ -36,17 +36,19 @@ when it is obsolete, never the code. A bare keyword is report only, and
 | Flaky tests                            | JUnit history across runs      | A   | ✅ `tests/flaky`                                                     |
 | Slow tests                             | JUnit durations                | A   | ✅ `tests/slow`                                                      |
 | Missing test harness or coverage in CI | Repository facts               | A   | ✅ `manifest/no-test-script`                                         |
+| Focused and overlong test cases        | tolva-metrics test cases       | A   | ✅ `tests/focused`, `tests/long-test`                                |
 
 ## Code metrics
 
-| Rule                                     | Signal source                     | Fix | Status                                              |
-| ---------------------------------------- | --------------------------------- | --- | --------------------------------------------------- |
-| Complexity (cyclomatic, cognitive)       | tolva-metrics, else lizard        | A   | 🟡 `complexity/complex-function` (cyclomatic)       |
-| Function and file length                 | tolva-metrics, else lizard, lines | A   | ✅ `complexity/long-function`, `metrics/long-files` |
-| Deep nesting                             | tolva-metrics                     | A   | ✅ `complexity/deep-nesting`                        |
-| Hotspots                                 | tolva-metrics history             | R   | ✅ `metrics/hotspot-top-score`, Improve tie-breaks  |
-| Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   | ⬜                                                  |
-| Coupling (fan-in, fan-out)               | Import graph                      | R   | ⬜                                                  |
+| Rule                                     | Signal source                     | Fix | Status                                                                      |
+| ---------------------------------------- | --------------------------------- | --- | --------------------------------------------------------------------------- |
+| Complexity (cyclomatic, cognitive)       | tolva-metrics, else lizard        | A   | 🟡 `complexity/complex-function` (cyclomatic)                               |
+| Function and file length                 | tolva-metrics, else lizard, lines | A   | ✅ `complexity/long-function`, `metrics/long-files`                         |
+| Deep nesting                             | tolva-metrics                     | A   | ✅ `complexity/deep-nesting`                                                |
+| Swallowed exceptions, flags, god files   | tolva-metrics smells              | A   | ✅ `smells/swallowed-exception`, `smells/flag-arguments`, `smells/god-file` |
+| Hotspots                                 | tolva-metrics history             | R   | ✅ `metrics/hotspot-top-score`, Improve tie-breaks                          |
+| Module cycles and forbidden dependencies | dependency-cruiser, import graphs | A   | ⬜                                                                          |
+| Coupling (fan-in, fan-out)               | Import graph                      | R   | ⬜                                                                          |
 
 Metrics are indicators with drawdown tolerances from the purpose; see [quality.md](../../model/quality.md).
 
@@ -78,6 +80,7 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 | Container hardening     | hadolint (local tool), root user, unpinned base images              | A                                          | ✅ `container/*`                            |
 | Workflow hardening      | zizmor (local tool, offline audits)                                 | A                                          | ✅ `workflows/zizmor`                       |
 | Secrets                 | Built-in token formats, gitleaks (local tool)                       | R                                          | ✅ `secrets/committed`, `secrets/gitleaks`  |
+| Dynamic code execution  | tolva-metrics smells (`eval`, `new Function`, shell commands)       | A                                          | ✅ `security/eval-call`                     |
 | Secrets in history      | gitleaks over the git history                                       | R                                          | ⬜                                          |
 
 ## Licenses
