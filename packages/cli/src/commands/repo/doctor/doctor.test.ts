@@ -22,8 +22,8 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(7).fill('ok'));
-    expect(checks[6]).toEqual({
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(9).fill('ok'));
+    expect(checks.at(-1)).toEqual({
       id: 'identity',
       status: 'ok',
       detail: 'no origin on a known forge',
@@ -65,7 +65,7 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(7);
+    expect(io.out[0]?.split('\n')).toHaveLength(9);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
@@ -158,6 +158,23 @@ describe('repo:doctor', () => {
         fix: 'Install shellcheck 0.11.0',
       },
     ]);
+  });
+
+  it.each([
+    ['', 'at most 60s per run'],
+    ['tools:\n  registryBudgetSeconds: 20\n', 'at most 20s per run'],
+    [
+      'tools:\n  registryLookups: false\n',
+      'off (tools.registryLookups: false in the owner config); deps/libyear is not measured',
+    ],
+  ])('says whether registry lookups run with owner config %j', async (owner, detail) => {
+    const io = fakeIo(
+      { '/home/user/.config/tolva/config.yml': owner },
+      { system: { ...fakeIo().system, tools: () => everywhere } },
+    );
+    const { checks } = await doctor(io);
+    const registries = checks.find((c: { id: string }) => c.id === 'registries');
+    expect(registries.detail).toContain(detail);
   });
 
   it('reports purpose issues', async () => {

@@ -77,10 +77,12 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `notifications.quiet.to` | `string` *required* | — |
 | `notifications.timeZone` | `string` | — |
 | `ci` | `map of any` | Settings per CI provider id, such as `circleci: { token }`; each provider reads its own. |
-| `tools` | `object` | Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. |
+| `tools` | `object` | Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. `registryLookups: false` stops the package registry metadata lookups `deps/libyear` makes (on by default, cached a day), for offline or air-gapped machines; `registryBudgetSeconds` bounds their total time per run (60 by default). |
 | `tools.fetch` | `boolean` | — |
 | `tools.fetchInCi` | `boolean` | — |
-| `runtime` | `object` | Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it. |
+| `tools.registryLookups` | `boolean` | — |
+| `tools.registryBudgetSeconds` | `number` | — |
+| `runtime` | `object` | Runtime methods run the pull request's code: always under `stage:verify --ci`, and on this machine only when `runtime.local` is set, which also lets `stage:verify` re-run a recipe's gates on a head pushed after tolva opened the pull request. `record: false` vetoes a repository's `record.runtime`, so the daemon never runs merged code here. `judgeCalls` caps the `judge-case` calls of one `stage:verify` run; a repository may lower it. |
 | `runtime.local` | `boolean` | — |
 | `runtime.record` | `boolean` | — |
 | `runtime.judgeCalls` | `number` | — |

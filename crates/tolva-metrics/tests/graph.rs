@@ -39,9 +39,9 @@ fn check(ecosystem: &str) {
 }
 
 fn report(ecosystem: &str) -> GraphReport {
-    let root = std::env::temp_dir().join(format!(
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tolva-metrics-graph-{}-{ecosystem}-{:?}",
-        std::process::id(),
+        process_id(),
         std::thread::current().id()
     ));
     let _ = std::fs::remove_dir_all(&root);
@@ -49,6 +49,14 @@ fn report(ecosystem: &str) -> GraphReport {
     let report = graph(&root, &tolva_metrics::discover(&root, &[]));
     std::fs::remove_dir_all(&root).expect("removable fixture copy");
     report
+}
+
+/// The process id, or 0 on WASI, which has none.
+fn process_id() -> u32 {
+    #[cfg(not(target_os = "wasi"))]
+    return std::process::id();
+    #[cfg(target_os = "wasi")]
+    return 0;
 }
 
 /// Copies `from` to `to`, dropping the `.fixture` suffix of manifests.

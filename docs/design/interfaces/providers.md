@@ -266,7 +266,15 @@ interface Ecosystem {
   markers?: Marker[]; // facts: file or glob (optionally its first line) → language, package manager, test runner
   runtimes?: RuntimeSpec[]; // version files, setup key, images, end-of-life lines
   runtimeConfigs?: string[]; // globs of files whose setup keys and image tags `runtime` reads
-  lockfiles?: { path: string; packageManager: string; parse?(text: string): Locked[] }[];
+  lockfiles?: {
+    path: string;
+    packageManager: string;
+    parse?(text: string): Locked[];
+    // what the manifests declare; reads the manifests through fs when the lockfile does not record
+    // them (yarn v1: package.json files, Poetry: pyproject.toml)
+    declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>; // { direct, workspace }
+  }[];
+  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI
   linters?: {
     language: string;
     covers?: string[];

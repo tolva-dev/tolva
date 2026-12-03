@@ -1,11 +1,8 @@
 import type { RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolRequirement } from '@tolva/core';
-
-/** The executable and leading arguments that start a tool; its own arguments follow. */
-export interface Launch {
-  command: string;
-  prefix: string[];
-}
+import { pathLaunch } from './executable.ts';
+import type { Launch } from './launch.ts';
+import { prebuiltLaunch, type BuildKind, type PackageLookup } from './prebuilt.ts';
 
 export interface ResolveOptions {
   run: RunProcess;
@@ -15,22 +12,31 @@ export interface ResolveOptions {
   fetch: boolean;
   /** A directory outside the repository, so no project configuration steers a launcher. */
   cwd: string;
+  /** Where the packages of a tool's `prebuilt` builds are installed; none are looked up when absent. */
+  packages?: PackageLookup;
 }
 
 const probeTimeoutMs = 30_000;
 
 /**
- * How to start a tool: an installed executable whose version output names the pinned version, or
- * the pinned package through its launcher when fetching is allowed; otherwise why it cannot run.
+ * How to start a tool, the first that runs and names the pinned version: its package for this
+ * platform, an installed executable, its WebAssembly package, or the pinned package through its
+ * launcher when fetching is allowed; otherwise why it cannot run, including a package refused for
+ * not having the SHA-256 embedded at release.
  */
 export async function resolveTool(
   tool: ToolRequirement,
   options: ResolveOptions,
 ): Promise<Launch | string> {
   if (!isExact(tool.version)) return `${toolLabel(tool)} is not pinned to an exact version`;
-  const found = await versionOutput(tool.name, tool.versionArgs ?? ['--version'], options);
+  const platform = await prebuilt(tool, 'platform', options);
+  if (platform) return platform;
+  const installed = { command: tool.name, prefix: [] };
+  const found = await versionOutput(installed, versionArgs(tool), options);
   if (found !== undefined && namesVersion(found, tool.version))
-    return { command: tool.name, prefix: [] };
+    return pathLaunch(tool.name, options.env);
+  const wasm = await prebuilt(tool, 'wasm', options);
+  if (wasm) return wasm;
   const fetched = tool.launcher === 'binary' ? undefined : fetchLaunch(tool);
   if (fetched && options.fetch) return launcherReady(tool, fetched, options);
   return notInstalled(tool, found, fetched !== undefined);
@@ -56,15 +62,33 @@ export function fetchLaunch(tool: ToolRequirement): Launch {
   return { command: 'uvx', prefix: ['--from', `${name}==${tool.version}`, tool.name] };
 }
 
+async function prebuilt(tool: ToolRequirement, kind: BuildKind, options: ResolveOptions) {
+  if (!tool.prebuilt || !options.packages) return undefined;
+  const launch = await prebuiltLaunch(tool, kind, options.packages);
+  if (typeof launch !== 'object') return launch;
+  const output = await versionOutput(launch, versionArgs(tool), options);
+  return output !== undefined && namesVersion(output, tool.version) ? launch : undefined;
+}
+
 async function launcherReady(tool: ToolRequirement, launch: Launch, options: ResolveOptions) {
-  const present = await versionOutput(launch.command, ['--version'], options);
+  const present = await versionOutput(
+    { command: launch.command, prefix: [] },
+    ['--version'],
+    options,
+  );
   if (present !== undefined) return launch;
   return `${toolLabel(tool)} is not installed and ${launch.command} is not available to fetch it`;
 }
 
-async function versionOutput(command: string, args: string[], options: ResolveOptions) {
+function versionArgs(tool: ToolRequirement): string[] {
+  return tool.versionArgs ?? ['--version'];
+}
+
+async function versionOutput(launch: Launch, args: string[], options: ResolveOptions) {
   const { run, env, cwd } = options;
-  const output = await run({ command, args, cwd, env, stdin: '', timeoutMs: probeTimeoutMs });
+  const { command, prefix } = launch;
+  const input = { command, args: [...prefix, ...args], cwd, env, stdin: '' };
+  const output = await run({ ...input, timeoutMs: probeTimeoutMs });
   return output.exitCode === 0 ? `${output.stdout}\n${output.stderr}` : undefined;
 }
 
@@ -72,5 +96,12 @@ function notInstalled(tool: ToolRequirement, found: string | undefined, fetchabl
   const other = found?.match(/\d+\.\d+(\.\d+)?/)?.[0];
   const seen = other ? ` (found ${other})` : '';
   const hint = fetchable ? '; set tools.fetch: true in the owner config to fetch it' : '';
-  return `${toolLabel(tool)} is not installed${seen}${hint}`;
+  return `${toolLabel(tool)} is not installed${noWasm(tool)}${seen}${hint}`;
+}
+
+/** A tool with platform packages but no WebAssembly build runs nowhere else, such as on WASI. */
+function noWasm(tool: ToolRequirement): string {
+  return tool.prebuilt && !tool.prebuilt.wasm
+    ? ' for this platform and has no WebAssembly build'
+    : '';
 }

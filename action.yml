@@ -38,6 +38,15 @@ runs:
         command -v pnpm > /dev/null || npm install --global --silent "pnpm@$pnpm_version"
         pnpm --dir "$GITHUB_ACTION_PATH" install --frozen-lockfile --silent
         pnpm --dir "$GITHUB_ACTION_PATH" build > /dev/null
+    - name: Install the metrics engine
+      shell: bash
+      run: |
+        # The @tolva/metrics-* packages of the crate's version, next to the bundle, as @tolva/cli
+        # installs them: npm picks this platform's and the WebAssembly one and skips the rest.
+        dist="$GITHUB_ACTION_PATH/packages/cli/dist"
+        (cd "$GITHUB_ACTION_PATH" && node scripts/engine-packages.ts manifest) > "$dist/package.json"
+        npm install --prefix "$dist" --no-package-lock --ignore-scripts --no-audit --no-fund --silent ||
+          echo "tolva: the tolva-metrics packages are not installed; modules fall back to their other tools"
     - name: Collect reports
       id: reports
       shell: bash

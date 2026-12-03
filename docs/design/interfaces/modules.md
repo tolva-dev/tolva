@@ -23,7 +23,12 @@ are cached per commit, and rules are tested with fixture data alone.
 interface Module {
   id: string; // "license"
   configSchema: Schema; // validated section in .tolva/config.yml
-  requires?: { artifacts?: string[]; tools?: ToolRequirement[]; optIn?: string }; // skipped when one is missing
+  requires?: {
+    artifacts?: string[];
+    tools?: ToolRequirement[];
+    optIn?: string;
+    registries?: boolean;
+  }; // skipped when one is missing
   appliesTo(facts: RepoFacts): boolean; // e.g. only repositories with a manifest
   providers: Provider<unknown>[];
   rules: Rule[];
@@ -231,12 +236,15 @@ interface ToolRequirement {
   package?: string; // the npm or PyPI package, when it differs from name
   releases?: { registry: string; name: string }; // a plugin's release registry id; required for binary
   builtFrom?: string; // tolva's own engine: the crate it is built from, whose version the pin follows
+  prebuilt?: { platforms: Record<string, string>; wasm?: string }; // npm packages of a binary tool's builds, by
+  // platform key (linux-x64-gnu, darwin-arm64, win32-x64) and a wasm32-wasip1 one, found next to tolva
   run: string[]; // arguments; {root} is the checkout, {output} a directory for written files, {input} holds files,
   // {repository} and {revision} the repository and commit for a tool that reads history (no checkout, cached by commit)
   files?: Record<string, string>; // files tolva writes to {input} before the run: a generated config
   cwd?: 'root'; // start in the checkout instead of {output}; binary tools only
   env?: Record<string, string>; // set on every run: GOTOOLCHAIN=local
   offlineEnv?: Record<string, string>; // set unless the owner allows fetching: GOPROXY=off
+  feature?: string; // what this invocation gives, when invocations of one tool resolve apart: "hotspots (history)"
   versionArgs?: string[]; // default ["--version"]
   timeoutMs?: number; // default 10 minutes
   cacheTtlMs?: number; // how long a cached run stays valid; default forever
@@ -245,8 +253,20 @@ interface ToolRequirement {
 interface ToolSource {
   missing(tool: ToolRequirement): Promise<string | undefined>; // why it cannot run here
   run(tool: ToolRequirement): Promise<ToolOutput>; // { exitCode, stdout, stderr when non-zero, files }
+  releases?(source: ReleaseHistorySource, name: string): Promise<PackageReleases | undefined>;
+  releasesOff?: string; // why `releases` is absent: the owner turned registry lookups off
 }
 ```
+
+`releases` dates a registry package (`{ latest?, dates }`) for `deps/libyear`, through a cache of a
+day under `$XDG_CACHE_HOME/tolva/releases` shared by every tree a command measures. It is metadata,
+looked up whatever `tools.fetch` says; offline it answers from an older entry, and without one it
+answers undefined, never throws. A package the registry does not know has no dates. The owner
+config turns it off (`tools.registryLookups: false`), and `releases` is then absent with
+`releasesOff` saying why; `tools.registryBudgetSeconds` (60 by default) bounds the registries'
+total time from the first request of the run, after which only cache entries answer. A provider
+that declares `requires.registries` is skipped with that reason, or `no registry release lookups
+here`, when `releases` is absent.
 
 A provider calls `context.tools.run(tool)` and parses the output; the exit code is the provider's
 to judge, since scanners exit non-zero when they find something. A local tool that only stands in
@@ -262,7 +282,13 @@ findings are keyed by `anchored(findings, fs)`: the trimmed text of the line and
 among equal lines, so a finding keeps its fingerprint when lines above it move. The cli runs the tool so:
 
 - **Resolve.** An executable `name` on the PATH whose `--version` output names the pinned version
-  runs as is. Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
+  runs as is. A tool with `prebuilt` builds is looked up first in its package for this platform and,
+  after the PATH, in its WebAssembly package, run through tolva's WASI runner as its own process;
+  a package counts when it resolves from tolva's own location, has the pinned version, and its file
+  has the SHA-256 embedded in tolva's release build for that version, or in a development build
+  (none embedded) the one its `package.json` declares (`tolvaTool`), and then answers the same
+  version probe; a package that fails the embedded checksum is refused, with the reason, instead of
+  falling through ([the engine's distribution](../structure/metrics-engine.md#distribution)). Otherwise, when the owner config sets `tools.fetch: true`, the pinned package runs
   through its launcher (`npx --yes --package=<package>@<version> -- <name>`,
   `uvx --from <package>==<version> <name>`); a `binary` tool is never fetched. Anything else is
   missing, with the version found if any. Ranges and tags are refused.
@@ -285,7 +311,9 @@ among equal lines, so a finding keeps its fingerprint when lines above it move. 
   [provider failures](#provider-failures)).
   Checkout paths in stdout and written files are rewritten relative to the repository root.
 - **Cache.** Outputs are cached under `$XDG_CACHE_HOME/tolva/tools` by tool, version, invocation
-  (launcher, arguments, `files`), and tree hash, so a commit already measured is not measured again. A tool whose output depends on
+  (launcher, arguments, `files`), tree hash, and the SHA-256 of the resolved build (a package's
+  file, or the executable the PATH finds), so a commit already measured is not measured again and
+  another build of the same version does not reuse its results. A tool whose output depends on
   external data as well as the tree (an advisory database) declares `cacheTtlMs`; an entry older
   than that, by the time it was written, is a miss.
 
@@ -295,7 +323,8 @@ working tree, and the `--diff` base by revision), `quality:record` (the recorded
 `quality:fix` (the working tree before and after fixing), `stage:verify` (the head and the merge
 base by revision, so a base measured before hits the cache), `stage:improve` (its worktree, when planning, re-checking a fix, and re-measuring a CI artifact), and
 `repo:init`, `repo:decisions`, and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
-source whether each tool can run.
+source whether each tool can run; invocations of one tool that resolve apart (the engine's history
+has no WebAssembly build) are listed once, with each `feature` that cannot run named on that line.
 
 In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does not apply there, and
 fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants

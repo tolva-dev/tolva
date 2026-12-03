@@ -12,6 +12,8 @@ export interface DifferentialResult {
   summary?: string;
   /** For a change: the compact diff, base lines `-` and head lines `+`. */
   diff: string[];
+  /** For a change: what each side printed or wrote, capped, as filed with an unexplained difference. */
+  outputs?: { base: string; head: string };
 }
 
 export interface DifferentialOutcome {
@@ -39,6 +41,11 @@ function differentialFinding(result: DifferentialResult): Finding {
     subject: result.input ? `${result.name}: ${result.input}` : result.name,
     message: `Differential check \`${result.name}\`${on} differs from the base (${result.summary ?? 'output differs'})`,
     evidence: { path: result.input ?? smokeConfigPath },
-    fingerprint: fingerprint('runtime/behavior-changed', result.name, result.input ?? ''),
+    fingerprint: differenceFingerprint(result),
   };
+}
+
+/** The fingerprint of the `runtime/behavior-changed` finding of `result`, which an accept names. */
+export function differenceFingerprint(result: Pick<DifferentialResult, 'name' | 'input'>): string {
+  return fingerprint('runtime/behavior-changed', result.name, result.input ?? '');
 }

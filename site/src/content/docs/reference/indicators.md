@@ -83,6 +83,9 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `duplicates/ratio` | raw value | % | down | duplicates | tolva-metrics 0.7.0 | — |
 | `lint/ruff` | signal count | signals | down | lint | ruff 0.17.6 | — |
 | `lint/golangci-lint` | signal count | signals | down | lint | golangci-lint 2.15.0 | — |
+| `deps/direct` | raw value | packages | down | lockfile | — | — |
+| `deps/transitive` | raw value | packages | down | lockfile | — | — |
+| `deps/libyear` | raw value | years | down | lockfile | — | — |
 | `manifest/no-linter` | signal count | signals | down | manifest | — | — |
 | `metrics/long-files` | signal count | signals | down | metrics | — | `modules.metrics.maxLines` (default 400) |
 | `metrics/code-lines` | raw value | lines | down | metrics | tolva-metrics 0.7.0 | — |
@@ -92,11 +95,14 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `metrics/maintainability-avg` | raw value | index | up | metrics | tolva-metrics 0.7.0 | — |
 | `metrics/churn-files` | raw value | files | down | metrics | tolva-metrics 0.7.0 | — |
 | `metrics/hotspot-top-score` | raw value | score | down | metrics | tolva-metrics 0.7.0 | — |
+| `tests/test-ratio` | raw value | ratio | up | metrics | tolva-metrics 0.7.0 | — |
+| `tests/assertion-density` | raw value | per 100 lines | up | metrics | tolva-metrics 0.7.0 | — |
 | `notes/aging` | signal count | signals | down | notes | — | `modules.notes.maxAgeDays` (default 365) |
 | `patterns/findings` | signal count | signals | down | patterns | semgrep 1.187.0 | — |
 | `repository/missing-license` | signal count | signals | down | repository | — | — |
 | `sarif/findings` | signal count | signals | down | sarif | `tolva-findings` | — |
 | `types/escapes` | value metric | escapes | down | types | — | — |
+| `types/coverage` | raw value | % | up | types | — | — |
 | `types/strict-off` | signal count | signals | down | types | — | — |
 | `unused/file` | signal count | signals | down | unused | knip 6.49.0 | — |
 | `unused/export` | signal count | signals | down | unused | knip 6.49.0 | — |

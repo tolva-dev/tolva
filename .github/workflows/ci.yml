@@ -95,6 +95,36 @@ jobs:
       - name: Licenses and sources of the crates (deny.toml)
         run: cargo deny --locked check licenses bans sources
 
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Install the toolchain rust-toolchain.toml pins, with the WASI target
+        run: rustup toolchain install && rustup target add wasm32-wasip1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install wasi-sdk for the grammars' C sources
+        run: crates/tolva-metrics/scripts/install-toolchain.sh wasi-sdk "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
+      - name: Build the WebAssembly engine @tolva/metrics-wasm ships
+        env:
+          CC_wasm32_wasip1: clang
+          AR_wasm32_wasip1: llvm-ar
+        run: cargo build --locked --release -p tolva-metrics --target wasm32-wasip1
+      - name: The build measures the golden fixtures as expected, through tolva's WASI runner
+        run: node scripts/engine-golden.ts node --no-warnings "$PWD/packages/cli/src/runtime/tools/wasi-run.ts" "$PWD/target/wasm32-wasip1/release/tolva-metrics.wasm"
+      - name: The crate's tests pass on WASI
+        env:
+          CC_wasm32_wasip1: clang
+          AR_wasm32_wasip1: llvm-ar
+        run: |
+          export CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-warnings $PWD/packages/cli/src/runtime/tools/wasi-run.ts --dir $PWD"
+          cargo test --locked --target wasm32-wasip1 -p tolva-metrics
+
   verify:
     if: ${{ github.event_name == 'pull_request' }}
     needs: check

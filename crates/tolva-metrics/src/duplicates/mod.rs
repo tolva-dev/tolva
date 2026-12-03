@@ -77,7 +77,7 @@ fn source(path: String, bytes: &[u8], abstraction: Abstraction) -> Option<Source
     let language = languages::for_path(Path::new(&path))?;
     let text = String::from_utf8_lossy(bytes).into_owned();
     let mut parser = tree_sitter::Parser::new();
-    parser.set_language(&language.grammar).ok()?;
+    parser.set_language(&language.grammar()).ok()?;
     let tree = parser.parse(text.as_bytes(), None)?;
     let tokens = tokens::tokens(tree.root_node(), text.as_bytes(), language, abstraction);
     Some(Source {

@@ -85,3 +85,30 @@ describe('lineDiff', () => {
     ]);
   });
 });
+
+describe('differenceOf with bytes', () => {
+  const binary = (...values: number[]) => new Uint8Array(values);
+
+  it.each([
+    [
+      stdout,
+      run({ stdout: binary(0xff, 1) }),
+      run({ stdout: binary(0xff, 2) }),
+      'stdout differs (bytes)',
+    ],
+    [
+      files,
+      run({ files: { 'a.bin': binary(0xff) } }),
+      run({ files: { 'a.bin': binary(0xfe) } }),
+      'files differ: `a.bin`',
+    ],
+  ])('compares output that is not UTF-8 by its bytes %#', (check, base, head, summary) => {
+    expect(differenceOf(check, base, head)?.summary).toBe(summary);
+  });
+
+  it('finds no difference between equal bytes', () => {
+    expect(
+      differenceOf(stdout, run({ stdout: binary(0xff) }), run({ stdout: binary(0xff) })),
+    ).toBeUndefined();
+  });
+});

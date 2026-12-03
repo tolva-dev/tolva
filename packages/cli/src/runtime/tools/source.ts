@@ -5,8 +5,10 @@ import { runProcess, type RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
 import type { GitTree } from '../git/tree.ts';
 import { invocationKey, type ToolCache } from './cache.ts';
+import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
-import { resolveTool, type Launch } from './resolve.ts';
+import type { Launch } from './launch.ts';
+import { resolveTool } from './resolve.ts';
 
 export interface LocalToolsOptions {
   tree: GitTree;
@@ -14,6 +16,8 @@ export interface LocalToolsOptions {
   /** The tool environment (`toolEnv`): no forge credentials, no PATH entries in the repository. */
   env: Record<string, string>;
   fetch: boolean;
+  /** Where the packages of tools' `prebuilt` builds are installed. */
+  packages?: PackageLookup;
   run?: RunProcess;
   timeoutMs?: number;
 }
@@ -22,14 +26,15 @@ export const toolTimeoutMs = 10 * 60_000;
 
 /**
  * Runs tools at one tree: each in a fresh checkout of it, from a scratch directory outside the
- * repository, with a timeout; outputs are cached by tool, version, invocation, and tree hash.
+ * repository, with a timeout; outputs are cached by tool, version, invocation, tree hash, and the
+ * SHA-256 of the build when known, so another build of the same version does not reuse them.
  */
 export function localTools(options: LocalToolsOptions): ToolSource {
   const run = options.run ?? runProcess;
   const launches = new Map<string, Promise<Launch | string>>();
   const runs = new Map<string, Promise<ToolOutput>>();
   const launch = (tool: ToolRequirement) =>
-    memo(launches, toolLabel(tool), () => resolveIn(tool, { ...options, run }));
+    memo(launches, launchKey(tool), () => resolveIn(tool, { ...options, run }));
   return {
     missing: async (tool) => {
       const resolved = await launch(tool);
@@ -55,7 +60,7 @@ type Options = LocalToolsOptions & { run: RunProcess };
 async function cachedRun(tool: ToolRequirement, launch: Resolved, options: Options) {
   const resolved = await launch(tool);
   if (typeof resolved === 'string') throw new Error(resolved);
-  const tree = await cacheKey(tool, options.tree);
+  const tree = await cacheKey(tool, options.tree, resolved);
   const cached = await options.cache.get(tool, tree);
   if (cached) return cached;
   const output = await withScratch((dir) => runOnce(tool, resolved, dir, options));
@@ -83,9 +88,13 @@ async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, optio
   return collectOutput({ exitCode, stdout, ...(exitCode !== 0 && { stderr }) }, dirs);
 }
 
-/** The tree hash, or `commit:<sha>` for a tool that reads the history of the commit. */
-async function cacheKey(tool: ToolRequirement, tree: GitTree): Promise<string> {
-  return readsHistory(tool) ? `commit:${await tree.commit()}` : tree.hash();
+/**
+ * The tree hash, or `commit:<sha>` for a tool that reads the history of the commit, followed by
+ * the SHA-256 of the build when it is known.
+ */
+async function cacheKey(tool: ToolRequirement, tree: GitTree, launch: Launch): Promise<string> {
+  const at = readsHistory(tool) ? `commit:${await tree.commit()}` : await tree.hash();
+  return launch.sha256 === undefined ? at : `${at} build:${launch.sha256}`;
 }
 
 /** The output directory, or the checkout for a binary tool that asks for it (`cwd: 'root'`). */
@@ -122,6 +131,11 @@ async function withScratch<T>(use: (dir: string) => Promise<T>): Promise<T> {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** Tools resolve alike when they share a name, a version, and prebuilt builds. */
+function launchKey(tool: ToolRequirement): string {
+  return JSON.stringify([toolLabel(tool), tool.prebuilt ?? null]);
 }
 
 function memo<T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>) {

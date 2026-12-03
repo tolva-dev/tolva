@@ -71,6 +71,29 @@ The push in step 3 goes to a protected branch, so it uses the `RELEASE_TOKEN` se
 fine-grained token of a repository admin with **Contents: read and write** on `tolva-dev/tolva`.
 Admins are not held to the required checks, which the release commit cannot have yet.
 
+### Releasing the metrics engine
+
+The engine (`crates/tolva-metrics`) is released on its own, through the
+[engine release workflow](.github/workflows/engine-release.yml), as the `@tolva/metrics-*` npm
+packages and a `tolva-metrics-vX.Y.Z` GitHub release with every build and `SHA256SUMS`:
+
+1. Bump `version` in `crates/tolva-metrics/Cargo.toml` and `tolvaMetricsVersion` in
+   `packages/plugin/src/code-metrics.ts` together (a unit test compares them) and merge.
+2. Optionally run **Actions → Engine release → Run workflow** on `main`: it builds every platform,
+   checks the builds against the golden fixtures, and dry-runs the publish.
+3. Push the tag: `git tag tolva-metrics-vX.Y.Z && git push origin tolva-metrics-vX.Y.Z`. The tag must
+   name the crate's version. The workflow publishes each package not yet published with trusted
+   publishing and provenance, attests the build provenance of the release assets, and creates the
+   GitHub release.
+4. Release the CLI as above: once their version is on npm, `release.yml` embeds the SHA-256 of
+   every package from the engine release's `SHA256SUMS` (committed with the release, in
+   `packages/cli/src/runtime/tools/embedded-checksums.ts`) and adds the packages as optional
+   dependencies of `@tolva/cli`.
+
+Before the first engine release, the owner of the `@tolva` npm scope publishes each package once by
+hand (trusted publishing is configured on an existing package), then adds a trusted publisher to
+each: repository `tolva-dev/tolva`, workflow `engine-release.yml`, environment `npm`.
+
 ## Conventions
 
 - Conventional commit messages; pull requests are merged with merge commits.

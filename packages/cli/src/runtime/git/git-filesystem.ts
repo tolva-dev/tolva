@@ -2,9 +2,9 @@ import { matchesGlob } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { committedBlame } from './blame.ts';
-import { git } from './git.ts';
+import { git, gitBytes } from './git.ts';
 
-/** The files of a commit, each read from git once: a revision does not change. */
+/** The files of a commit, each read as text from git once: a revision does not change. */
 export async function gitFileSystem(root: string, revision: string): Promise<FileSystem> {
   const commit = await resolveCommit(root, revision);
   const listing = await git(root, ['ls-tree', '-r', '--name-only', commit]);
@@ -15,6 +15,8 @@ export async function gitFileSystem(root: string, revision: string): Promise<Fil
   const show = once((path: string) => git(root, ['show', `${commit}:./${path}`]));
   return {
     read: async (path) => (known.has(path) ? show(path) : undefined),
+    readBytes: async (path) =>
+      known.has(path) ? gitBytes(root, ['show', `${commit}:./${path}`]) : undefined,
     glob: async (pattern) => paths.filter((path) => matchesGlob(path, pattern)).sort(),
     blame: async (path) => (known.has(path) ? blame(path) : undefined),
   };
