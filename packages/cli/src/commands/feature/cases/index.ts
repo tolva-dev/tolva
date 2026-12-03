@@ -28,12 +28,10 @@ import { draftSelection, type DraftSelection } from './selection.ts';
 import { draftedFrom, pullOption, type DraftSource } from './source.ts';
 import { casesBody, renderCases, type CasesResult } from './render.ts';
 
-export type { CasesResult } from './render.ts';
-
 const casesTitle = 'test(features): draft claim cases';
 const proposalTitle = 'feat(features): propose goal claims with cases';
 /** The work the drafting calls count against: `agents.budget.daily.kinds.cases`. */
-export const casesWork = 'cases';
+const casesWork = 'cases';
 const stage = casesWork;
 
 export function featureCasesCommand(

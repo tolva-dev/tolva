@@ -18,7 +18,7 @@ export type Proposed = ReadonlySet<string> | 'all';
  * Pure: the proposals tolva's own writer opened, by pull request number, from the run log's applied
  * `pull-open` writes of `feature:cases`, with the features each write named. The newest write wins.
  */
-export function ownProposals(events: readonly RunEvent[]): Map<number, Proposed> {
+function ownProposals(events: readonly RunEvent[]): Map<number, Proposed> {
   const opened = events.flatMap((event) => {
     if (event.kind !== 'write' || event.payload.kind !== 'pull-open') return [];
     const { outcome, number, source, payload } = event.payload;
