@@ -2,7 +2,7 @@ import { matchesGlob } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { committedBlame } from './blame.ts';
-import { git } from './git.ts';
+import { git, gitBytes } from './git.ts';
 
 export async function gitFileSystem(root: string, revision: string): Promise<FileSystem> {
   const commit = await resolveCommit(root, revision);
@@ -14,6 +14,8 @@ export async function gitFileSystem(root: string, revision: string): Promise<Fil
   return {
     read: async (path) =>
       known.has(path) ? git(root, ['show', `${commit}:./${path}`]) : undefined,
+    readBytes: async (path) =>
+      known.has(path) ? gitBytes(root, ['show', `${commit}:./${path}`]) : undefined,
     glob: async (pattern) => paths.filter((path) => matchesGlob(path, pattern)).sort(),
     blame: async (path) => (known.has(path) ? blame(path) : undefined),
   };

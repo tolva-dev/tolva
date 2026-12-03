@@ -69,5 +69,6 @@ async function planCheck(fs: FileSystem, check: DifferentialCheck): Promise<Plan
 async function copyInput(fs: FileSystem, scratch: string, input: string): Promise<void> {
   const path = inputPath(scratch, input);
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, (await fs.read(input)) ?? '');
+  const content = fs.readBytes ? await fs.readBytes(input) : await fs.read(input);
+  await writeFile(path, content ?? '');
 }

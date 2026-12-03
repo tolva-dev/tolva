@@ -32,7 +32,8 @@ export const noAgents: AgentPicker = () => {
 
 /**
  * Runs `stage:verify 5` with the given owner config: its exit code, output, and events. With a
- * `log`, the run reads earlier events from it and appends its own, as under the daemon.
+ * `log`, the run reads earlier events from it and appends its own, as under the daemon;
+ * `prepare` sets up the fake forge, such as the comments on the pull request.
  */
 export async function verify(
   root: string,
@@ -41,6 +42,7 @@ export async function verify(
   headRef = 'feature',
   agentsFor: AgentPicker = noAgents,
   log?: RunEvent[],
+  prepare: (forge: ReturnType<typeof forgeFor>) => void = () => undefined,
 ) {
   const env = { PATH: process.env.PATH };
   const events: RunEvent[] = [];
@@ -51,9 +53,11 @@ export async function verify(
     { [ownerConfig]: owner },
     { cwd: root, env, events: sink, ...(history && { history }) },
   );
-  const command = verifyCommand(builtinModules, async () => forgeFor(head, headRef), agentsFor);
+  const forge = forgeFor(head, headRef);
+  prepare(forge);
+  const command = verifyCommand(builtinModules, async () => forge, agentsFor);
   const code = await run(['verify', '5'], [command] as never, io);
-  return { code, out: io.out.join('\n'), events };
+  return { code, out: io.out.join('\n'), events, forge };
 }
 
 /** The payloads of the events of `kind`. */
