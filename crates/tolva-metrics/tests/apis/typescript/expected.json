@@ -1,0 +1,192 @@
+{
+  "files": [
+    {
+      "language": "typescript",
+      "path": "cart.ts",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 3,
+          "name": "total",
+          "params": [
+            {
+              "name": "items",
+              "optional": false,
+              "rest": false,
+              "type": "Item[]"
+            },
+            {
+              "name": "discount",
+              "optional": true,
+              "rest": false,
+              "type": "number"
+            }
+          ],
+          "returns": "number"
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 8,
+          "name": "format",
+          "params": [
+            {
+              "name": "amount",
+              "optional": false,
+              "rest": false,
+              "type": "number"
+            },
+            {
+              "name": "currency",
+              "optional": true,
+              "rest": false
+            },
+            {
+              "name": "flags",
+              "optional": false,
+              "rest": true,
+              "type": "string[]"
+            }
+          ],
+          "returns": "string"
+        },
+        {
+          "exported": false,
+          "kind": "function",
+          "line": 11,
+          "name": "internal",
+          "params": [
+            {
+              "name": "value",
+              "optional": false,
+              "rest": false,
+              "type": "Record<string, unknown>"
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 16,
+          "name": "Cart.constructor",
+          "params": [
+            {
+              "name": "items",
+              "optional": false,
+              "rest": false,
+              "type": "Item[]"
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 18,
+          "name": "Cart.add",
+          "params": [
+            {
+              "name": "item",
+              "optional": false,
+              "rest": false,
+              "type": "Item"
+            },
+            {
+              "name": "{ quantity }",
+              "optional": false,
+              "rest": false,
+              "type": "{ quantity: number }"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 22,
+          "name": "Cart.count",
+          "params": [],
+          "returns": "number",
+          "visibility": "protected"
+        },
+        {
+          "exported": false,
+          "kind": "method",
+          "line": 26,
+          "name": "Cart.#secret",
+          "params": []
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 32,
+          "name": "Prices.round",
+          "params": [
+            {
+              "name": "value",
+              "optional": false,
+              "rest": false,
+              "type": "number"
+            },
+            {
+              "name": "digits",
+              "optional": true,
+              "rest": false,
+              "type": "number"
+            }
+          ],
+          "returns": "number"
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 37,
+          "name": "listed",
+          "params": [
+            {
+              "name": "a",
+              "optional": false,
+              "rest": false,
+              "type": "unknown"
+            },
+            {
+              "name": "b",
+              "optional": false,
+              "rest": false,
+              "type": "unknown"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "path": "format.ts",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "money",
+          "params": [
+            {
+              "name": "amount",
+              "optional": false,
+              "rest": false,
+              "type": "number"
+            }
+          ],
+          "returns": "string"
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "path": "index.ts",
+      "reexports": ["cart.ts", "format.ts"],
+      "signatures": []
+    }
+  ],
+  "schema": 1
+}

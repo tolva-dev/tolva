@@ -18,6 +18,7 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
+import { apiOutcome } from './api.ts';
 import { summarizeChange } from './change-summary.ts';
 import { ignoreFindings } from './ignores.ts';
 import { measureChange } from './measure-change.ts';
@@ -65,6 +66,11 @@ export async function gatherChange(
     isTest,
   );
   const { quality, features } = measured;
+  const api = await apiOutcome(
+    ctx,
+    { base: compared, head },
+    { modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
+  );
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const threshold = ctx.config.repo?.verify?.patchCoverage;
@@ -126,6 +132,7 @@ export async function gatherChange(
     rule: change.improveRule,
     summary,
     patch,
+    api,
   });
   const answers = await readVerdictAnswers(forge, number, head);
   const release = await releaseCheck(ctx, candidate, head, registry.ecosystems);
@@ -158,6 +165,7 @@ export async function gatherChange(
       skipChecks,
       verdicts,
       tradeoff,
+      api,
       ...(release && { release }),
       ...(patch && { patchCoverage: patch }),
       ...runtime.outcomes,

@@ -10,9 +10,11 @@ import { lintRules } from './ruff/index.ts';
 import { poetryDeclared, poetryPackages } from './poetry-lock.ts';
 import { uvDeclared, uvPackages } from './uv-lock.ts';
 import { pypiReleaseHistory } from './release-history.ts';
+import { packageInits } from './api-entries.ts';
 
 export const python: Ecosystem = {
   id: 'python',
+  apiEntries: packageInits,
   commentMarkers: [{ ...hashComments, extensions: ['py'] }],
   sourceExtensions: ['py'],
   markers: [

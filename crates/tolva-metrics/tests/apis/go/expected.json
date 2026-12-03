@@ -1,0 +1,108 @@
+{
+  "files": [
+    {
+      "language": "go",
+      "path": "store.go",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 5,
+          "name": "Open",
+          "params": [
+            {
+              "name": "path",
+              "optional": false,
+              "rest": false,
+              "type": "string"
+            },
+            {
+              "name": "retries",
+              "optional": false,
+              "rest": false,
+              "type": "int"
+            },
+            {
+              "name": "timeout",
+              "optional": false,
+              "rest": false,
+              "type": "int"
+            }
+          ],
+          "returns": "(*Store, error)"
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 9,
+          "name": "Store.Get",
+          "params": [
+            {
+              "name": "key",
+              "optional": false,
+              "rest": false,
+              "type": "string"
+            }
+          ],
+          "returns": "([]byte, bool)"
+        },
+        {
+          "exported": true,
+          "kind": "method",
+          "line": 13,
+          "name": "Store.Keys",
+          "params": [
+            {
+              "name": "prefix",
+              "optional": false,
+              "rest": false,
+              "type": "string"
+            },
+            {
+              "name": "keys",
+              "optional": false,
+              "rest": true,
+              "type": "string"
+            }
+          ],
+          "returns": "[]string"
+        },
+        {
+          "exported": false,
+          "kind": "function",
+          "line": 17,
+          "name": "close",
+          "params": [
+            {
+              "name": "s",
+              "optional": false,
+              "rest": false,
+              "type": "*Store"
+            }
+          ]
+        },
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 19,
+          "name": "Apply",
+          "params": [
+            {
+              "name": "",
+              "optional": false,
+              "rest": false,
+              "type": "func(int) int"
+            },
+            {
+              "name": "",
+              "optional": false,
+              "rest": false,
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}
