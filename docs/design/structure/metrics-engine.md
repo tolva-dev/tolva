@@ -397,7 +397,7 @@ then name.
 `commentDensity`, `nesting`, `halstead`, `maintainability`, `exported`, and `documented`, and the
 totals `exported` and `documented`; every field of schema 1 is unchanged, and the provider reads
 only the schema of the pinned binary. Version 0.6.0 added the per-file `assertions`, left out when
-0, within schema 2, and version 0.9.0 the per-file `smells` and `tests`, left out when empty. `language` is one of the table ids above.
+0, within schema 2, and version 0.10.0 the per-file `smells` and `tests`, left out when empty. `language` is one of the table ids above.
 
 `duplicates` reports with a `schema` of its own; groups are ordered by their locations:
 

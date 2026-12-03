@@ -99,7 +99,7 @@ export interface Halstead {
 const schema = 2;
 
 /** The version of `crates/tolva-metrics` every run of the engine pins. */
-export const tolvaMetricsVersion = '0.8.0';
+export const tolvaMetricsVersion = '0.10.0';
 
 /** The npm packages of the engine's builds, which `@tolva/cli` installs as optional dependencies. */
 export const tolvaMetricsPackages: ToolPrebuilt = {
