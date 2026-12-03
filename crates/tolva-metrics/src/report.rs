@@ -1,5 +1,6 @@
 //! The JSON report: the stable output schema of `tolva-metrics`.
 
+pub use crate::smells::{Smell, TestCase};
 use serde::{Deserialize, Serialize};
 
 /// The version of the output schema; bumped on any incompatible change.
@@ -30,6 +31,12 @@ pub struct FileMetrics {
     /// Assertions of test frameworks (`expect`, `assert`, `assert_eq!`); left out when none.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub assertions: usize,
+    /// Code smells and security-sensitive patterns outside test cases; left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub smells: Vec<Smell>,
+    /// Test cases of test frameworks; left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tests: Vec<TestCase>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

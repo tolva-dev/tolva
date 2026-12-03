@@ -80,7 +80,7 @@ fn is_function(node: Node, language: &Compiled) -> bool {
         && (!language.language.requires_body || node.child_by_field_name("body").is_some())
 }
 
-fn name(node: Node, source: &[u8], language: &Compiled) -> String {
+pub(crate) fn name(node: Node, source: &[u8], language: &Compiled) -> String {
     let naming = &language.language.naming;
     let base = field_text(node, "name", source)
         .or_else(|| {
