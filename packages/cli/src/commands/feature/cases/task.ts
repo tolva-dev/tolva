@@ -8,17 +8,27 @@ export interface CasesScope {
   budget: AgentTask['budget'];
   /** The pull request whose change the cases are derived from, with its diff against the base. */
   change?: { pull: number; diff: string };
+  /** Every feature on the default branch, when claims for behavior none states are proposed too. */
+  known?: readonly Feature[];
 }
 
 /** The `draft-claim-cases` task for the uncovered claims attached, read from the default branch. */
 export function casesTask(features: readonly Feature[], scope: CasesScope) {
   return buildTask('draft-claim-cases', {
     goal: 'Draft executable claim cases for the claims that have none.',
-    instructions: [casesPrompt(), ...(scope.change ? changePrompt : [])].join('\n'),
+    instructions: [
+      casesPrompt(),
+      ...(scope.change ? changePrompt : []),
+      ...(scope.known ? proposePrompt : noProposals),
+    ].join('\n'),
     context: {
       repository: scope.repository,
       head: scope.head,
-      attachments: [...features.map(featureAttachment), ...changeAttachment(scope.change)],
+      attachments: [
+        ...features.map(featureAttachment),
+        ...changeAttachment(scope.change),
+        ...knownAttachment(scope.known),
+      ],
     },
     budget: scope.budget,
   });
@@ -38,6 +48,29 @@ function changeAttachment(change: CasesScope['change']) {
 }
 
 const maxDiff = 40_000;
+
+function knownAttachment(known: CasesScope['known']) {
+  if (!known) return [];
+  const text = known.map((feature) =>
+    [
+      `${feature.id} (${feature.status}): ${feature.title}`,
+      ...feature.claims.map((c) => `- ${c}`),
+    ].join('\n'),
+  );
+  return [{ name: 'Every feature on the default branch', text: text.join('\n\n') || '(none)' }];
+}
+
+const noProposals = ['', 'Leave `result.proposed` empty.'];
+
+const proposePrompt = [
+  '',
+  'Also propose claims for behavior the change adds that no claim of any feature (all attached)',
+  'states yet, each in `result.proposed` with a case as above: `feature`, the id of an existing',
+  '`goal` feature, or a new kebab-case id with a short `title` (null for an existing feature);',
+  '`claim`, one sentence a person can check by running the product. The owner decides whether',
+  'each becomes a goal; propose only what users would notice, and nothing an invariant feature',
+  'or an existing claim already covers. Leave it empty when the change adds no such behavior.',
+];
 
 const changePrompt = [
   '',

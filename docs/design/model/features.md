@@ -64,7 +64,9 @@ Every move is a pull request against `.tolva/features/`, and merging it is the o
 - into `retired`: [`feature:retire`](../interfaces/cli/feature.md#featureretire-id), which lists
   the evidence that goes with it.
 
-These pull requests come from tolva's branches (`tolva/features/*`, `tolva/build/*`), so Verify
+These pull requests come from tolva's branches (`tolva/features/*`, `tolva/build/*`, and the claim
+cases proposals of `tolva/claim-cases*`, which may [propose goal claims](../stages/verify/runtime.md#proposed-claims)
+for behavior a change added that no claim states), so Verify
 gives them origin `build`, never `human`: a feature added, removed, or edited there is
 `features/change-needs-owner`, which needs the owner's decision
 ([verdicts](../interfaces/verdicts.md)) before the pull request can land. A promotion changes only `goal` to `invariant`, which any

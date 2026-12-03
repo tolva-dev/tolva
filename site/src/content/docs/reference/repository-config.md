@@ -124,8 +124,9 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `improve.ignore[].reason` | `string` | — |
 | `build` | `object` | `stage:build --implement`: how many implementation pull requests may be open at once. |
 | `build.wip` | `number` | — |
-| `features` | `object` | `feature:promote`: passing default-branch records in a row each claim needs to promote. |
+| `features` | `object` | `feature:promote`: passing default-branch records in a row each claim needs to promote; `propose`: `feature:cases --pr` also proposes goal claims for behavior no claim states. |
 | `features.promoteAfter` | `number` | — |
+| `features.propose` | `boolean` | — |
 | `record` | `object` | `quality:record` in the daemon: `runtime` adds `--runtime`, running the claim cases and smoke checks of the recorded default-branch commit. Read from the default branch only. |
 | `record.runtime` | `boolean` | — |
 | `triage` | `object` | `repo:triage`: how many untriaged ideas one run asks the model about. |

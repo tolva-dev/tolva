@@ -36,6 +36,8 @@ export interface Swept {
   recordRuntime?: boolean | undefined;
   /** Features on the default branch with claims no case names, when the cases loop runs. */
   uncovered?: number | undefined;
+  /** Whether the default branch opts in to proposed claims, when the cases loop runs. */
+  proposeClaims?: boolean | undefined;
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */

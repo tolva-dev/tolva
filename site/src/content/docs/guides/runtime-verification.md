@@ -53,6 +53,7 @@ next to the feature:
   exit: 1 # expected exit code, 0 when left out
   stderr: not found # text the stream must contain; `stdout` likewise
   timeoutSeconds: 30
+  record: [out/cancel.png] # files the command writes, kept with its recording
 ```
 
 `claim` must be the exact text of one of the feature's claims. Verify runs each case on the head;
@@ -64,6 +65,11 @@ derives them from a pull request's diff, for the features it touches. Both open 
 since cases are read from the base branch, none runs before you merge it. The daemon's `cases` loop
 runs `feature:cases --pr` on each new pull request head while claims have no case, with at most one
 open proposal per feature.
+
+With `features.propose: true` in `.tolva/config.yml`, `feature:cases --pr` also proposes claims for
+behavior the change adds that no claim states, each with a case: as `goal` claims of an existing
+goal feature, or a new feature file. They go into the same pull request, and since it changes
+features, Verify asks you to decide on it; tolva never accepts them itself.
 
 ### Judged cases
 
@@ -157,3 +163,9 @@ An unselected check is listed in the report as skipped, with how to opt in.
 The Verify report has a **Claim cases**, **Smoke checks**, and **Differential checks** section,
 each with the result per side and the command to rerun it. A failing setup skips the checks with
 its reason, unless it fails only on the head, which means the change broke it.
+
+Each section ends with where its recordings are: every run's stdout and stderr (the last 64 KiB,
+with secret-like environment values masked) and the files a case or smoke check lists under
+`record`, kept on the machine that verified under `$TOLVA_RECORDINGS` (else `recordings/` next to
+the run log) and removed by the daemon after `runLog.retentionDays`. In CI, set `TOLVA_RECORDINGS`
+and upload that directory to keep them as artifacts.

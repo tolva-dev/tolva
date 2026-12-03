@@ -51,7 +51,7 @@ function agentReplying(result: unknown): Agent & { run: ReturnType<typeof vi.fn>
   const report = {
     status: 'done',
     summary: 'Drafted.',
-    result,
+    result: { proposed: [], ...(result as object) },
     changes: [],
     blockers: [],
     intents: [],

@@ -16,7 +16,7 @@ import { runLoop } from './loop.ts';
 import { runPass, type Loop } from './pass.ts';
 import { retention } from './retention.ts';
 import { createWatch } from './watch.ts';
-import { recordRuntime, repoLimits, schedulerPolicy } from './repo-config.ts';
+import { proposeClaims, recordRuntime, repoLimits, schedulerPolicy } from './repo-config.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 import { recordingsPath } from '../../../runtime/recordings/location.ts';
 import { pruneRecordings } from '../../../runtime/recordings/prune.ts';
@@ -122,7 +122,10 @@ async function daemon(
     decisions: loops.includes('decisions'),
     triage: loops.includes('triage'),
     build: loops.includes('build'),
-    ...(loops.includes('cases') && { readUncovered: uncoveredCount }),
+    ...(loops.includes('cases') && {
+      readUncovered: uncoveredCount,
+      readProposeClaims: proposeClaims,
+    }),
     readHead: cloneHead,
     topics: registry.topics,
     read: runLog.query,

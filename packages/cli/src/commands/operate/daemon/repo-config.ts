@@ -31,6 +31,11 @@ export function recordsRuntime(repo: RepoConfig, owner: OwnerConfig | undefined)
   return repo?.record?.runtime === true && owner?.runtime?.record !== false;
 }
 
+/** Whether the clone's default branch opts in to proposed claims (`features.propose: true`). */
+export async function proposeClaims(path: string): Promise<boolean> {
+  return (await repoConfigIn(path))?.features?.propose === true;
+}
+
 /** The clone's default-branch config, whatever its working tree holds. */
 async function repoConfigIn(path: string): Promise<RepoConfig> {
   const revision = 'origin/HEAD:.tolva/config.yml';

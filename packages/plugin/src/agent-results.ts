@@ -116,6 +116,13 @@ export interface SpecDraft {
 /** Executable cases for claims that have none; code keeps only those that name a claim exactly. */
 export interface DraftClaimCasesResult {
   cases: DraftedClaimCase[];
+  /** Claims for behavior no claim states, each with its case: for a `goal` feature or a new one. */
+  proposed: ProposedClaimCase[];
+}
+
+export interface ProposedClaimCase extends DraftedClaimCase {
+  /** The title of a new feature; null for an existing one. */
+  title: string | null;
 }
 
 export interface DraftedClaimCase {

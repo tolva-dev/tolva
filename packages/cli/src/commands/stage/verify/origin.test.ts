@@ -28,6 +28,8 @@ describe('originOf', () => {
     expect(originOf({ author: 'someone', headRef: 'tolva/build/x' }, [snyk])).toBe('build');
     const promote = { author: 'tolva[bot]', headRef: 'tolva/features/promote-x' };
     expect(originOf(promote, [snyk])).toBe('build');
+    const cases = { author: 'tolva[bot]', headRef: 'tolva/claim-cases-pr-4' };
+    expect(originOf(cases, [snyk])).toBe('build');
     expect(originOf({ author: 'someone', headRef: 'feature' }, [snyk])).toBe('human');
   });
 

@@ -356,16 +356,21 @@ describe('runPass', () => {
     ['a head already checked', 1, [casesRun('a')], [feature], []],
     ['a new head', 1, [casesRun('old')], [feature], ['1']],
     ['it, never a branch named like a proposal', 1, [], [feature, proposal], ['1']],
-  ])('drafts claim cases for %s', async (_name, uncovered, events, open, pulls) => {
-    const forge = fakeForge({ openPullRequests: vi.fn(async () => open) });
-    const { deps: d } = deps({
-      ...{ loops: ['cases'], forgeFor: async () => forge, read: memoryReader(events) },
-      readUncovered: async () => uncovered,
-    });
-    await runPass(d);
-    const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
-    expect(argv).toEqual(pulls.map((number) => `feature:cases --pr ${number} --json`));
-  });
+    ['a pull request when claims are proposed', 0, [], [feature], ['1'], true],
+  ])(
+    'drafts claim cases for %s',
+    async (_name, uncovered, events, open, pulls, propose = false) => {
+      const forge = fakeForge({ openPullRequests: vi.fn(async () => open) });
+      const { deps: d } = deps({
+        ...{ loops: ['cases'], forgeFor: async () => forge, read: memoryReader(events) },
+        readUncovered: async () => uncovered,
+        readProposeClaims: async () => propose,
+      });
+      await runPass(d);
+      const argv = vi.mocked(d.runCommand).mock.calls.map(([each]) => each.join(' '));
+      expect(argv).toEqual(pulls.map((number) => `feature:cases --pr ${number} --json`));
+    },
+  );
 });
 
 function idea(number: number, labels: string[], body = '') {

@@ -59,7 +59,7 @@ function agentReplying(
   const message = JSON.stringify({
     status,
     summary: 'Drafted.',
-    result,
+    result: { proposed: [], ...(result as object) },
     changes: [],
     blockers: [],
     intents: [],

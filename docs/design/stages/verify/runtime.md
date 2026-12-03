@@ -26,6 +26,7 @@ The first runtime method `stage:verify` runs: executable cases for the claims of
   stderr: not found # text the stream must contain; `stdout` likewise
   judge: The error names the id it could not find. # judged by an agent, see below
   timeoutSeconds: 30 # per case; `verify.runtime.timeoutSeconds` (60) otherwise
+  record: [out/cancel.png] # files the command writes, kept with its recording (below)
 ```
 
 `claim` is the exact text of a claim of that feature; a case naming none is listed in the report
@@ -55,6 +56,41 @@ smoke check's as a `smoke/result`, and each differential check's per input as a
 for what it kept from running, and an opted-out machine or an unselected method records nothing.
 `quality:record --runtime` runs the same cases on each recorded default-branch commit and records
 them on the repository, which is what `operate:features` and the web UI show per claim.
+
+### Recordings
+
+The result events say what happened; a recording keeps what a person would want to look at. Each
+run of a claim case, smoke check, or differential check (per input) on each side that `stage:verify`
+runs is kept under tolva's recordings directory, `$TOLVA_RECORDINGS`, else `recordings/` next to the
+[run log](../../structure/run-log.md#storage) in the XDG state directory:
+
+```
+<owner>/<name>/pull-<n>/<head, 12 characters>/<method>-<name slug>-<digest>/<side>/
+  stdout.txt   stderr.txt   run.json   files/
+```
+
+- **Bounded.** Each stream keeps its last 64 KiB, with a first line saying how much was cut. A case
+  or smoke check may declare up to five files under `record`, paths relative to the worktree root
+  such as a screenshot its command wrote; each is copied when it is a regular file of at most 5 MiB
+  whose real path is inside the worktree. A link pointing elsewhere, a missing file, or a larger one
+  is listed in `run.json` with why and not copied. `run.json` holds the command, the exit code, and
+  whether it timed out.
+- **Redacted.** Before a stream is written, the values (eight characters or more) of the verifying
+  machine's environment variables named like a token, secret, key, or password are masked, the rule
+  [recorded arguments](../../structure/run-log.md#retention-and-privacy) follow; commands never get
+  those variables, but may still print one they found. Directories are `0700` and files `0600`, like
+  the run log.
+- **Local, and kept as long as the run log's typed details.** Recordings never leave the machine:
+  the report names them, it does not attach them. `operate:daemon` removes a verification's
+  recordings once nothing was written to it for `runLog.retentionDays` (90), in the same daily
+  pass that prunes the run log. Under `--ci` they go to the runner's state directory; a workflow
+  that wants them as CI artifacts sets `TOLVA_RECORDINGS` and uploads that directory.
+- **Linked.** Each `claim/result`, `smoke/result`, and `differential/result` lists the recordings
+  of its runs (`recordings`, paths relative to the recordings directory), and each runtime section
+  of the [report](report.md) ends with the verification's directory and the run paths under it, at
+  most 20. The paths are slugs and digests, so no output text reaches the comment.
+
+A recording that cannot be written is lost, never the result. `quality:record --runtime` keeps none.
 
 ### Trust
 
@@ -154,6 +190,31 @@ number an applied `pull-open` write of `feature:cases` in the run log recorded, 
 that write named (one recorded without them covers every feature). A branch named like a proposal,
 a fork, or a body carrying the markers suppresses nothing; a proposal opened from another machine's
 run log is not seen, which at worst proposes a feature twice. The calls count against the `cases` work's daily budget (`agents.budget.daily.kinds.cases`).
+
+### Proposed claims
+
+A change can add behavior no claim states, which no drafted case covers. When the default branch's
+config sets `features.propose: true`, `feature:cases --pr <n>` also asks the same
+`draft-claim-cases` call for it: every feature on the default branch (id, status, title, claims) is
+attached, and the agent may return up to ten claims in `proposed`, each with a case and either the
+id of an existing `goal` feature or a new id with a title. The call is made even when the change
+touches no uncovered claim; it is not made for tolva's own branches (`tolva/*`), whose features
+are already the owner's (Build) or whose behavior must not change (Improve).
+
+Code keeps a proposed claim only when its feature is `goal` or new (never `invariant`, where it
+would be enforced the moment it merged, nor `proposed` or `retired`), no open proposal covers the
+feature, the claim is one line of up to 300 characters the feature does not already have, and its
+command passes the rule above. Kept claims go into the same claim cases pull request, as `goal`
+claims: a new feature file (`status: goal`, the agent's title when it is one line of up to 80
+characters) or the claims appended to the goal feature's file, and their cases appended to its cases
+file. Each dropped claim is listed with why, shaped as model text. The pull request is then titled
+`feat(features): propose goal claims with cases`, its body says the claims are proposals, and its
+`pull-open` write names those features too, so later drafts leave them to it.
+
+They are never accepted by tolva. Claim cases branches have origin `build`, like tolva's other
+feature branches ([features](../../model/features.md#lifecycle)), so a feature added or edited there is `features/change-needs-owner`
+(`decide`): the owner reads the claims and their commands and merges, edits, or closes. Merged, the
+claims are goals like any other: Verify reports their progress, and `feature:promote` moves them on.
 
 The daemon's `cases` loop ([scheduler](../../structure/scheduler.md#work-item)) runs
 `feature:cases --pr <n>` once per head of each open pull request while the default branch has
@@ -294,13 +355,15 @@ refreshed yet.
 
 1. Derive cases from the diff, plus the acceptance criteria for Build changes.
 2. Start the application the way `.tolva/config.yml` describes.
-3. Run each case and record commands, inputs, outputs, and screenshots where relevant.
+3. Run each case and record commands, inputs, outputs, and screenshots where relevant
+   ([recordings](#recordings)).
 4. Judge each case pass or fail against its expected result.
 
 Steps 2 and 3 are scripts; an agent writes the cases and judges results that are not exact matches.
 People write the cases, or merge the ones `feature:cases` [drafts](#drafted-cases) from the
-claims, including the acceptance claims of Build changes and, with `--pr`, from a change's diff; the
-cases are files a person reruns and every later head reuses once merged. The judgment is exact
+claims, including the acceptance claims of Build changes and, with `--pr`, from a change's diff,
+along with [proposed claims](#proposed-claims) for behavior none states; the cases are files a
+person reruns and every later head reuses once merged. The judgment is exact
 ([claim cases](#claim-cases)), or an agent's for a case's `judge` expectation under the evidence
 rule ([judged cases](#judged-cases)).
 

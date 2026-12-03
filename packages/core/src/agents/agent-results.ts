@@ -68,19 +68,18 @@ const buildRound = z.object({
   decisionsRecorded: z.array(z.string()).max(20),
 });
 
+const draftedCase = {
+  feature: featureId,
+  claim: z.string(),
+  run: z.string(),
+  exit: z.int().nullable(),
+  stdout: z.string().nullable(),
+  stderr: z.string().nullable(),
+};
+
 const draftClaimCases = z.object({
-  cases: z
-    .array(
-      z.object({
-        feature: featureId,
-        claim: z.string(),
-        run: z.string(),
-        exit: z.int().nullable(),
-        stdout: z.string().nullable(),
-        stderr: z.string().nullable(),
-      }),
-    )
-    .max(40),
+  cases: z.array(z.object(draftedCase)).max(40),
+  proposed: z.array(z.object({ ...draftedCase, title: z.string().nullable() })).max(10),
 });
 
 const investigateSetup = z.object({

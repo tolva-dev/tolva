@@ -11,14 +11,16 @@ export async function uncoveredCount(path: string): Promise<number> {
 
 /**
  * Pure: whether the cases loop proposes for a pull request: the default branch has uncovered
- * claims and the pull request is not named like a claim cases proposal. Whether a proposal for it
- * is open is the command's to say, once per head, since a branch name alone proves nothing.
+ * claims or opts in to proposed claims, and the pull request is not named like a claim cases
+ * proposal. Whether a proposal for it is open is the command's to say, once per head, since a
+ * branch name alone proves nothing.
  */
 export function casesDue(
   pull: OpenPullRequest,
-  swept: { uncovered?: number | undefined },
+  swept: { uncovered?: number | undefined; proposeClaims?: boolean | undefined },
 ): boolean {
-  return (swept.uncovered ?? 0) > 0 && !isCasesBranch(pull.headRef);
+  const wanted = (swept.uncovered ?? 0) > 0 || swept.proposeClaims === true;
+  return wanted && !isCasesBranch(pull.headRef);
 }
 
 /** Pure: whether `feature:cases` already ran for the item's pull request at its head. */

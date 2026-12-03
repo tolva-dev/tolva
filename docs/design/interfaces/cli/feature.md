@@ -42,7 +42,11 @@ tolva feature:cases [--pr <n>] [--dry-run]
 with its diff attached, only the features the change touches are drafted, and the cases are still
 proposed to the default branch, from `tolva/claim-cases-pr-<n>`, where they run against later heads
 once merged. The daemon's `cases` loop runs it for each new head of an open pull request
-([operate:daemon](operate.md#operatedaemon)).
+([operate:daemon](operate.md#operatedaemon)). With `features.propose: true` on the default branch,
+it also proposes `goal` claims, each with a case, for behavior the change adds that no claim states:
+for an existing goal feature or a new feature file, never an invariant one, in the same pull request,
+which Verify then holds for the owner's decision
+([proposed claims](../../stages/verify/runtime.md#proposed-claims)).
 
 Nothing is drafted for a branch while its pull request is open, nor for a feature another open
 claim cases pull request tolva opened already covers: the run log's record of its `pull-open` write
@@ -52,7 +56,8 @@ runner failure, a blocked or declined call, or a draft with no usable case propo
 why.
 
 `result`: the default branch, the pull request the cases were derived from and the head read, per feature the cases
-file, the cases kept, and why each dropped one was dropped; the agent, its error or stop reason, and
+file, the cases kept, and why each dropped one was dropped; with proposals, `proposed` (per feature
+its file, whether it is new, and the claims) and `dropped` (each proposed claim left out, with why); the agent, its error or stop reason, and
 the pull request. `effects`: commit, push, pull request; with `--dry-run` they are planned and
 nothing is written.
 
