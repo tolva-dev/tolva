@@ -45,8 +45,10 @@ function tableOf(tradeoff: TradeoffOutcome, workType: string | undefined) {
   return {
     ...(workType && { workType }),
     ...{ net: tradeoff.net, class: tradeoff.class, neutralBand: tradeoff.band },
-    deltas: moved.map(({ id, unit, base, head, score, parts }) => ({
+    ...(tradeoff.sizing && { sizing: tradeoff.sizing }),
+    deltas: moved.map(({ id, unit, base, head, score, relative, parts }) => ({
       ...{ id, unit, base, head, score },
+      ...(relative && { relative }),
       ...(parts && { functions: parts }),
     })),
     change: tradeoff.change,

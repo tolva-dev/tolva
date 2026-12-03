@@ -75,4 +75,16 @@ describe('yarn berry lockfiles', () => {
       '__metadata:\n  version: 8\n\n"@scope/a@npm:^1.0.0":\n  version: 1.2.0\n  resolution: "@scope/a@npm:1.2.0"\n';
     expect(yarnPackages(berry)).toEqual([{ name: '@scope/a', version: '1.2.0' }]);
   });
+
+  it('names patch and alias entries by the package before their range', () => {
+    const berry = [
+      '__metadata:\n  version: 10\n',
+      '"clipanion@patch:clipanion@npm%3A3.2.1#~/.yarn/patches/clipanion.patch":\n  version: 3.2.1\n',
+      '"string-width-cjs@npm:string-width@^4.2.0":\n  version: 4.2.3\n',
+    ].join('\n');
+    expect(yarnPackages(berry)).toEqual([
+      { name: 'clipanion', version: '3.2.1' },
+      { name: 'string-width-cjs', version: '4.2.3' },
+    ]);
+  });
 });

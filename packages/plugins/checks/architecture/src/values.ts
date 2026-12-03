@@ -1,4 +1,4 @@
-import type { Rule, RuleInput } from '@tolva/core';
+import type { MetricKind, Rule, RuleInput } from '@tolva/core';
 import { moduleGraph, productGraph, type ModuleGraph } from './graph.ts';
 import { averageInstability } from './instability.ts';
 
@@ -29,6 +29,7 @@ export const exportedCount = graphValue({
   summary:
     'Exported functions of non-test, non-generated sources: the public API surface (raw value)',
   unit: 'functions',
+  kind: 'size',
   of: (graph) => graph.files.reduce((total, file) => total + file.exportedCount, 0),
 });
 
@@ -36,11 +37,12 @@ export interface GraphValueSpec {
   id: string;
   summary: string;
   unit: string;
+  kind?: MetricKind;
   of(graph: ModuleGraph): number | undefined;
 }
 
 /** An informational value over the import graph of product sources, lower is better; no signals. */
-export function graphValue({ id, summary, unit, of }: GraphValueSpec): Rule {
+export function graphValue({ id, summary, unit, kind, of }: GraphValueSpec): Rule {
   const value = (input: RuleInput) => {
     const graph = productGraph(input);
     return graph && of(graph);
@@ -52,6 +54,6 @@ export function graphValue({ id, summary, unit, of }: GraphValueSpec): Rule {
     severity: 'low',
     uses: [moduleGraph.id],
     detect: () => [],
-    metric: { direction: 'down', unit, value, informational: true },
+    metric: { direction: 'down', unit, value, informational: true, ...(kind && { kind }) },
   };
 }

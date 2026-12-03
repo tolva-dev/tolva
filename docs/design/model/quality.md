@@ -53,6 +53,11 @@ target: 80 # optional; a goal, never a gate
 - **Tolerances come from the purpose** ([purpose.md](purpose.md)): the weight of the indicator's aspect.
 - **Raw values are not judged.** An informational indicator, such as lines of code, has no
   tolerance: it is charted with its trend and never near or in breach, since growth is not decay.
+- **Size is judged per unit of change.** A raw value that grows with the code base, such as lines
+  of code or a complexity total, is size-like (`kind: size`): the trade-off of work that adds
+  capability, and every recorded commit, scores it by its move beyond growing at the earlier
+  density of lines of code, not by its delta
+  ([size-like indicators](../stages/verify/tradeoff.md#size-like-indicators)).
 
 ## Improve buys the dip
 
@@ -70,7 +75,8 @@ branch `tolva/history`, written by `quality:record` and read by `quality:check`.
 
 Indicators are judged one by one; the aspects are compared over time. Each recorded commit scores
 each indicator's move from the commit before by the per-change
-[trade-off](../stages/verify/tradeoff.md#repository-level) scales and the purpose's weights, so an
+[trade-off](../stages/verify/tradeoff.md#repository-level) scales and the purpose's weights,
+size-like indicators against the commit's growth, so an
 aspect has a running score over a window of commits, the repository a net with a trend, and two
 aspects moving opposite ways show which one pays for the other, such as maintainability rising
 while performance falls. The scores explain the trend; they gate nothing.

@@ -25,13 +25,13 @@ export const duplicateVersions: Rule = {
   detect: (input) =>
     outputOf(input, lockfiles).flatMap((lockfile) => {
       const dedupe = commandsFor(input.ecosystems, lockfile.path)?.dedupe;
-      return duplicatesIn(lockfile.packages).map(({ name, versions }) =>
+      return duplicatesIn(lockfile.packages).map(({ name, versions, environment }) =>
         signalOf(duplicateVersions, 'lockfile', {
           target: { kind: 'package', id: name },
           location: { path: lockfile.path, startLine: 1 },
           message: `${name} is locked at ${versions.join(', ')}`,
           value: { name, versions },
-          key: [lockfile.path, name, compatible(versions[0] ?? '')],
+          key: [lockfile.path, name, compatible(versions[0] ?? ''), ...(environment ?? [])],
           fixable: dedupe ? 'deterministic' : 'none',
         }),
       );
@@ -67,12 +67,19 @@ function commandsFor(
     .find((each) => each.packageManager === spec?.packageManager);
 }
 
+/**
+ * Versions of a package within one compatible range, locked for the same environments: those a
+ * lockfile splits by environment (Python markers) install apart, so a dedupe has nothing to merge.
+ */
 function duplicatesIn(packages: Locked[]) {
-  const groups = Map.groupBy(packages, (pkg) => `${pkg.name}\u0000${compatible(pkg.version)}`);
+  const groups = Map.groupBy(packages, (pkg) =>
+    [pkg.name, compatible(pkg.version), pkg.environment ?? ''].join('\u0000'),
+  );
   return [...groups.values()]
     .map((group) => ({
       name: group[0]?.name ?? '',
       versions: [...new Set(group.map((pkg) => pkg.version))].toSorted(),
+      environment: group[0]?.environment,
     }))
     .filter((group) => group.versions.length > 1);
 }

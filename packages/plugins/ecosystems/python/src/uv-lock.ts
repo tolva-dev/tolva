@@ -1,9 +1,14 @@
 import type { DeclaredPackages, Locked } from '@tolva/plugin';
+import { edgeMarkers, uvEnvironment, type EdgeMarkers } from './environments.ts';
 import { normalizedName, packageTables, stringField, type PackageTable } from './toml-lines.ts';
 
-/** The packages of a uv.lock: the name and version of each `[[package]]` table. */
+/**
+ * The packages of a uv.lock: the name and version of each `[[package]]` table, with the
+ * environments it is locked for when uv splits the package's versions by markers.
+ */
 export function uvPackages(text: string): Locked[] {
-  return packageTables(text).flatMap(lockedOf);
+  const edges = edgeMarkers(text);
+  return packageTables(text).flatMap((table) => withEnvironment(table, edges));
 }
 
 /**
@@ -34,6 +39,13 @@ function nameOf({ head }: PackageTable): string | undefined {
 function lockedOf(table: PackageTable): Locked[] {
   const [name, version] = [nameOf(table), stringField(table.head, 'version')];
   return name && version ? [{ name, version }] : [];
+}
+
+function withEnvironment(table: PackageTable, edges: EdgeMarkers): Locked[] {
+  return lockedOf(table).map((locked) => {
+    const environment = uvEnvironment(table.head, `${locked.name} ${locked.version}`, edges);
+    return environment ? { ...locked, environment } : locked;
+  });
 }
 
 function isLocal({ head }: PackageTable): boolean {

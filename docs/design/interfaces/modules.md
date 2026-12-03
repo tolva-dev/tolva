@@ -125,7 +125,10 @@ value such as line coverage (`coverage/lines`) or type escapes (`types/escapes`)
 metric's `direction` and `unit`. A metric marked `informational` is a raw value, such as lines of
 code or total cyclomatic complexity: recorded and charted with its trend, but without a tolerance,
 so it is never near or in breach and Verify never fails a change for moving it. Such a rule usually
-detects no signals; its indicator is only present where its provider ran. A metric may also give
+detects no signals; its indicator is only present where its provider ran. A raw value that grows
+with the code base itself, such as lines of code, a complexity total, or a smell count, is marked
+`kind: 'size'`: the trade-off of work that adds capability scores it against the change's growth,
+not by its delta ([trade-off](../stages/verify/tradeoff.md#size-like-indicators)). A metric may also give
 `parts`, its value broken down by a key stable across revisions, such as each function's complexity
 keyed `path#name`: Verify shows the parts that changed most in the
 [trade-off](../stages/verify/tradeoff.md#deltas), never judging them. A metric may instead give a
