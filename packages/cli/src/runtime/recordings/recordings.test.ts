@@ -50,7 +50,7 @@ describe('createRecorder', () => {
     expect(await readFile(join(dir, 'stdout.txt'), 'utf8')).toBe('printed ***\n');
     expect(await readFile(join(dir, 'files', '1-shot.png'), 'utf8')).toBe('png');
     expect(JSON.parse(await readFile(join(dir, 'run.json'), 'utf8'))).toEqual({
-      ...{ command: 'node greet.js', exitCode: 1, timedOut: false },
+      ...{ command: 'node greet.js', exitCode: 1, timedOut: false, stdout: 'stdout.txt' },
       files: [
         { path: 'out/shot.png', kept: 'files/1-shot.png' },
         { path: 'out/link.png', skipped: 'not a regular file' },
@@ -58,6 +58,30 @@ describe('createRecorder', () => {
       ],
     });
     expect((await stat(join(dir, 'stdout.txt'))).mode & 0o777).toBe(0o600);
+  });
+
+  it('keeps byte outputs as bytes: stdout and what a check wrote, secret values masked', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'tolva-rec-'));
+    const binary = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('ghs-0123456789')]);
+    const bytes = { ...output, stdout: binary.toString(), stdoutBytes: binary };
+    const written = { 'img/a.png': new Uint8Array([0x89, 0x50, 0xff]), 'b.txt': 'text' };
+    const recorder = createRecorder(root, scope, { GH_TOKEN: 'ghs-0123456789' });
+    const id = await recorder.keep({ ...recording('/t'), output: bytes, written });
+    const dir = join(root, id ?? '');
+    expect(await readFile(join(dir, 'stdout.bin'))).toEqual(
+      Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('***')]),
+    );
+    expect(await readFile(join(dir, 'out', 'img', 'a.png'))).toEqual(
+      Buffer.from([0x89, 0x50, 0xff]),
+    );
+    expect(await readFile(join(dir, 'out', 'b.txt'), 'utf8')).toBe('text');
+    expect(JSON.parse(await readFile(join(dir, 'run.json'), 'utf8'))).toMatchObject({
+      stdout: 'stdout.bin',
+      written: [
+        { path: 'img/a.png', kept: 'out/img/a.png' },
+        { path: 'b.txt', kept: 'out/b.txt' },
+      ],
+    });
   });
 
   it('loses the recording, not the run, when it cannot write', async () => {

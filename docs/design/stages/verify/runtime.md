@@ -66,7 +66,7 @@ runs is kept under tolva's recordings directory, `$TOLVA_RECORDINGS`, else `reco
 
 ```
 <owner>/<name>/pull-<n>/<head, 12 characters>/<method>-<name slug>-<digest>/<side>/
-  stdout.txt   stderr.txt   run.json   files/
+  stdout.txt (or stdout.bin)   stderr.txt   run.json   files/   out/
 ```
 
 - **Bounded.** Each stream keeps its last 64 KiB, with a first line saying how much was cut. A case
@@ -75,6 +75,9 @@ runs is kept under tolva's recordings directory, `$TOLVA_RECORDINGS`, else `reco
   whose real path is inside the worktree. A link pointing elsewhere, a missing file, or a larger one
   is listed in `run.json` with why and not copied. `run.json` holds the command, the exit code, and
   whether it timed out.
+- **Bytes stay bytes.** stdout that is not valid UTF-8 is kept as `stdout.bin`, and what a
+  differential check wrote to `{out}` is kept under `out/` at the same paths: text capped like a
+  stream, bytes as they are (secret values masked) up to 5 MiB (a larger output is listed in `run.json` and not kept).
 - **Redacted.** Before a stream is written, the values (eight characters or more) of the verifying
   machine's environment variables named like a token, secret, key, or password are masked, the rule
   [recorded arguments](../../structure/run-log.md#retention-and-privacy) follow; commands never get
@@ -370,9 +373,10 @@ rule ([judged cases](#judged-cases)).
 ## Differential testing
 
 The strongest evidence for behavior-preserving changes: run base and head on the same inputs
-(recorded requests, CLI invocations, fixture files, generated inputs) and compare outputs after
+(CLI invocations and fixture files; recorded requests and generated inputs are not built yet,
+[#389](https://github.com/tolva-dev/tolva/issues/389)) and compare outputs after
 normalizing noise such as timestamps and ordering. Any unexplained difference fails an Improve
-change and is filed as a Build idea.
+change and, when the owner asks, is filed as a Build idea.
 
 Differential checks are declared in the base branch's `.tolva/config.yml`, each a command run on
 base and head for every input:
@@ -401,7 +405,9 @@ verify:
 2. In the worktree of the head, after the setup and before the claim cases and smoke checks, run
    each check on each input, then do the same in the worktree of the base.
 3. Mask the worktree's path as `<worktree>`, apply the declared normalizers to both sides, and
-   compare the exit code (or that a side timed out) with stdout or the files under `{out}`.
+   compare the exit code (or that a side timed out) with stdout or the files under `{out}`. An
+   output that is not valid UTF-8 on either side is compared as bytes, unmasked and unnormalized:
+   its diff names the first differing offset and each side's size and SHA-256.
 4. Report `runtime/behavior-changed` for each check and input whose outputs differ, with a compact
    diff: `decide` by default for `improve` and `dependency` changes, where behavior must not change,
    and `inform` for people and Build, which change behavior on purpose.
@@ -418,7 +424,22 @@ fails on the [head only](#setup-failing-on-the-head-only). Each run is recorded 
 `differential/result`: `same`, `changed` with the summary as its reason, or `error`.
 
 Differential checks run for [selected changes](#selection-by-origin) only: by default Improve
-refactorings and dependency majors. Inputs and outputs are compared as UTF-8 text.
+refactorings and dependency majors. Inputs are copied byte for byte, so binary fixtures work;
+normalizers apply to text outputs only.
+
+### Unexplained differences
+
+With `verify.runtime.fileDifferences: true` on the base branch (off by default), a difference no one
+explained is filed as a Build idea (`tolva:idea`) through the writer:
+
+- on a pull request, each `changed` run whose `runtime/behavior-changed` finding a person accepted
+  with `/tolva accept`, the decision to merge it anyway, filed by `stage:verify` on that head;
+- in [Improve's behavior guard](#improves-behavior-guard), each `changed` run of a refused fix.
+
+The idea names the check, the command, and the input, then gives both outputs (how each side ended
+and what it printed or wrote, capped at 2000 characters, bytes described rather than shown) and the
+diff, each in a fenced block as data. Its fingerprint covers the check, the input, and the diff, so
+the same difference keeps one open idea however often it is seen; one run opens at most three.
 
 ### Improve's behavior guard
 
@@ -426,7 +447,7 @@ refactorings and dependency majors. Inputs and outputs are compared as UTF-8 tex
 differential checks selected for the fix's rule (by default a refactoring) run on the base branch
 and that commit, with the base's inputs, setup, and normalizers, under the same [trust](#trust)
 rules. Any changed run refuses the fix (`refused`, naming each check, input, and summary) and
-nothing is pushed. Otherwise the pull request
+nothing is pushed; each difference is filed as an idea when [asked](#unexplained-differences). Otherwise the pull request
 body says how many runs matched the base, or why the checks were skipped, such as a rule that is not
 a refactoring or a machine without `runtime.local: true`; Verify runs them again either way.
 

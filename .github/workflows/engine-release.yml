@@ -2,8 +2,9 @@ name: Engine release
 
 # Builds tolva-metrics for every platform @tolva/cli supports and the WebAssembly fallback, then
 # publishes them as the @tolva/metrics-* npm packages (npm trusted publishing, with provenance) and
-# as assets of a GitHub release with their SHA256SUMS. Pushing the tag tolva-metrics-v<version> of
-# the crate's version publishes; a manual run builds, packs, and dry-runs the publish only.
+# as assets of a GitHub release with their SHA256SUMS and build provenance attestations. Pushing
+# the tag tolva-metrics-v<version> of the crate's version publishes; a manual run builds, packs,
+# and dry-runs the publish only.
 on:
   push:
     tags: ['tolva-metrics-v*']
@@ -187,7 +188,8 @@ jobs:
     environment: npm
     permissions:
       contents: write # create the GitHub release
-      id-token: write # npm trusted publishing and provenance
+      id-token: write # npm trusted publishing, npm provenance, and the attestations' signing
+      attestations: write # store the build provenance attestations of the release assets
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -212,10 +214,14 @@ jobs:
               npm publish "$dir" --access public --provenance
             fi
           done
+      - name: Attest the build provenance of every release asset
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: engine/assets/tolva-metrics-*
       - name: Create the GitHub release with the builds and their checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" engine/assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "tolva-metrics $VERSION" \
-            --notes "tolva-metrics $VERSION for every platform @tolva/cli supports and as WebAssembly; the npm packages are @tolva/metrics-*. Check downloads against SHA256SUMS."
+            --notes "tolva-metrics $VERSION for every platform @tolva/cli supports and as WebAssembly; the npm packages are @tolva/metrics-*. Check downloads against SHA256SUMS, and their provenance with gh attestation verify <file> --repo tolva-dev/tolva."

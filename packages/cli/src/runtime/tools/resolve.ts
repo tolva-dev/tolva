@@ -1,5 +1,6 @@
 import type { RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolRequirement } from '@tolva/core';
+import { pathLaunch } from './executable.ts';
 import type { Launch } from './launch.ts';
 import { prebuiltLaunch, type BuildKind, type PackageLookup } from './prebuilt.ts';
 
@@ -20,7 +21,8 @@ const probeTimeoutMs = 30_000;
 /**
  * How to start a tool, the first that runs and names the pinned version: its package for this
  * platform, an installed executable, its WebAssembly package, or the pinned package through its
- * launcher when fetching is allowed; otherwise why it cannot run.
+ * launcher when fetching is allowed; otherwise why it cannot run, including a package refused for
+ * not having the SHA-256 embedded at release.
  */
 export async function resolveTool(
   tool: ToolRequirement,
@@ -31,7 +33,8 @@ export async function resolveTool(
   if (platform) return platform;
   const installed = { command: tool.name, prefix: [] };
   const found = await versionOutput(installed, versionArgs(tool), options);
-  if (found !== undefined && namesVersion(found, tool.version)) return installed;
+  if (found !== undefined && namesVersion(found, tool.version))
+    return pathLaunch(tool.name, options.env);
   const wasm = await prebuilt(tool, 'wasm', options);
   if (wasm) return wasm;
   const fetched = tool.launcher === 'binary' ? undefined : fetchLaunch(tool);
@@ -62,7 +65,8 @@ export function fetchLaunch(tool: ToolRequirement): Launch {
 async function prebuilt(tool: ToolRequirement, kind: BuildKind, options: ResolveOptions) {
   if (!tool.prebuilt || !options.packages) return undefined;
   const launch = await prebuiltLaunch(tool, kind, options.packages);
-  const output = launch && (await versionOutput(launch, versionArgs(tool), options));
+  if (typeof launch !== 'object') return launch;
+  const output = await versionOutput(launch, versionArgs(tool), options);
   return output !== undefined && namesVersion(output, tool.version) ? launch : undefined;
 }
 
@@ -92,5 +96,12 @@ function notInstalled(tool: ToolRequirement, found: string | undefined, fetchabl
   const other = found?.match(/\d+\.\d+(\.\d+)?/)?.[0];
   const seen = other ? ` (found ${other})` : '';
   const hint = fetchable ? '; set tools.fetch: true in the owner config to fetch it' : '';
-  return `${toolLabel(tool)} is not installed${seen}${hint}`;
+  return `${toolLabel(tool)} is not installed${noWasm(tool)}${seen}${hint}`;
+}
+
+/** A tool with platform packages but no WebAssembly build runs nowhere else, such as on WASI. */
+function noWasm(tool: ToolRequirement): string {
+  return tool.prebuilt && !tool.prebuilt.wasm
+    ? ' for this platform and has no WebAssembly build'
+    : '';
 }

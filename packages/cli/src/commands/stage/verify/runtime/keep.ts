@@ -5,6 +5,7 @@ import type { Recorder, Recording } from '../../../../runtime/recordings/recorde
 /** What names one run in its recording. */
 export type NamedRun = Pick<Recording, 'method' | 'name' | 'command'> & {
   files?: readonly string[];
+  written?: NonNullable<Recording['written']>;
 };
 
 /** Keeps one run's output and says where; undefined when nothing records or it failed. */

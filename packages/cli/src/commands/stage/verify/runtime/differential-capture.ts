@@ -1,7 +1,14 @@
 import type { ProcessOutput } from '@tolva/agents';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { differenceOf, type CapturedRun, type DifferentialResult } from '@tolva/core';
+import {
+  decodedOutput,
+  differenceOf,
+  runExcerpt,
+  type CapturedRun,
+  type DifferentialResult,
+  type RunOutput,
+} from '@tolva/core';
 import { inputPath, type PlannedDifferential } from './differential-plan.ts';
 import { withRecording, type Keep } from './keep.ts';
 import type { Shell } from './run.ts';
@@ -40,12 +47,14 @@ export function differentialResults(
       run: run.check.run,
       ...(run.input && { input: run.input }),
     };
-    const sides = [base[index], head[index]];
-    const recordings = sides.flatMap((side) => side?.recording ?? []);
+    const [from, to] = [base[index] ?? notRun, head[index] ?? notRun];
+    const recordings = [base[index], head[index]].flatMap((side) => side?.recording ?? []);
     const kept = { ...named, ...(recordings.length > 0 && { recordings }) };
-    const difference = differenceOf(run.check, sides[0] ?? notRun, sides[1] ?? notRun);
+    const difference = differenceOf(run.check, from, to);
     if (!difference) return { ...kept, status: 'same', diff: [] };
-    return { ...kept, status: 'changed', summary: difference.summary, diff: difference.diff };
+    const outputs = { base: runExcerpt(run.check, from), head: runExcerpt(run.check, to) };
+    const { summary, diff } = difference;
+    return { ...kept, status: 'changed', summary, diff, outputs };
   });
 }
 
@@ -58,23 +67,34 @@ async function capture(run: PlannedDifferential, context: CaptureContext): Promi
   const seconds = run.check.timeoutSeconds ?? context.timeoutSeconds;
   const command = commandOf(run, context.scratch, out);
   const output = await context.shell(command, seconds);
-  const masked = (text: string) => text.replaceAll(context.tree, '<worktree>');
+  const masked = maskedIn(context.tree);
   const files = run.check.compare === 'files' ? await filesIn(out, masked) : undefined;
   const { exitCode, timedOut } = output;
-  const captured = { exitCode, timedOut, stdout: masked(output.stdout), ...(files && { files }) };
-  return withRecording(captured, await keepRun(run, command, output, context));
+  const stdout = output.stdoutBytes ? decodedOutput(output.stdoutBytes) : output.stdout;
+  const captured = { exitCode, timedOut, stdout: masked(stdout), ...(files && { files }) };
+  return withRecording(captured, await keepRun(run, { command, output, files }, context));
 }
 
 function keepRun(
   run: PlannedDifferential,
-  command: string,
-  output: ProcessOutput,
+  ran: { command: string; output: ProcessOutput; files: Record<string, RunOutput> | undefined },
   context: CaptureContext,
 ): Promise<string | undefined> {
   const name = run.input ? `${run.check.name} ${run.input}` : run.check.name;
-  return (
-    context.keep?.({ method: 'differential', name, command }, output) ?? Promise.resolve(undefined)
-  );
+  const { command, output, files } = ran;
+  const named = {
+    method: 'differential' as const,
+    name,
+    command,
+    ...(files && { written: files }),
+  };
+  return context.keep?.(named, output) ?? Promise.resolve(undefined);
+}
+
+/** Masks the worktree's path in text; bytes are compared as they are. */
+function maskedIn(tree: string) {
+  return (output: RunOutput) =>
+    typeof output === 'string' ? output.replaceAll(tree, '<worktree>') : output;
 }
 
 function commandOf(run: PlannedDifferential, scratch: string, out: string): string {
@@ -86,11 +106,13 @@ function quoted(path: string): string {
   return `'${path.replaceAll("'", `'\\''`)}'`;
 }
 
-async function filesIn(dir: string, masked: (text: string) => string) {
+async function filesIn(dir: string, masked: (output: RunOutput) => RunOutput) {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile()).map((e) => join(e.parentPath, e.name));
   const read = await Promise.all(
-    files.map(async (path) => [relative(dir, path), masked(await readFile(path, 'utf8'))] as const),
+    files.map(
+      async (path) => [relative(dir, path), masked(decodedOutput(await readFile(path)))] as const,
+    ),
   );
   return Object.fromEntries(read.sort(([a], [b]) => a.localeCompare(b)));
 }

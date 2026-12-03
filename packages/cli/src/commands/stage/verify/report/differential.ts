@@ -1,4 +1,4 @@
-import type { DifferentialOutcome, DifferentialResult } from '@tolva/core';
+import { fenceFor, type DifferentialOutcome, type DifferentialResult } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { table } from '../../../../runtime/report/markdown.ts';
 import { recordingLines } from './recordings.ts';
@@ -62,13 +62,4 @@ function diffBlock(result: DifferentialResult): string[] {
   const fence = fenceFor(result.diff);
   const label = result.input ? `${result.name} · ${result.input}` : result.name;
   return ['', `**${label}** (\`${result.run}\`)`, '', `${fence}diff`, ...result.diff, fence];
-}
-
-/** A backtick fence longer than any backtick run in the diff, so output cannot close it. */
-function fenceFor(lines: readonly string[]): string {
-  const longest = Math.max(
-    0,
-    ...lines.flatMap((line) => line.match(/`+/g) ?? []).map((run) => run.length),
-  );
-  return '`'.repeat(Math.max(3, longest + 1));
 }

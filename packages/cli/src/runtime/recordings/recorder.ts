@@ -1,8 +1,9 @@
 import { mkdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProcessOutput } from '@tolva/agents';
-import { fingerprint, redactOutput, type RuntimeSide } from '@tolva/core';
+import { fingerprint, redactOutput, type RunOutput, type RuntimeSide } from '@tolva/core';
 import { copyDeclared } from './files.ts';
+import { writeStdout, writeWritten } from './outputs.ts';
 import { cappedStream } from './streams.ts';
 
 /** One run of a claim case, smoke check, or differential check on one side, to keep. */
@@ -16,6 +17,8 @@ export interface Recording {
   /** The worktree it ran in, which `files` are read from. */
   tree: string;
   files: readonly string[];
+  /** What a differential check wrote to `{out}`, by relative path: text or bytes. */
+  written?: Readonly<Record<string, RunOutput>>;
 }
 
 /** Keeps a run's output, returning where it went relative to the recordings directory. */
@@ -67,10 +70,12 @@ async function write(dir: string, recording: Recording, env: Record<string, stri
   const { output, command } = recording;
   const run = { command, exitCode: output.exitCode, timedOut: output.timedOut };
   const copied = await copyDeclared(recording.tree, recording.files, join(dir, 'files'));
+  const written = recording.written ? await writeWritten(dir, recording.written, env) : [];
+  const stdout = await writeStdout(dir, output, env);
+  const listed = { stdout, files: copied, ...(recording.written && { written }) };
   await Promise.all([
-    writePrivate(join(dir, 'stdout.txt'), cappedStream(redactOutput(output.stdout, env))),
     writePrivate(join(dir, 'stderr.txt'), cappedStream(redactOutput(output.stderr, env))),
-    writePrivate(join(dir, 'run.json'), `${JSON.stringify({ ...run, files: copied }, null, 2)}\n`),
+    writePrivate(join(dir, 'run.json'), `${JSON.stringify({ ...run, ...listed }, null, 2)}\n`),
   ]);
 }
 
