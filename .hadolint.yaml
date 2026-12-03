@@ -1,0 +1,4 @@
+# The base images are pinned by digest. Debian drops a package version from its mirrors as soon as
+# a security update replaces it, so pinning apt packages would break builds rather than fix them.
+ignored:
+  - DL3008

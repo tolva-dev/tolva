@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartDescription, chartScript, chartSvg, escapeXml, markerSvg } from './charts.ts';
+import { chartDescription, chartSvg, escapeXml, markerSvg } from './charts.ts';
 
 const series = (values: number[], statuses: (string | null)[] = []) => ({
   indicator: 'unused/export',
@@ -65,10 +65,5 @@ describe('text', () => {
     expect(chartDescription({ ...series([1]), points: [] })).toBe(
       '0 values; drawdown 0 from the high-water mark.',
     );
-  });
-
-  it('gives the page plain script that declares the chart functions', () => {
-    const declared = new Function(`${chartScript}\nreturn chartSvg;`)() as typeof chartSvg;
-    expect(declared(series([3, 1, 2]))).toBe(chartSvg(series([3, 1, 2])));
   });
 });

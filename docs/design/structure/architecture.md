@@ -43,7 +43,11 @@ snapshot still holds.
 
 It polls the forge instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
 serialized per subject, and per repository where invariants require it (merges), and bounded by the
-scheduler's [resource limits](scheduler.md#concurrency-and-admission).
+scheduler's [resource limits](scheduler.md#concurrency-and-admission). It runs as a systemd user
+unit (`deploy/systemd/`) or from the container image the root `Dockerfile` builds
+([container guide](../../../site/src/content/docs/guides/container.md)); either way its state is the
+owner config, the run log, and caches outside any repository, and credentials come from the
+environment at run time.
 
 ## Execution
 
@@ -69,6 +73,8 @@ not correctness, because the current stage can be rebuilt from the forge.
 
 ## Web server
 
-Read-mostly: repositories, open changes by stage, signals, the run log, and pending decisions.
+Read-mostly: repositories, pull requests with their verdicts and evidence, indicators, the import
+graph, the scheduler, the run log, and pending decisions. Pages are rendered on the server from the
+`--json` envelopes of the same commands ([`operate:serve`](../interfaces/cli/operate.md#operateserve)).
 Writes are limited to owner decisions (approve, choose an approach, park) and call the same
 operations as the CLI.
