@@ -83,9 +83,12 @@ packages and a `tolva-metrics-vX.Y.Z` GitHub release with every build and `SHA25
    checks the builds against the golden fixtures, and dry-runs the publish.
 3. Push the tag: `git tag tolva-metrics-vX.Y.Z && git push origin tolva-metrics-vX.Y.Z`. The tag must
    name the crate's version. The workflow publishes each package not yet published with trusted
-   publishing and provenance, and creates the GitHub release.
-4. Release the CLI as above: `release.yml` adds the packages as optional dependencies of
-   `@tolva/cli` once their version is on npm.
+   publishing and provenance, attests the build provenance of the release assets, and creates the
+   GitHub release.
+4. Release the CLI as above: once their version is on npm, `release.yml` embeds the SHA-256 of
+   every package from the engine release's `SHA256SUMS` (committed with the release, in
+   `packages/cli/src/runtime/tools/embedded-checksums.ts`) and adds the packages as optional
+   dependencies of `@tolva/cli`.
 
 Before the first engine release, the owner of the `@tolva` npm scope publishes each package once by
 hand (trusted publishing is configured on an existing package), then adds a trusted publisher to

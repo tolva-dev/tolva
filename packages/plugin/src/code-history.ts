@@ -66,6 +66,7 @@ export const tolvaHistoryTool: ToolRequirement = {
   launcher: 'binary',
   builtFrom: 'crates/tolva-metrics',
   prebuilt: { platforms: tolvaMetricsPackages.platforms },
+  feature: 'hotspots (history)',
   run: ['history', '--root', '{repository}', '--rev', '{revision}'],
 };
 

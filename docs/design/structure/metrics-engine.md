@@ -634,7 +634,8 @@ pinned version:
 
 1. **This platform's package** (`@tolva/metrics-linux-x64-gnu`, …), installed with `@tolva/cli`
    as an optional dependency: the package's `version` is the pin and its executable has the SHA-256
-   its `package.json` declares.
+   embedded in this build of tolva at release ([Checksums](#checksums)); a development build,
+   which embeds none for the pin, checks the SHA-256 the package's `package.json` declares instead.
 2. **`tolva-metrics` on the PATH**, as for every tool: PATH entries inside the repository under
    review are dropped, so a pull request cannot supply the binary. `cargo install --locked --path
 crates/tolva-metrics` from a tolva checkout installs it, and CI builds it (`cargo build --locked
@@ -642,16 +643,26 @@ crates/tolva-metrics` from a tolva checkout installs it, and CI builds it (`carg
    tolva measures itself with the engine of the commit.
 3. **`@tolva/metrics-wasm`**, verified the same way and run through `node:wasi` (below), on a
    platform without a package (FreeBSD, Windows on Arm) or where npm skipped optional dependencies.
+   A package whose file does not have the embedded SHA-256 is refused with that reason, not passed
+   over: the engine is then missing until tolva is reinstalled.
 4. Otherwise the engine is missing: `complexity` and `duplicates` fall back to lizard and jscpd
    (`fallbackFor`), and what reads the engine alone (raw values, `complexity/deep-nesting`,
    `architecture/dependency-cycle`) does not run.
 
 Packages are resolved from tolva's own location as Node.js resolves its dependencies
 (`createRequire(import.meta.url)`), never from the checkout a tool runs on, so they carry exactly
-the trust of the installed `@tolva/cli`; the checksum catches a corrupt or partial install, and the
-npm provenance of each package ties it to the workflow run that built it. The history subcommand
+the trust of the installed `@tolva/cli`; the embedded checksum pins each file to the engine
+release the CLI was released against, so a package swapped or altered after install, or a
+corrupt one, does not run, and the npm provenance of each package and the build provenance
+attestation of each release asset tie it to the workflow run that built it. The history subcommand
 has no WebAssembly build (gitoxide cannot read objects on WASI), so `tolvaHistoryTool` declares the
-platform packages only and resolves on its own.
+platform packages only and resolves on its own; on a WebAssembly-only install `repo:doctor` warns
+on the engine's line that hotspots (history) are unavailable (the tool's `feature`), while the
+metrics run.
+
+Runs of the engine are cached by the SHA-256 of the build that ran (the package's file, or the
+executable the PATH finds) as well as the version, invocation, and tree, so a locally rebuilt
+engine of the same version never reuses another build's results.
 
 The gate action installs the packages of the pinned version next to its bundle
 (`packages/cli/dist/node_modules`, through `node scripts/engine-packages.ts manifest`, the same
@@ -695,6 +706,18 @@ per use instead of kept in the language table, since it is not `Send` on WebAsse
 measures this repository in about 1.4 s on one thread against 0.12 s natively on every core, with
 identical output.
 
+### Checksums
+
+A release build of `@tolva/cli` embeds the SHA-256 of every engine package at the pinned version in
+`packages/cli/src/runtime/tools/embedded-checksums.ts`, keyed by version and package name. The CLI
+release (`release.yml`) generates it, once the pinned version is on npm, from the `SHA256SUMS` of
+the engine's GitHub release (`node scripts/engine-checksums.ts SHA256SUMS`, which requires a sum for
+every package) and commits it with the release, so the tag and the gate action built from it embed
+the same checksums. Resolution checks a package's file against the embedded SHA-256 and ignores what
+the package declares; the package's own `tolvaTool.sha256` counts only for a version the build
+embeds nothing for: a development build, or `main` between a crate bump and the next CLI release.
+`repo:doctor` says which applies on a `prebuilt` line per tool with packages.
+
 **Releasing.** `.github/workflows/engine-release.yml` runs on a `tolva-metrics-v<version>` tag that
 must name the crate's version, and as a dry run by hand. It builds every target (cargo-zigbuild for
 Linux on x64 and arm64 runners, macOS and Windows runners, wasi-sdk for WebAssembly, toolchains
@@ -702,11 +725,28 @@ downloaded and checked by SHA-256 in `crates/tolva-metrics/scripts/install-toolc
 each build it can run against the golden fixtures (`scripts/engine-golden.ts`), lays out the
 packages and the release assets with `SHA256SUMS` (`scripts/engine-packages.ts pack`), dry-runs
 `npm publish`, and on a tag publishes each package not yet published with npm trusted publishing
-and provenance and creates the GitHub release with the builds and their checksums. The CLI release
+and provenance, attests the build provenance of every release asset
+(`actions/attest-build-provenance`, with `attestations: write` in the publish job only; check one
+with `gh attestation verify <file> --repo tolva-dev/tolva`), and creates the GitHub release with
+the builds and their checksums. The CLI release
 (`release.yml`) adds the optional dependencies only when the pinned version is on npm, so a CLI
 release before the first engine release still ships, without the engine. CI's `wasm` job builds
 the WebAssembly engine on every pull request and runs the golden fixtures through `wasi-run` and the
 crate's tests on WASI.
+
+### tolva's own CI
+
+The `check` job builds the engine from source and puts it on the PATH before `quality:check`, so
+tolva measures itself, and its CI contract SARIF, with the engine of the commit, which may be ahead
+of the published packages; this build stays after publication. The `verify` job gates pull
+requests through the gate action (`uses: ./`), which installs the `@tolva/metrics-*` packages of the
+crate's version next to its bundle: before the first engine release that install fails and Verify
+runs without the engine on both trees (complexity and duplicates through lizard and jscpd); once the
+version is published, Verify runs the packaged engine with no workflow change, checked against the
+checksums committed with the last CLI release or, for a newer crate version, against what each
+package declares. A pull request that bumps the crate to an unpublished version measures both trees
+without the engine again, so the comparison stays like for like. Verify needs no build-from-source
+step, before or after publication.
 
 ### Verify and `--changed`
 
@@ -743,6 +783,8 @@ grammars are MIT.
    npm packages of `@tolva/cli` and a WASI build as the universal fallback, run by the tool runner,
    so `npx tolva` and the gate action need no Rust toolchain; the release workflow and the
    resolution are done, and the packages are published from the first `tolva-metrics-v*` tag.
+   Hardened in [#383](https://github.com/tolva-dev/tolva/issues/383): checksums embedded at
+   release, build provenance attestations, and doctor's note on WebAssembly-only installs.
    External tools stay as the fallback until the engine has shipped there.
 5. **Function and file metrics** (done, [#365](https://github.com/tolva-dev/tolva/issues/365)):
    nesting, Halstead, the maintainability index, comment density, and doc coverage in schema 2,

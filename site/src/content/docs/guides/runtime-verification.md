@@ -125,9 +125,13 @@ verify:
 ```
 
 Both sides read the base's inputs, so a pull request that edits a fixture does not change what
-either side is fed. stderr is not compared. A difference is a decision for `improve` and
-`dependency` changes, and information for people and Build. Improve also runs the selected checks
-before it opens a pull request, and refuses a fix that changes an output.
+either side is fed. stderr is not compared. Outputs that are not valid UTF-8 are compared as
+bytes, by size, hash, and first differing offset; normalizers apply to text only. A difference is a
+decision for `improve` and `dependency` changes, and information for people and Build. Improve also
+runs the selected checks before it opens a pull request, and refuses a fix that changes an output.
+
+With `verify.runtime.fileDifferences: true`, a difference you accept with `/tolva accept`, or one
+that made Improve refuse a fix, is filed as a Build idea with the input, both outputs, and the diff.
 
 ## Choosing which changes run them
 

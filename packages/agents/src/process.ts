@@ -18,6 +18,8 @@ export interface ProcessInput {
 
 export interface ProcessOutput {
   stdout: string;
+  /** stdout as it was written, for output that may not be text; absent from test doubles. */
+  stdoutBytes?: Uint8Array;
   stderr: string;
   exitCode: number | null;
   timedOut: boolean;
@@ -52,8 +54,10 @@ export const runProcess: RunProcess = (input) =>
     child.on('close', (exitCode) => {
       clearTimeout(timer);
       cancels.forEach((cancel) => cancel());
+      const stdoutBytes = Buffer.concat(out);
       resolve({
-        stdout: Buffer.concat(out).toString(),
+        stdout: stdoutBytes.toString(),
+        stdoutBytes,
         stderr: Buffer.concat(err).toString(),
         exitCode,
         timedOut,
