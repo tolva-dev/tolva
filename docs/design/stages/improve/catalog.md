@@ -116,11 +116,12 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 
 ## Performance and size
 
-| Rule                                        | Signal source      | Fix | Status |
-| ------------------------------------------- | ------------------ | --- | ------ |
-| Bundle or binary size over budget           | size-limit, bloaty | A   | ⬜     |
-| Benchmark regressions on the default branch | Benchmark history  | A   | ⬜     |
-| N+1 queries and blocking I/O patterns       | Static patterns    | A   | ⬜     |
+| Rule                                        | Signal source      | Fix | Status                                 |
+| ------------------------------------------- | ------------------ | --- | -------------------------------------- |
+| Bundle or binary size over budget           | size-limit, bloaty | A   | ⬜                                     |
+| Benchmark regressions on the default branch | Benchmark history  | A   | ⬜                                     |
+| Benchmark regressions of a pull request     | `tolva-bench`      | R   | ✅ `bench/regression` (Verify, decide) |
+| N+1 queries and blocking I/O patterns       | Static patterns    | A   | ⬜                                     |
 
 ## Beyond code
 

@@ -60,11 +60,12 @@ function aspectSection(aspect: Aspect, rows: { aspect: Aspect; cells: string[] }
 }
 
 function cells(module: Module, rule: Rule): string[] {
+  const series = rule.metric?.series !== undefined;
   return [
-    code(rule.id),
+    code(series ? `${rule.id}:<key>` : rule.id),
     kindOf(rule),
-    rule.metric?.unit ?? 'signals',
-    rule.metric?.direction ?? 'down',
+    series ? 'per indicator' : (rule.metric?.unit ?? 'signals'),
+    series ? 'per indicator' : (rule.metric?.direction ?? 'down'),
     module.id,
     needsOf(module, rule),
     thresholdsOf(module, rule),

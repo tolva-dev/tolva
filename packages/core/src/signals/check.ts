@@ -4,7 +4,7 @@ import type { RepoFacts } from '../facts/facts.ts';
 import type { FileSystem } from '../contracts/filesystem.ts';
 import type { HistoryEntry } from '../model/history.ts';
 import type { Weight } from '../model/indicator.ts';
-import type { Module, ProviderContext, Rule } from '../contracts/module.ts';
+import type { MetricPoint, Module, ProviderContext, Rule } from '../contracts/module.ts';
 import type { Ecosystem, UpdateBot } from '../contracts/plugin.ts';
 import { noReports, noTools, type ReportSource, type ToolSource } from '../contracts/plugin.ts';
 import { ruleRuns, runProviders, withFailures, type ModuleStatus } from './providers.ts';
@@ -43,6 +43,7 @@ export interface RuleFinding {
   signals: Signal[];
   metric: number | undefined;
   parts?: Record<string, number> | undefined;
+  series?: MetricPoint[] | undefined;
 }
 
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
@@ -77,6 +78,8 @@ function finding(
   const input = { outputs, facts: options.facts, ecosystems, config: options.config?.[module.id] };
   const detected = rule.detect(input);
   const signals = rule.metric ? detected : sortSignals(detected);
+  const series = rule.metric?.series?.(input);
+  if (series) return { rule, signals, metric: undefined, series };
   return { rule, signals, metric: rule.metric?.value(input), parts: rule.metric?.parts?.(input) };
 }
 

@@ -131,7 +131,10 @@ with the code base itself, such as lines of code, a complexity total, or a smell
 not by its delta ([trade-off](../stages/verify/tradeoff.md#size-like-indicators)). A metric may also give
 `parts`, its value broken down by a key stable across revisions, such as each function's complexity
 keyed `path#name`: Verify shows the parts that changed most in the
-[trade-off](../stages/verify/tradeoff.md#deltas), never judging them. A rule that counts
+[trade-off](../stages/verify/tradeoff.md#deltas), never judging them. A metric may instead give a
+`series`, one indicator per item it reads, such as one per benchmark of the `tolva-bench` artifact
+(`bench/result:<name>`): each is `<rule id>:<key>` with its own unit and direction, in the rule's
+aspect, and the rule's own value is not reported. A rule that counts
 what exceeds a limit, such as functions over a complexity budget, names the module options that set
 it in `thresholds`; the [indicator reference](../../../site/src/content/docs/reference/indicators.md)
 lists them. The indicator's high-water mark, drawdown tolerance, and

@@ -11,6 +11,7 @@ standard formats. tolva reads those results; it does not care which CI produced 
 | `tolva-coverage` | lcov (`.info`) or Cobertura (`.xml`) | Improve (coverage gaps), Verify (coverage change)                |
 | `tolva-findings` | SARIF                                | Improve (lint, security, analysis findings; not tolva's own run) |
 | `tolva-sbom`     | CycloneDX                            | Improve and Verify (dependency and vulnerability rules)          |
+| `tolva-bench`    | tolva-bench JSON (below)             | Verify (benchmark regressions), Improve (performance indicators) |
 
 Generate `tolva-sbom` from installed packages: scanners read licenses from them, and most lockfiles
 carry none. syft reads a pnpm project from `pnpm-lock.yaml` even after install, so its licenses stay
@@ -66,6 +67,70 @@ same specification as YAML in `metadata.gz`. The step copies those out with tar 
 parses the YAML as data: `licenses` lists the licenses the gem may be used under, so each is an
 alternative. Gems from git or path sources and default gems Bundler did not install have no archive
 and are left out.
+
+## tolva-bench
+
+Benchmarks, in a format of tolva's own since no standard one carries a base and a head measured
+together: one or more `.json` files, each
+
+```json
+{
+  "version": 1,
+  "commit": "<head sha>",
+  "benchmarks": [
+    {
+      "name": "engine/metrics",
+      "unit": "ms",
+      "value": 150.4,
+      "samples": 10,
+      "stddev": 3.5,
+      "better": "lower"
+    }
+  ],
+  "base": {
+    "commit": "<merge base sha>",
+    "benchmarks": [
+      {
+        "name": "engine/metrics",
+        "unit": "ms",
+        "value": 187.7,
+        "samples": 10,
+        "stddev": 0.6,
+        "better": "lower"
+      }
+    ]
+  }
+}
+```
+
+`value` summarizes `samples` measurements (a median or a mean) in `unit`, `stddev` is their
+standard deviation in the same unit, and `better` says which way is an improvement; `commit` is
+optional. Timings depend on the machine, so a benchmark is compared only with the base measured
+beside it: `base` holds the same benchmarks of the pull request's merge base, built and run in the
+same job on the same runner, ideally taking turns with the head. On the default branch the file has
+no `base`, and `quality:record` records the head's values. A file that is not this shape is
+ignored.
+
+The generic `bench` module reads every file of the artifact, for any repository and any harness
+that writes it:
+
+- `bench/result:<name>` is one informational performance-efficiency indicator per head benchmark,
+  in its unit and direction: recorded, charted, and shown in the trade-off with the base's value
+  (the base tree reads the file's `base` as its own benchmarks), never judged by itself.
+- `bench/regression` signals each head benchmark worse than its base by more than
+  `modules.bench.threshold` percent of the base value (default 10) and by more than
+  `modules.bench.noise` standard deviations of the difference, `sqrt(stddev_head² + stddev_base²)`
+  (default 2). Verify raises each new signal as a `bench/regression` finding, fingerprinted by the
+  benchmark's name, whose default effect is decide ([verdicts](verdicts.md)).
+
+A benchmark's `name` is stable across commits: it names the indicator and the regression's
+fingerprint, and the comparison pairs head and base by it (`compareBenchmarks` in
+`@tolva/plugin`, which code that measures both itself calls too).
+
+tolva's own CI produces it for the engine (`scripts/bench-engine.ts`,
+[metrics engine](../structure/metrics-engine.md#the-performance-loop)). Another harness converts its
+output: criterion's `estimates.json`, divan's or pytest-benchmark's JSON, `go test -bench` lines,
+or hyperfine's `--export-json` carry a central value and a spread per benchmark.
 
 A repository satisfies the contract when its CI publishes the artifacts it can produce. Missing
 artifacts disable the rules that need them and show up as a conformance signal.

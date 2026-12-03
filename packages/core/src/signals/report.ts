@@ -2,6 +2,7 @@ import { aspects, type Aspect } from '../model/aspect.ts';
 import type { CheckOptions, RuleFinding } from './check.ts';
 import type { Direction, IndicatorEvaluation, Weight } from '../model/indicator.ts';
 import { ruleIndicator } from '../model/rule-indicator.ts';
+import type { MetricPoint, Rule } from '../contracts/module.ts';
 import type { Signal } from './signal.ts';
 
 export interface AspectReport {
@@ -46,7 +47,8 @@ function indicatorOf(
   weight: Weight,
   options: CheckOptions,
 ): IndicatorReport[] {
-  const { rule, signals, metric, parts } = finding;
+  const { rule, signals, metric, parts, series } = finding;
+  if (series) return series.map((point) => pointIndicator(rule, point, weight, options));
   if (rule.metric && metric === undefined) return [];
   const value = rule.metric ? (metric ?? 0) : signals.length;
   const history = options.history?.get(rule.id) ?? [];
@@ -61,4 +63,34 @@ function indicatorOf(
       ...(parts && { parts }),
     },
   ];
+}
+
+/** One indicator of a rule's series, judged as the rule's own would be with the point's unit and direction. */
+function pointIndicator(
+  rule: Rule,
+  point: MetricPoint,
+  weight: Weight,
+  options: CheckOptions,
+): IndicatorReport {
+  const id = `${rule.id}:${point.key}`;
+  const metric = rule.metric && {
+    ...rule.metric,
+    ...(point.unit !== undefined && { unit: point.unit }),
+    ...(point.direction !== undefined && { direction: point.direction }),
+  };
+  const history = options.history?.get(id) ?? [];
+  const evaluated = ruleIndicator(
+    { ...rule, ...(metric && { metric }) },
+    {
+      value: point.value,
+      history,
+      weight,
+    },
+  );
+  const { direction, unit, ...indicator } = evaluated;
+  const summary = point.summary ?? rule.summary;
+  return {
+    ...{ id, summary, direction, unit, value: point.value, ...indicator, signals: [] },
+    ...(rule.metric?.informational === true && { informational: true as const }),
+  };
 }

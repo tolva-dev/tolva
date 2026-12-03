@@ -6,6 +6,7 @@ export type {
   FixStep,
   Metric,
   MetricKind,
+  MetricPoint,
   Module,
   ModuleRequirements,
   Provider,

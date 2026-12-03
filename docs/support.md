@@ -107,7 +107,7 @@ ecosystem.
 
 ## Standard reports
 
-Tools a repository already runs in CI feed tolva through four artifacts
+Tools a repository already runs in CI feed tolva through five artifacts
 ([CI contract](design/interfaces/ci-contract.md)). Any tool that writes the format works.
 
 | Artifact         | Format           | Status | Read by                                 | Typical producers                                                                                                                            |
@@ -119,6 +119,7 @@ Tools a repository already runs in CI feed tolva through four artifacts
 | `tolva-tests`    | JUnit XML        | ✅     | `tests/slow`, `tests/flaky`             | vitest, jest, pytest, nextest, gotestsum, Gradle                                                                                             |
 | `tolva-findings` | SARIF            | ✅     | `sarif/security`, `sarif/findings`      | CodeQL, ESLint, RuboCop, clippy, ruff, Semgrep                                                                                               |
 | `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; license listings: `pnpm licenses list --json`, `cargo metadata`, `pip inspect`, Go module license files, Bundler's cached gem metadata |
+| `tolva-bench`    | tolva-bench JSON | ✅     | `bench/*`, Verify `bench/regression`    | any benchmark harness, converted; tolva's own engine bench job (`scripts/bench-engine.ts`)                                                   |
 
 ## Tools and services
 
@@ -190,6 +191,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                         |
 | ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                         |
 | coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                       |
+| bench           | `bench/result:<benchmark>`                   | performance efficiency | R    | `tolva-bench`                          |
+| bench           | `bench/regression`                           | performance efficiency | R    | `tolva-bench` with a base              |
 | types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python                   |
 | types           | `types/strict-off`                           | maintainability        | A    | TypeScript                             |
 | metrics         | `metrics/long-files`                         | maintainability        | A    |                                        |
@@ -361,6 +364,14 @@ function reached only by reflection reads as unused. The budget rules (`smells/s
 and name, with budgets under `modules.smells` (`maxFlagParams` 2, `maxFunctions` 50, `maxExports`
 30, `maxTestLength` 100).
 
+Benchmarks are raw values too: `bench/result:<name>` is one indicator per benchmark of the
+`tolva-bench` artifact, in its own unit and direction, recorded per default-branch commit and
+charted. Their scale in the trade-off is 5% of the base value. Timings depend on the runner, so
+they are judged only head against base measured beside it in one CI job: `bench/regression`
+counts the benchmarks worse than their base by more than `modules.bench.threshold` percent (10) and
+more than `modules.bench.noise` (2) standard deviations of the difference, and Verify raises each
+new one as a `bench/regression` finding, which asks for a decision.
+
 Other raw values come from lockfiles and sources rather than the engine, with the same rules:
 
 | Indicator         | Value                                                                                   | Unit     | Direction |
@@ -419,6 +430,7 @@ indicators:
 | Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                     |
 | Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                      |
 | Breaking changes to the public API (`api/breaking-changes`)                | `api/breaking-change`; `api/internal-change` and `api/added` inform         | Any removed, unexported, or incompatibly changed public export |
+| Benchmarks against the base measured on the same runner (`tolva-bench`)    | `bench/regression`                                                          | `modules.bench.threshold` (10%) and `.noise` (2 σ)             |
 
 Not measured yet: distributions such as complexity per function, and a pull request's net change
 across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
@@ -500,7 +512,7 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 ## CI artifacts
 
 The [CI contract](design/interfaces/ci-contract.md) defines `tolva-coverage` (lcov), `tolva-tests`
-(JUnit), `tolva-findings` (SARIF), and `tolva-sbom`. Language support follows three principles:
+(JUnit), `tolva-findings` (SARIF), `tolva-sbom`, and `tolva-bench` (benchmarks). Language support follows three principles:
 
 1. **Language-neutral first.** Modules over workflows, manifests, containers, documentation,
    runtimes, and standard reports (SARIF, lcov, JUnit, CycloneDX) work for every language at once.

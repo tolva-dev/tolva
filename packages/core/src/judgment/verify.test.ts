@@ -6,9 +6,10 @@ function quality(
   diff: 'new' | 'unchanged',
   status = 'ok',
   baseStatus: string | null = 'ok',
+  rule = 'r',
 ): DiffReport {
   const signal = {
-    rule: 'r',
+    rule,
     module: 'm',
     severity: 'low',
     target: { kind: 'f', id: 'x' },
@@ -51,6 +52,18 @@ describe('decideVerify', () => {
       transition: [],
     });
     expect(outcome.verdict).toBe('pass');
+  });
+
+  it('asks for a decision on a new benchmark regression', () => {
+    const outcome = decideVerify({
+      quality: quality('new', 'ok', 'ok', 'bench/regression'),
+      checks: [],
+      transition: [],
+    });
+    expect(outcome.verdict).toBe('needs-decision');
+    expect(outcome.findings).toMatchObject([
+      { check: 'bench', kind: 'bench/regression', effect: 'decide' },
+    ]);
   });
 
   it('waits for pending CI', () => {

@@ -245,6 +245,9 @@ importers:
       '@tolva/plugin-checks-architecture':
         specifier: workspace:*
         version: link:../plugins/checks/architecture
+      '@tolva/plugin-checks-bench':
+        specifier: workspace:*
+        version: link:../plugins/checks/bench
       '@tolva/plugin-checks-community':
         specifier: workspace:*
         version: link:../plugins/checks/community
@@ -374,6 +377,9 @@ importers:
       '@tolva/plugin-recipes-builtin':
         specifier: workspace:*
         version: link:../plugins/recipes/builtin
+      '@tolva/plugin-reports-bench':
+        specifier: workspace:*
+        version: link:../plugins/reports/bench
       '@tolva/plugin-reports-cobertura':
         specifier: workspace:*
         version: link:../plugins/reports/cobertura
@@ -466,6 +472,12 @@ importers:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+
+  packages/plugins/checks/bench:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
 
   packages/plugins/checks/community:
     dependencies:
@@ -806,6 +818,12 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/recipes/builtin:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/reports/bench:
     dependencies:
       '@tolva/plugin':
         specifier: workspace:*
