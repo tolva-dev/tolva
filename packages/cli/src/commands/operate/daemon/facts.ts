@@ -5,7 +5,7 @@ import {
   type WorkFacts,
   type WorkItem,
 } from '@tolva/core';
-import type { OpenPullRequest } from '@tolva/forge';
+import { fromRepository, type OpenPullRequest } from '@tolva/forge';
 import { recordedRuntime } from '../../quality/record/runtime.ts';
 import { recordsRuntime } from './args.ts';
 import { runKey, type RepoHistory } from './history.ts';
@@ -70,16 +70,16 @@ function kindFacts(item: WorkItem, inputs: FactInputs): WorkFacts {
   if (item.kind !== 'revise' || item.subject.kind !== 'pull') return {};
   const { number } = item.subject;
   const pull = inputs.pulls.find((each) => each.number === number);
-  return { score: pull && isOwn(pull) ? 0 : 1 };
+  return { score: pull && isOwn(pull, item.repo) ? 0 : 1 };
 }
 
 function improveFacts(score: number, hotspot: number | undefined): WorkFacts {
   return { score, ...(hotspot !== undefined && { hotspot }) };
 }
 
-/** tolva's own pull requests come from its branches; everyone else's are external. */
-function isOwn(pull: OpenPullRequest): boolean {
-  return pull.headRef.startsWith('tolva/');
+/** tolva's own pull requests come from its branches in the repository; everyone else's, forks' too, are external. */
+function isOwn(pull: OpenPullRequest, repo: string): boolean {
+  return fromRepository(pull, repo) && pull.headRef.startsWith('tolva/');
 }
 
 function waiting(item: WorkItem, inputs: FactInputs): boolean {

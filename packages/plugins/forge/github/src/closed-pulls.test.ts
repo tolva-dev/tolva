@@ -28,6 +28,12 @@ describe('closedOf', () => {
     ['a revert by its branch', { merged_at: 't', ...branch('revert-12-tolva/x') }, { reverts: 12 }],
     ['a revert by its body', { body: 'Reverts o/r#13\n\nbecause' }, { reverts: 13 }],
     ['no revert', { body: 'Mentions Reverts o/r#13 inline' }, { reverts: undefined }],
+    ['no head repository of a deleted fork', {}, { headRepo: undefined }],
+    [
+      'the head repository',
+      { head: { sha: 'a', ref: 'x', repo: { full_name: 'fork/r' } } },
+      { headRepo: 'fork/r' },
+    ],
   ])('reads %s', (_, changes, expected) => {
     const closed: Record<string, unknown> = { ...closedOf(pull(changes)) };
     expect(closed).toMatchObject({

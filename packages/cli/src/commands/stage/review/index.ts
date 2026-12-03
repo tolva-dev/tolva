@@ -167,7 +167,7 @@ async function reviewHead(
     return finish(ctx, access, reused, files);
   }
   const registry = await loadRegistry(ctx);
-  const origin = originOf(pull, registry.bots);
+  const origin = originOf(pull, registry.bots, forge.repo);
   const decision = selectReview({ files });
   if (!decision.run) return skip(decision.reason ?? '');
   const bound = boundAgents(agentsFor, registry.agents, registry.forges);

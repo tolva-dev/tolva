@@ -184,7 +184,7 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
         return Response.json([
           {
             number: 3,
-            head: { sha: 'abc', ref: 'x' },
+            head: { sha: 'abc', ref: 'x', repo: { full_name: 'fork/r' } },
             draft: true,
             created_at: '2026-11-01T00:00:00Z',
           },
@@ -196,7 +196,14 @@ describe('pull request listing, comments, bodies, and comparisons', () => {
     });
     const forge = githubForge({ repo, token: 't', fetch });
     expect(await forge.openPullRequests()).toEqual([
-      { number: 3, headSha: 'abc', headRef: 'x', draft: true, createdAt: '2026-11-01T00:00:00Z' },
+      {
+        number: 3,
+        headSha: 'abc',
+        headRef: 'x',
+        headRepo: 'fork/r',
+        draft: true,
+        createdAt: '2026-11-01T00:00:00Z',
+      },
     ]);
     expect(await forge.comments(3)).toEqual(['hi']);
     expect(await forge.comment(3, '@dependabot rebase')).toBe('comment');

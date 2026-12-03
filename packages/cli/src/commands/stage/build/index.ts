@@ -1,5 +1,5 @@
 import { discussingLabel, featuresGoalLabel, specApprovedLabel } from '@tolva/core';
-import type { Forge, Issue } from '@tolva/forge';
+import { repositoryPulls, type Forge, type Issue } from '@tolva/forge';
 import {
   boundAgents,
   pickAgents,
@@ -71,13 +71,7 @@ async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const ideas = discussedIdeas(await forge.openIssues(discussingLabel), only);
   const approved = approvedIdeas(await forge.openIssues(specApprovedLabel), only);
   const goals = goalIdeas(await forge.openIssues(featuresGoalLabel), only);
-  const pulls = lazy(async () => {
-    const [open, closed] = await Promise.all([
-      forge.openPullRequests(),
-      forge.closedPullRequests(),
-    ]);
-    return { open, closed };
-  });
+  const pulls = lazy(() => repositoryPulls(forge));
   const done = [
     ...(await eachIdea(ideas, run)),
     ...(await eachApproved(approved, { ...run, pulls })),

@@ -19,7 +19,7 @@ export function isVerified(checks: Gate[]): boolean {
 export async function landDecision(pull: PullRequestDetails, forge: ForgeView, land: LandRules) {
   const changed = land.areas ? await forge.changedFiles(pull.number) : [];
   const facts = {
-    origin: originOf(pull, land.bots),
+    origin: originOf(pull, land.bots, forge.repo),
     update: updateTypeOf(pull.title),
     author: pull.author,
     labels: pull.labels,

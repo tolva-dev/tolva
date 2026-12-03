@@ -47,6 +47,23 @@ output) reaches an agent only as data in the user prompt, never in its instructi
 writes back to GitHub is shaped first: comments removed, so no one can forge tolva's markers, and
 lengths capped.
 
+## A fork cannot pass as tolva
+
+tolva tells its own pull requests apart by their branch: `tolva/improve/…` is an Improve change,
+`tolva/build/…` and `tolva/features/…` are Build's. Policy depends on that origin (the diff budget,
+land rules, which runtime checks run, the work type, and the trust rates), so a branch name counts
+only when the head branch lives in the repository itself. A pull request from a fork is a person's
+change whatever its branch is called, and so is one whose fork was deleted: it gets no tolva diff
+budget, no `improve` or `build` land rule, no work-type marker read from its body, no Revise push,
+and it never counts toward Improve's WIP and cool-down, Learn's lessons, Build's progress, or the
+claim cases proposals.
+
+Pushing a branch to the repository itself takes write access, which already lets someone merge or
+change the configuration, so a same-repository branch is trusted by its name. tolva does not also
+require the run log to show that it pushed the branch: the run log is local to one machine, and a
+verdict must come out the same in CI and on a second machine. Where tolva only suppresses its own
+work (an open claim cases proposal), it does check the run log as well.
+
 ## One writer
 
 Every outbound write goes through one writer, which owns:

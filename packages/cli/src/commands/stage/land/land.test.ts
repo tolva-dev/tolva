@@ -119,6 +119,21 @@ describe('stage:land', () => {
     expect(dry.out).toContain('planned  merge #5');
   });
 
+  it.each([
+    ['tolva/improve/x', true],
+    ['tolva/build/x', true],
+    ['tolva/features/x', true],
+    ['tolva/claim-cases-x', false],
+  ])('never applies a tolva land rule to a fork branch named %s', async (headRef, tolvaOrigin) => {
+    const tolva = 'land:\n  - match: { origin: [improve, build] }\n    action: merge\n';
+    const pull = { author: 'someone', headRef, title: 'refactor: x' };
+    const own = await land({ ...pull, headRepo: 'o/r' }, { config: tolva });
+    const fork = await land({ ...pull, headRepo: 'fork/r' }, { config: tolva });
+    expect(vi.mocked(own.forge.merge).mock.calls.length > 0).toBe(tolvaOrigin);
+    expect(fork.forge.merge).not.toHaveBeenCalled();
+    expect(fork.out).toContain('manual (no land rule allows tolva to merge this change)');
+  });
+
   it('requires a pull request number', async () => {
     const io = fakeIo();
     expect(await run(['land'], [landCommand(async () => fakeForge())] as never, io)).toBe(2);

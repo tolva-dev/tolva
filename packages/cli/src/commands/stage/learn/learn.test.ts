@@ -4,7 +4,8 @@ import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { improveMarker } from '@tolva/core';
-import { lessonsFrom, type ClosedPull } from './compile.ts';
+import type { ClosedPullRequest } from '@tolva/forge';
+import { lessonsFrom } from './compile.ts';
 import { withIgnores } from './config-edit.ts';
 import { learnCommand } from './index.ts';
 
@@ -13,11 +14,13 @@ function declined(
   rule: string,
   fingerprints: string[],
   closedAt = '2026-11-20T00:00:00Z',
-): ClosedPull {
+  headRepo = 'o/r',
+): ClosedPullRequest {
   const headRef = `tolva/improve/${rule.replace('/', '-')}`;
   return {
     number,
     headRef,
+    headRepo,
     body: `${improveMarker({ rule, fingerprints })}\nImproves`,
     merged: false,
     closedAt,
@@ -102,7 +105,8 @@ describe('stage:learn', () => {
   });
 
   it('waits while a learn pull request is open, and plans on --dry-run', async () => {
-    const open = [{ number: 1, headSha: 'a', headRef: 'tolva/learn/improve', draft: false }];
+    const learning = { number: 1, headSha: 'a', headRef: 'tolva/learn/improve', draft: false };
+    const open = [{ ...learning, headRepo: 'o/r' }];
     const closedPullRequests = vi.fn(async () => [declined(4, 'a/one', ['f1'])]);
     const busy = fakeIo();
     await run(
@@ -122,5 +126,24 @@ describe('stage:learn', () => {
       planned,
     );
     expect(planned.out.join('\n')).toContain('planned: would open a pull request\n`f1` of `a/one`');
+  });
+
+  it('learns nothing from fork pull requests named like improvements or a learn branch', async () => {
+    const forked = declined(4, 'a/one', ['f1'], '2026-11-20T00:00:00Z', 'fork/r');
+    const learning = { number: 1, headSha: 'a', headRef: 'tolva/learn/improve', draft: false };
+    const open = vi.fn(async () => [{ ...learning, headRepo: 'fork/r' }]);
+    const closed = vi.fn(async () => [forked]);
+    const io = fakeIo();
+    await run(
+      ['stage:learn', '--json'],
+      [
+        learnCommand(async () => fakeForge({ openPullRequests: open, closedPullRequests: closed })),
+      ] as never,
+      io,
+    );
+    expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
+      outcome: 'idle',
+      detail: 'no improvement was closed unmerged since the last lesson',
+    });
   });
 });
