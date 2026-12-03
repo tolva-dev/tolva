@@ -1,11 +1,13 @@
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { embeddedChecksums } from './embedded-checksums.ts';
 import type { PackageLookup } from './prebuilt.ts';
 
 /**
  * The packages installed next to tolva: resolved from tolva's own location, as Node.js resolves its
- * dependencies, so never from the checkout under review.
+ * dependencies, so never from the checkout under review, and checked against the checksums
+ * embedded in this build.
  */
 export function installedPackages(): PackageLookup {
   const resolver = createRequire(import.meta.url);
@@ -19,6 +21,7 @@ export function installedPackages(): PackageLookup {
     },
     platform: platformKey(process.platform, process.arch, usesGlibc()),
     wasi: { command: process.execPath, prefix: ['--no-warnings', wasiRunner(import.meta.url)] },
+    checksums: embeddedChecksums,
   };
 }
 
