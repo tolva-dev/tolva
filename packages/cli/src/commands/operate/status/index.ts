@@ -5,7 +5,7 @@ import {
   type DaemonStatus,
 } from '../../../runtime/daemon/status-file.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { processAlive } from '../daemon/drain.ts';
+import { processAlive } from '../../../runtime/daemon/process.ts';
 import { budgetsToday, type BudgetRow } from './budgets.ts';
 import { renderStatus } from './render.ts';
 

@@ -7,7 +7,7 @@ import { readHistory } from './history.ts';
 import { claimsOf, defaultLimits } from './limits.ts';
 import { propose, worthRunning, type Loop } from './propose.ts';
 import { runQueue } from './queue.ts';
-import type { QueueWatch } from './running.ts';
+import type { QueueWatch, Reservations } from './running.ts';
 import { commandTimes, scopeOf, triggerOf } from './scope.ts';
 import { runItem } from './run-item.ts';
 import { sweep, type SweepDependencies, type SweptRepository } from './sweep.ts';
@@ -28,6 +28,8 @@ export interface PassDependencies extends SweepDependencies {
   comments?(slug: string): readonly ChangeTrigger[];
   /** Deadlines of running items, their stuck reports, and the daemon's status. */
   queueWatch?: QueueWatch;
+  /** Subjects and resources unsettled items of earlier passes still hold. */
+  reserved?: Reservations;
 }
 
 export interface Ran {
@@ -62,6 +64,7 @@ export async function runPass(
       run: (item) => runItem(item, repos.get(item.repo) ?? { path: '' }, deps),
       stopping: deps.stopping,
       ...(deps.queueWatch && { watch: deps.queueWatch }),
+      ...(deps.reserved && { reserved: deps.reserved }),
       ...(admit && { admit: (item: WorkItem) => admit(item, admissionOf(repos.get(item.repo))) }),
     },
   );

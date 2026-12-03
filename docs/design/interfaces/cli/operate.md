@@ -46,10 +46,12 @@ the owner's `scheduler.quota.reserve` (default 0.1) only merge-ready, unblocking
 items start, and an exhausted quota pauses the credential's repositories until it resets, each a
 `limited` line and a `work/limited` event with reason `quota` and `until`. An item still running past
 its kind's deadline (`scheduler.deadlines`, minutes; two hours for agent and worktree kinds, else
-half an hour) is reported as `stuck` and a `work/stuck` event, and no longer waited for
+half an hour) is reported as `stuck` and a `work/stuck` event, and no longer waited for, while its
+subject and resources stay reserved until it settles
 ([stuck work](../../structure/scheduler.md#stuck-work)). On each pass the clone drops the worktrees
-a killed or stuck run left behind (tolva's temporary checkouts and missing directories, never other
-checkouts), so work restarts from GitHub state.
+a crashed run left behind: tolva's temporary checkouts whose owner process (`owner.pid` beside them)
+is gone, and missing directories; never a live run's, a stuck item's included, nor other checkouts.
+Work restarts from GitHub state.
 
 The record item runs `quality:record --runtime` when the repository sets `record.runtime: true` in
 its config on the default branch (a pull request cannot turn it on for itself) and the owner config
@@ -71,10 +73,17 @@ runtime:
 
 Output is JSON Lines: one envelope per command it runs, plus loop events. On SIGTERM or SIGINT it
 drains: it starts no new item, lets the running ones finish (or pass their deadlines), writes its
-status as `stopped`, and exits; a second signal ends it at once. `--drain` does this to the daemon
-already running on the machine: it sends SIGTERM to the pid in the status file and waits until that
-process has exited (`result.drained`: the `pid`, null when none was running, and `waitedMs`). A
-self-update runs `tolva operate:daemon --drain`, replaces the code, and starts the daemon again; under
+status as `stopped`, and exits; stuck items that have not settled are listed in a `stopped` line and
+in `result.stuck`, and end with the process. A second signal ends it at once.
+
+```
+tolva operate:daemon --drain [--timeout <s>]   # default 10800
+```
+
+`--drain` does this to the daemon already running on the machine: it sends SIGTERM to the pid in the
+status file and waits until that process has exited or `--timeout` passes (`result.drained`: the
+`pid`, null when none was running, `waitedMs`, `exited`, and `stuck`, the stuck items the daemon left,
+plus the running ones when the wait timed out; exit code 1 on a timeout). A self-update runs `tolva operate:daemon --drain`, replaces the code, and starts the daemon again; under
 systemd, `systemctl --user stop` sends the same SIGTERM, and `TimeoutStopSec` bounds the wait. On start and then once a day it prunes the run log to counts past
 `runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).
 

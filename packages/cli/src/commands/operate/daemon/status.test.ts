@@ -32,7 +32,7 @@ describe('statusTracker', () => {
     watch.pending?.([item(3)]);
     watch.started?.(item(1), 0, 60_000);
     watch.started?.(item(2), 0, Number.POSITIVE_INFINITY);
-    watch.stuck?.({ item: item(1), startedAt: 0, deadlineAt: 60_000, release: () => undefined });
+    watch.stuck?.({ item: item(1), startedAt: 0, deadlineAt: 60_000 });
     const admit = tracker.admitting(() => 'quota');
     admit(item(3), { quota });
     stopping = true;
@@ -55,7 +55,7 @@ describe('statusTracker', () => {
   it('forgets a stuck item once it ends, and a limited one once admitted', () => {
     const tracker = statusTracker(settings, { now });
     const watch = tracker.watch({});
-    watch.stuck?.({ item: item(1), startedAt: 0, deadlineAt: 1, release: () => undefined });
+    watch.stuck?.({ item: item(1), startedAt: 0, deadlineAt: 1 });
     watch.finished?.(item(1));
     let reason: string | undefined = 'over budget';
     const admit = tracker.admitting(() => reason);

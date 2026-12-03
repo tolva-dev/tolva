@@ -5,8 +5,19 @@ export interface Running {
   item: WorkItem;
   startedAt: number;
   deadlineAt: number;
-  /** Frees its subject and resources; safe to call twice. */
-  release(): void;
+}
+
+/**
+ * The subjects and resources held by items that have not settled, kept across passes: an item
+ * reported stuck still runs in this process, so its subject and resources stay taken until it ends.
+ */
+export interface Reservations {
+  subjects: Set<string>;
+  usage: Map<string, number>;
+}
+
+export function reservations(): Reservations {
+  return { subjects: new Set(), usage: new Map() };
 }
 
 /** What the queue reports while it runs: for the daemon's status and its stuck items. */
@@ -28,8 +39,9 @@ export interface QueueWatch {
 export type RunningSet = Map<Promise<void>, Running>;
 
 /**
- * Waits until a running item finishes or the earliest deadline passes, then gives up on every item
- * past its deadline: it is reported stuck and released, so neither the pass nor a drain waits on it.
+ * Waits until a running item finishes or the earliest deadline passes, then stops waiting for every
+ * item past its deadline: it is reported stuck, so neither the pass nor a drain waits on it, while
+ * its subject and resources stay reserved until it settles.
  */
 export async function waitForOne(running: RunningSet, watch: QueueWatch): Promise<void> {
   const now = watch.now ?? Date.now;
@@ -43,7 +55,7 @@ export async function waitForOne(running: RunningSet, watch: QueueWatch): Promis
   [...running.values()]
     .filter((each) => each.deadlineAt <= now())
     .forEach((each) => {
-      each.release();
+      running.forEach((value, key) => value === each && running.delete(key));
       watch.stuck?.(each);
     });
 }

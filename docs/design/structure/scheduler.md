@@ -217,14 +217,18 @@ scheduler:
 Each running item has a deadline: `scheduler.deadlines.<kind>` minutes, else two hours for kinds that
 call a model or use a worktree and half an hour for the rest (`commands/operate/daemon/deadlines.ts`).
 An item still running past it is reported once, as a `work/stuck` event and a `stuck` log line, and
-the queue stops waiting for it: its subject and resources are freed, so the pass, and a drain, end
-by the deadline at the latest. A stuck item that finishes later is logged as usual.
+the queue stops waiting for it, so the pass, and a drain, end by the deadline at the latest. Commands
+run in the daemon's process and cannot be killed, so a stuck item may still write: its subject and
+resources stay reserved (`Reservations` in `running.ts`, kept across passes) until it settles, and no
+later pass starts another item on that subject or in that merge train meanwhile. A stuck item that
+finishes later is logged as usual and frees them.
 
-Each sweep refreshes the clone and removes the worktrees a killed or stuck run left in it
-(`commands/operate/daemon/worktrees.ts`): tolva's own temporary checkouts (`<tmp>/tolva-*`, with their
-directory) and entries whose directory is gone. The clone itself, locked worktrees, and checkouts
-tolva did not make are kept. Passes do not overlap, so only an item reported stuck can still be
-using one then, and taking its worktree away is how it is recovered.
+Each sweep refreshes the clone and removes the worktrees a crashed run left in it
+(`commands/operate/daemon/worktrees.ts`). Every temporary checkout (`<tmp>/tolva-*/tree`,
+`runtime/git/worktree.ts`) has an `owner.pid` marker beside it naming the process that uses it; the
+sweep removes one, with its directory, only once that process is gone (or it has no marker, from an
+older run), and entries whose directory is gone. A worktree a live run owns, a stuck item's
+included, is never removed; nor are the clone, locked worktrees, or checkouts tolva did not make.
 
 ## Status and drain
 
@@ -236,10 +240,13 @@ error count, the queue of the current pass, the running and stuck items with the
 limited items and why, and the quota of each credential it used. `operate:status` reads it and adds
 today's budgets from the run log; `--health` serves it at `/status`.
 
-On SIGTERM or SIGINT the daemon drains: it starts no item, lets the running ones finish (or pass
-their deadlines), and exits with the status `stopped`. A second signal ends it at once.
-`operate:daemon --drain` sends the running daemon (the pid in the status file) SIGTERM and waits
-until it has exited, which is what a self-update runs before replacing the code.
+On SIGTERM or SIGINT the daemon drains: it starts no item and lets the running ones finish or pass
+their deadlines, so the wait is bounded. It then writes the status `stopped`, with the stuck items
+that have not settled, logs them in a `stopped` line, and exits, ending those items with the process
+rather than hanging on them. A second signal ends it at once. `operate:daemon --drain` sends the
+running daemon (the pid in the status file) SIGTERM and waits until it has exited, at most
+`--timeout` seconds (default three hours), then reports the stuck items from the status file; it is
+what a self-update runs before replacing the code.
 
 ## Triggers
 

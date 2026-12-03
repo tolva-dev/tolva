@@ -5,6 +5,7 @@ import { deadlineOf, type Deadlines } from './deadlines.ts';
 import { startHeartbeat } from './heartbeat.ts';
 import { quotasOf, type QuotaReader } from './quota.ts';
 import { statusTracker, type StatusSettings } from './status.ts';
+import { reservations } from './running.ts';
 import { reportStuck } from './stuck.ts';
 
 const heartbeatMs = 30_000;
@@ -41,5 +42,5 @@ export function observeDaemon(options: ObserveOptions) {
     if (forge.quota) readers.set(path, () => forge.quota?.());
     return forge;
   };
-  return { tracker, heartbeat, queueWatch, tracked };
+  return { tracker, heartbeat, queueWatch, tracked, reserved: reservations() };
 }

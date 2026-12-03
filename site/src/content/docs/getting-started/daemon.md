@@ -63,8 +63,11 @@ SIGTERM or Ctrl-C drains the daemon: it starts nothing new, lets running work fi
 second signal stops it at once. From another shell:
 
 ```sh
-tolva operate:daemon --drain   # ask the running daemon to drain and wait until it has exited
+tolva operate:daemon --drain                  # ask the running daemon to drain, wait until it exits
+tolva operate:daemon --drain --timeout 600    # give up after ten minutes (exit code 1)
 ```
+
+Either way it lists any stuck work the daemon left unfinished.
 
 To update tolva in place, drain first, then replace the code and start the daemon again:
 
@@ -78,7 +81,8 @@ bounds how long it waits.
 
 Work that runs past its deadline (two hours for agent and worktree work, half an hour for the rest,
 `scheduler.deadlines` in the owner config) is reported as stuck and no longer waited for, so a drain
-never hangs on it; the next pass removes the worktree it left behind.
+never hangs on it. Until it actually ends, nothing else starts on its pull request or issue, and its
+worktree is kept; worktrees are removed only once the process that made them is gone.
 
 ## Loops
 

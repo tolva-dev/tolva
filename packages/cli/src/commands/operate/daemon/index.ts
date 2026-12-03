@@ -1,3 +1,4 @@
+import { workSubjectText } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { pickedRunnerIds } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
@@ -7,6 +8,7 @@ import {
   readDaemonStatus,
   writeDaemonStatus,
   type DaemonStatus,
+  type RunningItem,
 } from '../../../runtime/daemon/status-file.ts';
 import { cloneUrlOf, originForge } from '../../../runtime/forge/forge.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
@@ -20,7 +22,8 @@ import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
 import { runLoop } from './loop.ts';
 import { runPass } from './pass.ts';
-import { drainDaemon, processAlive, type Drained } from './drain.ts';
+import { defaultDrainTimeoutMs, drainDaemon, type Drained } from './drain.ts';
+import { processAlive } from '../../../runtime/daemon/process.ts';
 import { observeDaemon } from './observe.ts';
 import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
@@ -39,8 +42,10 @@ import { pruneRecordings } from '../../../runtime/recordings/prune.ts';
 
 export interface DaemonResult {
   passes: number;
-  /** With `--drain`: the daemon asked to drain, and how long it took to exit. */
+  /** With `--drain`: the daemon asked to drain, how long it took, and what it left stuck. */
   drained?: Drained;
+  /** Items reported stuck that had not settled when the daemon stopped; it exits without them. */
+  stuck?: RunningItem[];
 }
 
 const defaultInterval = 300;
@@ -52,6 +57,8 @@ export interface DaemonDependencies {
   openLog: RunLogOpener;
   /** Writes the status file `operate:status` and `--drain` read. */
   writeStatus(path: string, status: DaemonStatus): Promise<void>;
+  /** Ends the process even though stuck items still run in it; a bounded exit, not a hang. */
+  abandon?(): void;
   /** How notifiers reach the owner's channels; the global fetch when omitted. */
   fetch?: typeof fetch;
 }
@@ -61,6 +68,7 @@ const defaults: DaemonDependencies = {
   forgeFor: originForge,
   openLog: openDefaultRunLog,
   writeStatus: writeDaemonStatus,
+  abandon: () => setTimeout(() => process.exit(), 5000).unref(),
 };
 
 export const daemonCommand: Command<DaemonResult> = daemonCommandWith(defaults);
@@ -79,32 +87,45 @@ export function daemonCommandWith(dependencies: DaemonDependencies): Command<Dae
       jobs: { type: 'string' },
       health: { type: 'string' },
       drain: { type: 'boolean' },
+      timeout: { type: 'string' },
     },
-    run: async (ctx) => ({
-      result: ctx.values.drain ? await drain(ctx) : await daemon(ctx, dependencies),
-      effects: [],
-      exitCode: exitCodes.ok,
-    }),
+    run: async (ctx) => {
+      const result = ctx.values.drain ? await drain(ctx) : await daemon(ctx, dependencies);
+      const timedOut = result.drained?.exited === false;
+      return { result, effects: [], exitCode: timedOut ? exitCodes.negative : exitCodes.ok };
+    },
     render: renderDaemon,
   };
 }
 
-function renderDaemon({ passes, drained }: DaemonResult): string {
-  if (!drained) return `Stopped after ${passes} pass(es)`;
+function renderDaemon({ passes, drained, stuck = [] }: DaemonResult): string {
+  const left = (items: RunningItem[]) =>
+    items.length === 0 ? '' : `; stuck: ${items.map(itemText).join(', ')}`;
+  if (!drained) return `Stopped after ${passes} pass(es)${left(stuck)}`;
   if (drained.pid === null) return 'No daemon is running';
-  return `Drained daemon ${drained.pid} in ${Math.round(drained.waitedMs / 1000)}s`;
+  const seconds = Math.round(drained.waitedMs / 1000);
+  const how = drained.exited ? 'Drained daemon' : 'Gave up waiting for daemon';
+  return `${how} ${drained.pid} after ${seconds}s${left(drained.stuck)}`;
+}
+
+function itemText(item: RunningItem): string {
+  return `${item.kind} ${workSubjectText(item.repo, item.subject)}`;
 }
 
 async function drain(ctx: CommandContext): Promise<DaemonResult> {
   const path = daemonStatusPath(ctx.env, ctx.home);
   const stop = stopSignal();
-  const drained = await drainDaemon({
-    read: () => readDaemonStatus(path),
-    signal: (pid) => process.kill(pid, 'SIGTERM'),
-    alive: (pid) => !stop.stopping() && processAlive(pid),
-    wait: stop.wait,
-    now: Date.now,
-  });
+  const timeout = parseSeconds('timeout', ctx.values.timeout, defaultDrainTimeoutMs / 1000);
+  const drained = await drainDaemon(
+    {
+      read: () => readDaemonStatus(path),
+      signal: (pid) => process.kill(pid, 'SIGTERM'),
+      alive: (pid) => !stop.stopping() && processAlive(pid),
+      wait: stop.wait,
+      now: Date.now,
+    },
+    timeout * 1000,
+  );
   stop.dispose();
   return { passes: 0, drained };
 }
@@ -200,7 +221,10 @@ async function daemon(
   const retained = { prune: (before: string) => runLog.prune(before), recordings };
   const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
   const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
-  const passDeps = { ...deps, admit, comments: watch.comments, queueWatch: observed.queueWatch };
+  const passDeps = {
+    ...{ ...deps, admit, comments: watch.comments },
+    ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
+  };
   const notified = daemonNotify({
     config: ctx.config.owner?.notifications,
     channels,
@@ -227,10 +251,15 @@ async function daemon(
     },
   });
   await observed.heartbeat.stop({ state: 'stopped' });
+  const stuck = observed.tracker.snapshot().stuck;
+  if (stuck.length > 0) {
+    deps.log({ event: 'stopped', stuck });
+    dependencies.abandon?.();
+  }
   stop.dispose();
   server?.close();
   runLog.close();
-  return { passes };
+  return { passes, ...(stuck.length > 0 && { stuck }) };
 }
 
 function logEvent(

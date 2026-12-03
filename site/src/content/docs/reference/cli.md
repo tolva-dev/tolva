@@ -293,6 +293,7 @@ Review and land pull requests of the configured repositories continuously.
 | `--jobs <jobs>` | — | no |
 | `--health <health>` | — | no |
 | `--drain` | — | no |
+| `--timeout <timeout>` | — | no |
 
 ### operate:log
 
