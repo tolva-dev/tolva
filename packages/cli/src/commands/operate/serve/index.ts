@@ -4,6 +4,7 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 import { accessOf, tokenHeader, urlHost, type Access } from './access.ts';
 import { route } from './route.ts';
+import { recordingsPath } from '../../../runtime/recordings/location.ts';
 
 export interface ServeResult {
   url: string;
@@ -25,7 +26,7 @@ async function serve(ctx: CommandContext): Promise<ServeResult> {
   const host = typeof ctx.values.host === 'string' ? ctx.values.host : '127.0.0.1';
   const access = accessOf(host, ctx.config.owner?.serve);
   const stop = stopSignal();
-  const served = { ctx, access, port };
+  const served = { ctx, access, port, recordings: recordingsPath(ctx.env, ctx.home) };
   const server = createServer((request, response) => void route(served, request, response));
   await new Promise<void>((resolve) => server.listen(port, host, resolve));
   served.port = (server.address() as { port: number }).port;

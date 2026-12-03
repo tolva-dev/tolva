@@ -100,6 +100,14 @@ describe('claude structured output', () => {
     expect(args.slice(-4)).toEqual(['--json-schema', JSON.stringify(schema), '--resume', 'c-0']);
   });
 
+  it('leaves the $schema dialect line out of --json-schema', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    const dialect = { $schema: 'https://json-schema.org/draft/2020-12/schema', ...schema };
+    await claudeAgent(run).run({ cwd: '/w', prompt: 'p', schema: dialect });
+    const args = run.mock.calls[0]?.[0].args ?? [];
+    expect(args[args.indexOf('--json-schema') + 1]).toBe(JSON.stringify(schema));
+  });
+
   it('leaves --json-schema out without a schema', async () => {
     const run = vi.fn<RunProcess>(async () => success);
     await claudeAgent(run).run({ cwd: '/w', prompt: 'p' });

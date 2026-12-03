@@ -2,7 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
 import { actionRefusal, hostAllowed, type Access } from './access.ts';
 import { decideAction, failure, type Reply } from './actions.ts';
+import { assets, embeddedElsewhere, pageHeaders, sentFromHere } from './headers.ts';
 import { page } from './page.ts';
+import { recording } from './recordings.ts';
 
 /** The read-only commands the API serves, with the options each takes as query parameters. */
 const endpoints: Record<string, string[]> = {
@@ -15,6 +17,9 @@ const endpoints: Record<string, string[]> = {
   'quality:tradeoff': ['repo', 'window', 'merges'],
 };
 
+/** The statuses the server answers with besides the commands' own. */
+const statuses = { ok: 200, notFound: 404, notAllowed: 405, failed: 500 };
+
 /** The one write: answering a decision. */
 const decidePath = '/api/stage:decide';
 
@@ -22,6 +27,8 @@ export interface Served {
   ctx: CommandContext;
   access: Access;
   port: number;
+  /** The recordings directory, served read-only under `/recordings/`. */
+  recordings: string;
 }
 
 export async function route(served: Served, request: IncomingMessage, response: ServerResponse) {
@@ -30,9 +37,30 @@ export async function route(served: Served, request: IncomingMessage, response: 
     return send(response, failure(403, 'unknown host'));
   if (request.method === 'POST' && url.pathname === decidePath)
     return send(response, await act(served, request));
-  if (request.method !== 'GET') return void response.writeHead(405).end();
-  if (url.pathname === '/') return void sendPage(response, served.access);
-  return send(response, await read(served.ctx, url));
+  if (request.method !== 'GET') return void response.writeHead(statuses.notAllowed).end();
+  if (embeddedElsewhere(request)) return send(response, failure(403, 'requested by another site'));
+  if (url.pathname.startsWith('/api/')) return send(response, await read(served.ctx, url));
+  return sendFile(served, url, request, response).catch(
+    () => void response.writeHead(statuses.failed).end(),
+  );
+}
+
+async function sendFile(
+  served: Served,
+  url: URL,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  const asset = Object.hasOwn(assets, url.pathname) ? assets[url.pathname] : undefined;
+  if (asset) return void response.writeHead(statuses.ok, assetHeaders(asset.type)).end(asset.body);
+  if (url.pathname.startsWith('/recordings/')) {
+    const { status, headers, body } = await recording(
+      served.recordings,
+      url.pathname.slice('/recordings/'.length),
+    );
+    return void response.writeHead(status, headers).end(body);
+  }
+  return sendPage(response, served, url, request);
 }
 
 async function act(served: Served, request: IncomingMessage): Promise<Reply> {
@@ -53,18 +81,25 @@ async function read(ctx: CommandContext, url: URL): Promise<Reply> {
   return { status: code === exitCodes.ok ? 200 : 400, body: output };
 }
 
-function sendPage(response: ServerResponse, access: Access) {
-  const html = page({
-    actions: access.token !== undefined,
-    token: access.embed ? access.token : undefined,
-  });
-  const headers = {
-    'content-type': 'text/html; charset=utf-8',
-    'cache-control': 'no-store',
-    'x-frame-options': 'DENY',
-    'referrer-policy': 'no-referrer',
-  };
-  response.writeHead(200, headers).end(html);
+async function sendPage(
+  response: ServerResponse,
+  served: Served,
+  url: URL,
+  request: IncomingMessage,
+) {
+  const { access, ctx } = served;
+  const fromHere = sentFromHere(request);
+  const token = access.embed ? access.token : undefined;
+  const html = await page({ ctx, url, actions: access.token !== undefined, token, fromHere });
+  if (html === undefined)
+    return void response
+      .writeHead(statuses.notFound, { 'content-type': 'text/plain' })
+      .end('Not found');
+  response.writeHead(statuses.ok, pageHeaders).end(html);
+}
+
+function assetHeaders(type: string) {
+  return { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
 }
 
 function send(response: ServerResponse, { status, body }: Reply) {

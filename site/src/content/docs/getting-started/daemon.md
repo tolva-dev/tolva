@@ -42,7 +42,8 @@ it, admits what the limits allow, and runs it. It sweeps every 300 seconds (`--i
 for changes every 60 seconds in between (`--poll`).
 
 A systemd user unit is in
-[deploy/systemd/tolva.service](https://github.com/tolva-dev/tolva/blob/main/deploy/systemd/tolva.service).
+[deploy/systemd/tolva.service](https://github.com/tolva-dev/tolva/blob/main/deploy/systemd/tolva.service),
+and [the container guide](../guides/container.md) runs the daemon from the published image.
 `--health <port>` serves `GET /health` and `GET /status` on 127.0.0.1 for monitoring.
 
 ## What it is doing

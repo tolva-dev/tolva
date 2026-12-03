@@ -18,6 +18,7 @@ and know the [concepts](../concepts/index.md).
 | [Agents, models, and budgets](agents-and-budgets.md) | Pick agents per task and cap what they spend                     |
 | [Notifications](notifications.md)                    | Hear about decisions by webhook or Slack                         |
 | [Web UI](web-ui.md)                                  | See the state of your repositories and answer decisions          |
+| [Container](container.md)                            | Run the daemon from the image, with a health check and a drain   |
 | [Writing plugins](plugins.md)                        | Add checks, languages, reviewers, notifiers, or work types       |
 | [Troubleshooting](troubleshooting.md)                | Find out why something was skipped or did not happen             |
 
