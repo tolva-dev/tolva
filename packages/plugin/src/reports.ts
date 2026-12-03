@@ -1,3 +1,4 @@
+import type { BenchmarkResult } from './bench.ts';
 import type { Severity } from './contract.ts';
 
 /** The CI contract's artifact names; report formats normalize into the shape each one names. */
@@ -6,6 +7,7 @@ export const reportArtifacts = {
   tests: 'tolva-tests',
   findings: 'tolva-findings',
   sbom: 'tolva-sbom',
+  bench: 'tolva-bench',
 } as const;
 
 export type ReportArtifact = (typeof reportArtifacts)[keyof typeof reportArtifacts];
@@ -56,6 +58,7 @@ export interface ReportShapes {
   'tolva-tests': TestCase;
   'tolva-findings': ToolFinding;
   'tolva-sbom': SbomComponent;
+  'tolva-bench': BenchmarkResult;
 }
 
 /** Parsed CI contract artifacts: every file of the artifact a registered format reads, merged. */

@@ -9,6 +9,14 @@ import type { TransitionFinding } from './transition.ts';
 import type { Finding } from './verdicts.ts';
 import type { ModelFinding, ReviewOutcome, VerifyInput } from './verify.ts';
 
+/**
+ * Rules whose new signals Verify raises as a finding kind of their own rather than `signals/new`,
+ * so verdict rules weigh them apart: a benchmark regression asks for a decision.
+ */
+export const signalKinds: Readonly<Record<string, string>> = {
+  'bench/regression': 'bench/regression',
+};
+
 const at = (path: string, line?: number) =>
   line === undefined ? `\`${path}\`` : `\`${path}:${line}\``;
 
@@ -57,8 +65,8 @@ function indicatorFindings({ quality }: VerifyInput): Finding[] {
       fingerprint: fingerprint('indicators/breach', indicator.id),
     }));
   const signals = newSignals(quality).map((signal) => ({
-    check: 'signals',
-    kind: 'signals/new',
+    check: signalKinds[signal.rule]?.split('/')[0] ?? 'signals',
+    kind: signalKinds[signal.rule] ?? 'signals/new',
     severity: signal.severity,
     subject: signal.rule,
     message: `${signal.location ? at(signal.location.path, signal.location.startLine ?? 1) : `\`${signal.target.id}\``} ${signal.message} (\`${signal.rule}\`)`,

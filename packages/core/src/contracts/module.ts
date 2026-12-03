@@ -5,6 +5,7 @@ export type {
   FixContext,
   FixStep,
   Metric,
+  MetricPoint,
   Module,
   ModuleRequirements,
   Provider,

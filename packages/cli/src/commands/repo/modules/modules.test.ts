@@ -29,6 +29,7 @@ describe('repo:modules', () => {
       ['repository', true],
       ['features', true],
       ['coverage', true],
+      ['bench', true],
       ['types', false],
       ['metrics', true],
       ['notes', true],
