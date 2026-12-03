@@ -72,3 +72,8 @@ target: 80 # optional; a goal, never a gate
 Tolerances follow the weight the purpose gives the indicator's aspect, so raising or lowering a
 weight is how you trade one quality against another. `tolva status` shows each indicator's value,
 tolerance, and status, and the [web UI](../guides/web-ui.md) charts them.
+
+`tolva quality:tradeoff` reads the same history per aspect: each recorded commit scores every
+indicator's move by the trade-off scales and the purpose's weights, giving each aspect a running
+score, the repository a net with a trend, and the pairs of aspects that moved opposite ways, so you
+see which quality paid for which.

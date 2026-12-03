@@ -70,7 +70,7 @@ The page then asks for the token instead of carrying it. Bind elsewhere only on 
 
 ## The API
 
-`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`, and
-`/api/operate:decisions` take those commands' options as query parameters and return the same JSON
+`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
+`/api/operate:decisions`, and `/api/quality:tradeoff` take those commands' options as query parameters and return the same JSON
 envelopes the CLI prints with `--json`. The commands are in the
 [CLI reference](../reference/cli.md#operate).

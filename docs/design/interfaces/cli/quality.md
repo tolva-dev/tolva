@@ -122,6 +122,79 @@ tolva quality:record [--local] [--artifacts <dir>] [--runtime] [--dry-run]
 `runtime`: `recorded` or `already-recorded`. `effects`:
 `record-history` and `push`.
 
+## `quality:tradeoff`
+
+Scope `read`. The [repository trade-off](../../stages/verify/tradeoff.md#repository-level): each
+aspect's score per recorded commit of `tolva/history`, the net and its trend over the window, the
+indicators that moved most, which aspects paid for which, and the net of the last merges' own
+trade-offs. It reads the history and the run log and measures nothing.
+
+```
+tolva quality:tradeoff [--repo <owner/name>] [--window <commits>] [--merges <n>]
+```
+
+Without `--repo` it reads the working directory under its own `.tolva/config.yml` and purpose; with
+it, the daemon's clone of that repository under its default branch's config, or the working
+directory when it is that repository. `--window` is the number of recorded commits, 30 by default;
+`--merges` the number of merges listed, 10 by default.
+
+```jsonc
+{
+  "repo": "o/a", // null outside a repository with a known forge: no merges then
+  "window": 30,
+  "commits": 30, // recorded commits in the window
+  "net": 1.5,
+  "class": "improved", // against verify.tradeoff.neutral
+  "band": 0.5,
+  "trend": { "slope": 0.06, "heading": "better" }, // null under three commits
+  "aspects": [
+    {
+      "aspect": "maintainability",
+      "weight": "high",
+      "score": 3.5,
+      "trend": { "slope": 0.1, "heading": "better" },
+      "indicators": 9,
+    },
+  ],
+  "points": [{ "commit": "4d5e6f7…", "recordedAt": "…", "net": 0, "aspects": {} }],
+  "movers": [
+    {
+      "id": "complexity/cognitive-total",
+      "aspect": "maintainability",
+      "unit": "cognitive",
+      "from": 412,
+      "to": 380,
+      "score": 6.4,
+    },
+  ],
+  "payers": [
+    {
+      "gainer": "maintainability",
+      "payer": "performance-efficiency",
+      "gain": 3.5,
+      "cost": -2,
+      "opposite": 4,
+    },
+  ],
+  "merges": [
+    {
+      "pull": 412,
+      "mergedAt": "…",
+      "commit": "…",
+      "head": "…",
+      "net": 0.7,
+      "class": "improved",
+      "aspects": { "maintainability": 0.7 },
+    },
+  ],
+}
+```
+
+The text gives the net with its class and trend, one line per aspect with its weight, score, and
+heading, who paid for whom, the five biggest movers, and the merges. `merges` pairs each merged
+`pull/outcome` with the newest `tradeoff/result` of that pull request; a merge never verified is
+left out. The web UI's aspects panel reads `GET /api/quality:tradeoff`.
+
 ## `quality:sbom`
 
 Scope `read`. Converts a license listing of the installed packages into the CycloneDX JSON of the

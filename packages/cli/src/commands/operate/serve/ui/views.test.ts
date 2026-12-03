@@ -155,7 +155,7 @@ describe('sinceFor', () => {
 
 describe('the aspects panel', () => {
   const fallback = html`<p>fallback</p>`;
-  const tradeoff: TradeoffView = {
+  const tradeoff = {
     ...{ net: 0.5, class: 'improved', commits: 2, trend: { heading: 'better' } },
     points: [
       { recordedAt: '2026-11-01T00:00:00Z', net: 0 },
@@ -164,7 +164,7 @@ describe('the aspects panel', () => {
     aspects: [{ aspect: hostile, weight: 'high', score: 0.5, trend: null }],
     payers: [{ gainer: 'maintainability', gain: 1, payer: 'performance', cost: -1, opposite: 2 }],
     merges: [{ pull: 3, net: 0.5, class: 'improved', aspects: { a: 1 }, mergedAt: '2026-11-02' }],
-  };
+  } as unknown as TradeoffView;
 
   it('shows the scores, payers, and merges when quality:tradeoff answers', () => {
     const shown = squashed(tradeoffSection({ ok: true, result: tradeoff }, fallback, 'o/r').html);

@@ -1,25 +1,10 @@
+import type { TradeoffView } from '../../../quality/tradeoff/index.ts';
 import { chartSvg } from '../charts.ts';
 import { href, html, link, raw, type Html } from './html.ts';
 import { badge, section, table } from './parts.ts';
 import type { Read } from './read.ts';
 
-/** The fields of `quality:tradeoff`'s result the panel shows. */
-export interface TradeoffView {
-  net: number;
-  class: string;
-  commits: number;
-  trend: { heading: string } | null;
-  points: { recordedAt: string; net: number }[];
-  aspects: { aspect: string; weight: string; score: number; trend?: { heading: string } | null }[];
-  payers: { gainer: string; gain: number; payer: string; cost: number; opposite: number }[];
-  merges: {
-    pull: number;
-    net: number;
-    class: string;
-    aspects: Record<string, number>;
-    mergedAt: string;
-  }[];
-}
+export type { TradeoffView };
 
 /**
  * Aspects and trade-offs over the recorded commits: the net and its trend, each aspect's score,

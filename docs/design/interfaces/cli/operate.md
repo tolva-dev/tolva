@@ -84,8 +84,8 @@ tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.
 ```
 
 `GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
-and `/api/operate:decisions` take those commands' options as query parameters and return their
-envelopes.
+`/api/operate:decisions`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff) take those
+commands' options as query parameters and return their envelopes.
 
 ### Pages
 

@@ -178,3 +178,26 @@ net and its class, the change's values, the functions that changed most, each of
 whether it applied and why, each requirement's indicators met or not and why, the findings it
 lowered, the fingerprints a `tradeoff` decision asked about, and the intent check's answer. The Verify
 [report](report.md) shows the same as its Trade-off section.
+
+## Repository level
+
+The same numbers, read over time. Each commit `quality:record` wrote to `tolva/history` is scored
+against the commit recorded before it, as a pull request is against its base: every indicator a
+rule describes and both commits recorded, normalized by its scale, signed so better is positive,
+capped at ±3, and weighted by its aspect's weight in the repository's purpose. The scales and the
+neutral band are those of the repository's `verify.tradeoff`; a raw value's 5% scale is of the
+earlier commit's value. Indicators no rule describes are left out.
+
+| Number            | Is                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| Aspect score      | The sum of its indicators' scores from the window's first commit to a commit, one point per commit    |
+| Net               | The sum of the aspect scores at the latest commit, classed by the neutral band                        |
+| Trend             | The least-squares slope of a score per commit over the window, three commits or more                  |
+| Biggest movers    | The five indicators whose scores summed furthest from zero over the window                            |
+| Who pays for whom | Each aspect that gained paired with each that lost, with the commits where one rose as the other fell |
+
+The window is the last 30 recorded commits by default. It is deterministic: the same history,
+purpose, and policy give the same numbers. Beside it, each merged pull request's own net comes from
+its last `tradeoff/result`, so a reader sees which merges moved the repository. `quality:tradeoff`
+shows all of it ([CLI](../../interfaces/cli/quality.md#qualitytradeoff)), `repo:status` the aspects
+and who pays, and the web UI an aspects panel with the net charted per commit.
