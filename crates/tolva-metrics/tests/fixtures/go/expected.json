@@ -109,7 +109,33 @@
       ],
       "language": "go",
       "lines": 50,
-      "path": "sample.go"
+      "path": "sample.go",
+      "smells": [
+        {
+          "function": "Grade",
+          "kind": "flag-param",
+          "line": 9,
+          "name": "curve"
+        },
+        {
+          "function": "Grade",
+          "kind": "magic-number",
+          "line": 10,
+          "name": "90"
+        },
+        {
+          "function": "Grade",
+          "kind": "magic-number",
+          "line": 12,
+          "name": "80"
+        },
+        {
+          "function": "Grade",
+          "kind": "magic-number",
+          "line": 14,
+          "name": "50"
+        }
+      ]
     }
   ],
   "schema": 2,

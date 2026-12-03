@@ -248,6 +248,34 @@ Shell scripts checked by shellcheck.
 | --- | --- | --- | --- | --- |
 | `shell/shellcheck` | Shell script findings of shellcheck, fixed with its own fix where it offers one. | reliability | medium | deterministic |
 
+## smells
+
+Code smells, security-sensitive patterns, and test smells found by tolva-metrics: informational counts and conservative budget rules.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `security/dynamic-eval` | Calls that run code or a shell command built at run time (`eval`, `new Function`, `exec` with a shell) in non-test sources (raw value). | security | low | — |
+| `security/dynamic-import` | Imports of a module named at run time (`require(name)`, `import(name)`) in non-test sources (raw value). | security | low | — |
+| `security/eval-call` | Functions that run code or a shell command built at run time (`eval`, `new Function`, `exec` with a shell) in non-test sources. | security | medium | agent |
+| `smells/catch-all` | Handlers of every exception (`except Exception`, `catch (Throwable t)`) that neither rethrow nor log, in non-test sources (raw value). | reliability | low | — |
+| `smells/deep-callbacks` | Anonymous functions three deep within one another in non-test sources (raw value). | maintainability | low | — |
+| `smells/empty-catch` | Empty exception handlers, without even a comment, in non-test sources (raw value). | reliability | low | — |
+| `smells/flag-arguments` | Functions with more positional boolean parameters than the budget (modules.smells.maxFlagParams, default 2) in non-test sources. | maintainability | low | agent |
+| `smells/flag-params` | Positional boolean parameters of functions in non-test sources, setters left out (raw value). | maintainability | low | — |
+| `smells/god-file` | Non-test source files with more named functions (modules.smells.maxFunctions, default 50) or exported functions (modules.smells.maxExports, default 30) than the budget. | maintainability | low | agent |
+| `smells/god-files` | Non-test source files over the function or export budget of smells/god-file (raw value). | maintainability | low | — |
+| `smells/large-switches` | Switches and matches of ten or more arms in non-test sources (raw value). | maintainability | low | — |
+| `smells/long-conditions` | Conditions of four or more operands joined by `&&` and `\|\|` in non-test sources (raw value). | maintainability | low | — |
+| `smells/magic-numbers` | Number literals in functions that no declaration, keyword, default, or label names, in non-test sources (raw value). | maintainability | low | — |
+| `smells/swallowed-exception` | Functions with an empty exception handler, without even a comment, in non-test sources. | reliability | low | agent |
+| `smells/unused-private` | Private functions whose name appears nowhere else in their file, in non-test sources (raw value). | maintainability | low | — |
+| `tests/conditional` | Test cases with conditional logic (`if`, `switch`, `match`); Go tests are left out (raw value). | maintainability | low | — |
+| `tests/focused` | Focused test cases (`it.only`, `fit`, `fdescribe`), which silently skip every other test of their run. | reliability | medium | agent |
+| `tests/long-test` | Test cases longer than the line budget (modules.smells.maxTestLength, default 100). | maintainability | low | agent |
+| `tests/no-assertion` | Test cases that run without one assertion of their own; an assertion in a helper they call is not seen (raw value). | maintainability | low | — |
+| `tests/skipped` | Skipped and pending test cases: `it.skip`, `xit`, `@Disabled`, `#[ignore]`, `t.Skip` (raw value). | maintainability | low | — |
+| `tests/sleep` | Test cases that sleep or wait on a timer (`sleep`, `setTimeout`, `Thread.sleep`) (raw value). | maintainability | low | — |
+
 ## tests
 
 Tests from the tolva-tests JUnit artifact: slow and flaky tests.

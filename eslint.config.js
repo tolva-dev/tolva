@@ -13,6 +13,8 @@ export default defineConfig(
       '/reports/',
       '.claude/',
       'site/.astro/',
+      // deliberately smelly samples the engine's smell tests read
+      'crates/tolva-metrics/tests/smells/fixtures/',
     ],
   },
   js.configs.recommended,

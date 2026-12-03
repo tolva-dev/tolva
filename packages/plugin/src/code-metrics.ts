@@ -15,6 +15,49 @@ export interface MeasuredFile {
   functions: MeasuredFunction[];
   /** Assertions of test frameworks (`expect`, `assert`, `assert_eq!`); left out when none. */
   assertions?: number;
+  /** Code smells and security-sensitive patterns outside test cases; left out when none. */
+  smells?: MeasuredSmell[];
+  /** Test cases of test frameworks; left out when none. */
+  tests?: MeasuredTest[];
+}
+
+/** A code smell or security-sensitive pattern the engine found. */
+export interface MeasuredSmell {
+  kind: SmellKind;
+  /** One-based. */
+  line: number;
+  /** The function it is in, as `functions` names it; none at the top level. */
+  function?: string;
+  /** What it is about: a number, a parameter, a callee. */
+  name?: string;
+  /** Its size: operands of a condition, arms of a switch, depth of callbacks. */
+  value?: number;
+}
+
+export type SmellKind =
+  | 'empty-catch'
+  | 'catch-all'
+  | 'magic-number'
+  | 'long-condition'
+  | 'large-switch'
+  | 'deep-callback'
+  | 'flag-param'
+  | 'unused-private'
+  | 'dynamic-eval'
+  | 'dynamic-import';
+
+/** One test case of a test framework. */
+export interface MeasuredTest {
+  /** The enclosing suites' and its own description joined by ` > `, or its function's name. */
+  name: string;
+  /** One-based and inclusive. */
+  start: number;
+  end: number;
+  assertions: number;
+  skipped: boolean;
+  focused: boolean;
+  sleeps: number;
+  conditionals: number;
 }
 
 /** One function; nested functions are measured on their own and left out of their parent. */
@@ -56,7 +99,7 @@ export interface Halstead {
 const schema = 2;
 
 /** The version of `crates/tolva-metrics` every run of the engine pins. */
-export const tolvaMetricsVersion = '0.9.0';
+export const tolvaMetricsVersion = '0.11.0';
 
 /** The npm packages of the engine's builds, which `@tolva/cli` installs as optional dependencies. */
 export const tolvaMetricsPackages: ToolPrebuilt = {

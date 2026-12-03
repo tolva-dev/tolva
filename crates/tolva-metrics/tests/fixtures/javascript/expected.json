@@ -184,7 +184,27 @@
       ],
       "language": "javascript",
       "lines": 59,
-      "path": "sample.js"
+      "path": "sample.js",
+      "smells": [
+        {
+          "function": "grade",
+          "kind": "magic-number",
+          "line": 7,
+          "name": "90"
+        },
+        {
+          "function": "grade",
+          "kind": "magic-number",
+          "line": 9,
+          "name": "80"
+        },
+        {
+          "function": "settings",
+          "kind": "magic-number",
+          "line": 54,
+          "name": "3"
+        }
+      ]
     }
   ],
   "schema": 2,

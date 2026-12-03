@@ -236,6 +236,16 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | architecture    | `architecture/low-cohesion` (opt-in)         | maintainability        | A    | tolva-metrics                          |
 | architecture    | `classes/count`, `classes/wmc-max`           | maintainability        | R    | tolva-metrics                          |
 | architecture    | `classes/lcom4-max`, `classes/dit-max`       | maintainability        | R    | tolva-metrics                          |
+| smells          | `smells/swallowed-exception`                 | reliability            | A    | tolva-metrics                          |
+| smells          | `smells/flag-arguments`, `smells/god-file`   | maintainability        | A    | tolva-metrics                          |
+| smells          | `security/eval-call`                         | security               | A    | tolva-metrics                          |
+| smells          | `tests/focused`                              | reliability            | A    | tolva-metrics                          |
+| smells          | `tests/long-test`                            | maintainability        | A    | tolva-metrics                          |
+| smells          | `smells/empty-catch`, `smells/catch-all`     | reliability            | R    | tolva-metrics                          |
+| smells          | `smells/magic-numbers` and the other counts  | maintainability        | R    | tolva-metrics                          |
+| smells          | `security/dynamic-eval`, `dynamic-import`    | security               | R    | tolva-metrics                          |
+| smells          | `tests/no-assertion`, `tests/skipped`        | maintainability        | R    | tolva-metrics                          |
+| smells          | `tests/sleep`, `tests/conditional`           | maintainability        | R    | tolva-metrics                          |
 | unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                                   |
 | unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)              |
 | unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo                   |
@@ -314,12 +324,42 @@ languages it supports, and have no value where it is not installed:
 | `metrics/hotspot-top-score`     | The score (0 to 100) of the hottest file, complexity × churn   | score         | down      |
 | `tests/test-ratio`              | Lines of code of test files per line of code of other files    | ratio         | up        |
 | `tests/assertion-density`       | Assertions in test files per 100 lines of their code           | per 100 lines | up        |
+| `smells/empty-catch`            | Empty exception handlers, without even a comment               | handlers      | down      |
+| `smells/catch-all`              | Handlers of every exception that neither rethrow nor log       | handlers      | down      |
+| `smells/magic-numbers`          | Number literals in functions that nothing names                | numbers       | down      |
+| `smells/long-conditions`        | Conditions of four or more operands joined by `&&` and `\|\|`  | conditions    | down      |
+| `smells/large-switches`         | Switches and matches of ten or more arms                       | switches      | down      |
+| `smells/deep-callbacks`         | Anonymous functions three deep within one another              | callbacks     | down      |
+| `smells/flag-params`            | Positional boolean parameters, setters left out                | parameters    | down      |
+| `smells/unused-private`         | Private functions whose name appears nowhere else in the file  | functions     | down      |
+| `smells/god-files`              | Files over the function or export budget of `smells/god-file`  | files         | down      |
+| `security/dynamic-eval`         | Calls running code or a shell command built at run time        | calls         | down      |
+| `security/dynamic-import`       | Imports of a module named at run time                          | calls         | down      |
+| `tests/no-assertion`            | Test cases that run without an assertion of their own          | tests         | down      |
+| `tests/skipped`                 | Skipped and pending test cases                                 | tests         | down      |
+| `tests/sleep`                   | Test cases that sleep or wait on a timer                       | tests         | down      |
+| `tests/conditional`             | Test cases with `if`, `switch`, or `match` (Go left out)       | tests         | down      |
 
-The two `tests/` values read test files: the language-neutral test paths (`tests/`, `.test.`, `_spec.`,
+The `tests/` values read test files: the language-neutral test paths (`tests/`, `.test.`, `_spec.`,
 ...) and the ones each ecosystem adds (`*Test.java`, `Tests/` in Swift, ...), generated files left out.
 An assertion is a test framework's assertion statement or call (`expect(...)`, `assert`, `assert_eq!`,
 `t.Errorf`, `self.assertEqual`, ...), counted once per assertion; the engine's
 [assertion tables](design/structure/metrics-engine.md#assertions) list the patterns per language.
+
+The `smells/`, `security/`, and test case values count what the engine's
+[smell tables](design/structure/metrics-engine.md#smells) find, per language, broken down by
+function (or test case) for the trade-off. They favor precision: a smell is a pattern of one file's
+syntax tree, with no types and no other files, so the rules miss rather than misreport. Code
+inside test cases and Rust `#[cfg(test)]` modules is not product code. Test case values also read
+Rust files, whose tests sit in the module they test, and skip `fixtures` and `testdata`
+directories. Known limits: a test that asserts through a helper counts as having no assertion
+(which is why `tests/no-assertion` is counted, never reported); untyped flags are found only by a
+`true` or `false` default; Go has no handlers or private functions to read and Rust no `eval`; a
+function reached only by reflection reads as unused. The budget rules (`smells/swallowed-exception`,
+`smells/flag-arguments`, `smells/god-file`, `security/eval-call`, `tests/focused`,
+`tests/long-test`) report one signal per function, file, or test case, fingerprinted by its path
+and name, with budgets under `modules.smells` (`maxFlagParams` 2, `maxFunctions` 50, `maxExports`
+30, `maxTestLength` 100).
 
 Other raw values come from lockfiles and sources rather than the engine, with the same rules:
 

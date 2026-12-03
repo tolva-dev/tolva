@@ -18,10 +18,13 @@ pub mod language;
 pub mod languages;
 mod lines;
 pub mod report;
+mod smells;
 mod tree;
 
 pub use collect::{changed, discover, label};
-pub use report::{FileMetrics, FunctionMetrics, Halstead, Report, SCHEMA_VERSION, Totals};
+pub use report::{
+    FileMetrics, FunctionMetrics, Halstead, Report, SCHEMA_VERSION, Smell, TestCase, Totals,
+};
 
 use lines::LineMap;
 use rayon::prelude::*;
@@ -56,6 +59,7 @@ pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
     let mut functions = functions::functions(root, source, language, &map);
     functions.sort_by(|a, b| (a.start, a.end, &a.name).cmp(&(b.start, b.end, &b.name)));
     let (code, comment) = (map.code_lines(), map.comment_lines());
+    let found = smells::find(root, source, language);
     Some(FileMetrics {
         path: path.to_string(),
         language: language.language.id.to_string(),
@@ -66,6 +70,8 @@ pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
         comment_density: density(comment, code),
         functions,
         assertions: assertions::count(root, source, language.language.id),
+        smells: found.smells,
+        tests: found.tests,
     })
 }
 
