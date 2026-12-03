@@ -317,9 +317,20 @@ keyed by language id like the assertion patterns, read by `src/api/`:
   its table), JavaScript's `export … from` (the statement's `export` token), and every import of a
   Python `__init__.py`. tolva follows them from the ecosystems' entry points to tell the public
   API apart.
+- **`reexported`** per file: the names it exports again, each with the `line` of its statement,
+  so dropping one tells as a removal: JavaScript's `export { a, b as c } from` (`a`, `c`) and
+  `export * as ns from` (`ns`), a top-level Rust `pub use` (the last segment of each path or its
+  alias, `self` as its module) and `pub mod a;` (`a`), and a Python `__init__.py`'s
+  `from … import` names outside functions and classes (the alias where one is written). A glob
+  (`export * from`, `pub use a::*`, `from a import *`) is `*`, as its names are unknown.
 
 Files are read in parallel and sorted by path, signatures by line, then name; files without a
-signature or a re-export are left out.
+signature or a re-export are left out. A file of a supported language the engine cannot read, or
+that parses only with syntax errors (a grammar behind the language, such as TypeScript's
+`export type * from`), is listed by path in the top-level **`unmeasured`**: its signatures are
+incomplete, so tolva compares nothing in it rather than read a lost export as removed. A file
+that parsed with errors still reports what was read of it, so its re-exports keep the files behind
+it public.
 
 ## History
 
@@ -547,7 +558,8 @@ type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `
 repository does not read them as its own, and the test copies each fixture under their real names.
 
 `api` reports with a `schema` of its own, added in tolva-metrics 0.11.0; `type`, `visibility`,
-`returns`, and `reexports` are left out where nothing is written. `tests/api.rs` checks every
+`returns`, and `reexports` are left out where nothing is written; `reexported` and `unmeasured`
+were added in 0.13.0 without a schema change and are left out when empty. `tests/api.rs` checks every
 directory of `tests/apis` against its `expected.json`, copying manifests stored as `<name>.fixture`
 as the graph tests do:
 
@@ -577,9 +589,11 @@ as the graph tests do:
       "path": "src/index.ts",
       "language": "typescript",
       "signatures": [],
-      "reexports": ["src/cart.ts"]
+      "reexports": ["src/cart.ts"],
+      "reexported": [{ "name": "Cart", "line": 1 }]
     }
-  ]
+  ],
+  "unmeasured": ["src/broken.ts"]
 }
 ```
 
@@ -867,7 +881,8 @@ provider instead of reading as an empty repository.
 `@tolva/plugin`) as a [local tool](../interfaces/modules.md#local-tools) at the base and the head
 trees, cached per tree like every engine run, keeps non-test, non-generated files, and diffs the
 exported signatures in core (`diffApi`), public where `publicPaths` reaches the file from the
-ecosystems' `apiEntries` (or `api.entries`) through `reexports`: the
+ecosystems' `apiEntries` (or `api.entries`) through `reexports`, with the dropped `reexported`
+names as removals and the `unmeasured` files of either tree left out: the
 [API check](../stages/verify/static.md#api). It runs
 where an active module reads the engine; without the binary it is skipped, never failed.
 
