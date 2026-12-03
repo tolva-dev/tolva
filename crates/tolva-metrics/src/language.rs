@@ -69,6 +69,32 @@ pub struct Language {
     pub naming: Naming,
     pub docs: Docs,
     pub imports: Imports,
+    /// How classes are declared, for their CK metrics; none without classes.
+    pub classes: Option<Classes>,
+}
+
+/// The class declarations of a language and how their methods use the instance, for the CK
+/// metrics (WMC, DIT, NOC, LCOM4).
+pub struct Classes {
+    /// Class declaration kinds; one without a `name` field (an anonymous class) is left out.
+    pub kinds: &'static [&'static str],
+    /// The steps from a class to its superclass: a field name, a child kind, or `*` for the first
+    /// named child. The first superclass is the one counted.
+    pub superclass: &'static [&'static str],
+    /// Method kinds: those in the class body outside other methods and classes.
+    pub methods: &'static [&'static str],
+    /// Words that name the instance (`this`, `self`).
+    pub selves: &'static [&'static str],
+    /// (kind, object field, member field): a member used through the instance (`this.x`,
+    /// `self.m()`).
+    pub accesses: &'static [(&'static str, &'static str, &'static str)],
+    /// Kinds whose text is a member (Ruby's `@x`).
+    pub members: &'static [&'static str],
+    /// Kinds whose text is a member when the class declares one by that name: a method or a
+    /// field (Java's `x` for `this.x`, Ruby's bare call `m`).
+    pub bare: &'static [&'static str],
+    /// Kinds whose `name` declares a field in the class body (Java's `variable_declarator`).
+    pub fields: &'static [&'static str],
 }
 
 /// How a language imports other modules: the nodes the import graph reads and how their targets
@@ -79,6 +105,30 @@ pub struct Imports {
     /// The kind of the node that declares the file's package (Java's `package_declaration`).
     pub package: Option<&'static str>,
     pub resolver: Resolver,
+    /// How an import says it is needed only for type checking.
+    pub type_only: TypeOnly,
+}
+
+/// How an import is marked as needed only for type checking, an edge that does not exist at run
+/// time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypeOnly {
+    /// Imports always exist at run time.
+    Never,
+    /// The import has this anonymous `keyword` child, or every binding it makes has it: the
+    /// children of a `lists` node, or of a `clauses` node where they are not lists themselves
+    /// (`import type { A }`, `import { type A, type B }`, `export type { A } from`).
+    Keyword {
+        keyword: &'static str,
+        clauses: &'static [&'static str],
+        lists: &'static [&'static str],
+    },
+    /// Inside the `consequence` of a `kind` node whose `condition` is `name` or ends with `.name`
+    /// (`if TYPE_CHECKING:`, `if typing.TYPE_CHECKING:`).
+    Guard {
+        kind: &'static str,
+        name: &'static str,
+    },
 }
 
 /// How an import node names what it imports.
@@ -98,10 +148,20 @@ pub enum Import {
     },
     /// A module declared without a body, by its `name` (Rust's `mod a;`).
     Module,
+    /// A path in code that starts with one of `roots`, outermost only and outside the `outside`
+    /// kinds (Rust's `crate::a::f()` without a `use`).
+    Qualified {
+        roots: &'static [&'static str],
+        outside: &'static [&'static str],
+    },
+    /// A name the code refers to that may be a class of the file's own package, which needs no
+    /// import: the node's text, or the text of this field when it is a plain `identifier` (Java's
+    /// `Price` in `new Price()` or `Price.of(…)`).
+    Reference(Option<&'static str>),
 }
 
 /// The ecosystem rules that turn an import into a file of the repository or an external package.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Resolver {
     JavaScript,
     Python,

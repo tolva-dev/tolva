@@ -111,6 +111,11 @@ export interface ModuleRequirements {
    * into.
    */
   optIn?: string;
+  /**
+   * Reads package registries' release metadata (`tools.releases`): unmet where the runner has
+   * none, as when the owner turned registry lookups off.
+   */
+  registries?: boolean;
 }
 
 export interface Provider<Output = unknown> {

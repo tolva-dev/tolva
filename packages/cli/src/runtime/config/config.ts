@@ -246,10 +246,15 @@ export const ownerConfig = z.strictObject({
       'Settings per CI provider id, such as `circleci: { token }`; each provider reads its own.',
     ),
   tools: z
-    .strictObject({ fetch: z.boolean().optional(), fetchInCi: z.boolean().optional() })
+    .strictObject({
+      fetch: z.boolean().optional(),
+      fetchInCi: z.boolean().optional(),
+      registryLookups: z.boolean().optional(),
+      registryBudgetSeconds: z.number().int().positive().optional(),
+    })
     .optional()
     .describe(
-      'Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only.',
+      'Local analysis tools: `fetch` lets tolva fetch a pinned package (npx, uvx) that is not installed; `fetchInCi` allows it under `stage:verify --ci`, which otherwise uses the PATH only. `registryLookups: false` stops the package registry metadata lookups `deps/libyear` makes (on by default, cached a day), for offline or air-gapped machines; `registryBudgetSeconds` bounds their total time per run (60 by default).',
     ),
   runtime: z
     .strictObject({

@@ -7,6 +7,9 @@ import { python as pythonRuntime } from './runtime.ts';
 import { pipUpdates } from './updates.ts';
 import { pypiReleases } from './releases.ts';
 import { lintRules } from './ruff/index.ts';
+import { poetryDeclared, poetryPackages } from './poetry-lock.ts';
+import { uvDeclared, uvPackages } from './uv-lock.ts';
+import { pypiReleaseHistory } from './release-history.ts';
 
 export const python: Ecosystem = {
   id: 'python',
@@ -21,9 +24,15 @@ export const python: Ecosystem = {
   ],
   runtimes: [pythonRuntime],
   lockfiles: [
-    { path: 'poetry.lock', packageManager: 'poetry' },
-    { path: 'uv.lock', packageManager: 'uv' },
+    {
+      path: 'poetry.lock',
+      packageManager: 'poetry',
+      parse: poetryPackages,
+      declared: poetryDeclared,
+    },
+    { path: 'uv.lock', packageManager: 'uv', parse: uvPackages, declared: uvDeclared },
   ],
+  releaseHistories: [pypiReleaseHistory],
   linters: [
     {
       language: 'python',

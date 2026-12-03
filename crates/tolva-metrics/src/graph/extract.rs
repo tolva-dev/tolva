@@ -1,8 +1,11 @@
 //! Reading what a file imports from its syntax tree, as its language table says.
 
+use super::classes::{Declared, declared};
+use super::marks::type_only;
+use super::references::{qualified, reference};
 use super::syntax::{expand, package, unquote, wildcard};
 use crate::collect::label;
-use crate::language::Import;
+use crate::language::{Import, Imports};
 use crate::languages::{self, Compiled};
 use crate::tree::{children, text, traverse};
 use std::path::Path;
@@ -17,11 +20,12 @@ pub struct Parsed {
     pub package: Option<String>,
     /// Names of its exported functions, sorted and distinct.
     pub exported: Vec<String>,
+    pub classes: Vec<Declared>,
 }
 
 /// One import as written: the module it names, the names it takes from it, and the function or
 /// keyword that imported it (`require_relative`, `mod`).
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct Raw {
     pub spec: String,
     pub names: Vec<String>,
@@ -29,6 +33,11 @@ pub struct Raw {
     /// Modules with a body around the import (Rust's `mod tests { … }`), which `super` leaves
     /// first.
     pub nesting: usize,
+    /// Needed only for type checking (`import type`, under `if TYPE_CHECKING:`).
+    pub type_only: bool,
+    /// Written in code rather than imported (`crate::a::f()`, a class of the same package): an
+    /// edge where it names a file, never external or unresolved.
+    pub reference: bool,
 }
 
 /// Reads and parses one file; unsupported or unreadable files are left out.
@@ -46,25 +55,45 @@ pub fn parse_source(path: &str, source: &[u8]) -> Option<Parsed> {
     let root = tree.root_node();
     let table = &language.language.imports;
     let nodes: Vec<Node> = traverse(root, |node| children(*node)).collect();
+    let functions = crate::analyze_source(path, source).map_or_default(|file| file.functions);
     Some(Parsed {
         path: path.to_string(),
         language,
-        imports: nodes
-            .iter()
-            .flat_map(|node| imports_of(*node, source, table.nodes))
-            .collect(),
+        imports: distinct_references(
+            nodes
+                .iter()
+                .flat_map(|node| imports_of(*node, source, table))
+                .collect(),
+        ),
         package: table.package.and_then(|kind| package(&nodes, kind, source)),
-        exported: exported(path, source),
+        exported: exported(&functions),
+        classes: language
+            .language
+            .classes
+            .as_ref()
+            .map_or_default(|table| declared(&nodes, table, source, &functions)),
     })
 }
 
-fn imports_of(node: Node, source: &[u8], table: &[(&str, Import)]) -> Vec<Raw> {
-    let nesting = inline_modules(node, table);
+fn imports_of(node: Node, source: &[u8], table: &Imports) -> Vec<Raw> {
     table
+        .nodes
         .iter()
         .filter(|(kind, _)| *kind == node.kind())
         .flat_map(|(_, import)| read(node, *import, source))
-        .map(|raw| Raw { nesting, ..raw })
+        .map(|raw| Raw {
+            nesting: inline_modules(node, table.nodes),
+            type_only: type_only(node, table.type_only, source),
+            ..raw
+        })
+        .collect()
+}
+
+/// The imports with each reference once: a class is named many times in its file.
+fn distinct_references(raws: Vec<Raw>) -> Vec<Raw> {
+    let mut seen = std::collections::HashSet::new();
+    raws.into_iter()
+        .filter(|raw| !raw.reference || seen.insert((raw.spec.clone(), raw.nesting)))
         .collect()
 }
 
@@ -96,6 +125,14 @@ fn read(node: Node, import: Import, source: &[u8]) -> Vec<Raw> {
             .map(|name| raw(text(name, source).to_string(), "mod"))
             .into_iter()
             .collect(),
+        Import::Qualified { roots, outside } => qualified(node, roots, outside, source)
+            .map(referenced)
+            .into_iter()
+            .collect(),
+        Import::Reference(field) => reference(node, field, source)
+            .map(referenced)
+            .into_iter()
+            .collect(),
     }
 }
 
@@ -124,8 +161,7 @@ fn from(node: Node, module: &str, names: &str, source: &[u8]) -> Option<Raw> {
     Some(Raw {
         spec,
         names,
-        via: "",
-        nesting: 0,
+        ..Raw::default()
     })
 }
 
@@ -142,19 +178,25 @@ fn targets<'t>(node: Node<'t>, field: Option<&str>) -> Vec<Node<'t>> {
 fn raw(spec: String, via: &'static str) -> Raw {
     Raw {
         spec,
-        names: Vec::new(),
         via,
-        nesting: 0,
+        ..Raw::default()
+    }
+}
+
+fn referenced(spec: String) -> Raw {
+    Raw {
+        spec,
+        reference: true,
+        ..Raw::default()
     }
 }
 
 /// Names of the exported functions, as the documentation metrics mark them.
-fn exported(path: &str, source: &[u8]) -> Vec<String> {
-    let mut names: Vec<String> = crate::analyze_source(path, source)
-        .map_or_default(|file| file.functions)
-        .into_iter()
+fn exported(functions: &[crate::report::FunctionMetrics]) -> Vec<String> {
+    let mut names: Vec<String> = functions
+        .iter()
         .filter(|function| function.exported)
-        .map(|function| function.name)
+        .map(|function| function.name.clone())
         .collect();
     names.sort();
     names.dedup();

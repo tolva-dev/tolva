@@ -1,10 +1,9 @@
-use crate::price::Price;
 use serde::Serialize;
 use std::fmt;
 
 pub struct Cart;
 
-pub fn sum(prices: &[Price]) -> fmt::Result {
+pub fn sum(prices: &[crate::price::Price]) -> fmt::Result {
     let _ = prices;
     Ok(())
 }

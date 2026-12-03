@@ -15,6 +15,7 @@ import { packageJsonHints } from './runtime-hints.ts';
 import { npmReleases } from './releases.ts';
 import { npmDeclared, pnpmDeclared } from './declared.ts';
 import { npmReleaseHistory } from './release-history.ts';
+import { yarnDeclared } from './yarn-declared.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
@@ -37,7 +38,7 @@ export const javascript: Ecosystem = {
   lockfiles: [
     { path: 'pnpm-lock.yaml', packageManager: 'pnpm', parse: pnpmPackages, declared: pnpmDeclared },
     { path: 'package-lock.json', packageManager: 'npm', parse: npmPackages, declared: npmDeclared },
-    { path: 'yarn.lock', packageManager: 'yarn', parse: yarnPackages },
+    { path: 'yarn.lock', packageManager: 'yarn', parse: yarnPackages, declared: yarnDeclared },
   ],
   releaseHistories: [npmReleaseHistory],
   linters: [
