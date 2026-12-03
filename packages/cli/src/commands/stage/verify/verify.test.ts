@@ -14,6 +14,12 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { pullClassifyStage } from './work-type/judge.ts';
 import { judging } from './runtime/judge.fixtures.ts';
 
+/**
+ * Each test builds repositories and runs verify end to end, tens of git processes per run, whose
+ * spawn latency under a loaded machine adds up past the default five seconds.
+ */
+vi.setConfig({ testTimeout: 30_000 });
+
 const sha = 'a'.repeat(40);
 const workflow = (action: string) =>
   `on: push\npermissions: {}\njobs:\n  a:\n    steps:\n      - uses: ${action}\n`;
