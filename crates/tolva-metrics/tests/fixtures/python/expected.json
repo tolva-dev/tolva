@@ -134,7 +134,27 @@
       ],
       "language": "python",
       "lines": 45,
-      "path": "sample.py"
+      "path": "sample.py",
+      "smells": [
+        {
+          "function": "grade",
+          "kind": "flag-param",
+          "line": 6,
+          "name": "curve"
+        },
+        {
+          "function": "grade",
+          "kind": "magic-number",
+          "line": 8,
+          "name": "90"
+        },
+        {
+          "function": "grade",
+          "kind": "magic-number",
+          "line": 10,
+          "name": "80"
+        }
+      ]
     }
   ],
   "schema": 2,

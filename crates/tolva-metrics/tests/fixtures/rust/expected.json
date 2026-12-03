@@ -134,7 +134,33 @@
       ],
       "language": "rust",
       "lines": 58,
-      "path": "sample.rs"
+      "path": "sample.rs",
+      "smells": [
+        {
+          "function": "grade",
+          "kind": "flag-param",
+          "line": 4,
+          "name": "curve"
+        },
+        {
+          "function": "grade",
+          "kind": "magic-number",
+          "line": 5,
+          "name": "90"
+        },
+        {
+          "function": "grade",
+          "kind": "magic-number",
+          "line": 7,
+          "name": "80"
+        },
+        {
+          "function": "drain",
+          "kind": "magic-number",
+          "line": 52,
+          "name": "3"
+        }
+      ]
     }
   ],
   "schema": 2,

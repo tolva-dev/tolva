@@ -1,0 +1,82 @@
+import { readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { processAlive } from '../../../runtime/daemon/process.ts';
+import { git } from '../../../runtime/git/git.ts';
+import { worktreeOwnerFile } from '../../../runtime/git/worktree.ts';
+
+/** One entry of `git worktree list --porcelain`. */
+interface Listed {
+  path: string;
+  locked: boolean;
+  prunable: boolean;
+}
+
+/**
+ * Pure: the worktrees a crashed run left behind in a clone: entries whose directory is gone, and
+ * tolva's own temporary checkouts (`<tmp>/tolva-*`) whose owner process is no longer alive. The
+ * clone, locked worktrees, checkouts a live run (a stuck one included) still owns, and any other
+ * checkout are kept.
+ */
+export function staleWorktrees(
+  listing: string,
+  temp: string,
+  ownerAlive: (path: string) => boolean,
+): string[] {
+  return listed(listing)
+    .slice(1)
+    .filter((tree) => !tree.locked)
+    .filter((tree) => tree.prunable || (ownedBy(tree.path, temp) && !ownerAlive(tree.path)))
+    .map((tree) => tree.path);
+}
+
+/** Removes the orphaned worktrees of a clone and their temporary directories; returns them. */
+export async function removeStaleWorktrees(
+  path: string,
+  temp = tmpdir(),
+  alive: (pid: number) => boolean = processAlive,
+): Promise<string[]> {
+  const listing = await git(path, ['worktree', 'list', '--porcelain']);
+  const owners = await ownersOf(listing, temp);
+  const stale = staleWorktrees(listing, temp, (tree) => {
+    const pid = owners.get(tree);
+    return pid !== undefined && alive(pid);
+  });
+  await Promise.all(stale.map((tree) => removeTree(path, tree, temp)));
+  await git(path, ['worktree', 'prune']);
+  return stale;
+}
+
+/** The pid each temporary worktree's marker names; none for a marker that is missing or unreadable. */
+async function ownersOf(listing: string, temp: string): Promise<Map<string, number>> {
+  const owned = listed(listing).filter((tree) => ownedBy(tree.path, temp));
+  const read = await Promise.all(
+    owned.map(async ({ path }) => {
+      const text = await readFile(join(dirname(path), worktreeOwnerFile), 'utf8').catch(() => '');
+      return [path, Number.parseInt(text, 10)] as const;
+    }),
+  );
+  return new Map(read.filter(([, pid]) => Number.isInteger(pid)));
+}
+
+async function removeTree(clone: string, tree: string, temp: string) {
+  await git(clone, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
+  if (ownedBy(tree, temp)) await rm(dirname(tree), { recursive: true, force: true });
+}
+
+function ownedBy(path: string, temp: string): boolean {
+  const parent = dirname(path);
+  return dirname(parent) === join(temp) && basename(parent).startsWith('tolva-');
+}
+
+function listed(listing: string): Listed[] {
+  return listing
+    .split('\n\n')
+    .map((block) => block.split('\n').filter(Boolean))
+    .filter((lines) => lines[0]?.startsWith('worktree '))
+    .map((lines) => ({
+      path: (lines[0] ?? '').slice('worktree '.length),
+      locked: lines.some((line) => line.startsWith('locked')),
+      prunable: lines.some((line) => line.startsWith('prunable')),
+    }));
+}

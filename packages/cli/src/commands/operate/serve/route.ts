@@ -13,6 +13,7 @@ const endpoints: Record<string, string[]> = {
   'operate:indicators': ['repo', 'since'],
   'operate:features': ['repo'],
   'operate:decisions': ['repo'],
+  'operate:status': [],
   'quality:tradeoff': ['repo', 'window', 'merges'],
 };
 

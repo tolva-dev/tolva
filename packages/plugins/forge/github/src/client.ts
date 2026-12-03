@@ -1,4 +1,5 @@
 import { slugOf, type Identity, type RepoRef } from '@tolva/forge';
+import type { QuotaStore } from './quota.ts';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 export type Token = string | (() => Promise<string>);
@@ -12,6 +13,9 @@ export interface GitHubOptions {
   checkRuns?: boolean;
   fetch?: Fetch;
   baseUrl?: string;
+  /** Where the rate limits GitHub reports are kept; the process-wide store when omitted. */
+  quotas?: QuotaStore;
+  now?: () => Date;
 }
 
 export type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>;

@@ -22,13 +22,15 @@ For every indicator measured on the head, including [informational](../../model/
 ones such as `metrics/code-lines`, `complexity/cyclomatic-total`, `complexity/cyclomatic-max`,
 `complexity/cognitive-total`, `metrics/files`, and the coupling and API surface of the import graph
 (`graph/cycles`, `graph/max-fan-out`, `graph/avg-instability`, `api/exported-count`) and its
-classes (`classes/count`, `classes/wmc-max`, `classes/lcom4-max`, `classes/dit-max`): the base
-value, the head value, and the delta.
+classes (`classes/count`, `classes/wmc-max`, `classes/lcom4-max`, `classes/dit-max`), and the
+smell counts of the engine (`smells/empty-catch`, `smells/magic-numbers`, `security/dynamic-eval`,
+`tests/no-assertion`, `tests/skipped`, ...): the base value, the head value, and the delta.
 An indicator the base did not measure has no delta and no score.
 
 Where the [metrics engine](../../structure/metrics-engine.md) measured both revisions, an indicator
-summed over functions (`complexity/cyclomatic-total`, `complexity/cognitive-total`) also carries
-its breakdown per function, keyed `path#name`. The trade-off shows the five functions whose share
+summed over functions (`complexity/cyclomatic-total`, `complexity/cognitive-total`, and each
+smell count) also carries its breakdown per function, keyed `path#name` (a test count per test case,
+keyed `path#test name`). The trade-off shows the five functions whose share
 changed most under the table (`src/parse.ts#parse 12 → 18 (+6)`), so a reader sees where a total
 moved. The breakdown is shown and recorded, never scored: the indicator's own delta already is. A
 rule gives it through its metric's `parts` ([modules](../../interfaces/modules.md)).

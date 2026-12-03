@@ -9,6 +9,7 @@ import { ratesCommand } from '../rates/index.ts';
 import { indicatorsCommand } from '../indicators/index.ts';
 import { featuresCommand } from '../features/index.ts';
 import { openDecisionsCommand } from '../decisions/index.ts';
+import { daemonStatusCommand } from '../status/index.ts';
 import { serveCommand } from './index.ts';
 
 describe('operate:serve', () => {
@@ -42,8 +43,13 @@ describe('operate:serve', () => {
       ),
       featuresCommand(),
       openDecisionsCommand(() => ({ ...log, close: () => undefined })),
+      daemonStatusCommand({
+        openLog: () => ({ ...log, close: () => undefined }),
+        alive: () => false,
+        now: () => new Date(),
+      }),
     ] as Command[];
-    const io = fakeIo();
+    const io = fakeIo({}, { env: { TOLVA_DAEMON_STATUS: '/nonexistent/daemon.json' } });
     const serving = run(['operate:serve', '--port', '0'], commands, io);
     await expect.poll(() => io.out[0]).toMatch(/^Serving http:\/\/127\.0\.0\.1:\d+$/);
     const url = (io.out[0] ?? '').replace('Serving ', '');
@@ -60,7 +66,7 @@ describe('operate:serve', () => {
     expect(indicatorsPage).toContain('<code>unused/export</code>');
     expect(indicatorsPage).toContain('class="chart"');
     const queue = await (await fetch(`${url}/queue`)).text();
-    expect(queue).toContain('once the daemon reports them through operate:status');
+    expect(queue).toContain('No daemon has run on this machine.');
     const logPage = await (await fetch(`${url}/log?kind=indicator/value`)).text();
     expect(logPage).toContain('unused/export = 3');
     expect(await (await fetch(`${url}/decisions?repo=o/b`)).text()).toContain(
@@ -98,6 +104,8 @@ describe('operate:serve', () => {
       schema: 'tolva.operate.decisions/v1',
       result: { decisions: [] },
     });
+    const status = await (await fetch(`${url}/api/operate:status`)).json();
+    expect(status).toMatchObject({ schema: 'tolva.operate.status/v1', result: { daemon: null } });
     expect((await fetch(`${url}/api/repo:init`)).status).toBe(404);
     expect((await fetch(`${url}/api/constructor`)).status).toBe(404);
     expect((await fetch(url, { method: 'POST' })).status).toBe(405);

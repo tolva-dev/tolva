@@ -4,6 +4,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { openRunLog } from '../../../runtime/history/run-log.ts';
+import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
 import { daemonCommand } from './index.ts';
 
 describe('operate:daemon', () => {
@@ -66,7 +67,14 @@ describe('operate:daemon passes', () => {
     const log = openRunLog(':memory:');
     const close = vi.spyOn(log, 'close').mockImplementation(() => undefined);
     const io = fakeIo(config, { env: { XDG_CACHE_HOME: '/cache' } });
-    const command = daemonCommandWith({ clone, forgeFor: async () => forge, openLog: () => log });
+    const statuses: DaemonStatus[] = [];
+    const writeStatus = async (_: string, status: DaemonStatus) => void statuses.push(status);
+    const command = daemonCommandWith({
+      clone,
+      forgeFor: async () => forge,
+      openLog: () => log,
+      writeStatus,
+    });
     expect(
       await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command], io),
     ).toBe(0);
@@ -84,6 +92,7 @@ describe('operate:daemon passes', () => {
       },
     ]);
     expect(close).toHaveBeenCalled();
+    expect(statuses.at(-1)).toMatchObject({ state: 'stopped', passes: 1, pid: process.pid });
   });
 
   it('records the events of the commands it runs under their command/run id', async () => {
@@ -117,6 +126,7 @@ describe('operate:daemon passes', () => {
       clone: async () => '/clone',
       forgeFor: async () => forge,
       openLog: () => log,
+      writeStatus: async () => undefined,
     });
     const io = fakeIo(config);
     await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command, land], io);
@@ -160,6 +170,7 @@ describe('operate:daemon passes', () => {
       clone: async () => '/clone',
       forgeFor: async () => forge,
       openLog: () => log,
+      writeStatus: async () => undefined,
       fetch,
     });
     const owner =
@@ -189,6 +200,7 @@ describe('operate:daemon passes', () => {
       clone: async () => '/clone',
       forgeFor: async () => forge,
       openLog: () => openRunLog(':memory:'),
+      writeStatus: async () => undefined,
     });
     const running = run(['operate:daemon', '--interval', '3600'], [command as Command], io);
     await vi.waitFor(() => expect(forge.openPullRequests).toHaveBeenCalledTimes(1));

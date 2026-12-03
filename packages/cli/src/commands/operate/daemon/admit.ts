@@ -1,4 +1,5 @@
-import { workSubjectText, type EventDraft, type Subject, type WorkItem } from '@tolva/core';
+import { quotaReason, workSubjectText, type EventDraft, type WorkItem } from '@tolva/core';
+import { eventSubject } from './stuck.ts';
 import { admission, type AdmissionSources, type RepoAdmission } from './admission.ts';
 
 /** Admits an item or says why not; the daemon keeps one across passes. */
@@ -21,26 +22,31 @@ export function createAdmit(sources: AdmissionSources, outputs: AdmitOutputs): A
     if (reason === undefined) last.delete(key);
     else if (last.get(key) !== reason) {
       last.set(key, reason);
-      report(item, reason, outputs);
+      report(item, reason, untilOf(reason, repo), outputs);
     }
     return reason;
   };
 }
 
-function report(item: WorkItem, reason: string, { record, log }: AdmitOutputs) {
+function report(
+  item: WorkItem,
+  reason: string,
+  until: string | undefined,
+  { record, log }: AdmitOutputs,
+) {
   const subject = eventSubject(item.subject);
-  log({ event: 'limited', repo: item.repo, kind: item.kind, subject, reason });
+  const when = until === undefined ? {} : { until };
+  log({ event: 'limited', repo: item.repo, kind: item.kind, subject, reason, ...when });
   record({
     repo: item.repo,
     subject,
     version: item.version === '' ? null : item.version,
     kind: 'work/limited',
-    payload: { kind: item.kind, reason },
+    payload: { kind: item.kind, reason, ...when },
   });
 }
 
-function eventSubject(subject: WorkItem['subject']): Subject {
-  return subject.kind === 'pull' || subject.kind === 'issue'
-    ? { kind: subject.kind, number: subject.number }
-    : { kind: subject.kind };
+/** When a quota limit lifts: the reset of the quota that set it. */
+function untilOf(reason: string, repo: RepoAdmission): string | undefined {
+  return reason === quotaReason ? repo.quota?.resetAt : undefined;
 }

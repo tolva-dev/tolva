@@ -189,7 +189,10 @@ describe('runPass', () => {
     const { deps: d } = deps({ admit });
     await runPass(d);
     expect(commandsOf(d)).toEqual(['/clones/o/r:stage:land 1']);
-    expect(admit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'review' }), {});
+    expect(admit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'review' }),
+      expect.objectContaining({ held: undefined, quota: undefined }),
+    );
   });
 
   it('runs a triggered pass over only the repositories and subjects the triggers name', async () => {
@@ -232,7 +235,10 @@ describe('runPass', () => {
     });
     const { deps: d } = deps({ admit, forgeFor: async () => forge });
     await runPass(d);
-    expect(admit).toHaveBeenCalledWith(expect.anything(), { held: 'held by #9 (tolva:hold)' });
+    expect(admit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ held: 'held by #9 (tolva:hold)' }),
+    );
   });
 
   it('passes --dry-run on to every command', async () => {

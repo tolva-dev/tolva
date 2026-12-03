@@ -38,7 +38,7 @@ fn callee(node: Node, source: &[u8], table: &Assertions) -> Option<String> {
     is_plain(&path).then_some(path)
 }
 
-fn is_plain(path: &str) -> bool {
+pub(crate) fn is_plain(path: &str) -> bool {
     !path.is_empty()
         && path.split('.').all(|segment| {
             segment
@@ -54,7 +54,7 @@ fn matches_any(path: &str, patterns: &[&str]) -> bool {
 }
 
 /// Whether `text` matches `pattern`, where `*` stands for any run of characters.
-fn glob(pattern: &str, text: &str) -> bool {
+pub(crate) fn glob(pattern: &str, text: &str) -> bool {
     match pattern.split_once('*') {
         None => pattern == text,
         Some((prefix, rest)) => text.strip_prefix(prefix).is_some_and(|tail| {

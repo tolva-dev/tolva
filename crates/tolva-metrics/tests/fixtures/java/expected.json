@@ -134,7 +134,27 @@
       ],
       "language": "java",
       "lines": 56,
-      "path": "Sample.java"
+      "path": "Sample.java",
+      "smells": [
+        {
+          "function": "Sample::grade",
+          "kind": "flag-param",
+          "line": 14,
+          "name": "curve"
+        },
+        {
+          "function": "Sample::grade",
+          "kind": "magic-number",
+          "line": 15,
+          "name": "90"
+        },
+        {
+          "function": "Sample::grade",
+          "kind": "magic-number",
+          "line": 17,
+          "name": "80"
+        }
+      ]
     }
   ],
   "schema": 2,

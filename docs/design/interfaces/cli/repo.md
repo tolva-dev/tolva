@@ -145,7 +145,7 @@ only some providers of a module need, such as gitleaks for `secrets`, is marked 
 module runs its other providers without it (`optional: secrets runs without it`). When none of
 a module's providers can run with the tools installed, the module is skipped and the check names
 the tool set each provider needs
-(`complexity is skipped: it needs one of tolva-metrics 0.8.0, lizard 1.26.1`). Modules apply
+(`complexity is skipped: it needs one of tolva-metrics 0.10.0, lizard 1.26.1`). Modules apply
 by the repository's facts, so shellcheck is named only where there are shell scripts.
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and

@@ -1,7 +1,15 @@
+import { workSubjectText } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { pickedRunnerIds } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
+import {
+  daemonStatusPath,
+  readDaemonStatus,
+  writeDaemonStatus,
+  type DaemonStatus,
+  type RunningItem,
+} from '../../../runtime/daemon/status-file.ts';
 import { cloneUrlOf, originForge } from '../../../runtime/forge/forge.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
@@ -13,7 +21,11 @@ import { cloneHead, cloneRoot, ensureClone } from './clone.ts';
 import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
 import { runLoop } from './loop.ts';
-import { runPass, type Loop } from './pass.ts';
+import { runPass } from './pass.ts';
+import { defaultDrainTimeoutMs, drainDaemon, type Drained } from './drain.ts';
+import { processAlive } from '../../../runtime/daemon/process.ts';
+import { observeDaemon } from './observe.ts';
+import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
 import { createWatch } from './watch.ts';
 import {
@@ -30,23 +42,12 @@ import { pruneRecordings } from '../../../runtime/recordings/prune.ts';
 
 export interface DaemonResult {
   passes: number;
+  /** With `--drain`: the daemon asked to drain, how long it took, and what it left stuck. */
+  drained?: Drained;
+  /** Items reported stuck that had not settled when the daemon stopped; it exits without them. */
+  stuck?: RunningItem[];
 }
 
-const knownLoops: Loop[] = [
-  'record',
-  'review',
-  'revise',
-  'land',
-  'learn',
-  'improve',
-  'decisions',
-  'triage',
-  'build',
-  'cases',
-  'promote',
-  'release',
-];
-const defaultLoops: Loop[] = ['record', 'review', 'revise', 'land'];
 const defaultInterval = 300;
 const defaultPoll = 60;
 
@@ -54,6 +55,10 @@ export interface DaemonDependencies {
   clone(root: string, slug: string, url: string): Promise<string>;
   forgeFor(path: string, env: Record<string, string | undefined>): Promise<Forge>;
   openLog: RunLogOpener;
+  /** Writes the status file `operate:status` and `--drain` read. */
+  writeStatus(path: string, status: DaemonStatus): Promise<void>;
+  /** Ends the process even though stuck items still run in it; a bounded exit, not a hang. */
+  abandon?(): void;
   /** How notifiers reach the owner's channels; the global fetch when omitted. */
   fetch?: typeof fetch;
 }
@@ -62,6 +67,8 @@ const defaults: DaemonDependencies = {
   clone: ensureClone,
   forgeFor: originForge,
   openLog: openDefaultRunLog,
+  writeStatus: writeDaemonStatus,
+  abandon: () => setTimeout(() => process.exit(), 5000).unref(),
 };
 
 export const daemonCommand: Command<DaemonResult> = daemonCommandWith(defaults);
@@ -79,14 +86,48 @@ export function daemonCommandWith(dependencies: DaemonDependencies): Command<Dae
       loops: { type: 'string' },
       jobs: { type: 'string' },
       health: { type: 'string' },
+      drain: { type: 'boolean' },
+      timeout: { type: 'string' },
     },
-    run: async (ctx) => ({
-      result: await daemon(ctx, dependencies),
-      effects: [],
-      exitCode: exitCodes.ok,
-    }),
-    render: ({ passes }) => `Stopped after ${passes} pass(es)`,
+    run: async (ctx) => {
+      const result = ctx.values.drain ? await drain(ctx) : await daemon(ctx, dependencies);
+      const timedOut = result.drained?.exited === false;
+      return { result, effects: [], exitCode: timedOut ? exitCodes.negative : exitCodes.ok };
+    },
+    render: renderDaemon,
   };
+}
+
+function renderDaemon({ passes, drained, stuck = [] }: DaemonResult): string {
+  const left = (items: RunningItem[]) =>
+    items.length === 0 ? '' : `; stuck: ${items.map(itemText).join(', ')}`;
+  if (!drained) return `Stopped after ${passes} pass(es)${left(stuck)}`;
+  if (drained.pid === null) return 'No daemon is running';
+  const seconds = Math.round(drained.waitedMs / 1000);
+  const how = drained.exited ? 'Drained daemon' : 'Gave up waiting for daemon';
+  return `${how} ${drained.pid} after ${seconds}s${left(drained.stuck)}`;
+}
+
+function itemText(item: RunningItem): string {
+  return `${item.kind} ${workSubjectText(item.repo, item.subject)}`;
+}
+
+async function drain(ctx: CommandContext): Promise<DaemonResult> {
+  const path = daemonStatusPath(ctx.env, ctx.home);
+  const stop = stopSignal();
+  const timeout = parseSeconds('timeout', ctx.values.timeout, defaultDrainTimeoutMs / 1000);
+  const drained = await drainDaemon(
+    {
+      read: () => readDaemonStatus(path),
+      signal: (pid) => process.kill(pid, 'SIGTERM'),
+      alive: (pid) => !stop.stopping() && processAlive(pid),
+      wait: stop.wait,
+      now: Date.now,
+    },
+    timeout * 1000,
+  );
+  stop.dispose();
+  return { passes: 0, drained };
 }
 
 async function daemon(
@@ -113,7 +154,7 @@ async function daemon(
     (message) => print({ event: 'error', message }),
   );
   const health = healthState();
-  const server = port > 0 ? await startHealth(port, health, interval) : undefined;
+  const owner = ctx.config.owner;
   const deps = {
     repositories,
     loops,
@@ -121,7 +162,8 @@ async function daemon(
     dryRun: ctx.dryRun,
     agentRunners: pickedRunnerIds(ctx, registry.agents),
     clone: (slug: string) => dependencies.clone(root, slug, cloneUrlOf(slug, registry.forges)),
-    forgeFor: (path: string) => dependencies.forgeFor(path, ctx.env),
+    forgeFor: async (path: string) =>
+      observed.tracked(path, await dependencies.forgeFor(path, ctx.env)),
     readPolicy: schedulerPolicy,
     readLimits: repoLimits,
     ...(loops.includes('record') && {
@@ -147,26 +189,42 @@ async function daemon(
     runCommand: (argv: string[], cwd: string) =>
       timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query })),
     log: (event: Record<string, unknown>) => {
-      if (event.event === 'error') health.errors += 1;
       logEvent(print, record, event);
+      if (event.event === 'error') observed.tracker.update({ errors: (health.errors += 1) });
     },
     stopping: stop.stopping,
   };
-  const admit = createAdmit(
-    {
-      read: runLog.query,
-      budget: ctx.config.owner?.agents?.budget,
-      writes: ctx.config.owner?.writes?.limits,
-      machine: ctx.config.owner?.scheduler?.budget,
-      now: () => new Date(),
-    },
-    { record: eventRecorder(record).record, log: deps.log },
+  const observed = observeDaemon({
+    settings: { pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
+    deadlines: owner?.scheduler?.deadlines,
+    stopping: stop.stopping,
+    write: (status) => dependencies.writeStatus(daemonStatusPath(ctx.env, ctx.home), status),
+    record: eventRecorder(record).record,
+    log: deps.log,
+  });
+  const server =
+    port > 0 ? await startHealth(port, health, interval, observed.tracker.snapshot) : undefined;
+  const admit = observed.tracker.admitting(
+    createAdmit(
+      {
+        read: runLog.query,
+        budget: owner?.agents?.budget,
+        writes: owner?.writes?.limits,
+        machine: owner?.scheduler?.budget,
+        quotaReserve: owner?.scheduler?.quota?.reserve,
+        now: () => new Date(),
+      },
+      { record: eventRecorder(record).record, log: deps.log },
+    ),
   );
   const recordings = (before: number) => pruneRecordings(recordingsPath(ctx.env, ctx.home), before);
   const retained = { prune: (before: string) => runLog.prune(before), recordings };
   const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
   const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
-  const passDeps = { ...deps, admit, comments: watch.comments };
+  const passDeps = {
+    ...{ ...deps, admit, comments: watch.comments },
+    ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
+  };
   const notified = daemonNotify({
     config: ctx.config.owner?.notifications,
     channels,
@@ -186,17 +244,22 @@ async function daemon(
       return notified(runPass(passDeps));
     },
     triggered: (triggered) => notified(runPass(passDeps, triggered)),
-    passed: (count) =>
-      Object.assign(health, {
-        passes: count,
-        lastPassAt: new Date().toISOString(),
-        stopping: stop.stopping(),
-      }),
+    passed: (count) => {
+      const lastPassAt = new Date().toISOString();
+      Object.assign(health, { passes: count, lastPassAt, stopping: stop.stopping() });
+      observed.tracker.update({ passes: count, lastPassAt });
+    },
   });
+  await observed.heartbeat.stop({ state: 'stopped' });
+  const stuck = observed.tracker.snapshot().stuck;
+  if (stuck.length > 0) {
+    deps.log({ event: 'stopped', stuck });
+    dependencies.abandon?.();
+  }
   stop.dispose();
   server?.close();
   runLog.close();
-  return { passes };
+  return { passes, ...(stuck.length > 0 && { stuck }) };
 }
 
 function logEvent(
@@ -213,30 +276,4 @@ async function timed<T extends object>(
 ): Promise<T & { durationMs: number }> {
   const started = Date.now();
   return { ...(await running()), durationMs: Date.now() - started };
-}
-
-function parsePositive(name: string, value: unknown, fallback: number): number {
-  if (value === undefined) return fallback;
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1)
-    throw new CliError(`--${name} must be a positive integer`);
-  return number;
-}
-
-function parseSeconds(name: string, value: unknown, fallback: number): number {
-  if (value === undefined) return fallback;
-  const number = Number(value);
-  if (!Number.isFinite(number) || number < 0)
-    throw new CliError(`--${name} must be a number of seconds, 0 or more`);
-  return number;
-}
-
-function parseLoops(value: unknown): Loop[] {
-  const loops = (typeof value === 'string' ? value : defaultLoops.join(','))
-    .split(',')
-    .map((loop) => loop.trim());
-  const unknown = loops.filter((loop) => !knownLoops.includes(loop as Loop));
-  if (unknown.length > 0)
-    throw new CliError(`unknown loops: ${unknown.join(', ')}; use ${knownLoops.join(', ')}`);
-  return loops as Loop[];
 }

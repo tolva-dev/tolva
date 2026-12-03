@@ -8,6 +8,7 @@ import {
   smokeChecksSchema,
   tierNames,
   tradeoffPolicySchema,
+  workKinds,
 } from '@tolva/core';
 import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
@@ -229,11 +230,25 @@ export const ownerConfig = z.strictObject({
   writes: writesConfig,
   land: landRules,
   scheduler: z
-    .strictObject({ budget: dailyBudget })
+    .strictObject({
+      budget: dailyBudget,
+      quota: z
+        .strictObject({ reserve: z.number().min(0).max(1).optional() })
+        .optional()
+        .describe(
+          "The share of each forge credential's rate limit kept for merge-ready, unblocking, and people-waiting work (default 0.1).",
+        ),
+      deadlines: z
+        .partialRecord(z.enum(workKinds), z.number().positive())
+        .optional()
+        .describe(
+          'Minutes a work item of the kind may run before the daemon reports it stuck and stops waiting for it.',
+        ),
+    })
     .partial()
     .optional()
     .describe(
-      "The daemon's machine-wide limits: today, a daily model budget over every repository.",
+      "The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work.",
     ),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
   serve: z

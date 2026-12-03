@@ -299,6 +299,9 @@ importers:
       '@tolva/plugin-checks-shell':
         specifier: workspace:*
         version: link:../plugins/checks/shell
+      '@tolva/plugin-checks-smells':
+        specifier: workspace:*
+        version: link:../plugins/checks/smells
       '@tolva/plugin-checks-tests':
         specifier: workspace:*
         version: link:../plugins/checks/tests
@@ -597,6 +600,15 @@ importers:
         version: link:../../../plugin
 
   packages/plugins/checks/shell:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/checks/smells:
     dependencies:
       '@tolva/core':
         specifier: workspace:*
