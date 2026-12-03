@@ -55,7 +55,7 @@ export function markerSvg(point: ChartPoint, x: number, y: number): string {
   return `<g class="marker ${escapeXml(status)}">${label}${shapes[status] ?? shapes.ok}</g>`;
 }
 
-export function chartTitle(series: ChartSeries): string {
+function chartTitle(series: ChartSeries): string {
   return `${series.indicator}: ${series.latest}, best ${series.best}`;
 }
 

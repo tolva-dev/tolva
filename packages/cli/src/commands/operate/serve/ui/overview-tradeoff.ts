@@ -6,6 +6,9 @@ import type { Read } from './read.ts';
 
 export type { TradeoffView };
 
+/** The size the net chart is drawn at; it scales to the page's width. */
+const netChart = { width: 480, height: 80 };
+
 /**
  * Aspects and trade-offs over the recorded commits: the net and its trend, each aspect's score,
  * which aspects paid for which, and the last merges' nets. Without `quality:tradeoff` in this
@@ -24,7 +27,9 @@ export function tradeoffSection(read: Read<TradeoffView>, fallback: Html, repo: 
       Net <strong>${signed(t.net)}</strong> ${badge(t.class)} over the last ${t.commits} recorded
       commits${t.trend ? html`, trend ${badge(t.trend.heading)}` : ''}.
     </p>`,
-    t.points.length > 1 ? html`<figure>${raw(chartSvg(netSeries(t), 480, 80))}</figure>` : html``,
+    t.points.length > 1
+      ? html`<figure>${raw(chartSvg(netSeries(t), netChart.width, netChart.height))}</figure>`
+      : html``,
     aspectTable(t),
     t.payers.length === 0
       ? html``

@@ -11,7 +11,7 @@ import { queueView } from './ui/view-queue.ts';
 import { repoOf, type View } from './ui/view.ts';
 
 /** The sections of the web UI, in navigation order. */
-export const views: View[] = [
+const views: View[] = [
   overviewView,
   decisionsView,
   indicatorsView,

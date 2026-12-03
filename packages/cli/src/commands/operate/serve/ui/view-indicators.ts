@@ -9,8 +9,11 @@ export interface IndicatorsResult {
   series: IndicatorSeries[];
 }
 
+/** The size a series card draws its chart at; it scales to the card's width. */
+const cardChart = { width: 320, height: 96 };
+
 /** The ranges the filter offers, in days; `all` reads everything recorded. */
-export const ranges = ['30', '90', '365', 'all'];
+const ranges = ['30', '90', '365', 'all'];
 
 /** Each indicator of the default branch charted over its history, with its points as a table. */
 export const indicatorsView: View = {
@@ -67,7 +70,7 @@ export function indicatorsBody(
 }
 
 /** One series: its chart with the range and span as text, its numbers, and every point. */
-export function seriesCard(series: IndicatorSeries): Html {
+function seriesCard(series: IndicatorSeries): Html {
   const values = series.points.map((point) => point.value);
   return html`<article class="card">
     <h3><code>${series.indicator}</code></h3>
@@ -81,7 +84,7 @@ export function seriesCard(series: IndicatorSeries): Html {
       ['Trend', badge(series.trend?.heading ?? 'flat')],
     ])}
     <figure>
-      ${raw(chartSvg(series, 320, 96))}
+      ${raw(chartSvg(series, cardChart.width, cardChart.height))}
       <figcaption>
         <span>${series.points[0]?.at.slice(0, 10) ?? ''}</span
         ><span>${values.length ? `${Math.min(...values)} to ${Math.max(...values)}` : ''}</span

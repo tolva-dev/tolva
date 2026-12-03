@@ -40,9 +40,7 @@ function pullTable(repo: string, events: RunEvent[]): Html {
 }
 
 /** The newest event per pull request, in the order their newest events came. */
-export function latestByPull<E extends EventOf<'verdict' | 'command/run'>>(
-  events: E[],
-): Map<number, E> {
+function latestByPull<E extends EventOf<'verdict' | 'command/run'>>(events: E[]): Map<number, E> {
   return events.reduce((latest, event) => {
     const number = event.subject.kind === 'pull' ? event.subject.number : undefined;
     if (number !== undefined && !latest.has(number)) latest.set(number, event);

@@ -2,6 +2,10 @@ import type { CheckReport, Signal } from '@tolva/core';
 import { html, type Html } from './html.ts';
 import { badge, empty, table } from './parts.ts';
 
+/** How far below its node a file's name sits, and how long a name is shown whole. */
+const labelGap = 20;
+const longestName = 22;
+
 /** A cycle as a check reports it: the files that import each other. */
 export interface Cycle {
   rule: string;
@@ -65,9 +69,9 @@ function node(member: string, [x, y]: number[]): Html {
   return html`<g
     ><title>${member}</title><circle cx="${x}" cy="${y}" r="6" /><text
       x="${x}"
-      y="${(y ?? 0) + 20}"
+      y="${(y ?? 0) + labelGap}"
       text-anchor="middle"
-      >${name.length > 22 ? `${name.slice(0, 21)}…` : name}</text
+      >${shortName(name)}</text
     ></g
   >`;
 }
@@ -90,4 +94,8 @@ export function graphIndicators(report: CheckReport): Html {
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+function shortName(name: string): string {
+  return name.length > longestName ? `${name.slice(0, longestName - 1)}…` : name;
 }

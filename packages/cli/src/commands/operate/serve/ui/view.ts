@@ -13,7 +13,7 @@ export interface PageRequest {
   fromHere: boolean;
 }
 
-export interface PageBody {
+interface PageBody {
   title: string;
   body: Html;
   refresh?: number;

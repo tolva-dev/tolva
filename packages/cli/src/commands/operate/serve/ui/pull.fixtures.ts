@@ -18,7 +18,7 @@ export function pullEvent(kind: string, payload: unknown, run = 'r1', head = 'h1
   } as RunEvent;
 }
 
-export function finding(effect: string, message: string, extra: object = {}) {
+function finding(effect: string, message: string, extra: object = {}) {
   return {
     status: 'tolva/verify',
     finding: {

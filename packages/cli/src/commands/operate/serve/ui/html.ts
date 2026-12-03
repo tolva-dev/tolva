@@ -16,7 +16,7 @@ export function raw(markup: string): Html {
   return { html: markup };
 }
 
-export function esc(text: string | number): string {
+function esc(text: string | number): string {
   return escapeXml(String(text));
 }
 

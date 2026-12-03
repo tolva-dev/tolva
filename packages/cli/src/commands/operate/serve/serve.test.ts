@@ -58,7 +58,8 @@ describe('operate:serve', () => {
     const html = await home.text();
     expect(html).toContain('<title>Overview · tolva</title>');
     expect(html).toContain('href="/?repo=o%2Fb">o/b</a>');
-    expect(html).not.toMatch(/<script>|https?:\/\/(?!127\.0\.0\.1|www\.w3\.org)/);
+    expect(html).not.toMatch(/<script\b(?![^>]*\bsrc="\/assets\/app\.js")/i);
+    expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1|www\.w3\.org)/);
     const pull = await (await fetch(`${url}/pull?repo=o/b&number=2`)).text();
     expect(pull).toContain('<code>stage:review</code>');
     expect(pull).toContain('No verdict recorded for this pull request.');

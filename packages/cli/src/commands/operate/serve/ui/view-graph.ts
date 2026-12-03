@@ -52,7 +52,7 @@ function measureForm(repo: string): Html {
   </form>`;
 }
 
-export function measuredBody(read: Read<CheckReport>): Html {
+function measuredBody(read: Read<CheckReport>): Html {
   if (!read.ok) return notice(`Could not measure the graph: ${read.error}`);
   const cycles = cyclesOf(read.result);
   return html`${cyclesBody(cycles)}

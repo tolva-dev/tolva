@@ -72,7 +72,7 @@ function runtimeName(event: Runtime): Html {
 }
 
 /** Links to the recordings, served read-only under `/recordings/`. */
-export function recordingLinks(paths: readonly string[]): Html {
+function recordingLinks(paths: readonly string[]): Html {
   if (paths.length === 0) return html`<span class="muted">-</span>`;
   return html`${paths.map((path) => html`<div>${link(recordingHref(path), path.split('/').slice(-2).join('/'))}</div>`)}`;
 }

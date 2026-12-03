@@ -17,6 +17,9 @@ const endpoints: Record<string, string[]> = {
   'quality:tradeoff': ['repo', 'window', 'merges'],
 };
 
+/** The statuses the server answers with besides the commands' own. */
+const statuses = { ok: 200, notFound: 404, notAllowed: 405, failed: 500 };
+
 /** The one write: answering a decision. */
 const decidePath = '/api/stage:decide';
 
@@ -34,10 +37,12 @@ export async function route(served: Served, request: IncomingMessage, response: 
     return send(response, failure(403, 'unknown host'));
   if (request.method === 'POST' && url.pathname === decidePath)
     return send(response, await act(served, request));
-  if (request.method !== 'GET') return void response.writeHead(405).end();
+  if (request.method !== 'GET') return void response.writeHead(statuses.notAllowed).end();
   if (embeddedElsewhere(request)) return send(response, failure(403, 'requested by another site'));
   if (url.pathname.startsWith('/api/')) return send(response, await read(served.ctx, url));
-  return sendFile(served, url, request, response).catch(() => void response.writeHead(500).end());
+  return sendFile(served, url, request, response).catch(
+    () => void response.writeHead(statuses.failed).end(),
+  );
 }
 
 async function sendFile(
@@ -47,7 +52,7 @@ async function sendFile(
   response: ServerResponse,
 ) {
   const asset = Object.hasOwn(assets, url.pathname) ? assets[url.pathname] : undefined;
-  if (asset) return void response.writeHead(200, assetHeaders(asset.type)).end(asset.body);
+  if (asset) return void response.writeHead(statuses.ok, assetHeaders(asset.type)).end(asset.body);
   if (url.pathname.startsWith('/recordings/')) {
     const { status, headers, body } = await recording(
       served.recordings,
@@ -55,7 +60,7 @@ async function sendFile(
     );
     return void response.writeHead(status, headers).end(body);
   }
-  return sendPage(response, served, url, sentFromHere(request));
+  return sendPage(response, served, url, request);
 }
 
 async function act(served: Served, request: IncomingMessage): Promise<Reply> {
@@ -76,13 +81,21 @@ async function read(ctx: CommandContext, url: URL): Promise<Reply> {
   return { status: code === exitCodes.ok ? 200 : 400, body: output };
 }
 
-async function sendPage(response: ServerResponse, served: Served, url: URL, fromHere: boolean) {
+async function sendPage(
+  response: ServerResponse,
+  served: Served,
+  url: URL,
+  request: IncomingMessage,
+) {
   const { access, ctx } = served;
+  const fromHere = sentFromHere(request);
   const token = access.embed ? access.token : undefined;
   const html = await page({ ctx, url, actions: access.token !== undefined, token, fromHere });
   if (html === undefined)
-    return void response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
-  response.writeHead(200, pageHeaders).end(html);
+    return void response
+      .writeHead(statuses.notFound, { 'content-type': 'text/plain' })
+      .end('Not found');
+  response.writeHead(statuses.ok, pageHeaders).end(html);
 }
 
 function assetHeaders(type: string) {

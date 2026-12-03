@@ -17,7 +17,7 @@ export interface LayoutOptions {
 }
 
 /** The mark on dark (sodium strokes, ice dot) or light (ink strokes, sodium dot), by theme. */
-export const mark = raw(
+const mark = raw(
   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="mark-line" d="M12 16 H52 L37 34 V46 H27 V34 Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path class="mark-line" d="M19 24 H45" stroke-width="3" stroke-linecap="round"/><circle class="mark-dot" cx="32" cy="54" r="3.2"/></svg>',
 );
 

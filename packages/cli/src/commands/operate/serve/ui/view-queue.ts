@@ -46,9 +46,7 @@ export function statusBody(read: Read<SchedulerStatus>): Html {
 /** The result has the shape this page knows; anything else is shown field by field. */
 function isScheduler(result: unknown): result is SchedulerStatus {
   const value = result as Partial<SchedulerStatus> | null;
-  return (
-    typeof value === 'object' && value !== null && 'daemon' in value && Array.isArray(value.budgets)
-  );
+  return Array.isArray(value?.budgets) && value?.daemon !== undefined;
 }
 
 export function limitedBody(read: Read<LogView>): Html {

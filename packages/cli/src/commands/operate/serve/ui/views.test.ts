@@ -23,7 +23,9 @@ const decision: OpenEntry = {
 };
 
 describe('the decisions inbox', () => {
-  const page = squashed(decisionsBody({ ok: true, result: { decisions: [decision] } }, true).html);
+  const page = squashed(
+    decisionsBody({ ok: true, result: { decisions: [decision] } }, { actions: true }).html,
+  );
 
   it('gives each answer a labelled field and a button that starts disabled', () => {
     expect(page).toContain('<label for="d0-arg">Argument');
@@ -41,7 +43,7 @@ describe('the decisions inbox', () => {
   });
 
   it('says when answers are off or nothing waits', () => {
-    const off = decisionsBody({ ok: true, result: { decisions: [] } }, false).html;
+    const off = decisionsBody({ ok: true, result: { decisions: [] } }, { actions: false }).html;
     expect(off).toContain('Answers are off on this host');
     expect(off).toContain('Nothing is waiting for you.');
   });

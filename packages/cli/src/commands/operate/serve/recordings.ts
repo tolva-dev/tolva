@@ -52,7 +52,7 @@ export async function recording(root: string, urlPath: string): Promise<Served> 
 }
 
 /** The real path of `urlPath` inside `root`, or undefined when it is not one. */
-export async function resolvedPath(root: string, urlPath: string): Promise<string | undefined> {
+async function resolvedPath(root: string, urlPath: string): Promise<string | undefined> {
   const segments = segmentsOf(urlPath);
   if (!segments) return undefined;
   try {

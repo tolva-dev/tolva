@@ -11,18 +11,27 @@ export const decisionsView: View = {
   label: 'Decisions',
   async render({ ctx, repo, actions }) {
     const read = await readCommand<DecisionsView>(ctx, ['operate:decisions', ...repoFlag(repo)]);
-    return { title: 'Decisions waiting for you', body: decisionsBody(read, actions), refresh: 300 };
+    return {
+      title: 'Decisions waiting for you',
+      body: decisionsBody(read, { actions }),
+      refresh: 300,
+    };
   },
 };
 
-export function decisionsBody(read: Read<DecisionsView>, actions: boolean): Html {
+/** Whether answers can be posted from the page. */
+export interface Answering {
+  actions: boolean;
+}
+
+export function decisionsBody(read: Read<DecisionsView>, answering: Answering): Html {
   if (!read.ok) return notice(`Could not read the decisions: ${read.error}`);
   const { decisions } = read.result;
-  return html`${actionsNote(actions)}
+  return html`${actionsNote(answering)}
   ${decisions.length === 0 ? empty('Nothing is waiting for you.') : html`<div class="cards">${decisions.map(decisionCard)}</div>`}`;
 }
 
-function actionsNote(actions: boolean): Html {
+function actionsNote({ actions }: Answering): Html {
   return actions
     ? html`<p class="muted">
         An answer posts the same <code>/tolva</code> comment <code>tolva decide</code> posts, with

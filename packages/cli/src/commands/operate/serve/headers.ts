@@ -6,7 +6,7 @@ import { styles } from './ui/styles.ts';
  * What every page may load: its own stylesheet and script, nothing inline, nothing from elsewhere,
  * and it may not be framed. Inline SVG is markup, not script, so the charts still draw.
  */
-export const contentPolicy = [
+const contentPolicy = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
