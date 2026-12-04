@@ -1,4 +1,5 @@
 import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
+import { typesRules } from './strictness.ts';
 import { dartRecipe, flutterRecipe } from './recipe.ts';
 
 /**
@@ -16,6 +17,7 @@ export const dart: Ecosystem = {
   lockfiles: [{ path: 'pubspec.lock', packageManager: 'pub' }],
   linters: [{ language: 'dart', configs: ['analysis_options.yaml'] }],
   updateEcosystems: { pub: 'pub' },
+  moduleRules: [typesRules],
   ciRecipes: [flutterRecipe, dartRecipe],
   testFiles: [/_test\.dart$/, /(^|\/)integration_test\//],
 };
