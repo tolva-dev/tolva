@@ -41,9 +41,18 @@ describe('releaseBase', () => {
     repo.git('push', '-q', 'origin', 'v1.0.0');
     repo.git('tag', '-d', 'v1.0.0');
     const since = { version: '1.1.0', since: 'v1.0.0' };
-    expect(await releaseBase(repo.root, since, 'merge-base')).toBe(tagged);
-    expect(await releaseBase(repo.root, { version: '1.1.0', since: 'v0.9.0' }, 'mb')).toBe('mb');
-    expect(await releaseBase(repo.root, undefined, 'mb')).toBe('mb');
+    expect(await releaseBase(repo.root, since, 'merge-base')).toEqual({
+      commit: tagged,
+      tagMissing: false,
+    });
+    expect(await releaseBase(repo.root, { version: '1.1.0', since: 'v0.9.0' }, 'mb')).toEqual({
+      commit: 'mb',
+      tagMissing: true,
+    });
+    expect(await releaseBase(repo.root, undefined, 'mb')).toEqual({
+      commit: 'mb',
+      tagMissing: false,
+    });
   });
 });
 
@@ -74,6 +83,32 @@ describe('stage:verify on a release candidate', () => {
     expect(payloadsOf(events, 'work/classified')).toMatchObject([
       { workType: 'release', source: 'plan' },
     ]);
+  });
+});
+
+describe('stage:verify on a release candidate whose last tag is missing', () => {
+  it('says it compared with the merge base and asks for a decision', async () => {
+    const repo = await pullRequest({ 'package.json': '{"name":"a","version":"1.0.0"}\n' }, change);
+    const events: RunEvent[] = [];
+    const io = fakeIo(
+      {},
+      { cwd: repo.root, env: { PATH: process.env.PATH }, events: (e) => events.push(e) },
+    );
+    const code = await run(
+      ['verify', '5'],
+      [verifyCommand(builtinModules, async () => candidateForge(repo.head), noAgents)] as never,
+      io,
+    );
+    const out = io.out.join('\n');
+    expect(code).toBe(3);
+    expect(out).toContain(
+      'compared with the merge base: the last release tag `v1.0.0` could not be resolved',
+    );
+    expect(payloadsOf(events, 'finding')).toContainEqual(
+      expect.objectContaining({
+        finding: expect.objectContaining({ kind: 'release/tag-missing' }),
+      }),
+    );
   });
 });
 

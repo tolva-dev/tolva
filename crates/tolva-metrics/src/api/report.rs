@@ -10,6 +10,10 @@ pub struct ApiReport {
     pub schema: u32,
     /// By path; files without a signature or a re-export are left out.
     pub files: Vec<ApiFile>,
+    /// Files of a supported language the engine could not read or parse without errors, sorted:
+    /// their signatures are unknown, so they are not compared. Left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unmeasured: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -23,6 +27,19 @@ pub struct ApiFile {
     /// Python `__init__.py`), sorted; left out when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reexports: Vec<String>,
+    /// The names it exports again (`export { a } from`, `pub use a::B`, `pub mod a;`, an
+    /// `__init__.py`'s `from … import`), `*` for a glob, by line; left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reexported: Vec<Reexported>,
+}
+
+/// One name a file exports again from another module.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Reexported {
+    /// The name importers see (the alias of `b as c`), or `*` for a glob.
+    pub name: String,
+    /// One-based, of the statement.
+    pub line: usize,
 }
 
 /// One named function or method outside other functions, exported or not.

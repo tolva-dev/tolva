@@ -3,10 +3,11 @@ import { apiSurfaceAt, apiSurfaceTool, parseApiSurface } from './api-surface.ts'
 import { toolsOf } from './testing/tools.ts';
 
 const signature = { name: 'f', kind: 'function', line: 1, exported: true, params: [] };
-const report = (...paths: string[]) =>
+const report = (paths: string[], unmeasured?: string[]) =>
   JSON.stringify({
     schema: 1,
     files: paths.map((path) => ({ path, language: 'typescript', signatures: [signature] })),
+    ...(unmeasured && { unmeasured }),
   });
 
 describe('apiSurfaceTool', () => {
@@ -17,9 +18,14 @@ describe('apiSurfaceTool', () => {
 
 describe('parseApiSurface', () => {
   it('reads the files of a schema 1 report', () => {
-    expect(parseApiSurface(report('a.ts'))).toEqual([
-      { path: 'a.ts', language: 'typescript', signatures: [signature] },
-    ]);
+    expect(parseApiSurface(report(['a.ts']))).toEqual({
+      files: [{ path: 'a.ts', language: 'typescript', signatures: [signature] }],
+      unmeasured: [],
+    });
+  });
+
+  it('reads the files the engine could not measure', () => {
+    expect(parseApiSurface(report([], ['b.ts'])).unmeasured).toEqual(['b.ts']);
   });
 
   it('rejects another schema', () => {
@@ -30,8 +36,10 @@ describe('parseApiSurface', () => {
 });
 
 describe('apiSurfaceAt', () => {
-  it('leaves out test files', async () => {
-    const tools = toolsOf({ 'tolva-metrics api': report('src/a.ts', 'src/a.test.ts') });
-    expect((await apiSurfaceAt(tools)).map((file) => file.path)).toEqual(['src/a.ts']);
+  it('leaves out test files, measured or not', async () => {
+    const text = report(['src/a.ts', 'src/a.test.ts'], ['src/b.ts', 'src/b.test.ts']);
+    const surface = await apiSurfaceAt(toolsOf({ 'tolva-metrics api': text }));
+    expect(surface.files.map((file) => file.path)).toEqual(['src/a.ts']);
+    expect(surface.unmeasured).toEqual(['src/b.ts']);
   });
 });

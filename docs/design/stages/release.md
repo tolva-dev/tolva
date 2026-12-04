@@ -55,7 +55,9 @@ branch ([scope](../structure/scheduler.md#triggers)).
 1. **Version.** The bump is the highest the changes call for: `major` for a breaking commit (`!` or
    a `BREAKING CHANGE:` footer) or a merged pull request with a finding of a `release.breaking`
    kind (by default `api/breaking-change`, a breaking change to the exported API Verify found on
-   it: [API](verify/static.md#api); `breaking: []` turns it off); `minor` for a `feat` commit or a direct dependency the manifests moved a major version
+   it: [API](verify/static.md#api); `breaking: []` turns it off). Only the findings of the last head
+   Verify judged on a pull request (the head that merged) count, so a breaking change an earlier
+   head had and a later head fixed does not make the release major; `minor` for a `feat` commit or a direct dependency the manifests moved a major version
    (read with the ecosystems' dependency update readers); `patch` otherwise. Commit messages and the
    merged pull requests' titles both count. Before 1.0.0 a breaking change moves the minor version.
    The first release takes the version the manifests declare, else 0.1.0. The owner overrides it
@@ -88,7 +90,11 @@ real candidate `stage:verify` also:
 
 - **Compares with the last release.** The head is measured against the tag's commit instead of the
   merge base: indicators, the trade-off, claim cases, smoke and differential checks all judge the
-  release as a whole. The diff budget and patch coverage stay on the candidate's own diff.
+  release as a whole. The diff budget and patch coverage stay on the candidate's own diff. When
+  the tag the marker names cannot be fetched or resolved, Verify falls back to the merge base but
+  says so: the report reads `compared with the merge base: the last release tag … could not be
+resolved`, and a `release/tag-missing` finding, `decide` by default, asks the owner whether to
+  release on that comparison.
 - **Smoke tests the built package.** Every ecosystem's `release.pack` that applies packs the
   package at the head, installs the archive into an empty directory without running its scripts,
   and loads it (npm: `npm pack` or `pnpm pack`, `npm install --ignore-scripts`, `import()` of the

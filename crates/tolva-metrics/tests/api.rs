@@ -32,11 +32,21 @@ fn check(language: &str) {
 
 #[test]
 fn leaves_out_files_without_signatures_and_unsupported_languages() {
-    assert_eq!(
-        tolva_metrics::api::api_source("a.ts", b"const a = 1;\n").map(|file| file.signatures.len()),
-        Some(0)
-    );
+    let read = tolva_metrics::api::api_source("a.ts", b"const a = 1;\n").expect("TypeScript");
+    assert!(read.complete);
+    assert_eq!(read.file.map(|file| file.signatures.len()), Some(0));
     assert!(tolva_metrics::api::api_source("a.txt", b"fn a() {}\n").is_none());
+}
+
+#[test]
+fn keeps_what_it_read_of_a_file_with_syntax_errors_but_marks_it_incomplete() {
+    let read = tolva_metrics::api::api_source(
+        "a.ts",
+        b"export function f() {}\nexport type * from './b';\n",
+    )
+    .expect("TypeScript");
+    assert!(!read.complete);
+    assert_eq!(read.file.map(|file| file.path), Some("a.ts".to_string()));
 }
 
 fn report(language: &str) -> tolva_metrics::api::ApiReport {

@@ -55,7 +55,8 @@ export async function gatherChange(
   const agents = boundAgents(agentsFor, registry.agents);
   const origin = originOf(pull, registry.bots, forge.repo);
   const candidate = candidateOf(pull, forge.repo);
-  const compared = await releaseBase(root, candidate, base);
+  const baseline = await releaseBase(root, candidate, base);
+  const compared = baseline.commit;
   const isTest = testFiles(registry.ecosystems);
   const artifacts = await headArtifacts(ctx, forge, head);
   const bundles = await changeBundles(ctx, forge, compared);
@@ -140,7 +141,13 @@ export async function gatherChange(
     api,
   });
   const answers = await readVerdictAnswers(forge, number, head);
-  const release = await releaseCheck(ctx, candidate, head, registry.ecosystems);
+  const release = await releaseCheck(
+    ctx,
+    candidate,
+    head,
+    registry.ecosystems,
+    baseline.tagMissing,
+  );
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
