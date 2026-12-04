@@ -1,8 +1,6 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../git/git.fixtures.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 import { bundleArtifactSource } from './option.ts';
 
 const manifest = {
@@ -12,7 +10,7 @@ const manifest = {
 
 describe('bundleArtifactSource', () => {
   it('takes the bundle’s artifacts first, then those of --artifacts other jobs produced', async () => {
-    const cwd = await mkdtemp(join(tmpdir(), 'tolva-bundle-'));
+    const cwd = await temporaryDirectory('tolva-bundle-');
     await writeFiles(cwd, {
       'bundle/tolva-measure.json': JSON.stringify(manifest),
       'bundle/tolva-tests/junit.xml': 'bundled',
@@ -30,7 +28,7 @@ describe('bundleArtifactSource', () => {
   });
 
   it('refuses a directory without a bundle, and is nothing without --bundle', async () => {
-    const cwd = await mkdtemp(join(tmpdir(), 'tolva-bundle-'));
+    const cwd = await temporaryDirectory('tolva-bundle-');
     await expect(bundleArtifactSource({ cwd, values: { bundle: 'none' } })).rejects.toThrow(
       'holds no tolva-measure.json',
     );
