@@ -8,7 +8,7 @@ import {
 import { rubygemsUpstream } from './rubygems.ts';
 
 const locked = /^([A-Za-z0-9][\w.-]*) \((\d[\w.]*)(?:-[\w-]+)?\)$/;
-const spec = /^ {4}([A-Za-z0-9][\w.-]*) \((\d[\w.]*)(?:-[\w-]+)?\)$/;
+export const lockedSpec = /^ {4}([A-Za-z0-9][\w.-]*) \((\d[\w.]*)(?:-[\w-]+)?\)$/;
 
 /** Gems locked in Gemfile.lock, diffed from the `.gem` files RubyGems publishes. */
 export const bundlerUpdates: DependencyUpdateReader = {
@@ -29,7 +29,7 @@ export const bundlerUpdates: DependencyUpdateReader = {
 /** The specs (indented four spaces) of the whole lockfiles, else the changed lines. */
 function lockedUpdates(file: ChangedLines) {
   return (
-    blobUpdates(file, 'bundler', (text) => lineEntries(text, spec)) ??
+    blobUpdates(file, 'bundler', (text) => lineEntries(text, lockedSpec)) ??
     pairedUpdates(file, locked, 'bundler')
   );
 }

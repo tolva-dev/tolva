@@ -160,7 +160,7 @@ Language linters the ecosystems add, run locally when CI publishes no SARIF for 
 
 ## lockfile
 
-Lockfiles: duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear.
+Lockfiles: missing or out of date, duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear.
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
@@ -168,6 +168,8 @@ Lockfiles: duplicate versions a dedupe would merge, direct and transitive depend
 | `deps/libyear` | Years the locked direct dependencies lag behind their latest releases, summed (libyear, raw value). | maintainability | low | — |
 | `deps/transitive` | Locked packages, by name and version, that no manifest declares directly and the repository does not own (raw value). | maintainability | low | — |
 | `lockfile/duplicate-versions` | Packages locked at several versions within one compatible range. | performance-efficiency | low | deterministic |
+| `lockfile/missing` | Manifests that call for a lockfile the repository does not commit. | reliability | medium | deterministic |
+| `lockfile/out-of-date` | Lockfiles that do not lock every dependency the manifests declare. | reliability | medium | deterministic |
 
 ## manifest
 
@@ -302,7 +304,7 @@ Type safety: escapes from the type checker, the share of code free of them, and 
 | --- | --- | --- | --- | --- |
 | `types/coverage` | Code lines free of type escapes in non-test sources of typed languages, in percent (raw value). | maintainability | low | — |
 | `types/escapes` | Type escapes such as any, @ts-ignore, and type: ignore in non-test code. | maintainability | low | agent |
-| `types/strict-off` | TypeScript projects without strict mode. | maintainability | medium | agent |
+| `types/strict-off` | Strict compiler and type checker settings left off, read from configuration files. | maintainability | medium | agent |
 
 ## unused
 

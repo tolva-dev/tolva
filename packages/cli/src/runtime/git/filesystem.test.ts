@@ -1,12 +1,12 @@
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { nodeFileSystem } from './filesystem.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 describe('nodeFileSystem', () => {
   it('reads files, returns undefined for missing ones, and globs relative paths', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-'));
+    const root = await temporaryDirectory('tolva-');
     await mkdir(join(root, 'a'));
     await writeFile(join(root, 'a', 'x.yml'), 'x');
     await writeFile(join(root, 'a', 'y.yaml'), 'y');

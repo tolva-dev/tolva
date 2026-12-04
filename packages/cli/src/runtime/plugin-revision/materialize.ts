@@ -1,11 +1,11 @@
 import { existsSync, rmSync } from 'node:fs';
-import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { gitFileSystem } from '../git/git-filesystem.ts';
 import { escapes, localReferences, manifestPaths } from './imports.ts';
+import { tempDir } from '../storage/temp.ts';
 
 /**
  * The absolute path of a copy of the repository plugin at `specifier` (relative to `root`) as it is
@@ -15,6 +15,19 @@ import { escapes, localReferences, manifestPaths } from './imports.ts';
 export function materializePlugin(root: string, revision: string, specifier: string) {
   const key = `${root}\0${revision}\0${specifier}`;
   return cached(copies, key, () => copyPlugin(root, revision, specifier));
+}
+
+/**
+ * Forgets every materialized revision and removes its scratch directory, for a long-running process
+ * between passes when nothing runs: without it each new default-branch commit leaves a copy and its
+ * map entries behind for the life of the daemon. Later loads materialize afresh.
+ */
+export function releasePluginRevisions(): number {
+  const released = made.length;
+  removeScratches();
+  made.length = 0;
+  [copies, scratches, written].forEach((map) => map.clear());
+  return released;
 }
 
 interface Scratch {
@@ -99,11 +112,18 @@ function scratchFor(root: string, revision: string): Promise<Scratch> {
 }
 
 async function makeScratch(root: string, revision: string): Promise<Scratch> {
-  const dir = await mkdtemp(join(tmpdir(), 'tolva-plugins-'));
-  if (made.push(dir) === 1) process.once('exit', removeScratches);
+  const dir = await tempDir('plugins-');
+  if (made.push(dir) === 1 && !exitHooked) hookExit();
   const modules = join(root, 'node_modules');
   if (existsSync(modules)) await symlink(modules, join(dir, 'node_modules'), 'dir');
   return { dir, fs: await gitFileSystem(root, revision) };
+}
+
+let exitHooked = false;
+
+function hookExit(): void {
+  exitHooked = true;
+  process.once('exit', removeScratches);
 }
 
 function removeScratches(): void {

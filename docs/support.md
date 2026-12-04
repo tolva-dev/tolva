@@ -13,40 +13,88 @@ Language-neutral rules (workflows, CI configs, containers, documentation, secret
 and the standard reports below) work for every repository. This table shows what depends on the
 ecosystem.
 
-| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules | Dependency review | Gate workflow                  |
-| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- | ------------------------------ |
-| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            | ✅ vitest                      |
-| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ✅ PyPI           | ✅ pytest                      |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ✅ Maven Central  | ✅ Gradle, Maven               |
-| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ module proxy   | ✅                             |
-| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ✅ crates.io      | ✅                             |
-| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ✅ NuGet          | ✅                             |
-| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ✅ Packagist      | ✅ PHPUnit                     |
-| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       | ✅ RSpec                       |
-| Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                  | ✅ SwiftLint  | ⬜         | ⬜                | ✅ `swift test`                |
-| Dart/Flutter          | ✅       | —                   | ⬜                 | ✅ pub              | ✅            | ⬜         | ⬜                | ✅ `dart test`, `flutter test` |
-| Elixir                | ✅       | ⬜                  | ✅ Mix             | ✅                  | ✅ Credo      | —          | ⬜                | ✅ ExUnit                      |
-| Scala                 | ✅       | —                   | ⬜                 | —                   | ⬜            | ⬜         | ⬜                | ⬜                             |
-| C/C++                 | ✅       | —                   | —                  | ⬜                  | ⬜            | —          | ⬜                | ⬜                             |
-| Docker                | ✅       | —                   | —                  | ✅                  | —             | —          | ✅ registry API   | —                              |
-| Shell                 | ✅       | —                   | —                  | —                   | —             | —          | —                 | —                              |
-| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                | —                              |
-| Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 | via plugins                    |
+| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage  | Linter config | Type rules                      | Dependency review           | Gate workflow                  |
+| --------------------- | -------- | ------------------- | ------------------ | -------------------- | ------------- | ------------------------------- | --------------------------- | ------------------------------ |
+| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                   | ✅            | ✅ TS                           | ✅ npm                      | ✅ vitest                      |
+| Python                | ✅       | ✅                  | ✅                 | ✅ pip, uv           | ✅            | ✅                              | ✅ PyPI                     | ✅ pytest                      |
+| Java/Kotlin           | ✅       | ✅ Java             | ✅ Gradle          | ✅ Gradle, Maven     | ✅            | ✅ warnings as errors           | ✅ Maven Central            | ✅ Gradle, Maven               |
+| Go                    | ✅       | ✅                  | ✅                 | ✅                   | ✅            | —                               | ✅ module proxy             | ✅                             |
+| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                   | — (clippy)    | —                               | ✅ crates.io                | ✅                             |
+| C#/.NET               | ✅       | ✅                  | ✅ NuGet           | ✅                   | ✅ analyzers  | ✅ Nullable, warnings as errors | ✅ NuGet                    | ✅                             |
+| PHP                   | ✅       | ✅                  | ✅ Composer        | ✅                   | ✅            | ✅ PHPStan, Psalm level         | ✅ Packagist                | ✅ PHPUnit                     |
+| Ruby                  | ✅       | ✅                  | ✅ Bundler         | ✅                   | ✅            | —                               | ✅ RubyGems                 | ✅ RSpec                       |
+| Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                   | ✅ SwiftLint  | ✅ strict concurrency           | ✅ SwiftPM                  | ✅ `swift test`                |
+| Dart/Flutter          | ✅       | —                   | ✅ pub             | ✅ pub               | ✅            | ✅ strict modes                 | ✅ pub.dev                  | ✅ `dart test`, `flutter test` |
+| Elixir                | ✅       | ✅ Elixir, Erlang   | ✅ Mix             | ✅                   | ✅ Credo      | —                               | ✅ hex.pm                   | ✅ ExUnit                      |
+| Scala                 | ✅       | —                   | ✅ sbt             | —                    | ✅            | ✅ fatal warnings               | ✅ sbt                      | ✅ sbt, scoverage              |
+| C/C++                 | ✅       | —                   | —                  | ✅ vcpkg, submodules | ✅            | —                               | ✅ vcpkg, Conan, submodules | ✅ CMake, gcovr                |
+| Docker                | ✅       | —                   | —                  | ✅                   | —             | —                               | ✅ registry API             | —                              |
+| Shell                 | ✅       | —                   | —                  | —                    | —             | —                               | —                           | —                              |
+| GitHub Actions        | ✅       | —                   | —                  | ✅                   | —             | —                               | ✅                          | —                              |
+| Others                | —        | via plugins         | —                  | —                    | —             | —                               | —                           | via plugins                    |
 
 - **Detected**: tolva recognizes the language from marker files, so rules that apply to it turn on.
   Shell is `.sh`, `.bash`, and `.zsh` files, or extensionless files whose first line is a shell
   shebang (`sh`, `bash`, `zsh`, `dash`, `ksh`; up to 200 files are read). It turns on `shell`;
   `complexity` and `vulnerabilities` do not count it as a language.
 - **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
-  Dockerfiles. Java judges only non-LTS releases, since LTS support depends on the vendor. Swift
-  versions (`.swift-version`) are read but not judged, and Dart and Flutter are not read, because
-  they publish no end-of-life dates.
-- **Group C** (Swift, Dart/Flutter, Elixir, Scala, C/C++): Swift, Dart, and Elixir are detected
-  from `Package.swift`, `pubspec.yaml`, and `mix.exs`, with a gate workflow; Scala (`build.sbt`)
-  and C/C++ (`CMakeLists.txt`, `meson.build`) are detected only, which turns on the
-  language-neutral modules.
+  Dockerfiles. Java LTS lines are judged by Eclipse Temurin's support dates, the vendor-neutral
+  Adoptium build; other Java releases end when the next one ships. Elixir (`elixir-version`,
+  `elixir` and `hexpm/elixir` images) and Erlang/OTP (`otp-version`, `erlang` images) are read from
+  `.tool-versions`, setup-beam inputs, and images. Swift versions (`.swift-version`) are read but
+  not judged, and Dart and Flutter are not read, because they publish no end-of-life dates.
+- **Group C** (Swift, Dart/Flutter, Elixir, Scala, C/C++): detected from `Package.swift`,
+  `pubspec.yaml`, `mix.exs`, `build.sbt`, and `CMakeLists.txt` or `meson.build`, with their linter
+  configuration (and Scala's compiler settings) read. The C/C++ gate workflow is for CMake: a Debug
+  build with `--coverage` (through the runner's vcpkg when `vcpkg.json` exists), CTest writing
+  JUnit, and gcovr writing Cobertura; meson builds get none. The Scala gate workflow runs
+  `sbt test`, with `coverage ... coverageAggregate` and its Cobertura report when `project/*.sbt`
+  adds sbt-scoverage.
+- **Lockfile**: the `lockfile` module reads the lockfile at the root (`lockfile/duplicate-versions`,
+  `deps/*`) and checks it against the manifests, statically: `lockfile/missing` where the manifests
+  call for one and `lockfile/out-of-date` for a declared dependency it does not lock. A lockfile is
+  called for by a go.mod that requires modules (`go.sum`), a pyproject.toml with `[tool.poetry]` or
+  `[tool.uv]` and dependencies, a Pipfile with packages, a `project` composer.json, a Gemfile
+  without a root gemspec, a `publish_to: none` pubspec.yaml, a project that sets
+  `RestorePackagesWithLockFile` (itself or in the nearest `Directory.Build.props`; beside each
+  project), a root Gradle build that calls `lockAllConfigurations()`, and an sbt build with the
+  sbt-dependency-lock plugin (`build.sbt.lock`). Libraries are not asked for one, since the
+  applications that install them pick the versions. Out of date compares names: go.mod
+  requirements without a `/go.mod` checksum (replaced modules aside), pyproject.toml and Pipfile
+  dependencies, `require` and `require-dev`, Gemfile `gem` lines against `DEPENDENCIES`, pubspec
+  `dependencies` and `dev_dependencies`, root project `PackageReference`s against `Direct`
+  entries, and literal Gradle and sbt coordinates of the root build. Maven has no lockfile. JavaScript,
+  Rust, Swift, and Elixir lockfiles are read for duplicates and counts only.
+- **Linter config**: `manifest/no-linter` looks for each language's linter configuration files
+  anywhere in the repository, or settings kept in another file. Java and Kotlin share one entry:
+  Checkstyle, PMD, SpotBugs, and detekt files, a Gradle or Maven build file (or version catalog)
+  naming Spotless, Checkstyle, PMD, SpotBugs, detekt, ktlint, ktfmt, or Error Prone, or ktlint
+  settings in `.editorconfig`. C# counts Roslyn analyzers configured beyond the SDK defaults:
+  `dotnet_diagnostic` severities in `.editorconfig`, a global config or rule set, StyleCop or
+  CSharpier settings, `AnalysisLevel`, `AnalysisMode`, or `EnforceCodeStyleInBuild` in MSBuild
+  files, or an analyzer package (F# counts FSharpLint and Fantomas). PHP counts PHP_CodeSniffer,
+  PHP-CS-Fixer, PHPStan, Psalm, Easy Coding Standard, Pint, and PHPMD files, or one of them required
+  in composer.json. Scala counts scalafmt, scalafix, and Scalastyle files or WartRemover in the sbt
+  build; C/C++ `.clang-tidy`, `.clang-format`, and `CPPLINT.cfg`, or CMake's `CMAKE_<LANG>_CLANG_TIDY`,
+  `_CPPCHECK`, or `_CPPLINT`.
+- **Type rules**: `types/escapes` counts escapes in TypeScript and Python. `types/strict-off` reads
+  compiler and checker settings from configuration files, never by building, and reports what is
+  off, one finding per file and setting; a setting tolva cannot see (a base config, a parent pom,
+  an included option set, a value built from properties) is left alone. TypeScript: `strict` in
+  the root tsconfig. Java/Kotlin: javac's `-Werror` or Maven's `failOnWarning`, or Kotlin's
+  `allWarningsAsErrors`, in any Gradle or Maven build file, reported on the root build file. C#:
+  per SDK-style project, `<Nullable>enable</Nullable>` (when its target frameworks or `LangVersion`
+  have nullable reference types) and `<TreatWarningsAsErrors>true`, in the project or a
+  `Directory.Build` file above it; a `-warnaserror` passed only in CI is not seen. PHP: a root
+  PHPStan `level` below 5 or Psalm `errorLevel` above 4, or no PHPStan or Psalm at all. Swift:
+  complete concurrency checking in Package.swift (the Swift 6 language mode, or the
+  `StrictConcurrency` feature or flag under older tools). Dart: `strict-casts`, `strict-inference`,
+  and `strict-raw-types` in analysis_options.yaml. Scala: `-Xfatal-warnings` or `-Werror` in the
+  sbt build, or sbt-tpolecat.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
-  detected package manager needs, Docker included when the repository has a Dockerfile.
+  detected package manager needs, Docker included when the repository has a Dockerfile, `vcpkg`
+  when it has `vcpkg.json`, and `gitsubmodule` when it has `.gitmodules` (in any language).
+  Dependabot does not update sbt or Conan, so they are not expected.
 - **Gate workflow**: `tolva init` writes the test steps that produce `tolva-tests` and
   `tolva-coverage` with the test runner and coverage tool the project already uses, and a comment
   naming the plugin, gem, or package to add for a report it cannot write yet.
@@ -75,6 +123,24 @@ ecosystem.
   the linux/amd64 image's created date, platforms, user, entrypoint, environment, labels, and layer
   count and size. Images are never pulled or run. Usage is where the image appears in Dockerfiles,
   compose files, and workflow `container:` and `services:`.
+- **Dependency review, group C**: these also diff two downloaded archives and run nothing in them.
+  SwiftPM pins in `Package.resolved` (named by repository, `github.com/owner/name`) compare the
+  GitHub archives of the two tags, with or without a `v`; a new package plugin or binary target in
+  `Package.swift` is a finding. pub.dev packages in `pubspec.lock` (hosted ones only) and hex.pm
+  packages in `mix.lock` (not private organizations) compare the registry archives, checked
+  against the SHA-256 the registry lists; a new Dart build hook (`hook/build.dart`) or a new
+  native build in a Hex package (a `Makefile`, `CMakeLists.txt`, or Rustler crate) is a finding,
+  and retracted or retired versions, SDK or Elixir requirement changes, and new dependencies or
+  build tools are noted. sbt coordinates in `*.sbt` and `project/*.scala` (inline or a `val` of the
+  same file) compare like Maven Central, a cross-built `%%` library as the first of `_3`, `_2.13`,
+  and `_2.12` the new version exists for, and `addSbtPlugin` as `_2.12_1.0`; sbt updates come from
+  Renovate, since Dependabot does not read sbt. vcpkg's `builtin-baseline` in `vcpkg.json` lists
+  the manifest's ports whose version the new baseline changes and diffs their `portfile.cmake`
+  and port `vcpkg.json` (ten ports at most); `overrides` and `version>=` changes are not read.
+  Conan references in `conanfile.txt`, `conanfile.py`, and `conan.lock` compare the upstream
+  source archives (tar.gz or zip) that ConanCenter's recipe lists, checked against its SHA-256;
+  other remotes are not read. A git submodule moved to another commit compares the GitHub
+  archives of the two commits, its URL read from `.gitmodules` at the head.
 - `notes/aging` reads comments in C-family, hash, SQL and Lua, Lisp, Erlang and TeX, and HTML and
   XML syntaxes, chosen by file extension, and dates them by blame, so it needs the git history.
 - Local analysis tools run at the pinned version from the PATH, or through `uvx` (zizmor, ruff,
@@ -121,21 +187,44 @@ Tools a repository already runs in CI feed tolva through five artifacts
 | `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; license listings: `pnpm licenses list --json`, `cargo metadata`, `pip inspect`, Go module license files, Bundler's cached gem metadata |
 | `tolva-bench`    | tolva-bench JSON | ✅     | `bench/*`, Verify `bench/regression`    | any benchmark harness, converted; tolva's own engine bench job (`scripts/bench-engine.ts`)                                                   |
 
+## Producers
+
+`tolva measure` runs or collects every producer into a measurement bundle that `stage:verify`,
+`quality:check`, and `quality:record` read with `--bundle`
+([CI contract](design/interfaces/ci-contract.md#producers)).
+
+| Producer                   | Side       | Artifact         | Status | Where it comes from                                                                                             |
+| -------------------------- | ---------- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| `tests`                    | repository | `tolva-tests`    | ✅     | the ecosystem's `init` CI steps (JUnit), or `--artifacts`                                                       |
+| `coverage`                 | repository | `tolva-coverage` | ✅     | the ecosystem's `init` CI steps (lcov or Cobertura), or `--artifacts`                                           |
+| `sbom`                     | repository | `tolva-sbom`     | ✅     | syft or the ecosystem's license listing step, or `--artifacts`                                                  |
+| `findings`                 | repository | `tolva-findings` | ✅     | the repository's own SARIF steps, passed to the measure step                                                    |
+| `tolva-metrics`            | tolva      | `tolva-tools`    | ✅     | the engine's size, complexity, documentation, and smells run                                                    |
+| `tolva-metrics:history`    | tolva      | `tolva-tools`    | ✅     | the engine's hotspots from history                                                                              |
+| `tolva-metrics:duplicates` | tolva      | `tolva-tools`    | ✅     | the engine's duplicate blocks                                                                                   |
+| `tolva-metrics:graph`      | tolva      | `tolva-tools`    | ✅     | the engine's module graph                                                                                       |
+| `tolva-metrics:api`        | tolva      | `tolva-tools`    | ✅     | the engine's exported API, which Verify diffs between base and head                                             |
+| pinned local tools         | tolva      | `tolva-tools`    | ✅     | one per tool the modules require (see below), at its pinned version                                             |
+| `bench`                    | repository | `tolva-bench`    | ✅     | the repository's benchmark harness (`reports/bench.json`, the measure action's `bench` input, or `--artifacts`) |
+
 ## Tools and services
 
 | Kind                | Tool or service               | Status | How tolva uses it                                                                                      |
 | ------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
 | Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                               |
 | Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
-| Forge               | GitLab, Bitbucket             | ⬜     |                                                                                                        |
+| Forge               | GitLab                        | 🟡     | Merge requests, notes, statuses, approvals, merges; no check runs                                      |
+| Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                         |
+| Forge               | Bitbucket                     | ⬜     |                                                                                                        |
 | CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
-| CI                  | CircleCI                      | 🟡     | Config rules, artifacts (`store_artifacts`); no gate or workflow                                       |
+| CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)        |
+| CI                  | GitLab CI                     | 🟡     | Merge request pipelines, artifacts (job archives); no workflow or config rules                         |
 | Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
 | External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
 | External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
 | Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
-| Notifications       | Email, desktop                | ⬜     |                                                                                                        |
+| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)            |
 | Local command       | git                           | ✅     | Required                                                                                               |
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                             |
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
@@ -194,7 +283,7 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | bench           | `bench/result:<benchmark>`                   | performance efficiency | R    | `tolva-bench`                          |
 | bench           | `bench/regression`                           | performance efficiency | R    | `tolva-bench` with a base              |
 | types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python                   |
-| types           | `types/strict-off`                           | maintainability        | A    | TypeScript                             |
+| types           | `types/strict-off`                           | maintainability        | A    | TypeScript, JVM, C#, PHP, Swift, Dart  |
 | metrics         | `metrics/long-files`                         | maintainability        | A    |                                        |
 | metrics         | `metrics/code-lines`, `metrics/files`        | maintainability        | R    | tolva-metrics                          |
 | metrics         | `metrics/function-length-p90`                | maintainability        | R    | tolva-metrics                          |
@@ -221,6 +310,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                           |
 | manifest        | `manifest/no-linter`                         | maintainability        | A    |                                        |
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                           |
+| lockfile        | `lockfile/missing`                           | reliability            | D    | go, uv, Composer (others: R)           |
+| lockfile        | `lockfile/out-of-date`                       | reliability            | D    | go, uv, Composer (others: R)           |
 | lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn, uv, Poetry: R) |
 | complexity      | `complexity/complex-function`                | maintainability        | A    | tolva-metrics or lizard                |
 | complexity      | `complexity/long-function`                   | maintainability        | A    | tolva-metrics or lizard                |
@@ -276,7 +367,15 @@ The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lo
 below 1.0). uv and Poetry lock a package at several versions on purpose when they split it by
 environment markers (uv's `resolution-markers` and the `marker` of the dependency entries naming a
 version, Poetry's `markers`, else `python-versions`); those versions install apart, so they are not
-reported. Without a dedupe command (yarn, uv, Poetry) the rule only reports.
+reported. Without a dedupe command (yarn, uv, Poetry) the rule only reports. Go builds with one
+version of each module, so only the highest version in `go.sum` counts as locked; NuGet, Gradle,
+and sbt resolve one version per target framework or configuration, which split versions the same
+way.
+
+`lockfile/missing` and `lockfile/out-of-date` run the package manager's lockfile sync for a root
+lockfile (`go mod tidy`, `uv lock --no-build`, `composer update --lock`); the others only report,
+since Poetry, Bundler, pub, NuGet, Gradle, and sbt resolve by running or building the repository's
+manifests.
 | community | `community/*` (5 files) | usability | A | a license file |
 | licenses | `licenses/not-allowed` | compatibility | R | `tolva-sbom` |
 | licenses | `licenses/unknown` | compatibility | R, A | `tolva-sbom` |
@@ -455,10 +554,10 @@ the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/iss
 | [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` and `resolve-conflicts` repairs                                                                                                                                                                                                                            |                                                                                                            |
 | [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                                                                                                                                                                      | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
 | [Improve](design/stages/improve/README.md) | Deterministic fixes and the `improve-fix` recipe, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                                                                                                                                                                           | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
-| Learn                                      | Ignore proposals for improvements closed unmerged                                                                                                                                                                                                                                                                          |                                                                                                            |
+| Learn                                      | Ignore proposals for improvements closed unmerged or declined by the fix agent                                                                                                                                                                                                                                             |                                                                                                            |
 | [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                                                                                               | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
 | [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke and the API diff, breaking API changes making the release major, the `release` decision, and the tag and forge release | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
-| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, `operate:status`, `operate:serve`, and the container image                                                                    |                                                                                                            |
+| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, the managed temp root and disk budgets (`operate:prune`), `operate:status`, `operate:serve`, and the container image          |                                                                                                            |
 
 The [work model](design/work/README.md) is built: [layered prompts](design/work/tasks.md#prompt-layers),
 [classification](design/work/classification.md) with a work type per work, deterministic first
@@ -555,9 +654,17 @@ The SBOM comes from one language-neutral step (syft through anchore/sbom-action,
 where syft reads no licenses: pnpm (`pnpm licenses list --json`), Cargo (`cargo metadata`), Python
 (`pip inspect`), Go (the license files of the modules `go mod download` fetched), and Bundler (the
 specifications in the cached `.gem` archives) write a listing the gate action converts to CycloneDX
-(`licenses` input).
+(`licenses` input); the measure action keeps it as `tolva-sbom` as it is (`sbom` input), since the
+report formats read every listing.
 
-`tolva init` writes the coverage and test steps into the gate workflow for the ecosystems it
-detects. It writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit
+`tolva init` writes the coverage and test steps into the measure job of the workflow for the
+ecosystems it detects. It writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit
 source filter, a gem); for a missing one the workflow carries a comment saying what to add. SARIF
 steps are the repository's to add.
+
+On CircleCI, `init` writes `.circleci/tolva.yml` beside the repository's own config: an orb-free
+`test` job runs the same commands in a CircleCI image of the recipe's runtime (JavaScript, Go, and
+Python; Node, Go, and Python images pinned by digest) and stores the reports under the artifact
+names, then `measure`, `verify`, and `record` run tolva from npm. Other ecosystems get the measure,
+verify, and record jobs and store their reports with the `store_artifacts` steps of the
+[CI contract](design/interfaces/ci-contract.md#where-tolva-reads-them).

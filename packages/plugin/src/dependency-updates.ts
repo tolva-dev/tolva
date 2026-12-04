@@ -50,6 +50,8 @@ export interface UpstreamTools {
   compare(slug: string, from: string, to: string): Promise<{ filename: string; patch?: string }[]>;
   /** GETs a URL with the host's timeout and size limit; rejects when the status is not 2xx. */
   fetch(url: string, headers?: Record<string, string>): Promise<Uint8Array>;
+  /** A file of the repository at the pull request head; undefined when it is missing. */
+  read?(path: string): Promise<string | undefined>;
 }
 
 export interface UpstreamFacts {

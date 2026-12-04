@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { CloneGroup, ComparedFile } from './engine.ts';
 
 const fixtures = new URL('../../../../../crates/tolva-metrics/tests/clones/', import.meta.url);
@@ -59,10 +59,16 @@ function recordedClones(): RecordedClone[] {
 
 /** A clone as jscpd's report has it, its fragment the lines of the first side as jscpd reads them. */
 function jscpdDuplicate({ format, tokens, lines, first, second }: RecordedClone) {
-  const text = readFileSync(new URL(first.name, fixtures), 'utf8');
+  const text = readFileSync(storedAs(first.name), 'utf8');
   const fragment = text
     .split('\n')
     .slice(first.start - 1, first.end)
     .join('\n');
   return { format, tokens, lines, fragment, firstFile: first, secondFile: second };
+}
+
+/** Where a fixture is stored: JavaScript and TypeScript sources carry a `.fixture` suffix. */
+function storedAs(name: string): URL {
+  const plain = new URL(name, fixtures);
+  return existsSync(plain) ? plain : new URL(`${name}.fixture`, fixtures);
 }

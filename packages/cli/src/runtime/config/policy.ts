@@ -1,7 +1,8 @@
 import type { CommandContext } from '../cli/command.ts';
 import { parseRepoConfig } from './config.ts';
 import { CliError } from '../cli/errors.ts';
-import { git, gitOrUndefined } from '../git/git.ts';
+import { fetchOrigin } from '../git/fetch.ts';
+import { gitOrUndefined } from '../git/git.ts';
 import { guidanceAt } from './guidance.ts';
 import { guidancePaths } from './recipes.ts';
 
@@ -10,11 +11,12 @@ const configPath = '.tolva/config.yml';
 /**
  * The context with the repository config of the pull request's base branch, so a pull request
  * cannot change the policy it is judged by. The working tree may hold the change itself; outside a
- * git repository there is no base to read, and the working-tree config stands.
+ * git repository there is no base to read, and the working-tree config stands. A failed fetch is
+ * thrown: judging by a stale base would be silent.
  */
 export async function basePolicy(ctx: CommandContext, baseRef: string): Promise<CommandContext> {
   if (!(await inRepository(ctx.cwd))) return ctx;
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', baseRef]).catch(() => undefined);
+  if (await hasOrigin(ctx.cwd)) await fetchOrigin(ctx.cwd, [baseRef], { env: ctx.env ?? {} });
   return policyAt(ctx, `origin/${baseRef}`);
 }
 
@@ -60,6 +62,10 @@ async function policyAt(ctx: CommandContext, revision: string): Promise<CommandC
 async function commitOf(cwd: string, revision: string): Promise<string | undefined> {
   const commit = await gitOrUndefined(cwd, ['rev-parse', '--verify', `${revision}^{commit}`]);
   return commit?.trim() || undefined;
+}
+
+async function hasOrigin(cwd: string): Promise<boolean> {
+  return (await gitOrUndefined(cwd, ['remote', 'get-url', 'origin'])) !== undefined;
 }
 
 async function inRepository(cwd: string): Promise<boolean> {

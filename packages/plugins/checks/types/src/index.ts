@@ -9,8 +9,10 @@ import {
 import { sourceFiles } from '@tolva/plugin';
 import { typeCoverage } from './coverage.ts';
 import { escapeSpecs, scanFiles } from './scan.ts';
+import { strictOff, strictProviders } from './strict.ts';
 
 export { typeCoverage } from './coverage.ts';
+export { strictOff } from './strict.ts';
 
 export const typeEscapes: Rule = {
   id: 'types/escapes',
@@ -40,15 +42,19 @@ export const typeEscapes: Rule = {
       ),
 };
 
-/** Type safety; the ecosystems bring the escapes it counts and their compiler settings rules. */
+/**
+ * Type safety; the ecosystems bring the escapes it counts and feed `types/strict-off` with their
+ * compiler settings. It applies to the languages with escapes and where a fed provider applies.
+ */
 export const types: Module = {
   id: 'types',
   summary:
     'Type safety: escapes from the type checker, the share of code free of them, and strict compiler settings',
   appliesTo: (facts, ecosystems = []) =>
-    escapeSpecs(ecosystems).some((spec) => facts.languages.includes(spec.language)),
+    escapeSpecs(ecosystems).some((spec) => facts.languages.includes(spec.language)) ||
+    strictProviders(ecosystems).some((provider) => provider.appliesTo?.(facts, ecosystems) ?? true),
   providers: [sourceFiles],
-  rules: [typeEscapes, typeCoverage],
+  rules: [typeEscapes, typeCoverage, strictOff],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-checks-types', modules: [types] };

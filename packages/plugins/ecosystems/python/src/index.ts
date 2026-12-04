@@ -7,8 +7,7 @@ import { python as pythonRuntime } from './runtime.ts';
 import { pipUpdates } from './updates.ts';
 import { pypiReleases } from './releases.ts';
 import { lintRules } from './ruff/index.ts';
-import { poetryDeclared, poetryPackages } from './poetry-lock.ts';
-import { uvDeclared, uvPackages } from './uv-lock.ts';
+import { pipfileLock, poetryLock, uvLock } from './lockfiles.ts';
 import { pypiReleaseHistory } from './release-history.ts';
 import { packageInits } from './api-entries.ts';
 
@@ -23,17 +22,11 @@ export const python: Ecosystem = {
     { file: 'requirements.txt', fact: 'packageManagers', value: 'pip' },
     { file: 'poetry.lock', fact: 'packageManagers', value: 'poetry' },
     { file: 'uv.lock', fact: 'packageManagers', value: 'uv' },
+    { file: 'Pipfile', fact: 'languages', value: 'python' },
+    { file: 'Pipfile', fact: 'packageManagers', value: 'pipenv' },
   ],
   runtimes: [pythonRuntime],
-  lockfiles: [
-    {
-      path: 'poetry.lock',
-      packageManager: 'poetry',
-      parse: poetryPackages,
-      declared: poetryDeclared,
-    },
-    { path: 'uv.lock', packageManager: 'uv', parse: uvPackages, declared: uvDeclared },
-  ],
+  lockfiles: [poetryLock, uvLock, pipfileLock],
   releaseHistories: [pypiReleaseHistory],
   linters: [
     {
@@ -42,7 +35,7 @@ export const python: Ecosystem = {
       inline: linterSections,
     },
   ],
-  updateEcosystems: { pip: 'pip', poetry: 'pip', uv: 'uv' },
+  updateEcosystems: { pip: 'pip', poetry: 'pip', pipenv: 'pip', uv: 'uv' },
   ciRecipes: [pytestRecipe],
   dependencyUpdates: [pipUpdates],
   commands: [uvCommands],

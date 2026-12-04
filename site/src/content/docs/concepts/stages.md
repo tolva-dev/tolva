@@ -8,15 +8,15 @@ sidebar:
 Producing, judging, and merging are separate stages, so whoever writes a change never grades it.
 Each stage is one CLI command; the [daemon](../getting-started/daemon.md) proposes them as work.
 
-| Stage   | Command         | Starts from                                      | Produces                                        | Writes code              |
-| ------- | --------------- | ------------------------------------------------ | ----------------------------------------------- | ------------------------ |
-| Build   | `stage:build`   | An idea you moved to discussion                  | A spec, features, planned issues, pull requests | Yes                      |
-| Improve | `stage:improve` | Signals on the default branch                    | One pull request per rule                       | Yes                      |
-| Verify  | `stage:verify`  | Any pull request head                            | `tolva/verify` and a report                     | Never                    |
-| Review  | `stage:review`  | A head the gate passed                           | `tolva/review` and a pull request review        | Never                    |
-| Revise  | `stage:revise`  | A pull request with failing checks or a conflict | A repair push, or a rebase request              | Only to repair           |
-| Land    | `stage:land`    | A verified head                                  | A merge, or an escalation                       | Only to update the base  |
-| Learn   | `stage:learn`   | Improve pull requests closed unmerged            | A pull request with ignore entries              | Only `.tolva/config.yml` |
+| Stage   | Command         | Starts from                                                              | Produces                                        | Writes code              |
+| ------- | --------------- | ------------------------------------------------------------------------ | ----------------------------------------------- | ------------------------ |
+| Build   | `stage:build`   | An idea you moved to discussion                                          | A spec, features, planned issues, pull requests | Yes                      |
+| Improve | `stage:improve` | Signals on the default branch                                            | One pull request per rule                       | Yes                      |
+| Verify  | `stage:verify`  | Any pull request head                                                    | `tolva/verify` and a report                     | Never                    |
+| Review  | `stage:review`  | A head the gate passed                                                   | `tolva/review` and a pull request review        | Never                    |
+| Revise  | `stage:revise`  | A pull request with failing checks or a conflict                         | A repair push, or a rebase request              | Only to repair           |
+| Land    | `stage:land`    | A verified head                                                          | A merge, or an escalation                       | Only to update the base  |
+| Learn   | `stage:learn`   | Improve pull requests closed unmerged, candidates the fix agent declined | A pull request with ignore entries              | Only `.tolva/config.yml` |
 
 ## Build
 
@@ -34,7 +34,8 @@ one rule's signals by indicator pressure, fixes them (the rule's own fix first, 
 rest), re-runs the rule, and opens one pull request on `tolva/improve/<rule>`. Its gates:
 
 - a WIP limit (`improve.wip`, default 2) and one open pull request per module by default;
-- a cool-down: a rule whose pull request you closed unmerged is skipped for 30 days;
+- a cool-down: a rule whose pull request you closed unmerged is skipped for 30 days, and so are
+  signals the fix agent declined or was blocked on;
 - no test weakening, and a behavior guard that refuses a fix whose differential checks change.
 
 A change that would alter behavior is not Improve's to make.

@@ -1,12 +1,16 @@
-import type { Module, Plugin } from '@tolva/core';
+import { apiProducer, repositoryProducers, type Module, type Plugin } from '@tolva/core';
 import { claudePlugin } from '@tolva/plugin-agents-claude';
 import { codexPlugin } from '@tolva/plugin-agents-codex';
 import dependabot from '@tolva/plugin-bots-dependabot';
 import renovate from '@tolva/plugin-bots-renovate';
 import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
+import { gitlabCiPlugin } from '@tolva/plugin-ci-gitlab-ci';
 import githubPlugin from '@tolva/plugin-forge-github';
+import gitlabPlugin from '@tolva/plugin-forge-gitlab';
 import recipes from '@tolva/plugin-recipes-builtin';
+import desktop from '@tolva/plugin-notifiers-desktop';
+import email from '@tolva/plugin-notifiers-email';
 import slack from '@tolva/plugin-notifiers-slack';
 import webhook from '@tolva/plugin-notifiers-webhook';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
@@ -20,6 +24,7 @@ import { reportPlugins } from './reports.ts';
 const plugins: Plugin[] = [
   ...checkPlugins,
   githubPlugin,
+  gitlabPlugin,
   claudePlugin,
   codexPlugin,
   coderabbit,
@@ -29,11 +34,15 @@ const plugins: Plugin[] = [
   renovate,
   webhook,
   slack,
+  email,
+  desktop,
   ...reportPlugins,
   circleciPlugin,
   githubActionsPlugin,
+  gitlabCiPlugin,
   ...ecosystemPlugins,
   recipes,
+  { name: 'tolva built-in producers', producers: [...repositoryProducers, apiProducer] },
 ];
 
 /** The registry of built-ins alone, for call sites that do not load configured plugins yet. */

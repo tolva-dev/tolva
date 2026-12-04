@@ -1,13 +1,12 @@
-import type { Pruned } from '../../../runtime/history/run-log-retention.ts';
+import { defaultRetentionDays, type Pruned } from '../../../runtime/history/run-log-retention.ts';
 import type { RunLog } from '../../../runtime/history/run-log.ts';
 
-export const defaultRetentionDays = 90;
 const day = 86_400_000;
 
-/** What retention shrinks: the run log, and the recordings kept with its results. */
-export type Retained = Pick<RunLog, 'prune'> & { recordings?: (before: number) => number };
+/** What retention shrinks: the run log; recordings are pruned with the other stores. */
+export type Retained = Pick<RunLog, 'prune'>;
 
-/** Prunes the run log and the recordings when due: the first call, then once a day; reports what shrank. */
+/** Prunes the run log when due: the first call, then once a day; reports what shrank. */
 export function retention(
   runLog: Retained,
   days: number = defaultRetentionDays,
@@ -21,9 +20,7 @@ export function retention(
     try {
       const before = at - days * day;
       const pruned = runLog.prune(new Date(before).toISOString());
-      const recordings = runLog.recordings?.(before) ?? 0;
-      const kept = recordings > 0 ? { recordings } : {};
-      return shrank(pruned) || recordings > 0 ? { event: 'pruned', ...pruned, ...kept } : undefined;
+      return shrank(pruned) ? { event: 'pruned', ...pruned } : undefined;
     } catch (error) {
       return { event: 'error', message: `run log: pruning failed: ${String(error)}` };
     }

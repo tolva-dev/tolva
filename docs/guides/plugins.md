@@ -27,6 +27,7 @@ against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
   | `topics`, `asks`                    | [decision topic](#decision-topic) and its askers     |
   | `releaseRegistries`                 | [release registry](#tool-requirement), for tool pins |
   | `workTypes`, `taskKinds`, `recipes` | [work type, task kind, and recipe](#recipe)          |
+  | `producers`                         | [producer](#producer), for `tolva measure`           |
 
   A tool requirement is not a category: a module's providers declare it
   ([tool requirement](#tool-requirement)).
@@ -57,6 +58,7 @@ interface Plugin {
   workTypes?: WorkType[]; // kinds of work, each done by one recipe
   taskKinds?: TaskKind[]; // kinds of agent task recipe steps name
   recipes?: Recipe[]; // ordered agent and deterministic steps that do work types
+  producers?: Producer[]; // measurements and the artifacts they output, for tolva measure
 }
 ```
 
@@ -216,7 +218,7 @@ each part from every registered ecosystem in load order. Contract and readers:
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `markers`           | files whose presence sets `languages`, `packageManagers`, `testRunners`                                                                                                                                                  |
 | `runtimes`          | where the runtime version is pinned and when release lines end, for `runtime`                                                                                                                                            |
-| `lockfiles`         | lockfiles by name and their parsers, for lockfile and vulnerability rules                                                                                                                                                |
+| `lockfiles`         | lockfiles by name, their parsers, and the manifests' readers (`expected`, `unlocked`), for lockfile and vulnerability rules                                                                                              |
 | `linters`           | linter configuration files, for `manifest/no-linter`                                                                                                                                                                     |
 | `updateEcosystems`  | package manager or CI → update bot ecosystem, for `repository/uncovered-ecosystem`                                                                                                                                       |
 | `ciRecipes`         | the CI steps that test it and write lcov and JUnit, for `tolva init`                                                                                                                                                     |
@@ -270,8 +272,10 @@ repository.
 - Repair `commands` never run the repository's own scripts: pass the package manager's flags that
   skip lifecycle scripts and hooks, and touch only the lockfile.
 - A dependency reader's `upstream` gets `tools.fetch` (https, timed out and size-capped),
-  `tools.compare` (the forge's compare), and `tools.run`; `publishedDiff`, `untar`, `unzip`, and
-  `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them.
+  `tools.compare` (the forge's compare), `tools.run`, and `tools.read` (a repository file at the
+  pull request head); `publishedDiff`, `fetchedArchives`, `archiveDiff`, `untar`, `unzip`, and
+  `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them, and
+  `sha256` with `checksumFinding` flags an archive whose digest is not the one its registry lists.
   Its `read` gets the changed lines and hunks and, when the host could read them, the whole file at
   the merge base (`base`) and the head (`head`). `blobUpdates` compares the entries a parser reads
   from both files (`keyedEntries`, `jsonEntries`, and `lineEntries` build parsers) and returns
@@ -311,6 +315,11 @@ export const woodpecker: CiProvider = {
 `artifacts(context)` returns an `ArtifactSource` for `context.sha`. It gets the owner config's
 `ci.<id>` section as `settings` and, for a CI the forge hosts, `context.forge` with authenticated
 GETs of the forge API. Keep tokens inside the provider: never in errors, never handed to agents.
+
+A `workflow` renders its jobs around the ecosystem recipe's steps, which are YAML lines with
+`uses` setup actions and `run` commands. A CI without actions runs the `run` commands in an image of
+the recipe's `runtime` (`{ name, setup }`, the setup commands standing for the actions), as the
+CircleCI plugin does, and its `setup` lines tell the owner what to configure in the CI first.
 
 ## Forge
 
@@ -790,6 +799,39 @@ one no plugin registers), not a step a stage can run.
   `dependency-review`, and `refute`. The built-in `dependency-update` recipe, whose one step names
   `dependency-review`, exists so `recipes.dependency-update` reaches the dependency review of an
   update bot's pull request; no stage runs it as steps.
+
+## Producer
+
+A producer measures one thing and outputs one standard artifact into the measurement bundle
+`tolva measure` writes ([CI contract](../design/interfaces/ci-contract.md#producers)). Its `side`
+says where it runs:
+
+- `repository`: in the project's environment. `reports` names where its steps leave the report in
+  the checkout, `steps` gives the CI steps that write it, and `local` the commands that write it on
+  a machine with the project's toolchain. `tolva measure` collects the report; it never runs
+  repository code.
+- `tolva`: inside tolva. `tools` names the pinned [tools](#tool-requirement) it needs and `run`
+  runs them through the tool runner it gets in its context, returning its artifact's files. A
+  tool a check module requires needs no producer of its own: tolva derives one per tool.
+
+```ts
+export const tapTests: Producer = {
+  id: 'tap-tests',
+  summary: 'Test results from node --test as TAP',
+  side: 'repository',
+  artifact: { name: reportArtifacts.tests, format: 'TAP' },
+  reports: async ({ facts }) => (facts.languages.includes('javascript') ? [tapReport] : []),
+  steps: async () => [
+    '      - name: Test with TAP output',
+    `        run: mkdir -p reports && node --test --test-reporter=tap > ${tapReport}`,
+  ],
+};
+```
+
+The manifest records every producer as `ran` or `skipped` with the reason, so a missing report
+shows up instead of silently disabling the rules that read it
+([examples/plugins/report](../../examples/plugins/report/index.ts), beside the TAP format it
+writes).
 
 ## Testing
 

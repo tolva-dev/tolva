@@ -1,9 +1,9 @@
-import { mkdtemp, readdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ToolRequirement } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { fileToolCache, memoryToolCache, type Clock, type ToolCache } from './cache.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const day = 24 * 60 * 60_000;
 const toy: ToolRequirement = { name: 'toy', version: '1.0.0', launcher: 'binary', run: ['{root}'] };
@@ -52,5 +52,5 @@ function fakeClock() {
 }
 
 function scratch(): Promise<string> {
-  return mkdtemp(join(tmpdir(), 'tolva-cache-'));
+  return temporaryDirectory('tolva-cache-');
 }

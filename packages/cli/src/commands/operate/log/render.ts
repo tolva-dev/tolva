@@ -35,6 +35,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   'work/classified': ({ workType, source, reason, recipe }) =>
     `${workType} by ${source} (${reason}), recipe ${recipe}`,
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
+  'improve/declined': ({ rule, fingerprints, outcome, reason }) =>
+    `${rule} ${outcome} (${fingerprints.length} signals): ${reason}`,
   'pull/outcome': ({ outcome, origin, rule, by }) =>
     `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,
   notification: ({ reason, channel, outcome, digest, error }) =>
@@ -56,6 +58,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   'release/verified': ({ version, pack }) =>
     `verified ${version}: ${pack.map((each) => `${each.id} ${each.status}`).join(', ') || 'no package smoke'}`,
   'release/published': ({ tag, commit }) => `released ${tag} at ${commit.slice(0, 7)}`,
+  'storage/pruned': ({ by, stores }) =>
+    `${by} removed ${stores.map((each) => `${each.removed} from ${each.store}`).join(', ')}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

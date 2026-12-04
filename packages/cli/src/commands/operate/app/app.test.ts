@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AppSetup } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +6,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 import { appCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const privateKey = 'fake private key: secret\n';
 
@@ -24,7 +24,7 @@ function fakeSetup(): AppSetup {
 }
 
 async function setUp(...args: string[]) {
-  const dir = await mkdtemp(join(tmpdir(), 'tolva-app-'));
+  const dir = await temporaryDirectory('tolva-app-');
   const config = join(dir, 'tolva', 'config.yml');
   const setup = fakeSetup();
   const forges = [{ id: 'fake', matches: () => undefined, open: vi.fn(), appSetup: setup }];
@@ -72,7 +72,7 @@ describe('operate:app', () => {
   });
 
   it('keeps the rest of an existing owner config', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-app-'));
+    const dir = await temporaryDirectory('tolva-app-');
     const config = join(dir, 'config.yml');
     await writeFile(
       config,

@@ -45,6 +45,8 @@ import type { TypedPull } from '../../../runtime/report/work-type.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export type { ReviewVerdict };
 
@@ -93,12 +95,11 @@ export function reviewCommand(
   fetcher: Fetcher = defaultFetcher,
 ) {
   const command: Command<ReviewResult> = {
-    name: 'stage:review',
-    aliases: ['review'],
-    scope: 'forge',
-    summary: 'Review a pull request the gate passed, as an external reviewer would',
-    options: { force: { type: 'boolean' } },
-    run: (ctx) => review(ctx, forgeFor, agentsFor, { runner, fetcher }),
+    ...commandSpecs['stage:review'],
+    run: (ctx) =>
+      withSubjectLock(ctx.env, pullSubject(ctx.positionals[0]), forgeFor, (locked) =>
+        review(ctx, locked, agentsFor, { runner, fetcher }),
+      ),
     render: (r) =>
       `#${r.number} @ ${r.head.slice(0, 7)}: ${r.verdict}${r.reason ? ` (${r.reason})` : ''}${r.url ? `\n${r.url}` : ''}`,
   };
@@ -145,7 +146,7 @@ async function reviewHead(
 ): Promise<Reviewed> {
   const { number } = pull;
   const forge = access.view;
-  const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
+  const { head, base } = await fetchRevisions(ctx.cwd, number, pull, ctx.env);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const patchId = await patchIdOf(ctx.cwd, diff);

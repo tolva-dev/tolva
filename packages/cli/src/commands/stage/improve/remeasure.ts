@@ -1,5 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RunProcess } from '@tolva/agents';
 import {
@@ -16,6 +15,7 @@ import { loadRegistry } from '../../../runtime/plugins.ts';
 import { prepareDirectory, reportFiles } from './remeasure-files.ts';
 import { executableAvailable, runInOrder } from './remeasure-run.ts';
 import { snapshotWorktree } from './worktree-snapshot.ts';
+import { tempDir } from '../../../runtime/storage/temp.ts';
 
 /** How a fix's CI artifact was produced again in the worktree, or why it was not. */
 export type Remeasured =
@@ -55,7 +55,7 @@ export async function measureWith(
   found: FoundCommand,
   context: RemeasureContext,
 ): Promise<Remeasured> {
-  const scratch = await mkdtemp(join(tmpdir(), 'tolva-remeasure-'));
+  const scratch = await tempDir('remeasure-');
   const restore = await snapshotWorktree(path);
   try {
     return await measureInto(path, join(scratch, reportArtifacts.coverage), found, context);

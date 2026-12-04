@@ -8,11 +8,17 @@ export interface PlannedFile {
   action: 'create' | 'exists';
 }
 
+/** What the detected CI needs: its artifact steps without a workflow, or the workflow's setup. */
+export interface InitCi {
+  artifacts?: CiArtifactSetup | undefined;
+  setup?: string[];
+}
+
 export function initBody(
   files: PlannedFile[],
   report: CheckReport,
   identity: InitIdentity,
-  artifacts?: CiArtifactSetup,
+  ci: InitCi = {},
   investigation?: InitInvestigation,
 ): string {
   const created = files
@@ -35,7 +41,8 @@ export function initBody(
     ...kept,
     '',
     ...identitySection(identity),
-    ...artifactSection(artifacts),
+    ...artifactSection(ci.artifacts),
+    ...setupSection(ci.setup ?? []),
     ...investigationSection(investigation),
     '## Before merging',
     '',
@@ -73,6 +80,10 @@ export function investigationSection(investigation: InitInvestigation | undefine
     ...dropped,
     '',
   ];
+}
+
+function setupSection(setup: string[]): string[] {
+  return setup.length === 0 ? [] : ['## CI setup', '', ...setup, ''];
 }
 
 function artifactSection(setup: CiArtifactSetup | undefined): string[] {

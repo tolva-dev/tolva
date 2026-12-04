@@ -31,6 +31,8 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `ci/circleci-legacy-config` | signal count | signals | down | circleci | — | — |
 | `container/unpinned-base-image` | signal count | signals | down | container | — | — |
 | `container/hadolint` | signal count | signals | down | container | hadolint 2.15.1 | — |
+| `lockfile/missing` | signal count | signals | down | lockfile | — | — |
+| `lockfile/out-of-date` | signal count | signals | down | lockfile | — | — |
 | `manifest/no-test-script` | signal count | signals | down | manifest | — | — |
 | `shell/shellcheck` | signal count | signals | down | shell | shellcheck 0.11.0 | — |
 | `smells/swallowed-exception` | signal count | signals | down | smells | tolva-metrics 0.13.0 | — |

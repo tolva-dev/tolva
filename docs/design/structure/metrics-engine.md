@@ -658,7 +658,9 @@ functions and `nloc` for 95.5% (99.9% within one line); the functions over the d
 `tests/duplicates_parity.rs` checks the same fixtures against jscpd 5.4.3's recorded clones
 (`scripts/record-jscpd.sh`) at the module's defaults: the same blocks at the same lines in JavaScript,
 TypeScript, TSX, Go, Rust, and Java. Token counts differ (jscpd's lexers differ from tree-sitter's
-leaves), the lines do not. On this repository's `packages/` at 50 tokens and 5 lines, jscpd reports
+leaves), the lines do not. The JavaScript and TypeScript fixtures are stored as `<name>.fixture`, so
+the repository's own unused-file check does not report them, and both tests (and the recording
+script) read a copy under their real names. On this repository's `packages/` at 50 tokens and 5 lines, jscpd reports
 86 clones and tolva-metrics 97: 67 at the same lines, so with the same fingerprint, and 79 of jscpd's
 86 overlap one of tolva-metrics'. Through the duplicates module (both providers at the scan floor,
 then the defaults and the filters of `duplicates/block`), the engine reproduces every one of jscpd's

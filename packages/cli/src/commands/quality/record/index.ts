@@ -24,7 +24,7 @@ import {
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { recordOutcomes } from './outcomes.ts';
 import { recordRuntime, type RuntimeRecord } from './runtime.ts';
-import { historyWrite } from './push.ts';
+import { recordAndPush } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
@@ -32,6 +32,8 @@ import type { Registry } from '../../../runtime/registry.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { reportsIn } from '../../../runtime/reports.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { commandSpecs } from '../../../command-specs.ts';
+import { assertBundleOf, bundleArtifactSource } from '../../../runtime/measure/option.ts';
 
 export interface RecordResult {
   commit: string;
@@ -51,15 +53,7 @@ export function recordCommand(
   forgeFor: ForgeFactory = originForge,
 ): Command<RecordResult> {
   return {
-    name: 'quality:record',
-    aliases: [],
-    scope: 'forge',
-    summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
-    options: {
-      local: { type: 'boolean' },
-      artifacts: { type: 'string' },
-      runtime: { type: 'boolean' },
-    },
+    ...commandSpecs['quality:record'],
     run: async (context) => record(context, await resolveModules(context, modules), forgeFor),
     render: (result) => `${renderValues(result)}${renderRuntime(result.runtime)}`,
   };
@@ -71,6 +65,7 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
     throw new CliError('the working tree has uncommitted changes; quality:record measures HEAD');
   }
   const commit = (await git(root, ['rev-parse', 'HEAD'])).trim();
+  await assertBundleOf(context, commit);
   const forge = await forgeOf(context, forgeFor);
   const registry = await loadRegistry(context);
   if (forge) await recordOutcomes(context, forge, registry.bots);
@@ -168,21 +163,25 @@ async function write(
     const planned = [{ kind: 'record-history', target: historyBranch, applied: false }];
     return push ? [...planned, { kind: 'push', target: historyBranch, applied: false }] : planned;
   }
+  if (push && forge) return recordAndPush(context, forge, entry);
   const ref = await appendHistory(context.cwd, entry, commitAuthor(forge?.identity));
-  const recorded = [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
-  return push && forge ? [...recorded, await historyWrite(context, forge, ref)] : recorded;
+  return [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
 }
 
 const noForgeToPush = `no forge credential to push ${historyBranch} with; configure one, or record with --local`;
 
 /** The forge for artifacts and the push: none with --artifacts unless the push needs it. */
 async function forgeOf(context: CommandContext, forgeFor: ForgeFactory) {
-  if (typeof context.values.artifacts === 'string' && context.values.local === true)
-    return undefined;
+  const given = [context.values.artifacts, context.values.bundle].some(
+    (v) => typeof v === 'string',
+  );
+  if (given && context.values.local === true) return undefined;
   return forgeFor(context.cwd, context.env).catch(() => undefined);
 }
 
 async function artifactsFor(context: CommandContext, forge: Forge | undefined, commit: string) {
+  const bundled = await bundleArtifactSource(context);
+  if (bundled) return bundled;
   const local = context.values.artifacts;
   if (typeof local === 'string') return artifactsFrom(context.cwd, local);
   return ciArtifacts(context, forge, commit);

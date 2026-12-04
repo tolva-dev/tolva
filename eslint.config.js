@@ -4,6 +4,20 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { forgeWriteMethods } from './packages/forge/src/forge.ts';
 
+// Temporary directories go under the managed temp root, which is removed on exit and swept when
+// a run crashed; only its helper (and the agents package's fallback) touch the system's.
+const tempHelpers = [
+  'packages/cli/src/runtime/storage/temp.ts',
+  'packages/agents/src/temp-file.ts',
+];
+const tempMessage = 'Make temporary directories with tempDir() from runtime/storage/temp.ts.';
+const tempSelectors = [
+  "ImportDeclaration[source.value=/^(node:)?os$/] ImportSpecifier[imported.name='tmpdir']",
+  'ImportDeclaration[source.value=/^(node:)?fs(\\u002Fpromises)?$/] ImportSpecifier[imported.name=/^mkdtemp(Sync)?$/]',
+  'MemberExpression[property.name=/^(tmpdir|mkdtemp|mkdtempSync)$/]',
+].map((selector) => ({ selector, message: tempMessage }));
+const testFiles = ['**/*.test.ts', '**/*.fixtures.ts'];
+
 export default defineConfig(
   {
     ignores: [
@@ -40,12 +54,18 @@ export default defineConfig(
     },
   },
   {
+    files: ['packages/**/*.ts'],
+    ignores: [...tempHelpers, ...testFiles],
+    rules: { 'no-restricted-syntax': ['error', ...tempSelectors] },
+  },
+  {
     // Only the writer holds the forge's write methods and pushes (docs/design/structure/writes.md).
     files: ['packages/cli/src/**/*.ts'],
-    ignores: ['packages/cli/src/runtime/writer/**', '**/*.test.ts', '**/*.fixtures.ts'],
+    ignores: ['packages/cli/src/runtime/writer/**', ...tempHelpers, ...testFiles],
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...tempSelectors,
         {
           selector: `CallExpression > MemberExpression.callee[property.name=/^(${forgeWriteMethods.join('|')})$/]`,
           message:

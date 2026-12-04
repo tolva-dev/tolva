@@ -323,6 +323,9 @@ importers:
       '@tolva/plugin-ci-github-actions':
         specifier: workspace:*
         version: link:../plugins/ci/github-actions
+      '@tolva/plugin-ci-gitlab-ci':
+        specifier: workspace:*
+        version: link:../plugins/ci/gitlab-ci
       '@tolva/plugin-ecosystems-cpp':
         specifier: workspace:*
         version: link:../plugins/ecosystems/cpp
@@ -368,6 +371,15 @@ importers:
       '@tolva/plugin-forge-github':
         specifier: workspace:*
         version: link:../plugins/forge/github
+      '@tolva/plugin-forge-gitlab':
+        specifier: workspace:*
+        version: link:../plugins/forge/gitlab
+      '@tolva/plugin-notifiers-desktop':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/desktop
+      '@tolva/plugin-notifiers-email':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/email
       '@tolva/plugin-notifiers-slack':
         specifier: workspace:*
         version: link:../plugins/notifiers/slack
@@ -683,11 +695,23 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
+  packages/plugins/ci/gitlab-ci:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/ecosystems/cpp:
     dependencies:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugins/ecosystems/dart:
     dependencies:
@@ -801,6 +825,27 @@ importers:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../../../forge
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/forge/gitlab:
+    dependencies:
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/desktop:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/email:
+    dependencies:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

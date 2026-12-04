@@ -102,7 +102,10 @@ Exit codes: 0 for `opened`, `planned`, and `idle`; 3 for `held` and `stale`; 1 o
 
 Compiles improvement pull requests closed without merging, since the last learn pull request, into
 `improve.ignore` entries: the fingerprints of a rule declined once, or the whole rule once it is
-declined twice. It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
+declined twice. It adds the fingerprints of the candidates Improve's fix agent `declined` since then
+(the `improve/declined` events of the run log), each with the agent's reason: those it asked to
+suppress, else every one it was given ([declined candidates](../../stages/improve/README.md#declined-candidates)).
+It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
 keeping the file's comments, and waits while that pull request is open.
 
 ```
@@ -152,11 +155,16 @@ The pull request is [classified](../../work/classification.md#pull-requests) int
 report under the head, and its settings pick the `judge-case` agent, guidance, and cost cap.
 
 ```
-tolva verify <pr> [--artifacts <dir>] [--wait <s>] [--dry-run]
-tolva verify --ci [--artifacts <dir>]
+tolva verify <pr> [--artifacts <dir>] [--bundle <dir>] [--wait <s>] [--dry-run]
+tolva verify --ci [--artifacts <dir>] [--bundle <dir>]
 ```
 
-Without `--artifacts`, the head's CI artifacts are downloaded from the forge. `--wait <s>` waits up to that many seconds (default 0), polling every 15, for the head's other
+Without `--artifacts`, the head's CI artifacts are downloaded from the forge. `--bundle <dir>` judges
+from the head's [measurement bundle](../ci-contract.md#consuming-a-bundle) (refusing one of another
+commit): its artifacts and tool runs replace measuring the head. The base comes from the
+`tolva-measure` bundle the merge base's CI uploaded when there is one (its coverage, tests, SARIF, and
+SBOM included), else it is measured in the same
+job and the head's bundle serves only as a cache, so both sides see the same tools. `--wait <s>` waits up to that many seconds (default 0), polling every 15, for the head's other
 checks to finish before judging.
 
 `result`: the pull request `number`, `repo`, `head`, `base`, `origin`, the `policy` branch it was
@@ -203,15 +211,16 @@ the reviewer and refuter, its guidance is every review and refute task's work-ty
 
 Dependabot and Renovate pull requests get a **dependency review** instead: the registered
 readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems, Packagist, NuGet, Maven
-Central), Docker base and compose images,
-and GitHub Actions from the manifest, lockfile, Dockerfile, compose, and workflow diffs; tolva gathers the
-diff between the published versions (`npm diff`, the two registry archives, the two images'
-configs from the registry API, or the action's tags), new install-time code and
+Central, sbt, SwiftPM, pub.dev, hex.pm, vcpkg, ConanCenter, git submodules), Docker base and compose
+images, and GitHub Actions from the manifest, lockfile, Dockerfile, compose, and workflow diffs; tolva
+gathers the diff between the published versions (`npm diff`, the two registry or source archives, the
+two images' configs from the registry API, or the action's tags), new install-time code and
 dependencies, and the places this repository uses them, and asks the agent whether the update
 breaks that usage or adds anything suspicious (the `dependency-review` task, whose
 `upstream` reading is shown under the updates table). New install hooks, `.pth` files, build
-scripts, native extensions, Composer plugins, MSBuild targets, analyzers, and annotation processors
-are findings without refutation.
+scripts, native extensions, Composer plugins, MSBuild targets, analyzers, annotation processors,
+SwiftPM plugins and binary targets, Dart build hooks, native builds in Hex packages, and archives
+whose digest differs from the registry's are findings without refutation.
 
 ```
 tolva review <pr> [--force] [--dry-run]

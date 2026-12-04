@@ -1,5 +1,4 @@
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
@@ -9,12 +8,13 @@ import { run } from '../../../runtime/cli/run.ts';
 import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { fixCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const workflow =
   'on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-20.04\n    steps:\n      - uses: actions/checkout@v7\n';
 
 async function repo() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-fix-'));
+  const root = await temporaryDirectory('tolva-fix-');
   await writeFiles(root, {
     '.github/workflows/ci.yml': workflow,
     LICENSE: '',
@@ -61,7 +61,7 @@ describe('quality:fix', () => {
   });
 
   it('says so when nothing can be fixed', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-fix-'));
+    const root = await temporaryDirectory('tolva-fix-');
     await writeFiles(root, { LICENSE: '', 'README.md': '' });
     expect((await fix(root)).out).toBe('No deterministic fixes apply.');
   });

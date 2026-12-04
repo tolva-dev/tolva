@@ -48,6 +48,7 @@ const shapes: Record<PluginCategory, Shape> = {
   workTypes: { noun: 'work type', members: { summary: 'string' } },
   taskKinds: { noun: 'task kind', members: { mode: 'string', intents: 'array' } },
   recipes: { noun: 'recipe', members: { workTypes: 'array', steps: 'array' } },
+  producers: { noun: 'producer', members: { side: 'string', artifact: 'object' } },
 };
 
 function categoryIssues(name: string, category: PluginCategory, entries: unknown): string[] {

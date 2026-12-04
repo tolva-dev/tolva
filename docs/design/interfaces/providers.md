@@ -74,7 +74,9 @@ interface RepoWeb {
 
 `@tolva/plugin` defines the `Forge` interface and its normalized types, types only, so a forge
 plugin outside the repository implements the whole interface; `@tolva/forge` re-exports them with
-the runtime around them (`readOnly`, `slugOf`, `gateNote`, the credential errors). Neither names a
+the runtime around them (`readOnly`, `slugOf`, `gateNote`, the credential errors, and the
+vendor-neutral pieces forge plugins share: `tokenOf`, `observingFetch`, `conditionalReads`, and the
+change-feed helpers `baseChanges`, `commentTriggers`, and `parseCursor`). Neither names a
 vendor.
 `PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
 splits into commit statuses and check runs; `setStatus` takes a `GateState`. The optional
@@ -132,6 +134,37 @@ installation or user token; links into `https://github.com/<owner>/<name>` and c
 characters; and is the only place
 `mergeable_state` appears.
 
+Example: `gitlab` (`packages/plugins/forge/gitlab/`) implements the contract over GitLab's REST API
+v4 for gitlab.com and self-managed instances. It recognizes remotes on `gitlab.com`, on any host
+whose first label is `gitlab` (`gitlab.example.com`), and on the hosts `GITLAB_HOST` names
+(comma-separated), over SSH or HTTP(S) and in nested groups: the last path segment is `name` and the
+groups before it are `owner`, and the project is addressed by its URL-encoded full path. It talks to
+the instance the remote points at, or to `forges.gitlab.url` when that names the same host (another
+port or scheme). Its credential is an access token (personal, group, or project) from
+`GITLAB_TOKEN`, then `forges.gitlab.token`, then the file at `forges.gitlab.tokenPath`, always a
+`user` identity, and the person credential is the same token. Merge requests are pull requests,
+notes are comments, and approvals are the submitted reviews (naming no commit); `createReview` posts
+one diff discussion per line comment on the latest diff version and a note with the body, listing
+the comments GitLab could not place on a diff line. `detailed_merge_status` maps `mergeable` to
+`clean`, `need_rebase` to `behind`, `conflict` and `broken_status` to `conflict`, the states still
+being computed to `unknown`, and every other state to `blocked`. `checks(sha)` reads the commit
+statuses, which are every job of the head's pipelines and every external status; the pipeline's own
+status is not a gate, because GitLab folds external statuses (tolva's among them) into it. A job
+allowed to fail that failed is `neutral`, a manual or skipped job `skipped`; `setStatus` posts
+`pending`, `failed`, or `success` and ignores GitLab's refusal to move a status to the state it is
+in. `merge` passes `sha`, so GitLab refuses (409) when the head moved; `updateBranch` checks the head
+and then rebases. GitLab numbers issues and merge requests separately, while the contract shares one
+number between them: the methods for pull requests address merge requests, the ones for issues
+address issues, and the shared ones (`issue`, `comment`, `comments`, `issueComments`,
+`upsertComment`, `addLabels`, `removeLabel`) address the kind the forge last read or wrote under
+that number, else the merge request with it, else the issue. `changes` reads the open merge
+requests by `updated_at`, the statuses of each non-draft head, the project's `commented` events,
+and the default branch with `If-None-Match`; `quota` reads the `RateLimit-*` headers of every
+answer, keyed by the host and the token's source; `api` offers GETs under the project to CI plugins;
+pushes go to `<instance>/<path>.git` as `oauth2` with the token; links use `/-/blob`, `/-/commit`,
+and `/-/merge_requests`; comments are capped at 1,000,000 characters. It posts no check runs and
+has no `cloneUrl` or app setup.
+
 ### CiProvider
 
 ```ts
@@ -165,6 +198,7 @@ interface CiWorkflow {
   uses: string[]; // references it pins before rendering
   pins: Record<string, string>; // pins known without a lookup
   app?: { uses: string[]; secrets: { name: string; value: string }[] }; // posting as the forge app
+  setup?: string[]; // init's body: what the owner sets up in the CI first (Markdown lines)
   render(input: {
     defaultBranch: string;
     pins: ReadonlyMap<string, string>;
@@ -180,7 +214,16 @@ provider with an event and hands the report to every `summary`; `init` writes th
 of the first detected provider that has one, around the ecosystem's CI steps (`ciRecipes`). Example:
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
-`.circleci/config.yml`. With `app`, `github-actions` adds an
+`.circleci/config.yml`, reads the pull request from `CIRCLE_PULL_REQUEST` (or `CIRCLE_PR_NUMBER` for
+a fork's), and renders `.circleci/tolva.yml` beside the repository's config, which init keeps: an
+orb-free `test` job runs the recipe's `run` steps in a CircleCI image of the recipe's `runtime`
+(`CiRecipe.runtime`, a runtime name and the shell commands that stand for its setup actions; the
+images are pinned by digest, and a recipe without a runtime or with one CircleCI has no image for is
+left out), drops its `uses` steps, and stores the reports under the contract's names; `measure`,
+`verify`, and `record` run `npx @tolva/cli@<version>` of the release init pins, hand the bundle on
+through the workspace and store it as the `tolva-measure` artifact, and read the forge and CircleCI
+tokens from a context named `tolva`. Its `setup` tells the owner to add a pipeline for the file and
+the context. With `app`, `github-actions` adds an
 `actions/create-github-app-token` step reading the `TOLVA_APP_ID` and `TOLVA_APP_PRIVATE_KEY`
 secrets and passes its token to the tolva step; `init` asks for it only when the app is installed. A CI plugin also carries the modules that check its
 configuration: `actions`, `ci`, and `workflows` (actionlint and zizmor) in `github-actions`,
@@ -192,10 +235,14 @@ runs through the forge's `api` (`Forge.api`, a read-only capability; only the `g
 it); `circleci` finds the commit's pipelines through the CircleCI v2 API (the project slug is
 `ci.circleci.project`, or `gh/<owner>/<name>` and `bb/<owner>/<name>` from `origin`), lists the
 artifacts of their jobs, and downloads the files stored under a contract name, such as
-`tolva-coverage/lcov.info`, from the newest pipeline that stored any. Its token is
+`tolva-coverage/lcov.info`, from the newest pipeline that stored any. `gitlab-ci` detects
+`.gitlab-ci.yml`, takes the merge request of a merge request pipeline from `CI_MERGE_REQUEST_IID`,
+and reads artifacts through the `gitlab` forge's `api`: the files a job kept under a contract name
+in its artifacts archive, from the newest finished pipeline of the commit that kept any; its
+`artifactSetup` copies the reports under their names and keeps those directories as job artifacts. Its token is
 `ci.circleci.token` in the owner config or `CIRCLE_TOKEN`, sent only to CircleCI hosts over https;
 it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
-request body when the detected CI has no workflow: `circleci` gives `store_artifacts` steps. The
+request body when the detected CI has no workflow, and the workflow's `setup` when it has one. The
 [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend on the CI.
 
 ### AgentRunner
@@ -282,10 +329,16 @@ interface Ecosystem {
     path: string;
     packageManager: string;
     parse?(text: string): Locked[]; // { name, version, environment? }: environment when the lockfile
-    // splits a package's versions by environment markers (uv, Poetry), which are not duplicates
+    // splits a package's versions by environment (uv and Poetry markers, NuGet target frameworks,
+    // Gradle and sbt configurations), which are not duplicates
     // what the manifests declare; reads the manifests through fs when the lockfile does not record
     // them (yarn v1: package.json files, Poetry: pyproject.toml)
     declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>; // { direct, workspace }
+    // where the manifests call for it, read statically (go.sum beside a go.mod that requires modules);
+    // `lockfile/missing` reports the paths absent
+    expected?(fs: FileSystem): Promise<string[]>;
+    // declared dependencies it does not lock, by name; `lockfile/out-of-date` reports them
+    unlocked?(text: string, fs: FileSystem): string[] | Promise<string[]>;
   }[];
   releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI
   linters?: {
@@ -361,6 +414,13 @@ interface ModuleRules {
   feeds?: string[]; // rules the module already has that read the providers too: 'unused/file'
   ignoreFiles?: IgnoreFile[]; // where the providers' tools read ignores, joined to the module's
 }
+
+interface StrictSetting {
+  path: string; // the configuration file that leaves it off
+  line?: number;
+  setting?: string; // 'Nullable', when one file can leave several off; keys the finding with path
+  message: string; // 'nullable reference types are not enabled'
+} // what a provider fed to `types/strict-off` returns
 
 interface UnusedItem {
   kind: 'file' | 'export' | 'type' | 'dependency' | 'devDependency';
@@ -440,6 +500,7 @@ interface UpstreamTools {
   run(command: string, args: string[]): Promise<string>; // a local command, such as `npm diff`
   compare(slug: string, from: string, to: string): Promise<ChangedFile[]>; // the forge's compare
   fetch(url: string, headers?: Record<string, string>): Promise<Uint8Array>; // https GET, timed out and size-capped
+  read?(path: string): Promise<string | undefined>; // a repository file at the pull request head (.gitmodules, vcpkg.json)
 }
 ```
 
@@ -448,8 +509,8 @@ interface UpstreamTools {
 | `markers`           | `detectFacts(fs, ecosystems)`                                               | every ecosystem plugin                                                                   |
 | `runtimes`          | the `runtime` module                                                        | all but `rust`                                                                           |
 | `runtimeConfigs`    | the `runtime` module, with `.tool-versions`                                 | `docker` (Dockerfiles); `github-actions`, `circleci` (CI plugins)                        |
-| `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in `javascript`, `rust`                                                          |
-| `linters`           | `manifest/no-linter`                                                        | `javascript`, `python`, `go`, `ruby`                                                     |
+| `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in all; `expected`, `unlocked` in all but JS, Rust, Swift, Elixir                |
+| `linters`           | `manifest/no-linter`                                                        | every language ecosystem but `rust` and `shell`                                          |
 | `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts           | every ecosystem plugin; `github-actions` (CI plugin)                                     |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                 | `javascript`, `python`, `go`, `rust`, `dotnet`                                           |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                        | `jvm` (`Test.kt`, `Test.java`)                                                           |
@@ -460,7 +521,7 @@ interface UpstreamTools {
 | `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                          | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                                      |
 | `generatedSuffixes` | `isGenerated(path, ecosystems)`: source files, clones, notes, secrets       | `javascript` (`.d.ts`)                                                                   |
 | `typeEscapes`       | `types/escapes`; the `types` module applies to their languages              | `javascript` (TypeScript), `python`                                                      |
-| `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript` (`manifest`, `types`, `unused`), `rust` (`unused`), `python`, `go` (`lint`) |
+| `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript`, `rust`, `python`, `go`; `types` in `jvm`, `dotnet`, `php`, `swift`, `dart` |
 | `commentMarkers`    | `notes`, before its own file formats (YAML, TOML, HTML, SQL, ...)           | every language ecosystem; `docker` (Dockerfile)                                          |
 | `release.bump`      | `stage:release`, writing the candidate's version into the root manifests    | `javascript` (package.json), `rust` (Cargo.toml `[package]`, `[workspace.package]`)      |
 | `release.pack`      | `stage:verify` on a release candidate: pack, install without scripts, load  | `javascript` (`npm pack` or `pnpm pack`, `npm install --ignore-scripts`, `import()`)     |
@@ -505,9 +566,16 @@ reviewed once.
 The `github-actions` CI plugin also registers an ecosystem, `github-actions`, whose only part maps
 the CI fact to its update ecosystem. The JavaScript rules of other modules are module rules of
 `javascript`: `manifest/missing-license` and `manifest/no-test-script` with their `package-manifests`
-provider, and `types/strict-off` with the `tsconfig` provider; the registry (and `signalsOf` in
-tests) appends them to the `manifest` and `types` modules, so their ids and fingerprints stay the
-same. `knip` (`javascript`) and `cargo-machete` (`rust`) are providers the ecosystems feed to the
+provider; the registry (and `signalsOf` in tests) appends them to the `manifest` module, so their
+ids and fingerprints stay the same. `types/strict-off` is the `types` module's own rule, fed like
+`unused`: each ecosystem adds a provider that reads its compiler or checker settings from
+configuration files and returns the `StrictSetting`s that are off (`{ path, line?, setting?,
+message }`), and the rule reports each, keyed by path and setting. `tsconfig` (`javascript`) leaves
+`setting` out, so its fingerprint is the one it had as a JavaScript rule; `jvm-warnings` and
+`sbt-warnings` (`jvm`), `msbuild-strictness` (`dotnet`), `php-checker-level` (`php`),
+`swift-concurrency` (`swift`), and `dart-strict-modes` (`dart`) name theirs. Each provider applies
+to its languages, and the module applies where one of them does. `knip` (`javascript`) and
+`cargo-machete` (`rust`) are providers the ecosystems feed to the
 `unused` module: their module rules add no rule but name the module's rules they feed (`feeds`), and
 the generic rules read the `UnusedItem`s of the fed providers, so a language adds unused-code
 detection by adding a provider. `knip`'s ignore files join the module the same way. `ruff`
@@ -579,6 +647,7 @@ listing in any format of the artifact into the CycloneDX tolva keeps.
 interface Notifier {
   id: string; // 'webhook'
   send(notification: Notification, context: NotifierContext): Promise<void>; // throws on failure
+  interval?(config: NotifierContext['config']): number | undefined; // least ms between messages
 }
 
 interface Notification {
@@ -601,7 +670,12 @@ must keep them (URLs, secrets) out of what it throws: `postJson` in `@tolva/plug
 status only, and the daemon masks configured strings in errors anyway. Examples: `webhook` POSTs the
 notification as JSON (`schema: tolva.notification/v1`) to `url`, signed with HMAC-SHA256 in
 `X-Tolva-Signature: sha256=<hex>` when `secret` is set; `slack` posts a header and one line per item
-(at most 20) to an incoming webhook `url`.
+(at most 20) to an incoming webhook `url`; `email` sends plain text over SMTP with TLS or STARTTLS,
+credentials from the environment variables the channel names; `desktop` shows a toast with the
+platform's own command. A notifier that must not flood a channel returns its least time between two
+messages from `interval`, which may throw on a bad setting so the daemon refuses to start; tolva then
+holds the channel's items until that time has passed and sends them together
+([notifications](decisions.md#notifications)).
 
 ### EventKindSpec
 
@@ -699,11 +773,12 @@ adds no second check.
 ### WorkType, TaskKind, Recipe
 
 Work types, task kinds, and recipes are plugin entries like the ones above; their contract is in
-[recipes](recipes.md).
+[recipes](recipes.md). Producers, the measurements `tolva measure` runs or collects into a bundle,
+are plugin entries too; their contract is in the [CI contract](ci-contract.md#producers).
 
 ## Plugins and built-ins
 
-`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events?, topics?, asks?, releaseRegistries?, workTypes?, taskKinds?, recipes? }`,
+`Plugin` is `{ name, modules?, forges?, ci?, agents?, reviewers?, bots?, ecosystems?, reports?, notifiers?, events?, topics?, asks?, releaseRegistries?, workTypes?, taskKinds?, recipes?, producers? }`,
 each an array of the contracts above; a plugin needs a non-empty name and at least one of them, so
 existing module plugins keep working. How to write one per category, with examples that typecheck,
 is the [plugin guide](../../guides/plugins.md). The contracts live in `@tolva/plugin`, which has no
@@ -722,6 +797,7 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | ------------------------------------ | ------------------------------------------------------------------ |
 | `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/` |
 | `@tolva/plugin-forge-github`         | forge `github`                                                     |
+| `@tolva/plugin-forge-gitlab`         | forge `gitlab`                                                     |
 | `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
 | `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
 | `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
@@ -732,8 +808,11 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
 | `@tolva/plugin-notifiers-webhook`    | notifier `webhook`                                                 |
 | `@tolva/plugin-notifiers-slack`      | notifier `slack`                                                   |
+| `@tolva/plugin-notifiers-email`      | notifier `email` (SMTP over TLS or STARTTLS)                       |
+| `@tolva/plugin-notifiers-desktop`    | notifier `desktop` (notify-send, osascript, PowerShell toast)      |
 | `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
 | `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
+| `@tolva/plugin-ci-gitlab-ci`         | CI `gitlab-ci` (event, artifacts)                                  |
 | `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
 | `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](recipes.md))            |
 

@@ -1,6 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
 import { runProcess, type RunProcess } from '@tolva/agents';
 import {
   detectFacts,
@@ -13,6 +11,7 @@ import type { CommandContext } from '../../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
 import { withWorktree } from '../../../../runtime/git/worktree.ts';
 import { runOptions, trustReason } from '../runtime/options.ts';
+import { tempDir } from '../../../../runtime/storage/temp.ts';
 
 /** How long one pack, install, or load step may take. */
 export const packStepSeconds = 600;
@@ -51,7 +50,7 @@ async function packOne(
   steps: (scratch: string) => Promise<PackStep[]>,
   run: RunProcess,
 ): Promise<PackOutcome> {
-  const scratch = await mkdtemp(join(tmpdir(), 'tolva-pack-'));
+  const scratch = await tempDir('pack-');
   try {
     const planned = await steps(scratch);
     const first = planned[0]?.command;

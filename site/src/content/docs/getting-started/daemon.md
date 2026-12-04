@@ -49,7 +49,7 @@ and [the container guide](../guides/container.md) runs the daemon from the publi
 ## What it is doing
 
 ```sh
-tolva operate:status          # loops, queue, running items, last pass, forge quotas, budgets
+tolva operate:status          # loops, queue, running items, last pass, forge quotas, budgets, disk
 tolva operate:status --json   # the same as the envelope the web UI reads
 ```
 
@@ -96,19 +96,19 @@ listed:
 tolva operate:daemon --loops record,review,revise,land,improve,learn,decisions,triage,build,cases,promote
 ```
 
-| Loop        | What it does                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `record`    | Records indicator values and pull request outcomes for the default branch                      |
-| `review`    | `stage:review` on every open pull request head the gate passed                                 |
-| `revise`    | `stage:revise`: repairs failing checks and conflicts where tolva may push; asks bots to rebase |
-| `land`      | `stage:land`: updates and merges verified pull requests, one at a time per repository          |
-| `improve`   | `stage:improve`: opens one pull request for the most pressing signals, under the WIP limit     |
-| `learn`     | `stage:learn`: proposes ignore entries for Improve pull requests you closed unmerged           |
-| `decisions` | `repo:decisions`: asks decisions that have no pull request to hang on, in issues               |
-| `triage`    | `repo:triage`: triages `tolva:idea` issues and applies your answers on them                    |
-| `build`     | `stage:build`: discussion rounds, planning, and implementation of approved ideas               |
-| `cases`     | `feature:cases --pr`: proposes claim cases for the features a pull request touches             |
-| `promote`   | `feature:promote`: proposes `goal` features whose claims keep passing as `invariant`           |
+| Loop        | What it does                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `record`    | Records indicator values and pull request outcomes for the default branch                                                |
+| `review`    | `stage:review` on every open pull request head the gate passed                                                           |
+| `revise`    | `stage:revise`: repairs failing checks and conflicts where tolva may push; asks bots to rebase                           |
+| `land`      | `stage:land`: updates and merges verified pull requests, one at a time per repository                                    |
+| `improve`   | `stage:improve`: opens one pull request for the most pressing signals, under the WIP limit                               |
+| `learn`     | `stage:learn`: proposes ignore entries for Improve pull requests you closed unmerged and findings the fix agent declined |
+| `decisions` | `repo:decisions`: asks decisions that have no pull request to hang on, in issues                                         |
+| `triage`    | `repo:triage`: triages `tolva:idea` issues and applies your answers on them                                              |
+| `build`     | `stage:build`: discussion rounds, planning, and implementation of approved ideas                                         |
+| `cases`     | `feature:cases --pr`: proposes claim cases for the features a pull request touches                                       |
+| `promote`   | `feature:promote`: proposes `goal` features whose claims keep passing as `invariant`                                     |
 
 Start with the defaults and add `improve` once the reviews and land rules look right. Build needs
 `triage` and `build` together: an idea is triaged first, and you move it on with `/tolva discuss`.
@@ -146,6 +146,27 @@ asked for keep starting; when it runs out, the daemon pauses that credential's r
 limit resets instead of failing (`limited` with reason `quota`). Setting
 budgets is covered in [agents, models, and budgets](../guides/agents-and-budgets.md).
 
+## Disk
+
+tolva cleans up after itself. Every temporary directory it makes sits under one run directory per
+process (`$TOLVA_TMP`, else `tolva-<uid>` in the system temp directory), removed when the process
+exits or is interrupted; the daemon removes the ones crashed runs left before every sweep. On its
+first sweep and then hourly it also keeps its caches, recordings, and clones within budget:
+
+| Store                      | Default limit                      | Owner config         |
+| -------------------------- | ---------------------------------- | -------------------- |
+| Tool output cache          | 1024 MB, 30 days                   | `storage.tools`      |
+| Package release-date cache | 64 MB, 30 days                     | `storage.releases`   |
+| Runtime recordings         | 4096 MB, `runLog.retentionDays`    | `storage.recordings` |
+| Clones of unlisted repos   | removed                            | `storage.clones`     |
+| Temp run directories       | removed once their process is gone | `storage.temp`       |
+
+```sh
+tolva operate:prune --dry-run   # what would go now
+tolva operate:prune             # prune now, without the daemon
+tolva repo:doctor               # disk use per store and what the last prune removed
+```
+
 ## Stopping tolva
 
 Open an issue labeled `tolva:hold` in a repository. Every write that changes code, branches, or
@@ -154,6 +175,6 @@ label removed; reports, labels, and comments continue. No restart or config chan
 
 ## Hearing from it
 
-The daemon can tell you when something waits for you, by webhook or Slack:
+The daemon can tell you when something waits for you, by webhook, Slack, email, or a desktop toast:
 [notifications](../guides/notifications.md). The [web UI](../guides/web-ui.md) shows the same state
 and lets you answer decisions.

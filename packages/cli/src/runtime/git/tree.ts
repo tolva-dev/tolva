@@ -1,7 +1,7 @@
-import { copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { copyFile, rm, stat, utimes } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { git } from './git.ts';
+import { tempDir } from '../storage/temp.ts';
 
 /** A git tree: its hash names the content, and it can be written out to a directory. */
 export interface GitTree {
@@ -50,7 +50,7 @@ async function checkoutTree(root: string, tree: string, dir: string): Promise<vo
 }
 
 async function withIndex<T>(root: string, use: (env: Record<string, string>) => Promise<T>) {
-  const scratch = await mkdtemp(join(tmpdir(), 'tolva-index-'));
+  const scratch = await tempDir('index-');
   const index = join(scratch, 'index');
   const real = resolve(root, (await git(root, ['rev-parse', '--git-path', 'index'])).trim());
   await copyIndex(real, index).catch(() => undefined);

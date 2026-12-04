@@ -1,6 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { commands } from '../../../registry.ts';
@@ -8,6 +5,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
 import { doctorCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 /** The tools the modules of every repository use: gitleaks (secrets), tolva-metrics (metrics). */
 const everywhere = toolsOf({ gitleaks: '', 'tolva-metrics': '' });
@@ -22,7 +20,7 @@ describe('repo:doctor', () => {
   it('passes when everything is in place', async () => {
     const { code, checks } = await doctor();
     expect(code).toBe(0);
-    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(9).fill('ok'));
+    expect(checks.map((check: { status: string }) => check.status)).toEqual(Array(10).fill('ok'));
     expect(checks.at(-1)).toEqual({
       id: 'identity',
       status: 'ok',
@@ -65,11 +63,11 @@ describe('repo:doctor', () => {
   it('renders one line per check', async () => {
     const io = equipped();
     await run(['repo:doctor'], commands, io);
-    expect(io.out[0]?.split('\n')).toHaveLength(9);
+    expect(io.out[0]?.split('\n')).toHaveLength(10);
   });
 
   it('lists the tools deterministic fixes run, warning about missing ones', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    const root = await temporaryDirectory('tolva-doctor-');
     await writeFiles(root, { 'package.json': '{}', 'pnpm-lock.yaml': '', 'Cargo.lock': '' });
     const system = {
       ...fakeIo().system,
@@ -90,7 +88,7 @@ describe('repo:doctor', () => {
   });
 
   it('lists the tools modules require, warning about missing ones', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    const root = await temporaryDirectory('tolva-doctor-');
     await writeFiles(root, { 'package.json': '{}' });
     const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
     const command = doctorCommand(probe);
@@ -142,7 +140,7 @@ describe('repo:doctor', () => {
   });
 
   it('recommends shellcheck where there are shell scripts, and no lizard or osv-scanner', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    const root = await temporaryDirectory('tolva-doctor-');
     await writeFiles(root, { 'bin/setup': '#!/bin/sh\necho\n' });
     const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
     const system = {
@@ -180,7 +178,7 @@ describe('repo:doctor', () => {
   });
 
   it('reports purpose issues', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+    const root = await temporaryDirectory('tolva-doctor-');
     await writeFiles(root, { '.tolva/purpose.md': '# Purpose\n\n## Qualities\n\n- speed: high\n' });
     const { code, checks } = await doctor(fakeIo({}, { cwd: root }));
     expect(code).toBe(1);

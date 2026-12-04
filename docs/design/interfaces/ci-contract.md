@@ -1,17 +1,115 @@
 # CI contract
 
-CI does the deterministic work that must run in a clean environment and publishes the results in
-standard formats. tolva reads those results; it does not care which CI produced them.
+Every measurement flows through one abstraction, so the loop pull request → CI measures → Verify
+judges → the default branch records → signals → a new pull request is the same for every analyzer
+and repository. A **producer** measures one thing and outputs one standard artifact; **`tolva
+measure`** runs or collects every producer into a **measurement bundle**; `stage:verify`,
+`quality:check`, and `quality:record` read the bundle instead of measuring again. tolva does not
+care which CI produced it.
 
-## Artifacts
+## Producers
 
-| Artifact name    | Format                               | Read by                                                          |
-| ---------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| `tolva-tests`    | JUnit XML                            | Verify (failing tests), Improve (slow and flaky tests)           |
-| `tolva-coverage` | lcov (`.info`) or Cobertura (`.xml`) | Improve (coverage gaps), Verify (coverage change)                |
-| `tolva-findings` | SARIF                                | Improve (lint, security, analysis findings; not tolva's own run) |
-| `tolva-sbom`     | CycloneDX                            | Improve and Verify (dependency and vulnerability rules)          |
-| `tolva-bench`    | tolva-bench JSON (below)             | Verify (benchmark regressions), Improve (performance indicators) |
+A producer (`Producer` in `@tolva/plugin`, the `producers` plugin category) declares what it
+measures, the artifact it outputs, and where it runs:
+
+| Field           | Meaning                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `id`, `summary` | The producer's name in the bundle manifest and the docs                                         |
+| `side`          | `repository`: runs in the project's environment; `tolva`: tolva runs it through its tool runner |
+| `artifact`      | The artifact name and format it writes (`tolva-coverage`, lcov or Cobertura)                    |
+| `reports`       | Repository side: where its CI steps leave the report in the checkout                            |
+| `steps`         | Repository side: the CI steps that write it, as YAML lines of the detected CI                   |
+| `local`         | Repository side: commands that write it on a machine with the project's toolchain               |
+| `tools`         | Tolva side: the pinned tools it runs, which give its version and why it cannot run here         |
+| `run`           | Tolva side: runs through the tool runner and returns its artifact's files                       |
+
+**Repository-side producers** must run where the project builds: tests and coverage, linters that
+write SARIF, license listings, benchmarks. tolva registers five; the steps and report paths of
+`tests`, `coverage`, and `sbom` come from the first ecosystem CI recipe that applies (`ciRecipes`),
+so a language plugin contributes them by contributing its recipe:
+
+| Producer   | Artifact         | Format                               | Read by                                                          |
+| ---------- | ---------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| `tests`    | `tolva-tests`    | JUnit XML                            | Verify (failing tests), Improve (slow and flaky tests)           |
+| `coverage` | `tolva-coverage` | lcov (`.info`) or Cobertura (`.xml`) | Improve (coverage gaps), Verify (coverage change)                |
+| `findings` | `tolva-findings` | SARIF                                | Improve (lint, security, analysis findings; not tolva's own run) |
+| `sbom`     | `tolva-sbom`     | CycloneDX, or a license listing      | Improve and Verify (dependency and vulnerability rules)          |
+| `bench`    | `tolva-bench`    | tolva-bench JSON (below)             | Verify (benchmark regressions), Improve (performance indicators) |
+
+`coverage` also has a `local` command, the ecosystem's coverage command Improve re-measures with;
+`tolva measure` does not run repository code, so it collects that report but never runs the command
+(the daemon reads repository-side artifacts from the commit's CI).
+`findings` and `bench` have no built-in steps: whatever SARIF the repository's own CI writes, and
+the [tolva-bench](#tolva-bench) file of its benchmark harness (`reports/bench.json` in the
+checkout, or the measure action's `bench` input), are passed to the measure step. A report another
+job writes, as tolva's own benchmark job does, reaches verify and record through `--artifacts`
+beside `--bundle` (the actions' `artifacts` input): the bundle's artifacts come first.
+
+**Tolva-side producers** are the analyzers tolva runs itself, on a checkout of the tree, with no
+project toolchain: one per subcommand of the tolva-metrics engine (`tolva-metrics`,
+`tolva-metrics:history`, `tolva-metrics:duplicates`, `tolva-metrics:graph`) and one per pinned local
+tool (lizard, jscpd, knip, gitleaks, osv-scanner, …), derived from the tools the check modules
+require, so a module that adds a tool adds its producer; `tolva-metrics:api`, the exported API
+Verify diffs, is registered on its own since no module runs it. Their outputs go into the bundle's
+`tolva-tools` artifact. A plugin's producer with its own `run` (a benchmark harness, say) runs
+first, through the same recording tool runner.
+
+## The measurement bundle
+
+`tolva measure [--out dir] [--rev rev] [--artifacts dir] [--ci]` measures `--rev` (the working tree
+at HEAD by default) and writes a directory, `.git/tolva-measure` unless `--out` names one:
+
+```
+tolva-measure.json        the manifest
+tolva-coverage/lcov.info  each repository-side artifact found, under its name
+tolva-tests/junit.xml
+tolva-tools/<sha256>.json each tool run: the invocation's output, keyed by the invocation
+```
+
+Repository-side reports are taken from the first source that has them: `--artifacts <dir>`
+(`<name>/<files>`), the producer's report paths in the checkout when measuring HEAD, then the
+commit's CI artifacts, except with `--ci` (the CI job that produces them). Tolva-side producers run
+the check modules once through a recording tool runner, so every tool invocation the modules make,
+including the ones they generate per repository, is kept.
+
+The manifest:
+
+| Field       | Meaning                                                                                                  |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| `version`   | `1`; a consumer ignores a manifest of another version                                                    |
+| `tolva`     | The tolva version that measured                                                                          |
+| `commit`    | The commit measured                                                                                      |
+| `tree`      | The tree measured: the commit's, or the working tree's (`dirty: true`) when it has changes               |
+| `producers` | `{ id, side, artifact, version, durationMs, status: ran \| skipped, reason, source }` for every producer |
+| `artifacts` | `{ name, files: [{ path, sha256 }] }` for every artifact in the bundle                                   |
+
+A skipped producer says why: a tool that is not installed, a report that was not found where the
+producer looked, a module that did not run it here.
+
+### Consuming a bundle
+
+`stage:verify`, `quality:check`, and `quality:record` take `--bundle <dir>`. The bundle's artifacts
+replace `--artifacts`, and its tool runs answer the tool runner before it runs anything: a run is
+taken from the bundle when the bundle measured the same tree (the same commit, for a tool that reads
+history) and the same invocation, which is the key the tool cache uses, so a bundle is a cache that
+travels between jobs. The API diff reads its engine runs the same way, from the head's and the
+base's bundles. `stage:verify` and `quality:record` refuse a bundle of another commit.
+
+A tool the bundle ran counts as available although it is not installed in the consuming job, so a
+verify or record job needs no tools of its own, except where a comparison would see different tools
+on its two sides:
+
+- **The base of a pull request.** `stage:verify --bundle` looks for the `tolva-measure` artifact the
+  merge base's CI uploaded (the measure job on the default branch; on GitHub Actions the verify job
+  needs `actions: read` to download it). With it, both sides come from bundles, including the
+  artifact-fed indicators (coverage, tests, SARIF, licenses), which the base reads from its own
+  bundle; only `tolva-bench` comes from the head's run. Without it, those indicators are unmeasured
+  on the base, which is measured in the same job with the tools installed there, and the head's
+  bundle is used only as a cache, so both sides see the same tools; install them in the
+  verify job until the default branch has bundles.
+- **`quality:check --diff`** measures the base in the job, so the head's bundle is a cache only.
+
+## Licenses in the SBOM
 
 Generate `tolva-sbom` from installed packages: scanners read licenses from them, and most lockfiles
 carry none. syft reads a pnpm project from `pnpm-lock.yaml` even after install, so its licenses stay
@@ -139,13 +237,16 @@ artifacts disable the rules that need them and show up as a conformance signal.
 
 tolva reads a commit's artifacts from the CI providers it detects for the repository, in order
 (`CiProvider.artifacts`, [providers](providers.md#ciprovider)); `--artifacts <dir>` reads a local
-directory of `<name>/<files>` instead.
+directory of `<name>/<files>` and `--bundle <dir>` a bundle instead. An artifact not uploaded under
+its own name is read from the commit's `tolva-measure` bundle, so the owner's machine and the
+daemon read bundles without changes.
 
 - **GitHub Actions**: an artifact uploaded under the name, from the commit's completed workflow runs,
   through the forge's credential. The gate action uploads them.
 - **CircleCI**: files a job stored under the name as a path prefix, from the commit's newest
-  pipeline that stored any; a path two parallel nodes both stored is kept once per job and node.
-  `tolva repo:init` lists the steps in its pull request:
+  pipeline that stored any, following the listings' pages; a path two parallel nodes both stored is
+  kept once per job and node. The generated config stores them; a job of the repository's own
+  stores them with steps like:
 
   ```yaml
   - store_artifacts:
@@ -160,9 +261,50 @@ directory of `<name>/<files>` instead.
   `CIRCLE_TOKEN`; `ci.circleci.project` overrides the project slug taken from `origin`
   (`gh/<owner>/<name>`). The token is only sent to CircleCI and never reaches an agent.
 
-## The gate action
+## CI templates and actions
 
-One entry point, added as the last step of a repository's existing CI job:
+`tolva repo:init` (and `--update`) writes three jobs, from the CI plugin's workflow (`CiWorkflow`) and
+the repository-side producers' steps:
+
+| Job       | Runs on                      | What it does                                                                                                                |
+| --------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `measure` | every pull request and push  | the producers' steps (tests with JUnit and coverage, the SBOM), then `tolva measure`; uploads the bundle as `tolva-measure` |
+| `verify`  | pull requests                | `stage:verify --ci --bundle`: posts `tolva/verify` and the report                                                           |
+| `record`  | pushes to the default branch | `quality:record --bundle`: appends the commit's indicators to `tolva/history`, one run at a time                            |
+
+On GitHub Actions each job is one composite action, SHA-pinned by init to one tolva release, with
+only the permissions its job needs (`contents: read` to measure; `statuses` and `pull-requests:
+write` to verify, with `actions: read` for the base's bundle; `contents: write` and
+`pull-requests: read` to record):
+
+```yaml
+- uses: tolva-dev/tolva/actions/measure@<sha> # vX.Y.Z
+  with:
+    lcov: coverage/lcov.info # whichever reports the job produces
+    junit: reports/junit.xml
+    sarif: reports/lint.sarif
+    sbom: reports/licenses.json # a CycloneDX SBOM or a license listing
+- uses: tolva-dev/tolva/actions/verify@<sha> # in the verify job; `bundle`, `token` optional
+- uses: tolva-dev/tolva/actions/record@<sha> # in the record job; `bundle`, `token` optional
+```
+
+The measure action measures the pull request's head, not the merge commit the job checks out, since
+that is the commit Verify judges. The verify and record actions download the run's `tolva-measure`
+artifact unless `bundle` names a directory.
+
+On CircleCI init writes `.circleci/tolva.yml`, orb-free, with every image pinned by digest. A `test`
+job runs the ecosystem recipe's commands in an image of its runtime and stores the reports with
+`store_artifacts` under the contract's names (and `store_test_results`); `measure` waits for it
+whether it passed or failed and runs `tolva measure`, which reads those reports back from the
+commit's CircleCI artifacts, persists the bundle to the workspace, and stores it as `tolva-measure`;
+`verify` (branches other than the default) and `record` (the default branch, in a `serial-group`)
+attach the workspace and run `stage:verify --ci --bundle` and `quality:record --bundle`. The jobs
+run tolva with `npx @tolva/cli@<version>` and read `GH_TOKEN` and `CIRCLE_TOKEN` from the `tolva`
+context, which builds of pull requests from forks do not get.
+
+### The one-step gate action
+
+The root action stays for a repository that adds tolva as the last step of an existing CI job:
 
 ```yaml
 - uses: tolva-dev/tolva@v0
@@ -175,7 +317,8 @@ One entry point, added as the last step of a repository's existing CI job:
 
 On a pull request it runs `stage:verify --ci` against the reports and posts the `tolva/verify`
 status and report; on a push to the default branch it uploads the reports under the artifact names
-above, for the owner's machine to read later. The repository never wires tolva's internals.
+above, for the owner's machine to read later. It measures inside `stage:verify` rather than through a
+bundle; its inputs and behaviour are unchanged. The repository never wires tolva's internals.
 
 ## What runs where
 
@@ -184,9 +327,14 @@ CI holds the gates; everything else runs on the owner's machine.
 | Work                                                        | Where | Why                                                                              |
 | ----------------------------------------------------------- | ----- | -------------------------------------------------------------------------------- |
 | Lint, tests, build, audit                                   | CI    | Clean environment, results everyone can see                                      |
+| Measure (`tolva measure`)                                   | CI    | The project's environment for repository-side producers; one bundle per commit   |
 | The gate: deterministic Verify (`stage:verify --ci`)        | CI    | A verdict on every pull request, requirable by branch protection                 |
+| Record of the default branch (`quality:record`)             | Both  | The record job, or the daemon from `tolva measure` in its clone                  |
 | Reviews: code review and dependency review (`stage:review`) | Local | Agents, cost, and no agent tokens in CI; advisory unless land rules require them |
-| History, Land, Revise, Improve, Build, init                 | Local | Write access and agents stay on the owner's machine                              |
+| Land, Revise, Improve, Build, init                          | Local | Write access and agents stay on the owner's machine                              |
 
-The gate posts a status and a comment; it never pushes, merges, or holds agent credentials. Pull
+The gate posts a status and a comment; it never pushes, merges, or holds agent credentials; the
+record job pushes only `tolva/history`. The daemon records the same way in its clones: it runs
+`tolva measure` into the clone's git directory and `quality:record --bundle` from it, which reads the
+repository-side artifacts from the commit's CI and runs the tolva-side producers itself. Pull
 requests from forks get the report in the job summary when the token cannot write.

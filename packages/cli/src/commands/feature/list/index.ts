@@ -2,14 +2,11 @@ import type { FileSystem } from '@tolva/core';
 import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { featureViews, type FeatureView } from '../views.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export function featureListCommand(fileSystem: (root: string) => FileSystem = nodeFileSystem) {
   const command: Command<{ features: FeatureView[] }> = {
-    name: 'feature:list',
-    aliases: [],
-    scope: 'read',
-    summary: 'List features by status with the tests that back them',
-    options: { status: { type: 'string' } },
+    ...commandSpecs['feature:list'],
     async run(context) {
       const all = await featureViews(context, fileSystem(context.cwd));
       const status = context.values.status;

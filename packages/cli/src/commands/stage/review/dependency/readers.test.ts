@@ -10,9 +10,16 @@ describe('updateReaders', () => {
       'bundler',
       'gomod',
       'maven',
+      'sbt',
       'composer',
       'cargo',
       'nuget',
+      'swift',
+      'pub',
+      'mix',
+      'vcpkg',
+      'conan',
+      'gitsubmodule',
       'docker',
       'github-actions',
     ]);
@@ -23,7 +30,7 @@ describe('noUpdateDetail', () => {
   it.each([
     [
       updateReaders(builtins),
-      'tolva reads npm, PyPI, RubyGems, Go modules, Maven Central, Packagist, crates.io, NuGet, Docker images, and GitHub Actions updates.',
+      'tolva reads npm, PyPI, RubyGems, Go modules, Maven Central, sbt, Packagist, crates.io, NuGet, SwiftPM, pub.dev, hex.pm, vcpkg, ConanCenter, git submodules, Docker images, and GitHub Actions updates.',
     ],
     [updateReaders(builtins).slice(0, 2), 'tolva reads npm and PyPI updates.'],
     [[], 'No dependency update reader is registered.'],

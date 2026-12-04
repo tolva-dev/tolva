@@ -1,0 +1,69 @@
+name: tolva measure
+description: Measure a commit with tolva and upload the measurement bundle for the verify and record jobs
+author: tolva-dev
+
+inputs:
+  lcov:
+    description: Path to an lcov or Cobertura XML coverage report produced by this job
+    required: false
+  junit:
+    description: Path to a JUnit test report produced by this job, or a directory of them
+    required: false
+  sarif:
+    description: Path to a SARIF findings report produced by this job
+    required: false
+  sbom:
+    description: Path to a CycloneDX SBOM or a license listing of the installed packages (pnpm licenses list --json, cargo metadata, pip inspect, Go module license files, gem metadata), kept as tolva-sbom
+    required: false
+  bench:
+    description: Path to a tolva-bench JSON file of the repository's benchmark harness
+    required: false
+  artifacts:
+    description: Directory already holding reports as tolva-coverage/, tolva-tests/, tolva-findings/, tolva-sbom/
+    required: false
+  upload:
+    description: Upload the bundle as the tolva-measure artifact
+    default: 'true'
+
+outputs:
+  bundle:
+    description: The directory holding the measurement bundle (tolva-measure.json and the artifacts)
+    value: ${{ steps.measure.outputs.bundle }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+    - name: Build tolva
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../setup.sh" "$GITHUB_ACTION_PATH/../.."
+    - name: Collect reports
+      shell: bash
+      env:
+        LCOV: ${{ inputs.lcov }}
+        JUNIT: ${{ inputs.junit }}
+        SARIF: ${{ inputs.sarif }}
+        LICENSES: ${{ inputs.sbom }}
+        BENCH: ${{ inputs.bench }}
+        ARTIFACTS: ${{ inputs.artifacts }}
+      run: bash "$GITHUB_ACTION_PATH/../collect.sh" "${ARTIFACTS:-$RUNNER_TEMP/tolva-reports}"
+    - name: Measure
+      id: measure
+      shell: bash
+      env:
+        ARTIFACTS: ${{ inputs.artifacts }}
+        # The pull request's head, which verify judges, not the merge commit the job checked out
+        REV: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        bundle="$RUNNER_TEMP/tolva-measure"
+        node "$GITHUB_ACTION_PATH/../../packages/cli/dist/tolva.js" quality:measure --ci --rev "$REV" \
+          --out "$bundle" --artifacts "${ARTIFACTS:-$RUNNER_TEMP/tolva-reports}"
+        echo "bundle=$bundle" >> "$GITHUB_OUTPUT"
+    - name: Keep the bundle for the verify and record jobs
+      if: ${{ inputs.upload == 'true' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: tolva-measure
+        path: ${{ steps.measure.outputs.bundle }}

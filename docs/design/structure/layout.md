@@ -27,7 +27,7 @@ packages/
 ├─ core/              contracts and pure logic, no I/O
 │  ├─ contracts/      re-exports of the plugin contract, the schema registry, test doubles
 │  ├─ model/          purpose, features and evidence, aspects, indicators, history, status
-│  ├─ signals/        signal, check, report, fingerprint, diff, fix
+│  ├─ signals/        signal, check, report, fingerprint, diff, fix, producers, the bundle manifest
 │  ├─ facts/          repository facts and their detection
 │  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
@@ -61,9 +61,12 @@ packages/
 │     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
 │     ├─ rank/        the bounded `rank` call the scheduler's uses share
 │     ├─ tools/       local tools: resolving (prebuilt npm packages, PATH, WASI), running, caching
+│     ├─ measure/     measurement bundles: recording tool runs, reading a bundle back as a tool source
 │     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
+│     ├─ storage/     the managed temp root, the stores' disk budgets, pruning, and disk use
+│     ├─ locks/       lock files with pid and start-time reclaim, subject locks, keyed mutexes
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/
@@ -74,10 +77,11 @@ packages/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
    │             shell/  swift/  dart/  elixir/  cpp/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
-   ├─ notifiers/webhook/   notifiers/slack/
+   ├─ notifiers/webhook/   notifiers/slack/   notifiers/email/   notifiers/desktop/
    ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 crates/tolva-metrics/          the metrics engine in Rust: one table per language (src/languages/)
+actions/                       the measure, verify, and record composite actions (action.yml at the root: the gate)
 examples/plugins/<category>/   one example plugin per category, typechecked against @tolva/plugin
 deploy/systemd/                the user unit that runs the daemon
 deploy/container/              the image's entrypoint, tool scripts, and pinned tools (Dockerfile at the root)

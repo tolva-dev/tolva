@@ -143,6 +143,18 @@ Version 1.
 | `status` | `string` | yes |
 | `finding` | `object` | yes |
 
+## improve/declined
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `rule` | `string` | yes |
+| `fingerprints` | `string[]` | yes |
+| `outcome` | `'declined' \| 'blocked'` | yes |
+| `reason` | `string` | yes |
+| `suppress` | `object[]` | no |
+
 ## indicator/value
 
 Version 1.
@@ -263,6 +275,15 @@ Version 1.
 | `result` | `'pass' \| 'fail' \| 'error'` | yes |
 | `reason` | `string` | no |
 | `recordings` | `string[]` | no |
+
+## storage/pruned
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `by` | `'daemon' \| 'command'` | yes |
+| `stores` | `object[]` | yes |
 
 ## tradeoff/result
 

@@ -7,8 +7,7 @@ import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { featureBase, openFeaturePull, type FeatureBase } from '../pull.ts';
 import { promotedFeature, promotionStep, type PromotionInputs } from './plan.ts';
 import { renderPromotions, type Promotion, type PromotionsResult } from './render.ts';
-
-export type { PromotionsResult } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 /** The most `claim/result` events one run reads. */
 const eventLimit = 20_000;
@@ -18,11 +17,7 @@ export function featurePromoteCommand(
   openLog: RunLogOpener = openDefaultRunLog,
 ) {
   const command: Command<PromotionsResult> = {
-    name: 'feature:promote',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Propose goal features whose claims keep passing as invariant, one pull request each',
-    options: {},
+    ...commandSpecs['feature:promote'],
     run: async (context) => promote(context, await forgeFor(context.cwd, context.env), openLog),
     render: renderPromotions,
   };

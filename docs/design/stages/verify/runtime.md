@@ -84,9 +84,10 @@ runs is kept under tolva's recordings directory, `$TOLVA_RECORDINGS`, else `reco
   those variables, but may still print one they found. Directories are `0700` and files `0600`, like
   the run log.
 - **Local, and kept as long as the run log's typed details.** Recordings never leave the machine:
-  the report names them, it does not attach them. `operate:daemon` removes a verification's
-  recordings once nothing was written to it for `runLog.retentionDays` (90), in the same daily
-  pass that prunes the run log. Under `--ci` they go to the runner's state directory; a workflow
+  the report names them, it does not attach them. A verification's recordings are removed
+  once nothing was written to them for `storage.recordings.maxAgeDays` (default
+  `runLog.retentionDays`, 90), and the oldest first past `storage.recordings.maxSizeMb` (4096), by
+  the daemon's hourly storage prune and `operate:prune` ([storage](../../structure/scheduler.md#storage)). Under `--ci` they go to the runner's state directory; a workflow
   that wants them as CI artifacts sets `TOLVA_RECORDINGS` and uploads that directory.
 - **Linked.** Each `claim/result`, `smoke/result`, and `differential/result` lists the recordings
   of its runs (`recordings`, paths relative to the recordings directory), and each runtime section

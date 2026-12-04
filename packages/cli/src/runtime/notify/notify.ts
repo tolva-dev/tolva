@@ -46,9 +46,14 @@ export function createNotify(sources: NotifySources): () => Promise<void> {
     const now = sources.now();
     const events = recent(sources.read, now);
     const items = notificationItems(events);
-    const due = (channel: Channel) => sendsDue(now, sources.schedule, channel.name, items, events);
+    const due = (channel: Channel) =>
+      sendsDue(now, scheduleOf(sources, channel), channel.name, items, events);
     await Promise.all(sources.channels.map((channel) => sendAll(channel, due(channel), sources)));
   };
+}
+
+function scheduleOf(sources: NotifySources, channel: Channel): NotificationSchedule {
+  return { ...sources.schedule, interval: channel.interval };
 }
 
 function recent(read: EventReader, now: Date): RunEvent[] {

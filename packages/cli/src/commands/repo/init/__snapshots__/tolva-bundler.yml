@@ -1,27 +1,27 @@
 name: tolva
 
-# The tolva gate: tests with JUnit and coverage (ruby-rspec), an SBOM, then tolva's checks.
-# If your CI already runs the tests, you can instead add the tolva step at the end of that job.
+# measure runs the tests with JUnit and coverage (ruby-rspec) and an SBOM, then tolva measure;
+# verify judges pull requests and record keeps the default branch, both from its bundle.
+# If your CI already runs the tests, you can instead add tolva-dev/tolva at the end of that job.
 on:
   pull_request:
   push:
-    branches: [main] # keeps reports of the default branch to compare against
+    branches: [main] # records the default branch to compare against
 
 permissions:
   contents: read
 
 jobs:
-  gate:
+  measure:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      statuses: write # post the tolva/verify status
-      pull-requests: write # post the report comment
     steps:
       - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: ruby/setup-ruby@8888888888888888888888888888888888888888 # v1
         with:
           ruby-version: '3.4'
@@ -36,9 +36,42 @@ jobs:
             [ -f "$gem" ] || continue
             tar -xOf "$gem" metadata.gz | gzip -dc
           done > reports/licenses.yml
-      - uses: tolva-dev/tolva@2222222222222222222222222222222222222222 # v0.1.0
+      - uses: tolva-dev/tolva/actions/measure@2222222222222222222222222222222222222222 # v0.1.0
         if: ${{ !cancelled() }}
         with:
           lcov: coverage/coverage.xml
           junit: reports/junit.xml
-          licenses: reports/licenses.yml
+          sbom: reports/licenses.yml
+
+  verify:
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      statuses: write # post the tolva/verify status
+      pull-requests: write # post the report comment
+      actions: read # read the bundle the base's CI run uploaded
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: tolva-dev/tolva/actions/verify@2222222222222222222222222222222222222222 # v0.1.0
+
+  record:
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: tolva-history
+      cancel-in-progress: false
+    permissions:
+      contents: write # push the tolva/history branch
+      pull-requests: read # record how closed pull requests ended
+    steps:
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v7
+        with:
+          fetch-depth: 0
+      - uses: tolva-dev/tolva/actions/record@2222222222222222222222222222222222222222 # v0.1.0
