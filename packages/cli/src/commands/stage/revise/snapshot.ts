@@ -47,7 +47,7 @@ export async function readRevise(
   ]);
   const rebase = rebaseRequest(pull, bots);
   const [comments, checks] = await Promise.all([
-    forge.comments(number),
+    forge.comments(number, 'pull'),
     forge.checks(pull.headSha),
   ]);
   const marked = (text: string) => text.includes(reviseMarker(pull.headSha));

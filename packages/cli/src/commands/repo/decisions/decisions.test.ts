@@ -70,7 +70,7 @@ describe('repo:decisions', () => {
     expect(forge.updateIssue).toHaveBeenCalledWith(4, {
       body: body.replace(/(<!-- tolva:decision [^>]*?) -->/, '$1 resolved=wait -->'),
     });
-    expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'));
+    expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'), 'issue');
     expect(forge.updateIssue).toHaveBeenLastCalledWith(4, { state: 'closed' });
   });
 

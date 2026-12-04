@@ -145,8 +145,8 @@ describe('stage:build --implement by work type', () => {
     ]);
     expect(forge.createPullRequest).not.toHaveBeenCalled();
     expect(vi.mocked(forge.comment).mock.calls[0]?.[1]).toContain('over its diff budget of 2');
-    expect(forge.addLabels).toHaveBeenCalledWith(21, ['tolva:replan']);
-    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:planned');
+    expect(forge.addLabels).toHaveBeenCalledWith(21, ['tolva:replan'], 'issue');
+    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:planned', 'issue');
   });
 
   it('holds the change to the lower diffLines of its work type’s settings', async () => {

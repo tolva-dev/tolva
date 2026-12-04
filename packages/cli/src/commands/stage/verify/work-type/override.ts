@@ -20,7 +20,7 @@ export async function overrideOnPull(
   known: readonly string[],
   record: (event: EventDraft) => unknown,
 ) {
-  const comments = await forge.issueComments(number);
+  const comments = await forge.issueComments(number, 'pull');
   const people = comments.filter((comment) => !isOwn(comment.body));
   const writers = await authorsWhoWrite(forge, people);
   const decision = workTypeDecision(number, 'pull');

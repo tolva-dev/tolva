@@ -26,7 +26,7 @@ export async function implementIssue(
       round: { ...idsOf(planned), outcome: 'planned' },
       effects: plannedProposal(implementBranch(planned.idea, planned.key)),
     };
-  const idea = await run.forge.issue(planned.idea);
+  const idea = await run.forge.issue(planned.idea, 'issue');
   const context = await implementContext((await run.model()).fs, planned, idea);
   const classified = await classifyPlanned(context, run);
   const signals = signalProbe(run.ctx, (await run.registry()).modules);

@@ -34,7 +34,7 @@ export async function readVerdict(
   head: string,
 ): Promise<DecisionState> {
   const [comments, since] = await Promise.all([
-    forge.issueComments(number),
+    forge.issueComments(number, 'pull'),
     forge.commitDate(head),
   ]);
   return resolveAnswers(forge, verdictTopic, verdictDecision(number, head, since), comments);

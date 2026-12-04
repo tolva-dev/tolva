@@ -63,7 +63,7 @@ export function gitlabForge(given: GitLabOptions): Forge {
     changedFiles: (number) => changedFiles(request, number),
     createReview: (number, input) =>
       createReview(request, number, input, (id) => `${web}/-/merge_requests/${number}#note_${id}`),
-    reviews: noted.comments,
+    reviews: (number) => noted.comments(number, 'pull'),
     submittedReviews: (number) => approvals(request, number),
     reviewComments: (number) => diffNotes(request, number),
     canWrite: (login) => canWrite(request, instance, login),

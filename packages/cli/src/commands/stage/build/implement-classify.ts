@@ -75,7 +75,7 @@ export function profileOf(
 
 /** The latest `/tolva type <work-type>` answer on the issue, its decision events recorded. */
 async function overrideOn(issue: Issue, known: readonly string[], run: ImplementRun) {
-  const comments = await run.forge.issueComments(issue.number);
+  const comments = await run.forge.issueComments(issue.number, 'issue');
   const people = comments.filter((comment) => !isOwn(comment.body));
   const writers = await authorsWhoWrite(run.forge, people);
   const decision = workTypeDecision(issue.number);

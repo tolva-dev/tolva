@@ -44,7 +44,7 @@ export async function draftPlan(
 async function callPlan(idea: Issue, spec: { draft: SpecDraft; spec: string }, run: IdeaRun) {
   const scope = { repo: run.repo, work: buildWork };
   const head = await run.head();
-  const comments = await run.forge.issueComments(idea.number);
+  const comments = await run.forge.issueComments(idea.number, 'issue');
   const revision = { draft: spec.draft, revision: spec.spec };
   const bounds = await planBounds(idea, run);
   const context = await planContext((await run.model()).fs, idea, revision, comments, bounds);

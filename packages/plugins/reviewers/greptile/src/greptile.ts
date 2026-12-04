@@ -41,7 +41,7 @@ function skipped(gate: Gate): ReviewOutcome {
 async function summarized(forge: Forge, number: number, head: string) {
   const [reviews, comments] = await Promise.all([
     forge.submittedReviews(number),
-    forge.issueComments(number),
+    forge.issueComments(number, 'pull'),
   ]);
   const reviewed = reviews.some((r) => isSummary(r) && r.commitId === head);
   return reviewed || comments.some((c) => isSummary(c) && c.body.includes(head.slice(0, 7)));
