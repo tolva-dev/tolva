@@ -50,13 +50,25 @@ export async function renderWorkflow(
   const steps = await recipe.steps(fs, facts, pin);
   const reports = await recipe.reports(fs);
   const licenses = recipe.licenses?.(facts);
-  const rendered = { id: recipe.id, steps, reports, ...(licenses && { licenses }) };
+  const runtime = recipe.runtime?.(facts);
+  const rendered = {
+    id: recipe.id,
+    steps,
+    reports,
+    ...(licenses && { licenses }),
+    ...(runtime && { runtime }),
+  };
   return workflow.render({ defaultBranch, pins, app, recipe: rendered });
 }
 
 /** The secrets the workflow reads to post as the forge app; none when the CI cannot. */
 export function appSecrets(facts: RepoFacts, providers: readonly CiProvider[]): WorkflowSecret[] {
   return workflowOf(facts, providers)?.app?.secrets ?? [];
+}
+
+/** What the owner sets up in the detected CI before its workflow runs; nothing for most CIs. */
+export function workflowSetupOf(facts: RepoFacts, providers: readonly CiProvider[]): string[] {
+  return workflowOf(facts, providers)?.setup ?? [];
 }
 
 /** How to publish the CI contract artifacts in the detected CI's own configuration, when it has no workflow. */
