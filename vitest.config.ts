@@ -8,6 +8,7 @@ export default defineConfig({
       { test: { name: 'scripts', include: ['scripts/**/*.test.ts'] } },
       { test: { name: 'site', include: ['site/scripts/**/*.test.ts'] } },
     ],
+    globalSetup: ['scripts/vitest-tmpdir.ts'],
     passWithNoTests: true,
     coverage: {
       provider: 'v8',
