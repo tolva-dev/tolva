@@ -1,11 +1,10 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { commandRun } from './run-log.fixtures.ts';
 import { openRunLog } from './run-log.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const old = '2026-01-01T00:00:00.000Z';
 const recent = '2026-11-29T00:00:00.000Z';
@@ -51,7 +50,7 @@ describe('prune', () => {
   });
 
   it('drops the legacy runs table once retention passed all of it', async () => {
-    const path = join(await mkdtemp(join(tmpdir(), 'tolva-log-')), 'runs.sqlite');
+    const path = join(await temporaryDirectory('tolva-log-'), 'runs.sqlite');
     const db = new DatabaseSync(path);
     db.exec(`create table runs (id integer primary key, at text not null, repo text not null,
       pull integer, command text not null, code integer not null, envelope text not null)`);

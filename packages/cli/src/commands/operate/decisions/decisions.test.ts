@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   decisionFingerprint,
@@ -14,6 +13,7 @@ import { run } from '../../../runtime/cli/run.ts';
 import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
 import { openRunLog } from '../../../runtime/history/run-log.ts';
 import { openDecisionsCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const head = 'h'.repeat(40);
 const ideaBody = `Idea\n\n${fingerprintMarker(
@@ -91,7 +91,7 @@ function asked(topic: string, where: string, version: string | null): RunEvent {
 }
 
 async function decisions(events: RunEvent[], viewFor: Parameters<typeof openDecisionsCommand>[1]) {
-  const cache = await mkdtemp(join(tmpdir(), 'tolva-decisions-'));
+  const cache = await temporaryDirectory('tolva-decisions-');
   await mkdir(join(cache, 'tolva', 'clones', 'o', 'r', '.git'), { recursive: true });
   const log = openRunLog(':memory:');
   events.forEach((event) => log.append(event));

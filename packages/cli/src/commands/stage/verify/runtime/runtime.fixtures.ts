@@ -1,5 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { vi } from 'vitest';
 import { matchesQuery, type EventReader, type RunEvent } from '@tolva/core';
@@ -10,6 +8,7 @@ import { run } from '../../../../runtime/cli/run.ts';
 import { builtinModules } from '../../../../runtime/builtins/index.ts';
 import type { AgentPicker } from '../../../../runtime/agents.ts';
 import { verifyCommand } from '../index.ts';
+import { temporaryDirectory } from '../../../../runtime/temporary.fixtures.ts';
 
 const ownerConfig = '/home/user/.config/tolva/config.yml';
 
@@ -47,7 +46,7 @@ export async function verify(
   log?: RunEvent[],
   prepare: (forge: ReturnType<typeof forgeFor>) => void = () => undefined,
 ) {
-  const recordings = await mkdtemp(join(tmpdir(), 'tolva-recordings-'));
+  const recordings = await temporaryDirectory('tolva-recordings-');
   const env = { PATH: process.env.PATH, TOLVA_RECORDINGS: recordings };
   const events: RunEvent[] = [];
   const sink = (event: RunEvent) => [events, ...(log ? [log] : [])].forEach((to) => to.push(event));

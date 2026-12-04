@@ -1,5 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
@@ -10,6 +8,7 @@ import { writeDaemonStatus, type DaemonStatus } from '../../../runtime/daemon/st
 import { openRunLog } from '../../../runtime/history/run-log.ts';
 import { ulid } from '../../../runtime/history/ulid.ts';
 import { daemonStatusCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const now = new Date('2026-12-01T12:00:00.000Z');
 const config = {
@@ -78,7 +77,7 @@ const status: DaemonStatus = {
 };
 
 async function statusOf(written: DaemonStatus | undefined, alive = true) {
-  const path = join(await mkdtemp(join(tmpdir(), 'status-test-')), 'daemon.json');
+  const path = join(await temporaryDirectory('status-test-'), 'daemon.json');
   if (written) await writeDaemonStatus(path, written);
   const log = openRunLog(':memory:');
   log.append(report);
@@ -114,7 +113,7 @@ describe('operate:status', () => {
   });
 
   it('renders the status as text', async () => {
-    const path = join(await mkdtemp(join(tmpdir(), 'status-test-')), 'daemon.json');
+    const path = join(await temporaryDirectory('status-test-'), 'daemon.json');
     await writeDaemonStatus(path, status);
     const log = openRunLog(':memory:');
     const command = daemonStatusCommand({ openLog: () => log, alive: () => true, now: () => now });

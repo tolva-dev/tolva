@@ -1,11 +1,10 @@
 import type { DiffFile, UpdateType } from '@tolva/core';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
 import { dependencyJumpOf, dependencyOf, selectionChange } from './selection-change.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const manifest = (removed: string[], added: string[]): DiffFile => ({
   path: 'package.json',
@@ -17,7 +16,7 @@ const bump = (name: string, from: string, to: string) =>
   manifest([`"${name}": "^${from}",`], [`"${name}": "^${to}",`]);
 
 async function diffOf(files: DiffFile[]) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-selection-'));
+  const root = await temporaryDirectory('tolva-selection-');
   return { files, revisions: { root, base: 'a', head: 'b' }, readers: updateReaders(builtins) };
 }
 

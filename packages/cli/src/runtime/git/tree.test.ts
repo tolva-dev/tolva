@@ -1,16 +1,16 @@
-import { mkdtemp, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repositoryWithRemote } from './git.fixtures.ts';
 import { gitTree } from './tree.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 describe('gitTree', () => {
   it('hashes a revision and writes it out', async () => {
     const { root, git } = await repositoryWithRemote({ 'a.py': 'x = 1\n' });
     const tree = gitTree(root, 'HEAD');
     expect(await tree.hash()).toBe(git('rev-parse', 'HEAD^{tree}'));
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
+    const dir = await temporaryDirectory('tolva-out-');
     await tree.checkout(dir);
     expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 1\n');
   });
@@ -22,7 +22,7 @@ describe('gitTree', () => {
     const tree = gitTree(root);
     expect(await tree.hash()).not.toBe(git('rev-parse', 'HEAD^{tree}'));
     expect(git('status', '--porcelain')).toBe('M a.py\n?? new.py');
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
+    const dir = await temporaryDirectory('tolva-out-');
     await tree.checkout(dir);
     expect((await readdir(dir)).toSorted()).toEqual(['a.py', 'new.py']);
     expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 2\n');
@@ -45,7 +45,7 @@ describe('gitTree', () => {
     await utimes(join(root, '.git', 'index'), racy, racy);
     await writeFile(join(root, 'a.py'), 'x = 2\n');
     await utimes(join(root, 'a.py'), racy, racy);
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-out-'));
+    const dir = await temporaryDirectory('tolva-out-');
     await gitTree(root).checkout(dir);
     expect(await readFile(join(dir, 'a.py'), 'utf8')).toBe('x = 2\n');
   });

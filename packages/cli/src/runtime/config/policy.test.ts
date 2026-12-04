@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkCommand } from '../../commands/quality/check/index.ts';
@@ -8,6 +7,7 @@ import { fakeIo } from '../cli/io.fixtures.ts';
 import { run } from '../cli/run.ts';
 import { commitOnMain, repositoryWithRemote, writeFiles } from '../git/git.fixtures.ts';
 import { basePolicy, defaultPolicy, revisionPolicy } from './policy.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const marker = `
 import { writeFileSync } from 'node:fs';
@@ -55,7 +55,7 @@ describe('policy of a change', () => {
   });
 
   it('keeps the working tree config outside a git repository', async () => {
-    const ctx = { cwd: await mkdtemp(join(tmpdir(), 'tolva-policy-')), config: {} } as never;
+    const ctx = { cwd: await temporaryDirectory('tolva-policy-'), config: {} } as never;
     expect(await basePolicy(ctx, 'main')).toBe(ctx);
     expect(await revisionPolicy(ctx, 'main')).toBe(ctx);
   });

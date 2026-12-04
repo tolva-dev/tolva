@@ -1,14 +1,13 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitIn, writeFiles } from '../git/git.fixtures.ts';
 import { worktreeProbes } from './probes.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const test = 'test -f bug.test && grep -q fixed code.txt';
 
 async function work() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-probes-'));
+  const root = await temporaryDirectory('tolva-probes-');
   const git = gitIn(root);
   git('init', '-q', '-b', 'main');
   await writeFiles(root, { 'code.txt': 'broken\n' });

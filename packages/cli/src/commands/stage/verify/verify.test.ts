@@ -13,6 +13,7 @@ import { verifyCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { pullClassifyStage } from './work-type/judge.ts';
 import { judging } from './runtime/judge.fixtures.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 /**
  * Each test builds repositories and runs verify end to end, tens of git processes per run, whose
@@ -435,10 +436,9 @@ describe('stage:verify patch coverage and policy', () => {
 
 describe('stage:verify --ci', () => {
   async function inCi(root: string, forge: ReturnType<typeof fakeForge>, extra: string[] = []) {
-    const { mkdtemp, writeFile, readFile } = await import('node:fs/promises');
-    const { tmpdir } = await import('node:os');
+    const { writeFile, readFile } = await import('node:fs/promises');
     const { join } = await import('node:path');
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-ci-'));
+    const dir = await temporaryDirectory('tolva-ci-');
     const event = join(dir, 'event.json');
     const summary = join(dir, 'summary.md');
     await writeFile(event, JSON.stringify({ pull_request: { number: 5 } }));

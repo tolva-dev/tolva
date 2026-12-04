@@ -1,16 +1,16 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ToolRequirement } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { fileToolCache, toolCacheDir } from './cache.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const toy: ToolRequirement = { name: 'toy', version: '1.0.0', launcher: 'binary', run: ['{root}'] };
 const output = { exitCode: 0, stdout: 'ok', files: new Map([['a.json', '{}']]) };
 
 describe('fileToolCache', () => {
   it('keeps outputs by tool, version, invocation, and tree', async () => {
-    const cache = fileToolCache(await mkdtemp(join(tmpdir(), 'tolva-cache-')));
+    const cache = fileToolCache(await temporaryDirectory('tolva-cache-'));
     await cache.set(toy, 'tree-1', output);
     expect(await cache.get(toy, 'tree-1')).toEqual(output);
     expect(await cache.get(toy, 'tree-2')).toBeUndefined();
@@ -22,14 +22,14 @@ describe('fileToolCache', () => {
   });
 
   it('keeps what a failing run logged', async () => {
-    const cache = fileToolCache(await mkdtemp(join(tmpdir(), 'tolva-cache-')));
+    const cache = fileToolCache(await temporaryDirectory('tolva-cache-'));
     const failed = { exitCode: 3, stdout: '', stderr: 'too new', files: new Map() };
     await cache.set(toy, 'tree-1', failed);
     expect(await cache.get(toy, 'tree-1')).toEqual(failed);
   });
 
   it('treats an unreadable entry as a miss', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-cache-'));
+    const dir = await temporaryDirectory('tolva-cache-');
     const cache = fileToolCache(dir);
     await cache.set(toy, 'tree-1', output);
     const { readdir } = await import('node:fs/promises');

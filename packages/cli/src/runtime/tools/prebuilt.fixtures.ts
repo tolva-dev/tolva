@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ToolRequirement } from '@tolva/core';
 import type { EmbeddedChecksums } from './checksums.ts';
 import type { PackageLookup } from './prebuilt.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 export const engine: ToolRequirement = {
   name: 'engine',
@@ -32,7 +32,7 @@ export async function installed(
   packages: Record<string, FakePackage>,
   checksums: EmbeddedChecksums = {},
 ): Promise<PackageLookup> {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-packages-'));
+  const root = await temporaryDirectory('tolva-packages-');
   await Promise.all(Object.entries(packages).map(([name, each]) => install(root, name, each)));
   return {
     locate: (name) => (name in packages ? join(root, name) : undefined),
