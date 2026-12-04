@@ -1,7 +1,8 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { WorkKind, WorkSubject } from '@tolva/core';
 import type { ForgeQuota } from '@tolva/forge';
+import { writeFileAtomic } from '../storage/atomic.ts';
 
 /** A work item as the status shows it. */
 export interface StatusItem {
@@ -52,10 +53,7 @@ export function daemonStatusPath(env: Record<string, string | undefined>, home: 
 
 /** Replaces the file in one rename, so a reader never sees half of it. */
 export async function writeDaemonStatus(path: string, status: DaemonStatus): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(status, null, 2)}\n`);
-  await rename(temporary, path);
+  await writeFileAtomic(path, `${JSON.stringify(status, null, 2)}\n`);
 }
 
 /** The status the daemon last wrote; undefined when none ever ran or the file is unreadable. */

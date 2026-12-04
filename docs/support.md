@@ -13,25 +13,25 @@ Language-neutral rules (workflows, CI configs, containers, documentation, secret
 and the standard reports below) work for every repository. This table shows what depends on the
 ecosystem.
 
-| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules | Dependency review | Gate workflow                  |
-| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ---------- | ----------------- | ------------------------------ |
-| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS      | ✅ npm            | ✅ vitest                      |
-| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅         | ✅ PyPI           | ✅ pytest                      |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ⬜            | ⬜         | ✅ Maven Central  | ✅ Gradle, Maven               |
-| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ module proxy   | ✅                             |
-| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —          | ✅ crates.io      | ✅                             |
-| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ✅ NuGet          | ✅                             |
-| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ⬜            | ⬜         | ✅ Packagist      | ✅ PHPUnit                     |
-| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —          | ✅ RubyGems       | ✅ RSpec                       |
-| Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                  | ✅ SwiftLint  | ⬜         | ⬜                | ✅ `swift test`                |
-| Dart/Flutter          | ✅       | —                   | ⬜                 | ✅ pub              | ✅            | ⬜         | ⬜                | ✅ `dart test`, `flutter test` |
-| Elixir                | ✅       | ⬜                  | ✅ Mix             | ✅                  | ✅ Credo      | —          | ⬜                | ✅ ExUnit                      |
-| Scala                 | ✅       | —                   | ⬜                 | —                   | ⬜            | ⬜         | ⬜                | ⬜                             |
-| C/C++                 | ✅       | —                   | —                  | ⬜                  | ⬜            | —          | ⬜                | ⬜                             |
-| Docker                | ✅       | —                   | —                  | ✅                  | —             | —          | ✅ registry API   | —                              |
-| Shell                 | ✅       | —                   | —                  | —                   | —             | —          | —                 | —                              |
-| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —          | ✅                | —                              |
-| Others                | —        | via plugins         | —                  | —                   | —             | —          | —                 | via plugins                    |
+| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules                      | Dependency review | Gate workflow                  |
+| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ------------------------------- | ----------------- | ------------------------------ |
+| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS                           | ✅ npm            | ✅ vitest                      |
+| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅                              | ✅ PyPI           | ✅ pytest                      |
+| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ✅            | ✅ warnings as errors           | ✅ Maven Central  | ✅ Gradle, Maven               |
+| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —                               | ✅ module proxy   | ✅                             |
+| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —                               | ✅ crates.io      | ✅                             |
+| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ✅ analyzers  | ✅ Nullable, warnings as errors | ✅ NuGet          | ✅                             |
+| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | ✅ PHPStan, Psalm level         | ✅ Packagist      | ✅ PHPUnit                     |
+| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —                               | ✅ RubyGems       | ✅ RSpec                       |
+| Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                  | ✅ SwiftLint  | ✅ strict concurrency           | ⬜                | ✅ `swift test`                |
+| Dart/Flutter          | ✅       | —                   | ⬜                 | ✅ pub              | ✅            | ✅ strict modes                 | ⬜                | ✅ `dart test`, `flutter test` |
+| Elixir                | ✅       | ⬜                  | ✅ Mix             | ✅                  | ✅ Credo      | —                               | ⬜                | ✅ ExUnit                      |
+| Scala                 | ✅       | —                   | ⬜                 | —                   | ✅            | ✅ fatal warnings               | ⬜                | ⬜                             |
+| C/C++                 | ✅       | —                   | —                  | ⬜                  | ✅            | —                               | ⬜                | ⬜                             |
+| Docker                | ✅       | —                   | —                  | ✅                  | —             | —                               | ✅ registry API   | —                              |
+| Shell                 | ✅       | —                   | —                  | —                   | —             | —                               | —                 | —                              |
+| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —                               | ✅                | —                              |
+| Others                | —        | via plugins         | —                  | —                   | —             | —                               | —                 | via plugins                    |
 
 - **Detected**: tolva recognizes the language from marker files, so rules that apply to it turn on.
   Shell is `.sh`, `.bash`, and `.zsh` files, or extensionless files whose first line is a shell
@@ -43,8 +43,34 @@ ecosystem.
   they publish no end-of-life dates.
 - **Group C** (Swift, Dart/Flutter, Elixir, Scala, C/C++): Swift, Dart, and Elixir are detected
   from `Package.swift`, `pubspec.yaml`, and `mix.exs`, with a gate workflow; Scala (`build.sbt`)
-  and C/C++ (`CMakeLists.txt`, `meson.build`) are detected only, which turns on the
-  language-neutral modules.
+  and C/C++ (`CMakeLists.txt`, `meson.build`) are detected, with their linter configuration (and
+  Scala's compiler settings) read, which also turns on the language-neutral modules.
+- **Linter config**: `manifest/no-linter` looks for each language's linter configuration files
+  anywhere in the repository, or settings kept in another file. Java and Kotlin share one entry:
+  Checkstyle, PMD, SpotBugs, and detekt files, a Gradle or Maven build file (or version catalog)
+  naming Spotless, Checkstyle, PMD, SpotBugs, detekt, ktlint, ktfmt, or Error Prone, or ktlint
+  settings in `.editorconfig`. C# counts Roslyn analyzers configured beyond the SDK defaults:
+  `dotnet_diagnostic` severities in `.editorconfig`, a global config or rule set, StyleCop or
+  CSharpier settings, `AnalysisLevel`, `AnalysisMode`, or `EnforceCodeStyleInBuild` in MSBuild
+  files, or an analyzer package (F# counts FSharpLint and Fantomas). PHP counts PHP_CodeSniffer,
+  PHP-CS-Fixer, PHPStan, Psalm, Easy Coding Standard, Pint, and PHPMD files, or one of them required
+  in composer.json. Scala counts scalafmt, scalafix, and Scalastyle files or WartRemover in the sbt
+  build; C/C++ `.clang-tidy`, `.clang-format`, and `CPPLINT.cfg`, or CMake's `CMAKE_<LANG>_CLANG_TIDY`,
+  `_CPPCHECK`, or `_CPPLINT`.
+- **Type rules**: `types/escapes` counts escapes in TypeScript and Python. `types/strict-off` reads
+  compiler and checker settings from configuration files, never by building, and reports what is
+  off, one finding per file and setting; a setting tolva cannot see (a base config, a parent pom,
+  an included option set, a value built from properties) is left alone. TypeScript: `strict` in
+  the root tsconfig. Java/Kotlin: javac's `-Werror` or Maven's `failOnWarning`, or Kotlin's
+  `allWarningsAsErrors`, in any Gradle or Maven build file, reported on the root build file. C#:
+  per SDK-style project, `<Nullable>enable</Nullable>` (when its target frameworks or `LangVersion`
+  have nullable reference types) and `<TreatWarningsAsErrors>true`, in the project or a
+  `Directory.Build` file above it; a `-warnaserror` passed only in CI is not seen. PHP: a root
+  PHPStan `level` below 5 or Psalm `errorLevel` above 4, or no PHPStan or Psalm at all. Swift:
+  complete concurrency checking in Package.swift (the Swift 6 language mode, or the
+  `StrictConcurrency` feature or flag under older tools). Dart: `strict-casts`, `strict-inference`,
+  and `strict-raw-types` in analysis_options.yaml. Scala: `-Xfatal-warnings` or `-Werror` in the
+  sbt build, or sbt-tpolecat.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
   detected package manager needs, Docker included when the repository has a Dockerfile.
 - **Gate workflow**: `tolva init` writes the test steps that produce `tolva-tests` and
@@ -158,7 +184,7 @@ Tools a repository already runs in CI feed tolva through five artifacts
 | External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
 | Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
-| Notifications       | Email, desktop                | ⬜     |                                                                                                        |
+| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)            |
 | Local command       | git                           | ✅     | Required                                                                                               |
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                             |
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
@@ -217,7 +243,7 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | bench           | `bench/result:<benchmark>`                   | performance efficiency | R    | `tolva-bench`                          |
 | bench           | `bench/regression`                           | performance efficiency | R    | `tolva-bench` with a base              |
 | types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python                   |
-| types           | `types/strict-off`                           | maintainability        | A    | TypeScript                             |
+| types           | `types/strict-off`                           | maintainability        | A    | TypeScript, JVM, C#, PHP, Swift, Dart  |
 | metrics         | `metrics/long-files`                         | maintainability        | A    |                                        |
 | metrics         | `metrics/code-lines`, `metrics/files`        | maintainability        | R    | tolva-metrics                          |
 | metrics         | `metrics/function-length-p90`                | maintainability        | R    | tolva-metrics                          |

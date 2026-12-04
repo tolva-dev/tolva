@@ -10,7 +10,7 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
@@ -29,6 +29,7 @@ import { decisionLabel } from './body.ts';
 import { planDecisions } from './plan.ts';
 import { askInput, pluginAsks } from './plugin-asks.ts';
 import type { DecisionResult } from './steps.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface DecisionsView {
   base: string;
@@ -43,11 +44,7 @@ export function decisionsCommand(
   history: HistoryReader = readHistory,
 ) {
   const command: Command<DecisionsView> = {
-    name: 'repo:decisions',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Ask tolva:decision issues and apply the answers people give',
-    options: {},
+    ...commandSpecs['repo:decisions'],
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
@@ -87,11 +84,11 @@ async function asksOnBase(
   base: string,
   records: HistoryEntry[],
 ) {
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  return withWorktree(ctx.cwd, `origin/${base}`, async (path) => {
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
+  return withWorktree(ctx.cwd, head, async (path) => {
     const fs = nodeFileSystem(path);
     const weights = (await loadPurpose(fs))?.weights ?? {};
-    const tools = toolSource(ctx, ctx.cwd, `origin/${base}`);
+    const tools = toolSource(ctx, ctx.cwd, head);
     const history = seriesOf(records);
     const report = await measure(fs, { modules, context: ctx, history, records, weights, tools });
     const fromPlugins = await pluginAsks(askers, askInput(fs, report, records));

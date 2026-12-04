@@ -1,19 +1,13 @@
 import { readFeatureFiles, writeEffect, type Effect, type FileSystem } from '@tolva/core';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
-import {
-  boundAgents,
-  pickAgents,
-  type AgentPicker,
-  type AgentsFor,
-} from '../../../runtime/agents.ts';
+import { withPolicyAgents } from '../../../runtime/agent-run.ts';
+import { pickAgents, type AgentPicker, type AgentsFor } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
@@ -27,6 +21,7 @@ import { proposesClaims, type Proposing } from './proposing.ts';
 import { draftSelection, type DraftSelection } from './selection.ts';
 import { draftedFrom, pullOption, type DraftSource } from './source.ts';
 import { casesBody, renderCases, type CasesResult } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 const casesTitle = 'test(features): draft claim cases';
 const proposalTitle = 'feat(features): propose goal claims with cases';
@@ -39,17 +34,8 @@ export function featureCasesCommand(
   agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<CasesResult> = {
-    name: 'feature:cases',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Draft cases for goal and invariant claims without any, as a pull request',
-    options: { pr: { type: 'string' } },
-    run: async (context) => {
-      const tolva = await forgeFor(context.cwd, context.env);
-      const ctx = await defaultPolicy(context, tolva);
-      const { agents, forges } = await loadRegistry(ctx);
-      return cases(ctx, tolva, boundAgents(agentsFor, agents, forges));
-    },
+    ...commandSpecs['feature:cases'],
+    run: withPolicyAgents(forgeFor, agentsFor, cases),
     render: renderCases,
   };
   return command;
@@ -66,8 +52,7 @@ async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const empty = { branch, base: '', features: [], alreadyOpen: false, ...checked };
   if (open) return done({ ...empty, alreadyOpen: true, pullRequest: open }, []);
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
   const repo = slugOf(forge.repo);
   const where = { fs: await gitFileSystem(ctx.cwd, head), read: ctx.events.query, repo };
   const proposes = proposesClaims(ctx.config.repo?.features?.propose, details);

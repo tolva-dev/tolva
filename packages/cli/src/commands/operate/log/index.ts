@@ -7,6 +7,7 @@ import {
   type RunLogOpener,
 } from '../../../runtime/history/run-log.ts';
 import { renderEvent } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LogView {
   events: RunEvent[];
@@ -14,19 +15,7 @@ export interface LogView {
 
 export function logCommand(openLog: RunLogOpener = openDefaultRunLog): Command<LogView> {
   return {
-    name: 'operate:log',
-    aliases: [],
-    scope: 'read',
-    summary: 'Read the run log the daemon keeps, newest first',
-    options: {
-      repo: { type: 'string' },
-      since: { type: 'string' },
-      kind: { type: 'string' },
-      subject: { type: 'string' },
-      command: { type: 'string' },
-      pr: { type: 'string' },
-      limit: { type: 'string' },
-    },
+    ...commandSpecs['operate:log'],
     run: async (ctx) => {
       const log = openLog(ctx.env, ctx.home);
       try {

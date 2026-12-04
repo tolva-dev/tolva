@@ -1,16 +1,10 @@
 import { ideaLabel, type Effect } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import {
-  boundAgents,
-  pickAgents,
-  type AgentPicker,
-  type AgentsFor,
-} from '../../../runtime/agents.ts';
+import { withPolicyAgents } from '../../../runtime/agent-run.ts';
+import { pickAgents, type AgentPicker, type AgentsFor } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { applyIdeaAnswers, type IdeaAnswer } from './answers.ts';
@@ -18,6 +12,7 @@ import { readTriageContext } from './context.ts';
 import { splitRun, untriagedIdeas } from './ideas.ts';
 import { orderedIdeas } from './order.ts';
 import { triageOne, type IdeaTriage, type TriageRun } from './triage.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface TriageView {
   base: string;
@@ -31,17 +26,8 @@ export function triageCommand(
   agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<TriageView> = {
-    name: 'repo:triage',
-    aliases: [],
-    scope: 'forge',
-    summary: "Apply owners' answers on triaged ideas, then triage open tolva:idea issues",
-    options: {},
-    run: async (context) => {
-      const tolva = await forgeFor(context.cwd, context.env);
-      const ctx = await defaultPolicy(context, tolva);
-      const { agents, forges } = await loadRegistry(ctx);
-      return triage(ctx, tolva, boundAgents(agentsFor, agents, forges));
-    },
+    ...commandSpecs['repo:triage'],
+    run: withPolicyAgents(forgeFor, agentsFor, triage),
     render: (view) =>
       view.answers.length + view.ideas.length === 0
         ? `no ideas to triage on ${view.base}`
@@ -59,8 +45,7 @@ async function triage(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
     done({ base, answers: answered.answers, ideas }, [...answered.effects, ...effects]);
   const pending = untriagedIdeas(open);
   if (pending.length === 0) return finish([], []);
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
   const context = await readTriageContext(ctx.cwd, head, open);
   const { reviewer: agent } = agentsFor(ctx);
   const repo = slugOf(forge.repo);

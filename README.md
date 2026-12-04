@@ -36,14 +36,14 @@ tolva is early (v0.0.x): commands and config may still change between releases.
 
 ## What it does today
 
-| Stage   | Today                                                                                                      |
-| ------- | ---------------------------------------------------------------------------------------------------------- |
-| Build   | Idea triage, discussion rounds with the owner, spec approval, planning, and implementation by agents       |
-| Improve | Deterministic fixes first, an agent for the rest; WIP limit, budgets, cool-down, and a behavior guard      |
-| Verify  | Static checks, patch coverage, model review with refutation, dependency review, and runtime checks         |
-| Revise  | Repairs failing tests and conflicts on its own pull requests; asks update bots to rebase theirs            |
-| Land    | Land rules and a serial merge train; merges only the exact head Verify passed, escalates what it cannot    |
-| Daemon  | Runs the loops above across your repositories, with admission, budgets, and notifications (webhook, Slack) |
+| Stage   | Today                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Build   | Idea triage, discussion rounds with the owner, spec approval, planning, and implementation by agents                       |
+| Improve | Deterministic fixes first, an agent for the rest; WIP limit, budgets, cool-down, and a behavior guard                      |
+| Verify  | Static checks, patch coverage, model review with refutation, dependency review, and runtime checks                         |
+| Revise  | Repairs failing tests and conflicts on its own pull requests; asks update bots to rebase theirs                            |
+| Land    | Land rules and a serial merge train; merges only the exact head Verify passed, escalates what it cannot                    |
+| Daemon  | Runs the loops above across your repositories, with admission, budgets, and notifications (webhook, Slack, email, desktop) |
 
 It works on GitHub with GitHub Actions, uses Claude Code or Codex as agents, and has rules for
 JavaScript/TypeScript, Python, Java/Kotlin, Go, Rust, and more. The full matrix, and what is not

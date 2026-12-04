@@ -374,6 +374,12 @@ importers:
       '@tolva/plugin-forge-gitlab':
         specifier: workspace:*
         version: link:../plugins/forge/gitlab
+      '@tolva/plugin-notifiers-desktop':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/desktop
+      '@tolva/plugin-notifiers-email':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/email
       '@tolva/plugin-notifiers-slack':
         specifier: workspace:*
         version: link:../plugins/notifiers/slack
@@ -825,6 +831,18 @@ importers:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../../../forge
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/desktop:
+    dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/notifiers/email:
+    dependencies:
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

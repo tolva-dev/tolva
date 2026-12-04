@@ -1,7 +1,7 @@
 import { detectFacts, runCheck, type Effect, type Module } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { boundAgents, pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
@@ -25,6 +25,7 @@ import { toolSource } from '../../../runtime/tools/local.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export type { InitResult } from './render.ts';
 
@@ -49,15 +50,7 @@ export function initCommand(
   installUrlFor: InstallUrlFor = originInstallUrl,
 ) {
   const command: Command<InitResult> = {
-    name: 'repo:init',
-    aliases: ['init'],
-    scope: 'forge',
-    summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
-    options: {
-      draft: { type: 'boolean' },
-      investigate: { type: 'boolean' },
-      update: { type: 'boolean' },
-    },
+    ...commandSpecs['repo:init'],
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);
@@ -85,8 +78,7 @@ async function init(
   if (open)
     return done({ branch: target, base: '', files: [], pullRequest: open, alreadyOpen: true }, []);
   const defaultBranch = await forge.defaultBranch();
-  await git(root, ['fetch', '--quiet', 'origin', defaultBranch]);
-  const base = (await git(root, ['rev-parse', `origin/${defaultBranch}`])).trim();
+  const base = await baseCommit(root, defaultBranch, context.env);
   const fs = await gitFileSystem(root, base);
   const facts = await detectFacts(fs, { ecosystems, ci });
   const identity = initIdentity(

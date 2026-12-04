@@ -302,7 +302,7 @@ Type safety: escapes from the type checker, the share of code free of them, and 
 | --- | --- | --- | --- | --- |
 | `types/coverage` | Code lines free of type escapes in non-test sources of typed languages, in percent (raw value). | maintainability | low | — |
 | `types/escapes` | Type escapes such as any, @ts-ignore, and type: ignore in non-test code. | maintainability | low | agent |
-| `types/strict-off` | TypeScript projects without strict mode. | maintainability | medium | agent |
+| `types/strict-off` | Strict compiler and type checker settings left off, read from configuration files. | maintainability | medium | agent |
 
 ## unused
 

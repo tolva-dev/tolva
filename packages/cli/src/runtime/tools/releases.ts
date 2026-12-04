@@ -1,7 +1,8 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { PackageReleaseLookup, PackageReleases, ReleaseHistorySource } from '@tolva/core';
 import type { Clock } from './cache.ts';
+import { writeFileAtomic } from '../storage/atomic.ts';
 
 export interface ReleaseLookupOptions {
   dir: string;
@@ -97,6 +98,5 @@ async function readEntry(path: string): Promise<Entry | undefined> {
 }
 
 async function writeEntry(path: string, entry: Entry): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(entry));
+  await writeFileAtomic(path, JSON.stringify(entry));
 }

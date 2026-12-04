@@ -3,7 +3,8 @@ import { commitAuthor, repositoryPulls, type ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
-import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
+import { gitOrUndefined } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import {
@@ -17,6 +18,8 @@ import { learnBranch, lessonsFrom, type IgnoreEntry } from './compile.ts';
 import { configPath, withIgnores } from './config-edit.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
+import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LearnView {
   outcome: 'opened' | 'planned' | 'idle' | 'held' | 'stale' | 'refused';
@@ -27,12 +30,9 @@ export interface LearnView {
 
 export function learnCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LearnView> = {
-    name: 'stage:learn',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Propose ignore entries in .tolva/config.yml for improvements closed unmerged',
-    options: {},
-    run: (ctx) => learn(ctx, forgeFor),
+    ...commandSpecs['stage:learn'],
+    run: (ctx) =>
+      withSubjectLock(ctx.env, repositoryWork, forgeFor, (locked) => learn(ctx, locked)),
     render: (view) =>
       [`${view.outcome}: ${view.detail}`, ...view.entries.map(describeEntry), view.url]
         .filter(Boolean)
@@ -80,12 +80,12 @@ async function proposalOf(
   entries: IgnoreEntry[],
 ): Promise<Proposal> {
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const existing = await gitOrUndefined(ctx.cwd, ['show', `origin/${base}:${configPath}`]);
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
+  const existing = await gitOrUndefined(ctx.cwd, ['show', `${head}:${configPath}`]);
   const title = 'chore(tolva): ignore improvements closed unmerged';
   const change = { path: configPath, content: withIgnores(existing, entries) };
   const author = commitAuthor(forge.identity);
-  const commit = await commitFiles(ctx.cwd, `origin/${base}`, [change], title, author);
+  const commit = await commitFiles(ctx.cwd, head, [change], title, author);
   const remote = await remoteBranch(ctx.cwd, learnBranch);
   return { branch: learnBranch, commit, remote, base, title, body: learnBody(entries) };
 }

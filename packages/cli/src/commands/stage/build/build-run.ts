@@ -3,7 +3,7 @@ import { slugOf, type Forge } from '@tolva/forge';
 import { taskAgent, type AgentChoice, type AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { readModel } from './context.ts';
@@ -21,10 +21,7 @@ export async function buildRun(
 ): Promise<IdeaRun & { base: string }> {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
-  const head = lazy(async () => {
-    await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-    return (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
-  });
+  const head = lazy(() => baseCommit(ctx.cwd, base, ctx.env));
   const picked = once(() => agentsFor(ctx));
   const agent = (choice?: AgentChoice): Agent => taskAgent(picked(), choice);
   const model = lazy(async () => readModel(ctx.cwd, await head()));

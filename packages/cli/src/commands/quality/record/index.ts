@@ -24,7 +24,7 @@ import {
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { recordOutcomes } from './outcomes.ts';
 import { recordRuntime, type RuntimeRecord } from './runtime.ts';
-import { historyWrite } from './push.ts';
+import { recordAndPush } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
@@ -32,6 +32,7 @@ import type { Registry } from '../../../runtime/registry.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { reportsIn } from '../../../runtime/reports.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 import { assertBundleOf, bundleArtifactSource } from '../../../runtime/measure/option.ts';
 
 export interface RecordResult {
@@ -52,16 +53,7 @@ export function recordCommand(
   forgeFor: ForgeFactory = originForge,
 ): Command<RecordResult> {
   return {
-    name: 'quality:record',
-    aliases: [],
-    scope: 'forge',
-    summary: `Record the indicator values of HEAD in the ${historyBranch} branch`,
-    options: {
-      local: { type: 'boolean' },
-      artifacts: { type: 'string' },
-      bundle: { type: 'string' },
-      runtime: { type: 'boolean' },
-    },
+    ...commandSpecs['quality:record'],
     run: async (context) => record(context, await resolveModules(context, modules), forgeFor),
     render: (result) => `${renderValues(result)}${renderRuntime(result.runtime)}`,
   };
@@ -171,9 +163,9 @@ async function write(
     const planned = [{ kind: 'record-history', target: historyBranch, applied: false }];
     return push ? [...planned, { kind: 'push', target: historyBranch, applied: false }] : planned;
   }
+  if (push && forge) return recordAndPush(context, forge, entry);
   const ref = await appendHistory(context.cwd, entry, commitAuthor(forge?.identity));
-  const recorded = [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
-  return push && forge ? [...recorded, await historyWrite(context, forge, ref)] : recorded;
+  return [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
 }
 
 const noForgeToPush = `no forge credential to push ${historyBranch} with; configure one, or record with --local`;
