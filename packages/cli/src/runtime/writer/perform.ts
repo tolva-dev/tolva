@@ -6,7 +6,7 @@ import {
   type WriteKind,
   type WriteOf,
 } from '@tolva/core';
-import type { Forge, PushTarget } from '@tolva/forge';
+import type { Forge, PushTarget, ThreadKind } from '@tolva/forge';
 
 /** Pushes a local commit to a remote branch, leasing on the SHA the branch is expected at. */
 export type Pusher = (request: PushRequest) => Promise<PushResult>;
@@ -29,7 +29,13 @@ export type Performed =
 /** Turns one rendered write into its forge call or push. */
 export function perform(forge: Forge, write: Write, push: Pusher): Promise<Performed> {
   const run = performers[write.kind] as (context: Context<Write>) => Promise<Performed>;
-  return run({ forge, write, push, number: write.subject.number ?? 0 });
+  const { kind, number = 0 } = write.subject;
+  return run({ forge, write, push, number, ...threadOf(kind) });
+}
+
+/** The thread a write's subject names, so a forge numbering the two apart addresses the right one. */
+function threadOf(kind: string): { thread?: ThreadKind } {
+  return kind === 'pull' || kind === 'issue' ? { thread: kind } : {};
 }
 
 interface Context<W extends Write> {
@@ -37,20 +43,21 @@ interface Context<W extends Write> {
   write: W;
   push: Pusher;
   number: number;
+  thread?: ThreadKind;
 }
 
 type Performers = { [K in WriteKind]: (context: Context<WriteOf<K>>) => Promise<Performed> };
 
 const performers: Performers = {
-  comment: async ({ forge, write, number }) =>
-    applied(await forge.comment(number, write.payload.body)),
-  'summary-comment': async ({ forge, write: { payload }, number }) =>
-    applied(await forge.upsertComment(number, summaryMarker(payload.marker), payload.body)),
-  answer: async ({ forge, write, number }) =>
-    applied(await forge.comment(number, write.payload.body)),
-  label: async ({ forge, write: { payload }, number }) => {
-    await Promise.all(payload.remove.map((label) => forge.removeLabel(number, label)));
-    if (payload.add.length > 0) await addLabels(forge, number, payload.add);
+  comment: async ({ forge, write, number, thread }) =>
+    applied(await forge.comment(number, write.payload.body, thread)),
+  'summary-comment': async ({ forge, write: { payload }, number, thread }) =>
+    applied(await forge.upsertComment(number, summaryMarker(payload.marker), payload.body, thread)),
+  answer: async ({ forge, write, number, thread }) =>
+    applied(await forge.comment(number, write.payload.body, thread)),
+  label: async ({ forge, write: { payload }, number, thread }) => {
+    await Promise.all(payload.remove.map((label) => forge.removeLabel(number, label, thread)));
+    if (payload.add.length > 0) await addLabels(forge, number, payload.add, thread);
     return applied();
   },
   status: async ({ forge, write: { payload } }) => {
@@ -77,7 +84,7 @@ const performers: Performers = {
         ...(title !== undefined && { title }),
         ...(body !== undefined && { body }),
       });
-    if (labels.length > 0) await forge.addLabels(number, labels);
+    if (labels.length > 0) await forge.addLabels(number, labels, 'issue');
     return applied();
   },
   'issue-close': async ({ forge, number }) => {
@@ -86,7 +93,7 @@ const performers: Performers = {
   },
   'discussion-summary': async ({ forge, write: { payload }, number }) => {
     const { body: summary, round, spec, plan } = payload;
-    const { body } = await forge.issue(number);
+    const { body } = await forge.issue(number, 'issue');
     const mark = {
       round,
       ...(spec !== undefined && { spec }),
@@ -133,10 +140,15 @@ const performers: Performers = {
 };
 
 /** Removed before added, so a swap never shows both; labels tolva defines are created first. */
-async function addLabels(forge: Forge, number: number, labels: string[]): Promise<void> {
+async function addLabels(
+  forge: Forge,
+  number: number,
+  labels: string[],
+  thread?: ThreadKind,
+): Promise<void> {
   const known = definitionsOf(labels);
   if (known.length > 0) await forge.ensureLabels?.(known);
-  await forge.addLabels(number, labels);
+  await forge.addLabels(number, labels, thread);
 }
 
 function applied(ref?: string): Performed {

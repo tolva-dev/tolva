@@ -37,8 +37,8 @@ ecosystem.
   Shell is `.sh`, `.bash`, and `.zsh` files, or extensionless files whose first line is a shell
   shebang (`sh`, `bash`, `zsh`, `dash`, `ksh`; up to 200 files are read). It turns on `shell`;
   `complexity` and `vulnerabilities` do not count it as a language.
-- **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
-  Dockerfiles. Java LTS lines are judged by Eclipse Temurin's support dates, the vendor-neutral
+- **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI and GitLab CI
+  images, and Dockerfiles. Java LTS lines are judged by Eclipse Temurin's support dates, the vendor-neutral
   Adoptium build; other Java releases end when the next one ships. Elixir (`elixir-version`,
   `elixir` and `hexpm/elixir` images) and Erlang/OTP (`otp-version`, `erlang` images) are read from
   `.tool-versions`, setup-beam inputs, and images. Swift versions (`.swift-version`) are read but
@@ -211,39 +211,39 @@ progress, and the report says where the base's artifact indicators came from.
 
 ## Tools and services
 
-| Kind                | Tool or service               | Status | How tolva uses it                                                                                      |
-| ------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
-| Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                               |
-| Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
-| Forge               | GitLab                        | 🟡     | Merge requests, notes, statuses, approvals, merges; no check runs                                      |
-| Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                         |
-| Forge               | Bitbucket Cloud               | 🟡     | Pull requests, comments, statuses, approvals, merges; labels kept in descriptions; no branch update    |
-| Forge identity      | Bitbucket token               | 🟡     | Access token, or API token or app password with its account; bitbucket.org only                        |
-| CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
-| CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)        |
-| CI                  | GitLab CI                     | 🟡     | Merge request pipelines, artifacts (job archives); no workflow or config rules                         |
-| CI                  | Bitbucket Pipelines           | 🟡     | Pull request pipelines, artifacts (an archive in Downloads); no workflow or config rules               |
-| Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
-| External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
-| External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
-| Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
-| Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
-| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)            |
-| Local command       | git                           | ✅     | Required                                                                                               |
-| Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                             |
-| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
-| Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
-| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
-| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine: the platform's npm package once released, the PATH, or WASI; see its design        |
-| Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
-| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
-| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |
-| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached                    |
-| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`                     |
-| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows              |
-| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                         |
-| Local analysis tool | Semgrep                       | ✅     | `patterns/*` with the repository's own rules, offline, with the rules' fixes; else SARIF               |
-| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` from the Python and Go ecosystems when CI publishes no SARIF of them |
+| Kind                | Tool or service               | Status | How tolva uses it                                                                                                                                    |
+| ------------------- | ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                                                                             |
+| Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                                                                      |
+| Forge               | GitLab                        | 🟡     | Merge requests, notes, statuses, approvals, merges; no webhooks or separate answer token yet ([#453](https://github.com/tolva-dev/tolva/issues/453)) |
+| Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                                                                       |
+| Forge               | Bitbucket Cloud               | 🟡     | Pull requests, comments, statuses, approvals, merges; labels kept in descriptions; no branch update                                                  |
+| Forge identity      | Bitbucket token               | 🟡     | Access token, or API token or app password with its account; bitbucket.org only                                                                      |
+| CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                                                               |
+| CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)                                                      |
+| CI                  | GitLab CI                     | ✅     | Gate jobs, generated pipeline (`.gitlab/ci/tolva.yml`), config rules, artifacts (job archives)                                                       |
+| CI                  | Bitbucket Pipelines           | 🟡     | Pull request pipelines, artifacts (an archive in Downloads); no workflow or config rules                                                             |
+| Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                                                                     |
+| External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                                                                     |
+| External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                                                                     |
+| Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                                                                             |
+| Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications))                                               |
+| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)                                                          |
+| Local command       | git                           | ✅     | Required                                                                                                                                             |
+| Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                                                                           |
+| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                                                                    |
+| Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                                                              |
+| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                                                                       |
+| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine: the platform's npm package once released, the PATH, or WASI; see its design                                                      |
+| Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)                                                           |
+| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                                                                 |
+| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                                                                    |
+| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached                                                                  |
+| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`                                                                   |
+| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows                                                            |
+| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                                                                       |
+| Local analysis tool | Semgrep                       | ✅     | `patterns/*` with the repository's own rules, offline, with the rules' fixes; else SARIF                                                             |
+| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` from the Python and Go ecosystems when CI publishes no SARIF of them                                               |
 
 ### Coverage re-measurement
 
@@ -281,6 +281,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | actions         | `actions/expression-injection`               | security               | A    | GitHub Actions                         |
 | actions         | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                         |
 | circleci        | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                               |
+| gitlab-ci       | `ci/gitlab-unpinned-include`                 | security               | A    | GitLab CI                              |
+| gitlab-ci       | `ci/gitlab-only-except`                      | maintainability        | A    | GitLab CI                              |
 | ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                         |
 | ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                         |
 | coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                       |
@@ -672,3 +674,10 @@ Python; Node, Go, and Python images pinned by digest) and stores the reports und
 names, then `measure`, `verify`, and `record` run tolva from npm. Other ecosystems get the measure,
 verify, and record jobs and store their reports with the `store_artifacts` steps of the
 [CI contract](design/interfaces/ci-contract.md#where-tolva-reads-them).
+
+On GitLab CI, `init` writes `.gitlab/ci/tolva.yml` for `.gitlab-ci.yml` to include: a `tolva-test`
+job runs the recipe's commands in a Docker official image of its runtime (Node, Go, and Python,
+pinned by digest; the Go image gets `jq`), keeps the reports under the artifact names, and hands them
+to `tolva-measure` through `needs`; `tolva-verify` runs in merge request pipelines and
+`tolva-record` on the default branch in a `tolva-history` resource group, all with the forge token
+from the `GITLAB_TOKEN` CI/CD variable.

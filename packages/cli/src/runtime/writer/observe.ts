@@ -57,7 +57,7 @@ async function readFacts(forge: ForgeView, subject: Subject): Promise<WriteObser
     const { headSha: head, baseSha: base, labels, body } = pull;
     return { head, base, labels, body, revision: revisionOf(body) };
   }
-  const issue = await forge.issue(subject.number);
+  const issue = await forge.issue(subject.number, subject.kind === 'issue' ? 'issue' : undefined);
   const { labels, body, title } = issue;
   return { labels, body, title, revision: revisionOf(body), open: issue.state === 'open' };
 }

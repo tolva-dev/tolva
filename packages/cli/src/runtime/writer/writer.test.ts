@@ -40,11 +40,12 @@ describe('createWriter', () => {
     const records = await w.write([label, comment]);
     expect(records.map((record) => record.outcome)).toEqual(['applied', 'applied']);
     expect(forge.pullRequest).toHaveBeenCalledTimes(1);
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
     expect(forge.upsertComment).toHaveBeenCalledWith(
       5,
       '<!-- tolva:land -->',
       'cannot land\n\n<!-- tolva:own -->',
+      'pull',
     );
     expect(events.map((event) => [event.kind, event.payload])).toMatchObject([
       ['write', { kind: 'label', outcome: 'applied', observed: { head } }],

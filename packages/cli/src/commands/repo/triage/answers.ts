@@ -43,7 +43,9 @@ export async function applyIdeaAnswers(
   record: (event: EventDraft) => void,
 ): Promise<{ answers: IdeaAnswer[]; effects: Effect[] }> {
   const asking = ideas.filter((idea) => idea.state === 'open' && asksIdeaDecision(idea.labels));
-  const comments = await Promise.all(asking.map((idea) => forge.issueComments(idea.number)));
+  const comments = await Promise.all(
+    asking.map((idea) => forge.issueComments(idea.number, 'issue')),
+  );
   const writers = await writersAmong(forge, comments.flat());
   const now = new Date().toISOString();
   const repo = slugOf(forge.repo);

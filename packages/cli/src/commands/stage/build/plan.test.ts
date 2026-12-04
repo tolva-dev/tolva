@@ -122,7 +122,7 @@ describe('stage:build on a goal idea', () => {
     const created = vi.mocked(forge.createIssue).mock.calls[0]?.[0];
     expect(created?.title).toBe('Email the owner on cancel');
     expect(created?.body).toContain('- #21 (`csv-writer`)');
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:planned']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:planned'], 'issue');
     const comment = vi.mocked(forge.comment).mock.calls[0]?.[1] ?? '';
     expect(comment).toContain('planned as 2 issues, one pull request each: #21, #22');
     const body = vi.mocked(forge.updateIssue).mock.calls.at(-1)?.[1].body ?? '';

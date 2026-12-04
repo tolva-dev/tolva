@@ -63,7 +63,9 @@ async function unlistedClones(
   if (repositories.length === 0) return [];
   const listed = new Set(repositories.map((slug) => slug.toLowerCase()));
   const slugOf = (path: string) => relative(root, path).split(sep).join('/').toLowerCase();
-  const unlisted = (await directoryPaths(root, 2)).filter((path) => !listed.has(slugOf(path)));
+  const unlisted = (await directoryPaths(root, 2)).filter(
+    (path) => !isListed(slugOf(path), listed),
+  );
   const liveness = { alive, startOf: startTimeOf };
   const owned = await Promise.all(
     unlisted.map((path) => ownedByOther(join(path, '.git'), cloneOwnerFile, liveness)),
@@ -75,4 +77,9 @@ async function staleTemp({ paths, limits, now, alive }: PlanContext): Promise<En
   const options = { base: paths.temp, now, maxAgeMs: limits.tempMaxAgeMs, dryRun: true };
   const stale = await sweepTempBase(alive ? { ...options, alive } : options);
   return Promise.all(stale.map(entryOf));
+}
+
+/** A clone directory still configured: the slug itself, or the groups above a nested one. */
+function isListed(slug: string, listed: ReadonlySet<string>): boolean {
+  return listed.has(slug) || [...listed].some((each) => each.startsWith(`${slug}/`));
 }

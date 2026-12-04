@@ -84,6 +84,15 @@ describe('pruneStorage', () => {
     expect(left?.removed).toEqual([made.paths.unlistedClone]);
   });
 
+  it('keeps the nested clone a remote URL entry names', async () => {
+    const made = await stocked();
+    const nested = join(made.env.XDG_CACHE_HOME, 'tolva', 'clones', 'g', 'sub', 'p');
+    await file(join(nested, '.git', 'HEAD'), 20);
+    const listed = { repositories: ['O/R', 'git@gitlab.com:g/sub/p.git'] };
+    const [clones] = await prune(made, { owner: listed, dryRun: true, only: ['clones'] });
+    expect(clones?.removed).toEqual([made.paths.unlistedClone]);
+  });
+
   it('removes fresh outputs of a tool version older than the pinned one', async () => {
     const made = await stocked();
     const pinned = new Map([['t', new Set(['2'])]]);

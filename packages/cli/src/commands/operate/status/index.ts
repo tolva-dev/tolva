@@ -14,6 +14,7 @@ import {
 import { budgetsToday, type BudgetRow } from './budgets.ts';
 import { renderStatus } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import { repositorySlug } from '../../../runtime/forge/repositories.ts';
 
 export interface StatusView {
   /** What the daemon last wrote, with whether it still runs; null when none ever ran. */
@@ -53,7 +54,7 @@ export function daemonStatusCommand(
       try {
         const budgets = budgetsToday({
           read: log.query,
-          repositories: ctx.config.owner?.repositories ?? [],
+          repositories: (ctx.config.owner?.repositories ?? []).map(repositorySlug),
           machine: ctx.config.owner?.scheduler?.budget,
           budget: ctx.config.owner?.agents?.budget,
           now,

@@ -217,7 +217,12 @@ export const repoConfig = z.strictObject({
 
 export const ownerConfig = z.strictObject({
   plugins: z.array(z.string()).optional(),
-  repositories: z.array(z.string()).optional(),
+  repositories: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Repositories the daemon works on: `owner/name`, cloned from the first forge that clones by slug, or a remote URL a registered forge recognizes, cloned as written.',
+    ),
   agents: z
     .strictObject({
       order: z.array(z.string()),

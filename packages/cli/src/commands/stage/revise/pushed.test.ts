@@ -52,7 +52,7 @@ describe('stage:revise pushed repairs', () => {
     );
     const { out, forge } = await revise(root, head, { mergeability: 'conflict' });
     expect(out).toContain('conflict (conflicts in a.txt need a person)');
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
   });
 
   it('stops after the attempt limit, and does not repeat an attempt on the same head', async () => {

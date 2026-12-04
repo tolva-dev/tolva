@@ -68,7 +68,7 @@ describe('stage:build on an approved idea', () => {
     expect(input).toMatchObject({ head: branch, base: 'main' });
     expect(input?.body).toContain('**Scope**: The orders list.');
     expect(input?.body).toContain('Refs #5');
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:features-proposed']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:features-proposed'], 'issue');
   });
 
   it('labels the idea when its pull request is open but unlabeled, and waits once labeled', async () => {
@@ -91,8 +91,8 @@ describe('stage:build on an approved idea', () => {
     const forge = forgeWith(idea(['tolva:features-proposed']), [], merged);
     const { envelope } = await build(forge);
     expect(envelope.result.ideas).toEqual([{ number: 5, outcome: 'features-merged', pull: 8 }]);
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:features-goal']);
-    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:features-proposed');
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:features-goal'], 'issue');
+    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:features-proposed', 'issue');
     const comment = vi.mocked(forge.comment).mock.calls[0]?.[1] ?? '';
     expect(comment).toContain('#8 merged');
     expect(comment).toContain('`order-export`, `order-cancel`');

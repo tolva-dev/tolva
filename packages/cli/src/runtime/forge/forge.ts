@@ -52,10 +52,3 @@ export async function originOf(root: string, forges: Registry['forges']): Promis
   if (!matched) throw new CliError(`origin (${url}) matches no registered forge`);
   return matched;
 }
-
-/** Where to clone an `owner/name` repository from: the first registered forge that clones. */
-export function cloneUrlOf(slug: string, forges: Registry['forges']): string {
-  const provider = forges.find((forge) => forge.cloneUrl);
-  if (!provider?.cloneUrl) throw new CliError(`no registered forge can clone ${slug}`);
-  return provider.cloneUrl(slug);
-}

@@ -38,6 +38,7 @@ describe('stage:revise', () => {
     expect(first.forge.comment).toHaveBeenCalledWith(
       5,
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->\n\n<!-- tolva:own -->`,
+      'pull',
     );
     const again = await revise({ mergeability: 'conflict' }, [
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->`,

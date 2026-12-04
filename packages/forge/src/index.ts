@@ -49,4 +49,5 @@ export type {
   ReviewThreadComment,
   SubmittedReview,
   SubmittedReviewState,
+  ThreadKind,
 } from '@tolva/plugin';

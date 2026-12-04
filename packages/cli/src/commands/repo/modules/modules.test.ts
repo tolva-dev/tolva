@@ -55,6 +55,7 @@ describe('repo:modules', () => {
       ['actions', false],
       ['ci', false],
       ['workflows', false],
+      ['gitlab-ci', false],
       ['container', true],
     ]);
   });

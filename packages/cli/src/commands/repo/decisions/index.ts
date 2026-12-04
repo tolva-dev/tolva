@@ -98,7 +98,7 @@ async function asksOnBase(
 
 async function commentsOn(forge: ForgeView, issues: readonly Issue[]) {
   const open = issues.filter((issue) => issue.state === 'open');
-  const lists = await Promise.all(open.map((issue) => forge.issueComments(issue.number)));
+  const lists = await Promise.all(open.map((issue) => forge.issueComments(issue.number, 'issue')));
   return new Map<number, readonly DecisionComment[]>(
     open.map((issue, index) => [issue.number, lists[index] ?? []]),
   );

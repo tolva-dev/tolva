@@ -51,6 +51,7 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `actions/pull-request-target-checkout` | signal count | signals | down | actions | — | — |
 | `actions/expression-injection` | signal count | signals | down | actions | — | — |
 | `container/root-user` | signal count | signals | down | container | — | — |
+| `ci/gitlab-unpinned-include` | signal count | signals | down | gitlab-ci | — | — |
 | `patterns/security` | signal count | signals | down | patterns | semgrep 1.187.0 | — |
 | `repository/uncovered-ecosystem` | signal count | signals | down | repository | — | — |
 | `runtime/end-of-life` | signal count | signals | down | runtime | — | — |
@@ -90,6 +91,7 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `duplicates/block` | signal count | signals | down | duplicates | tolva-metrics 0.13.0 or jscpd 5.4.3 | `modules.duplicates.minTokens` (default 50), `modules.duplicates.minLines` (default 5) |
 | `duplicates/lines` | raw value, size | lines | down | duplicates | tolva-metrics 0.13.0 | — |
 | `duplicates/ratio` | raw value | % | down | duplicates | tolva-metrics 0.13.0 | — |
+| `ci/gitlab-only-except` | signal count | signals | down | gitlab-ci | — | — |
 | `lint/ruff` | signal count | signals | down | lint | ruff 0.17.6 | — |
 | `lint/golangci-lint` | signal count | signals | down | lint | golangci-lint 2.15.0 | — |
 | `deps/direct` | raw value | packages | down | lockfile | — | — |

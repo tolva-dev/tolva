@@ -6,6 +6,7 @@ import type { Entry } from './entries.ts';
 import type { PinnedTools } from './pinned.ts';
 import { planStore } from './plans.ts';
 import { storePaths } from './stores.ts';
+import { repositorySlug } from '../forge/repositories.ts';
 
 export interface PruneSources {
   env: Record<string, string | undefined>;
@@ -37,7 +38,7 @@ export async function pruneStorage(sources: PruneSources): Promise<StorePruned[]
   const context = {
     paths: storePaths(sources.env, sources.home),
     limits: storageLimits(sources.owner),
-    repositories: sources.owner?.repositories ?? [],
+    repositories: (sources.owner?.repositories ?? []).map(repositorySlug),
     ...{ now: sources.now, alive: sources.alive, pinned: sources.pinned },
   };
   const stores = sources.only ?? prunedStores;

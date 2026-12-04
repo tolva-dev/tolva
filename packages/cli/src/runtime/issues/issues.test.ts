@@ -99,7 +99,7 @@ describe('upsertIssues', () => {
   it('adds missing labels and keeps the ones people added', async () => {
     const forge = forgeWith([existing('a', { labels: [label, 'priority'] })]);
     await upsert(forge, label, [{ ...draft('a'), labels: [label, 'P1'] }]);
-    expect(forge.addLabels).toHaveBeenCalledWith(4, ['P1']);
+    expect(forge.addLabels).toHaveBeenCalledWith(4, ['P1'], 'issue');
     expect(forge.updateIssue).not.toHaveBeenCalled();
   });
 

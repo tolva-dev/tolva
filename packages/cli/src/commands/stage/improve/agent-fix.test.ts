@@ -247,6 +247,7 @@ describe('stage:improve with an agent', () => {
     expect(vi.mocked(forge.comment).mock.calls[0]).toEqual([
       8,
       expect.stringContaining('Notes are now required.'),
+      'pull',
     ]);
     expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain(
       '- follow-up: Document the notes format',

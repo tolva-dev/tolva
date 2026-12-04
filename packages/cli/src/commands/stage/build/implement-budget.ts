@@ -40,7 +40,7 @@ export async function replan(
   over: OverBudget,
   run: ImplementRun,
 ): Promise<Implementation> {
-  const idea = await run.forge.issue(context.planned.idea);
+  const idea = await run.forge.issue(context.planned.idea, 'issue');
   const records = await run.writer.write(replanWrites(context.planned.issue, idea, over));
   throwFailure(records);
   const reason = `changed ${over.lines} lines of code, over its diff budget of ${over.budget}`;

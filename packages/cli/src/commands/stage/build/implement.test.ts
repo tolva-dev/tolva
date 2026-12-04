@@ -196,7 +196,7 @@ describe('stage:build --implement', () => {
     const { result } = await implement(forge, agent);
     expect(result.implemented).toMatchObject([{ issue: 21, outcome: 'opened', pull: 30 }]);
     expect(vi.mocked(forge.comment).mock.calls).toEqual([
-      [30, expect.stringContaining('Delimiter is configurable later.')],
+      [30, expect.stringContaining('Delimiter is configurable later.'), 'pull'],
     ]);
   });
 

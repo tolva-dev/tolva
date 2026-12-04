@@ -1,0 +1,76 @@
+# tolva-test runs the tests with JUnit and coverage (python-pytest) and keeps the reports;
+# tolva-measure runs tolva measure, then tolva-verify judges merge requests and tolva-record
+# keeps the default branch, both from its bundle. Include this file from .gitlab-ci.yml; the
+# jobs read the forge token from the GITLAB_TOKEN CI/CD variable.
+
+tolva-test:
+  image: python:3.13.18@sha256:0bb0e853c470a5226d6c32322c4acf37db1d13ec430f053b1967fa1b29e8210c
+  stage: test
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  before_script:
+    - pip install uv
+  script:
+    # Install
+    - uv sync
+    # Test with JUnit and coverage
+    - uv run --with pytest-cov pytest --junitxml=reports/junit.xml --cov --cov-report=lcov:reports/lcov.info
+    # License listing of the installed distributions, for the SBOM
+    - mkdir -p reports && uvx pip --python .venv/bin/python inspect > reports/licenses.json
+  after_script:
+    - mkdir -p tolva-coverage && cp reports/lcov.info tolva-coverage/ || true
+    - mkdir -p tolva-tests && cp reports/junit.xml tolva-tests/ || true
+    - mkdir -p tolva-sbom && cp reports/licenses.json tolva-sbom/ || true
+  artifacts:
+    when: always
+    reports:
+      junit: reports/junit.xml
+    paths:
+      - tolva-coverage/
+      - tolva-tests/
+      - tolva-sbom/
+
+tolva-measure:
+  image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+  stage: test
+  needs: [tolva-test]
+  variables:
+    GIT_DEPTH: '0'
+    GITLAB_HOST: $CI_SERVER_HOST
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: always
+  script:
+    - npx --yes @tolva/cli@0.1.0 quality:measure --rev "${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-$CI_COMMIT_SHA}" --ci --artifacts . --out tolva-measure
+  artifacts:
+    paths:
+      - tolva-measure/
+
+tolva-verify:
+  image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+  stage: test
+  needs: [tolva-measure]
+  variables:
+    GIT_DEPTH: '0'
+    GITLAB_HOST: $CI_SERVER_HOST
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - npx --yes @tolva/cli@0.1.0 stage:verify --ci --bundle tolva-measure
+
+tolva-record:
+  image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+  stage: test
+  needs: [tolva-measure]
+  variables:
+    GIT_DEPTH: '0'
+    GITLAB_HOST: $CI_SERVER_HOST
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  resource_group: tolva-history
+  script:
+    - npx --yes @tolva/cli@0.1.0 quality:record --bundle tolva-measure

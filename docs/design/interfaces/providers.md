@@ -20,7 +20,7 @@ interface ForgeProvider {
   credential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
   personCredential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>; // never an app
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
-  cloneUrl?(slug: string): string; // where the daemon clones `owner/name` from
+  cloneUrl?(slug: string): string; // where the daemon clones a bare `owner/name` from
   appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
   credentialEnvPrefixes?: string[]; // 'GH_', 'GITHUB_': variables no agent environment carries
 }
@@ -117,8 +117,15 @@ app installation or the user token's source, and reports the resource with the l
 left.
 `personCredential` is the person's own credential for posting [answers](decisions.md#channels): it
 never resolves an app identity, and `stage:decide` refuses when the forge has none to offer.
-`originForge` opens the first forge whose `matches` accepts `origin`, the daemon clones from the first
-forge with `cloneUrl`, and Land's `nextStep` and revise's `decide` branch on `Mergeability` alone.
+`originForge` opens the first forge whose `matches` accepts `origin`; the daemon clones a
+`repositories` entry that is a remote URL as written once a registered forge `matches` it (refusing a
+URL that carries a password), keyed by the URL's path, and a bare `owner/name` from the first forge
+with `cloneUrl`; Land's `nextStep` and revise's `decide` branch on `Mergeability` alone.
+The methods a pull request and an issue share (`issue`, `comment`, `comments`, `issueComments`,
+`upsertComment`, `addLabels`, `removeLabel`) take an optional `ThreadKind`, `pull` or `issue`, where
+the caller knows which it means: the writer passes its write's subject kind, and the readers of
+verdict, review, and revise threads pass `pull`, those of ideas, plans, and decision issues `issue`.
+A forge that numbers the two apart reads it; GitHub, which shares the numbers, ignores it.
 
 Example: `github` (`packages/plugins/forge/github/`) maps `clean`, `unstable`, and `has_hooks` to
 `clean`, `dirty` to `conflict`, `behind` as it is, a `null` mergeable to `unknown`, and any other
@@ -153,17 +160,17 @@ status is not a gate, because GitLab folds external statuses (tolva's among them
 allowed to fail that failed is `neutral`, a manual or skipped job `skipped`; `setStatus` posts
 `pending`, `failed`, or `success` and ignores GitLab's refusal to move a status to the state it is
 in. `merge` passes `sha`, so GitLab refuses (409) when the head moved; `updateBranch` checks the head
-and then rebases. GitLab numbers issues and merge requests separately, while the contract shares one
-number between them: the methods for pull requests address merge requests, the ones for issues
-address issues, and the shared ones (`issue`, `comment`, `comments`, `issueComments`,
-`upsertComment`, `addLabels`, `removeLabel`) address the kind the forge last read or wrote under
-that number, else the merge request with it, else the issue. `changes` reads the open merge
+and then rebases. GitLab numbers issues and merge requests separately: the methods for pull requests
+address merge requests, the ones for issues address issues, and the shared ones address the
+`ThreadKind` the caller names, else the kind the forge last read or wrote under that number, else
+the merge request with it, else the issue. `changes` reads the open merge
 requests by `updated_at`, the statuses of each non-draft head, the project's `commented` events,
 and the default branch with `If-None-Match`; `quota` reads the `RateLimit-*` headers of every
 answer, keyed by the host and the token's source; `api` offers GETs under the project to CI plugins;
 pushes go to `<instance>/<path>.git` as `oauth2` with the token; links use `/-/blob`, `/-/commit`,
 and `/-/merge_requests`; comments are capped at 1,000,000 characters. It posts no check runs and
-has no `cloneUrl` or app setup.
+has no `cloneUrl` or app setup: the daemon clones a GitLab repository from its remote URL in
+`repositories`.
 
 Example: `bitbucket` (`packages/plugins/forge/bitbucket/`) implements the contract over Bitbucket
 Cloud's REST API 2.0. It recognizes `workspace/repo` remotes on `bitbucket.org` over SSH or HTTPS;
@@ -270,7 +277,7 @@ the context. With `app`, `github-actions` adds an
 `actions/create-github-app-token` step reading the `TOLVA_APP_ID` and `TOLVA_APP_PRIVATE_KEY`
 secrets and passes its token to the tolva step; `init` asks for it only when the app is installed. A CI plugin also carries the modules that check its
 configuration: `actions`, `ci`, and `workflows` (actionlint and zizmor) in `github-actions`,
-`circleci` in `circleci`. Both also register an ecosystem whose `runtimeConfigs` name their
+`circleci` in `circleci`, `gitlab-ci` in `gitlab-ci`. All three also register an ecosystem whose `runtimeConfigs` name their
 configuration files, so the `runtime` module reads the runtimes their setup steps and images pin. Verify, Improve, and `quality:record` read artifacts from the CI providers detected for the
 repository, in registry order: each artifact comes from the first provider that has it, and a
 provider that fails counts as having none. `github-actions` reads the commit's completed workflow
@@ -282,8 +289,18 @@ artifacts of their jobs, and downloads the files stored under a contract name, s
 `tolva-coverage/lcov.info`, from the newest pipeline that stored any. `gitlab-ci` detects
 `.gitlab-ci.yml`, takes the merge request of a merge request pipeline from `CI_MERGE_REQUEST_IID`,
 and reads artifacts through the `gitlab` forge's `api`: the files a job kept under a contract name
-in its artifacts archive, from the newest finished pipeline of the commit that kept any; its
-`artifactSetup` copies the reports under their names and keeps those directories as job artifacts.
+in its artifacts archive, from the newest finished pipeline of the commit that kept any. It renders
+`.gitlab/ci/tolva.yml`, which `.gitlab-ci.yml` includes (its `setup` says how): a `tolva-test` job
+runs the recipe's commands in a Docker official image of the runtime, pinned by digest (as root, so
+`sudo` is dropped from the setup commands, and with `jq` added to the Go image), and keeps the
+reports under the contract's names; `tolva-measure` takes them through `needs` (`--ci --artifacts
+.`) and keeps the bundle as a job artifact, which `tolva-verify` (merge request pipelines) and
+`tolva-record` (the default branch, in a `tolva-history` resource group) read. tolva's jobs run in
+the Node image with the whole history (`GIT_DEPTH: 0`), set `GITLAB_HOST` to the instance's host so
+the forge recognizes a self-managed origin, and read `GITLAB_TOKEN` from the CI/CD variables. Its
+`gitlab-ci` module checks `.gitlab-ci.yml`: includes that can change under the pipeline (a project
+not pinned to a commit, a remote without `integrity`, a component without an exact version) and
+jobs that still choose pipelines with `only`/`except`.
 `bitbucket-pipelines` detects `bitbucket-pipelines.yml`, takes the pull request of a pull request
 pipeline from `BITBUCKET_PR_ID`, and reads artifacts through the `bitbucket` forge's `api`:
 Pipelines keeps a step's artifacts only for later steps and offers no API to read them, so its

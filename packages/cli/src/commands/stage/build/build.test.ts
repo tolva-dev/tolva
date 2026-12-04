@@ -159,8 +159,10 @@ describe('stage:build', () => {
     const agentsFor = vi.fn();
     const { envelope } = await build(forge, agentReplying(), [], agentsFor);
     expect(envelope.result.ideas).toEqual([{ number: 5, outcome, by: 'owner', spec: 'ab12cd' }]);
-    expect(forge.addLabels).toHaveBeenCalledWith(5, change.add);
-    change.remove.forEach((label) => expect(forge.removeLabel).toHaveBeenCalledWith(5, label));
+    expect(forge.addLabels).toHaveBeenCalledWith(5, change.add, 'issue');
+    change.remove.forEach((label) =>
+      expect(forge.removeLabel).toHaveBeenCalledWith(5, label, 'issue'),
+    );
     const comment = vi.mocked(forge.comment).mock.calls[0]?.[1] ?? '';
     expect(comment).toContain(`\`@owner\` chose \`${verb}\``);
     expect(comment).toContain('Reason: looks right');

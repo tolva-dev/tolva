@@ -42,7 +42,7 @@ export async function discussionOf(
   forge: ForgeView,
   idea: Issue,
 ): Promise<{ comments: DecisionComment[]; writers: ReadonlySet<string> }> {
-  const comments = await forge.issueComments(idea.number);
+  const comments = await forge.issueComments(idea.number, 'issue');
   const people = comments.filter((comment) => !isOwn(comment.body));
   return { comments, writers: await authorsWhoWrite(forge, people) };
 }

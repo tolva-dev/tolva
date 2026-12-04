@@ -6,6 +6,11 @@ Commands that run the others continuously and keep their record.
 
 Scope `process`. Runs the loops from [architecture.md](../../structure/architecture.md) over the repositories in
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
+A `repositories` entry is an `owner/name`, cloned from the first forge that clones by slug (GitHub),
+or a remote URL a registered forge recognizes (`git@gitlab.com:group/sub/project.git`), cloned as
+written, so a GitLab repository is cloned from its own instance; either is keyed by its path
+(`group/sub/project`) in the run log, the clones directory, and `operate:status`. A URL carrying a
+password is refused: git's credential helper holds credentials.
 
 ```
 tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,cases,promote,release]

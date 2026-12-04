@@ -31,7 +31,7 @@ export async function buildPlan(idea: Issue, run: IdeaRun): Promise<Built> {
   if (!('items' in drafted)) return drafted;
   const { items, recorded: written } = drafted;
   if (written.idea.outcome === 'deferred') return written;
-  return openPlan(await run.forge.issue(idea.number), items, run, written.effects);
+  return openPlan(await run.forge.issue(idea.number, 'issue'), items, run, written.effects);
 }
 
 async function openPlan(
@@ -42,7 +42,7 @@ async function openPlan(
 ): Promise<Built> {
   const existing = await run.forge.labeledIssues(plannedLabel);
   const opened = await openItems(idea.number, items, existing, run.writer);
-  const fresh = await run.forge.issue(idea.number);
+  const fresh = await run.forge.issue(idea.number, 'issue');
   const numbers = items.flatMap(({ key }) => opened.numbers.get(key) ?? []);
   const complete = numbers.length === items.length;
   const writes = [
