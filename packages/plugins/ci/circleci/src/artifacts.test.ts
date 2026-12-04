@@ -28,6 +28,13 @@ describe('circleci artifacts', () => {
     expect(await filesOf('tolva-findings')).toEqual({ 'lint.sarif': '{"runs":[]}' });
   });
 
+  it('reads a bundle whose files span several pages of a job’s artifacts', async () => {
+    expect(await filesOf('tolva-measure')).toEqual({
+      'tolva-measure.json': '{"version":1}',
+      'tolva-tools/0a1b.json': '{"stdout":""}',
+    });
+  });
+
   it('keeps a path stored by several parallel nodes once per node', async () => {
     expect(await filesOf('tolva-tests')).toEqual({
       '101.0/junit.xml': '<testsuite name="node 0"/>',
