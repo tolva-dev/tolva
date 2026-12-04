@@ -1,9 +1,7 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { ReleaseHistorySource } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { packageReleaseLookup, releaseTtlMs } from './releases.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const source: ReleaseHistorySource = {
   registry: 'toy',
@@ -25,7 +23,7 @@ function registry(responses: (Response | Error)[]) {
 }
 
 const lookupIn = async (request: typeof fetch, now: () => number) =>
-  packageReleaseLookup({ dir: await mkdtemp(join(tmpdir(), 'tolva-releases-')), request, now });
+  packageReleaseLookup({ dir: await temporaryDirectory('tolva-releases-'), request, now });
 
 describe('packageReleaseLookup', () => {
   it('fetches once, then answers from the cache within a day and once per run', async () => {
@@ -42,7 +40,7 @@ describe('packageReleaseLookup', () => {
   });
 
   it('falls back to an expired entry offline, and has nothing without one', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-releases-'));
+    const dir = await temporaryDirectory('tolva-releases-');
     const online = registry([Response.json(releases)]);
     await packageReleaseLookup({ dir, request: online.request, now: () => 0 })(source, 'a');
     const offline = registry([new Error('offline'), new Response('', { status: 500 })]);
@@ -53,7 +51,7 @@ describe('packageReleaseLookup', () => {
   });
 
   it('stops asking the registries once the run budget is spent, keeping what it cached', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-releases-'));
+    const dir = await temporaryDirectory('tolva-releases-');
     const setup = registry([Response.json(releases)]);
     await packageReleaseLookup({ dir, request: setup.request, now: () => 0 })(source, 'stale');
     const clock = { now: releaseTtlMs * 2 };

@@ -1,5 +1,4 @@
-import { chmod, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { chmod, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProcessInput, ProcessOutput } from '@tolva/agents';
 import type { ToolRequirement } from '@tolva/core';
@@ -7,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { GitTree } from '../git/tree.ts';
 import { memoryToolCache, type ToolCache } from './cache.ts';
 import { localTools } from './source.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const toy: ToolRequirement = { name: 'toy', version: '1.0.0', launcher: 'binary', run: [] };
 
@@ -19,7 +19,7 @@ const tree: GitTree = {
 
 /** A PATH directory holding a `toy` executable with these bytes. */
 async function pathWith(build: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'tolva-build-'));
+  const dir = await temporaryDirectory('tolva-build-');
   await writeFile(join(dir, 'toy'), build);
   await chmod(join(dir, 'toy'), 0o755);
   return dir;

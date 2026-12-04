@@ -1,6 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { ToolRequirement, ToolSource } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
@@ -8,6 +5,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { checksumChecks } from './checksum-checks.ts';
 import { doctorCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 /** The engine's pin, as the doctor asked about it. */
 let version = '';
@@ -24,7 +22,7 @@ const wasmOnly: ToolSource = {
 };
 
 async function checksOn(tools: ToolSource) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-doctor-'));
+  const root = await temporaryDirectory('tolva-doctor-');
   await writeFiles(root, { 'package.json': '{}' });
   const probe = async () => ({ check: { id: 'identity', status: 'ok' as const, detail: '-' } });
   const io = fakeIo({}, { cwd: root, system: { ...fakeIo().system, tools: () => tools } });

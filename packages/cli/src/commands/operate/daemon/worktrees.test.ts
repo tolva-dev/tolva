@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { removeStaleWorktrees, staleWorktrees } from './worktrees.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const listing = [
   'worktree /cache/o/r\nHEAD abc\nbranch refs/heads/main',
@@ -33,7 +33,7 @@ describe('staleWorktrees', () => {
 describe('removeStaleWorktrees', () => {
   it('removes orphans of dead or unknown owners and keeps a live owner’s worktree', async () => {
     const { root, git } = await repositoryWithRemote({ 'a.txt': 'a' });
-    const temp = await mkdtemp(join(tmpdir(), 'worktrees-test-'));
+    const temp = await temporaryDirectory('worktrees-test-');
     const tree = async (name: string, pid?: number) => {
       await mkdir(join(temp, name));
       if (pid !== undefined) await writeFile(join(temp, name, 'owner.pid'), `${pid}\n`);

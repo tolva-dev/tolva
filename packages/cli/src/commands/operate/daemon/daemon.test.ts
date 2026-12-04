@@ -6,6 +6,7 @@ import { run } from '../../../runtime/cli/run.ts';
 import { openRunLog } from '../../../runtime/history/run-log.ts';
 import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
 import { daemonCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 describe('operate:daemon', () => {
   it('needs repositories in the owner configuration and known loops', async () => {
@@ -214,11 +215,9 @@ describe('ensureClone', () => {
   it('clones once, then fetches and resets to the remote default branch', async () => {
     const { ensureClone } = await import('./clone.ts');
     const { repositoryWithRemote } = await import('../../../runtime/git/git.fixtures.ts');
-    const { mkdtemp } = await import('node:fs/promises');
-    const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const { remote, root: work, git } = await repositoryWithRemote({ 'a.txt': 'one' });
-    const root = await mkdtemp(join(tmpdir(), 'tolva-clones-'));
+    const root = await temporaryDirectory('tolva-clones-');
     const path = await ensureClone(root, 'o/r', remote);
     expect(path).toBe(join(root, 'o/r'));
     const { writeFiles } = await import('../../../runtime/git/git.fixtures.ts');
@@ -233,13 +232,11 @@ describe('ensureClone', () => {
   it('removes worktrees a killed run left behind', async () => {
     const { ensureClone } = await import('./clone.ts');
     const { repositoryWithRemote, gitIn } = await import('../../../runtime/git/git.fixtures.ts');
-    const { mkdtemp } = await import('node:fs/promises');
-    const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const { remote } = await repositoryWithRemote({ 'a.txt': 'one' });
-    const root = await mkdtemp(join(tmpdir(), 'tolva-clones-'));
+    const root = await temporaryDirectory('tolva-clones-');
     const path = await ensureClone(root, 'o/r', remote);
-    const stale = join(await mkdtemp(join(tmpdir(), 'tolva-review-')), 'tree');
+    const stale = join(await temporaryDirectory('tolva-review-'), 'tree');
     gitIn(path)('worktree', 'add', '-q', '-b', 'tolva/improve/x', stale);
     await ensureClone(root, 'o/r', remote);
     expect(gitIn(path)('worktree', 'list').split('\n')).toHaveLength(1);

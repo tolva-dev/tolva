@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 /** A WASI command whose `_start` calls `proc_exit(7)`. */
 const exitsWithSeven = Uint8Array.from([
@@ -36,7 +36,7 @@ async function runInProcess(args: string[]) {
 
 describe('wasi-run', () => {
   it('runs the module as its own process and exits with its code', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-wasi-'));
+    const dir = await temporaryDirectory('tolva-wasi-');
     await writeFile(join(dir, 'exit.wasm'), exitsWithSeven);
     const run = spawnSync(process.execPath, ['--no-warnings', runner, join(dir, 'exit.wasm')]);
     expect(run.status).toBe(7);
@@ -48,7 +48,7 @@ describe('wasi-run', () => {
   });
 
   it('sets the module exit code when imported in-process', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-wasi-'));
+    const dir = await temporaryDirectory('tolva-wasi-');
     await writeFile(join(dir, 'exit.wasm'), exitsWithSeven);
     expect(await runInProcess(['--dir', dir, join(dir, 'exit.wasm')])).toBe(7);
   });

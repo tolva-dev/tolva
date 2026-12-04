@@ -1,10 +1,10 @@
-import { mkdir, mkdtemp, readFile, stat, symlink, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createRecorder, recordingId, type Recording } from './recorder.ts';
 import { pruneRecordings } from './prune.ts';
 import { cappedStream } from './streams.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const scope = { repo: 'o/r', subject: 'pull/5', version: 'abcdef0123456789' };
 const output = {
@@ -37,8 +37,8 @@ describe('recordingId', () => {
 
 describe('createRecorder', () => {
   it('keeps the redacted streams, what ran, and the declared files inside the worktree', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-rec-'));
-    const tree = await mkdtemp(join(tmpdir(), 'tolva-tree-'));
+    const root = await temporaryDirectory('tolva-rec-');
+    const tree = await temporaryDirectory('tolva-tree-');
     await mkdir(join(tree, 'out'));
     await writeFile(join(tree, 'out', 'shot.png'), 'png');
     await writeFile(join(root, 'secret'), 'private');
@@ -61,7 +61,7 @@ describe('createRecorder', () => {
   });
 
   it('keeps byte outputs as bytes: stdout and what a check wrote, secret values masked', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-rec-'));
+    const root = await temporaryDirectory('tolva-rec-');
     const binary = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('ghs-0123456789')]);
     const bytes = { ...output, stdout: binary.toString(), stdoutBytes: binary };
     const written = { 'img/a.png': new Uint8Array([0x89, 0x50, 0xff]), 'b.txt': 'text' };
@@ -85,7 +85,7 @@ describe('createRecorder', () => {
   });
 
   it('loses the recording, not the run, when it cannot write', async () => {
-    const file = join(await mkdtemp(join(tmpdir(), 'tolva-rec-')), 'file');
+    const file = join(await temporaryDirectory('tolva-rec-'), 'file');
     await writeFile(file, '');
     expect(await createRecorder(file, scope, {}).keep(recording('/t'))).toBeUndefined();
   });
@@ -93,7 +93,7 @@ describe('createRecorder', () => {
 
 describe('pruneRecordings', () => {
   it('removes the verifications last written before the cutoff', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-rec-'));
+    const root = await temporaryDirectory('tolva-rec-');
     const old = join(root, 'o', 'r', 'pull-5', 'aaa');
     const fresh = join(root, 'o', 'r', 'pull-6', 'bbb');
     await Promise.all([mkdir(old, { recursive: true }), mkdir(fresh, { recursive: true })]);

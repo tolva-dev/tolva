@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
 
@@ -15,7 +15,7 @@ export function gitIn(root: string) {
 }
 
 export async function repositoryWithRemote(files: Record<string, string>) {
-  const base = await mkdtemp(join(tmpdir(), 'tolva-repo-'));
+  const base = await temporaryDirectory('tolva-repo-');
   const remote = join(base, 'remote.git');
   const root = join(base, 'work');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
