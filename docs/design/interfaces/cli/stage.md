@@ -162,7 +162,8 @@ tolva verify --ci [--artifacts <dir>] [--bundle <dir>]
 Without `--artifacts`, the head's CI artifacts are downloaded from the forge. `--bundle <dir>` judges
 from the head's [measurement bundle](../ci-contract.md#consuming-a-bundle) (refusing one of another
 commit): its artifacts and tool runs replace measuring the head. The base comes from the
-`tolva-measure` bundle the merge base's CI uploaded when there is one, else it is measured in the same
+`tolva-measure` bundle the merge base's CI uploaded when there is one (its coverage, tests, SARIF, and
+SBOM included), else it is measured in the same
 job and the head's bundle serves only as a cache, so both sides see the same tools. `--wait <s>` waits up to that many seconds (default 0), polling every 15, for the head's other
 checks to finish before judging.
 
