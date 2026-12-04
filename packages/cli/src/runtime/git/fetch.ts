@@ -12,7 +12,7 @@ type Env = Record<string, string | undefined>;
 export const passFetchedVariable = 'TOLVA_PASS_FETCHED';
 
 /** How long a ref update waits for another in the same clone. */
-export const cloneLockWaitMs = 10 * 60_000;
+const cloneLockWaitMs = 10 * 60_000;
 
 export interface FetchOptions {
   env?: Env;

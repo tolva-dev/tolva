@@ -58,7 +58,7 @@ export function openRunLog(path: string, plugins: readonly EventKindSpec[] = [])
 }
 
 /** How long a write waits for another process's write to the run log before failing. */
-export const busyTimeoutMs = 10_000;
+const busyTimeoutMs = 10_000;
 
 /**
  * Opens the log for several processes at once (the daemon, the commands it runs, a person's

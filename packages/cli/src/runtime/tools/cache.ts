@@ -18,7 +18,7 @@ export interface ToolCache {
 }
 
 /** How long a run waits for another process making the same entry: longer than a tool may run. */
-export const entryLockWaitMs = 15 * 60_000;
+const entryLockWaitMs = 15 * 60_000;
 
 /** Milliseconds since the epoch; tests pass a fake one. */
 export type Clock = () => number;

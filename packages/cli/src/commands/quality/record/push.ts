@@ -19,7 +19,7 @@ import { writeAccess } from '../../../runtime/writer/access.ts';
 import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
 
 /** How many times a history push is tried when others push the branch meanwhile. */
-export const historyAttempts = 3;
+const historyAttempts = 3;
 
 /**
  * Appends the entry to the history branch and pushes it, leasing on the branch as fetched. When
