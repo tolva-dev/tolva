@@ -7,16 +7,21 @@ import {
   type ApiOutcome,
   type Ecosystem,
   type Module,
+  type ToolSource,
 } from '@tolva/core';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { noBundle, type BundledTools } from '../../../runtime/measure/bundled-tools.ts';
+import type { ChangeBundles } from './bundles.ts';
 
 export interface ApiSources {
   modules: readonly Module[];
   ecosystems: readonly Ecosystem[];
   /** `api.entries` from the base branch, in place of the ecosystems' entries. */
   entries?: readonly string[] | undefined;
+  /** The measurement bundles of the head and the base, whose engine runs answer before it runs. */
+  bundles?: ChangeBundles;
 }
 
 /**
@@ -31,9 +36,15 @@ export async function apiOutcome(
   sources: ApiSources,
 ): Promise<ApiOutcome> {
   if (!readsEngine(sources.modules)) return skipped('no active module reads tolva-metrics');
-  const missing = await toolSource(ctx, ctx.cwd, revisions.head).missing(apiSurfaceTool);
+  const head = toolsAt(ctx, revisions.head, sources.bundles?.headBundle);
+  const missing = await head.missing(apiSurfaceTool);
   if (missing) return skipped(missing);
-  return Promise.all([surface(ctx, revisions.base, sources), surface(ctx, revisions.head, sources)])
+  const base = toolsAt(ctx, revisions.base, sources.bundles?.baseBundle);
+  const sides = [
+    surface(ctx, revisions.base, base, sources),
+    surface(ctx, revisions.head, head, sources),
+  ] as const;
+  return Promise.all(sides)
     .then(([before, after]): ApiOutcome => {
       const scope = { base: before.public, head: after.public };
       return { status: 'measured', changes: diffApi(before.files, after.files, scope) };
@@ -42,11 +53,13 @@ export async function apiOutcome(
 }
 
 /** The signatures at `revision` and the files whose exports are public there. */
-async function surface(ctx: CommandContext, revision: string, sources: ApiSources) {
-  const files: ApiFile[] = await apiSurfaceAt(
-    toolSource(ctx, ctx.cwd, revision),
-    sources.ecosystems,
-  );
+async function surface(
+  ctx: CommandContext,
+  revision: string,
+  tools: ToolSource,
+  sources: ApiSources,
+) {
+  const files: ApiFile[] = await apiSurfaceAt(tools, sources.ecosystems);
   const entries =
     sources.entries ?? (await ecosystemEntries(ctx.cwd, revision, sources.ecosystems));
   return { files, public: publicPaths(files, entries) };
@@ -60,6 +73,11 @@ async function ecosystemEntries(
   const fs = await gitFileSystem(root, revision);
   const lists = await Promise.all(ecosystems.map((each) => each.apiEntries?.(fs) ?? []));
   return lists.flat();
+}
+
+/** The tools at a revision, answered first by its bundle; without one, no bundle at all. */
+function toolsAt(ctx: CommandContext, revision: string, bundle?: BundledTools): ToolSource {
+  return toolSource(ctx, ctx.cwd, revision, bundle ?? noBundle);
 }
 
 function readsEngine(modules: readonly Module[]): boolean {

@@ -1,4 +1,10 @@
-import type { ArtifactFiles, ArtifactSource, CiProvider } from '@tolva/core';
+import {
+  bundleArtifact,
+  type ArtifactFiles,
+  type ArtifactSource,
+  type CiProvider,
+} from '@tolva/core';
+import { nestedArtifacts } from '../measure/bundle.ts';
 import type { ForgeView } from '@tolva/forge';
 import type { CommandContext } from '../cli/command.ts';
 import { nodeFileSystem } from '../git/filesystem.ts';
@@ -25,7 +31,19 @@ export async function ciArtifacts(
       settings: settings[provider.id],
     }),
   );
-  return firstArtifacts(sources);
+  return withBundled(firstArtifacts(sources));
+}
+
+/**
+ * Each artifact as uploaded under its own name, or else from the `tolva-measure` bundle the
+ * generated measure job uploads, where it sits under `<name>/`.
+ */
+export function withBundled(source: ArtifactSource): ArtifactSource {
+  const bundled = async (name: string) => {
+    const files = name === bundleArtifact ? undefined : await source.get(bundleArtifact);
+    return files && nestedArtifacts(files).get(name);
+  };
+  return { get: async (name) => (await source.get(name)) ?? bundled(name) };
 }
 
 /** Each artifact from the first source that has it; a source that fails counts as having none. */

@@ -8,7 +8,7 @@ import {
 import { repositoryPulls, type ForgeView } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { hotspotsOf } from '../../../runtime/tools/hotspots.ts';
@@ -39,8 +39,7 @@ export interface Inputs {
 
 export async function gatherInputs(ctx: CommandContext, forge: ForgeView): Promise<Inputs> {
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
   const [{ open, closed }, history] = await Promise.all([
     repositoryPulls(forge),
     readHistory(ctx.cwd).catch(() => []),

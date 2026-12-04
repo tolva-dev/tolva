@@ -10,7 +10,8 @@ packages/
   agents   The agent-contract runtime behind one interface
   cli      Commands and the runtime that wires plugins together; the daemon and web server run in it
   plugins  Every concrete platform, CI, agent, reviewer, bot, ecosystem, report format, check, and recipe
-action.yml The gate action of the CI contract
+action.yml The one-step gate action of the CI contract
+actions/   The measure, verify, and record composite actions of the generated CI jobs
 ```
 
 Dependencies point up the tree: `cli` depends on `core` and the abstractions; `core` depends on
@@ -24,7 +25,7 @@ that one command does; the [scheduler](scheduler.md) orders and admits them.
 
 | Loop        | Proposes                         | Calls                                             |
 | ----------- | -------------------------------- | ------------------------------------------------- |
-| `record`    | `record`, per repository         | `quality:record`                                  |
+| `record`    | `record`, per repository         | `quality:measure`, then `quality:record --bundle` |
 | `learn`     | `learn`, per repository          | `stage:learn`                                     |
 | `improve`   | `improve`, per repository        | `stage:improve`                                   |
 | `decisions` | `decision`, per repository       | `repo:decisions`                                  |

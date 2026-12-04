@@ -1,9 +1,15 @@
 import { readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { processAlive } from '../../../runtime/daemon/process.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { worktreeOwnerFile } from '../../../runtime/git/worktree.ts';
+import { runPrefix, tempBase } from '../../../runtime/storage/temp.ts';
+import {
+  ownerAlive,
+  parseOwner,
+  startTimeOf,
+  type ProcessOwner,
+} from '../../../runtime/locks/owner.ts';
 
 /** One entry of `git worktree list --porcelain`. */
 interface Listed {
@@ -14,7 +20,7 @@ interface Listed {
 
 /**
  * Pure: the worktrees a crashed run left behind in a clone: entries whose directory is gone, and
- * tolva's own temporary checkouts (`<tmp>/tolva-*`) whose owner process is no longer alive. The
+ * tolva's own temporary checkouts (`<temp base>/run-<pid>/<dir>/tree`) whose owner process is no longer alive. The
  * clone, locked worktrees, checkouts a live run (a stuck one included) still owns, and any other
  * checkout are kept.
  */
@@ -33,30 +39,36 @@ export function staleWorktrees(
 /** Removes the orphaned worktrees of a clone and their temporary directories; returns them. */
 export async function removeStaleWorktrees(
   path: string,
-  temp = tmpdir(),
+  temp = tempBase(),
   alive: (pid: number) => boolean = processAlive,
 ): Promise<string[]> {
   const listing = await git(path, ['worktree', 'list', '--porcelain']);
   const owners = await ownersOf(listing, temp);
   const stale = staleWorktrees(listing, temp, (tree) => {
-    const pid = owners.get(tree);
-    return pid !== undefined && alive(pid);
+    const owner = owners.get(tree);
+    return owner !== undefined && ownerAlive(owner, { alive, startOf: startTimeOf });
   });
   await Promise.all(stale.map((tree) => removeTree(path, tree, temp)));
   await git(path, ['worktree', 'prune']);
   return stale;
 }
 
-/** The pid each temporary worktree's marker names; none for a marker that is missing or unreadable. */
-async function ownersOf(listing: string, temp: string): Promise<Map<string, number>> {
+/** The process each temporary worktree's marker names; none for a missing or unreadable one. */
+async function ownersOf(listing: string, temp: string): Promise<Map<string, ProcessOwner>> {
   const owned = listed(listing).filter((tree) => ownedBy(tree.path, temp));
   const read = await Promise.all(
     owned.map(async ({ path }) => {
       const text = await readFile(join(dirname(path), worktreeOwnerFile), 'utf8').catch(() => '');
-      return [path, Number.parseInt(text, 10)] as const;
+      return [path, markerOwner(text)] as const;
     }),
   );
-  return new Map(read.filter(([, pid]) => Number.isInteger(pid)));
+  return new Map(read.flatMap(([path, owner]) => (owner ? [[path, owner] as const] : [])));
+}
+
+/** A marker's owner: its pid and start time, or a bare pid as markers before start times held. */
+function markerOwner(text: string): ProcessOwner | undefined {
+  const pid = Number.parseInt(text, 10);
+  return parseOwner(text) ?? (Number.isInteger(pid) ? { pid, start: null } : undefined);
 }
 
 async function removeTree(clone: string, tree: string, temp: string) {
@@ -65,8 +77,8 @@ async function removeTree(clone: string, tree: string, temp: string) {
 }
 
 function ownedBy(path: string, temp: string): boolean {
-  const parent = dirname(path);
-  return dirname(parent) === join(temp) && basename(parent).startsWith('tolva-');
+  const run = dirname(dirname(path));
+  return dirname(run) === join(temp) && basename(run).startsWith(runPrefix);
 }
 
 function listed(listing: string): Listed[] {

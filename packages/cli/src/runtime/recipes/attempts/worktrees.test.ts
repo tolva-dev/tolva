@@ -1,13 +1,12 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitIn, writeFiles } from '../../git/git.fixtures.ts';
 import { attemptTrees, productDiffLines } from './worktrees.ts';
+import { temporaryDirectory } from '../../temporary.fixtures.ts';
 
 async function work() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-attempts-'));
+  const root = await temporaryDirectory('tolva-attempts-');
   const git = gitIn(root);
   git('init', '-q', '-b', 'main');
   await writeFiles(root, { 'code.txt': 'a\nb\n' });

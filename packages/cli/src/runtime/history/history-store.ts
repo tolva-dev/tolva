@@ -1,5 +1,6 @@
 import { parseHistory, serializeHistory, type HistoryEntry } from '@tolva/core';
 import type { GitAuthor } from '@tolva/forge';
+import { fetchIfPresent, withCloneLock } from '../git/fetch.ts';
 import { botIdentity, git, gitOrUndefined } from '../git/git.ts';
 
 export const historyBranch = 'tolva/history';
@@ -13,16 +14,21 @@ export async function readHistory(root: string): Promise<HistoryEntry[]> {
   return parseHistory((await gitOrUndefined(root, ['show', `${ref}:${file}`])) ?? '');
 }
 
+/** Fetches origin's history branch; none there yet is no error, any other failure is thrown. */
 export async function fetchHistory(root: string): Promise<void> {
-  await gitOrUndefined(root, ['fetch', '--quiet', 'origin', `+${localRef}:${remoteRef}`]);
+  await fetchIfPresent(root, [`+${localRef}:${remoteRef}`]);
 }
 
+/**
+ * Commits the entry onto the latest history and moves the local branch to it only if no one moved
+ * it meanwhile (compare-and-swap); a concurrent recorder makes this fail instead of being lost.
+ */
 export async function appendHistory(
   root: string,
   entry: HistoryEntry,
   author?: GitAuthor,
 ): Promise<string> {
-  const parent = await latestRef(root);
+  const [parent, local] = await Promise.all([latestRef(root), resolve(root, localRef)]);
   const entries = [...(await readHistory(root)), entry];
   const blob = (
     await git(root, ['hash-object', '-w', '--stdin'], { input: serializeHistory(entries) })
@@ -32,7 +38,7 @@ export async function appendHistory(
   const message = `Record indicators for ${entry.commit}`;
   const args = ['commit-tree', tree, ...parents, '-m', message];
   const commit = (await git(root, args, { env: botIdentity(author) })).trim();
-  await git(root, ['update-ref', localRef, commit]);
+  await withCloneLock(root, () => git(root, ['update-ref', localRef, commit, local ?? '']));
   return commit;
 }
 

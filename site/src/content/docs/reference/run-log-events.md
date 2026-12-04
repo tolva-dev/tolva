@@ -276,6 +276,15 @@ Version 1.
 | `reason` | `string` | no |
 | `recordings` | `string[]` | no |
 
+## storage/pruned
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `by` | `'daemon' \| 'command'` | yes |
+| `stores` | `object[]` | yes |
+
 ## tradeoff/result
 
 Version 1.

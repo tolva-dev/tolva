@@ -121,6 +121,26 @@ Tools a repository already runs in CI feed tolva through five artifacts
 | `tolva-sbom`     | CycloneDX JSON   | ✅     | `licenses/*`                            | syft; license listings: `pnpm licenses list --json`, `cargo metadata`, `pip inspect`, Go module license files, Bundler's cached gem metadata |
 | `tolva-bench`    | tolva-bench JSON | ✅     | `bench/*`, Verify `bench/regression`    | any benchmark harness, converted; tolva's own engine bench job (`scripts/bench-engine.ts`)                                                   |
 
+## Producers
+
+`tolva measure` runs or collects every producer into a measurement bundle that `stage:verify`,
+`quality:check`, and `quality:record` read with `--bundle`
+([CI contract](design/interfaces/ci-contract.md#producers)).
+
+| Producer                   | Side       | Artifact         | Status | Where it comes from                                                                                             |
+| -------------------------- | ---------- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| `tests`                    | repository | `tolva-tests`    | ✅     | the ecosystem's `init` CI steps (JUnit), or `--artifacts`                                                       |
+| `coverage`                 | repository | `tolva-coverage` | ✅     | the ecosystem's `init` CI steps (lcov or Cobertura), or `--artifacts`                                           |
+| `sbom`                     | repository | `tolva-sbom`     | ✅     | syft or the ecosystem's license listing step, or `--artifacts`                                                  |
+| `findings`                 | repository | `tolva-findings` | ✅     | the repository's own SARIF steps, passed to the measure step                                                    |
+| `tolva-metrics`            | tolva      | `tolva-tools`    | ✅     | the engine's size, complexity, documentation, and smells run                                                    |
+| `tolva-metrics:history`    | tolva      | `tolva-tools`    | ✅     | the engine's hotspots from history                                                                              |
+| `tolva-metrics:duplicates` | tolva      | `tolva-tools`    | ✅     | the engine's duplicate blocks                                                                                   |
+| `tolva-metrics:graph`      | tolva      | `tolva-tools`    | ✅     | the engine's module graph                                                                                       |
+| `tolva-metrics:api`        | tolva      | `tolva-tools`    | ✅     | the engine's exported API, which Verify diffs between base and head                                             |
+| pinned local tools         | tolva      | `tolva-tools`    | ✅     | one per tool the modules require (see below), at its pinned version                                             |
+| `bench`                    | repository | `tolva-bench`    | ✅     | the repository's benchmark harness (`reports/bench.json`, the measure action's `bench` input, or `--artifacts`) |
+
 ## Tools and services
 
 | Kind                | Tool or service               | Status | How tolva uses it                                                                                      |
@@ -458,7 +478,7 @@ the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/iss
 | Learn                                      | Ignore proposals for improvements closed unmerged or declined by the fix agent                                                                                                                                                                                                                                             |                                                                                                            |
 | [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                                                                                               | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
 | [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke and the API diff, breaking API changes making the release major, the `release` decision, and the tag and forge release | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
-| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, `operate:status`, `operate:serve`, and the container image                                                                    |                                                                                                            |
+| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, the managed temp root and disk budgets (`operate:prune`), `operate:status`, `operate:serve`, and the container image          |                                                                                                            |
 
 The [work model](design/work/README.md) is built: [layered prompts](design/work/tasks.md#prompt-layers),
 [classification](design/work/classification.md) with a work type per work, deterministic first
@@ -555,9 +575,10 @@ The SBOM comes from one language-neutral step (syft through anchore/sbom-action,
 where syft reads no licenses: pnpm (`pnpm licenses list --json`), Cargo (`cargo metadata`), Python
 (`pip inspect`), Go (the license files of the modules `go mod download` fetched), and Bundler (the
 specifications in the cached `.gem` archives) write a listing the gate action converts to CycloneDX
-(`licenses` input).
+(`licenses` input); the measure action keeps it as `tolva-sbom` as it is (`sbom` input), since the
+report formats read every listing.
 
-`tolva init` writes the coverage and test steps into the gate workflow for the ecosystems it
-detects. It writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit
+`tolva init` writes the coverage and test steps into the measure job of the workflow for the
+ecosystems it detects. It writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit
 source filter, a gem); for a missing one the workflow carries a comment saying what to add. SARIF
 steps are the repository's to add.

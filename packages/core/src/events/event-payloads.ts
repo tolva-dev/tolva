@@ -19,6 +19,7 @@ import {
   differentialResultPayload,
   smokeResultPayload,
 } from './runtime-payloads.ts';
+import { storagePrunedPayload } from './storage-payload.ts';
 import { tradeoffResultPayload } from './tradeoff-payload.ts';
 import { writePayload } from './write-payload.ts';
 
@@ -170,6 +171,7 @@ export const eventPayloads = {
   'release/candidate': releaseCandidatePayload,
   'release/verified': releaseVerifiedPayload,
   'release/published': releasePublishedPayload,
+  'storage/pruned': storagePrunedPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -205,4 +207,5 @@ export const eventVersions: Record<EventKind, number> = {
   'release/candidate': 1,
   'release/verified': 1,
   'release/published': 1,
+  'storage/pruned': 1,
 };

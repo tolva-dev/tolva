@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runProcess, type RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
@@ -8,7 +7,9 @@ import { invocationKey, type ToolCache } from './cache.ts';
 import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
 import type { Launch } from './launch.ts';
+import { sharedLaunches } from './launches.ts';
 import { resolveTool } from './resolve.ts';
+import { tempDir } from '../storage/temp.ts';
 
 export interface LocalToolsOptions {
   tree: GitTree;
@@ -33,8 +34,11 @@ export function localTools(options: LocalToolsOptions): ToolSource {
   const run = options.run ?? runProcess;
   const launches = new Map<string, Promise<Launch | string>>();
   const runs = new Map<string, Promise<ToolOutput>>();
+  const shared = sharedLaunches(run, options.env, options.fetch);
   const launch = (tool: ToolRequirement) =>
-    memo(launches, launchKey(tool), () => resolveIn(tool, { ...options, run }));
+    memo(launches, launchKey(tool), () =>
+      shared(launchKey(tool), () => resolveIn(tool, { ...options, run })),
+    );
   return {
     missing: async (tool) => {
       const resolved = await launch(tool);
@@ -63,9 +67,9 @@ async function cachedRun(tool: ToolRequirement, launch: Resolved, options: Optio
   const tree = await cacheKey(tool, options.tree, resolved);
   const cached = await options.cache.get(tool, tree);
   if (cached) return cached;
-  const output = await withScratch((dir) => runOnce(tool, resolved, dir, options));
-  await options.cache.set(tool, tree, output);
-  return output;
+  return options.cache.once(tool, tree, () =>
+    withScratch((dir) => runOnce(tool, resolved, dir, options)),
+  );
 }
 
 async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, options: Options) {
@@ -125,7 +129,7 @@ async function resolveIn(tool: ToolRequirement, options: Options) {
 }
 
 async function withScratch<T>(use: (dir: string) => Promise<T>): Promise<T> {
-  const dir = await realpath(await mkdtemp(join(tmpdir(), 'tolva-tool-')));
+  const dir = await realpath(await tempDir('tool-'));
   try {
     return await use(dir);
   } finally {

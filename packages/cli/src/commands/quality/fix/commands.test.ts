@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CommandOutcome } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +11,7 @@ import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
 import { fixCommand } from './index.ts';
 import { dedupedPnpmLock, duplicatedPnpmProject } from './pnpm.fixtures.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 interface Result {
   rule: string;
@@ -21,7 +21,7 @@ interface Result {
 }
 
 async function project() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-fix-commands-'));
+  const root = await temporaryDirectory('tolva-fix-commands-');
   await writeFiles(root, duplicatedPnpmProject);
   return root;
 }

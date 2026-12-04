@@ -13,6 +13,7 @@ import {
   type IndicatorSeries,
   type SourcedPoint,
 } from './series.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface IndicatorsView {
   /** The start of the window as an ISO time, or null for everything recorded. */
@@ -28,11 +29,7 @@ export function indicatorsCommand(
   historyOf: (root: string) => Promise<HistoryEntry[]> = readHistory,
 ): Command<IndicatorsView> {
   return {
-    name: 'operate:indicators',
-    aliases: [],
-    scope: 'read',
-    summary: 'Indicator series per repository with high-water mark, drawdown, and trend',
-    options: { repo: { type: 'string' }, since: { type: 'string' } },
+    ...commandSpecs['operate:indicators'],
     run: async (ctx) => {
       const repo = typeof ctx.values.repo === 'string' ? ctx.values.repo : undefined;
       const since = sinceOf(ctx.values.since);

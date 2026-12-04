@@ -36,7 +36,7 @@ Show where the repository stands against its purpose and quality history.
 
 ### repo:doctor
 
-Diagnose the tools, configuration, and access tolva needs.
+Diagnose the tools, configuration, access, and disk use tolva needs.
 
 - Aliases: —
 - Scope: `read`
@@ -160,6 +160,7 @@ Measure quality aspects, indicators, and signals.
 | `--fail-on <fail-on>` | — | no |
 | `--diff <diff>` | — | no |
 | `--artifacts <artifacts>` | — | no |
+| `--bundle <bundle>` | — | no |
 
 ### quality:fix
 
@@ -167,6 +168,20 @@ Apply deterministic fixes to signals in the working tree and check they are gone
 
 - Aliases: `fix`
 - Scope: `worktree`
+
+### quality:measure
+
+Run the producers and write the measurement bundle verify, check, and record read.
+
+- Aliases: `measure`
+- Scope: `read`
+
+| Option | Short | Repeatable |
+| --- | --- | --- |
+| `--out <out>` | — | no |
+| `--rev <rev>` | — | no |
+| `--artifacts <artifacts>` | — | no |
+| `--ci` | — | no |
 
 ### quality:record
 
@@ -179,6 +194,7 @@ Record the indicator values of HEAD in the tolva/history branch.
 | --- | --- | --- |
 | `--local` | — | no |
 | `--artifacts <artifacts>` | — | no |
+| `--bundle <bundle>` | — | no |
 | `--runtime` | — | no |
 
 ### quality:sbom
@@ -252,6 +268,7 @@ Judge a pull request head and post the verdict and report.
 | --- | --- | --- |
 | `--ci` | — | no |
 | `--artifacts <artifacts>` | — | no |
+| `--bundle <bundle>` | — | no |
 | `--wait <wait>` | — | no |
 
 ### stage:review
@@ -339,10 +356,17 @@ Merge, revert, override, and accept rates per repository, origin, and rule.
 
 ### operate:status
 
-The daemon's loops, queue, running items, last pass, forge quotas, and budgets.
+The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use.
 
 - Aliases: —
 - Scope: `read`
+
+### operate:prune
+
+Remove expired caches, recordings, unlisted clones, and stale temp directories.
+
+- Aliases: —
+- Scope: `worktree`
 
 ### operate:indicators
 

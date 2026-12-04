@@ -1,15 +1,16 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
+import { fetchOrigin } from '../../../runtime/git/fetch.ts';
 import { botIdentity, git } from '../../../runtime/git/git.ts';
 import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
 import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
 import { runTests } from './agent-repair.ts';
+import { tempDir } from '../../../runtime/storage/temp.ts';
 
 const sh = promisify(execFile);
 
@@ -29,6 +30,8 @@ export interface PushSettings {
   repository: string;
   /** The agent tasks' budgets from the config; none without it. */
   budgets?: TaskBudgets | undefined;
+  /** The command's environment, which says whether the daemon fetched the clone this pass. */
+  env?: Record<string, string | undefined>;
 }
 
 /** The settings plus what the agent's tasks are about, and where their records are collected. */
@@ -66,15 +69,11 @@ async function prepare(
   mode: PushMode,
   settings: Preparing,
 ) {
-  const path = join(await mkdtemp(join(tmpdir(), 'tolva-revise-')), 'tree');
+  const path = join(await tempDir('revise-'), 'tree');
   const ref = `refs/tolva/revise/${pull.number}`;
-  await git(root, [
-    'fetch',
-    '--quiet',
-    'origin',
-    `+refs/heads/${pull.headRef}:${ref}`,
-    pull.baseRef,
-  ]);
+  const refspecs = [`+refs/heads/${pull.headRef}:${ref}`, pull.baseRef];
+  await fetchOrigin(root, refspecs, settings.env ? { env: settings.env } : {});
+  const baseHead = (await git(root, ['rev-parse', '--verify', `origin/${pull.baseRef}`])).trim();
   await git(root, ['worktree', 'add', '--detach', '--quiet', path, ref]);
   try {
     if ((await git(path, ['rev-parse', 'HEAD'])).trim() !== pull.headSha) {
@@ -82,7 +81,7 @@ async function prepare(
     }
     const prepared =
       mode === 'merge'
-        ? await mergeBase(path, pull.baseRef, settings)
+        ? await mergeBase(path, { ref: pull.baseRef, sha: baseHead }, settings)
         : await runFixes(path, settings);
     if (prepared) return prepared;
     const sha = (await git(path, ['rev-parse', 'HEAD'])).trim();
@@ -91,6 +90,7 @@ async function prepare(
     return { outcome: 'ready', detail, sha } satisfies PushOutcome;
   } finally {
     await git(root, ['worktree', 'remove', '--force', path]).catch(() => undefined);
+    await rm(dirname(path), { recursive: true, force: true });
   }
 }
 
@@ -127,14 +127,14 @@ async function repairTests(path: string, settings: Preparing): Promise<PushOutco
 
 async function mergeBase(
   path: string,
-  baseRef: string,
+  base: { ref: string; sha: string },
   settings: Preparing,
 ): Promise<PushOutcome | undefined> {
   const merged = await commit(
     path,
     settings.author,
     [],
-    ['merge', '--no-edit', `origin/${baseRef}`],
+    ['merge', '--no-edit', '-m', `Merge remote-tracking branch 'origin/${base.ref}'`, base.sha],
   ).then(
     () => true,
     () => false,

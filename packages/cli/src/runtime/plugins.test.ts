@@ -1,5 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkCommand } from '../commands/quality/check/index.ts';
@@ -7,6 +5,7 @@ import { writeFiles } from './git/git.fixtures.ts';
 import { fakeIo } from './cli/io.fixtures.ts';
 import { loadRegistry } from './plugins.ts';
 import { run } from './cli/run.ts';
+import { temporaryDirectory } from './temporary.fixtures.ts';
 
 const pluginSource = (name: string, id: string) => `
 export default {
@@ -29,7 +28,7 @@ export default {
 `;
 
 async function check(files: Record<string, string>, config: string) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-plugins-'));
+  const root = await temporaryDirectory('tolva-plugins-');
   await writeFiles(root, files);
   const io = fakeIo({ [join(root, '.tolva/config.yml')]: config }, { cwd: root });
   const code = await run(['check', '--format', 'json'], [checkCommand([])] as never, io);
@@ -93,7 +92,7 @@ const agentSource = (name: string, id: string) =>
   `export default { name: '${name}', agents: [{ id: '${id}', command: '${id}', create: () => ({}) }] };`;
 
 async function registryWith(files: Record<string, string>, owner: string[], repo: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-registry-'));
+  const root = await temporaryDirectory('tolva-registry-');
   await writeFiles(root, files);
   const config = { owner: { plugins: owner }, repo: { plugins: repo }, issues: [] };
   return loadRegistry({ cwd: root, config } as never);

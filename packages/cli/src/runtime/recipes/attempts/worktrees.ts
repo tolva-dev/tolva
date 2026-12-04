@@ -1,8 +1,8 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { IsTestFile } from '@tolva/core';
 import { git } from '../../git/git.ts';
+import { tempDir } from '../../storage/temp.ts';
 
 /**
  * The worktrees of one step's attempts, each a detached worktree of the base with the work's
@@ -21,7 +21,7 @@ export async function attemptTrees(main: string, base: string): Promise<AttemptT
   const path = async (index: number) => {
     const known = trees.get(index);
     if (known) return known;
-    const tree = join(await mkdtemp(join(tmpdir(), 'tolva-attempt-')), 'tree');
+    const tree = join(await tempDir('attempt-'), 'tree');
     await git(main, ['worktree', 'add', '--detach', '--quiet', tree, base]);
     await applyTo(tree, seed);
     trees.set(index, tree);
@@ -55,7 +55,7 @@ export async function productDiffLines(path: string, base: string, isTest: IsTes
 
 /** Every change in the worktree since the base, new files included, read through a scratch index. */
 async function changesOf(path: string, base: string): Promise<string> {
-  const index = join(await mkdtemp(join(tmpdir(), 'tolva-index-')), 'index');
+  const index = join(await tempDir('index-'), 'index');
   const env = { GIT_INDEX_FILE: index };
   await git(path, ['add', '--all'], { env });
   const patch = await git(path, ['diff', '--cached', '--binary', base], { env });
@@ -74,9 +74,8 @@ async function applyTo(path: string, patch: string): Promise<void> {
 }
 
 async function remove(main: string, tree: string): Promise<void> {
-  await git(main, ['worktree', 'remove', '--force', tree]).catch(() =>
-    rm(tree, { recursive: true, force: true }),
-  );
+  await git(main, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
+  await rm(dirname(tree), { recursive: true, force: true });
 }
 
 async function linesOf(file: string): Promise<number> {

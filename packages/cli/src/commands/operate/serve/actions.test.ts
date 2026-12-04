@@ -1,6 +1,5 @@
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
@@ -8,6 +7,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { decideCommand } from '../../stage/decide/index.ts';
 import { serveCommand } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 interface Call {
   positionals: string[];
@@ -140,7 +140,7 @@ function fakeDecide(calls: Call[]): Command {
 }
 
 async function start(commands: Command[], flags: string[] = []) {
-  const cache = await mkdtemp(join(tmpdir(), 'tolva-serve-'));
+  const cache = await temporaryDirectory('tolva-serve-');
   const clone = join(cache, 'tolva', 'clones', 'o', 'r');
   await mkdir(join(clone, '.git'), { recursive: true });
   const io = fakeIo({}, { env: { XDG_CACHE_HOME: cache } });

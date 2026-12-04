@@ -25,15 +25,19 @@ tolva init [--draft] [--investigate] [--update] [--dry-run]
 | CI               | Deterministic | Add the reusable workflows, or map existing jobs to the CI contract         |
 | Baseline         | Deterministic | Run `quality:check`, record initial values as high-water marks              |
 
-The gate workflow `init` writes runs on pull requests and on pushes to the default branch. When the
-repository matches the CI steps of an ecosystem (JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the job
-installs, tests with JUnit and coverage, writes an SBOM, and passes the reports to the tolva action
-(pnpm, Cargo, Python, Go, and Bundler projects get a license listing step, `pnpm licenses list --json`,
+The workflow `init` writes runs on pull requests and on pushes to the default branch, as three jobs
+([CI templates](../ci-contract.md#ci-templates-and-actions)): `measure` runs the repository-side
+producers' steps and `tolva measure`, uploading the bundle; `verify` (pull requests) and `record`
+(the default branch) read it. When the repository matches the CI steps of an ecosystem
+(JavaScript/TypeScript with vitest, Python with pytest, Go, Rust, .NET), the measure job installs,
+tests with JUnit and coverage, writes an SBOM, and passes the reports to the measure action (pnpm,
+Cargo, Python, Go, and Bundler projects get a license listing step, `pnpm licenses list --json`,
 `cargo metadata`, `pip inspect`, the license files of the modules `go mod download` fetched, or the
-specifications in Bundler's cached gems, and the action's `licenses` input instead of syft);
-otherwise it is the minimal gate with a pointer to the producer table. Every action is pinned to a
-commit SHA, resolved from its latest release, so the new workflow passes tolva's own
-`actions/unpinned-action`; a recipe whose actions cannot be pinned falls back to the minimal gate.
+specifications in Bundler's cached gems, instead of syft); otherwise the measure job runs `tolva
+measure` alone, with a pointer to the producer table. Every action is pinned to a commit SHA,
+resolved from its latest release (tolva's three actions to one release of `tolva-dev/tolva`), so
+the new workflow passes tolva's own `actions/unpinned-action`; a recipe whose actions cannot be
+pinned is left out of the measure job.
 
 The runtime suggestion is never enabled: running it executes the repository's own code, so the
 config explains that and leaves it commented out for the owner to read and uncomment
@@ -121,7 +125,8 @@ Indicator values come from the history store; `repo:status` does not run checks.
 
 Scope `read`. Diagnoses what tolva needs: the Node.js version (`node`), `git`, the configuration
 (`config`, including deprecated owner config sections), `recipes`, `purpose`, the fix tools
-(`fix-tool`), the modules' local tools (`tool`), and who tolva acts as (`identity`). Each check is
+(`fix-tool`), the modules' local tools (`tool`), release-date lookups (`registries`), disk use
+(`storage`), and who tolva acts as (`identity`). Each check is
 `ok`, `warning`, or `problem` with a `detail` and, when not `ok`, the `fix`.
 
 ```
@@ -147,6 +152,11 @@ a module's providers can run with the tools installed, the module is skipped and
 the tool set each provider needs
 (`complexity is skipped: it needs one of tolva-metrics 0.12.0, lizard 1.26.1`). Modules apply
 by the repository's facts, so shellcheck is named only where there are shell scripts.
+
+A `storage` check lists each store's disk use against its size limit (`tools`, `releases`,
+`recordings`, `clones`, `runLog`, `temp`) and what the last prune removed, from the run log when it
+exists; a store over its limit is a warning whose fix is `operate:prune`
+([storage](../../structure/scheduler.md#storage)).
 
 The `identity` check names who tolva acts as on the origin repository: the GitHub App's slug and
 its installation, or the source of the user token. An app that is configured but not installed on

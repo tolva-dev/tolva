@@ -142,6 +142,17 @@ scheduler:
 One item per subject runs at a time: compare-and-set keeps parallel passes correct, but two passes on
 one pull request only waste work. Beyond that, each resource has a limit.
 
+The subject reservation is also a lock other processes see (`runtime/locks/subject.ts`). Every
+`stage:*` command holds an advisory lock on its subject while it runs: `review`, `verify`, `revise`,
+and `land` on their pull request, `build`, `improve`, `learn`, and `release` on the repository. The
+lock is a file in the temp base (`subject-<hash>.lock`, created with `O_EXCL`) keyed by the subject
+text the daemon reserves (`workSubjectText`), and records the holder's pid and start time. A command
+whose subject another live process holds refuses, naming that pid; a lock whose holder is gone, or
+whose pid now belongs to another process, is reclaimed. The daemon holds an item's subject lock
+while the item runs, so the command it runs in its own process joins that hold (the lock is
+re-entrant within a process), and an item whose subject a person's command holds is logged as `busy`
+and left for a later pass.
+
 | Resource                   | Limit                                  | Scope                     | Set in                                  |
 | -------------------------- | -------------------------------------- | ------------------------- | --------------------------------------- |
 | Merge train                | 1                                      | Repository                | Fixed ([Land](../stages/land.md))       |
@@ -226,11 +237,68 @@ later pass starts another item on that subject or in that merge train meanwhile.
 finishes later is logged as usual and frees them.
 
 Each sweep refreshes the clone and removes the worktrees a crashed run left in it
-(`commands/operate/daemon/worktrees.ts`). Every temporary checkout (`<tmp>/tolva-*/tree`,
-`runtime/git/worktree.ts`) has an `owner.pid` marker beside it naming the process that uses it; the
-sweep removes one, with its directory, only once that process is gone (or it has no marker, from an
-older run), and entries whose directory is gone. A worktree a live run owns, a stuck item's
-included, is never removed; nor are the clone, locked worktrees, or checkouts tolva did not make.
+(`commands/operate/daemon/worktrees.ts`). Every temporary checkout (`<temp base>/run-<pid>/<dir>/tree`,
+[storage](#storage)) has an `owner.pid` marker beside it naming the pid and start time of the process
+that uses it; the sweep removes one, with its directory, only once that process is gone or its pid
+belongs to a process started later (or it has no marker, from an older run), and entries whose
+directory is gone. A worktree a live run owns, a stuck item's included, is never removed; nor are the
+clone, locked worktrees, or checkouts tolva did not make.
+
+## Shared clones
+
+Each repository has one clone the daemon and every command it runs share
+(`commands/operate/daemon/clone.ts`). Git takes its own short lock on each ref a fetch updates and
+fails when another fetch moved the ref meanwhile, so concurrent fetches into one clone failed with
+`cannot lock ref`. Every fetch and ref update tolva makes goes through `fetchOrigin`
+(`runtime/git/fetch.ts`), which holds the clone's ref lock: in the process first (a keyed mutex),
+then across processes (`tolva-refs.lock` in the git directory, with the same pid and start-time
+reclaim as the subject locks). A fetch that fails is thrown, never swallowed; only a ref origin does
+not have (a history branch not pushed yet, a release tag) is no error.
+
+- **One fetch per pass.** The sweep fetches every branch of the clone once and resets it to the
+  default branch. The commands the daemon runs in it carry `TOLVA_PASS_FETCHED`, so they fetch only
+  refspecs that map other refs (pull request heads, tags), not branches again.
+- **The base, once.** A command resolves the base branch to its commit right after fetching it and
+  passes that commit on (policy, checkouts, merge bases, tool runs), never `origin/<base>` again,
+  so a later fetch cannot change the base halfway through a command.
+- **Cleanup.** Each sweep removes `refs/tolva/pull/<n>` and `refs/tolva/revise/<n>` of pull requests
+  no longer open, and local `tolva/*` branches merged into the default branch (`tolva/history` and a
+  branch a worktree has checked out are kept), logged as a `pruned` line. After a pass in which no
+  item still runs, the daemon releases the repository plugin revisions it materialized
+  ([trust](../interfaces/modules.md#trust)), their scratch copies and maps.
+- **One daemon.** `operate:daemon` takes `daemon.lock` beside its status file and refuses to start
+  while another live daemon holds it; a lock a crashed daemon left is reclaimed.
+
+## Storage
+
+tolva cleans up after itself instead of relying on the operating system (`runtime/storage/`).
+
+- **Managed temp root.** Every temporary directory tolva makes (worktrees for review, revise, and
+  attempts, scratch indexes, tool scratch, package smoke, differential inputs, remeasure reports,
+  plugin revisions, agent prompt files) comes from `tempDir(prefix)` and sits under this process's
+  run directory: `<base>/run-<pid>`, where the base is `$TOLVA_TMP`, else `tolva-<uid>` in the
+  system temp directory. The run directory is removed when the process exits, and on SIGINT or
+  SIGTERM when nothing else handles the signal; the daemon handles both to drain, so its run
+  directory goes once it has drained and exits, and a second signal ends it at once. Each run
+  directory has an `owner.json` with its process's pid and start time. At start, and on every daemon
+  sweep, run directories whose process is gone, or whose pid now belongs to a process started later,
+  are removed; one a live process owns is kept however old it is, and never the process's own. A run
+  directory without an owner file (from an older version) is also removed once untouched for
+  `storage.temp.maxAgeHours` (24). Lint forbids `mkdtemp` and `os.tmpdir()` outside the helper
+  (tests and fixtures excepted).
+- **Disk budgets.** The owner config's `storage` gives the tool cache, the release-date cache, and
+  the recordings a size and an age limit (defaults 1024 MB and 30 days, 64 MB and 30 days, 4096 MB
+  and `runLog.retentionDays`). Pruning removes entries not written within the age limit, then the
+  least recently written until the store fits its size (a tool cache hit counts as a write). Clones
+  of repositories no longer in `repositories` are removed unless `storage.clones.keepUnlisted`, and
+  never while `repositories` is empty, nor while another live daemon uses the clone (its
+  `.git/tolva-owner.json` names that daemon's pid and start time). The run log's payloads shrink by `runLog.retentionDays`
+  ([retention](run-log.md#retention-and-privacy)); its size is reported with the other stores.
+- **When.** The daemon sweeps stale run directories before every sweep, and enforces every budget on
+  its first sweep and then hourly; `operate:prune` does the same at once, or lists it with
+  `--dry-run`. What a prune removed is logged as a `storage` line and recorded as a
+  `storage/pruned` event (repository `*`); `operate:status` and `repo:doctor` show each store's
+  disk use against its limit and that last prune.
 
 ## Status and drain
 

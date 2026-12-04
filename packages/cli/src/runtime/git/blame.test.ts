@@ -1,18 +1,18 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parsePorcelain } from './blame.ts';
 import { nodeFileSystem } from './filesystem.ts';
 import { gitFileSystem } from './git-filesystem.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const a = 'a'.repeat(40);
 const b = 'b'.repeat(40);
 const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
 
 async function repository() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-blame-'));
+  const root = await temporaryDirectory('tolva-blame-');
   const git = (date: string, ...args: string[]) =>
     execFileSync('git', [...identity, ...args], {
       cwd: root,

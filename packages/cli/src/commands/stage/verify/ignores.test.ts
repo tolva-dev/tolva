@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseUnifiedDiff, type Module } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { ignoreFindings } from './ignores.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const module: Module = {
   id: 'tool',
@@ -18,7 +18,7 @@ const module: Module = {
 };
 
 async function change(files: Record<string, [string, string]>) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-ignores-'));
+  const root = await temporaryDirectory('tolva-ignores-');
   const git = (...args: string[]) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
       cwd: root,

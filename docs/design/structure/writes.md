@@ -88,7 +88,18 @@ existing release for the tag guards.
 A command proposing a branch (`stage:improve`, `stage:learn`, `repo:init`) reads where the remote
 branch is (`git ls-remote origin`, or null when it is absent) and pushes with a lease on that, so a
 branch someone moved since is never overwritten. `quality:record` leases on `tolva/history` as it was
-fetched before the new entry was built on it.
+fetched before the new entry was built on it. Several recorders push that branch (CI, the daemon, a
+person), so a stale push is retried: the branch is fetched again, the entry appended onto its new
+tip, and the push tried again, up to three times (`recordAndPush`); an entry another recorder already
+pushed is not pushed twice. The local branch itself moves only by compare-and-swap (`update-ref`
+with its old value, under the clone's ref lock), so two appends at once cannot drop one.
+
+Files tolva keeps beside the forge are written whole: the tool cache, the release-date cache,
+recordings, the daemon status file, the owner config, and an app's private key go through a
+temporary sibling and one rename (`writeFileAtomic`, `runtime/storage/atomic.ts`), so a crash or a
+concurrent writer never leaves half a file. A tool run is single-flight: identical runs (same tool,
+invocation, and tree) in one process join the run in flight, and across processes a lock file beside
+the cache entry lets one run while the others wait and read what it cached.
 
 A batch (an escalation is `label` then `summary-comment`) runs in order and stops at the first write
 that is not applied, so a later write never acts on a world the earlier one found moved. An applied

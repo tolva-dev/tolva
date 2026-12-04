@@ -30,6 +30,8 @@ export interface SweepDependencies extends BuildSources {
   jobs: number;
   clone(slug: string): Promise<string>;
   forgeFor(path: string): Promise<Forge>;
+  /** Removes refs and branches in the clone no open pull request needs; returns what went. */
+  pruneRefs?(path: string, open: readonly number[]): Promise<string[]>;
   /** The repository's `scheduler` policy, read from the default branch in its clone. */
   readPolicy(path: string): Promise<SchedulerPolicy>;
   /** The repository's own budgets and write limits, read the same way; none without it. */
@@ -91,7 +93,9 @@ async function sweepOne(
   const quota = forge.quota && (() => forge.quota?.());
   const until = pausedUntil(quota, deps.now?.() ?? new Date());
   if (until) return void deps.log({ event: 'limited', repo: slug, reason: quotaReason, until });
-  const pulls = (await forge.openPullRequests()).filter((pull) => !pull.draft);
+  const open = await forge.openPullRequests();
+  await pruneRefs(slug, path, open, deps);
+  const pulls = open.filter((pull) => !pull.draft);
   const policy = await deps.readPolicy(path);
   const limits = (await deps.readLimits?.(path)) ?? {};
   const recordRuntime = (await deps.readRecordRuntime?.(path)) ?? false;
@@ -106,6 +110,20 @@ async function sweepOne(
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
   const counts = { ideas, ...build, recordRuntime, uncovered, proposeClaims, release };
   return { slug, path, pulls, policy, limits, held, deadline, quota, ...counts };
+}
+
+async function pruneRefs(
+  slug: string,
+  path: string,
+  open: readonly { number: number }[],
+  deps: SweepDependencies,
+): Promise<void> {
+  const removed =
+    (await deps.pruneRefs?.(
+      path,
+      open.map((pull) => pull.number),
+    )) ?? [];
+  if (removed.length > 0) deps.log({ event: 'pruned', repo: slug, refs: removed });
 }
 
 async function ideaCounts(forge: Forge): Promise<IdeaCounts> {

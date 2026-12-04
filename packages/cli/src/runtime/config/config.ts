@@ -16,6 +16,7 @@ import type { RepositoryGuidance } from './guidance.ts';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
+import { storageConfig } from './storage.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
 
@@ -257,6 +258,7 @@ export const ownerConfig = z.strictObject({
       "The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work.",
     ),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
+  storage: storageConfig,
   serve: z
     .strictObject({ token: z.string().min(32).optional(), remoteActions: z.boolean().optional() })
     .optional()
