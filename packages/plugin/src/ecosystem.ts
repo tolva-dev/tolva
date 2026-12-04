@@ -128,8 +128,9 @@ export interface Locked {
   version: string;
   /**
    * The environments this version is locked for, when the lockfile locks the package at several
-   * versions split by environment (Python markers); versions for different environments never
-   * install together, so they are not duplicates.
+   * versions split by environment (Python markers, NuGet target frameworks, Gradle and sbt
+   * configurations); versions for different environments never install together, so they are
+   * not duplicates.
    */
   environment?: string;
 }
@@ -145,6 +146,16 @@ export interface LockfileSpec {
    * when it does not record the manifests (yarn v1, Poetry), the manifests beside it.
    */
   declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>;
+  /**
+   * Paths where the manifests call for this lockfile, as `go.sum` beside a go.mod that requires
+   * modules; `lockfile/missing` reports those absent. Read from the manifests alone, statically.
+   */
+  expected?(fs: FileSystem): Promise<string[]>;
+  /**
+   * Dependencies the manifests declare that the lockfile at `path` does not lock, so it is out of
+   * date (`lockfile/out-of-date`), by name.
+   */
+  unlocked?(text: string, fs: FileSystem): string[] | Promise<string[]>;
 }
 
 /** What a lockfile records of the repository's own manifests. */

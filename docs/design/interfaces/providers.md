@@ -282,10 +282,16 @@ interface Ecosystem {
     path: string;
     packageManager: string;
     parse?(text: string): Locked[]; // { name, version, environment? }: environment when the lockfile
-    // splits a package's versions by environment markers (uv, Poetry), which are not duplicates
+    // splits a package's versions by environment (uv and Poetry markers, NuGet target frameworks,
+    // Gradle and sbt configurations), which are not duplicates
     // what the manifests declare; reads the manifests through fs when the lockfile does not record
     // them (yarn v1: package.json files, Poetry: pyproject.toml)
     declared?(text: string, fs: FileSystem): DeclaredPackages | Promise<DeclaredPackages>; // { direct, workspace }
+    // where the manifests call for it, read statically (go.sum beside a go.mod that requires modules);
+    // `lockfile/missing` reports the paths absent
+    expected?(fs: FileSystem): Promise<string[]>;
+    // declared dependencies it does not lock, by name; `lockfile/out-of-date` reports them
+    unlocked?(text: string, fs: FileSystem): string[] | Promise<string[]>;
   }[];
   releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI
   linters?: {
@@ -448,7 +454,7 @@ interface UpstreamTools {
 | `markers`           | `detectFacts(fs, ecosystems)`                                               | every ecosystem plugin                                                                   |
 | `runtimes`          | the `runtime` module                                                        | all but `rust`                                                                           |
 | `runtimeConfigs`    | the `runtime` module, with `.tool-versions`                                 | `docker` (Dockerfiles); `github-actions`, `circleci` (CI plugins)                        |
-| `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in `javascript`, `rust`                                                          |
+| `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in all; `expected`, `unlocked` in all but JS, Rust, Swift, Elixir                |
 | `linters`           | `manifest/no-linter`                                                        | `javascript`, `python`, `go`, `ruby`                                                     |
 | `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts           | every ecosystem plugin; `github-actions` (CI plugin)                                     |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                 | `javascript`, `python`, `go`, `rust`, `dotnet`                                           |

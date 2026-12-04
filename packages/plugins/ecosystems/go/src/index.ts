@@ -6,6 +6,7 @@ import { goModuleLicenses } from './licenses.ts';
 import { goRecipe } from './recipe.ts';
 import { go as goRuntime } from './runtime.ts';
 import { goModUpdates } from './updates.ts';
+import { goSum } from './go-sum.ts';
 import { lintRules } from './golangci-lint/index.ts';
 import { packageFiles } from './api-entries.ts';
 
@@ -19,7 +20,7 @@ export const go: Ecosystem = {
     { file: 'go.mod', fact: 'packageManagers', value: 'gomod' },
   ],
   runtimes: [goRuntime],
-  lockfiles: [{ path: 'go.sum', packageManager: 'gomod' }],
+  lockfiles: [goSum],
   linters: [{ language: 'go', configs: ['.golangci.*'] }],
   updateEcosystems: { gomod: 'gomod' },
   ciRecipes: [goRecipe],

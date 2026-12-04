@@ -4,13 +4,16 @@ import {
   type Ecosystem,
   type Locked,
   type Module,
-  type PackageManagerCommands,
   type Plugin,
+  type RepoFacts,
   type Rule,
 } from '@tolva/core';
+import { commandsFor } from './commands.ts';
 import { directCount, transitiveCount } from './counts.ts';
 import { libyear, packageAges } from './libyear.ts';
 import { lockfiles, parseable } from './lockfiles.ts';
+import { missingLockfile, missingLockfiles } from './missing.ts';
+import { outOfDate } from './out-of-date.ts';
 
 export { directCount, transitiveCount } from './counts.ts';
 export { libyear, packageAges } from './libyear.ts';
@@ -47,24 +50,20 @@ export const duplicateVersions: Rule = {
 export const lockfile: Module = {
   id: 'lockfile',
   summary:
-    'Lockfiles: duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear',
-  appliesTo: (facts, ecosystems) =>
-    parseable(ecosystems ?? []).some((spec) => facts.packageManagers.includes(spec.packageManager)),
-  providers: [lockfiles, packageAges],
-  rules: [duplicateVersions, directCount, transitiveCount, libyear],
+    'Lockfiles: missing or out of date, duplicate versions a dedupe would merge, direct and transitive dependencies, and libyear',
+  appliesTo: (facts, ecosystems = []) =>
+    parseable(ecosystems).some((spec) => facts.packageManagers.includes(spec.packageManager)) ||
+    ecosystems.some((each) => expectsLockfiles(each, facts)),
+  providers: [lockfiles, missingLockfiles, packageAges],
+  rules: [missingLockfile, outOfDate, duplicateVersions, directCount, transitiveCount, libyear],
 };
 
-/** The commands of the package manager that writes the lockfile at `path`. */
-function commandsFor(
-  ecosystems: readonly Ecosystem[],
-  path: string,
-): PackageManagerCommands | undefined {
-  const spec = ecosystems
-    .flatMap((each) => each.lockfiles ?? [])
-    .find((each) => each.path === path);
-  return ecosystems
-    .flatMap((each) => each.commands ?? [])
-    .find((each) => each.packageManager === spec?.packageManager);
+/** A detected ecosystem whose manifests may call for a lockfile it does not have yet. */
+function expectsLockfiles(ecosystem: Ecosystem, facts: RepoFacts): boolean {
+  const detected = (ecosystem.markers ?? []).some((marker) =>
+    facts[marker.fact].includes(marker.value),
+  );
+  return detected && (ecosystem.lockfiles ?? []).some((spec) => spec.expected);
 }
 
 /**

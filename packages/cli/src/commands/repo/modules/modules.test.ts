@@ -44,7 +44,7 @@ describe('repo:modules', () => {
       ['lint', false],
       ['patterns', false],
       ['manifest', true],
-      ['lockfile', false],
+      ['lockfile', true],
       ['tests', true],
       ['sarif', true],
       ['secrets', true],

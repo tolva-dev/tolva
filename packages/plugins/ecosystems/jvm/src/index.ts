@@ -5,8 +5,10 @@ import {
   mavenWrapperCoverageCommand,
 } from './coverage.ts';
 import { gradleRecipe } from './gradle.ts';
+import { gradleLockfile } from './gradle-lockfile.ts';
 import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
+import { sbtLockfile } from './sbt-lockfile.ts';
 import { java } from './runtime.ts';
 import { mavenUpdates } from './updates.ts';
 import { packageSources } from './api-entries.ts';
@@ -28,6 +30,7 @@ export const jvm: Ecosystem = {
     { file: 'gradlew', fact: 'packageManagers', value: 'gradle' },
   ],
   runtimes: [java],
+  lockfiles: [gradleLockfile, sbtLockfile],
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
   testFiles: [/Test\.(kt|java)$/],
   ciRecipes: [gradleRecipe, mavenRecipe],

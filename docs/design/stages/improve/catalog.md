@@ -66,6 +66,8 @@ Metrics are indicators with drawdown tolerances from the purpose; see [quality.m
 | ---------------------------------------- | ----------------------------------------------- | --- | -------------------------------- |
 | Outdated beyond what Dependabot can land | Registry and failed update pull requests        | A   | ⬜                               |
 | Deprecated or abandoned packages         | Registry metadata                               | A   | ⬜                               |
+| Missing lockfile                         | Manifests that call for one                     | D   | ✅ `lockfile/missing`            |
+| Lockfile out of date with the manifests  | Lockfile and manifests                          | D   | ✅ `lockfile/out-of-date`        |
 | Duplicate versions in the lockfile       | Lockfile                                        | D   | ✅ `lockfile/duplicate-versions` |
 | Unsupported runtimes and images          | EOL data for Node, Python, runners, base images | A   | ✅ `runtime/end-of-life`         |
 

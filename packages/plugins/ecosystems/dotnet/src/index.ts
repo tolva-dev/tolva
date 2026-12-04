@@ -3,6 +3,7 @@ import { coverletCoverageCommand } from './coverage.ts';
 import { dotnetRecipe } from './recipe.ts';
 import { dotnet as dotnetRuntime } from './runtime.ts';
 import { nugetUpdates } from './updates.ts';
+import { packagesLock } from './lockfile.ts';
 
 const projects = '**/*.{csproj,fsproj,sln}';
 
@@ -18,6 +19,7 @@ export const dotnet: Ecosystem = {
     { glob: projects, fact: 'packageManagers', value: 'nuget' },
   ],
   runtimes: [dotnetRuntime],
+  lockfiles: [packagesLock],
   updateEcosystems: { nuget: 'nuget' },
   ciRecipes: [dotnetRecipe],
   dependencyUpdates: [nugetUpdates],

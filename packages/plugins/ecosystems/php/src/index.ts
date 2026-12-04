@@ -4,6 +4,7 @@ import { phpunitCoverageCommand } from './coverage.ts';
 import { phpunitRecipe } from './recipe.ts';
 import { php as phpRuntime } from './runtime.ts';
 import { composerUpdates } from './updates.ts';
+import { composerLock } from './lockfile.ts';
 
 export const php: Ecosystem = {
   id: 'php',
@@ -13,7 +14,7 @@ export const php: Ecosystem = {
     { file: 'composer.json', fact: 'packageManagers', value: 'composer' },
   ],
   runtimes: [phpRuntime],
-  lockfiles: [{ path: 'composer.lock', packageManager: 'composer' }],
+  lockfiles: [composerLock],
   updateEcosystems: { composer: 'composer' },
   ciRecipes: [phpunitRecipe],
   dependencyUpdates: [composerUpdates],
