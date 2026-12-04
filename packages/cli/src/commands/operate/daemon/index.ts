@@ -10,10 +10,12 @@ import {
   type DaemonStatus,
   type RunningItem,
 } from '../../../runtime/daemon/status-file.ts';
-import { cloneUrlOf, originForge } from '../../../runtime/forge/forge.ts';
+import { originForge } from '../../../runtime/forge/forge.ts';
+import { repositorySource } from '../../../runtime/forge/repositories.ts';
 import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
 import { ownerRegistry } from '../../../runtime/plugins.ts';
+import type { Registry } from '../../../runtime/registry.ts';
 import { createAdmit } from './admit.ts';
 import { uncoveredCount } from './cases-due.ts';
 import { recordCommand } from './command-run.ts';
@@ -147,6 +149,7 @@ async function daemon(
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
   const registry = await ownerRegistry(ctx);
+  const sources = cloneSources(repositories, registry.forges);
   const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
   const lock = await dependencies.lock?.(ctx.env, ctx.home);
   try {
@@ -162,12 +165,12 @@ async function daemon(
     const hold = dependencies.holdSubject;
     const owner = ctx.config.owner;
     const deps = {
-      repositories,
+      repositories: [...sources.keys()],
       loops,
       jobs,
       dryRun: ctx.dryRun,
       agentRunners: pickedRunnerIds(ctx, registry.agents),
-      clone: (slug: string) => dependencies.clone(root, slug, cloneUrlOf(slug, registry.forges)),
+      clone: (slug: string) => dependencies.clone(root, slug, sources.get(slug) ?? slug),
       ...(dependencies.pruneRefs && { pruneRefs: dependencies.pruneRefs }),
       forgeFor: async (path: string) =>
         observed.tracked(path, await dependencies.forgeFor(path, ctx.env)),
@@ -298,4 +301,11 @@ async function timed<T extends object>(
 ): Promise<T & { durationMs: number }> {
   const started = Date.now();
   return { ...(await running()), durationMs: Date.now() - started };
+}
+
+/** Each configured repository's slug and where it is cloned from, read before the first sweep. */
+function cloneSources(entries: readonly string[], forges: Registry['forges']): Map<string, string> {
+  return new Map(
+    entries.map((entry) => repositorySource(entry, forges)).map(({ slug, url }) => [slug, url]),
+  );
 }

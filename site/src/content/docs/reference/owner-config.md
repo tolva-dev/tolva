@@ -15,7 +15,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | Key | Type | Description |
 | --- | --- | --- |
 | `plugins` | `string[]` | — |
-| `repositories` | `string[]` | — |
+| `repositories` | `string[]` | Repositories the daemon works on: `owner/name`, cloned from the first forge that clones by slug, or a remote URL a registered forge recognizes, cloned as written. |
 | `agents` | `object` | — |
 | `agents.order` | `string[]` | — |
 | `agents.env` | `string[]` | — |
