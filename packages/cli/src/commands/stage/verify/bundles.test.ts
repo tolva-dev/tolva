@@ -37,9 +37,11 @@ async function trust(recorded: Record<string, string> | undefined) {
 }
 
 describe('changeBundles', () => {
-  it('is nothing without --bundle', async () => {
+  it('has no bundles without --bundle, and says so', async () => {
     const { ctx, forge } = await context(undefined, false);
-    expect(await changeBundles(ctx, forge, 'base')).toEqual({});
+    expect(await changeBundles(ctx, forge, 'base')).toEqual({
+      baseline: { source: 'none', reason: 'no-bundle-option', waited: 0 },
+    });
   });
 
   it.each<[string, Record<string, string> | undefined, { head: boolean; base?: string }]>([
