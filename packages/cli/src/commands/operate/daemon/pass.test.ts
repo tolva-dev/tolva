@@ -54,6 +54,14 @@ function concurrency(keyOf: (argv: string[], cwd: string) => string) {
 }
 
 describe('runPass', () => {
+  it('prunes the clone refs of every pull request no longer open, drafts kept', async () => {
+    const pruneRefs = vi.fn(async () => ['refs/tolva/pull/9']);
+    const { deps: d, events } = deps({ pruneRefs });
+    await runPass(d);
+    expect(pruneRefs).toHaveBeenCalledWith('/clones/o/r', [1, 2]);
+    expect(events).toContainEqual({ event: 'pruned', repo: 'o/r', refs: ['refs/tolva/pull/9'] });
+  });
+
   it('reviews then lands each ready pull request of each repository, in its clone', async () => {
     const { deps: d, events } = deps();
     await runPass(d);
