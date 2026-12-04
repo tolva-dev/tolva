@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { CommandContext } from '../../../runtime/cli/command.ts';
+import { defaultRepairAgent } from './pushed.ts';
 import { branch, repository, revise, settings } from './revise.fixtures.ts';
 
 describe('stage:revise pushed repairs', () => {
@@ -77,5 +79,23 @@ describe('stage:revise pushed repairs', () => {
       mergeability: 'conflict',
     });
     expect(human.out).toContain('tolva does not push to this author’s branch');
+  });
+});
+
+describe('defaultRepairAgent', () => {
+  const gemini = { name: 'gemini', run: vi.fn() };
+  const runners = [{ id: 'gemini', command: 'gemini', create: () => gemini }];
+  const context = (installed: boolean) =>
+    ({
+      config: { issues: [] },
+      env: {},
+      system: { commandExists: () => installed },
+    }) as unknown as CommandContext;
+
+  it.each([
+    ['the picked reviewer', true, 'gemini'],
+    ['none when no agent is on the PATH', false, undefined],
+  ])('is %s', (_, installed, name) => {
+    expect(defaultRepairAgent(context(installed), runners)?.name).toBe(name);
   });
 });

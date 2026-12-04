@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rmdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryDirectory } from '../temporary.fixtures.ts';
@@ -7,6 +7,8 @@ import { acquireLock, LockBusy, withLock } from './lock-file.ts';
 import { concurrently } from './processes.fixtures.ts';
 
 const stale = (pid: number, start: string | null = null) => `${JSON.stringify({ pid, start })}\n`;
+const gone = { alive: () => false, startOf: () => null };
+const longAgo = new Date(Date.now() - 60_000);
 
 describe('acquireLock', () => {
   it('takes a free lock, refuses a held one, and frees it on release', async () => {
@@ -50,6 +52,43 @@ describe('acquireLock', () => {
     const log = (await readFile(join(dir, 'log'), 'utf8')).trim().split('\n');
     expect(log).toHaveLength(12);
     log.forEach((line, index) => expect(line.startsWith(index % 2 ? 'leave' : 'enter')).toBe(true));
+  });
+});
+
+describe('unreadable locks and reclaim guards', () => {
+  it('waits on an unreadable lock while it is fresh and reclaims it once old', async () => {
+    const path = join(await temporaryDirectory('tolva-lock-'), 'a.lock');
+    await writeFile(path, 'half-written');
+    await expect(acquireLock(path)).rejects.toThrow('held by another process');
+    await utimes(path, longAgo, longAgo);
+    await (await acquireLock(path)).release();
+  });
+
+  it('clears a reclaim guard left behind by a crashed process', async () => {
+    const path = join(await temporaryDirectory('tolva-lock-'), 'a.lock');
+    await writeFile(path, stale(4242));
+    await mkdir(`${path}.reclaim`);
+    await utimes(`${path}.reclaim`, longAgo, longAgo);
+    await (await acquireLock(path, { liveness: gone })).release();
+    expect(existsSync(`${path}.reclaim`)).toBe(false);
+  });
+
+  it('waits while another process holds a fresh reclaim guard', async () => {
+    const path = join(await temporaryDirectory('tolva-lock-'), 'a.lock');
+    await writeFile(path, stale(4242));
+    await mkdir(`${path}.reclaim`);
+    setTimeout(() => void rmdir(`${path}.reclaim`), 30);
+    await (await acquireLock(path, { liveness: gone })).release();
+  });
+});
+
+describe('releaseSync', () => {
+  it('frees the lock at once and ignores a lock already gone', async () => {
+    const path = join(await temporaryDirectory('tolva-lock-'), 'a.lock');
+    const held = await acquireLock(path);
+    held.releaseSync();
+    expect(existsSync(path)).toBe(false);
+    expect(() => held.releaseSync()).not.toThrow();
   });
 });
 

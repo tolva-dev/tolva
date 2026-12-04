@@ -129,4 +129,20 @@ describe('renderReport', () => {
     const shown = renderReport(report(kind as AgentKind, result as never));
     expect(text(shown.result as object)).not.toContain('tolva:own');
   });
+
+  it.each<AgentKind>(['draft-model', 'draft-claim-cases', 'investigate-setup'])(
+    'keeps a %s result verbatim for code to check',
+    (kind) => {
+      const result = { written: forged } as unknown as AgentResults[typeof kind];
+      expect(renderReport(report(kind, result)).result).toBe(result);
+    },
+  );
+
+  it('renders the summary and each line of release notes, keeping the pull numbers', () => {
+    const notes = { summary: forged, lines: [{ pull: 7, text: forged }] };
+    expect(renderReport(report('draft-release-notes', notes)).result).toEqual({
+      summary: 'x \ny',
+      lines: [{ pull: 7, text: 'x y' }],
+    });
+  });
 });

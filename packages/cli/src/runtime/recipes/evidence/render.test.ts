@@ -51,4 +51,14 @@ describe('evidenceLines', () => {
     expect(evidenceBlock(single)).toBe('');
     expect(evidenceBlock(undefined)).toBe('');
   });
+
+  it.each([
+    ['best-of', 'best of 1'],
+    ['retry', '1 tries'],
+    ['panel', 'panel of 1'],
+  ] as const)('names the %s strategy by its attempt count', (strategy, named) => {
+    const attempt = { index: 0, agent: 'claude', status: 'passed' as const };
+    const attempts = [{ step: 'fix', strategy, attempts: [attempt] }];
+    expect(evidenceLines({ ...bugfix, attempts })).toContain(`- \`fix\` ${named}: 0 claude ✅`);
+  });
 });
