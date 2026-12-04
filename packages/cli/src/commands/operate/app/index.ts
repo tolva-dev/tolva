@@ -6,6 +6,7 @@ import { ownerRegistry } from '../../../runtime/plugins.ts';
 import type { Registry } from '../../../runtime/registry.ts';
 import { registered, type Registered } from './register.ts';
 import { keyPath, saveApp } from './save.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface AppResult {
   forge: string;
@@ -25,18 +26,7 @@ interface AppForge {
 /** `forges` replaces the built-in and owner forges, for tests. */
 export function appCommand(forges?: Registry['forges']) {
   const command: Command<AppResult> = {
-    name: 'operate:app',
-    aliases: [],
-    scope: 'forge',
-    summary: "Register tolva's app on the forge and point the owner config at its private key",
-    options: {
-      name: { type: 'string' },
-      org: { type: 'string' },
-      code: { type: 'string' },
-      port: { type: 'string' },
-      forge: { type: 'string' },
-    },
-    acceptsConfigIssues: true,
+    ...commandSpecs['operate:app'],
     run: async (context) =>
       setUp(
         context,

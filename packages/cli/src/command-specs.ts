@@ -1,8 +1,8 @@
 import type { CommandSpec } from './runtime/cli/lazy.ts';
 
 /**
- * What help and argument parsing need of every command, without loading any: each command module
- * loads only when it runs. `registry.test.ts` checks these against the loaded commands.
+ * What help and argument parsing need of every command, declared once here so they are known
+ * without loading any command module (each loads only when it runs); every command spreads its own.
  */
 export const commandSpecs = {
   'repo:init': {

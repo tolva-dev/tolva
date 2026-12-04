@@ -38,6 +38,7 @@ import {
 import { releaseWork } from './release-due.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
 import { storageSweep } from './storage.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface DaemonResult {
   passes: number;
@@ -74,20 +75,7 @@ export const daemonCommand: Command<DaemonResult> = daemonCommandWith(defaults);
 
 export function daemonCommandWith(dependencies: DaemonDependencies): Command<DaemonResult> {
   return {
-    name: 'operate:daemon',
-    aliases: [],
-    scope: 'process',
-    summary: 'Review and land pull requests of the configured repositories continuously',
-    options: {
-      once: { type: 'boolean' },
-      interval: { type: 'string' },
-      poll: { type: 'string' },
-      loops: { type: 'string' },
-      jobs: { type: 'string' },
-      health: { type: 'string' },
-      drain: { type: 'boolean' },
-      timeout: { type: 'string' },
-    },
+    ...commandSpecs['operate:daemon'],
     run: async (ctx) => {
       const result = ctx.values.drain ? await drain(ctx) : await daemon(ctx, dependencies);
       const timedOut = result.drained?.exited === false;

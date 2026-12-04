@@ -27,6 +27,7 @@ import type { Registry } from '../../../runtime/registry.ts';
 import { revisionPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
@@ -50,16 +51,7 @@ export function checkCommand(
   sources: CheckSources = defaultSources,
 ): Command<CheckReport | DiffReport> {
   return {
-    name: 'quality:check',
-    aliases: ['check'],
-    scope: 'read',
-    summary: 'Measure quality aspects, indicators, and signals',
-    options: {
-      format: { type: 'string' },
-      'fail-on': { type: 'string' },
-      diff: { type: 'string' },
-      artifacts: { type: 'string' },
-    },
+    ...commandSpecs['quality:check'],
     async run(invoked) {
       const { format, threshold, base } = parseOptions(invoked);
       const context = base ? await revisionPolicy(invoked, base) : invoked;

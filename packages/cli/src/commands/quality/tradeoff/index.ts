@@ -17,6 +17,7 @@ import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/r
 import { resolveModules } from '../../../runtime/plugins.ts';
 import { renderTradeoff } from './render.ts';
 import { locateSource, type SourceLocator, type TradeoffSource } from './source.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface TradeoffView extends RepositoryTradeoff {
   /** The repository the merges were read for; null outside a repository with a known forge. */
@@ -33,11 +34,7 @@ export interface TradeoffDeps {
 
 export function tradeoffCommand(deps: TradeoffDeps = {}): Command<TradeoffView> {
   return {
-    name: 'quality:tradeoff',
-    aliases: [],
-    scope: 'read',
-    summary: 'Per-aspect scores over recorded commits, the net trend, and who pays for whom',
-    options: { repo: { type: 'string' }, window: { type: 'string' }, merges: { type: 'string' } },
+    ...commandSpecs['quality:tradeoff'],
     run: async (ctx) => {
       const repo = typeof ctx.values.repo === 'string' ? ctx.values.repo : undefined;
       const source = await (deps.locate ?? locateSource)(ctx, repo);

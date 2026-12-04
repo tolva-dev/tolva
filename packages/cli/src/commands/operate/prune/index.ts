@@ -6,6 +6,7 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { pinnedTools } from '../../../runtime/storage/pinned.ts';
 import { prunedEvent, pruneStorage, type StorePruned } from '../../../runtime/storage/prune.ts';
 import { renderPrune } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface PruneView {
   dryRun: boolean;
@@ -26,11 +27,7 @@ const defaults: PruneDependencies = { openLog: openDefaultRunLog, now: Date.now 
  */
 export function pruneCommand(dependencies: PruneDependencies = defaults): Command<PruneView> {
   return {
-    name: 'operate:prune',
-    aliases: [],
-    scope: 'worktree',
-    summary: 'Remove expired caches, recordings, unlisted clones, and stale temp directories',
-    options: {},
+    ...commandSpecs['operate:prune'],
     run: async (ctx) => {
       const { alive } = dependencies;
       const stores = await pruneStorage({
