@@ -57,12 +57,36 @@ export function openRunLog(path: string, plugins: readonly EventKindSpec[] = [])
   };
 }
 
+/** How long a write waits for another process's write to the run log before failing. */
+const busyTimeoutMs = 10_000;
+
+/**
+ * Opens the log for several processes at once (the daemon, the commands it runs, a person's
+ * commands): writers wait for each other instead of failing at once, and the write-ahead log lets
+ * readers read while one writes.
+ */
 function openDatabase(path: string): DatabaseSync {
   if (path === ':memory:') return new DatabaseSync(path);
   mkdirSync(dirname(path), { recursive: true });
-  const db = new DatabaseSync(path);
+  const db = new DatabaseSync(path, { timeout: busyTimeoutMs });
   chmodSync(path, 0o600);
+  retryBusy(() => db.exec('pragma journal_mode = wal'), Date.now() + busyTimeoutMs);
+  db.exec('pragma synchronous = normal');
   return db;
+}
+
+/**
+ * Switching a new log to WAL can report busy without waiting, while another process opens it at
+ * the same moment; the switch is retried until the deadline.
+ */
+function retryBusy(step: () => void, deadline: number): void {
+  try {
+    step();
+  } catch (error) {
+    if (!/database is locked/.test(String(error)) || Date.now() > deadline) throw error;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    retryBusy(step, deadline);
+  }
 }
 
 function columnsOf(event: RunEvent | PluginRunEvent): (string | number | null)[] {

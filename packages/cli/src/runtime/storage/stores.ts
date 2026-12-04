@@ -24,6 +24,9 @@ export function storePaths(env: Env, home: string): Record<StoreName, string> {
   };
 }
 
+/** In each clone's git directory, the daemon using it, so a prune never removes it from under it. */
+export const cloneOwnerFile = 'tolva-owner.json';
+
 /** The daemon's clones: `$XDG_CACHE_HOME/tolva/clones`, `~/.cache/tolva/clones` by default. */
 export function clonesPath(env: Env, home: string): string {
   return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'tolva', 'clones');

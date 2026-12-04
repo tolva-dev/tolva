@@ -1,9 +1,10 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ProcessOutput } from '@tolva/agents';
 import { decodedOutput, isInsidePath, redactOutput, type RunOutput } from '@tolva/core';
 import { maxFileBytes, type CopiedFile } from './files.ts';
 import { cappedStream } from './streams.ts';
+import { writeFileAtomic } from '../storage/atomic.ts';
 
 type Env = Record<string, string | undefined>;
 
@@ -42,7 +43,7 @@ async function writeOutput(path: string, output: RunOutput, env: Env): Promise<b
     typeof output === 'string'
       ? cappedStream(redactOutput(output, env))
       : redactedBytes(output, env);
-  await writeFile(path, content, { mode: 0o600 });
+  await writeFileAtomic(path, content, { mode: 0o600 });
   return true;
 }
 

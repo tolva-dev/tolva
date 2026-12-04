@@ -4,12 +4,13 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { fetchOrigin } from '../../../runtime/git/fetch.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { propose, type Release } from './propose.ts';
 import { publish } from './publish-run.ts';
+import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ReleaseView {
@@ -26,7 +27,10 @@ export function releaseCommand(
 ) {
   const command: Command<ReleaseView> = {
     ...commandSpecs['stage:release'],
-    run: (ctx) => release(ctx, forgeFor, agentsFor),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, repositoryWork, forgeFor, (locked) =>
+        release(ctx, locked, agentsFor),
+      ),
     render: (view) => [`${view.outcome}: ${view.detail}`, view.url].filter(Boolean).join('\n'),
   };
   return command;
@@ -41,7 +45,7 @@ async function release(context: CommandContext, forgeFor: ForgeFactory, agentsFo
   if (held) return outcomeOf({ outcome: 'held', detail: held });
   const policy = ctx.config.repo?.release ?? {};
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', '--tags', 'origin', base]);
+  await fetchOrigin(ctx.cwd, [base], { env: ctx.env, tags: true });
   const run: Release = {
     ...{ ctx, forge, writer, agentsFor, override, base },
     prefix: policy.tagPrefix ?? defaultTagPrefix,

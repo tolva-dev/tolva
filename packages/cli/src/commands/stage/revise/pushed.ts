@@ -60,6 +60,7 @@ export async function applyPush(
     isTest: testFiles(ecosystems),
     repository: slugOf(view.repo),
     budgets: taskBudgets(ctx, { repo: slugOf(view.repo), work: 'revise' }),
+    env: ctx.env,
   });
   if (prepared.edit) recordEdit(ctx, slugOf(view.repo), pull, prepared.edit.edit);
   const records = await writer.write(pushWrites(pull, mode, prepared, intentRules(ctx.config)));

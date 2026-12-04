@@ -1,5 +1,6 @@
 import { readReleaseMarker, type ReleaseMarker } from '@tolva/core';
 import type { HeadRepository, RepoRef } from '@tolva/forge';
+import { fetchIfPresent } from '../../../../runtime/git/fetch.ts';
 import { gitOrUndefined } from '../../../../runtime/git/git.ts';
 import { isReleaseBranch } from '../../release/branch.ts';
 
@@ -13,7 +14,7 @@ export function candidateOf(
 
 /**
  * The commit a candidate is compared with: its last release tag, fetched from the origin; the
- * merge base when there is no tag or it cannot be read.
+ * merge base when origin has no such tag; any other fetch failure is thrown.
  */
 export async function releaseBase(
   root: string,
@@ -22,12 +23,7 @@ export async function releaseBase(
 ): Promise<string> {
   const since = marker?.since;
   if (!since) return mergeBase;
-  await gitOrUndefined(root, [
-    'fetch',
-    '--quiet',
-    'origin',
-    `+refs/tags/${since}:refs/tags/${since}`,
-  ]);
+  await fetchIfPresent(root, [`+refs/tags/${since}:refs/tags/${since}`]);
   const commit = await gitOrUndefined(root, ['rev-parse', '--verify', `${since}^{commit}`]);
   return commit?.trim() || mergeBase;
 }

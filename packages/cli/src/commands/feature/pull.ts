@@ -5,7 +5,7 @@ import { CliError } from '../../runtime/cli/errors.ts';
 import { defaultPolicy } from '../../runtime/config/policy.ts';
 import { commitFiles, type FileChange } from '../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../runtime/git/git-filesystem.ts';
-import { git } from '../../runtime/git/git.ts';
+import { baseCommit } from '../../runtime/git/fetch.ts';
 import { remoteBranch } from '../../runtime/git/remote-branch.ts';
 import { writeAccess, type WriteAccess } from '../../runtime/writer/access.ts';
 import { plannedProposal, proposalWrites, proposedBy } from '../../runtime/writer/proposal.ts';
@@ -39,8 +39,7 @@ export async function featureBase(ctx: CommandContext, tolva: Forge): Promise<Fe
   const policed = await defaultPolicy(ctx, tolva);
   const access = writeAccess(policed, { tolva });
   const base = await access.view.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
   const features = await readFeatureFiles(await gitFileSystem(ctx.cwd, head));
   return { ctx: policed, access, base, head, features };
 }
