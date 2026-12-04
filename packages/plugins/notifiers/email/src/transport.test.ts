@@ -56,4 +56,9 @@ describe('netTransport', () => {
     await expect(netTransport.upgrade(socket, 'localhost')).rejects.toThrow();
     socket.destroy();
   });
+
+  it('rejects, rather than throws, a TLS connection to an IP address', async () => {
+    const target = { host: '127.0.0.1', port: await plainServer(), tls: true };
+    await expect(netTransport.connect(target)).rejects.toThrow();
+  });
 });

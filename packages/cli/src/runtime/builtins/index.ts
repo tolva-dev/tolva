@@ -3,9 +3,11 @@ import { claudePlugin } from '@tolva/plugin-agents-claude';
 import { codexPlugin } from '@tolva/plugin-agents-codex';
 import dependabot from '@tolva/plugin-bots-dependabot';
 import renovate from '@tolva/plugin-bots-renovate';
+import { bitbucketPipelinesPlugin } from '@tolva/plugin-ci-bitbucket-pipelines';
 import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import { gitlabCiPlugin } from '@tolva/plugin-ci-gitlab-ci';
+import bitbucketPlugin from '@tolva/plugin-forge-bitbucket';
 import githubPlugin from '@tolva/plugin-forge-github';
 import gitlabPlugin from '@tolva/plugin-forge-gitlab';
 import recipes from '@tolva/plugin-recipes-builtin';
@@ -25,6 +27,7 @@ const plugins: Plugin[] = [
   ...checkPlugins,
   githubPlugin,
   gitlabPlugin,
+  bitbucketPlugin,
   claudePlugin,
   codexPlugin,
   coderabbit,
@@ -40,6 +43,7 @@ const plugins: Plugin[] = [
   circleciPlugin,
   githubActionsPlugin,
   gitlabCiPlugin,
+  bitbucketPipelinesPlugin,
   ...ecosystemPlugins,
   recipes,
   { name: 'tolva built-in producers', producers: [...repositoryProducers, apiProducer] },

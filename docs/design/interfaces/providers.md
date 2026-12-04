@@ -172,6 +172,48 @@ and `/-/merge_requests`; comments are capped at 1,000,000 characters. It posts n
 has no `cloneUrl` or app setup: the daemon clones a GitLab repository from its remote URL in
 `repositories`.
 
+Example: `bitbucket` (`packages/plugins/forge/bitbucket/`) implements the contract over Bitbucket
+Cloud's REST API 2.0. It recognizes `workspace/repo` remotes on `bitbucket.org` over SSH or HTTPS;
+Bitbucket Data Center is not covered. Its credential is a token from `BITBUCKET_TOKEN`, then
+`forges.bitbucket.token`, then the file at `forges.bitbucket.tokenPath`, always a `user` identity:
+an access token (repository, project, or workspace) is sent as a Bearer token, and an API token or
+app password is sent as Basic auth with the account from `BITBUCKET_USERNAME` or
+`forges.bitbucket.username`. The person credential is the same token. Bitbucket has no labels, so
+the forge keeps them in a Markdown comment line at the end of a pull request's description or an
+issue's content, `[//]: # (tolva-labels: a, b)`, which Bitbucket does not render; bodies are read
+without it and written keeping it, and `ensureLabels` is absent. Issues are the repository's issue
+tracker, whose open states are `new`, `open`, `submitted`, and `on hold`; closing resolves one, and
+reads find no issues where the tracker is disabled. Numbers are shared as in `gitlab`: the shared
+methods address the kind last read or written under a number, else the pull request with it, else
+the issue. Pull requests name commits by twelve characters, which the forge resolves to full
+hashes once each. Bitbucket reports no mergeability: an open pull request whose diffstat shows a
+`merge conflict` (or a `local deleted` or `remote deleted` file) is `conflict`, every other open
+one `clean`; it never reports `behind`, since Bitbucket has no update-branch API, and
+`updateBranch` checks the head and then refuses. Bitbucket's merge takes no expected head, so
+`merge` reads the head and refuses when it is not `sha`, then merges with the repository's default
+strategy; a push between those two calls is merged with it. `checks(sha)` reads the commit
+statuses, one per Pipelines run and per external status, named by `name` or else `key`;
+`SUCCESSFUL` is `success`, `FAILED` and `STOPPED` are `failure`, `INPROGRESS` is `pending`.
+`setStatus` posts a build status keyed by its name (40 characters at most), which replaces the
+status with the same key, linking to the commit. Approvals and change requests of the participants
+are the submitted reviews (naming no commit); `createReview` posts one inline comment per line
+comment and a comment with the body, listing the comments Bitbucket refused. `canWrite` reads the
+workspace's repository permissions, which needs workspace admin, else the token's own permission
+when the person is the token's user, and is false otherwise.
+`createRelease` creates a tag at the commit with the notes as its message, since Bitbucket has no
+releases, and `latestRelease` is the newest tag. `changes` reads the open pull requests by
+`updated_on`, the statuses of each non-draft head, the repository's pull request activity, the
+comments on issues updated since the day before the last look, and the default branch's ref, each
+with `If-None-Match` where Bitbucket sent an ETag. `quota` reads `X-RateLimit-Limit` with
+`X-RateLimit-Remaining` and `X-RateLimit-Reset` where present; where Bitbucket sends only
+`X-RateLimit-NearLimit`, it counts a fifth of the limit left when that is true and the whole limit
+otherwise, resetting an hour later. `api` offers GETs under the repository to CI plugins; pushes go
+to `https://bitbucket.org/<workspace>/<repo>.git` as `x-token-auth` for an access token,
+`x-bitbucket-api-token-auth` for an API token (whose account is an email address), or the account
+for an app password; links use `/src`, `/commits`, and `/pull-requests`; comments are capped at
+32,768 characters. It follows a list's `next` page only under the API, posts no check runs, and
+has no `cloneUrl` or app setup.
+
 ### CiProvider
 
 ```ts
@@ -258,7 +300,12 @@ the Node image with the whole history (`GIT_DEPTH: 0`), set `GITLAB_HOST` to the
 the forge recognizes a self-managed origin, and read `GITLAB_TOKEN` from the CI/CD variables. Its
 `gitlab-ci` module checks `.gitlab-ci.yml`: includes that can change under the pipeline (a project
 not pinned to a commit, a remote without `integrity`, a component without an exact version) and
-jobs that still choose pipelines with `only`/`except`. Its token is
+jobs that still choose pipelines with `only`/`except`.
+`bitbucket-pipelines` detects `bitbucket-pipelines.yml`, takes the pull request of a pull request
+pipeline from `BITBUCKET_PR_ID`, and reads artifacts through the `bitbucket` forge's `api`:
+Pipelines keeps a step's artifacts only for later steps and offers no API to read them, so its
+`artifactSetup` zips the reports under their names into `tolva-<commit>.zip` and uploads it to the
+repository's Downloads, and the provider reads the files under a contract name from that archive. Its token is
 `ci.circleci.token` in the owner config or `CIRCLE_TOKEN`, sent only to CircleCI hosts over https;
 it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
 request body when the detected CI has no workflow, and the workflow's `setup` when it has one. The
@@ -812,28 +859,30 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin                      | Entries                                                            |
-| ------------------------------------ | ------------------------------------------------------------------ |
-| `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/` |
-| `@tolva/plugin-forge-github`         | forge `github`                                                     |
-| `@tolva/plugin-forge-gitlab`         | forge `gitlab`                                                     |
-| `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
-| `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
-| `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
-| `@tolva/plugin-reviewers-copilot`    | reviewer `copilot`                                                 |
-| `@tolva/plugin-reviewers-greptile`   | reviewer `greptile`                                                |
-| `@tolva/plugin-bots-dependabot`      | update bot `dependabot`                                            |
-| `@tolva/plugin-bots-renovate`        | update bot `renovate`                                              |
-| `@tolva/plugin-reports-*`            | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
-| `@tolva/plugin-notifiers-webhook`    | notifier `webhook`                                                 |
-| `@tolva/plugin-notifiers-slack`      | notifier `slack`                                                   |
-| `@tolva/plugin-notifiers-email`      | notifier `email` (SMTP over TLS or STARTTLS)                       |
-| `@tolva/plugin-notifiers-desktop`    | notifier `desktop` (notify-send, osascript, PowerShell toast)      |
-| `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
-| `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
-| `@tolva/plugin-ci-gitlab-ci`         | CI `gitlab-ci` (event, artifacts)                                  |
-| `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
-| `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](recipes.md))            |
+| Built-in plugin                        | Entries                                                            |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `@tolva/plugin-checks-*`               | one language-neutral module each, under `packages/plugins/checks/` |
+| `@tolva/plugin-forge-github`           | forge `github`                                                     |
+| `@tolva/plugin-forge-gitlab`           | forge `gitlab`                                                     |
+| `@tolva/plugin-forge-bitbucket`        | forge `bitbucket`                                                  |
+| `@tolva/plugin-agents-claude`          | agent `claude`                                                     |
+| `@tolva/plugin-agents-codex`           | agent `codex`                                                      |
+| `@tolva/plugin-reviewers-coderabbit`   | reviewer `coderabbit`                                              |
+| `@tolva/plugin-reviewers-copilot`      | reviewer `copilot`                                                 |
+| `@tolva/plugin-reviewers-greptile`     | reviewer `greptile`                                                |
+| `@tolva/plugin-bots-dependabot`        | update bot `dependabot`                                            |
+| `@tolva/plugin-bots-renovate`          | update bot `renovate`                                              |
+| `@tolva/plugin-reports-*`              | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
+| `@tolva/plugin-notifiers-webhook`      | notifier `webhook`                                                 |
+| `@tolva/plugin-notifiers-slack`        | notifier `slack`                                                   |
+| `@tolva/plugin-notifiers-email`        | notifier `email` (SMTP over TLS or STARTTLS)                       |
+| `@tolva/plugin-notifiers-desktop`      | notifier `desktop` (notify-send, osascript, PowerShell toast)      |
+| `@tolva/plugin-ci-github-actions`      | CI `github-actions` (artifacts); modules `actions` and `ci`        |
+| `@tolva/plugin-ci-circleci`            | CI `circleci` (artifacts); module `circleci`                       |
+| `@tolva/plugin-ci-gitlab-ci`           | CI `gitlab-ci` (event, artifacts)                                  |
+| `@tolva/plugin-ci-bitbucket-pipelines` | CI `bitbucket-pipelines` (event, artifacts)                        |
+| `@tolva/plugin-ecosystems-*`           | one ecosystem each, under `packages/plugins/ecosystems/`           |
+| `@tolva/plugin-recipes-builtin`        | work types, task kinds, recipes ([recipes](recipes.md))            |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
 `cli/src/runtime/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
