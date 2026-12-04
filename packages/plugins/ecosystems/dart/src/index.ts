@@ -1,5 +1,6 @@
 import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { dartRecipe, flutterRecipe } from './recipe.ts';
+import { pubUpdates } from './updates.ts';
 
 /**
  * Dart and Flutter with pub. No runtime: Dart and Flutter publish no end-of-life dates for their
@@ -18,6 +19,7 @@ export const dart: Ecosystem = {
   updateEcosystems: { pub: 'pub' },
   ciRecipes: [flutterRecipe, dartRecipe],
   testFiles: [/_test\.dart$/, /(^|\/)integration_test\//],
+  dependencyUpdates: [pubUpdates],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-dart', ecosystems: [dart] };

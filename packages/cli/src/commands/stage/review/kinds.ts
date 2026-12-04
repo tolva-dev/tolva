@@ -8,6 +8,7 @@ import {
 import type { ForgeView } from '@tolva/forge';
 import type { AgentChoice, AgentsFor } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
+import { gitOrUndefined } from '../../../runtime/git/git.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudgets, type TaskBudgets } from '../../../runtime/limits/budget.ts';
 import { withinWork } from '../../../runtime/limits/work.ts';
@@ -70,6 +71,7 @@ function factsOf(
     run: runner,
     compare: (slug, from, to) => forge.compare(slug, from, to),
     fetch: fetcher,
+    read: (path) => gitOrUndefined(ctx.cwd, ['show', `${head}:${path}`]),
   });
 }
 

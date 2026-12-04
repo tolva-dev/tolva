@@ -10,6 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@tolva/plugin": "workspace:*"
+    "@tolva/plugin": "workspace:*",
+    "yaml": "^2.9.1"
   }
 }

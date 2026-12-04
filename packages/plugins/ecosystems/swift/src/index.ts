@@ -2,6 +2,7 @@ import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { resolvedPackages } from './lockfile.ts';
 import { swiftRecipe } from './recipe.ts';
 import { swift as swiftRuntime } from './runtime.ts';
+import { swiftUpdates } from './updates.ts';
 
 /** Swift packages built with the Swift Package Manager. */
 export const swift: Ecosystem = {
@@ -18,6 +19,7 @@ export const swift: Ecosystem = {
   updateEcosystems: { swiftpm: 'swift' },
   ciRecipes: [swiftRecipe],
   testFiles: [/(^|\/)Tests\//, /Tests?\.swift$/],
+  dependencyUpdates: [swiftUpdates],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-swift', ecosystems: [swift] };

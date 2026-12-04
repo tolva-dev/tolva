@@ -8,10 +8,12 @@ import { gradleRecipe } from './gradle.ts';
 import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
 import { java } from './runtime.ts';
+import { sbtRecipe } from './sbt.ts';
+import { sbtUpdates } from './sbt-updates.ts';
 import { mavenUpdates } from './updates.ts';
 import { packageSources } from './api-entries.ts';
 
-/** Java and Kotlin on the JVM, built with Maven or Gradle; Scala with sbt is detected and read only. */
+/** Java, Kotlin, and Scala on the JVM, built with Maven, Gradle, or sbt. */
 export const jvm: Ecosystem = {
   id: 'jvm',
   apiEntries: packageSources,
@@ -26,12 +28,13 @@ export const jvm: Ecosystem = {
     { file: 'build.sbt', fact: 'languages', value: 'scala' },
     { file: 'pom.xml', fact: 'packageManagers', value: 'maven' },
     { file: 'gradlew', fact: 'packageManagers', value: 'gradle' },
+    { file: 'build.sbt', fact: 'packageManagers', value: 'sbt' },
   ],
   runtimes: [java],
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
   testFiles: [/Test\.(kt|java)$/],
-  ciRecipes: [gradleRecipe, mavenRecipe],
-  dependencyUpdates: [mavenUpdates],
+  ciRecipes: [gradleRecipe, mavenRecipe, sbtRecipe],
+  dependencyUpdates: [mavenUpdates, sbtUpdates],
   coverage: [gradleCoverageCommand, mavenWrapperCoverageCommand, mavenCoverageCommand],
 };
 
