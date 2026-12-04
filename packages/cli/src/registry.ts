@@ -89,6 +89,10 @@ export const commands: LazyCommand[] = [
     async () => (await import('./commands/stage/release/index.ts')).releaseCommand() as Command,
   ),
   lazyCommand(
+    commandSpecs['quality:measure'],
+    async () => (await import('./commands/quality/measure/index.ts')).measureCommand() as Command,
+  ),
+  lazyCommand(
     commandSpecs['quality:record'],
     async () => (await import('./commands/quality/record/index.ts')).recordCommand() as Command,
   ),

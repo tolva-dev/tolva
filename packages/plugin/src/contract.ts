@@ -15,6 +15,7 @@ import type { ToolRequirement, ToolSource } from './tools.ts';
 import type { Topic } from './topics.ts';
 import type { Asker } from './asks.ts';
 import type { Recipe, TaskKind, WorkType } from './recipes.ts';
+import type { Producer } from './producers.ts';
 
 /** The quality aspects every indicator belongs to (ISO/IEC 25010). */
 export const aspects = [
@@ -303,6 +304,8 @@ export interface Plugin {
   taskKinds?: TaskKind[];
   /** Ordered steps, agent tasks and deterministic gates, that do work types. */
   recipes?: Recipe[];
+  /** Measurements and the artifacts they output, for `tolva measure` and the CI templates. */
+  producers?: Producer[];
 }
 
 /**
@@ -335,4 +338,5 @@ export const pluginCategories = [
   'workTypes',
   'taskKinds',
   'recipes',
+  'producers',
 ] as const satisfies readonly PluginCategory[];

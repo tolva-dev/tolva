@@ -6,13 +6,25 @@ import { toolEnv } from './env.ts';
 import { packageReleaseLookup, releaseCacheDir } from './releases.ts';
 import { installedPackages } from './packages.ts';
 import { localTools } from './source.ts';
+import { bundledTools, noBundle, type BundledTools } from '../measure/bundled-tools.ts';
+import { bundleOption } from '../measure/option.ts';
 
 /**
  * The tool source every measuring command uses: the tools of `root`'s working tree, or of
- * `revision` when given, so measuring a commit hits the cache of any earlier run on its tree.
+ * `revision` when given, so measuring a commit hits the cache of any earlier run on its tree. A
+ * measurement bundle of the same tree (`bundled`, else `--bundle`) answers before them.
  */
-export function toolSource(context: CommandContext, root: string, revision?: string): ToolSource {
-  return context.system.tools(context, root, revision);
+export function toolSource(
+  context: CommandContext,
+  root: string,
+  revision?: string,
+  bundled?: BundledTools,
+): ToolSource {
+  const tools = context.system.tools(context, root, revision);
+  if (bundled === noBundle) return tools;
+  const option = bundled ? undefined : bundleOption(context);
+  const given = bundled ?? (option && { bundle: option, trusted: true });
+  return given ? bundledTools(tools, given, gitTree(root, revision)) : tools;
 }
 
 /**

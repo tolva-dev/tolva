@@ -118,6 +118,7 @@ export const commandSpecs = {
       'fail-on': { type: 'string' },
       diff: { type: 'string' },
       artifacts: { type: 'string' },
+      bundle: { type: 'string' },
     },
   },
   'quality:fix': {
@@ -156,6 +157,18 @@ export const commandSpecs = {
     summary: 'Propose a release candidate from the merged changes, and release it once merged',
     options: { version: { type: 'string' } },
   },
+  'quality:measure': {
+    name: 'quality:measure',
+    aliases: ['measure'],
+    scope: 'read',
+    summary: 'Run the producers and write the measurement bundle verify, check, and record read',
+    options: {
+      out: { type: 'string' },
+      rev: { type: 'string' },
+      artifacts: { type: 'string' },
+      ci: { type: 'boolean' },
+    },
+  },
   'quality:record': {
     name: 'quality:record',
     aliases: [],
@@ -164,6 +177,7 @@ export const commandSpecs = {
     options: {
       local: { type: 'boolean' },
       artifacts: { type: 'string' },
+      bundle: { type: 'string' },
       runtime: { type: 'boolean' },
     },
   },
@@ -186,7 +200,12 @@ export const commandSpecs = {
     aliases: ['verify'],
     scope: 'forge',
     summary: 'Judge a pull request head and post the verdict and report',
-    options: { ci: { type: 'boolean' }, artifacts: { type: 'string' }, wait: { type: 'string' } },
+    options: {
+      ci: { type: 'boolean' },
+      artifacts: { type: 'string' },
+      bundle: { type: 'string' },
+      wait: { type: 'string' },
+    },
   },
   'stage:review': {
     name: 'stage:review',

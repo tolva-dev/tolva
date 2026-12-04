@@ -11,6 +11,7 @@ import {
   type Module,
   type Notifier,
   type Plugin,
+  type Producer,
   type PluginCategory,
   type ReleaseRegistry,
   type Recipe,
@@ -41,6 +42,7 @@ export interface Registry {
   workTypes: WorkType[];
   taskKinds: TaskKind[];
   recipes: Recipe[];
+  producers: Producer[];
 }
 
 /**

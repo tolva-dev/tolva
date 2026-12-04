@@ -46,8 +46,6 @@ jobs:
         with:
           name: tolva-sbom
           path: reports/sbom.cdx.json
-      - name: Collect CI contract artifacts for tolva
-        run: mkdir -p reports/artifacts/tolva-coverage && cp coverage/lcov.info reports/artifacts/tolva-coverage/
       - name: Install the toolchain rust-toolchain.toml pins
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -64,8 +62,18 @@ jobs:
           retention-days: 1
       - name: Install the pinned analysis tools and let tolva fetch the pinned packages
         run: scripts/ci-tools.sh
+      - name: Collect CI contract artifacts for tolva
+        run: mkdir -p reports/artifacts/tolva-coverage && cp coverage/lcov.info reports/artifacts/tolva-coverage/
       - name: Check tolva with tolva (CI contract findings)
         run: node packages/cli/dist/tolva.js quality:check --format sarif --artifacts reports/artifacts > reports/tolva.sarif
+      - name: Measure tolva into the bundle the verify and record jobs read
+        if: ${{ !cancelled() }}
+        uses: ./actions/measure
+        with:
+          lcov: coverage/lcov.info
+          junit: reports/junit.xml
+          sarif: reports/tolva.sarif
+          sbom: reports/sbom.cdx.json
       - name: Upload test results (CI contract)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -217,11 +225,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: tolva-*
-          path: reports/artifacts
-      - name: Install the pinned analysis tools and let tolva fetch the pinned packages
+      - name: Install the pinned analysis tools for the base, which has no bundle until main records one
         run: scripts/ci-tools.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -229,8 +233,13 @@ jobs:
           path: ${{ runner.temp }}/bin
       - name: Put the engine on the PATH
         run: chmod +x "$RUNNER_TEMP/bin/tolva-metrics"
-      - name: Gate the pull request with tolva itself
-        uses: ./
+      - name: Benchmarks of the bench job, which the check job's bundle does not hold
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tolva-*
+          path: reports/artifacts
+      - name: Gate the pull request with tolva itself, from the bundle of the check job
+        uses: ./actions/verify
         with:
           artifacts: reports/artifacts
 
@@ -250,26 +259,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Benchmarks of the bench job, which the check job's bundle does not hold
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: tolva-*
           path: reports/artifacts
-      - name: Install the pinned analysis tools and let tolva fetch the pinned packages
-        run: scripts/ci-tools.sh
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Record the indicators of this commit in tolva/history, from the bundle of the check job
+        uses: ./actions/record
         with:
-          name: engine
-          path: ${{ runner.temp }}/bin
-      - name: Put the engine on the PATH
-        run: chmod +x "$RUNNER_TEMP/bin/tolva-metrics"
-      - name: Record the indicators of this commit in tolva/history
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node packages/cli/dist/tolva.js quality:record --artifacts reports/artifacts
+          artifacts: reports/artifacts

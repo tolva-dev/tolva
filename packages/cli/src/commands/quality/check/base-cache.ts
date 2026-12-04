@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { CheckReport, Module } from '@tolva/core';
 import { gitTree } from '../../../runtime/git/tree.ts';
 import { fetchAllowed } from '../../../runtime/tools/local.ts';
+import type { BundledTools } from '../../../runtime/measure/bundled-tools.ts';
 import type { MeasureOptions } from './measure.ts';
 
 /** What else the base measurement reads, such as the benchmark baseline the head carries. */
@@ -31,6 +32,12 @@ export async function cachedBaseReport(
   remember(key, { at: now, report });
   report.catch(() => reports.delete(key));
   return report;
+}
+
+/** What a measurement bundle adds to the base key: the runs it carries, and whether it is trusted. */
+export async function bundleIdentity(bundled: BundledTools | undefined): Promise<unknown> {
+  const bundle = await bundled?.bundle;
+  return bundle ? { manifest: bundle.manifest, trusted: bundled?.trusted } : null;
 }
 
 async function baseKey(

@@ -18,7 +18,7 @@ import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { cachedBaseReport } from './base-cache.ts';
+import { bundleIdentity, cachedBaseReport } from './base-cache.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
@@ -28,6 +28,7 @@ import { revisionPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import { bundleArtifactSource, headBundle } from '../../../runtime/measure/option.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;
@@ -59,7 +60,9 @@ export function checkCommand(
       const records = await sources.history(context.cwd);
       const history = seriesOf(records);
       const weights = (await loadPurpose(workingTree))?.weights ?? {};
-      const artifacts = artifactsFrom(context.cwd, context.values.artifacts);
+      const artifacts =
+        (await bundleArtifactSource(context)) ??
+        artifactsFrom(context.cwd, context.values.artifacts);
       const active = await resolveModules(context, modules);
       const options = {
         modules: active,
@@ -70,13 +73,16 @@ export function checkCommand(
         select: context.positionals,
       };
       const tools = (revision?: string) => toolSource(context, context.cwd, revision);
-      const head = await measure(workingTree, { ...options, artifacts, tools: tools() });
+      const headTools = toolSource(context, context.cwd, undefined, headBundle(context, !base));
+      const head = await measure(workingTree, { ...options, artifacts, tools: headTools });
       const baseFs = base && (await sources.revision(context.cwd, base));
       const baseOptions = { ...options, tools: tools(base) };
       const baseReport =
         baseFs &&
-        (await cachedBaseReport({ root: context.cwd, revision: base }, baseOptions, () =>
-          measure(baseFs, baseOptions),
+        (await cachedBaseReport(
+          { root: context.cwd, revision: base, inputs: await baseInputs(context) },
+          baseOptions,
+          () => measure(baseFs, baseOptions),
         ));
       const report = base && baseReport ? diffReports(baseReport, head, base) : withoutParts(head);
       const scope = await sources.scope?.(context.cwd, (await ownerRegistry(context)).forges);
@@ -87,6 +93,11 @@ export function checkCommand(
     },
     render: renderReport,
   };
+}
+
+/** The base's tools pick up `--bundle` (trusted) when it measured the base tree. */
+async function baseInputs(context: CommandContext) {
+  return { bundle: await bundleIdentity(headBundle(context, true)) };
 }
 
 function parseOptions({ values }: CommandContext) {

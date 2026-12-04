@@ -10,9 +10,13 @@ value, high-water mark, drawdown, tolerance, trend, and status, and the signals 
 indicator. It observes and evaluates; it does not decide what to do about the result.
 
 ```
-tolva check [module|rule..] [--diff <base>] [--artifacts <dir>]
+tolva check [module|rule..] [--diff <base>] [--artifacts <dir>] [--bundle <dir>]
             [--format table|json|sarif] [--fail-on new|breach|any]
 ```
+
+`--bundle <dir>` reads a [measurement bundle](../ci-contract.md#the-measurement-bundle) of the
+working tree: its artifacts replace `--artifacts`, and its tool runs answer before any tool runs.
+With `--diff` the base is measured here, so the bundle is only a cache for the head.
 
 ### How it runs
 
@@ -88,6 +92,25 @@ tolva check [module|rule..] [--diff <base>] [--artifacts <dir>]
 - **sarif**: signals only, with `partialFingerprints` from the fingerprint and module, aspect, and
   indicator status in `properties`, for GitHub code scanning and inline annotations.
 
+## `quality:measure` (alias `measure`)
+
+Scope `read`. Runs the tolva-side [producers](../ci-contract.md#producers) and collects the
+repository-side ones' reports into a [measurement bundle](../ci-contract.md#the-measurement-bundle):
+the artifacts and `tolva-measure.json` (commit, tree, each producer with its version, duration, and
+status `ran` or `skipped` with the reason, and the artifacts' SHA-256 digests).
+
+```
+tolva measure [--out <dir>] [--rev <rev>] [--artifacts <dir>] [--ci]
+```
+
+- `--rev` measures a commit instead of the working tree at HEAD.
+- `--out` defaults to `tolva-measure` in the git directory, so the working tree stays clean; an
+  earlier bundle there is replaced, any other non-empty directory refused.
+- Repository-side reports come from `--artifacts`, then the producers' report paths in the checkout
+  when measuring HEAD, then the commit's CI artifacts unless `--ci` says this is the job producing
+  them.
+- It runs no repository code: repository-side producers are collected, never run.
+
 ## `quality:record`
 
 Scope `forge`. Measures `HEAD` and appends each indicator's value to `indicators.jsonl` on the
@@ -115,8 +138,11 @@ The daemon's record loop passes `--runtime` when the repository's default-branch
 ([`operate:daemon`](operate.md#operatedaemon)).
 
 ```
-tolva quality:record [--local] [--artifacts <dir>] [--runtime] [--dry-run]
+tolva quality:record [--local] [--artifacts <dir>] [--bundle <dir>] [--runtime] [--dry-run]
 ```
+
+`--bundle <dir>` records from a bundle of `HEAD` (refusing one of another commit) instead of
+measuring: the CI record job and the daemon pass it.
 
 `result`: the commit, whether it was recorded, the recorded values, and with `--runtime`
 `runtime`: `recorded` or `already-recorded`. `effects`:

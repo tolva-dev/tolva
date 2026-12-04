@@ -1,11 +1,29 @@
 import { staticArtifacts, type ArtifactSource } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { ciArtifacts, firstArtifacts } from './ci-artifacts.ts';
+import { ciArtifacts, firstArtifacts, withBundled } from './ci-artifacts.ts';
 import { actionsApi, actionsWorkflow } from './forge.fixtures.ts';
 import { repositoryWithRemote } from '../git/git.fixtures.ts';
 
 const failing: ArtifactSource = { get: async () => Promise.reject(new Error('down')) };
 const config = { repo: undefined, owner: undefined, issues: [] };
+
+describe('withBundled', () => {
+  it('reads an artifact from the tolva-measure bundle when it was not uploaded alone', async () => {
+    const source = withBundled(
+      staticArtifacts({
+        'tolva-tests': { 'a.xml': 'alone' },
+        'tolva-measure': { 'tolva-coverage/lcov.info': 'bundled', 'tolva-tests/a.xml': 'bundled' },
+      }),
+    );
+    expect(Object.fromEntries((await source.get('tolva-tests')) ?? [])).toEqual({
+      'a.xml': 'alone',
+    });
+    expect(Object.fromEntries((await source.get('tolva-coverage')) ?? [])).toEqual({
+      'lcov.info': 'bundled',
+    });
+    expect(await source.get('tolva-sbom')).toBeUndefined();
+  });
+});
 
 describe('firstArtifacts', () => {
   it('takes each artifact from the first source that has it, skipping failures', async () => {
