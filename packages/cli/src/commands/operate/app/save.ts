@@ -1,15 +1,19 @@
-import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { AppSetup, RegisteredApp } from '@tolva/core';
 import { Document, isMap, parseDocument } from 'yaml';
 import { deprecatedForgeSections } from '../../../runtime/forge/settings.ts';
+import { writeFileAtomic } from '../../../runtime/storage/atomic.ts';
 
 export interface Saved {
   privateKeyPath: string;
   configPath: string;
 }
 
-/** Writes the private key beside the owner config, readable only by its owner, and points the config at it. */
+/**
+ * Writes the private key beside the owner config, readable only by its owner, and points the config
+ * at it; each file is replaced whole, so a crash or a concurrent reader never sees half of one.
+ */
 export async function saveApp(
   forge: { id: string; setup: AppSetup },
   app: RegisteredApp,
@@ -17,10 +21,11 @@ export async function saveApp(
 ): Promise<Saved> {
   const privateKeyPath = keyPath(configPath, app.slug);
   await mkdir(dirname(configPath), { recursive: true, mode: 0o700 });
-  await writeFile(privateKeyPath, app.privateKey, { mode: 0o600 });
+  await writeFileAtomic(privateKeyPath, app.privateKey, { mode: 0o600 });
   await chmod(privateKeyPath, 0o600);
   const settings = forge.setup.settings({ id: app.id, privateKeyPath });
-  await writeFile(configPath, withSection(await existing(configPath), forge.id, settings));
+  const config = withSection(await existing(configPath), forge.id, settings);
+  await writeFileAtomic(configPath, config, { mode: 0o600 });
   return { privateKeyPath, configPath };
 }
 

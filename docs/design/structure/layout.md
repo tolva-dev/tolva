@@ -66,6 +66,7 @@ packages/
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
 │     ├─ storage/     the managed temp root, the stores' disk budgets, pruning, and disk use
+│     ├─ locks/       lock files with pid and start-time reclaim, subject locks, keyed mutexes
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/
@@ -76,7 +77,7 @@ packages/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
    │             shell/  swift/  dart/  elixir/  cpp/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
-   ├─ notifiers/webhook/   notifiers/slack/
+   ├─ notifiers/webhook/   notifiers/slack/   notifiers/email/   notifiers/desktop/
    ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 crates/tolva-metrics/          the metrics engine in Rust: one table per language (src/languages/)

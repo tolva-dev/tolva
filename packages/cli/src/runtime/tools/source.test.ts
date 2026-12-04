@@ -71,6 +71,14 @@ describe('localTools', () => {
     expect(call?.cwd).toBe(join(call?.args[1] ?? '', '..', 'output'));
   });
 
+  it('runs identical tool runs of two commands at once only once', async () => {
+    const cache = memoryToolCache();
+    const [first, second] = [tools({ cache }), tools({ cache })];
+    await Promise.all([first.source.run(toy), second.source.run(toy)]);
+    const scans = [...first.calls, ...second.calls].filter((input) => input.args[0] === 'scan');
+    expect(scans).toHaveLength(1);
+  });
+
   it('reuses the output cached for the same tool and tree', async () => {
     const cache = memoryToolCache();
     await tools({ cache }).source.run(toy);

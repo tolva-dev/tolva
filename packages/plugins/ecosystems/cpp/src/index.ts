@@ -3,8 +3,9 @@ import { conanUpdates } from './conan-updates.ts';
 import { cmakeRecipe } from './recipe.ts';
 import { submoduleUpdates } from './submodule-updates.ts';
 import { vcpkgUpdates } from './vcpkg-updates.ts';
+import { cppLinter } from './linters.ts';
 
-/** C and C++ by their build files, with vcpkg, Conan, and git submodules for dependencies. */
+/** C and C++ by their build files and linter configuration, with vcpkg, Conan, and git submodules. */
 export const cpp: Ecosystem = {
   id: 'cpp',
   commentMarkers: [
@@ -20,6 +21,7 @@ export const cpp: Ecosystem = {
     { file: 'conanfile.py', fact: 'packageManagers', value: 'conan' },
     { file: '.gitmodules', fact: 'packageManagers', value: 'gitsubmodule' },
   ],
+  linters: [cppLinter],
   updateEcosystems: { vcpkg: 'vcpkg', gitsubmodule: 'gitsubmodule' },
   ciRecipes: [cmakeRecipe],
   dependencyUpdates: [vcpkgUpdates, conanUpdates, submoduleUpdates],

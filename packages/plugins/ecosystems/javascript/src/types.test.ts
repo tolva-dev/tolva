@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Module } from '@tolva/core';
-import { signalsOf } from '@tolva/core/testing';
+import { fedModule, signalsOf } from '@tolva/core/testing';
 import { javascript } from './index.ts';
 import { typescriptEscapes } from './types.ts';
 
-const types: Module = {
-  id: 'types',
-  summary: 'types',
-  appliesTo: () => true,
-  providers: [],
-  rules: [],
-};
+const types = fedModule('types', 'types/strict-off', javascript);
 const ts = { languages: ['typescript'] };
 
 describe('typescript escapes', () => {
@@ -29,20 +22,23 @@ describe('typescript escapes', () => {
   });
 });
 
-describe('types rules: strict mode', () => {
-  const config = async (text: string) =>
-    (await signalsOf(types, { 'tsconfig.json': text }, ts, [javascript])).map((s) => s.rule);
+describe('tsconfig feeding types/strict-off', () => {
+  const settings = async (files: Record<string, string>, facts = ts) =>
+    (await signalsOf(types, files, facts, [javascript])).map((s) => s.value);
+  const config = (text: string) => settings({ 'tsconfig.json': text });
+  const off = [{ path: 'tsconfig.json', message: 'strict mode is off' }];
 
   it('reports strict mode off unless a base config may enable it', async () => {
-    expect(await config('{\n  // no strict\n  "compilerOptions": {}\n}')).toEqual([
-      'types/strict-off',
-    ]);
-    expect(await config('{ "compilerOptions": { "strict" : false } }')).toEqual([
-      'types/strict-off',
-    ]);
+    expect(await config('{\n  // no strict\n  "compilerOptions": {}\n}')).toEqual(off);
+    expect(await config('{ "compilerOptions": { "strict" : false } }')).toEqual(off);
     expect(await config('{ "compilerOptions": { "strict": true, } }')).toEqual([]);
     expect(await config('{ "extends": "@tsconfig/strictest" }')).toEqual([]);
-    const base = await signalsOf(types, { 'tsconfig.base.json': '{}' }, ts, [javascript]);
-    expect(base.map((s) => s.location?.path)).toEqual(['tsconfig.base.json']);
+    expect(await settings({ 'tsconfig.base.json': '{}' })).toEqual([
+      { path: 'tsconfig.base.json', message: 'strict mode is off' },
+    ]);
+  });
+
+  it('reads tsconfig only in TypeScript repositories', async () => {
+    expect(await settings({ 'tsconfig.json': '{}' }, { languages: ['javascript'] })).toEqual([]);
   });
 });

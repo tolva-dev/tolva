@@ -10,6 +10,7 @@ import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { landWrites } from './writes.ts';
 import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LandResult {
@@ -33,7 +34,10 @@ export type ForgeFactory = (
 export function landCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LandResult> = {
     ...commandSpecs['stage:land'],
-    run: (ctx) => land(ctx, forgeFor),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, pullSubject(ctx.positionals[0]), forgeFor, (locked) =>
+        land(ctx, locked),
+      ),
     render: renderLand,
   };
   return command;

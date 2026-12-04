@@ -1,7 +1,9 @@
 import { cLikeComments, type Ecosystem, type Plugin } from '@tolva/plugin';
 import { coverletCoverageCommand } from './coverage.ts';
+import { csharpLinter } from './linters.ts';
 import { dotnetRecipe } from './recipe.ts';
 import { dotnet as dotnetRuntime } from './runtime.ts';
+import { typesRules } from './strictness.ts';
 import { nugetUpdates } from './updates.ts';
 
 const projects = '**/*.{csproj,fsproj,sln}';
@@ -18,10 +20,12 @@ export const dotnet: Ecosystem = {
     { glob: projects, fact: 'packageManagers', value: 'nuget' },
   ],
   runtimes: [dotnetRuntime],
+  linters: [csharpLinter],
   updateEcosystems: { nuget: 'nuget' },
   ciRecipes: [dotnetRecipe],
   dependencyUpdates: [nugetUpdates],
   coverage: [coverletCoverageCommand],
+  moduleRules: [typesRules],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-dotnet', ecosystems: [dotnet] };

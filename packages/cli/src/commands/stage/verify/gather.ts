@@ -15,6 +15,7 @@ import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { changeBundles, headArtifacts } from './bundles.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
+import { fetchOrigin } from '../../../runtime/git/fetch.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
 import { apiOutcome } from './api.ts';
@@ -47,7 +48,8 @@ export async function gatherChange(
 ) {
   const root = ctx.cwd;
   const pull = await forge.pullRequest(number);
-  const { head, base } = await fetchRevisions(root, number, pull.baseRef, pull.headSha);
+  const revisions = await fetchRevisions(root, number, pull, ctx.env);
+  const { head, base, baseHead } = revisions;
   const registry = await loadRegistry(ctx);
   const agents = boundAgents(agentsFor, registry.agents);
   const origin = originOf(pull, registry.bots, forge.repo);
@@ -95,13 +97,13 @@ export async function gatherChange(
   });
   const runtime = await verifyRuntime(
     ctx,
-    { policy: `origin/${pull.baseRef}`, head, base: compared },
+    { policy: baseHead, head, base: compared },
     change,
     caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
     { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
   );
   const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
-  const attributes = await gitOrUndefined(root, ['show', `origin/${pull.baseRef}:.gitattributes`]);
+  const attributes = await gitOrUndefined(root, ['show', `${baseHead}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
   const lockfiles = lockfileNames(registry.ecosystems);
   const outside = outsideBudget(attributes, lockfiles, isTest);
@@ -119,7 +121,6 @@ export async function gatherChange(
     budget,
     configured,
   );
-  const policy = await gitOrUndefined(root, ['rev-parse', `origin/${pull.baseRef}`]);
   const areas = configured
     ? areasOf(
         files.map((file) => file.path),
@@ -152,7 +153,7 @@ export async function gatherChange(
     diff,
     files,
     summary,
-    policy: { ref: pull.baseRef, ...(policy && { sha: policy.trim() }) },
+    policy: { ref: pull.baseRef, sha: baseHead },
     ignoredAnswers: countedIgnored(answers.ignored),
     typed,
     agents,
@@ -196,18 +197,25 @@ function waitSeconds(value: unknown): number {
   return seconds;
 }
 
+/**
+ * Fetches the pull request's head and base under the clone's ref lock, and resolves the base branch
+ * to its commit once: everything after reads that commit, never the moving `origin/<base>`.
+ */
 export async function fetchRevisions(
   root: string,
   number: number,
-  baseRef: string,
-  expected: string,
+  { baseRef, headSha }: { baseRef: string; headSha: string },
+  env?: Record<string, string | undefined>,
 ) {
   const ref = `refs/tolva/pull/${number}`;
-  await git(root, ['fetch', '--quiet', 'origin', `+refs/pull/${number}/head:${ref}`, baseRef]);
+  await fetchOrigin(root, [`+refs/pull/${number}/head:${ref}`, baseRef], env ? { env } : {});
   const head = (await git(root, ['rev-parse', ref])).trim();
-  if (head !== expected) {
+  if (head !== headSha) {
     throw new CliError(`pull request ${number} moved to ${head.slice(0, 7)} while verifying`);
   }
-  const base = (await git(root, ['merge-base', `origin/${baseRef}`, head])).trim();
-  return { head, base };
+  const baseHead = (
+    await git(root, ['rev-parse', '--verify', `origin/${baseRef}^{commit}`])
+  ).trim();
+  const base = (await git(root, ['merge-base', baseHead, head])).trim();
+  return { head, base, baseHead };
 }

@@ -2,6 +2,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { startTimeOf } from '../../../runtime/locks/owner.ts';
 import { removeStaleWorktrees, staleWorktrees } from './worktrees.ts';
 import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
@@ -49,5 +50,17 @@ describe('removeStaleWorktrees', () => {
     expect(git('worktree', 'list')).toContain(live);
     await expect(stat(join(temp, 'run-1', 'tolva-dead'))).rejects.toThrow();
     expect((await stat(live)).isDirectory()).toBe(true);
+  });
+
+  it('removes the worktree of a reused pid, judged by the start time its marker records', async () => {
+    const { root, git } = await repositoryWithRemote({ 'a.txt': 'a' });
+    const temp = await temporaryDirectory('worktrees-test-');
+    const parent = join(temp, 'run-1', 'tolva-reused');
+    await mkdir(parent, { recursive: true });
+    const owner = { pid: process.ppid, start: 'a process before this one' };
+    await writeFile(join(parent, 'owner.pid'), JSON.stringify(owner));
+    git('worktree', 'add', '--detach', '-q', join(parent, 'tree'), 'HEAD');
+    const removed = await removeStaleWorktrees(root, temp);
+    expect(removed).toEqual(startTimeOf(process.ppid) === null ? [] : [join(parent, 'tree')]);
   });
 });

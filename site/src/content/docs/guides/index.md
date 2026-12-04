@@ -16,7 +16,7 @@ and know the [concepts](../concepts/index.md).
 | [External reviewers](external-reviewers.md)          | Combine CodeRabbit, Copilot, or Greptile with tolva's review     |
 | [Dependency updates](dependency-updates.md)          | Review and land Dependabot and Renovate pull requests            |
 | [Agents, models, and budgets](agents-and-budgets.md) | Pick agents per task and cap what they spend                     |
-| [Notifications](notifications.md)                    | Hear about decisions by webhook or Slack                         |
+| [Notifications](notifications.md)                    | Hear about decisions by webhook, Slack, email, or desktop        |
 | [Web UI](web-ui.md)                                  | See the state of your repositories and answer decisions          |
 | [Container](container.md)                            | Run the daemon from the image, with a health check and a drain   |
 | [Writing plugins](plugins.md)                        | Add checks, languages, reviewers, notifiers, or work types       |

@@ -67,5 +67,5 @@ never count. `tolva operate:decisions` lists every decision waiting for you.
   at most one new decision issue per repository per day.
 - Every question states what tolva will do without an answer, and when.
 
-The daemon can also send new decisions to you by webhook or Slack
+The daemon can also send new decisions to you by webhook, Slack, email, or a desktop toast
 ([notifications](../guides/notifications.md)); you still answer on GitHub.

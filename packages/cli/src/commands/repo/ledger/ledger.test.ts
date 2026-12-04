@@ -64,12 +64,13 @@ describe('repo:ledger', () => {
   });
 
   it('runs tools at the default branch', async () => {
-    const { root } = await repositoryWithRemote({ 'a.txt': 'a' });
+    const { root, git } = await repositoryWithRemote({ 'a.txt': 'a' });
     const { system, calls } = recordingTools();
     const io = fakeIo({}, { cwd: root, system });
     const command = ledgerCommand([toyModule], async () => fakeForge());
     expect(await run(['repo:ledger', '--dry-run'], [command] as never, io)).toBe(0);
-    expect(calls).toEqual([{ root, revision: 'origin/main', runs: ['toy 1.2.3'] }]);
+    const revision = git('rev-parse', 'origin/main');
+    expect(calls).toEqual([{ root, revision, runs: ['toy 1.2.3'] }]);
   });
 });
 
