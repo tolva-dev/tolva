@@ -24,6 +24,14 @@ describe('removeReporting', () => {
     expect(existsSync(dir)).toBe(false);
   });
 
+  it('counts a worker directory by what it holds', () => {
+    const dir = runDir([]);
+    mkdirSync(join(dir, 'worker-1', 'tolva-1000'), { recursive: true });
+    mkdirSync(join(dir, 'worker-2'));
+    writeFileSync(join(dir, 'worker-2', 'stray.txt'), '');
+    expect(removeReporting(dir)).toMatch(/left 1 entries[^]*worker-2\/stray\.txt$/);
+  });
+
   it('lists the first twenty entries and counts the rest', () => {
     const dir = runDir(Array.from({ length: 23 }, (_, i) => `f${String(i).padStart(2, '0')}`));
     expect(removeReporting(dir)).toMatch(/f19\n {2}… and 3 more$/);
