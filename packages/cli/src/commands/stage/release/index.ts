@@ -3,10 +3,8 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { fetchOrigin } from '../../../runtime/git/fetch.ts';
-import { heldBy } from '../../../runtime/stage/hold.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
+import { repositoryAccess } from '../../../runtime/stage/repository-access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { propose, type Release } from './propose.ts';
 import { publish } from './publish-run.ts';
@@ -38,10 +36,7 @@ export function releaseCommand(
 
 async function release(context: CommandContext, forgeFor: ForgeFactory, agentsFor: AgentPicker) {
   const override = versionOption(context.values.version);
-  const tolva = await forgeFor(context.cwd, context.env);
-  const ctx = await defaultPolicy(context, tolva);
-  const { view: forge, writer } = writeAccess(ctx, { tolva });
-  const held = await heldBy(forge);
+  const { ctx, forge, writer, held } = await repositoryAccess(context, forgeFor);
   if (held) return outcomeOf({ outcome: 'held', detail: held });
   const policy = ctx.config.repo?.release ?? {};
   const base = await forge.defaultBranch();

@@ -38,6 +38,22 @@ export async function writeFiles(root: string, files: Record<string, string>) {
   }
 }
 
+/**
+ * Commits `change` on a `feature` branch and pushes it as the head of pull request 5, then
+ * switches back to main: the head commit.
+ */
+export async function pushPullRequest(root: string, change: Record<string, string>) {
+  const git = gitIn(root);
+  git('switch', '-q', '-c', 'feature');
+  await writeFiles(root, change);
+  git('add', '.');
+  git('commit', '-qm', 'change');
+  git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
+  const head = git('rev-parse', 'HEAD');
+  git('switch', '-q', 'main');
+  return head;
+}
+
 /** Commits files on main and pushes them, as policy changes merged on the default branch. */
 export async function commitOnMain(root: string, files: Record<string, string>) {
   const git = gitIn(root);

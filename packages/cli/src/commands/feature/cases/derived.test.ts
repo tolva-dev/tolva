@@ -9,7 +9,7 @@ import { run } from '../../../runtime/cli/run.ts';
 import { memoryReader } from '../../../runtime/history/events.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { pushPullRequest, repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { featureCasesCommand } from './index.ts';
 
 const listed = 'Lists orders.';
@@ -112,13 +112,7 @@ describe('feature:cases for uncovered claims', () => {
 
   it('derives cases from a pull request in a worktree of its head, with its diff', async () => {
     const repo = await repositoryWithRemote(repository);
-    repo.git('switch', '-q', '-c', 'feature');
-    await writeFiles(repo.root, { 'a.js': 'console.log("--empty");\n' });
-    repo.git('add', '.');
-    repo.git('commit', '-qm', 'change');
-    repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
-    const head = repo.git('rev-parse', 'HEAD');
-    repo.git('switch', '-q', 'main');
+    const head = await pushPullRequest(repo.root, { 'a.js': 'console.log("--empty");\n' });
     const forge = fakeForge({
       pullRequest: vi.fn(async () => pullDetails({ number: 5, headSha: head })),
       changedFiles: vi.fn(async () => ['src/order_list.js']),

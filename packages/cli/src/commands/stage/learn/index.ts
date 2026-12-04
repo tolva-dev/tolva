@@ -6,7 +6,6 @@ import { commitFiles } from '../../../runtime/git/git-commit.ts';
 import { gitOrUndefined } from '../../../runtime/git/git.ts';
 import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
 import {
   plannedProposal,
   proposalWrites,
@@ -24,8 +23,7 @@ import {
 } from './compile.ts';
 import { lessonsFromDeclines } from './declined.ts';
 import { configPath, withIgnores } from './config-edit.ts';
-import { heldBy } from '../../../runtime/stage/hold.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
+import { repositoryAccess } from '../../../runtime/stage/repository-access.ts';
 import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
@@ -50,10 +48,7 @@ export function learnCommand(forgeFor: ForgeFactory = originForge) {
 }
 
 async function learn(context: CommandContext, forgeFor: ForgeFactory) {
-  const tolva = await forgeFor(context.cwd, context.env);
-  const ctx = await defaultPolicy(context, tolva);
-  const { view: forge, writer } = writeAccess(ctx, { tolva });
-  const held = await heldBy(forge);
+  const { ctx, forge, writer, held } = await repositoryAccess(context, forgeFor);
   if (held) return waiting({ outcome: 'held', detail: held, entries: [] });
   const { open, closed } = await repositoryPulls(forge);
   if (open.some((pull) => pull.headRef === learnBranch))
