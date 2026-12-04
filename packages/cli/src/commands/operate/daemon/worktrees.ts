@@ -4,6 +4,12 @@ import { processAlive } from '../../../runtime/daemon/process.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { worktreeOwnerFile } from '../../../runtime/git/worktree.ts';
 import { runPrefix, tempBase } from '../../../runtime/storage/temp.ts';
+import {
+  ownerAlive,
+  parseOwner,
+  startTimeOf,
+  type ProcessOwner,
+} from '../../../runtime/locks/owner.ts';
 
 /** One entry of `git worktree list --porcelain`. */
 interface Listed {
@@ -39,24 +45,30 @@ export async function removeStaleWorktrees(
   const listing = await git(path, ['worktree', 'list', '--porcelain']);
   const owners = await ownersOf(listing, temp);
   const stale = staleWorktrees(listing, temp, (tree) => {
-    const pid = owners.get(tree);
-    return pid !== undefined && alive(pid);
+    const owner = owners.get(tree);
+    return owner !== undefined && ownerAlive(owner, { alive, startOf: startTimeOf });
   });
   await Promise.all(stale.map((tree) => removeTree(path, tree, temp)));
   await git(path, ['worktree', 'prune']);
   return stale;
 }
 
-/** The pid each temporary worktree's marker names; none for a marker that is missing or unreadable. */
-async function ownersOf(listing: string, temp: string): Promise<Map<string, number>> {
+/** The process each temporary worktree's marker names; none for a missing or unreadable one. */
+async function ownersOf(listing: string, temp: string): Promise<Map<string, ProcessOwner>> {
   const owned = listed(listing).filter((tree) => ownedBy(tree.path, temp));
   const read = await Promise.all(
     owned.map(async ({ path }) => {
       const text = await readFile(join(dirname(path), worktreeOwnerFile), 'utf8').catch(() => '');
-      return [path, Number.parseInt(text, 10)] as const;
+      return [path, markerOwner(text)] as const;
     }),
   );
-  return new Map(read.filter(([, pid]) => Number.isInteger(pid)));
+  return new Map(read.flatMap(([path, owner]) => (owner ? [[path, owner] as const] : [])));
+}
+
+/** A marker's owner: its pid and start time, or a bare pid as markers before start times held. */
+function markerOwner(text: string): ProcessOwner | undefined {
+  const pid = Number.parseInt(text, 10);
+  return parseOwner(text) ?? (Number.isInteger(pid) ? { pid, start: null } : undefined);
 }
 
 async function removeTree(clone: string, tree: string, temp: string) {

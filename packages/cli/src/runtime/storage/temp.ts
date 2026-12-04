@@ -2,9 +2,13 @@ import { rmdirSync, rmSync } from 'node:fs';
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { recordOwner } from '../locks/owner.ts';
 
 /** The name of a run directory before its pid. */
 export const runPrefix = 'run-';
+
+/** In each run directory, its process's pid and start time, so a sweep never takes a live one. */
+export const runOwnerFile = 'owner.json';
 
 type Env = Record<string, string | undefined>;
 
@@ -21,6 +25,7 @@ export async function tempDir(prefix: string): Promise<string> {
   installCleanup();
   const run = runDir();
   await mkdir(run, { recursive: true, mode: 0o700 });
+  if (!made.has(run)) await recordOwner(run, runOwnerFile);
   made.add(run);
   return mkdtemp(join(run, prefix));
 }

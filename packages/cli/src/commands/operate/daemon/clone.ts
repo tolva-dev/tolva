@@ -3,13 +3,10 @@ import { dirname, join } from 'node:path';
 import { withCloneLock } from '../../../runtime/git/fetch.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { recordOwner } from '../../../runtime/locks/owner.ts';
-import { clonesPath } from '../../../runtime/storage/stores.ts';
+import { cloneOwnerFile, clonesPath } from '../../../runtime/storage/stores.ts';
 import { removeStaleWorktrees } from './worktrees.ts';
 
 export const cloneRoot = clonesPath;
-
-/** In each clone's git directory, the daemon using it, so a prune never removes it from under it. */
-export const cloneOwnerFile = 'tolva-owner.json';
 
 /**
  * Clones the repository once, then refreshes it: one fetch of every branch per pass, under the
