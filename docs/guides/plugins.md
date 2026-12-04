@@ -27,6 +27,7 @@ against `@tolva/plugin` by `pnpm typecheck` and loaded by the cli's tests.
   | `topics`, `asks`                    | [decision topic](#decision-topic) and its askers     |
   | `releaseRegistries`                 | [release registry](#tool-requirement), for tool pins |
   | `workTypes`, `taskKinds`, `recipes` | [work type, task kind, and recipe](#recipe)          |
+  | `producers`                         | [producer](#producer), for `tolva measure`           |
 
   A tool requirement is not a category: a module's providers declare it
   ([tool requirement](#tool-requirement)).
@@ -57,6 +58,7 @@ interface Plugin {
   workTypes?: WorkType[]; // kinds of work, each done by one recipe
   taskKinds?: TaskKind[]; // kinds of agent task recipe steps name
   recipes?: Recipe[]; // ordered agent and deterministic steps that do work types
+  producers?: Producer[]; // measurements and the artifacts they output, for tolva measure
 }
 ```
 
@@ -790,6 +792,39 @@ one no plugin registers), not a step a stage can run.
   `dependency-review`, and `refute`. The built-in `dependency-update` recipe, whose one step names
   `dependency-review`, exists so `recipes.dependency-update` reaches the dependency review of an
   update bot's pull request; no stage runs it as steps.
+
+## Producer
+
+A producer measures one thing and outputs one standard artifact into the measurement bundle
+`tolva measure` writes ([CI contract](../design/interfaces/ci-contract.md#producers)). Its `side`
+says where it runs:
+
+- `repository`: in the project's environment. `reports` names where its steps leave the report in
+  the checkout, `steps` gives the CI steps that write it, and `local` the commands that write it on
+  a machine with the project's toolchain. `tolva measure` collects the report; it never runs
+  repository code.
+- `tolva`: inside tolva. `tools` names the pinned [tools](#tool-requirement) it needs and `run`
+  runs them through the tool runner it gets in its context, returning its artifact's files. A
+  tool a check module requires needs no producer of its own: tolva derives one per tool.
+
+```ts
+export const tapTests: Producer = {
+  id: 'tap-tests',
+  summary: 'Test results from node --test as TAP',
+  side: 'repository',
+  artifact: { name: reportArtifacts.tests, format: 'TAP' },
+  reports: async ({ facts }) => (facts.languages.includes('javascript') ? [tapReport] : []),
+  steps: async () => [
+    '      - name: Test with TAP output',
+    `        run: mkdir -p reports && node --test --test-reporter=tap > ${tapReport}`,
+  ],
+};
+```
+
+The manifest records every producer as `ran` or `skipped` with the reason, so a missing report
+shows up instead of silently disabling the rules that read it
+([examples/plugins/report](../../examples/plugins/report/index.ts), beside the TAP format it
+writes).
 
 ## Testing
 

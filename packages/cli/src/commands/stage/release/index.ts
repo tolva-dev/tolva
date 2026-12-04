@@ -11,6 +11,7 @@ import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { propose, type Release } from './propose.ts';
 import { publish } from './publish-run.ts';
 import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ReleaseView {
   outcome: 'published' | 'opened' | 'planned' | 'idle' | 'held' | 'stale' | 'refused' | 'waiting';
@@ -25,11 +26,7 @@ export function releaseCommand(
   agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<ReleaseView> = {
-    name: 'stage:release',
-    aliases: ['release'],
-    scope: 'forge',
-    summary: 'Propose a release candidate from the merged changes, and release it once merged',
-    options: { version: { type: 'string' } },
+    ...commandSpecs['stage:release'],
     run: (ctx) =>
       withSubjectLock(ctx.env, repositoryWork, forgeFor, (locked) =>
         release(ctx, locked, agentsFor),

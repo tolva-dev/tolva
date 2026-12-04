@@ -29,6 +29,7 @@ import { decisionLabel } from './body.ts';
 import { planDecisions } from './plan.ts';
 import { askInput, pluginAsks } from './plugin-asks.ts';
 import type { DecisionResult } from './steps.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface DecisionsView {
   base: string;
@@ -43,11 +44,7 @@ export function decisionsCommand(
   history: HistoryReader = readHistory,
 ) {
   const command: Command<DecisionsView> = {
-    name: 'repo:decisions',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Ask tolva:decision issues and apply the answers people give',
-    options: {},
+    ...commandSpecs['repo:decisions'],
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);

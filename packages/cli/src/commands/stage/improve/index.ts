@@ -30,6 +30,7 @@ import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { plannedProposal } from '../../../runtime/writer/proposal.ts';
 import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ImproveView {
   rule?: string;
@@ -59,11 +60,7 @@ export function improveCommand(
   run?: RunProcess,
 ) {
   const command: Command<ImproveView> = {
-    name: 'stage:improve',
-    aliases: ['improve'],
-    scope: 'forge',
-    summary: 'Open one pull request that fixes the most pressing signals of one rule',
-    options: {},
+    ...commandSpecs['stage:improve'],
     run: (ctx) =>
       withSubjectLock(ctx.env, repositoryWork, forgeFor, async (locked) =>
         improve(await onDefaultBranch(ctx, locked, modules), { agentFor, run }),

@@ -21,6 +21,7 @@ import type { ImplementRound } from './implement-run.ts';
 import { lazy } from './lazy.ts';
 import { buildPlan } from './plan-step.ts';
 import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface BuildView {
   base: string;
@@ -35,13 +36,7 @@ export function buildCommand(
   agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<BuildView> = {
-    name: 'stage:build',
-    aliases: ['build'],
-    scope: 'forge',
-    summary:
-      "Take the next Build discussion round, apply owners' answers, propose approved features, " +
-      'plan goal features into issues, or with --implement implement the next planned issue',
-    options: { implement: { type: 'boolean' } },
+    ...commandSpecs['stage:build'],
     run: (context) =>
       withSubjectLock(context.env, repositoryWork, forgeFor, (locked) =>
         buildIn(context, locked, agentsFor),

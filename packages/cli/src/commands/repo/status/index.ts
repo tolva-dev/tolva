@@ -16,6 +16,7 @@ import { resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { aspectsSummary, renderAspectsSummary, type AspectsSummary } from './aspects.ts';
 import { headHotspots, renderHotspots, type HotspotReader } from './hotspots.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface StatusView {
   purpose: { written: boolean; issues: string[] };
@@ -33,11 +34,7 @@ export function statusCommand(
   hotspots: HotspotReader = headHotspots,
 ): Command<StatusView> {
   return {
-    name: 'repo:status',
-    aliases: ['status'],
-    scope: 'read',
-    summary: 'Show where the repository stands against its purpose and quality history',
-    options: {},
+    ...commandSpecs['repo:status'],
     async run(context) {
       const fs = nodeFileSystem(context.cwd);
       const purpose = await loadPurpose(fs);

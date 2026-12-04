@@ -15,6 +15,7 @@ import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { ledgerLabel } from './body.ts';
 import { planLedger, plannedWork } from './plan.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LedgerView {
   base: string;
@@ -26,11 +27,7 @@ export function ledgerCommand(
   forgeFor: ForgeFactory = originForge,
 ) {
   const command: Command<LedgerView> = {
-    name: 'repo:ledger',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Keep tolva:report issues in step with report-only signals',
-    options: {},
+    ...commandSpecs['repo:ledger'],
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);

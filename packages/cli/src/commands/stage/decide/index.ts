@@ -23,6 +23,7 @@ import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts
 import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
 import { renderDecide } from './render.ts';
 import { openDecision, type OpenDecision } from './subject.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface DecideResult {
   number: number;
@@ -40,11 +41,7 @@ const usageLine =
 
 export function decideCommand(forgeFor: ForgeFactory = personForge) {
   const command: Command<DecideResult> = {
-    name: 'stage:decide',
-    aliases: ['decide'],
-    scope: 'forge',
-    summary: 'Answer an open decision as yourself, by posting its /tolva command',
-    options: {},
+    ...commandSpecs['stage:decide'],
     run: (ctx) => decide(ctx, forgeFor),
     render: renderDecide,
   };

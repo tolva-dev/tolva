@@ -27,7 +27,13 @@ const pins = new Map([
   ['actions/setup-python', `actions/setup-python@${sha('e')} # v6`],
   ['actions/setup-go', `actions/setup-go@${sha('f')} # v6`],
   ['astral-sh/setup-uv', `astral-sh/setup-uv@${sha('1')} # v7`],
-  ['tolva-dev/tolva', `tolva-dev/tolva@${sha('2')} # v0.1.0`],
+  ...['measure', 'verify', 'record'].map(
+    (job) =>
+      [
+        `tolva-dev/tolva/actions/${job}`,
+        `tolva-dev/tolva/actions/${job}@${sha('2')} # v0.1.0`,
+      ] as const,
+  ),
 ]);
 const facts = (overrides: Partial<RepoFacts>): RepoFacts => ({
   languages: [],
@@ -55,9 +61,12 @@ async function workflow(files: Record<string, string>, repoFacts: RepoFacts) {
   });
 }
 
+type Steps = { steps: { run?: string; uses?: string }[] };
+
 async function actionSignals(text: string) {
-  const steps = (parse(text) as { jobs: { gate: { steps: { run?: string; uses?: string }[] } } })
-    .jobs.gate.steps;
+  const jobs = (parse(text) as { jobs: Record<string, Steps> }).jobs;
+  expect(Object.keys(jobs)).toEqual(['measure', 'verify', 'record']);
+  const steps = Object.values(jobs).flatMap((job) => job.steps);
   expect(steps.every((step) => step.run !== undefined || step.uses !== undefined)).toBe(true);
   const report = await runCheck({
     modules: [actions],
@@ -68,11 +77,13 @@ async function actionSignals(text: string) {
 }
 
 describe('workflowTemplate', () => {
-  it('writes a minimal gate when no recipe applies, and passes tolva’s own workflow rules', async () => {
+  it('writes measure, verify, and record jobs when no recipe applies, passing tolva’s own workflow rules', async () => {
     const text = await workflow({}, facts({}));
     expect(text).toContain(`actions/checkout@${sha('a')} # v7`);
     expect(text).toContain('    branches: [main]');
-    expect(text).toContain(`      - uses: tolva-dev/tolva@${sha('2')} # v0.1.0\n`);
+    expect(text).toContain(`      - uses: tolva-dev/tolva/actions/measure@${sha('2')} # v0.1.0\n`);
+    expect(text).toContain(`      - uses: tolva-dev/tolva/actions/verify@${sha('2')} # v0.1.0\n`);
+    expect(text).toContain(`      - uses: tolva-dev/tolva/actions/record@${sha('2')} # v0.1.0\n`);
     expect(text).not.toContain('lcov:');
     expect(await actionSignals(text)).toEqual([]);
   });
@@ -97,7 +108,7 @@ describe('workflowTemplate', () => {
     expect(text).toContain('pnpm licenses list --json --recursive > reports/licenses.json');
     expect(text).not.toContain('anchore/sbom-action');
     expect(text).toContain('          lcov: reports/coverage/lcov.info');
-    expect(text).toContain('          licenses: reports/licenses.json');
+    expect(text).toContain('          sbom: reports/licenses.json');
     expect(await actionSignals(text)).toEqual([]);
   });
 
@@ -136,7 +147,7 @@ describe('workflowTemplate', () => {
     await expect(text).toMatchFileSnapshot(`__snapshots__/tolva-${pm}.yml`);
   });
 
-  it('falls back to the minimal gate when an action could not be pinned', async () => {
+  it('falls back to measuring without the recipe when an action could not be pinned', async () => {
     const text = await workflowTemplate({
       defaultBranch: 'trunk',
       fs: memoryFs({ 'go.mod': '' }),
@@ -145,7 +156,7 @@ describe('workflowTemplate', () => {
       pins: new Map([['actions/checkout', pins.get('actions/checkout') ?? '']]),
     });
     expect(text).not.toContain('setup-go');
-    expect(text).toContain('      - uses: tolva-dev/tolva@v0\n');
+    expect(text).toContain('      - uses: tolva-dev/tolva/actions/measure@v0\n');
     expect(text).toContain('branches: [trunk]');
   });
 });
@@ -263,7 +274,7 @@ describe('workflowTemplate for Java/Kotlin, PHP, and Ruby', () => {
       facts({ languages: ['ruby'], packageManagers: ['bundler'] }),
     );
     expect(text).not.toContain('anchore/sbom-action');
-    expect(text).toContain('          licenses: reports/licenses.yml');
+    expect(text).toContain('          sbom: reports/licenses.yml');
     expect(await actionSignals(text)).toEqual([]);
     await expect(text).toMatchFileSnapshot('__snapshots__/tolva-bundler.yml');
   });

@@ -7,6 +7,7 @@ import { invocationKey, type ToolCache } from './cache.ts';
 import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
 import type { Launch } from './launch.ts';
+import { sharedLaunches } from './launches.ts';
 import { resolveTool } from './resolve.ts';
 import { tempDir } from '../storage/temp.ts';
 
@@ -33,8 +34,11 @@ export function localTools(options: LocalToolsOptions): ToolSource {
   const run = options.run ?? runProcess;
   const launches = new Map<string, Promise<Launch | string>>();
   const runs = new Map<string, Promise<ToolOutput>>();
+  const shared = sharedLaunches(run, options.env, options.fetch);
   const launch = (tool: ToolRequirement) =>
-    memo(launches, launchKey(tool), () => resolveIn(tool, { ...options, run }));
+    memo(launches, launchKey(tool), () =>
+      shared(launchKey(tool), () => resolveIn(tool, { ...options, run })),
+    );
   return {
     missing: async (tool) => {
       const resolved = await launch(tool);

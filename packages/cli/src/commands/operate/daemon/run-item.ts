@@ -3,6 +3,7 @@ import { SubjectBusy, type Release } from '../../../runtime/locks/subject.ts';
 import { commandArgs } from './args.ts';
 import type { PassDependencies } from './pass.ts';
 import { commands, type Swept } from './propose.ts';
+import { measureFirst, measures } from './measure-first.ts';
 import { messageOf } from './sweep.ts';
 
 /**
@@ -40,7 +41,9 @@ async function runCommand(
 ): Promise<void> {
   const command = commands[item.kind] ?? item.kind;
   const pull = item.subject.kind === 'pull' ? { pull: item.subject.number } : {};
-  const args = commandArgs(item, { dryRun: deps.dryRun, recordRuntime: repo.recordRuntime });
+  const options = { dryRun: deps.dryRun, recordRuntime: repo.recordRuntime };
+  const bundle = measures(item) ? await measureFirst(item, repo.path, deps) : [];
+  const args = [...commandArgs(item, options), ...bundle];
   try {
     const { output, ...ran } = await deps.runCommand([command, ...args], repo.path);
     deps.log({

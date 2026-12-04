@@ -82,6 +82,17 @@ describe('runPass', () => {
     expect(events).toContainEqual({ event: 'pruned', repo: 'o/r', refs: ['refs/tolva/pull/9'] });
   });
 
+  it('records from the bundle quality:measure wrote, or measures in record when it failed', async () => {
+    const recordArgs = async (code: number) => {
+      const runCommand = vi.fn(async () => ({ code, output: '{}' }));
+      const { deps: d, events } = deps({ loops: ['record'], runCommand });
+      await runPass(d);
+      return events.find((event) => event.command === 'quality:record')?.args;
+    };
+    expect(await recordArgs(0)).toEqual(['--json', '--bundle', '/clones/o/r/.git/tolva-measure']);
+    expect(await recordArgs(1)).toEqual(['--json']);
+  });
+
   it('reviews then lands each ready pull request of each repository, in its clone', async () => {
     const { deps: d, events } = deps();
     await runPass(d);
@@ -104,8 +115,13 @@ describe('runPass', () => {
       runCommand: vi.fn(async () => ({ code: 0, output: '{}', run: 'r1', durationMs: 4 })),
     });
     await runPass(d);
-    expect(events[1]).toMatchObject({ command: 'quality:record', args: ['--json'], run: 'r1' });
-    expect(events[1]).toMatchObject({ durationMs: 4 });
+    expect(events[1]).toMatchObject({ command: 'quality:measure', run: 'r1' });
+    expect(events[2]).toMatchObject({
+      command: 'quality:record',
+      args: ['--json', '--bundle', '/clones/o/r/.git/tolva-measure'],
+      run: 'r1',
+      durationMs: 4,
+    });
   });
 
   it('records the runtime results only for a repository whose default branch opts in', async () => {
@@ -115,12 +131,13 @@ describe('runPass', () => {
         ...(readRecordRuntime && { readRecordRuntime }),
       });
       await runPass(d);
-      return events.find((event) => event.event === 'command')?.args;
+      return events.find((event) => event.command === 'quality:record')?.args;
     };
-    expect(await recordArgs()).toEqual(['--json']);
-    expect(await recordArgs(async () => false)).toEqual(['--json']);
+    const bundle = ['--bundle', '/clones/o/r/.git/tolva-measure'];
+    expect(await recordArgs()).toEqual(['--json', ...bundle]);
+    expect(await recordArgs(async () => false)).toEqual(['--json', ...bundle]);
     const optedIn = vi.fn(async () => true);
-    expect(await recordArgs(optedIn)).toEqual(['--json', '--runtime']);
+    expect(await recordArgs(optedIn)).toEqual(['--json', '--runtime', ...bundle]);
     expect(optedIn).toHaveBeenCalledWith('/clones/o/r');
   });
 
@@ -149,6 +166,7 @@ describe('runPass', () => {
     await runPass(d);
     expect(commandsOf(d)).toEqual([
       '/clones/o/r:stage:land 1',
+      '/clones/o/r:quality:measure --json',
       '/clones/o/r:quality:record --json',
     ]);
   });
