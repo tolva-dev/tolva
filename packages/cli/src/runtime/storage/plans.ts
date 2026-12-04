@@ -3,6 +3,7 @@ import type { PrunedStore } from '@tolva/core';
 import type { StorageLimits } from './budgets.ts';
 import { directoryEntries, directoryPaths, entryOf, fileEntries, type Entry } from './entries.ts';
 import { evictions, type Budget } from './evict.ts';
+import { unpinnedEntries, type PinnedTools } from './pinned.ts';
 import type { StoreName } from './stores.ts';
 import { sweepTempBase } from './temp-sweep.ts';
 
@@ -13,6 +14,8 @@ export interface PlanContext {
   repositories: readonly string[];
   now: number;
   alive?: ((pid: number) => boolean) | undefined;
+  /** The tool versions tolva runs; cached outputs of other versions of those tools go. */
+  pinned?: PinnedTools | undefined;
 }
 
 /** The entries a prune removes from one store; nothing is removed here. */
@@ -21,7 +24,7 @@ export function planStore(store: PrunedStore, context: PlanContext): Promise<Ent
 }
 
 const planners: Record<PrunedStore, (context: PlanContext) => Promise<Entry[]>> = {
-  tools: ({ paths, limits, now }) => budgeted(fileEntries(paths.tools), limits.budgets.tools, now),
+  tools: toolEntries,
   releases: ({ paths, limits, now }) =>
     budgeted(fileEntries(paths.releases), limits.budgets.releases, now),
   recordings: ({ paths, limits, now }) =>
@@ -30,6 +33,15 @@ const planners: Record<PrunedStore, (context: PlanContext) => Promise<Entry[]>> 
     limits.keepUnlistedClones ? Promise.resolve([]) : unlistedClones(paths.clones, repositories),
   temp: staleTemp,
 };
+
+/** Outputs of tool versions no longer pinned, then whatever the tool cache budget evicts. */
+async function toolEntries({ paths, limits, now, pinned }: PlanContext): Promise<Entry[]> {
+  const entries = await fileEntries(paths.tools);
+  const unpinned = pinned ? unpinnedEntries(entries, paths.tools, pinned) : [];
+  const gone = new Set(unpinned);
+  const kept = entries.filter((entry) => !gone.has(entry));
+  return [...unpinned, ...evictions(kept, limits.budgets.tools, now)];
+}
 
 async function budgeted(listing: Promise<Entry[]>, budget: Budget, now: number): Promise<Entry[]> {
   return evictions(await listing, budget, now);

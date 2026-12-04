@@ -7,6 +7,7 @@ import {
   type RunLogOpener,
 } from '../../../runtime/history/run-log.ts';
 import { renderRates } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface RatesView {
   /** The start of the window, as an ISO time. */
@@ -22,11 +23,7 @@ export function ratesCommand(
   now: () => Date = () => new Date(),
 ): Command<RatesView> {
   return {
-    name: 'operate:rates',
-    aliases: [],
-    scope: 'read',
-    summary: 'Merge, revert, override, and accept rates per repository, origin, and rule',
-    options: { repo: { type: 'string' }, since: { type: 'string' } },
+    ...commandSpecs['operate:rates'],
     run: async (ctx) => {
       const repo = typeof ctx.values.repo === 'string' ? ctx.values.repo : undefined;
       const since = sinceOf(ctx.values.since, now());
