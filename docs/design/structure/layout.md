@@ -65,6 +65,7 @@ packages/
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
 │     ├─ storage/     the managed temp root, the stores' disk budgets, pruning, and disk use
+│     ├─ locks/       lock files with pid and start-time reclaim, subject locks, keyed mutexes
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/
