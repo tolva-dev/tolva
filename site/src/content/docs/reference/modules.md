@@ -140,6 +140,15 @@ Feature files under .tolva/features and the tests that back their claims.
 | `features/invalid-feature` | Feature files tolva cannot read: missing id, unknown status, or no claims. | functional-suitability | medium | agent |
 | `features/unbacked-invariant` | Invariant features that no test claims as evidence with @feature <id>. | functional-suitability | medium | agent |
 
+## gitlab-ci
+
+GitLab CI includes that can change under the pipeline, and jobs still on only/except.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `ci/gitlab-only-except` | GitLab CI jobs that choose when to run with only or except instead of rules. | maintainability | low | agent |
+| `ci/gitlab-unpinned-include` | GitLab CI includes from other projects, URLs, or components that can change under the pipeline. | security | medium | agent |
+
 ## licenses
 
 Dependency licenses from the tolva-sbom CycloneDX artifact against an allow list.

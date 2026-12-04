@@ -302,6 +302,18 @@ attach the workspace and run `stage:verify --ci --bundle` and `quality:record --
 run tolva with `npx @tolva/cli@<version>` and read `GH_TOKEN` and `CIRCLE_TOKEN` from the `tolva`
 context, which builds of pull requests from forks do not get.
 
+On GitLab CI init writes `.gitlab/ci/tolva.yml` for `.gitlab-ci.yml` to include, every image pinned
+by digest. `tolva-test` runs the recipe's commands in a Docker official image of its runtime and
+keeps the reports under the contract's names as job artifacts; `tolva-measure` runs in merge request
+pipelines and on the default branch, whether the tests passed or failed, takes those reports through
+`needs` (`--ci --artifacts .`), measures the merge request's head
+(`CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` in a merged results pipeline), and keeps the bundle as the
+`tolva-measure/` job artifact; `tolva-verify` (merge request pipelines) and `tolva-record` (the
+default branch, in the `tolva-history` resource group) run `stage:verify --ci --bundle` and
+`quality:record --bundle` from it. The base's bundle is read back from the default branch's
+pipeline through the forge's API. The jobs read `GITLAB_TOKEN` from the project's CI/CD variables,
+which pipelines of merge requests from forks do not get.
+
 ### The one-step gate action
 
 The root action stays for a repository that adds tolva as the last step of an existing CI job:
