@@ -18,6 +18,7 @@ import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { readHistory } from '../../../runtime/history/history-store.ts';
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import { cachedBaseReport } from './base-cache.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
@@ -79,7 +80,12 @@ export function checkCommand(
       const tools = (revision?: string) => toolSource(context, context.cwd, revision);
       const head = await measure(workingTree, { ...options, artifacts, tools: tools() });
       const baseFs = base && (await sources.revision(context.cwd, base));
-      const baseReport = baseFs && (await measure(baseFs, { ...options, tools: tools(base) }));
+      const baseOptions = { ...options, tools: tools(base) };
+      const baseReport =
+        baseFs &&
+        (await cachedBaseReport({ root: context.cwd, revision: base }, baseOptions, () =>
+          measure(baseFs, baseOptions),
+        ));
       const report = base && baseReport ? diffReports(baseReport, head, base) : withoutParts(head);
       const scope = await sources.scope?.(context.cwd, (await ownerRegistry(context)).forges);
       if (scope) recordMeasurement(context.events, scope, report);

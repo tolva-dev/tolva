@@ -3,6 +3,7 @@ import {
   diffReports,
   readEvidence,
   readFeatures,
+  reportArtifacts,
   seriesOf,
   type IsTestFile,
   type ArtifactSource,
@@ -14,7 +15,8 @@ import type { CommandContext } from '../../../runtime/cli/command.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
 import { fetchHistory, readHistory } from '../../../runtime/history/history-store.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { measure } from '../../quality/check/measure.ts';
+import { cachedBaseReport } from '../../quality/check/base-cache.ts';
+import { measure, type MeasureOptions } from '../../quality/check/measure.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { baselineArtifacts } from '../../../runtime/forge/baseline-artifacts.ts';
 
@@ -43,11 +45,7 @@ export async function measureChange(
   const options = { modules, context: ctx, history, weights };
   const [after, before] = await Promise.all([
     measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head) }),
-    measure(baseFs, {
-      ...options,
-      artifacts: baselineArtifacts(artifacts),
-      tools: toolSource(ctx, root, base),
-    }),
+    measureBase(root, base, baseFs, { ...options, artifacts: baselineArtifacts(artifacts) }),
   ]);
   const [headFeatures, baseFeatures] = await Promise.all([
     featureState(headFs, isTest),
@@ -59,6 +57,19 @@ export async function measureChange(
     quality: diffReports(before, after, base),
     features: compareFeatures(baseFeatures, headFeatures, origin),
   };
+}
+
+/** The base report, measured once for every pull request on the base with the same benchmarks. */
+async function measureBase(
+  root: string,
+  base: string,
+  fs: FileSystem,
+  options: Omit<MeasureOptions, 'tools'> & { artifacts: ArtifactSource },
+) {
+  const measured = { ...options, tools: toolSource(options.context, root, base) };
+  const bench = await options.artifacts.get(reportArtifacts.bench);
+  const inputs = { bench: bench ? [...bench] : null };
+  return cachedBaseReport({ root, revision: base, inputs }, measured, () => measure(fs, measured));
 }
 
 async function weightsAt(fs: FileSystem) {
