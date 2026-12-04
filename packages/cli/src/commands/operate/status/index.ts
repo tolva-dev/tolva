@@ -13,6 +13,7 @@ import {
 } from '../../../runtime/storage/usage.ts';
 import { budgetsToday, type BudgetRow } from './budgets.ts';
 import { renderStatus } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface StatusView {
   /** What the daemon last wrote, with whether it still runs; null when none ever ran. */
@@ -44,12 +45,7 @@ export function daemonStatusCommand(
   dependencies: StatusDependencies = defaults,
 ): Command<StatusView> {
   return {
-    name: 'operate:status',
-    aliases: [],
-    scope: 'read',
-    summary:
-      "The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use",
-    options: {},
+    ...commandSpecs['operate:status'],
     run: async (ctx) => {
       const status = await readDaemonStatus(daemonStatusPath(ctx.env, ctx.home));
       const now = dependencies.now();

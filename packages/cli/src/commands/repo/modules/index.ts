@@ -9,6 +9,7 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ModuleView {
   id: string;
@@ -23,11 +24,7 @@ export function modulesCommand(
   fileSystem: (root: string) => FileSystem = nodeFileSystem,
 ): Command<{ facts: RepoFacts; modules: ModuleView[] }> {
   return {
-    name: 'repo:modules',
-    aliases: [],
-    scope: 'read',
-    summary: 'List modules, whether they apply here, and their rules',
-    options: {},
+    ...commandSpecs['repo:modules'],
     async run(context) {
       const { ecosystems, ci } = await loadRegistry(context);
       const facts = await detectFacts(fileSystem(context.cwd), { ecosystems, ci });

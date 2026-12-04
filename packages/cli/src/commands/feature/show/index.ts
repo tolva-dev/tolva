@@ -3,14 +3,11 @@ import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { featureViews, type FeatureView } from '../views.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export function featureShowCommand(fileSystem: (root: string) => FileSystem = nodeFileSystem) {
   const command: Command<FeatureView> = {
-    name: 'feature:show',
-    aliases: [],
-    scope: 'read',
-    summary: 'Show one feature with its claims and evidence',
-    options: {},
+    ...commandSpecs['feature:show'],
     async run(context) {
       const id = context.positionals[0];
       const feature = (await featureViews(context, fileSystem(context.cwd))).find(

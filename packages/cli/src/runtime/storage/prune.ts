@@ -3,6 +3,7 @@ import { machineRepo, prunedStores, type EventDraft, type PrunedStore } from '@t
 import type { OwnerConfig } from '../config/config.ts';
 import { storageLimits } from './budgets.ts';
 import type { Entry } from './entries.ts';
+import type { PinnedTools } from './pinned.ts';
 import { planStore } from './plans.ts';
 import { storePaths } from './stores.ts';
 
@@ -14,6 +15,8 @@ export interface PruneSources {
   /** Reports what would go and removes nothing. */
   dryRun: boolean;
   alive?: (pid: number) => boolean;
+  /** The tool versions tolva runs (`pinnedTools`); other versions' cached outputs go. */
+  pinned?: PinnedTools;
   /** Prunes only these stores; every store without it. */
   only?: readonly PrunedStore[];
 }
@@ -26,15 +29,16 @@ export interface StorePruned {
 }
 
 /**
- * Keeps every store to its budget: expired and least recently written cache entries and
- * recordings, clones of repositories no longer configured, and run directories of gone processes.
+ * Keeps every store to its budget: outputs of tool versions no longer pinned, expired and least
+ * recently written cache entries and recordings, clones of repositories no longer configured, and
+ * run directories of gone processes.
  */
 export async function pruneStorage(sources: PruneSources): Promise<StorePruned[]> {
   const context = {
     paths: storePaths(sources.env, sources.home),
     limits: storageLimits(sources.owner),
     repositories: sources.owner?.repositories ?? [],
-    ...{ now: sources.now, alive: sources.alive },
+    ...{ now: sources.now, alive: sources.alive, pinned: sources.pinned },
   };
   const stores = sources.only ?? prunedStores;
   const planned = await Promise.all(stores.map((store) => planStore(store, context)));

@@ -72,6 +72,15 @@ describe('pruneStorage', () => {
     expect(tools).toEqual({ store: 'tools', removed: [made.paths.oldTool], bytes: 100 });
   });
 
+  it('removes fresh outputs of a tool version older than the pinned one', async () => {
+    const made = await stocked();
+    const pinned = new Map([['t', new Set(['2'])]]);
+    const [tools] = await prune(made, { pinned, dryRun: true, only: ['tools'] });
+    expect(tools?.removed.toSorted()).toEqual(
+      [made.paths.freshTool, made.paths.oldTool].toSorted(),
+    );
+  });
+
   it('keeps clones without configured repositories or with keepUnlisted', async () => {
     const made = await stocked();
     const kept = { ...owner, storage: { clones: { keepUnlisted: true } } };
