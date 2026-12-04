@@ -1,6 +1,6 @@
 import type { Locked } from '@tolva/plugin';
 
-const requirement = /^([^\s/]+(?:\/\S+)*)\s+(v\S+)/;
+const requirement = /^([^\s/]\S*)\s+(v\S+)/;
 
 /** The modules go.mod requires, single lines and blocks, without the ones it replaces. */
 export function goModRequirements(text: string): Locked[] {
