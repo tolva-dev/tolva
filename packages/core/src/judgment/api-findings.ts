@@ -8,6 +8,8 @@ import type { Finding } from './verdicts.ts';
 export interface ApiOutcome {
   status: 'measured' | 'skipped';
   changes: ApiChange[];
+  /** Files the engine could not read or parse at the base or the head: not compared, not judged. */
+  unmeasured?: string[];
   /** Why the API was not compared, such as a missing engine. */
   reason?: string;
 }

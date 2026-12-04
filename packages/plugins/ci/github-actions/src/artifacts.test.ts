@@ -10,6 +10,7 @@ const responses: Record<string, unknown> = {
       { id: 2, status: 'completed' },
     ],
   },
+  '/actions/runs?head_sha=def&per_page=20': { workflow_runs: [{ id: 3, status: 'completed' }] },
   '/actions/runs/2/artifacts?per_page=100': {
     artifacts: [
       { id: 7, name: 'tolva-coverage', expired: false },
@@ -47,6 +48,15 @@ describe('github-actions artifacts', () => {
   it('skips expired and missing artifacts', async () => {
     expect(await read(recordedApi(), 'tolva-tests')).toBeUndefined();
     expect(await read(recordedApi(), 'other')).toBeUndefined();
+  });
+
+  it('tells whether a run of the commit has not finished', async () => {
+    const context = { remote: undefined, env: {}, settings: undefined };
+    const ask = (sha: string, forge: ForgeApi | undefined) =>
+      githubActions.running?.({ ...context, sha, forge });
+    expect(await ask('abc', recordedApi())).toBe(true);
+    expect(await ask('def', recordedApi())).toBe(false);
+    expect(await ask('abc', recordedApi('gitlab'))).toBe(false);
   });
 
   it('reads nothing without the GitHub forge', async () => {

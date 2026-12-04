@@ -1,6 +1,6 @@
 import type { CiProvider, Ecosystem, Plugin } from '@tolva/core';
 import { actions } from './actions/index.ts';
-import { artifacts } from './artifacts.ts';
+import { artifacts, running } from './artifacts.ts';
 import { ci } from './ci/index.ts';
 import { detect, event, summary } from './run.ts';
 import { actionUpdates } from './updates.ts';
@@ -10,7 +10,7 @@ import { workflowGlob } from './workflows.ts';
 
 export const githubActions: CiProvider = {
   id: 'github-actions',
-  ...{ detect, event, summary, workflow, artifacts },
+  ...{ detect, event, summary, workflow, artifacts, running },
   dependencyUpdates: [actionUpdates],
 };
 

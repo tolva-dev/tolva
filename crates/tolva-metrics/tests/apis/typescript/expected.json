@@ -2,6 +2,26 @@
   "files": [
     {
       "language": "typescript",
+      "path": "broken.ts",
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 1,
+          "name": "broken",
+          "params": [
+            {
+              "name": "a",
+              "optional": false,
+              "rest": false,
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "language": "typescript",
       "path": "cart.ts",
       "signatures": [
         {
@@ -184,9 +204,32 @@
     {
       "language": "typescript",
       "path": "index.ts",
+      "reexported": [
+        {
+          "line": 1,
+          "name": "total"
+        },
+        {
+          "line": 2,
+          "name": "*"
+        },
+        {
+          "line": 6,
+          "name": "list"
+        },
+        {
+          "line": 6,
+          "name": "sum"
+        },
+        {
+          "line": 7,
+          "name": "fmt"
+        }
+      ],
       "reexports": ["cart.ts", "format.ts"],
       "signatures": []
     }
   ],
-  "schema": 1
+  "schema": 1,
+  "unmeasured": ["broken.ts"]
 }

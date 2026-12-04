@@ -10,6 +10,22 @@ export interface ApiFile {
   signatures: ApiSignature[];
   /** The files of the repository it exports again (`pub use`, `export … from`, `__init__.py` imports). */
   reexports?: string[];
+  /** The names it exports again, `*` for a glob (`export *`, `pub use a::*`, `import *`). */
+  reexported?: ApiReexport[];
+}
+
+export interface ApiReexport {
+  /** The name importers see: the alias where one is written. */
+  name: string;
+  /** Of the statement. */
+  line: number;
+}
+
+/** The engine's API report over one tree: the files it read, and those it could not. */
+export interface ApiSurface {
+  files: ApiFile[];
+  /** Files of a supported language it could not read or parse without errors: not compared. */
+  unmeasured: string[];
 }
 
 export interface ApiSignature {
@@ -40,21 +56,25 @@ export const apiSurfaceTool: ToolRequirement = {
   run: ['api', '--root', '{root}'],
 };
 
-/** The files of the engine's API report; a schema it does not know is an error. */
-export function parseApiSurface(text: string): ApiFile[] {
-  const report = JSON.parse(text) as { schema?: unknown; files?: ApiFile[] };
+/** The engine's API report; a schema it does not know is an error. */
+export function parseApiSurface(text: string): ApiSurface {
+  const report = JSON.parse(text) as { schema?: unknown; files?: ApiFile[]; unmeasured?: string[] };
   if (report.schema !== schema)
     throw new Error(`tolva-metrics api schema ${String(report.schema)} is not ${schema}`);
-  return report.files ?? [];
+  return { files: report.files ?? [], unmeasured: report.unmeasured ?? [] };
 }
 
-/** The signatures of non-test, non-generated files at the tools' tree; throws when the engine fails. */
+/**
+ * The signatures of non-test, non-generated files at the tools' tree, and the files of those the
+ * engine could not read; throws when the engine fails as a whole.
+ */
 export async function apiSurfaceAt(
   tools: ToolSource,
   ecosystems: readonly Ecosystem[] = [],
-): Promise<ApiFile[]> {
-  const files = parseApiSurface((await tools.run(apiSurfaceTool)).stdout);
-  return files.filter(({ path }) => !isTestFile(path) && !isGenerated(path, ecosystems));
+): Promise<ApiSurface> {
+  const { files, unmeasured } = parseApiSurface((await tools.run(apiSurfaceTool)).stdout);
+  const kept = (path: string) => !isTestFile(path) && !isGenerated(path, ecosystems);
+  return { files: files.filter(({ path }) => kept(path)), unmeasured: unmeasured.filter(kept) };
 }
 
 const schema = 1;

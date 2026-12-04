@@ -176,6 +176,7 @@ interface CiProvider {
   workflow?: CiWorkflow; // init: the tolva workflow in this CI's syntax
   dependencyUpdates?: DependencyUpdateReader[]; // review: updates in this CI's configuration
   artifacts?(context: CiArtifactContext): ArtifactSource; // the CI contract artifacts of a commit
+  running?(context: CiArtifactContext): Promise<boolean>; // a run of the commit is unfinished
   artifactSetup?: { path: string; snippet: string }; // init: storing them without a tolva workflow
 }
 
@@ -232,7 +233,8 @@ configuration files, so the `runtime` module reads the runtimes their setup step
 repository, in registry order: each artifact comes from the first provider that has it, and a
 provider that fails counts as having none. `github-actions` reads the commit's completed workflow
 runs through the forge's `api` (`Forge.api`, a read-only capability; only the `github` forge offers
-it); `circleci` finds the commit's pipelines through the CircleCI v2 API (the project slug is
+it), and its `running` tells Verify that a run of the merge base is queued or in progress, so Verify
+waits for the base's bundle (a provider without `running`, or one that fails, counts as finished); `circleci` finds the commit's pipelines through the CircleCI v2 API (the project slug is
 `ci.circleci.project`, or `gh/<owner>/<name>` and `bb/<owner>/<name>` from `origin`), lists the
 artifacts of their jobs, and downloads the files stored under a contract name, such as
 `tolva-coverage/lcov.info`, from the newest pipeline that stored any. `gitlab-ci` detects

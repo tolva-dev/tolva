@@ -65,10 +65,16 @@ core, deterministically:
 
 | Change       | When                                                                                                                                                | Breaking |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `removed`    | An export is gone from its file; a rename is a removal and an addition                                                                              | yes      |
+| `removed`    | An export is gone from its file, or a file drops a named re-export; a rename is a removal and an addition                                           | yes      |
 | `visibility` | It is still declared but no longer exported (`pub` → `pub(crate)`, `export` dropped, `public` → `protected`)                                        | yes      |
 | `signature`  | More required parameters, an optional one made required, fewer parameters, a lost rest parameter, or a parameter or return type written differently | yes      |
 | `added`      | A function or method is exported that was not                                                                                                       | no       |
+
+A **named re-export** a file drops (`export { x } from './a'`, `pub use a::X`, `pub mod a;`, an
+`__init__.py`'s `from .a import x`) is a `removed` change at the line it had, reported as
+`re-export removed`, unless the file at the head still re-exports the name, declares it as an
+exported function, or re-exports a glob (`export *`, `pub use a::*`, `from a import *`) that may
+carry it. Removing a glob re-export itself is not judged, as its names are unknown.
 
 Same-named signatures of a file pair in their order (a getter and a setter). An export gone from
 its file that another file of the same language now exports under the same name and kind moved: only
@@ -109,7 +115,10 @@ major, or a new minor before 1.0.0). A breaking change outside the public API is
 finding. A merged pull request with an `api/breaking-change` makes the next release major by
 default (`release.breaking`). The report's API section lists every change, public breaking ones
 first, then internal ones marked `(internal)`, then additions. Without the engine, or where no
-active module reads it, the check is skipped and says why.
+active module reads it, the check is skipped and says why. A file the engine could not read or
+parse without errors at the base or the head (its `unmeasured`) is left out of the diff on both
+sides, so nothing in it is judged, and the report's API section lists those files and says they
+were not measured.
 
 ## Budgets
 
