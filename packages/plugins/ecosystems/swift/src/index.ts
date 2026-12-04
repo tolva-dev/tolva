@@ -3,6 +3,7 @@ import { typesRules } from './strictness.ts';
 import { resolvedPackages } from './lockfile.ts';
 import { swiftRecipe } from './recipe.ts';
 import { swift as swiftRuntime } from './runtime.ts';
+import { swiftUpdates } from './updates.ts';
 
 /** Swift packages built with the Swift Package Manager. */
 export const swift: Ecosystem = {
@@ -20,6 +21,7 @@ export const swift: Ecosystem = {
   moduleRules: [typesRules],
   ciRecipes: [swiftRecipe],
   testFiles: [/(^|\/)Tests\//, /Tests?\.swift$/],
+  dependencyUpdates: [swiftUpdates],
 };
 
 export const plugin: Plugin = { name: '@tolva/plugin-ecosystems-swift', ecosystems: [swift] };

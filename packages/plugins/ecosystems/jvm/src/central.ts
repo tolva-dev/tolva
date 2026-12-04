@@ -14,7 +14,10 @@ const repositories = [
 ];
 const searched = new Intl.ListFormat('en').format(repositories.map(({ name }) => name));
 
-type Repository = (typeof repositories)[number];
+export type Repository = (typeof repositories)[number];
+
+/** Maven Central, where sbt resolves cross-built Scala artifacts. */
+export const mavenCentral: Repository = repositories[0] as Repository;
 
 /** Both versions' pom and jar listing (classes by name only) from the first repository that has them. */
 export async function centralUpstream(
@@ -55,7 +58,8 @@ async function locate(
   }
 }
 
-function fileUrl(repository: Repository, name: string, version: string, extension: string) {
+/** A file of an artifact version in a Maven repository, `name` as `group:artifact`. */
+export function fileUrl(repository: Repository, name: string, version: string, extension: string) {
   const [group = '', artifact = ''] = name.split(':').map(encodeURIComponent);
   const file = `${artifact}-${encodeURIComponent(version)}.${extension}`;
   return `${repository.url}/${group.replaceAll('.', '/')}/${artifact}/${encodeURIComponent(version)}/${file}`;

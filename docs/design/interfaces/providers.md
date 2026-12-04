@@ -500,6 +500,7 @@ interface UpstreamTools {
   run(command: string, args: string[]): Promise<string>; // a local command, such as `npm diff`
   compare(slug: string, from: string, to: string): Promise<ChangedFile[]>; // the forge's compare
   fetch(url: string, headers?: Record<string, string>): Promise<Uint8Array>; // https GET, timed out and size-capped
+  read?(path: string): Promise<string | undefined>; // a repository file at the pull request head (.gitmodules, vcpkg.json)
 }
 ```
 

@@ -57,7 +57,7 @@ describe('built-in ecosystem facts', () => {
     });
     expect(await detectFacts(fs, { ecosystems, ci: builtins.ci })).toMatchObject({
       languages: ['scala', 'swift', 'dart', 'elixir', 'cpp'],
-      packageManagers: ['swiftpm', 'pub', 'mix'],
+      packageManagers: ['sbt', 'swiftpm', 'pub', 'mix'],
     });
   });
 

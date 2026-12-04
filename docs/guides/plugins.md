@@ -272,8 +272,10 @@ repository.
 - Repair `commands` never run the repository's own scripts: pass the package manager's flags that
   skip lifecycle scripts and hooks, and touch only the lockfile.
 - A dependency reader's `upstream` gets `tools.fetch` (https, timed out and size-capped),
-  `tools.compare` (the forge's compare), and `tools.run`; `publishedDiff`, `untar`, `unzip`, and
-  `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them.
+  `tools.compare` (the forge's compare), `tools.run`, and `tools.read` (a repository file at the
+  pull request head); `publishedDiff`, `fetchedArchives`, `archiveDiff`, `untar`, `unzip`, and
+  `treeDiff` from `@tolva/plugin` diff two published archives without running anything in them, and
+  `sha256` with `checksumFinding` flags an archive whose digest is not the one its registry lists.
   Its `read` gets the changed lines and hunks and, when the host could read them, the whole file at
   the merge base (`base`) and the head (`head`). `blobUpdates` compares the entries a parser reads
   from both files (`keyedEntries`, `jsonEntries`, and `lineEntries` build parsers) and returns

@@ -211,15 +211,16 @@ the reviewer and refuter, its guidance is every review and refute task's work-ty
 
 Dependabot and Renovate pull requests get a **dependency review** instead: the registered
 readers find the updated packages (npm, PyPI, crates.io, Go modules, RubyGems, Packagist, NuGet, Maven
-Central), Docker base and compose images,
-and GitHub Actions from the manifest, lockfile, Dockerfile, compose, and workflow diffs; tolva gathers the
-diff between the published versions (`npm diff`, the two registry archives, the two images'
-configs from the registry API, or the action's tags), new install-time code and
+Central, sbt, SwiftPM, pub.dev, hex.pm, vcpkg, ConanCenter, git submodules), Docker base and compose
+images, and GitHub Actions from the manifest, lockfile, Dockerfile, compose, and workflow diffs; tolva
+gathers the diff between the published versions (`npm diff`, the two registry or source archives, the
+two images' configs from the registry API, or the action's tags), new install-time code and
 dependencies, and the places this repository uses them, and asks the agent whether the update
 breaks that usage or adds anything suspicious (the `dependency-review` task, whose
 `upstream` reading is shown under the updates table). New install hooks, `.pth` files, build
-scripts, native extensions, Composer plugins, MSBuild targets, analyzers, and annotation processors
-are findings without refutation.
+scripts, native extensions, Composer plugins, MSBuild targets, analyzers, annotation processors,
+SwiftPM plugins and binary targets, Dart build hooks, native builds in Hex packages, and archives
+whose digest differs from the registry's are findings without refutation.
 
 ```
 tolva review <pr> [--force] [--dry-run]

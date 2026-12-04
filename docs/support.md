@@ -13,38 +13,43 @@ Language-neutral rules (workflows, CI configs, containers, documentation, secret
 and the standard reports below) work for every repository. This table shows what depends on the
 ecosystem.
 
-| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules                      | Dependency review | Gate workflow                  |
-| --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ------------------------------- | ----------------- | ------------------------------ |
-| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS                           | ✅ npm            | ✅ vitest                      |
-| Python                | ✅       | ✅                  | ✅                 | ✅ pip, uv          | ✅            | ✅                              | ✅ PyPI           | ✅ pytest                      |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ✅ Gradle          | ✅ Gradle, Maven    | ✅            | ✅ warnings as errors           | ✅ Maven Central  | ✅ Gradle, Maven               |
-| Go                    | ✅       | ✅                  | ✅                 | ✅                  | ✅            | —                               | ✅ module proxy   | ✅                             |
-| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —                               | ✅ crates.io      | ✅                             |
-| C#/.NET               | ✅       | ✅                  | ✅ NuGet           | ✅                  | ✅ analyzers  | ✅ Nullable, warnings as errors | ✅ NuGet          | ✅                             |
-| PHP                   | ✅       | ✅                  | ✅ Composer        | ✅                  | ✅            | ✅ PHPStan, Psalm level         | ✅ Packagist      | ✅ PHPUnit                     |
-| Ruby                  | ✅       | ✅                  | ✅ Bundler         | ✅                  | ✅            | —                               | ✅ RubyGems       | ✅ RSpec                       |
-| Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                  | ✅ SwiftLint  | ✅ strict concurrency           | ⬜                | ✅ `swift test`                |
-| Dart/Flutter          | ✅       | —                   | ✅ pub             | ✅ pub              | ✅            | ✅ strict modes                 | ⬜                | ✅ `dart test`, `flutter test` |
-| Elixir                | ✅       | ⬜                  | ✅ Mix             | ✅                  | ✅ Credo      | —                               | ⬜                | ✅ ExUnit                      |
-| Scala                 | ✅       | —                   | ✅ sbt             | —                   | ✅            | ✅ fatal warnings               | ⬜                | ⬜                             |
-| C/C++                 | ✅       | —                   | —                  | ⬜                  | ✅            | —                               | ⬜                | ⬜                             |
-| Docker                | ✅       | —                   | —                  | ✅                  | —             | —                               | ✅ registry API   | —                              |
-| Shell                 | ✅       | —                   | —                  | —                   | —             | —                               | —                 | —                              |
-| GitHub Actions        | ✅       | —                   | —                  | ✅                  | —             | —                               | ✅                | —                              |
-| Others                | —        | via plugins         | —                  | —                   | —             | —                               | —                 | via plugins                    |
+| Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage  | Linter config | Type rules                      | Dependency review           | Gate workflow                  |
+| --------------------- | -------- | ------------------- | ------------------ | -------------------- | ------------- | ------------------------------- | --------------------------- | ------------------------------ |
+| JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                   | ✅            | ✅ TS                           | ✅ npm                      | ✅ vitest                      |
+| Python                | ✅       | ✅                  | ✅                 | ✅ pip, uv           | ✅            | ✅                              | ✅ PyPI                     | ✅ pytest                      |
+| Java/Kotlin           | ✅       | ✅ Java             | ✅ Gradle          | ✅ Gradle, Maven     | ✅            | ✅ warnings as errors           | ✅ Maven Central            | ✅ Gradle, Maven               |
+| Go                    | ✅       | ✅                  | ✅                 | ✅                   | ✅            | —                               | ✅ module proxy             | ✅                             |
+| Rust                  | ✅       | —                   | ✅ Cargo           | ✅                   | — (clippy)    | —                               | ✅ crates.io                | ✅                             |
+| C#/.NET               | ✅       | ✅                  | ✅ NuGet           | ✅                   | ✅ analyzers  | ✅ Nullable, warnings as errors | ✅ NuGet                    | ✅                             |
+| PHP                   | ✅       | ✅                  | ✅ Composer        | ✅                   | ✅            | ✅ PHPStan, Psalm level         | ✅ Packagist                | ✅ PHPUnit                     |
+| Ruby                  | ✅       | ✅                  | ✅ Bundler         | ✅                   | ✅            | —                               | ✅ RubyGems                 | ✅ RSpec                       |
+| Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                   | ✅ SwiftLint  | ✅ strict concurrency           | ✅ SwiftPM                  | ✅ `swift test`                |
+| Dart/Flutter          | ✅       | —                   | ✅ pub             | ✅ pub               | ✅            | ✅ strict modes                 | ✅ pub.dev                  | ✅ `dart test`, `flutter test` |
+| Elixir                | ✅       | ✅ Elixir, Erlang   | ✅ Mix             | ✅                   | ✅ Credo      | —                               | ✅ hex.pm                   | ✅ ExUnit                      |
+| Scala                 | ✅       | —                   | ✅ sbt             | —                    | ✅            | ✅ fatal warnings               | ✅ sbt                      | ✅ sbt, scoverage              |
+| C/C++                 | ✅       | —                   | —                  | ✅ vcpkg, submodules | ✅            | —                               | ✅ vcpkg, Conan, submodules | ✅ CMake, gcovr                |
+| Docker                | ✅       | —                   | —                  | ✅                   | —             | —                               | ✅ registry API             | —                              |
+| Shell                 | ✅       | —                   | —                  | —                    | —             | —                               | —                           | —                              |
+| GitHub Actions        | ✅       | —                   | —                  | ✅                   | —             | —                               | ✅                          | —                              |
+| Others                | —        | via plugins         | —                  | —                    | —             | —                               | —                           | via plugins                    |
 
 - **Detected**: tolva recognizes the language from marker files, so rules that apply to it turn on.
   Shell is `.sh`, `.bash`, and `.zsh` files, or extensionless files whose first line is a shell
   shebang (`sh`, `bash`, `zsh`, `dash`, `ksh`; up to 200 files are read). It turns on `shell`;
   `complexity` and `vulnerabilities` do not count it as a language.
 - **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
-  Dockerfiles. Java judges only non-LTS releases, since LTS support depends on the vendor. Swift
-  versions (`.swift-version`) are read but not judged, and Dart and Flutter are not read, because
-  they publish no end-of-life dates.
-- **Group C** (Swift, Dart/Flutter, Elixir, Scala, C/C++): Swift, Dart, and Elixir are detected
-  from `Package.swift`, `pubspec.yaml`, and `mix.exs`, with a gate workflow; Scala (`build.sbt`)
-  and C/C++ (`CMakeLists.txt`, `meson.build`) are detected, with their linter configuration (and
-  Scala's compiler settings) read, which also turns on the language-neutral modules.
+  Dockerfiles. Java LTS lines are judged by Eclipse Temurin's support dates, the vendor-neutral
+  Adoptium build; other Java releases end when the next one ships. Elixir (`elixir-version`,
+  `elixir` and `hexpm/elixir` images) and Erlang/OTP (`otp-version`, `erlang` images) are read from
+  `.tool-versions`, setup-beam inputs, and images. Swift versions (`.swift-version`) are read but
+  not judged, and Dart and Flutter are not read, because they publish no end-of-life dates.
+- **Group C** (Swift, Dart/Flutter, Elixir, Scala, C/C++): detected from `Package.swift`,
+  `pubspec.yaml`, `mix.exs`, `build.sbt`, and `CMakeLists.txt` or `meson.build`, with their linter
+  configuration (and Scala's compiler settings) read. The C/C++ gate workflow is for CMake: a Debug
+  build with `--coverage` (through the runner's vcpkg when `vcpkg.json` exists), CTest writing
+  JUnit, and gcovr writing Cobertura; meson builds get none. The Scala gate workflow runs
+  `sbt test`, with `coverage ... coverageAggregate` and its Cobertura report when `project/*.sbt`
+  adds sbt-scoverage.
 - **Lockfile**: the `lockfile` module reads the lockfile at the root (`lockfile/duplicate-versions`,
   `deps/*`) and checks it against the manifests, statically: `lockfile/missing` where the manifests
   call for one and `lockfile/out-of-date` for a declared dependency it does not lock. A lockfile is
@@ -87,7 +92,9 @@ ecosystem.
   and `strict-raw-types` in analysis_options.yaml. Scala: `-Xfatal-warnings` or `-Werror` in the
   sbt build, or sbt-tpolecat.
 - **Dependabot coverage**: `repository/uncovered-ecosystem` knows which `package-ecosystem` the
-  detected package manager needs, Docker included when the repository has a Dockerfile.
+  detected package manager needs, Docker included when the repository has a Dockerfile, `vcpkg`
+  when it has `vcpkg.json`, and `gitsubmodule` when it has `.gitmodules` (in any language).
+  Dependabot does not update sbt or Conan, so they are not expected.
 - **Gate workflow**: `tolva init` writes the test steps that produce `tolva-tests` and
   `tolva-coverage` with the test runner and coverage tool the project already uses, and a comment
   naming the plugin, gem, or package to add for a report it cannot write yet.
@@ -116,6 +123,24 @@ ecosystem.
   the linux/amd64 image's created date, platforms, user, entrypoint, environment, labels, and layer
   count and size. Images are never pulled or run. Usage is where the image appears in Dockerfiles,
   compose files, and workflow `container:` and `services:`.
+- **Dependency review, group C**: these also diff two downloaded archives and run nothing in them.
+  SwiftPM pins in `Package.resolved` (named by repository, `github.com/owner/name`) compare the
+  GitHub archives of the two tags, with or without a `v`; a new package plugin or binary target in
+  `Package.swift` is a finding. pub.dev packages in `pubspec.lock` (hosted ones only) and hex.pm
+  packages in `mix.lock` (not private organizations) compare the registry archives, checked
+  against the SHA-256 the registry lists; a new Dart build hook (`hook/build.dart`) or a new
+  native build in a Hex package (a `Makefile`, `CMakeLists.txt`, or Rustler crate) is a finding,
+  and retracted or retired versions, SDK or Elixir requirement changes, and new dependencies or
+  build tools are noted. sbt coordinates in `*.sbt` and `project/*.scala` (inline or a `val` of the
+  same file) compare like Maven Central, a cross-built `%%` library as the first of `_3`, `_2.13`,
+  and `_2.12` the new version exists for, and `addSbtPlugin` as `_2.12_1.0`; sbt updates come from
+  Renovate, since Dependabot does not read sbt. vcpkg's `builtin-baseline` in `vcpkg.json` lists
+  the manifest's ports whose version the new baseline changes and diffs their `portfile.cmake`
+  and port `vcpkg.json` (ten ports at most); `overrides` and `version>=` changes are not read.
+  Conan references in `conanfile.txt`, `conanfile.py`, and `conan.lock` compare the upstream
+  source archives (tar.gz or zip) that ConanCenter's recipe lists, checked against its SHA-256;
+  other remotes are not read. A git submodule moved to another commit compares the GitHub
+  archives of the two commits, its URL read from `.gitmodules` at the head.
 - `notes/aging` reads comments in C-family, hash, SQL and Lua, Lisp, Erlang and TeX, and HTML and
   XML syntaxes, chosen by file extension, and dates them by blame, so it needs the git history.
 - Local analysis tools run at the pinned version from the PATH, or through `uvx` (zizmor, ruff,
