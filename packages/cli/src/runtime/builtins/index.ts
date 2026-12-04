@@ -7,6 +7,8 @@ import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
 import githubPlugin from '@tolva/plugin-forge-github';
 import recipes from '@tolva/plugin-recipes-builtin';
+import desktop from '@tolva/plugin-notifiers-desktop';
+import email from '@tolva/plugin-notifiers-email';
 import slack from '@tolva/plugin-notifiers-slack';
 import webhook from '@tolva/plugin-notifiers-webhook';
 import coderabbit from '@tolva/plugin-reviewers-coderabbit';
@@ -29,6 +31,8 @@ const plugins: Plugin[] = [
   renovate,
   webhook,
   slack,
+  email,
+  desktop,
   ...reportPlugins,
   circleciPlugin,
   githubActionsPlugin,

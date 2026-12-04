@@ -42,6 +42,12 @@ export interface NotifierContext {
 export interface Notifier {
   id: string;
   send(notification: Notification, context: NotifierContext): Promise<void>;
+  /**
+   * The least milliseconds between two messages to a channel with these settings, for channels
+   * that must not flood (email); items that come meanwhile go out together. Throws on a setting
+   * it rejects, so the daemon refuses to start.
+   */
+  interval?(config: NotifierContext['config']): number | undefined;
 }
 
 /** A string setting of a channel, or a throw naming the setting (never its value). */

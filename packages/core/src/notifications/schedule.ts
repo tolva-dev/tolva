@@ -8,6 +8,11 @@ export interface NotificationSchedule {
   quiet?: { from: string; to: string } | undefined;
   /** An IANA time zone for `at` and `quiet`; the machine's when omitted. */
   timeZone?: string | undefined;
+  /**
+   * The channel's least time between two messages, in milliseconds, from its notifier: items that
+   * come meanwhile wait and go out together. Every item goes out on its own when omitted.
+   */
+  interval?: number | undefined;
 }
 
 const defaultDigestAt = '09:00';
@@ -32,6 +37,11 @@ export function digestDue(
   return (
     lastSent === undefined || localClock(new Date(lastSent), schedule.timeZone).date < today.date
   );
+}
+
+/** Whether a paced channel may send again: nothing was sent yet, or the interval has passed. */
+export function intervalDue(now: Date, interval: number, lastSent: string | undefined): boolean {
+  return lastSent === undefined || now.getTime() - new Date(lastSent).getTime() >= interval;
 }
 
 /** `HH:MM` as minutes since midnight. */
