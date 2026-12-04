@@ -51,7 +51,7 @@ export async function measureChange(
     measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head, headBundle) }),
     measureBase(root, base, baseFs, {
       ...options,
-      artifacts: baselineArtifacts(artifacts),
+      artifacts: baselineArtifacts(artifacts, recordedArtifacts(baseBundle)),
       bundle: baseBundle ?? noBundle,
     }),
   ]);
@@ -84,6 +84,11 @@ async function measureBase(
   const bench = await options.artifacts.get(reportArtifacts.bench);
   const inputs = { bench: bench ? [...bench] : null, bundle: await bundleIdentity(bundle) };
   return cachedBaseReport({ root, revision: base, inputs }, measured, () => measure(fs, measured));
+}
+
+/** The artifacts in the bundle the base's CI recorded, which its coverage and tests come from. */
+function recordedArtifacts(bundle: BundledTools | undefined): ArtifactSource | undefined {
+  return bundle && { get: async (name) => (await bundle.bundle)?.artifacts.get(name) };
 }
 
 async function weightsAt(fs: FileSystem) {

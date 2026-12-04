@@ -5,6 +5,7 @@ import { dotnetRecipe } from './recipe.ts';
 import { dotnet as dotnetRuntime } from './runtime.ts';
 import { typesRules } from './strictness.ts';
 import { nugetUpdates } from './updates.ts';
+import { packagesLock } from './lockfile.ts';
 
 const projects = '**/*.{csproj,fsproj,sln}';
 
@@ -20,6 +21,7 @@ export const dotnet: Ecosystem = {
     { glob: projects, fact: 'packageManagers', value: 'nuget' },
   ],
   runtimes: [dotnetRuntime],
+  lockfiles: [packagesLock],
   linters: [csharpLinter],
   updateEcosystems: { nuget: 'nuget' },
   ciRecipes: [dotnetRecipe],

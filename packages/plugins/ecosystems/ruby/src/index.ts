@@ -4,6 +4,7 @@ import { gemMetadata } from './licenses.ts';
 import { rspecRecipe } from './recipe.ts';
 import { ruby as rubyRuntime } from './runtime.ts';
 import { bundlerUpdates } from './updates.ts';
+import { gemfileLock } from './lockfile.ts';
 
 /**
  * No package manager commands: every Bundler command evaluates the Gemfile (and gemspecs), which
@@ -19,7 +20,7 @@ export const ruby: Ecosystem = {
     { file: '.rspec', fact: 'testRunners', value: 'rspec' },
   ],
   runtimes: [rubyRuntime],
-  lockfiles: [{ path: 'Gemfile.lock', packageManager: 'bundler' }],
+  lockfiles: [gemfileLock],
   linters: [{ language: 'ruby', configs: ['.rubocop.yml', '.standard.yml'] }],
   updateEcosystems: { bundler: 'bundler' },
   dependencyUpdates: [bundlerUpdates],

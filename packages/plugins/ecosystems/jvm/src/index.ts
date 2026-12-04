@@ -5,8 +5,10 @@ import {
   mavenWrapperCoverageCommand,
 } from './coverage.ts';
 import { gradleRecipe } from './gradle.ts';
+import { gradleLockfile } from './gradle-lockfile.ts';
 import { jacocoXml } from './jacoco.ts';
 import { mavenRecipe } from './maven.ts';
+import { sbtLockfile } from './sbt-lockfile.ts';
 import { java } from './runtime.ts';
 import { sbtRecipe } from './sbt.ts';
 import { sbtUpdates } from './sbt-updates.ts';
@@ -36,6 +38,7 @@ export const jvm: Ecosystem = {
     { file: 'build.sbt', fact: 'packageManagers', value: 'sbt' },
   ],
   runtimes: [java],
+  lockfiles: [gradleLockfile, sbtLockfile],
   linters: [jvmLinter, scalaLinter],
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
   testFiles: [/Test\.(kt|java)$/],

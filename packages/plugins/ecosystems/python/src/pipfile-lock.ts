@@ -6,6 +6,7 @@ import {
   type ChangedLines,
   type DependencyUpdate,
   type Entry,
+  type Locked,
 } from '@tolva/plugin';
 
 const pipfilePackages = {
@@ -25,6 +26,11 @@ export function pipfileUpdates(file: ChangedLines): DependencyUpdate[] {
     blobUpdates(file, 'pip', (text) => jsonEntries(text, pipfileEntries)) ??
     keyedUpdates(file, 'pip', pipfilePackages)
   );
+}
+
+/** The pinned `default` and `develop` packages of a Pipfile.lock. */
+export function pipfileLocked(text: string): Locked[] {
+  return pipfileEntries(JSON.parse(text)).map(([name, version]) => ({ name, version }));
 }
 
 function pipfileEntries(json: unknown): Entry[] {

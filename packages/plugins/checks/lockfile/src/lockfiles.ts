@@ -13,6 +13,8 @@ export interface Lockfile {
   packages: Locked[];
   /** What it records of the repository's manifests, when its ecosystem reads that. */
   declared?: DeclaredPackages;
+  /** Dependencies the manifests declare that it does not lock, when its ecosystem reads that. */
+  unlocked?: string[];
 }
 
 /** Every lockfile of the commit with a parser; an unreadable one is left out. */
@@ -45,15 +47,18 @@ export function parseable(ecosystems: readonly Ecosystem[]): ParseableSpec[] {
 
 type ParseableSpec = LockfileSpec & Required<Pick<LockfileSpec, 'parse'>>;
 
-async function lockfileOf(
-  { path, packageManager, parse, declared }: ParseableSpec,
-  text: string,
-  fs: FileSystem,
-): Promise<Lockfile[]> {
+async function lockfileOf(spec: ParseableSpec, text: string, fs: FileSystem): Promise<Lockfile[]> {
+  const { path, packageManager, parse, declared, unlocked } = spec;
   try {
     const packages = parse(text);
     return [
-      { path, packageManager, packages, ...(declared && { declared: await declared(text, fs) }) },
+      {
+        path,
+        packageManager,
+        packages,
+        ...(declared && { declared: await declared(text, fs) }),
+        ...(unlocked && { unlocked: await unlocked(text, fs) }),
+      },
     ];
   } catch {
     return [];
