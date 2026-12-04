@@ -170,6 +170,13 @@ notifications:
   channels:
     - { notifier: webhook, url: https://hooks.example/tolva, secret: … } # HMAC-SHA256 signed JSON
     - { notifier: slack, name: team, url: https://hooks.slack.com/services/… }
+    - notifier: email # SMTP; credentials from the environment variables named here
+      host: smtp.example.com
+      from: tolva@example.com
+      to: [owner@example.com]
+      userEnv: TOLVA_SMTP_USER
+      passwordEnv: TOLVA_SMTP_PASSWORD
+    - { notifier: desktop } # a toast on the machine the daemon runs on
   digest: daily # one message a day with every pending item; one per item when omitted
   at: '09:00' # when the digest goes out, local time
   quiet: { from: '22:00', to: '07:00' } # nothing is sent between these; it waits until after
@@ -180,6 +187,21 @@ Each channel names a registered [notifier](providers.md#notifier) and gives it i
 `name` tells two channels of one notifier apart and defaults to the notifier id. The daemon refuses
 to start on an unknown notifier. URLs and secrets are never logged: notifiers fail with a status
 only, and the daemon masks every configured string in an error before it is logged or recorded.
+
+A notifier can pace its channels: `email` sends at most one message per `intervalMinutes` (15 by
+default), so items that come within that time wait and go out together in one message. The pacing
+is read from the run log like the digest, so it holds across restarts; a failed send does not
+count. With `digest: daily` the day's one message wins.
+
+`email` speaks SMTP itself over `node:tls`: `security: starttls` (port 587, the default) upgrades a
+plain connection and refuses a server that offers no STARTTLS, `security: tls` (port 465) connects
+over TLS; certificates are verified and there is no plain-text mode, so credentials only ever cross
+TLS. The user name and password come from the environment variables `userEnv` and `passwordEnv`
+name; a channel with `user` or `password` in the config is refused, and SMTP errors carry the step
+and reply code only. `desktop` shows a toast with `notify-send` on Linux, `osascript` on macOS, and
+a PowerShell toast on Windows; under WSL it shows a Windows toast through `powershell.exe` and falls
+back to `notify-send` when that is missing. The text is passed as arguments (base64 for PowerShell),
+never through a shell.
 
 ## Resolution
 

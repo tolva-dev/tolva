@@ -76,7 +76,7 @@ packages/
    ├─ ecosystems/javascript/  python/  go/  rust/  jvm/  dotnet/  php/  ruby/  docker/
    │             shell/  swift/  dart/  elixir/  cpp/
    ├─ reports/lcov/  cobertura/  junit/  sarif/  cyclonedx/
-   ├─ notifiers/webhook/   notifiers/slack/
+   ├─ notifiers/webhook/   notifiers/slack/   notifiers/email/   notifiers/desktop/
    ├─ recipes/builtin/     work types, task kinds, and the built-in recipes
    └─ checks/<concern>/    language-neutral modules: repository, docs, secrets, …
 crates/tolva-metrics/          the metrics engine in Rust: one table per language (src/languages/)

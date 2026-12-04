@@ -155,7 +155,7 @@ Tools a repository already runs in CI feed tolva through five artifacts
 | External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
 | Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
 | Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
-| Notifications       | Email, desktop                | ⬜     |                                                                                                        |
+| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)            |
 | Local command       | git                           | ✅     | Required                                                                                               |
 | Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                             |
 | Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |

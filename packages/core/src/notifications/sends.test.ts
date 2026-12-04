@@ -46,6 +46,23 @@ describe('sendsDue', () => {
     expect(sendsDue(now, schedule, 'ops', items, [today])).toEqual([]);
     expect(sendsDue(now, { ...schedule, at: '11:00' }, 'ops', items, [])).toEqual([]);
   });
+
+  it('batches a paced channel into one message once its interval has passed', () => {
+    const schedule = { interval: 15 * 60_000 };
+    const [batch] = sendsDue(now, schedule, 'ops', items, []);
+    expect(batch?.notification).toMatchObject({ title: 'tolva: 2 things need you', digest: true });
+    const recent = notified('decision/x/h1', 'sent', { at: '2026-11-30T09:50:00.000Z' });
+    expect(sendsDue(now, schedule, 'ops', items, [recent])).toEqual([]);
+    const earlier = notified('decision/a/h1', 'sent', { at: '2026-11-30T09:45:00.000Z' });
+    expect(titles(sendsDue(now, schedule, 'ops', items, [earlier]))).toEqual([
+      'o/r pull/7 needs a decision',
+    ]);
+  });
+
+  it('does not count a failed send against the interval', () => {
+    const failed = notified('decision/a/h1', 'failed', { at: '2026-11-30T09:59:00.000Z' });
+    expect(sendsDue(now, { interval: 15 * 60_000 }, 'ops', items, [failed])).toHaveLength(1);
+  });
 });
 
 describe('notificationEvents', () => {
