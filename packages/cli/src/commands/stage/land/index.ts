@@ -10,6 +10,7 @@ import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { landWrites } from './writes.ts';
 import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LandResult {
   number: number;
@@ -31,11 +32,7 @@ export type ForgeFactory = (
 
 export function landCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LandResult> = {
-    name: 'stage:land',
-    aliases: ['land'],
-    scope: 'forge',
-    summary: 'Merge a pull request verified on its current base, as the land rules allow',
-    options: {},
+    ...commandSpecs['stage:land'],
     run: (ctx) => land(ctx, forgeFor),
     render: renderLand,
   };

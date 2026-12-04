@@ -1,82 +1,170 @@
 import type { Command } from './runtime/cli/command.ts';
-import { initCommand } from './commands/repo/init/index.ts';
-import { statusCommand } from './commands/repo/status/index.ts';
-import { doctor } from './commands/repo/doctor/index.ts';
-import { modulesCommand } from './commands/repo/modules/index.ts';
-import { ledgerCommand } from './commands/repo/ledger/index.ts';
-import { decisionsCommand } from './commands/repo/decisions/index.ts';
-import { triageCommand } from './commands/repo/triage/index.ts';
-import { purposeShow } from './commands/purpose/show/index.ts';
-import { featureListCommand } from './commands/feature/list/index.ts';
-import { featureShowCommand } from './commands/feature/show/index.ts';
-import { featureCasesCommand } from './commands/feature/cases/index.ts';
-import { featureProposeCommand } from './commands/feature/propose/index.ts';
-import { featureRetireCommand } from './commands/feature/retire/index.ts';
-import { featurePromoteCommand } from './commands/feature/promote/index.ts';
-import { checkCommand } from './commands/quality/check/index.ts';
-import { fixCommand } from './commands/quality/fix/index.ts';
-import { recordCommand } from './commands/quality/record/index.ts';
-import { measureCommand } from './commands/quality/measure/index.ts';
-import { sbomCommand } from './commands/quality/sbom/index.ts';
-import { tradeoffCommand } from './commands/quality/tradeoff/index.ts';
-import { buildCommand } from './commands/stage/build/index.ts';
-import { improveCommand } from './commands/stage/improve/index.ts';
-import { learnCommand } from './commands/stage/learn/index.ts';
-import { releaseCommand } from './commands/stage/release/index.ts';
-import { verifyCommand } from './commands/stage/verify/index.ts';
-import { reviewCommand } from './commands/stage/review/index.ts';
-import { reviseCommand } from './commands/stage/revise/index.ts';
-import { landCommand } from './commands/stage/land/index.ts';
-import { decideCommand } from './commands/stage/decide/index.ts';
-import { daemonCommand } from './commands/operate/daemon/index.ts';
-import { logCommand } from './commands/operate/log/index.ts';
-import { ratesCommand } from './commands/operate/rates/index.ts';
-import { daemonStatusCommand } from './commands/operate/status/index.ts';
-import { pruneCommand } from './commands/operate/prune/index.ts';
-import { indicatorsCommand } from './commands/operate/indicators/index.ts';
-import { featuresCommand } from './commands/operate/features/index.ts';
-import { openDecisionsCommand } from './commands/operate/decisions/index.ts';
-import { serveCommand } from './commands/operate/serve/index.ts';
-import { appCommand } from './commands/operate/app/index.ts';
+import { lazyCommand, type LazyCommand } from './runtime/cli/lazy.ts';
+import { commandSpecs } from './command-specs.ts';
 
-export const commands: Command[] = [
-  initCommand() as Command,
-  statusCommand() as Command,
-  doctor as Command,
-  modulesCommand() as Command,
-  ledgerCommand() as Command,
-  decisionsCommand() as Command,
-  triageCommand() as Command,
-  purposeShow as Command,
-  featureListCommand() as Command,
-  featureShowCommand() as Command,
-  featureCasesCommand() as Command,
-  featureProposeCommand() as Command,
-  featureRetireCommand() as Command,
-  featurePromoteCommand() as Command,
-  checkCommand() as Command,
-  fixCommand() as Command,
-  buildCommand() as Command,
-  improveCommand() as Command,
-  learnCommand() as Command,
-  releaseCommand() as Command,
-  measureCommand() as Command,
-  recordCommand() as Command,
-  sbomCommand() as Command,
-  tradeoffCommand() as Command,
-  verifyCommand() as Command,
-  reviewCommand() as Command,
-  reviseCommand() as Command,
-  landCommand() as Command,
-  decideCommand() as Command,
-  daemonCommand as Command,
-  logCommand() as Command,
-  ratesCommand() as Command,
-  daemonStatusCommand() as Command,
-  pruneCommand() as Command,
-  indicatorsCommand() as Command,
-  featuresCommand() as Command,
-  openDecisionsCommand() as Command,
-  serveCommand as Command,
-  appCommand() as Command,
+/** Every command; a command's module is imported the first time it runs. */
+export const commands: LazyCommand[] = [
+  lazyCommand(
+    commandSpecs['repo:init'],
+    async () => (await import('./commands/repo/init/index.ts')).initCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['repo:status'],
+    async () => (await import('./commands/repo/status/index.ts')).statusCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['repo:doctor'],
+    async () => (await import('./commands/repo/doctor/index.ts')).doctor as Command,
+  ),
+  lazyCommand(
+    commandSpecs['repo:modules'],
+    async () => (await import('./commands/repo/modules/index.ts')).modulesCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['repo:ledger'],
+    async () => (await import('./commands/repo/ledger/index.ts')).ledgerCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['repo:decisions'],
+    async () => (await import('./commands/repo/decisions/index.ts')).decisionsCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['repo:triage'],
+    async () => (await import('./commands/repo/triage/index.ts')).triageCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['purpose:show'],
+    async () => (await import('./commands/purpose/show/index.ts')).purposeShow as Command,
+  ),
+  lazyCommand(
+    commandSpecs['feature:list'],
+    async () => (await import('./commands/feature/list/index.ts')).featureListCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['feature:show'],
+    async () => (await import('./commands/feature/show/index.ts')).featureShowCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['feature:cases'],
+    async () =>
+      (await import('./commands/feature/cases/index.ts')).featureCasesCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['feature:propose'],
+    async () =>
+      (await import('./commands/feature/propose/index.ts')).featureProposeCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['feature:retire'],
+    async () =>
+      (await import('./commands/feature/retire/index.ts')).featureRetireCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['feature:promote'],
+    async () =>
+      (await import('./commands/feature/promote/index.ts')).featurePromoteCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['quality:check'],
+    async () => (await import('./commands/quality/check/index.ts')).checkCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['quality:fix'],
+    async () => (await import('./commands/quality/fix/index.ts')).fixCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:build'],
+    async () => (await import('./commands/stage/build/index.ts')).buildCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:improve'],
+    async () => (await import('./commands/stage/improve/index.ts')).improveCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:learn'],
+    async () => (await import('./commands/stage/learn/index.ts')).learnCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:release'],
+    async () => (await import('./commands/stage/release/index.ts')).releaseCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['quality:measure'],
+    async () => (await import('./commands/quality/measure/index.ts')).measureCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['quality:record'],
+    async () => (await import('./commands/quality/record/index.ts')).recordCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['quality:sbom'],
+    async () => (await import('./commands/quality/sbom/index.ts')).sbomCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['quality:tradeoff'],
+    async () => (await import('./commands/quality/tradeoff/index.ts')).tradeoffCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:verify'],
+    async () => (await import('./commands/stage/verify/index.ts')).verifyCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:review'],
+    async () => (await import('./commands/stage/review/index.ts')).reviewCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:revise'],
+    async () => (await import('./commands/stage/revise/index.ts')).reviseCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:land'],
+    async () => (await import('./commands/stage/land/index.ts')).landCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['stage:decide'],
+    async () => (await import('./commands/stage/decide/index.ts')).decideCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:daemon'],
+    async () => (await import('./commands/operate/daemon/index.ts')).daemonCommand as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:log'],
+    async () => (await import('./commands/operate/log/index.ts')).logCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:rates'],
+    async () => (await import('./commands/operate/rates/index.ts')).ratesCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:status'],
+    async () =>
+      (await import('./commands/operate/status/index.ts')).daemonStatusCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:prune'],
+    async () => (await import('./commands/operate/prune/index.ts')).pruneCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:indicators'],
+    async () =>
+      (await import('./commands/operate/indicators/index.ts')).indicatorsCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:features'],
+    async () => (await import('./commands/operate/features/index.ts')).featuresCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:decisions'],
+    async () =>
+      (await import('./commands/operate/decisions/index.ts')).openDecisionsCommand() as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:serve'],
+    async () => (await import('./commands/operate/serve/index.ts')).serveCommand as Command,
+  ),
+  lazyCommand(
+    commandSpecs['operate:app'],
+    async () => (await import('./commands/operate/app/index.ts')).appCommand() as Command,
+  ),
 ];

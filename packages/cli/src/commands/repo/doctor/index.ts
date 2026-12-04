@@ -10,6 +10,7 @@ import { checkRegistryLookups } from './registries.ts';
 import { checkStorage } from './storage.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { legacyForgeSections } from '../../../runtime/forge/settings.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface Check {
   id: string;
@@ -32,12 +33,7 @@ export const doctor = doctorCommand();
 /** Diagnoses the machine, including the tools modules require (`System.tools`). */
 export function doctorCommand(probe: IdentityProbe = originProbe()): Command<DoctorResult> {
   return {
-    name: 'repo:doctor',
-    aliases: [],
-    scope: 'read',
-    summary: 'Diagnose the tools, configuration, access, and disk use tolva needs',
-    options: {},
-    acceptsConfigIssues: true,
+    ...commandSpecs['repo:doctor'],
     async run(context) {
       const [purpose, fixTools, moduleTools, recipes, storage, { check: access, identity }] =
         await Promise.all([

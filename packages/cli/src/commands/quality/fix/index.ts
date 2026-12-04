@@ -18,6 +18,7 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
 import { applyPlan } from './apply-plan.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface FixView {
   results: (FixResult & { resolved: boolean })[];
@@ -43,11 +44,7 @@ export function fixCommand(
   runner?: CommandRunner,
 ) {
   const command: Command<FixView> = {
-    name: 'quality:fix',
-    aliases: ['fix'],
-    scope: 'worktree',
-    summary: 'Apply deterministic fixes to signals in the working tree and check they are gone',
-    options: {},
+    ...commandSpecs['quality:fix'],
     run: async (ctx) => fix(ctx, await resolveModules(ctx, modules), forgeFor, runner),
     render: renderFix,
   };
