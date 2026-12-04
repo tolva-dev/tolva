@@ -23,7 +23,7 @@ tolva init --draft     # open the pull request, with an agent-drafted purpose an
 | `.tolva/purpose.md`           | Why the product exists and which qualities matter, for you to correct                        |
 | `.tolva/features/`            | Features with claims, marked `invariant` only where the claims already pass                  |
 | `.tolva/knowledge.md`         | Facts and conventions agents read with every task; tolva writes only between its markers     |
-| `.github/workflows/tolva.yml` | The [gate workflow](gate.md), with every action pinned to a commit SHA                       |
+| `.github/workflows/tolva.yml` | The [measure, verify, and record jobs](gate.md), every action pinned to a commit SHA         |
 | Labels                        | The labels tolva uses                                                                        |
 | An identity section           | Who tolva will act as, and the secrets to add for an [app](identity.md#in-the-gate-workflow) |
 
@@ -36,9 +36,10 @@ it. Nothing tolva does afterwards depends on files you did not merge.
 
 Languages, package managers, test runners, existing CI, and release setup. When the repository
 matches the CI steps of an ecosystem (JavaScript/TypeScript with vitest, Python with pytest, Go,
-Rust, .NET, and others), the gate job installs, tests with JUnit and coverage, writes an SBOM, and
-passes the reports to the tolva action. Otherwise it is a minimal gate with a pointer to the steps
-to add. Which ecosystems are covered is in
+Rust, .NET, and others), the measure job installs, tests with JUnit and coverage, writes an SBOM,
+and runs `tolva measure` on the reports; the verify job judges pull requests and the record job
+records the default branch from the bundle it uploads ([the gate in CI](gate.md)). Otherwise the
+measure job runs `tolva measure` alone, with a pointer to the steps to add. Which ecosystems are covered is in
 [support](https://github.com/tolva-dev/tolva/blob/main/docs/support.md#ecosystems).
 
 ## Options

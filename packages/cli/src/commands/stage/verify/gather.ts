@@ -12,8 +12,7 @@ import {
 import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
 import { boundAgents, type AgentPicker } from '../../../runtime/agents.ts';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
-import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
+import { changeBundles, headArtifacts } from './bundles.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
 import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
@@ -55,12 +54,11 @@ export async function gatherChange(
   const candidate = candidateOf(pull, forge.repo);
   const compared = await releaseBase(root, candidate, base);
   const isTest = testFiles(registry.ecosystems);
-  const local = ctx.values.artifacts;
-  const artifacts =
-    typeof local === 'string' ? artifactsFrom(ctx.cwd, local) : await ciArtifacts(ctx, forge, head);
+  const artifacts = await headArtifacts(ctx, forge, head);
+  const bundles = await changeBundles(ctx, forge, compared);
   const measured = await measureChange(
     root,
-    { head, base: compared, origin, artifacts },
+    { head, base: compared, origin, artifacts, ...bundles },
     modules,
     ctx,
     isTest,
@@ -69,7 +67,10 @@ export async function gatherChange(
   const api = await apiOutcome(
     ctx,
     { base: compared, head },
-    { modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
+    {
+      ...{ modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
+      bundles,
+    },
   );
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);

@@ -1,11 +1,6 @@
-import {
-  reportArtifacts,
-  type CiWorkflow,
-  type LicenseListing,
-  type WorkflowInput,
-  type WorkflowRecipe,
-} from '@tolva/core';
-import { appToken, appTokenStep, notCancelled } from './app-token.ts';
+import type { CiWorkflow, WorkflowInput } from '@tolva/core';
+import { appToken } from './app-token.ts';
+import { measureJob, recordJob, verifyJob, type Pin } from './workflow-jobs.ts';
 
 /** Pins tolva's own CI already uses, so most workflows need no lookups. */
 const known: Record<string, string> = {
@@ -15,35 +10,53 @@ const known: Record<string, string> = {
   'anchore/sbom-action': 'dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4',
 };
 
+/** tolva's composite actions, one per job; init pins them to one release of tolva. */
+export const tolvaActions = {
+  measure: 'tolva-dev/tolva/actions/measure',
+  verify: 'tolva-dev/tolva/actions/verify',
+  record: 'tolva-dev/tolva/actions/record',
+} as const;
+
 export const workflow: CiWorkflow = {
   path: '.github/workflows/tolva.yml',
-  uses: ['tolva-dev/tolva', 'actions/checkout', 'anchore/sbom-action'],
+  uses: [...Object.values(tolvaActions), 'actions/checkout', 'anchore/sbom-action'],
   pins: known,
   app: { uses: [appToken.action], secrets: appToken.secrets },
   render: workflowTemplate,
 };
 
-/** The tolva gate as an Actions workflow; the recipe is used only when all its actions are pinned. */
+/**
+ * tolva's jobs as an Actions workflow: measure every commit, verify pull requests from the bundle,
+ * record the default branch from it. The recipe is used only when all its actions are pinned.
+ */
 export function workflowTemplate({ defaultBranch, pins, recipe, app }: WorkflowInput): string {
-  const pin = (action: string) => pins.get(action) ?? '';
+  const pin: Pin = (action) => pins.get(action) ?? '';
   const usable = recipe && recipe.steps.every((line) => !line.trimEnd().endsWith('uses:'));
-  const reports = usable ? recipe.reports : undefined;
+  const tolva = (action: string) => pins.get(action) ?? `${action}@v0`;
   return [
     'name: tolva',
     '',
-    reports
-      ? `# The tolva gate: tests with JUnit and coverage (${recipe?.id}), an SBOM, then tolva's checks.`
-      : '# The tolva gate. To include test results and coverage, add the steps for your ecosystem from\n# https://github.com/tolva-dev/tolva/blob/main/docs/support.md#ci-artifacts',
-    '# If your CI already runs the tests, you can instead add the tolva step at the end of that job.',
+    ...header(usable ? recipe.id : undefined),
     ...trigger(defaultBranch),
-    ...job(pin),
-    ...(usable ? recipe.steps : []),
-    ...(reports ? sbom(pin, recipe?.licenses) : []),
-    ...(app ? appTokenStep(pinOr(pins), Boolean(reports)) : []),
-    `      - uses: ${pins.get('tolva-dev/tolva') ?? 'tolva-dev/tolva@v0'}`,
-    ...actionInputs(reports, app, recipe?.licenses),
+    'jobs:',
+    ...measureJob(pin, tolva(tolvaActions.measure), usable ? recipe : undefined),
+    '',
+    ...verifyJob(pin, tolva(tolvaActions.verify), app ? pinOr(pins) : undefined),
+    '',
+    ...recordJob(pin, tolva(tolvaActions.record)),
     '',
   ].join('\n');
+}
+
+function header(recipe: string | undefined): string[] {
+  const measured = recipe
+    ? `# measure runs the tests with JUnit and coverage (${recipe}) and an SBOM, then tolva measure;`
+    : '# measure runs tolva measure. To include test results and coverage, add the steps for your\n# ecosystem from https://github.com/tolva-dev/tolva/blob/main/docs/support.md#ci-artifacts;';
+  return [
+    measured,
+    '# verify judges pull requests and record keeps the default branch, both from its bundle.',
+    '# If your CI already runs the tests, you can instead add tolva-dev/tolva at the end of that job.',
+  ];
 }
 
 function trigger(defaultBranch: string): string[] {
@@ -51,7 +64,7 @@ function trigger(defaultBranch: string): string[] {
     'on:',
     '  pull_request:',
     '  push:',
-    `    branches: [${defaultBranch}] # keeps reports of the default branch to compare against`,
+    `    branches: [${defaultBranch}] # records the default branch to compare against`,
     '',
     'permissions:',
     '  contents: read',
@@ -59,53 +72,7 @@ function trigger(defaultBranch: string): string[] {
   ];
 }
 
-function job(pin: (action: string) => string): string[] {
-  return [
-    'jobs:',
-    '  gate:',
-    '    runs-on: ubuntu-latest',
-    '    timeout-minutes: 30',
-    '    permissions:',
-    '      contents: read',
-    '      statuses: write # post the tolva/verify status',
-    '      pull-requests: write # post the report comment',
-    '    steps:',
-    `      - uses: ${pin('actions/checkout')}`,
-    '        with:',
-    '          fetch-depth: 0',
-  ];
-}
-
-/** The ecosystem's license listing when it has one, which the action keeps as the SBOM; else syft. */
-function sbom(pin: (action: string) => string, licenses?: LicenseListing): string[] {
-  if (licenses) return licenses.steps;
-  return [
-    '      - name: SBOM from the installed packages',
-    `        uses: ${pin('anchore/sbom-action')}`,
-    '        with:',
-    '          format: cyclonedx-json',
-    `          artifact-name: ${reportArtifacts.sbom}`,
-  ];
-}
-
-function actionInputs(
-  reports: WorkflowRecipe['reports'] | undefined,
-  app?: boolean,
-  licenses?: LicenseListing,
-): string[] {
-  const inputs = [
-    reports?.lcov && `          lcov: ${reports.lcov}`,
-    reports?.junit && `          junit: ${reports.junit}`,
-    reports && licenses && `          licenses: ${licenses.path}`,
-    app && `          token: \${{ steps.${appToken.step}.outputs.token }}`,
-  ].filter((line): line is string => Boolean(line));
-  return [
-    ...(reports ? [notCancelled] : []),
-    ...(inputs.length > 0 ? ['        with:', ...inputs] : []),
-  ];
-}
-
 /** The pinned reference, or the action's major tag when it could not be pinned. */
-function pinOr(pins: ReadonlyMap<string, string>) {
-  return (action: string) => pins.get(action) ?? `${action}@v2`;
+function pinOr(pins: ReadonlyMap<string, string>): Pin {
+  return (action) => pins.get(action) ?? `${action}@v2`;
 }

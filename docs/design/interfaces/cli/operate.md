@@ -53,7 +53,10 @@ a crashed run left behind: tolva's temporary checkouts whose owner process (`own
 is gone, and missing directories; never a live run's, a stuck item's included, nor other checkouts.
 Work restarts from GitHub state.
 
-The record item runs `quality:record --runtime` when the repository sets `record.runtime: true` in
+The record item first runs `quality:measure` in the clone, into `.git/tolva-measure`, and then
+`quality:record --bundle` from it, so the daemon measures through the same producers and bundle as
+the CI record job ([CI contract](../ci-contract.md#the-measurement-bundle)); when the measure step
+fails, `quality:record` measures by itself as before. The record item runs `quality:record --runtime` when the repository sets `record.runtime: true` in
 its config on the default branch (a pull request cannot turn it on for itself) and the owner config
 does not veto it with `runtime.record: false`; it then runs the claim cases and smoke checks of the
 default-branch commit it records, whose `claim/result` events `feature:promote` and

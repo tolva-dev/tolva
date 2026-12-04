@@ -16,6 +16,7 @@ import { featurePromoteCommand } from './commands/feature/promote/index.ts';
 import { checkCommand } from './commands/quality/check/index.ts';
 import { fixCommand } from './commands/quality/fix/index.ts';
 import { recordCommand } from './commands/quality/record/index.ts';
+import { measureCommand } from './commands/quality/measure/index.ts';
 import { sbomCommand } from './commands/quality/sbom/index.ts';
 import { tradeoffCommand } from './commands/quality/tradeoff/index.ts';
 import { buildCommand } from './commands/stage/build/index.ts';
@@ -59,6 +60,7 @@ export const commands: Command[] = [
   improveCommand() as Command,
   learnCommand() as Command,
   releaseCommand() as Command,
+  measureCommand() as Command,
   recordCommand() as Command,
   sbomCommand() as Command,
   tradeoffCommand() as Command,

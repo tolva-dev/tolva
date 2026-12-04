@@ -94,6 +94,18 @@ describe('example plugins', () => {
     ]);
   });
 
+  it('collects the TAP report its producer writes, for a JavaScript repository', async () => {
+    const producer = (await example('report')).producers?.[0];
+    const input = (languages: string[]) => ({
+      fs: memoryFs({}),
+      facts: { ...facts, languages },
+      ecosystems: [],
+    });
+    expect(producer).toMatchObject({ side: 'repository', artifact: { name: 'tolva-tests' } });
+    expect(await producer?.reports?.(input(['javascript']))).toEqual(['reports/tests.tap']);
+    expect(await producer?.reports?.(input([]))).toEqual([]);
+  });
+
   it('registers the topic example so decisions resolve it after the built-in topics', async () => {
     const registry = registryOf([...builtinPlugins(), await example('topic')]);
     const release = topicOf('release-train:release', registry.topics);
