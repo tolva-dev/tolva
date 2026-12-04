@@ -1,4 +1,5 @@
-import type { CiWorkflow, WorkflowInput, WorkflowRecipe } from '@tolva/core';
+import type { CiWorkflow, WorkflowInput } from '@tolva/core';
+import { recipeImage, tolvaNpx } from '@tolva/plugin';
 import { workflowPath } from './config.ts';
 import { images } from './images.ts';
 import { setup } from './setup.ts';
@@ -20,8 +21,8 @@ export const workflow: CiWorkflow = {
  * measure every commit, verify pull requests from the bundle, record the default branch from it.
  */
 export function workflowTemplate({ defaultBranch, pins, recipe }: WorkflowInput): string {
-  const tolva = `npx --yes @tolva/cli@${versionOf(pins.get(tolvaRepository))}`;
-  const tested = recipe && usable(recipe);
+  const tolva = tolvaNpx(pins.get(tolvaRepository));
+  const tested = recipe && recipeImage(recipe, images);
   return [
     ...header(tested ? recipe.id : undefined),
     'version: 2.1',
@@ -37,23 +38,6 @@ export function workflowTemplate({ defaultBranch, pins, recipe }: WorkflowInput)
     ...workflows(defaultBranch, Boolean(tested)),
     '',
   ].join('\n');
-}
-
-type Tested = {
-  recipe: WorkflowRecipe & { runtime: NonNullable<WorkflowRecipe['runtime']> };
-  image: string;
-};
-
-/** The recipe with the image of its runtime, when CircleCI has one. */
-function usable(recipe: WorkflowRecipe): Tested | undefined {
-  const runtime = recipe.runtime;
-  const image = runtime && images[runtime.name];
-  return runtime && image ? { recipe: { ...recipe, runtime }, image } : undefined;
-}
-
-/** The npm version of the pinned release (`<sha> # v1.2.3`), or the major line when unpinned. */
-function versionOf(pin: string | undefined): string {
-  return /# v(\d+\.\d+\.\d+\S*)/.exec(pin ?? '')?.[1] ?? '0';
 }
 
 function header(recipe: string | undefined): string[] {

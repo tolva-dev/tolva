@@ -7,6 +7,8 @@ export * from './api-surface.ts';
 export * from './app-setup.ts';
 export * from './bench.ts';
 export * from './bench-compare.ts';
+export * from './ci-commands.ts';
+export * from './ci-runtime.ts';
 export * from './blob-updates.ts';
 export * from './byte-edits.ts';
 export * from './code-history.ts';
