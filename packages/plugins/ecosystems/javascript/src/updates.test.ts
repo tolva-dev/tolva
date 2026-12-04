@@ -41,4 +41,18 @@ describe('npmUpdates', () => {
       'Adds or changes a postinstall script',
     ]);
   });
+
+  it('says the diff failed and treats unreadable views as empty', async () => {
+    const run = vi.fn(async (_command: string, args: string[]) => {
+      if (args[0] === 'diff') throw new Error('registry down');
+      throw new Error('no view');
+    });
+    const update = { ecosystem: 'npm', name: 'pad', from: '1.0.0', to: '2.0.0', path: '' };
+    const facts = await npmUpdates.upstream(update, {
+      run,
+      compare: async () => [],
+      fetch: () => Promise.reject(new Error('offline')),
+    });
+    expect(facts).toEqual({ diff: 'npm diff failed: registry down', notes: [], findings: [] });
+  });
 });

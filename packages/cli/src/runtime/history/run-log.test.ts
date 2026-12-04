@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { commandRun } from './run-log.fixtures.ts';
-import { openRunLog, runLogPath } from './run-log.ts';
+import { openDefaultRunLog, openRunLog, runLogPath } from './run-log.ts';
 import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const at = '2026-11-20T00:00:00.000Z';
@@ -24,6 +24,18 @@ function seedRunsTable(path: string) {
   insert.run(at, 'o/r', null, 'quality:record', 0, JSON.stringify('raw output'));
   db.close();
 }
+
+describe('openDefaultRunLog', () => {
+  it('opens the log TOLVA_RUN_LOG names', async () => {
+    const path = await databasePath();
+    const log = openDefaultRunLog({ TOLVA_RUN_LOG: path }, '/home/u');
+    log.append(commandRun({ at, repo: 'o/r', command: 'c', code: 0 }));
+    log.close();
+    const reopened = openRunLog(path);
+    expect(reopened.query({})).toHaveLength(1);
+    reopened.close();
+  });
+});
 
 describe('openRunLog', () => {
   it('creates the database file, private to the user, and its directory', async () => {

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { sbomCommand } from './index.ts';
@@ -93,6 +95,23 @@ describe('quality:sbom', () => {
     const io = fakeIo();
     expect(await run(['quality:sbom', 'notes.txt'], commands as never, io)).toBe(2);
     expect(io.err.join('\n')).toContain('notes.txt is not in a format tolva can convert');
+  });
+});
+
+describe('quality:sbom from disk', () => {
+  it('reads the listing from the working directory', async () => {
+    const root = await temporaryDirectory('tolva-sbom-');
+    await writeFiles(root, { 'licenses.json': listing });
+    const io = fakeIo({}, { cwd: root });
+    await run(['quality:sbom', 'licenses.json', '--json'], [sbomCommand()] as never, io);
+    expect(JSON.parse(io.out[0] ?? '').result).toMatchObject({ components: 3, licensed: 2 });
+  });
+
+  it('summarizes what it converted', () => {
+    const result = { from: 'pnpm-licenses', components: 3, licensed: 2 };
+    expect(sbomCommand(read).render(result)).toBe(
+      '3 components from pnpm-licenses, 2 with a license',
+    );
   });
 });
 

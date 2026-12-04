@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runDir, tempBase, tempDir } from './temp.ts';
 import { machine } from './storage.fixtures.ts';
 
@@ -31,5 +31,37 @@ describe('tempDir', () => {
     expect(existsSync(first ?? '')).toBe(true);
     await rm(runDir(process.env), { recursive: true, force: true });
     expect(existsSync(await tempDir('again-'))).toBe(true);
+  });
+});
+
+describe('run directory cleanup on a signal', () => {
+  const onSignal = () => process.listeners('SIGTERM').find((each) => each.name === 'onSignal');
+
+  async function signalled(others: (() => void)[]) {
+    const { env } = await machine();
+    process.env.TOLVA_TMP = env.TOLVA_TMP;
+    const made = await tempDir('scratch-');
+    const handler = onSignal();
+    const saved = process.listeners('SIGTERM');
+    const kill = vi.spyOn(process, 'kill').mockImplementation(() => true);
+    process.removeAllListeners('SIGTERM');
+    [handler, ...others].forEach((each) => each && process.on('SIGTERM', each));
+    process.emit('SIGTERM', 'SIGTERM');
+    const kept = process.listeners('SIGTERM').includes(handler as NodeJS.SignalsListener);
+    process.removeAllListeners('SIGTERM');
+    saved.forEach((each) => process.on('SIGTERM', each));
+    return { made, kill, kept, base: env.TOLVA_TMP };
+  }
+
+  it('leaves the run directory to another handler of the signal', async () => {
+    const { made, kill } = await signalled([() => undefined]);
+    expect([existsSync(made), kill.mock.calls.length]).toEqual([true, 0]);
+  });
+
+  it('removes the run directory and the empty base, then raises the signal again', async () => {
+    const { made, kill, kept, base } = await signalled([]);
+    expect([existsSync(made), existsSync(base)]).toEqual([false, false]);
+    expect(kill).toHaveBeenCalledWith(process.pid, 'SIGTERM');
+    expect(kept).toBe(false);
   });
 });

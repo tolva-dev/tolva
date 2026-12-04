@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { temporaryDirectory } from '../temporary.fixtures.ts';
 import {
   ownedByOther,
@@ -30,6 +30,27 @@ describe('selfOwner', () => {
   it('reads this process start time where the system reports one', () => {
     expect(selfOwner().pid).toBe(process.pid);
     if (process.platform === 'linux') expect(startTimeOf(process.pid)).toMatch(/^\d+$/);
+    expect(startTimeOf(2 ** 22 + 1)).toBeNull();
+  });
+});
+
+describe('startTimeOf on other systems', () => {
+  /** Reports `platform` as the system until the test finishes. */
+  function on(platform: string) {
+    const actual = Object.getOwnPropertyDescriptor(process, 'platform') as PropertyDescriptor;
+    Object.defineProperty(process, 'platform', { value: platform });
+    onTestFinished(() => {
+      Object.defineProperty(process, 'platform', actual);
+    });
+  }
+
+  it('reads no start time on Windows', () => {
+    on('win32');
+    expect(startTimeOf(process.pid)).toBeNull();
+  });
+
+  it.runIf(process.platform !== 'win32')('asks ps where /proc has no answer', () => {
+    on('darwin');
     expect(startTimeOf(2 ** 22 + 1)).toBeNull();
   });
 });
