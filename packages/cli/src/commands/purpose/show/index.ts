@@ -2,6 +2,7 @@ import { aspects, countTolerance, type Purpose } from '@tolva/core';
 import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface PurposeView {
   path: string;
@@ -12,11 +13,7 @@ export interface PurposeView {
 }
 
 export const purposeShow: Command<PurposeView> = {
-  name: 'purpose:show',
-  aliases: [],
-  scope: 'read',
-  summary: 'Show the purpose and the tolerance each quality weight resolves to',
-  options: {},
+  ...commandSpecs['purpose:show'],
   async run(context) {
     const purpose = await loadPurpose(nodeFileSystem(context.cwd));
     return { result: toView(purpose), effects: [], exitCode: exitCodes.ok };

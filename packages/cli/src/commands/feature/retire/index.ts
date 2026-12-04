@@ -9,14 +9,11 @@ import { featureViews } from '../views.ts';
 import { featureBase, featureId, openFeaturePull, type FeatureBase } from '../pull.ts';
 import { renderFeaturePull, type FeaturePullResult } from '../pull-result.ts';
 import { retireBranch, retiredFeature, type RetiredEvidence } from './plan.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export function featureRetireCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<FeaturePullResult> = {
-    name: 'feature:retire',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Retire a feature as a pull request that lists the evidence going with it',
-    options: { reason: { type: 'string' } },
+    ...commandSpecs['feature:retire'],
     run: async (context) => retire(context, await forgeFor(context.cwd, context.env)),
     render: renderFeaturePull,
   };

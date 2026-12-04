@@ -9,6 +9,7 @@ import { renderMeasure } from './render.ts';
 import { bundleDir, measuredRevision, reportSources } from './revision.ts';
 import { produceTolva } from './tolva.ts';
 import { writeBundle } from './write.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface MeasureResult {
   out: string;
@@ -17,16 +18,7 @@ export interface MeasureResult {
 
 export function measureCommand(modules: Module[] = builtinModules): Command<MeasureResult> {
   return {
-    name: 'quality:measure',
-    aliases: ['measure'],
-    scope: 'read',
-    summary: 'Run the producers and write the measurement bundle verify, check, and record read',
-    options: {
-      out: { type: 'string' },
-      rev: { type: 'string' },
-      artifacts: { type: 'string' },
-      ci: { type: 'boolean' },
-    },
+    ...commandSpecs['quality:measure'],
     run: (context) => measureBundle(context, modules),
     render: renderMeasure,
   };

@@ -1,5 +1,7 @@
 import type { EventDraft } from '@tolva/core';
 import type { OwnerConfig } from '../../../runtime/config/config.ts';
+import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { pinnedTools } from '../../../runtime/storage/pinned.ts';
 import { prunedEvent, pruneStorage } from '../../../runtime/storage/prune.ts';
 import { messageOf } from './sweep.ts';
 
@@ -29,8 +31,9 @@ export function storageSweep(deps: StorageSweepDependencies): () => Promise<void
     const due = last === undefined || at - last >= storagePruneIntervalMs;
     if (due) last = at;
     const sources = { env: deps.env, home: deps.home, owner: deps.owner, now: at, dryRun: false };
+    const pinned = { pinned: pinnedTools(builtinModules) };
     try {
-      const pruned = await prune(due ? sources : { ...sources, only: ['temp'] });
+      const pruned = await prune(due ? { ...sources, ...pinned } : { ...sources, only: ['temp'] });
       const event = prunedEvent(pruned, 'daemon');
       if (!event) return;
       deps.record(event);
