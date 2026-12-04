@@ -10,7 +10,7 @@ const withBase = JSON.stringify({
 });
 
 describe('baselineArtifacts', () => {
-  it('gives the base the benchmarks measured beside the head, and nothing else', async () => {
+  it('gives the base the benchmarks measured beside the head, and none of its other artifacts', async () => {
     const head = staticArtifacts({
       'tolva-bench': { 'bench.json': withBase },
       'tolva-coverage': { 'lcov.info': 'TN:' },
@@ -30,5 +30,20 @@ describe('baselineArtifacts', () => {
       'tolva-bench': { 'bench.json': JSON.stringify({ version: 1, benchmarks: [] }) },
     });
     expect(await baselineArtifacts(head).get('tolva-bench')).toBeUndefined();
+  });
+
+  it("reads the base's other artifacts from its own CI, never from the head's", async () => {
+    const head = staticArtifacts({
+      'tolva-bench': { 'bench.json': withBase },
+      'tolva-coverage': { 'lcov.info': 'head' },
+    });
+    const own = staticArtifacts({
+      'tolva-bench': { 'bench.json': JSON.stringify({ version: 1, benchmarks: [] }) },
+      'tolva-coverage': { 'lcov.info': 'base' },
+    });
+    const base = baselineArtifacts(head, own);
+    expect((await base.get('tolva-coverage'))?.get('lcov.info')).toBe('base');
+    expect(JSON.parse((await base.get('tolva-bench'))?.get('bench.json') ?? '').commit).toBe('b');
+    expect(await base.get('tolva-tests')).toBeUndefined();
   });
 });
