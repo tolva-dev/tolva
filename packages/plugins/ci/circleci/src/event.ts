@@ -11,6 +11,6 @@ export async function event(env: CiEnv): Promise<CiEvent | undefined> {
 }
 
 function trailingNumber(value: string | undefined): number | undefined {
-  const digits = /(\d+)\/?$/.exec(value?.trim() ?? '')?.[1];
-  return digits === undefined ? undefined : Number(digits);
+  const last = value?.trim().split('/').filter(Boolean).at(-1) ?? '';
+  return /^\d+$/.test(last) ? Number(last) : undefined;
 }
