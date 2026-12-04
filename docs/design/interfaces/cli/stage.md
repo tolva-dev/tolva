@@ -102,7 +102,10 @@ Exit codes: 0 for `opened`, `planned`, and `idle`; 3 for `held` and `stale`; 1 o
 
 Compiles improvement pull requests closed without merging, since the last learn pull request, into
 `improve.ignore` entries: the fingerprints of a rule declined once, or the whole rule once it is
-declined twice. It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
+declined twice. It adds the fingerprints of the candidates Improve's fix agent `declined` since then
+(the `improve/declined` events of the run log), each with the agent's reason: those it asked to
+suppress, else every one it was given ([declined candidates](../../stages/improve/README.md#declined-candidates)).
+It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
 keeping the file's comments, and waits while that pull request is open.
 
 ```

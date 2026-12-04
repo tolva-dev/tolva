@@ -96,19 +96,19 @@ listed:
 tolva operate:daemon --loops record,review,revise,land,improve,learn,decisions,triage,build,cases,promote
 ```
 
-| Loop        | What it does                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `record`    | Records indicator values and pull request outcomes for the default branch                      |
-| `review`    | `stage:review` on every open pull request head the gate passed                                 |
-| `revise`    | `stage:revise`: repairs failing checks and conflicts where tolva may push; asks bots to rebase |
-| `land`      | `stage:land`: updates and merges verified pull requests, one at a time per repository          |
-| `improve`   | `stage:improve`: opens one pull request for the most pressing signals, under the WIP limit     |
-| `learn`     | `stage:learn`: proposes ignore entries for Improve pull requests you closed unmerged           |
-| `decisions` | `repo:decisions`: asks decisions that have no pull request to hang on, in issues               |
-| `triage`    | `repo:triage`: triages `tolva:idea` issues and applies your answers on them                    |
-| `build`     | `stage:build`: discussion rounds, planning, and implementation of approved ideas               |
-| `cases`     | `feature:cases --pr`: proposes claim cases for the features a pull request touches             |
-| `promote`   | `feature:promote`: proposes `goal` features whose claims keep passing as `invariant`           |
+| Loop        | What it does                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `record`    | Records indicator values and pull request outcomes for the default branch                                                |
+| `review`    | `stage:review` on every open pull request head the gate passed                                                           |
+| `revise`    | `stage:revise`: repairs failing checks and conflicts where tolva may push; asks bots to rebase                           |
+| `land`      | `stage:land`: updates and merges verified pull requests, one at a time per repository                                    |
+| `improve`   | `stage:improve`: opens one pull request for the most pressing signals, under the WIP limit                               |
+| `learn`     | `stage:learn`: proposes ignore entries for Improve pull requests you closed unmerged and findings the fix agent declined |
+| `decisions` | `repo:decisions`: asks decisions that have no pull request to hang on, in issues                                         |
+| `triage`    | `repo:triage`: triages `tolva:idea` issues and applies your answers on them                                              |
+| `build`     | `stage:build`: discussion rounds, planning, and implementation of approved ideas                                         |
+| `cases`     | `feature:cases --pr`: proposes claim cases for the features a pull request touches                                       |
+| `promote`   | `feature:promote`: proposes `goal` features whose claims keep passing as `invariant`                                     |
 
 Start with the defaults and add `improve` once the reviews and land rules look right. Build needs
 `triage` and `build` together: an idea is triaged first, and you move it on with `/tolva discuss`.

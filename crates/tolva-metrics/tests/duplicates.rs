@@ -2,8 +2,10 @@
 //! as its `expected.json` says. Regenerate with `BLESS=1 cargo test --test duplicates` and review
 //! the diff by hand.
 
+mod clone_fixtures;
+
+use clone_fixtures::{Copied, fixtures};
 use serde_json::Value;
-use std::path::{Path, PathBuf};
 use tolva_metrics::duplicates::{Abstraction, DuplicatesReport, Options, duplicates};
 
 macro_rules! golden {
@@ -71,10 +73,7 @@ fn check(language: &str) {
 }
 
 fn report(language: &str, options: &Options) -> DuplicatesReport {
-    let root = fixtures().join(language);
-    duplicates(&root, &tolva_metrics::discover(&root, &[]), options)
-}
-
-fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/clones")
+    let copied = Copied::of(language);
+    let root = copied.path();
+    duplicates(root, &tolva_metrics::discover(root, &[]), options)
 }

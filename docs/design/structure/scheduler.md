@@ -197,7 +197,9 @@ admitted is `limited` with the limit that stopped it, the same outcome the
 when its reason changes, not every pass, as a `work/limited` event and a `limited` log line; a
 `quota` limit carries `until`, the quota's reset.
 `revise.attempts` and the Improve cooldown are not limits: the loops stop proposing when they are
-reached.
+reached. The cooldown covers both an improvement closed unmerged and a candidate whose fix agent
+declined or was blocked (an `improve/declined` event in the run log), so a pass never spends an
+agent call on signals the agent already turned down.
 
 ## Forge quota
 

@@ -241,7 +241,7 @@ Open one pull request that fixes the most pressing signals of one rule.
 
 ### stage:learn
 
-Propose ignore entries in .tolva/config.yml for improvements closed unmerged.
+Propose ignore entries in .tolva/config.yml for improvements closed unmerged or declined.
 
 - Aliases: —
 - Scope: `forge`

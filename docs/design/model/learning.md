@@ -11,6 +11,7 @@ deterministic and less needs an agent or a person.
 | Overrides a failing verdict and merges    | An exception, or a wider tolerance for that indicator and path      |
 | Rejects a passing change                  | A transition check, a rule, or a protected path                     |
 | Closes an Improve pull request            | A suppressed fingerprint, or a module setting that stops the signal |
+| Improve's fix agent declines a candidate  | A suppressed fingerprint, proposed with the agent's reason          |
 | Answers a review finding with "not a bug" | A suppression for that finding pattern, or a corrected claim        |
 | Reports a bug that Verify missed          | A new feature claim, with evidence that reproduces the bug          |
 | Chooses an approach in Build              | A note in the knowledge file for future discussions                 |

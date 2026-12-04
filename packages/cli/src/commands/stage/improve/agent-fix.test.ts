@@ -1,5 +1,12 @@
 import type { Agent } from '@tolva/agents';
-import { outputOf, type Module, type ProviderContext, type RunEvent } from '@tolva/core';
+import {
+  matchesQuery,
+  outputOf,
+  type EventQuery,
+  type Module,
+  type ProviderContext,
+  type RunEvent,
+} from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
@@ -47,15 +54,19 @@ const fix = (status: Parameters<typeof editReply>[1] = 'done', fields = {}) =>
   editReply('fix-signals', status, fields);
 const writes = (text: string) => ({ files: { 'NOTES.md': text }, reply: fix() });
 
-async function improve(agent: Agent | undefined, files: Record<string, string> = {}) {
+async function improve(
+  agent: Agent | undefined,
+  files: Record<string, string> = {},
+  events: RunEvent[] = [],
+) {
   const { root, git } = await repositoryWithRemote({
     'NOTES.md': '',
     'a.test.ts': 'expect(a).toBe(1);\n',
     ...files,
   });
   const forge = fakeForge({ createPullRequest: vi.fn(async () => ({ number: 8, url: 'pull/8' })) });
-  const events: RunEvent[] = [];
-  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
+  const history = (query: EventQuery) => events.filter((event) => matchesQuery(event, query));
+  const io = fakeIo({}, { cwd: root, events: (event) => events.push(event), history });
   const code = await run(
     ['improve', '--json'],
     [
@@ -72,6 +83,9 @@ async function improve(agent: Agent | undefined, files: Record<string, string> =
 
 const reports = (events: RunEvent[]) =>
   events.filter((event) => event.kind === 'agent/report').map((event) => event.payload);
+
+const declines = (events: RunEvent[]) =>
+  events.filter((event) => event.kind === 'improve/declined');
 
 describe('stage:improve with an agent', () => {
   it('sends a fix-signals task in write mode and opens a pull request once the signal is gone', async () => {
@@ -170,6 +184,12 @@ describe('stage:improve with an agent', () => {
     expect(reports(events)).toMatchObject([
       { reports: [{ status: 'blocked', blockers }], checks: 'not-run' },
     ]);
+    expect(declines(events)).toMatchObject([
+      {
+        subject: { kind: 'repository' },
+        payload: { rule: 'notes/unwritten', fingerprints: ['n1'], outcome: 'blocked' },
+      },
+    ]);
   });
 
   it('records a declined task as evidence and opens nothing', async () => {
@@ -189,6 +209,30 @@ describe('stage:improve with an agent', () => {
       version: expect.stringMatching(/^[0-9a-f]{40}$/),
       payload: { recipe: 'improve-fix', calls: 'repository' },
     });
+    expect(declines(events)).toMatchObject([
+      {
+        subject: { kind: 'repository' },
+        version: expect.stringMatching(/^[0-9a-f]{40}$/),
+        payload: {
+          rule: 'notes/unwritten',
+          fingerprints: ['n1'],
+          outcome: 'declined',
+          reason: 'the agent declined: a false positive',
+          suppress: [{ fingerprint: 'n1', reason: 'notes are optional here' }],
+        },
+      },
+    ]);
+  });
+
+  it('cools a declined candidate down, so the next pass leaves its signals alone', async () => {
+    const events: RunEvent[] = [];
+    const reply = fix('declined', { summary: 'a false positive' });
+    const agent = editingAgent([{ reply }, { reply }]);
+    await improve(agent, {}, events);
+    const again = await improve(agent, {}, events);
+    expect(again.result).toMatchObject({ outcome: 'idle' });
+    expect(agent.prompts).toHaveLength(1);
+    expect(declines(events)).toHaveLength(1);
   });
 
   it('posts comment intents on the opened pull request and lists the others as follow-ups', async () => {

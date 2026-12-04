@@ -1,5 +1,5 @@
 import type { Agent, EditOutcome } from '@tolva/agents';
-import { repositorySubject, type RecipeResult } from '@tolva/core';
+import { repositorySubject, type IntentRules, type RecipeResult } from '@tolva/core';
 import { git } from '../../../runtime/git/git.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { builtins } from '../../../runtime/builtins/index.ts';
@@ -11,6 +11,7 @@ import { withinWork, workSpend } from '../../../runtime/limits/work.ts';
 import { recipeOf } from '../../../runtime/recipes/select.ts';
 import { recipeSettings, withWorkType } from '../../../runtime/recipes/settings.ts';
 import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
+import { screenedIntents } from '../../../runtime/edits/outcome.ts';
 import { intentRules } from '../../../runtime/config/intents.ts';
 import { checkFix, signalProbe, type CheckContext, type Fixed } from './fix-checks.ts';
 import type { Measurement } from './fix-outcome.ts';
@@ -18,6 +19,11 @@ import { fixTask } from './fix-task.ts';
 import type { Candidate } from './select.ts';
 
 type FixEdit = EditOutcome<'fix-signals', Fixed>;
+
+interface Suppress {
+  fingerprint: string;
+  reason: string;
+}
 
 /** The work type of a rule's findings. */
 export const fixType = 'signal-fix';
@@ -35,6 +41,8 @@ export type FixOutcome =
       ok: false;
       outcome: 'unfixed' | 'refused' | 'blocked' | 'declined';
       detail: string;
+      /** The fingerprints a blocked or declined agent asked to suppress, screened by the rules. */
+      suppress?: Suppress[];
       evidence?: RecipeResult;
     };
 
@@ -94,19 +102,27 @@ export async function fixByAgent(
   if (!step?.output) return { ok: false, outcome: 'unfixed', detail: step?.detail ?? 'not run' };
   const meta = { stage: 'improve', workType: fixType, test: context.test, calls: 'repository' };
   const evidence = recipeResultOf(outcome, collected.attempts(), meta);
-  return withEvidence(fixOutcome(stepEdit<'fix-signals', Fixed>(outcome, 'fix')), evidence);
+  const edit = stepEdit<'fix-signals', Fixed>(outcome, 'fix');
+  return withEvidence(fixOutcome(edit, scope.rules), evidence);
 }
 
 function withEvidence(fixed: FixOutcome, evidence: RecipeResult): FixOutcome {
   return { ...fixed, evidence };
 }
 
-function fixOutcome(edit: FixEdit): FixOutcome {
+function fixOutcome(edit: FixEdit, rules: IntentRules): FixOutcome {
   if (edit.status === 'passed') return { ok: true, ...edit.value, edit };
   if (edit.status === 'rejected')
     return { ok: false, outcome: edit.refused ? 'refused' : 'unfixed', detail: edit.detail };
   if (edit.status === 'failed') return { ok: false, outcome: 'unfixed', detail: edit.detail };
+  const suppress = suppressedBy(edit, rules);
   if (edit.status === 'blocked')
-    return { ok: false, outcome: 'blocked', detail: blockedDetail(edit.report) };
-  return { ok: false, outcome: 'declined', detail: declinedDetail(edit.report) };
+    return { ok: false, outcome: 'blocked', detail: blockedDetail(edit.report), suppress };
+  return { ok: false, outcome: 'declined', detail: declinedDetail(edit.report), suppress };
+}
+
+function suppressedBy(edit: FixEdit, rules: IntentRules): Suppress[] {
+  return screenedIntents(edit, rules).record.flatMap((intent) =>
+    intent.kind === 'suppress' ? [{ fingerprint: intent.fingerprint, reason: intent.reason }] : [],
+  );
 }

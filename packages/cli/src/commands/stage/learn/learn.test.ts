@@ -3,7 +3,7 @@ import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
-import { improveMarker } from '@tolva/core';
+import { improveMarker, matchesQuery, type EventQuery, type RunEvent } from '@tolva/core';
 import type { ClosedPullRequest } from '@tolva/forge';
 import { lessonsFrom } from './compile.ts';
 import { withIgnores } from './config-edit.ts';
@@ -104,6 +104,35 @@ describe('stage:learn', () => {
     expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain('`f1` of `a/one`');
   });
 
+  it('proposes ignoring the fingerprints of a candidate the fix agent declined', async () => {
+    const { root, git } = await repositoryWithRemote({
+      '.tolva/config.yml': 'improve:\n  wip: 1\n',
+    });
+    const forge = fakeForge({
+      createPullRequest: vi.fn(async () => ({ number: 6, url: 'pull/6' })),
+    });
+    const payload = {
+      rule: 'unused/file',
+      fingerprints: ['u1'],
+      outcome: 'declined' as const,
+      reason: 'the agent declined: a test fixture read by walking the folder',
+    };
+    const declinedEvent: RunEvent = {
+      ...{ id: '1', run: 'r', at: '2026-11-20T00:00:00.000Z', v: 1, repo: 'o/r' },
+      ...{ subject: { kind: 'repository' }, version: 'c1', kind: 'improve/declined', payload },
+    };
+    const history = (query: EventQuery) => [declinedEvent].filter((e) => matchesQuery(e, query));
+    const io = fakeIo({}, { cwd: root, history });
+    await run(['stage:learn', '--json'], [learnCommand(async () => forge)] as never, io);
+    expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
+      outcome: 'opened',
+      entries: [{ rule: 'unused/file', fingerprint: 'u1', reason: payload.reason }],
+    });
+    expect(git('show', 'origin/tolva/learn/improve:.tolva/config.yml')).toContain(
+      'fingerprint: u1',
+    );
+  });
+
   it('waits while a learn pull request is open, and plans on --dry-run', async () => {
     const learning = { number: 1, headSha: 'a', headRef: 'tolva/learn/improve', draft: false };
     const open = [{ ...learning, headRepo: 'o/r' }];
@@ -143,7 +172,7 @@ describe('stage:learn', () => {
     );
     expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
       outcome: 'idle',
-      detail: 'no improvement was closed unmerged since the last lesson',
+      detail: 'no improvement was closed unmerged or declined since the last lesson',
     });
   });
 });
