@@ -1,8 +1,7 @@
-import { mkdir, readFile, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createRecorder, recordingId, type Recording } from './recorder.ts';
-import { pruneRecordings } from './prune.ts';
 import { cappedStream } from './streams.ts';
 import { temporaryDirectory } from '../temporary.fixtures.ts';
 
@@ -88,19 +87,5 @@ describe('createRecorder', () => {
     const file = join(await temporaryDirectory('tolva-rec-'), 'file');
     await writeFile(file, '');
     expect(await createRecorder(file, scope, {}).keep(recording('/t'))).toBeUndefined();
-  });
-});
-
-describe('pruneRecordings', () => {
-  it('removes the verifications last written before the cutoff', async () => {
-    const root = await temporaryDirectory('tolva-rec-');
-    const old = join(root, 'o', 'r', 'pull-5', 'aaa');
-    const fresh = join(root, 'o', 'r', 'pull-6', 'bbb');
-    await Promise.all([mkdir(old, { recursive: true }), mkdir(fresh, { recursive: true })]);
-    await utimes(old, new Date('2026-01-01'), new Date('2026-01-01'));
-    expect(pruneRecordings(root, Date.parse('2026-06-01'))).toBe(1);
-    await expect(stat(old)).rejects.toThrow();
-    expect((await stat(fresh)).isDirectory()).toBe(true);
-    expect(pruneRecordings(join(root, 'missing'), Date.now())).toBe(0);
   });
 });

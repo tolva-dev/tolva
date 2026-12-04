@@ -36,6 +36,7 @@ export * from './events/run-event.ts';
 export * from './events/differential-events.ts';
 export * from './events/runtime-events.ts';
 export * from './events/runtime-payloads.ts';
+export * from './events/storage-payload.ts';
 export * from './events/subjects.ts';
 export * from './events/write-payload.ts';
 export * from './facts/facts-detect.ts';

@@ -6,6 +6,11 @@ import {
 } from '../../../runtime/daemon/status-file.ts';
 import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
 import { processAlive } from '../../../runtime/daemon/process.ts';
+import {
+  storageReport,
+  type StorageReport,
+  type UsageSources,
+} from '../../../runtime/storage/usage.ts';
 import { budgetsToday, type BudgetRow } from './budgets.ts';
 import { renderStatus } from './render.ts';
 
@@ -14,12 +19,15 @@ export interface StatusView {
   daemon: (DaemonStatus & { alive: boolean }) | null;
   /** Today's model spend: the machine first, then each configured repository. */
   budgets: BudgetRow[];
+  /** Disk use per store and what the last prune removed. */
+  storage: StorageReport;
 }
 
 export interface StatusDependencies {
   openLog: RunLogOpener;
   alive(pid: number): boolean;
   now(): Date;
+  storage?(sources: UsageSources): Promise<StorageReport>;
 }
 
 /** A daemon whose heartbeat is older than this is reported as not alive. */
@@ -29,6 +37,7 @@ const defaults: StatusDependencies = {
   openLog: openDefaultRunLog,
   alive: processAlive,
   now: () => new Date(),
+  storage: storageReport,
 };
 
 export function daemonStatusCommand(
@@ -38,7 +47,8 @@ export function daemonStatusCommand(
     name: 'operate:status',
     aliases: [],
     scope: 'read',
-    summary: "The daemon's loops, queue, running items, last pass, forge quotas, and budgets",
+    summary:
+      "The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use",
     options: {},
     run: async (ctx) => {
       const status = await readDaemonStatus(daemonStatusPath(ctx.env, ctx.home));
@@ -53,7 +63,9 @@ export function daemonStatusCommand(
           now,
         });
         const daemon = status ? { ...status, alive: alive(status, now, dependencies) } : null;
-        return { result: { daemon, budgets }, effects: [], exitCode: exitCodes.ok };
+        const sources = { env: ctx.env, home: ctx.home, owner: ctx.config.owner, read: log.query };
+        const storage = await (dependencies.storage ?? storageReport)(sources);
+        return { result: { daemon, budgets, storage }, effects: [], exitCode: exitCodes.ok };
       } finally {
         log.close();
       }

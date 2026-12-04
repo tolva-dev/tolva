@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { DifferentialCheck, FileSystem } from '@tolva/core';
+import { tempDir } from '../../../../runtime/storage/temp.ts';
 
 /** One run of a differential check: on one input, or on none when it declares no `inputs`. */
 export interface PlannedDifferential {
@@ -34,7 +34,7 @@ export async function withScratch<T>(
   runs: readonly PlannedDifferential[],
   use: (scratch: string) => Promise<T>,
 ): Promise<T> {
-  const scratch = await mkdtemp(join(tmpdir(), 'tolva-differential-'));
+  const scratch = await tempDir('differential-');
   try {
     const inputs = [...new Set(runs.flatMap((run) => (run.input ? [run.input] : [])))];
     await Promise.all(inputs.map((input) => copyInput(fs, scratch, input)));

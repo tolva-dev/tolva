@@ -49,7 +49,7 @@ and [the container guide](../guides/container.md) runs the daemon from the publi
 ## What it is doing
 
 ```sh
-tolva operate:status          # loops, queue, running items, last pass, forge quotas, budgets
+tolva operate:status          # loops, queue, running items, last pass, forge quotas, budgets, disk
 tolva operate:status --json   # the same as the envelope the web UI reads
 ```
 
@@ -145,6 +145,27 @@ credential's forge rate limit runs low, only merge-ready work, work others wait 
 asked for keep starting; when it runs out, the daemon pauses that credential's repositories until the
 limit resets instead of failing (`limited` with reason `quota`). Setting
 budgets is covered in [agents, models, and budgets](../guides/agents-and-budgets.md).
+
+## Disk
+
+tolva cleans up after itself. Every temporary directory it makes sits under one run directory per
+process (`$TOLVA_TMP`, else `tolva-<uid>` in the system temp directory), removed when the process
+exits or is interrupted; the daemon removes the ones crashed runs left before every sweep. On its
+first sweep and then hourly it also keeps its caches, recordings, and clones within budget:
+
+| Store                      | Default limit                      | Owner config         |
+| -------------------------- | ---------------------------------- | -------------------- |
+| Tool output cache          | 1024 MB, 30 days                   | `storage.tools`      |
+| Package release-date cache | 64 MB, 30 days                     | `storage.releases`   |
+| Runtime recordings         | 4096 MB, `runLog.retentionDays`    | `storage.recordings` |
+| Clones of unlisted repos   | removed                            | `storage.clones`     |
+| Temp run directories       | removed once their process is gone | `storage.temp`       |
+
+```sh
+tolva operate:prune --dry-run   # what would go now
+tolva operate:prune             # prune now, without the daemon
+tolva repo:doctor               # disk use per store and what the last prune removed
+```
 
 ## Stopping tolva
 

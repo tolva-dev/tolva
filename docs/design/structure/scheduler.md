@@ -224,11 +224,38 @@ later pass starts another item on that subject or in that merge train meanwhile.
 finishes later is logged as usual and frees them.
 
 Each sweep refreshes the clone and removes the worktrees a crashed run left in it
-(`commands/operate/daemon/worktrees.ts`). Every temporary checkout (`<tmp>/tolva-*/tree`,
-`runtime/git/worktree.ts`) has an `owner.pid` marker beside it naming the process that uses it; the
+(`commands/operate/daemon/worktrees.ts`). Every temporary checkout (`<temp base>/run-<pid>/<dir>/tree`,
+[storage](#storage)) has an `owner.pid` marker beside it naming the process that uses it; the
 sweep removes one, with its directory, only once that process is gone (or it has no marker, from an
 older run), and entries whose directory is gone. A worktree a live run owns, a stuck item's
 included, is never removed; nor are the clone, locked worktrees, or checkouts tolva did not make.
+
+## Storage
+
+tolva cleans up after itself instead of relying on the operating system (`runtime/storage/`).
+
+- **Managed temp root.** Every temporary directory tolva makes (worktrees for review, revise, and
+  attempts, scratch indexes, tool scratch, package smoke, differential inputs, remeasure reports,
+  plugin revisions, agent prompt files) comes from `tempDir(prefix)` and sits under this process's
+  run directory: `<base>/run-<pid>`, where the base is `$TOLVA_TMP`, else `tolva-<uid>` in the
+  system temp directory. The run directory is removed when the process exits, and on SIGINT or
+  SIGTERM when nothing else handles the signal; the daemon handles both to drain, so its run
+  directory goes once it has drained and exits, and a second signal ends it at once. At start, and
+  on every daemon sweep, run directories whose pid is gone, or that were untouched for
+  `storage.temp.maxAgeHours` (24) whatever their pid, are removed; never the process's own. Lint
+  forbids `mkdtemp` and `os.tmpdir()` outside the helper (tests and fixtures excepted).
+- **Disk budgets.** The owner config's `storage` gives the tool cache, the release-date cache, and
+  the recordings a size and an age limit (defaults 1024 MB and 30 days, 64 MB and 30 days, 4096 MB
+  and `runLog.retentionDays`). Pruning removes entries not written within the age limit, then the
+  least recently written until the store fits its size (a tool cache hit counts as a write). Clones
+  of repositories no longer in `repositories` are removed unless `storage.clones.keepUnlisted`, and
+  never while `repositories` is empty. The run log's payloads shrink by `runLog.retentionDays`
+  ([retention](run-log.md#retention-and-privacy)); its size is reported with the other stores.
+- **When.** The daemon sweeps stale run directories before every sweep, and enforces every budget on
+  its first sweep and then hourly; `operate:prune` does the same at once, or lists it with
+  `--dry-run`. What a prune removed is logged as a `storage` line and recorded as a
+  `storage/pruned` event (repository `*`); `operate:status` and `repo:doctor` show each store's
+  disk use against its limit and that last prune.
 
 ## Status and drain
 
