@@ -6,6 +6,7 @@ import { featureViews } from '../../feature/views.ts';
 import { defaultBranchRef, repositoryRoot } from '../repository-root.ts';
 import { featuresByStatus, type FeaturesByStatus } from './groups.ts';
 import { claimResultsOf } from './results.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface FeaturesView {
   /** The repository read, or null when none is checked out here. */
@@ -23,11 +24,7 @@ export function featuresCommand(
   openLog: RunLogOpener = openDefaultRunLog,
 ): Command<FeaturesView> {
   return {
-    name: 'operate:features',
-    aliases: [],
-    scope: 'read',
-    summary: 'Features on the default branch by status, with their claims and evidence',
-    options: { repo: { type: 'string' } },
+    ...commandSpecs['operate:features'],
     run: async (ctx) => {
       const repo = typeof ctx.values.repo === 'string' ? ctx.values.repo : undefined;
       const located = await repositoryRoot(ctx, repo);

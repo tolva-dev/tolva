@@ -4,6 +4,7 @@ import { reportArtifacts, type ReportFormat, type SbomComponent } from '@tolva/c
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface SbomResult {
   /** The report format the input was read in. */
@@ -17,11 +18,7 @@ type Reader = (path: string) => Promise<string>;
 /** Converts a listing of the installed packages into the CycloneDX JSON of the `tolva-sbom` artifact. */
 export function sbomCommand(read: Reader = (path) => readFile(path, 'utf8')): Command<SbomResult> {
   return {
-    name: 'quality:sbom',
-    aliases: [],
-    scope: 'read',
-    summary: `Convert a package license listing into the ${reportArtifacts.sbom} CycloneDX JSON`,
-    options: {},
+    ...commandSpecs['quality:sbom'],
     run: async (context) => convert(context, read),
     render: ({ from, components, licensed }) =>
       `${components} components from ${from}, ${licensed} with a license`,

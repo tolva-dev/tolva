@@ -7,14 +7,11 @@ import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { featureBase, featureId, openFeaturePull } from '../pull.ts';
 import { renderFeaturePull, type FeaturePullResult } from '../pull-result.ts';
 import { proposeBranch, proposedFeature } from './plan.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export function featureProposeCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<FeaturePullResult> = {
-    name: 'feature:propose',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Propose a feature or new claims for one as a pull request the owner merges',
-    options: { claim: { type: 'string', multiple: true }, title: { type: 'string' } },
+    ...commandSpecs['feature:propose'],
     run: async (context) => propose(context, await forgeFor(context.cwd, context.env)),
     render: renderFeaturePull,
   };
