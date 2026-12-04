@@ -270,6 +270,7 @@ Judge a pull request head and post the verdict and report.
 | `--artifacts <artifacts>` | — | no |
 | `--bundle <bundle>` | — | no |
 | `--wait <wait>` | — | no |
+| `--base-wait <base-wait>` | — | no |
 
 ### stage:review
 

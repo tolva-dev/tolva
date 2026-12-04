@@ -1,4 +1,5 @@
 import type { DiffIndicatorReport, IndicatorStatus } from '@tolva/core';
+import { baselineNote } from './baseline.ts';
 import type { ReportInput, Section } from './input.ts';
 import { more, plural, table } from '../../../../runtime/report/markdown.ts';
 
@@ -6,7 +7,7 @@ const maxRows = 30;
 const icons: Record<IndicatorStatus, string> = { ok: '✅', dip: '↘️', near: '⚠️', breach: '❌' };
 
 /** Indicators that moved, base → head against their tolerance; unchanged ones are only counted. */
-export function indicatorSection({ outcome, quality }: ReportInput): Section {
+export function indicatorSection({ outcome, quality, baseline }: ReportInput): Section {
   const all = quality.aspects.flatMap((aspect) => aspect.indicators);
   const moved = all.filter(hasMoved);
   const breaches = outcome.indicators.breaches.length;
@@ -17,7 +18,10 @@ export function indicatorSection({ outcome, quality }: ReportInput): Section {
       breaches > 0
         ? plural(breaches, 'breach', 'breaches')
         : `${moved.length} moved, none breached`,
-    body: all.length === 0 ? ['No indicators measured.'] : body(all, moved),
+    body: [
+      ...(all.length === 0 ? ['No indicators measured.'] : body(all, moved)),
+      ...baselineNote(baseline),
+    ],
   };
 }
 

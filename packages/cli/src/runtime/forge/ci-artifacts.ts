@@ -2,6 +2,7 @@ import {
   bundleArtifact,
   type ArtifactFiles,
   type ArtifactSource,
+  type CiArtifactContext,
   type CiProvider,
 } from '@tolva/core';
 import { nestedArtifacts } from '../measure/bundle.ts';
@@ -19,19 +20,46 @@ export async function ciArtifacts(
   forge: Pick<ForgeView, 'api'> | undefined,
   sha: string,
 ): Promise<ArtifactSource> {
-  const providers = await detectedProviders(ctx);
-  const remote = (await gitOrUndefined(ctx.cwd, ['remote', 'get-url', 'origin']))?.trim();
-  const settings = ctx.config.owner?.ci ?? {};
+  const [providers, context] = await Promise.all([
+    detectedProviders(ctx),
+    contextOf(ctx, forge, sha),
+  ]);
   const sources = providers.map((provider) =>
-    provider.artifacts({
-      sha,
-      remote,
-      forge: forge?.api,
-      env: ctx.env,
-      settings: settings[provider.id],
-    }),
+    provider.artifacts({ ...context, settings: settingsOf(ctx, provider) }),
   );
   return withBundled(firstArtifacts(sources));
+}
+
+/** Whether a detected CI still runs for the commit; a provider that cannot tell counts as done. */
+export async function ciRunning(
+  ctx: ArtifactContext,
+  forge: Pick<ForgeView, 'api'> | undefined,
+  sha: string,
+): Promise<boolean> {
+  const [providers, context] = await Promise.all([
+    detectedProviders(ctx),
+    contextOf(ctx, forge, sha),
+  ]);
+  const answers = providers.map((provider) =>
+    (
+      provider.running?.({ ...context, settings: settingsOf(ctx, provider) }) ??
+      Promise.resolve(false)
+    ).catch(() => false),
+  );
+  return (await Promise.all(answers)).some(Boolean);
+}
+
+async function contextOf(
+  ctx: ArtifactContext,
+  forge: Pick<ForgeView, 'api'> | undefined,
+  sha: string,
+): Promise<Omit<CiArtifactContext, 'settings'>> {
+  const remote = (await gitOrUndefined(ctx.cwd, ['remote', 'get-url', 'origin']))?.trim();
+  return { sha, remote, forge: forge?.api, env: ctx.env };
+}
+
+function settingsOf(ctx: ArtifactContext, provider: CiProvider): unknown {
+  return (ctx.config.owner?.ci ?? {})[provider.id];
 }
 
 /**

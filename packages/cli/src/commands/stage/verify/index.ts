@@ -135,11 +135,11 @@ function intentSources(change: Change, forge: ForgeView): IntentSources {
 }
 
 function resultOf(number: number, forge: ForgeView, change: Change, outcome: VerifyOutcome) {
-  const { head, base, origin, summary, policy, ignoredAnswers, typed } = change;
+  const { head, base, origin, summary, policy, ignoredAnswers, typed, baseline } = change;
   const { quality, checks, verdicts } = change.inputs;
   return {
     ...{ number, repo: forge.repo, forge: siteOf(forge), head, base, origin, outcome, quality },
-    ...{ checks, policy },
+    ...{ checks, policy, ...(baseline && { baseline }) },
     ...{ change: summary, overrides: verdicts.overrides },
     ...(ignoredAnswers.length > 0 && { ignoredAnswers }),
     ...(typed && { typed: { classification: typed.classification, recipe: typed.recipe } }),
