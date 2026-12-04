@@ -100,9 +100,12 @@ verify or record job needs no tools of its own, except where a comparison would 
 on its two sides:
 
 - **The base of a pull request.** `stage:verify --bundle` looks for the `tolva-measure` artifact the
-  merge base's CI uploaded (the measure job on the default branch). With it, both sides come from
-  bundles. Without it, the base is measured in the same job with the tools installed there, and the
-  head's bundle is used only as a cache, so both sides see the same tools; install them in the
+  merge base's CI uploaded (the measure job on the default branch; on GitHub Actions the verify job
+  needs `actions: read` to download it). With it, both sides come from bundles, including the
+  artifact-fed indicators (coverage, tests, SARIF, licenses), which the base reads from its own
+  bundle; only `tolva-bench` comes from the head's run. Without it, those indicators are unmeasured
+  on the base, which is measured in the same job with the tools installed there, and the head's
+  bundle is used only as a cache, so both sides see the same tools; install them in the
   verify job until the default branch has bundles.
 - **`quality:check --diff`** measures the base in the job, so the head's bundle is a cache only.
 
@@ -271,7 +274,8 @@ the repository-side producers' steps:
 
 On GitHub Actions each job is one composite action, SHA-pinned by init to one tolva release, with
 only the permissions its job needs (`contents: read` to measure; `statuses` and `pull-requests:
-write` to verify; `contents: write` and `pull-requests: read` to record):
+write` to verify, with `actions: read` for the base's bundle; `contents: write` and
+`pull-requests: read` to record):
 
 ```yaml
 - uses: tolva-dev/tolva/actions/measure@<sha> # vX.Y.Z

@@ -42,6 +42,7 @@ jobs:
       contents: read
       statuses: write # post the tolva/verify status
       pull-requests: write # post the report comment
+      actions: read # read the bundle the base's CI run uploaded
     steps:
       # checkout (fetch-depth: 0)
       - uses: tolva-dev/tolva/actions/verify@<sha>
