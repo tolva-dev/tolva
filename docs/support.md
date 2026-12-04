@@ -16,17 +16,17 @@ ecosystem.
 | Ecosystem             | Detected | Runtime end of life | Lockfile           | Dependabot coverage | Linter config | Type rules                      | Dependency review | Gate workflow                  |
 | --------------------- | -------- | ------------------- | ------------------ | ------------------- | ------------- | ------------------------------- | ----------------- | ------------------------------ |
 | JavaScript/TypeScript | ✅       | ✅ Node.js          | ✅ pnpm, npm, yarn | ✅                  | ✅            | ✅ TS                           | ✅ npm            | ✅ vitest                      |
-| Python                | ✅       | ✅                  | ⬜                 | ✅ pip, uv          | ✅            | ✅                              | ✅ PyPI           | ✅ pytest                      |
-| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ⬜                 | ✅ Gradle, Maven    | ✅            | ✅ warnings as errors           | ✅ Maven Central  | ✅ Gradle, Maven               |
-| Go                    | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —                               | ✅ module proxy   | ✅                             |
+| Python                | ✅       | ✅                  | ✅                 | ✅ pip, uv          | ✅            | ✅                              | ✅ PyPI           | ✅ pytest                      |
+| Java/Kotlin           | ✅       | 🟡 non-LTS Java     | ✅ Gradle          | ✅ Gradle, Maven    | ✅            | ✅ warnings as errors           | ✅ Maven Central  | ✅ Gradle, Maven               |
+| Go                    | ✅       | ✅                  | ✅                 | ✅                  | ✅            | —                               | ✅ module proxy   | ✅                             |
 | Rust                  | ✅       | —                   | ✅ Cargo           | ✅                  | — (clippy)    | —                               | ✅ crates.io      | ✅                             |
-| C#/.NET               | ✅       | ✅                  | ⬜                 | ✅                  | ✅ analyzers  | ✅ Nullable, warnings as errors | ✅ NuGet          | ✅                             |
-| PHP                   | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | ✅ PHPStan, Psalm level         | ✅ Packagist      | ✅ PHPUnit                     |
-| Ruby                  | ✅       | ✅                  | ⬜                 | ✅                  | ✅            | —                               | ✅ RubyGems       | ✅ RSpec                       |
+| C#/.NET               | ✅       | ✅                  | ✅ NuGet           | ✅                  | ✅ analyzers  | ✅ Nullable, warnings as errors | ✅ NuGet          | ✅                             |
+| PHP                   | ✅       | ✅                  | ✅ Composer        | ✅                  | ✅            | ✅ PHPStan, Psalm level         | ✅ Packagist      | ✅ PHPUnit                     |
+| Ruby                  | ✅       | ✅                  | ✅ Bundler         | ✅                  | ✅            | —                               | ✅ RubyGems       | ✅ RSpec                       |
 | Swift                 | ✅       | —                   | ✅ SwiftPM         | ✅                  | ✅ SwiftLint  | ✅ strict concurrency           | ⬜                | ✅ `swift test`                |
-| Dart/Flutter          | ✅       | —                   | ⬜                 | ✅ pub              | ✅            | ✅ strict modes                 | ⬜                | ✅ `dart test`, `flutter test` |
+| Dart/Flutter          | ✅       | —                   | ✅ pub             | ✅ pub              | ✅            | ✅ strict modes                 | ⬜                | ✅ `dart test`, `flutter test` |
 | Elixir                | ✅       | ⬜                  | ✅ Mix             | ✅                  | ✅ Credo      | —                               | ⬜                | ✅ ExUnit                      |
-| Scala                 | ✅       | —                   | ⬜                 | —                   | ✅            | ✅ fatal warnings               | ⬜                | ⬜                             |
+| Scala                 | ✅       | —                   | ✅ sbt             | —                   | ✅            | ✅ fatal warnings               | ⬜                | ⬜                             |
 | C/C++                 | ✅       | —                   | —                  | ⬜                  | ✅            | —                               | ⬜                | ⬜                             |
 | Docker                | ✅       | —                   | —                  | ✅                  | —             | —                               | ✅ registry API   | —                              |
 | Shell                 | ✅       | —                   | —                  | —                   | —             | —                               | —                 | —                              |
@@ -45,6 +45,21 @@ ecosystem.
   from `Package.swift`, `pubspec.yaml`, and `mix.exs`, with a gate workflow; Scala (`build.sbt`)
   and C/C++ (`CMakeLists.txt`, `meson.build`) are detected, with their linter configuration (and
   Scala's compiler settings) read, which also turns on the language-neutral modules.
+- **Lockfile**: the `lockfile` module reads the lockfile at the root (`lockfile/duplicate-versions`,
+  `deps/*`) and checks it against the manifests, statically: `lockfile/missing` where the manifests
+  call for one and `lockfile/out-of-date` for a declared dependency it does not lock. A lockfile is
+  called for by a go.mod that requires modules (`go.sum`), a pyproject.toml with `[tool.poetry]` or
+  `[tool.uv]` and dependencies, a Pipfile with packages, a `project` composer.json, a Gemfile
+  without a root gemspec, a `publish_to: none` pubspec.yaml, a project that sets
+  `RestorePackagesWithLockFile` (itself or in the nearest `Directory.Build.props`; beside each
+  project), a root Gradle build that calls `lockAllConfigurations()`, and an sbt build with the
+  sbt-dependency-lock plugin (`build.sbt.lock`). Libraries are not asked for one, since the
+  applications that install them pick the versions. Out of date compares names: go.mod
+  requirements without a `/go.mod` checksum (replaced modules aside), pyproject.toml and Pipfile
+  dependencies, `require` and `require-dev`, Gemfile `gem` lines against `DEPENDENCIES`, pubspec
+  `dependencies` and `dev_dependencies`, root project `PackageReference`s against `Direct`
+  entries, and literal Gradle and sbt coordinates of the root build. Maven has no lockfile. JavaScript,
+  Rust, Swift, and Elixir lockfiles are read for duplicates and counts only.
 - **Linter config**: `manifest/no-linter` looks for each language's linter configuration files
   anywhere in the repository, or settings kept in another file. Java and Kotlin share one entry:
   Checkstyle, PMD, SpotBugs, and detekt files, a Gradle or Maven build file (or version catalog)
@@ -267,6 +282,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                           |
 | manifest        | `manifest/no-linter`                         | maintainability        | A    |                                        |
 | manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                           |
+| lockfile        | `lockfile/missing`                           | reliability            | D    | go, uv, Composer (others: R)           |
+| lockfile        | `lockfile/out-of-date`                       | reliability            | D    | go, uv, Composer (others: R)           |
 | lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn, uv, Poetry: R) |
 | complexity      | `complexity/complex-function`                | maintainability        | A    | tolva-metrics or lizard                |
 | complexity      | `complexity/long-function`                   | maintainability        | A    | tolva-metrics or lizard                |
@@ -322,7 +339,15 @@ The same commands sync the lockfile after a manifest edit (`go mod tidy`, `uv lo
 below 1.0). uv and Poetry lock a package at several versions on purpose when they split it by
 environment markers (uv's `resolution-markers` and the `marker` of the dependency entries naming a
 version, Poetry's `markers`, else `python-versions`); those versions install apart, so they are not
-reported. Without a dedupe command (yarn, uv, Poetry) the rule only reports.
+reported. Without a dedupe command (yarn, uv, Poetry) the rule only reports. Go builds with one
+version of each module, so only the highest version in `go.sum` counts as locked; NuGet, Gradle,
+and sbt resolve one version per target framework or configuration, which split versions the same
+way.
+
+`lockfile/missing` and `lockfile/out-of-date` run the package manager's lockfile sync for a root
+lockfile (`go mod tidy`, `uv lock --no-build`, `composer update --lock`); the others only report,
+since Poetry, Bundler, pub, NuGet, Gradle, and sbt resolve by running or building the repository's
+manifests.
 | community | `community/*` (5 files) | usability | A | a license file |
 | licenses | `licenses/not-allowed` | compatibility | R | `tolva-sbom` |
 | licenses | `licenses/unknown` | compatibility | R, A | `tolva-sbom` |

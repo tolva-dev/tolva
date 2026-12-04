@@ -6,6 +6,7 @@ import { phpunitRecipe } from './recipe.ts';
 import { php as phpRuntime } from './runtime.ts';
 import { typesRules } from './strictness.ts';
 import { composerUpdates } from './updates.ts';
+import { composerLock } from './lockfile.ts';
 
 export const php: Ecosystem = {
   id: 'php',
@@ -15,7 +16,7 @@ export const php: Ecosystem = {
     { file: 'composer.json', fact: 'packageManagers', value: 'composer' },
   ],
   runtimes: [phpRuntime],
-  lockfiles: [{ path: 'composer.lock', packageManager: 'composer' }],
+  lockfiles: [composerLock],
   linters: [phpLinter],
   updateEcosystems: { composer: 'composer' },
   ciRecipes: [phpunitRecipe],
