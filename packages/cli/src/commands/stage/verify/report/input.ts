@@ -8,6 +8,7 @@ import type {
 } from '@tolva/core';
 import type { ForgeSite } from '@tolva/forge';
 import type { TypedPull } from '../../../../runtime/report/work-type.ts';
+import type { Baseline } from '../base-bundle.ts';
 import type { ChangeSummary } from '../change-summary.ts';
 
 export interface ReportInput {
@@ -30,6 +31,8 @@ export interface ReportInput {
   typed?: TypedPull | undefined;
   /** The recipe tolva opened the pull request with, from the run log. */
   recipe?: RecipeEvidence | undefined;
+  /** Where the base's artifact indicators came from. */
+  baseline?: Baseline | undefined;
 }
 
 /** A recorded `recipe/result`, and the commit it is for: the one tolva opened, or a later head. */

@@ -52,6 +52,15 @@ describe('the API section', () => {
     expect(major.outcome.verdict).toBe('needs-decision');
   });
 
+  it('says which files were not measured and so not judged', () => {
+    const api: ApiOutcome = { status: 'measured', changes: [], unmeasured: ['src/b.ts'] };
+    const { report } = reportWith(api);
+    expect(report).toContain('API</b> · no change (1 file not measured)');
+    expect(report).toContain(
+      'Not measured, so not compared or judged: the engine could not read or parse 1 file at the base or the head: `src/b.ts`.',
+    );
+  });
+
   it('says why the API was not compared', () => {
     const { report } = reportWith({ status: 'skipped', changes: [], reason: 'no engine' });
     expect(report).toContain('Skipped: no engine');

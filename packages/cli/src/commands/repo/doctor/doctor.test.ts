@@ -101,21 +101,21 @@ describe('repo:doctor', () => {
         id: 'tool',
         status: 'warning',
         detail:
-          'tolva-metrics 0.12.0 is not installed; architecture, smells skipped; optional: metrics, docs runs without it; complexity is skipped: it needs one of tolva-metrics 0.12.0, lizard 1.26.1; duplicates is skipped: it needs one of tolva-metrics 0.12.0, jscpd 5.4.3',
-        fix: 'Install tolva-metrics 0.12.0',
+          'tolva-metrics 0.13.0 is not installed; architecture, smells skipped; optional: metrics, docs runs without it; complexity is skipped: it needs one of tolva-metrics 0.13.0, lizard 1.26.1; duplicates is skipped: it needs one of tolva-metrics 0.13.0, jscpd 5.4.3',
+        fix: 'Install tolva-metrics 0.13.0',
       },
       {
         id: 'tool',
         status: 'warning',
         detail:
-          'lizard 1.26.1 is not installed; complexity is skipped: it needs one of tolva-metrics 0.12.0, lizard 1.26.1',
+          'lizard 1.26.1 is not installed; complexity is skipped: it needs one of tolva-metrics 0.13.0, lizard 1.26.1',
         fix: 'Install lizard 1.26.1',
       },
       {
         id: 'tool',
         status: 'warning',
         detail:
-          'jscpd 5.4.3 is not installed; duplicates is skipped: it needs one of tolva-metrics 0.12.0, jscpd 5.4.3',
+          'jscpd 5.4.3 is not installed; duplicates is skipped: it needs one of tolva-metrics 0.13.0, jscpd 5.4.3',
         fix: 'Install jscpd 5.4.3',
       },
       {

@@ -87,6 +87,19 @@ describe('apiOutcome', () => {
     ]);
   });
 
+  it('leaves out and lists the files the engine could not measure at either tree', async () => {
+    const partial = JSON.stringify({ schema: 1, files: [], unmeasured: ['src/a.ts'] });
+    const ctx = contextWith({
+      b: toolsOf({ 'tolva-metrics': report([]) }),
+      h: toolsOf({ 'tolva-metrics': partial }),
+    });
+    expect(await apiOutcome(ctx, revisions, sources([engine]))).toEqual({
+      status: 'measured',
+      changes: [],
+      unmeasured: ['src/a.ts'],
+    });
+  });
+
   it('skips where no active module reads the engine, or the engine is missing or fails', async () => {
     const missing = contextWith({ b: toolsOf({}), h: toolsOf({}) });
     const broken = contextWith({

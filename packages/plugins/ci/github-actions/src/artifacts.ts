@@ -23,10 +23,19 @@ export function artifacts({ sha, forge }: CiArtifactContext): ArtifactSource {
   return { get: (name) => artifactFor(forge, sha, name) };
 }
 
+/** Whether a workflow run of the commit is queued or in progress, so its artifacts may still come. */
+export async function running({ sha, forge }: CiArtifactContext): Promise<boolean> {
+  if (forge?.forge !== 'github') return false;
+  return (await runsOf(forge, sha)).some((run) => run.status !== 'completed');
+}
+
+async function runsOf(api: ForgeApi, sha: string): Promise<Run[]> {
+  const path = `/actions/runs?head_sha=${sha}&per_page=20`;
+  return (await api.json<{ workflow_runs: Run[] }>(path)).workflow_runs;
+}
+
 async function artifactFor(api: ForgeApi, sha: string, name: string) {
-  const { workflow_runs: runs } = await api.json<{ workflow_runs: Run[] }>(
-    `/actions/runs?head_sha=${sha}&per_page=20`,
-  );
+  const runs = await runsOf(api, sha);
   for (const run of runs.filter((each) => each.status === 'completed')) {
     const listed = await api.json<{ artifacts: Artifact[] }>(
       `/actions/runs/${run.id}/artifacts?per_page=100`,

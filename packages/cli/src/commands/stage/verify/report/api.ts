@@ -1,4 +1,4 @@
-import { isBreaking, type ApiChange } from '@tolva/core';
+import { isBreaking, type ApiChange, type ReleaseCheck } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
 import { more, plural, table } from '../../../../runtime/report/markdown.ts';
 
@@ -14,13 +14,14 @@ export function apiSection({ outcome }: ReportInput): Section | undefined {
   const ordered = [...api.changes].sort((a, b) => rank(a) - rank(b));
   const breaking = ordered.filter((change) => rank(change) === 0).length;
   return {
-    status: breaking > 0 ? 'fail' : ordered.length > 0 ? 'info' : 'pass',
+    status: breaking > 0 ? 'fail' : ordered.length > 0 || api.unmeasured?.length ? 'info' : 'pass',
     title,
-    result: resultOf(ordered, outcome.release !== undefined),
+    result: `${resultOf(ordered, sinceRelease(outcome.release))}${partial(api.unmeasured)}`,
     body: [
       ...table(['Change', 'Export', 'Detail'], ordered.slice(0, maxRows).map(changeRow)),
       ...more(ordered.length - maxRows, 'changes'),
       ...(ordered.length === 0 ? ['No exported function or method changed.'] : []),
+      ...unmeasuredLines(api.unmeasured ?? []),
     ],
   };
 }
@@ -39,6 +40,25 @@ function resultOf(changes: readonly ApiChange[], candidate: boolean): string {
     plural(count(2), 'addition'),
   ];
   return `${parts.join(', ')}${candidate ? ' since the last release' : ''}`;
+}
+
+/** Compared with the last release tag: a candidate with a tag that was resolved. */
+function sinceRelease(release: ReleaseCheck | undefined): boolean {
+  return release?.since !== undefined && release.tagMissing !== true;
+}
+
+function partial(unmeasured: readonly string[] | undefined): string {
+  return unmeasured?.length ? ` (${plural(unmeasured.length, 'file')} not measured)` : '';
+}
+
+/** The files the engine could not read at the base or the head, which the diff did not judge. */
+function unmeasuredLines(unmeasured: readonly string[]): string[] {
+  if (unmeasured.length === 0) return [];
+  const listed = unmeasured.slice(0, maxRows).map((path) => `\`${path}\``);
+  return [
+    `Not measured, so not compared or judged: the engine could not read or parse ${plural(unmeasured.length, 'file')} at the base or the head: ${listed.join(', ')}.`,
+    ...more(unmeasured.length - maxRows, 'files'),
+  ];
 }
 
 function changeRow(change: ApiChange): string[] {

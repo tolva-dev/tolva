@@ -1,6 +1,6 @@
-import { staticArtifacts, type ArtifactSource } from '@tolva/core';
+import { staticArtifacts, type ArtifactSource, type ForgeApi } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { ciArtifacts, firstArtifacts, withBundled } from './ci-artifacts.ts';
+import { ciArtifacts, ciRunning, firstArtifacts, withBundled } from './ci-artifacts.ts';
 import { actionsApi, actionsWorkflow } from './forge.fixtures.ts';
 import { repositoryWithRemote } from '../git/git.fixtures.ts';
 
@@ -71,5 +71,30 @@ describe('ciArtifacts', () => {
     const source = await ciArtifacts({ cwd: root, env: {}, config }, { api }, 'abc');
     expect(await source.get('tolva-coverage')).toBeUndefined();
     expect(api.json).not.toHaveBeenCalled();
+  });
+});
+
+describe('ciRunning', () => {
+  const runs = (status: string): ForgeApi => ({
+    forge: 'github',
+    json: async <T>() => ({ workflow_runs: [{ id: 1, status }] }) as T,
+    bytes: async () => new Uint8Array(),
+  });
+
+  it.each([
+    ['in_progress', actionsWorkflow, true],
+    ['queued', actionsWorkflow, true],
+    ['completed', actionsWorkflow, false],
+    ['in_progress', {}, false],
+  ])('a %s run of a repository with %o is running: %s', async (status, files, expected) => {
+    const { root } = await repositoryWithRemote({ 'a.txt': '', ...files });
+    const ctx = { cwd: root, env: {}, config };
+    expect(await ciRunning(ctx, { api: runs(status) }, 'abc')).toBe(expected);
+  });
+
+  it('counts a provider that fails as done', async () => {
+    const { root } = await repositoryWithRemote({ 'a.txt': '', ...actionsWorkflow });
+    const api = { ...runs('queued'), json: async () => Promise.reject(new Error('down')) };
+    expect(await ciRunning({ cwd: root, env: {}, config }, { api }, 'abc')).toBe(false);
   });
 });

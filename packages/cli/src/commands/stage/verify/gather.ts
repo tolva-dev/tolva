@@ -26,6 +26,7 @@ import { budgetFor, originOf } from './origin.ts';
 import { patchOutcome } from './patch.ts';
 import { verifyRuntime } from './runtime/index.ts';
 import { caseJudge } from './runtime/judge.ts';
+import { secondsOption } from './seconds.ts';
 import { selectionChange } from './selection-change.ts';
 import { tradeoffInput } from './tradeoff.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
@@ -54,7 +55,8 @@ export async function gatherChange(
   const agents = boundAgents(agentsFor, registry.agents);
   const origin = originOf(pull, registry.bots, forge.repo);
   const candidate = candidateOf(pull, forge.repo);
-  const compared = await releaseBase(root, candidate, base);
+  const baseline = await releaseBase(root, candidate, base);
+  const compared = baseline.commit;
   const isTest = testFiles(registry.ecosystems);
   const artifacts = await headArtifacts(ctx, forge, head);
   const bundles = await changeBundles(ctx, forge, compared);
@@ -102,7 +104,9 @@ export async function gatherChange(
     caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
     { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
   );
-  const checks = skipChecks ? [] : await settledChecks(forge, head, waitSeconds(ctx.values.wait));
+  const checks = skipChecks
+    ? []
+    : await settledChecks(forge, head, secondsOption(ctx.values.wait, '--wait', 0));
   const attributes = await gitOrUndefined(root, ['show', `${baseHead}:.gitattributes`]);
   const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
   const lockfiles = lockfileNames(registry.ecosystems);
@@ -137,7 +141,13 @@ export async function gatherChange(
     api,
   });
   const answers = await readVerdictAnswers(forge, number, head);
-  const release = await releaseCheck(ctx, candidate, head, registry.ecosystems);
+  const release = await releaseCheck(
+    ctx,
+    candidate,
+    head,
+    registry.ecosystems,
+    baseline.tagMissing,
+  );
   const verdicts = {
     rules: (ctx.config.repo?.verdicts ?? []) as EffectRule[],
     context: { origin, areas },
@@ -150,6 +160,7 @@ export async function gatherChange(
     base,
     ...(compared !== base && { compared }),
     origin,
+    ...(bundles.baseline && { baseline: bundles.baseline }),
     diff,
     files,
     summary,
@@ -187,14 +198,6 @@ async function settledChecks(forge: ForgeView, head: string, wait: number) {
       setTimeout(resolve, Math.min(pollSeconds * 1000, deadline - Date.now())),
     );
   }
-}
-
-function waitSeconds(value: unknown): number {
-  if (value === undefined) return 0;
-  const seconds = Number(value);
-  if (!Number.isFinite(seconds) || seconds < 0)
-    throw new CliError('--wait must be a number of seconds');
-  return seconds;
 }
 
 /**

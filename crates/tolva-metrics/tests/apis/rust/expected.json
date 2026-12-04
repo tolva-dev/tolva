@@ -3,6 +3,28 @@
     {
       "language": "rust",
       "path": "src/lib.rs",
+      "reexported": [
+        {
+          "line": 39,
+          "name": "helper"
+        },
+        {
+          "line": 40,
+          "name": "assist"
+        },
+        {
+          "line": 40,
+          "name": "util"
+        },
+        {
+          "line": 41,
+          "name": "*"
+        },
+        {
+          "line": 42,
+          "name": "tax_tables"
+        }
+      ],
       "reexports": ["src/util.rs"],
       "signatures": [
         {
