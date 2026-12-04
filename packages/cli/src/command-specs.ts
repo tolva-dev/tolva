@@ -147,7 +147,8 @@ export const commandSpecs = {
     name: 'stage:learn',
     aliases: [],
     scope: 'forge',
-    summary: 'Propose ignore entries in .tolva/config.yml for improvements closed unmerged',
+    summary:
+      'Propose ignore entries in .tolva/config.yml for improvements closed unmerged or declined',
     options: {},
   },
   'stage:release': {

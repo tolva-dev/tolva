@@ -17,10 +17,12 @@ import { measure } from '../../quality/check/measure.ts';
 import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
 import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';
+import { coolingDown } from './declined.ts';
 import { withHotspots } from './hotspots.ts';
 import { rankedCandidates } from './rank.ts';
 import {
   candidatesOf,
+  cooldownStart,
   eligibleOf,
   improveScore,
   type Candidate,
@@ -71,12 +73,16 @@ export async function planIn(
     cooldownDays: ctx.config.repo?.improve?.cooldownDays ?? 30,
     budgets: ctx.config.repo?.improve?.budgets ?? {},
   };
-  const ignore = ctx.config.repo?.improve?.ignore ?? [];
+  const now = new Date();
+  const ignore = [
+    ...(ctx.config.repo?.improve?.ignore ?? []),
+    ...coolingDown(ctx.events.query, options.repo, cooldownStart(now, settings.cooldownDays)),
+  ];
   const candidates = withHotspots(
     candidatesOf(withoutIgnored(report, ignore), agentRules.briefs, agentRules.policies),
     await hotspotsOf(modules, tools),
   );
-  const chosen = eligibleOf(candidates, inputs.pulls, settings, new Date());
+  const chosen = eligibleOf(candidates, inputs.pulls, settings, now);
   if ('reason' in chosen) return chosen;
   const rank = { ctx, agent: options.agent, repo: options.repo, path, purpose };
   const [candidate] = await rankedCandidates(chosen.eligible, rank);

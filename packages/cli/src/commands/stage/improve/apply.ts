@@ -6,6 +6,7 @@ import { git } from '../../../runtime/git/git.ts';
 import { recipeResultOn } from '../../../runtime/recipes/evidence/collect.ts';
 import type { Writer } from '../../../runtime/writer/writer.ts';
 import type { FixOutcome } from './agent-fix.ts';
+import { declinedEvents } from './declined.ts';
 import { fixCandidate } from './fix-candidate.ts';
 import { proposeFix } from './propose.ts';
 import type { Candidate } from './select.ts';
@@ -32,7 +33,8 @@ export interface ApplyContext {
 
 /**
  * Fixes the candidate and proposes the fix; the recipe's evidence of a fix that opened no pull
- * request is recorded on the repository, at the commit the fix started from.
+ * request is recorded on the repository, at the commit the fix started from, and so is a declined
+ * or blocked agent, whose signals then cool down.
  */
 export async function applyCandidate(
   path: string,
@@ -42,9 +44,13 @@ export async function applyCandidate(
   const start = (await git(path, ['rev-parse', 'HEAD'])).trim();
   const fixed = await fixCandidate(path, candidate, context);
   const applied = await proposeFix(path, candidate, context, fixed);
+  const repo = slugOf(context.forge.repo);
   if (applied.outcome !== 'opened' && fixed.evidence) {
     const at = { subject: repositorySubject, version: start };
-    context.ctx.events.record(recipeResultOn(slugOf(context.forge.repo), at, fixed.evidence));
+    context.ctx.events.record(recipeResultOn(repo, at, fixed.evidence));
   }
+  declinedEvents(repo, start, candidate, fixed).forEach((event) =>
+    context.ctx.events.record(event),
+  );
   return applied;
 }

@@ -100,7 +100,7 @@ export function eligibleOf(
   const open = pulls.open.filter((ref) => ref.startsWith(branchPrefix));
   if (open.length >= settings.wip)
     return { reason: `the WIP limit of ${settings.wip} open improvements is reached` };
-  const cutoff = now.getTime() - settings.cooldownDays * 86_400_000;
+  const cutoff = Date.parse(cooldownStart(now, settings.cooldownDays));
   const suppressed = new Set(
     pulls.closed
       .filter((pull) => !pull.merged && Date.parse(pull.closedAt) >= cutoff)
@@ -113,6 +113,11 @@ export function eligibleOf(
       withinBudget(c.module, open, settings.budgets),
   );
   return { eligible: eligible.toSorted(byScoreThenHotspot) };
+}
+
+/** When the cool-down that ends now began, as an ISO time. */
+export function cooldownStart(now: Date, cooldownDays: number): string {
+  return new Date(now.getTime() - cooldownDays * 86_400_000).toISOString();
 }
 
 /** Improve's score first; between equal scores, the candidate in the hotter file. */

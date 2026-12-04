@@ -35,6 +35,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   'work/classified': ({ workType, source, reason, recipe }) =>
     `${workType} by ${source} (${reason}), recipe ${recipe}`,
   'rank/result': ({ use, order }) => `${use} ranked ${order.join(' > ')}`,
+  'improve/declined': ({ rule, fingerprints, outcome, reason }) =>
+    `${rule} ${outcome} (${fingerprints.length} signals): ${reason}`,
   'pull/outcome': ({ outcome, origin, rule, by }) =>
     `${outcome} ${origin}${rule ? ` ${rule}` : ''}${revertedBy(by)}`,
   notification: ({ reason, channel, outcome, digest, error }) =>

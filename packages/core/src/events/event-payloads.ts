@@ -4,6 +4,7 @@ import { agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
 import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
+import { improveDeclinedPayload } from './improve-payload.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
@@ -158,6 +159,7 @@ export const eventPayloads = {
   'work/stuck': workStuck,
   'work/classified': workClassified,
   'rank/result': rankResult,
+  'improve/declined': improveDeclinedPayload,
   'pull/outcome': pullOutcomePayload,
   notification: notificationPayload,
   'claim/result': claimResultPayload,
@@ -193,6 +195,7 @@ export const eventVersions: Record<EventKind, number> = {
   'work/stuck': 1,
   'work/classified': 1,
   'rank/result': 1,
+  'improve/declined': 1,
   'pull/outcome': 1,
   notification: 1,
   'claim/result': 1,
