@@ -11,6 +11,10 @@ import { daemonStatusCommand } from './index.ts';
 import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const now = new Date('2026-12-01T12:00:00.000Z');
+const storage = async () => ({
+  stores: [{ store: 'tools' as const, path: '/c/tools', bytes: 2048, maxBytes: 1024 }],
+  lastPrune: null,
+});
 const config = {
   '/home/user/.config/tolva/config.yml': [
     'repositories: [o/r]',
@@ -81,7 +85,12 @@ async function statusOf(written: DaemonStatus | undefined, alive = true) {
   if (written) await writeDaemonStatus(path, written);
   const log = openRunLog(':memory:');
   log.append(report);
-  const command = daemonStatusCommand({ openLog: () => log, alive: () => alive, now: () => now });
+  const command = daemonStatusCommand({
+    openLog: () => log,
+    alive: () => alive,
+    now: () => now,
+    storage,
+  });
   const io = fakeIo(config, { env: { TOLVA_DAEMON_STATUS: path } });
   const code = await run(['operate:status', '--json'], [command as Command], io);
   return { code, result: JSON.parse(io.out.join('')).result };
@@ -93,6 +102,9 @@ describe('operate:status', () => {
     expect(code).toBe(0);
     expect(result.daemon).toMatchObject({ pid: 42, alive: true, passes: 3, quotas: status.quotas });
     expect(result.daemon.limited[0]).toMatchObject({ reason: 'quota' });
+    expect(result.storage.stores).toEqual([
+      { store: 'tools', path: '/c/tools', bytes: 2048, maxBytes: 1024 },
+    ]);
     expect(result.budgets).toEqual([
       { scope: 'machine', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: 50, costUsd: null } },
       { scope: 'o/r', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: null, costUsd: 5 } },
@@ -116,7 +128,12 @@ describe('operate:status', () => {
     const path = join(await temporaryDirectory('status-test-'), 'daemon.json');
     await writeDaemonStatus(path, status);
     const log = openRunLog(':memory:');
-    const command = daemonStatusCommand({ openLog: () => log, alive: () => true, now: () => now });
+    const command = daemonStatusCommand({
+      openLog: () => log,
+      alive: () => true,
+      now: () => now,
+      storage,
+    });
     const io = fakeIo(config, { env: { TOLVA_DAEMON_STATUS: path } });
     await run(['operate:status'], [command as Command], io);
     const text = io.out.join('\n');
@@ -125,5 +142,6 @@ describe('operate:status', () => {
     expect(text).toContain('improve o/r: quota');
     expect(text).toContain('github:user:gh 100/5000');
     expect(text).toContain('machine 0/50 calls, $0.00');
+    expect(text).toContain('Disk:\n  tools 2.0 KB of 1.0 KB (over the limit)\n  last prune: none');
   });
 });

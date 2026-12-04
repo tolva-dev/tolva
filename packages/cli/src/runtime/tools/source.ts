@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runProcess, type RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } from '@tolva/core';
@@ -9,6 +8,7 @@ import type { PackageLookup } from './prebuilt.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
 import type { Launch } from './launch.ts';
 import { resolveTool } from './resolve.ts';
+import { tempDir } from '../storage/temp.ts';
 
 export interface LocalToolsOptions {
   tree: GitTree;
@@ -125,7 +125,7 @@ async function resolveIn(tool: ToolRequirement, options: Options) {
 }
 
 async function withScratch<T>(use: (dir: string) => Promise<T>): Promise<T> {
-  const dir = await realpath(await mkdtemp(join(tmpdir(), 'tolva-tool-')));
+  const dir = await realpath(await tempDir('tool-'));
   try {
     return await use(dir);
   } finally {

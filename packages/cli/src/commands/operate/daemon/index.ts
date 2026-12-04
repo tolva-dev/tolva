@@ -37,8 +37,7 @@ import {
 } from './repo-config.ts';
 import { releaseWork } from './release-due.ts';
 import { stopSignal } from '../../../runtime/cli/stop.ts';
-import { recordingsPath } from '../../../runtime/recordings/location.ts';
-import { pruneRecordings } from '../../../runtime/recordings/prune.ts';
+import { storageSweep } from './storage.ts';
 
 export interface DaemonResult {
   passes: number;
@@ -217,9 +216,12 @@ async function daemon(
       { record: eventRecorder(record).record, log: deps.log },
     ),
   );
-  const recordings = (before: number) => pruneRecordings(recordingsPath(ctx.env, ctx.home), before);
-  const retained = { prune: (before: string) => runLog.prune(before), recordings };
+  const retained = { prune: (before: string) => runLog.prune(before) };
   const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
+  const storage = storageSweep({
+    ...{ env: ctx.env, home: ctx.home, owner },
+    ...{ record: eventRecorder(record).record, log: deps.log },
+  });
   const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
   const passDeps = {
     ...{ ...deps, admit, comments: watch.comments },
@@ -238,9 +240,10 @@ async function daemon(
     stopping: stop.stopping,
     wait: stop.wait,
     watch,
-    sweep: () => {
+    sweep: async () => {
       const pruned = prune();
       if (pruned) deps.log(pruned);
+      await storage();
       return notified(runPass(passDeps));
     },
     triggered: (triggered) => notified(runPass(passDeps, triggered)),

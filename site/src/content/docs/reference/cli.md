@@ -36,7 +36,7 @@ Show where the repository stands against its purpose and quality history.
 
 ### repo:doctor
 
-Diagnose the tools, configuration, and access tolva needs.
+Diagnose the tools, configuration, access, and disk use tolva needs.
 
 - Aliases: —
 - Scope: `read`
@@ -339,10 +339,17 @@ Merge, revert, override, and accept rates per repository, origin, and rule.
 
 ### operate:status
 
-The daemon's loops, queue, running items, last pass, forge quotas, and budgets.
+The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use.
 
 - Aliases: —
 - Scope: `read`
+
+### operate:prune
+
+Remove expired caches, recordings, unlisted clones, and stale temp directories.
+
+- Aliases: —
+- Scope: `worktree`
 
 ### operate:indicators
 

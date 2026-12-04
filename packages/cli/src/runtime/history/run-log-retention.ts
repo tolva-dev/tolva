@@ -1,5 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 
+/** How many days of full events the run log keeps by default (`runLog.retentionDays`). */
+export const defaultRetentionDays = 90;
+
 /** What one pruning pass shrank: `command/run` envelopes, snapshot sets, and the legacy table. */
 export interface Pruned {
   envelopes: number;

@@ -1,7 +1,7 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { git } from './git.ts';
+import { tempDir } from '../storage/temp.ts';
 
 /**
  * Beside each temporary worktree, the pid of the process using it: a sweep removes a worktree only
@@ -14,7 +14,7 @@ export async function withWorktree<T>(
   revision: string,
   use: (path: string) => Promise<T>,
 ) {
-  const parent = await mkdtemp(join(tmpdir(), 'tolva-review-'));
+  const parent = await tempDir('review-');
   await writeFile(join(parent, worktreeOwnerFile), `${process.pid}\n`);
   const path = join(parent, 'tree');
   await git(root, ['worktree', 'add', '--detach', '--quiet', path, revision]);

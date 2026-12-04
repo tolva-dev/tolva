@@ -66,6 +66,20 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `scheduler.deadlines` | `map of number by 'verify' \| 'review' \| 'revise' \| 'update-base' \| 'regenerate' \| 'merge' \| 'escalate' \| 'decision' \| 'improve' \| 'learn' \| 'ledger' \| 'record' \| 'triage' \| 'build-round' \| 'build-implement' \| 'cases' \| 'promote' \| 'release'` | Minutes a work item of the kind may run before the daemon reports it stuck and stops waiting for it. |
 | `runLog` | `object` | — |
 | `runLog.retentionDays` | `number` | — |
+| `storage` | `object` | Disk budgets per store, enforced on each daemon sweep and by `operate:prune`. |
+| `storage.tools` | `object` | Cached tool outputs (`tolva/tools` in the cache directory); 1024 MB and 30 days by default. |
+| `storage.tools.maxSizeMb` | `number` | The most the store may hold; the least recently written entries go first. |
+| `storage.tools.maxAgeDays` | `number` | Entries not written for this many days are removed. |
+| `storage.releases` | `object` | Cached package release dates (`tolva/releases` in the cache directory); 64 MB and 30 days by default. |
+| `storage.releases.maxSizeMb` | `number` | The most the store may hold; the least recently written entries go first. |
+| `storage.releases.maxAgeDays` | `number` | Entries not written for this many days are removed. |
+| `storage.recordings` | `object` | Runtime verification recordings; 4096 MB and `runLog.retentionDays` (90) by default. |
+| `storage.recordings.maxSizeMb` | `number` | The most the store may hold; the least recently written entries go first. |
+| `storage.recordings.maxAgeDays` | `number` | Entries not written for this many days are removed. |
+| `storage.clones` | `object` | The daemon's clones: a clone of a repository no longer in `repositories` is removed unless `keepUnlisted` is set. |
+| `storage.clones.keepUnlisted` | `boolean` | — |
+| `storage.temp` | `object` | Run directories under the temp root (`$TOLVA_TMP`, else `tolva-<uid>` in the system temp directory): one whose process is gone is removed, and one untouched for `maxAgeHours` (24) even when its pid is alive again. |
+| `storage.temp.maxAgeHours` | `number` | — |
 | `serve` | `object` | `operate:serve`: a fixed action `token` (else a random one per process), and `remoteActions`, which with a token allows owner actions while bound to a non-loopback host. |
 | `serve.token` | `string` | — |
 | `serve.remoteActions` | `boolean` | — |

@@ -64,6 +64,7 @@ packages/
 │     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
 │     ├─ notify/      the owner's notification channels and the daemon's notify step
 │     ├─ history/     the history branch and the run log
+│     ├─ storage/     the managed temp root, the stores' disk budgets, pruning, and disk use
 │     └─ report/      markdown helpers for comments and reports
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/

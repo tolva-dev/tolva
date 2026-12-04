@@ -1,11 +1,11 @@
 import { existsSync, rmSync } from 'node:fs';
-import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { gitFileSystem } from '../git/git-filesystem.ts';
 import { escapes, localReferences, manifestPaths } from './imports.ts';
+import { tempDir } from '../storage/temp.ts';
 
 /**
  * The absolute path of a copy of the repository plugin at `specifier` (relative to `root`) as it is
@@ -99,7 +99,7 @@ function scratchFor(root: string, revision: string): Promise<Scratch> {
 }
 
 async function makeScratch(root: string, revision: string): Promise<Scratch> {
-  const dir = await mkdtemp(join(tmpdir(), 'tolva-plugins-'));
+  const dir = await tempDir('plugins-');
   if (made.push(dir) === 1) process.once('exit', removeScratches);
   const modules = join(root, 'node_modules');
   if (existsSync(modules)) await symlink(modules, join(dir, 'node_modules'), 'dir');

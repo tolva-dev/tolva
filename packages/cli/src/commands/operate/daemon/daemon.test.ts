@@ -236,9 +236,15 @@ describe('ensureClone', () => {
     const { remote } = await repositoryWithRemote({ 'a.txt': 'one' });
     const root = await temporaryDirectory('tolva-clones-');
     const path = await ensureClone(root, 'o/r', remote);
-    const stale = join(await temporaryDirectory('tolva-review-'), 'tree');
+    const { mkdir } = await import('node:fs/promises');
+    const { runDir } = await import('../../../runtime/storage/temp.ts');
+    vi.stubEnv('TOLVA_TMP', await temporaryDirectory('tolva-base-'));
+    const run = runDir(process.env, 4_000_000);
+    await mkdir(join(run, 'review-x'), { recursive: true });
+    const stale = join(run, 'review-x', 'tree');
     gitIn(path)('worktree', 'add', '-q', '-b', 'tolva/improve/x', stale);
     await ensureClone(root, 'o/r', remote);
     expect(gitIn(path)('worktree', 'list').split('\n')).toHaveLength(1);
+    vi.unstubAllEnvs();
   });
 });

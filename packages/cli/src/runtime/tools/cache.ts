@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ToolOutput, ToolRequirement } from '@tolva/core';
 
@@ -21,9 +21,12 @@ export function toolCacheDir(env: Record<string, string | undefined>, home: stri
 export function fileToolCache(dir: string, now: Clock = Date.now): ToolCache {
   return {
     get: async (tool, tree) => {
-      const text = await readFile(entryPath(dir, tool, tree), 'utf8').catch(() => undefined);
+      const path = entryPath(dir, tool, tree);
+      const text = await readFile(path, 'utf8').catch(() => undefined);
       const entry = text === undefined ? undefined : parseEntry(text);
-      return entry && fresh(tool, entry, now) ? entry.output : undefined;
+      if (!entry || !fresh(tool, entry, now)) return undefined;
+      await touch(path, now());
+      return entry.output;
     },
     set: async (tool, tree, output) => {
       const path = entryPath(dir, tool, tree);
@@ -44,6 +47,12 @@ export function memoryToolCache(now: Clock = Date.now): ToolCache {
     set: async (tool, tree, output) =>
       void entries.set(entryKey(tool, tree), { output, writtenAt: now() }),
   };
+}
+
+/** A hit marks the file used, so pruning by size drops the least recently used entries first. */
+async function touch(path: string, at: number): Promise<void> {
+  const time = new Date(at);
+  await utimes(path, time, time).catch(() => undefined);
 }
 
 interface Entry {

@@ -5,12 +5,12 @@ import { join } from 'node:path';
 /**
  * Vitest global setup: every run gets its own temporary directory, so whatever a test or fixture
  * leaves behind there is removed when the run ends instead of piling up in the system's. Leftovers
- * are reported, and fail the run under `TOLVA_TEST_TMPDIR_STRICT=1`.
+ * fail the run; `TOLVA_TEST_TMPDIR_STRICT=0` only reports them.
  */
 export default function setup(): () => void {
   const dir = mkdtempSync(join(tmpdir(), 'tolva-test-'));
   ['TMPDIR', 'TMP', 'TEMP'].forEach((name) => (process.env[name] = dir));
-  return () => guardLeftovers(dir, process.env.TOLVA_TEST_TMPDIR_STRICT === '1');
+  return () => guardLeftovers(dir, process.env.TOLVA_TEST_TMPDIR_STRICT !== '0');
 }
 
 /** Removes the run directory, then fails (strict) or warns naming whatever tests left in it. */
