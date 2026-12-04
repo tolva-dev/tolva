@@ -43,6 +43,18 @@ function fakeChannel(send: (n: Notification) => Promise<void> = async () => {}):
 }
 
 describe('createNotify', () => {
+  it("holds a paced channel's items until its interval has passed", async () => {
+    const channel = { ...fakeChannel(), interval: 15 * 60_000 };
+    const { notify, events } = harness([channel]);
+    events.push({
+      ...{ id: 'n0', run: 'r', v: 1, at: '2026-11-30T09:55:00.000Z', repo: 'o/r' },
+      ...{ subject: { kind: 'pull', number: 6 }, version: 'h0', kind: 'notification' },
+      payload: { key: 'k', reason: 'decision', channel: 'ops', notifier: 'fake', outcome: 'sent' },
+    } as RunEvent);
+    await notify();
+    expect(channel.notifier.send).not.toHaveBeenCalled();
+  });
+
   it('sends a new decision once and records it', async () => {
     const channel = fakeChannel();
     const { notify, events } = harness([channel]);

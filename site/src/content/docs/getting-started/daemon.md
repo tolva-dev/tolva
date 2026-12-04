@@ -175,6 +175,6 @@ label removed; reports, labels, and comments continue. No restart or config chan
 
 ## Hearing from it
 
-The daemon can tell you when something waits for you, by webhook or Slack:
+The daemon can tell you when something waits for you, by webhook, Slack, email, or a desktop toast:
 [notifications](../guides/notifications.md). The [web UI](../guides/web-ui.md) shows the same state
 and lets you answer decisions.

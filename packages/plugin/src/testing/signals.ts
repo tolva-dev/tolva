@@ -1,4 +1,4 @@
-import type { Module, ProviderContext, RepoFacts, Rule, Signal } from '../contract.ts';
+import type { Module, Provider, ProviderContext, RepoFacts, Rule, Signal } from '../contract.ts';
 import { noReports } from '../report-source.ts';
 import { noTools } from '../tools.ts';
 import { memoryFs } from './fs.ts';
@@ -31,6 +31,15 @@ export async function signalsOf(
   return module.rules
     .filter((rule) => rule.uses.length === 0 || rule.uses.some((id) => input.outputs.has(id)))
     .flatMap((rule) => sorted(rule, rule.detect(input)));
+}
+
+/** What one provider returns over in-memory files, in the context `signalsOf` gives a module. */
+export function providerOutput<Output>(
+  provider: Provider<Output>,
+  files: Record<string, string>,
+  context: SignalsContext = {},
+): Promise<Output> {
+  return provider.run(providerContext(files, context));
 }
 
 function providerContext(files: Record<string, string>, context: SignalsContext): ProviderContext {

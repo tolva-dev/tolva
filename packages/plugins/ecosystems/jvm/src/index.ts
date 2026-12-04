@@ -12,8 +12,13 @@ import { sbtLockfile } from './sbt-lockfile.ts';
 import { java } from './runtime.ts';
 import { mavenUpdates } from './updates.ts';
 import { packageSources } from './api-entries.ts';
+import { jvmLinter, scalaLinter } from './linters.ts';
+import { typesRules } from './strictness.ts';
 
-/** Java and Kotlin on the JVM, built with Maven or Gradle; Scala with sbt is detected and read only. */
+/**
+ * Java and Kotlin on the JVM, built with Maven or Gradle; Scala with sbt is detected, and its
+ * linters and compiler settings are read.
+ */
 export const jvm: Ecosystem = {
   id: 'jvm',
   apiEntries: packageSources,
@@ -31,11 +36,13 @@ export const jvm: Ecosystem = {
   ],
   runtimes: [java],
   lockfiles: [gradleLockfile, sbtLockfile],
+  linters: [jvmLinter, scalaLinter],
   updateEcosystems: { gradle: 'gradle', maven: 'maven' },
   testFiles: [/Test\.(kt|java)$/],
   ciRecipes: [gradleRecipe, mavenRecipe],
   dependencyUpdates: [mavenUpdates],
   coverage: [gradleCoverageCommand, mavenWrapperCoverageCommand, mavenCoverageCommand],
+  moduleRules: [typesRules],
 };
 
 export const plugin: Plugin = {

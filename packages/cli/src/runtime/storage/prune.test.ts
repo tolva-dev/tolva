@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { OwnerConfig } from '../config/config.ts';
@@ -70,6 +71,17 @@ describe('pruneStorage', () => {
     };
     const [tools] = await prune(made, { owner: limited, dryRun: true });
     expect(tools).toEqual({ store: 'tools', removed: [made.paths.oldTool], bytes: 100 });
+  });
+
+  it('keeps an unlisted clone another live daemon uses, and takes one a gone daemon used', async () => {
+    const made = await stocked();
+    const ownerFile = join(made.paths.unlistedClone, '.git', 'tolva-owner.json');
+    await writeFile(ownerFile, JSON.stringify({ pid: 20, start: null }));
+    const used = await prune(made, { dryRun: true, only: ['clones'] });
+    expect(used).toEqual([{ store: 'clones', removed: [], bytes: 0 }]);
+    await writeFile(ownerFile, JSON.stringify({ pid: 10, start: null }));
+    const [left] = await prune(made, { dryRun: true, only: ['clones'] });
+    expect(left?.removed).toEqual([made.paths.unlistedClone]);
   });
 
   it('removes fresh outputs of a tool version older than the pinned one', async () => {

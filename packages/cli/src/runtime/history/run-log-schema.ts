@@ -15,14 +15,28 @@ export const insertEvent = `insert into events (id, run, at, repo, subject, vers
 /** Each step moves the schema one `user_version` up; a step runs once, in a transaction. */
 const migrations: ((db: DatabaseSync) => void)[] = [eventsFromRuns];
 
+/**
+ * Brings the schema up to date. Each step takes the write lock first (`begin immediate`) and reads
+ * the version under it, so two processes opening a new log at once never run a step twice.
+ */
 export function migrate(db: DatabaseSync): void {
-  const current = Number(db.prepare('pragma user_version').get()?.user_version ?? 0);
-  migrations.slice(current).forEach((step, index) => {
-    db.exec('begin');
-    step(db);
-    db.exec(`pragma user_version = ${current + index + 1}`);
+  if (versionOf(db) >= migrations.length) return;
+  db.exec('begin immediate');
+  try {
+    const current = versionOf(db);
+    migrations.slice(current).forEach((step, index) => {
+      step(db);
+      db.exec(`pragma user_version = ${current + index + 1}`);
+    });
     db.exec('commit');
-  });
+  } catch (error) {
+    db.exec('rollback');
+    throw error;
+  }
+}
+
+function versionOf(db: DatabaseSync): number {
+  return Number(db.prepare('pragma user_version').get()?.user_version ?? 0);
 }
 
 /** Version 1: the typed `events` table; rows of the old `runs` table become `command/run`. */
