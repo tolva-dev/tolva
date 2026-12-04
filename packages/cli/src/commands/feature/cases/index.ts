@@ -7,7 +7,7 @@ import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
@@ -52,8 +52,7 @@ async function cases(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
   const empty = { branch, base: '', features: [], alreadyOpen: false, ...checked };
   if (open) return done({ ...empty, alreadyOpen: true, pullRequest: open }, []);
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
   const repo = slugOf(forge.repo);
   const where = { fs: await gitFileSystem(ctx.cwd, head), read: ctx.events.query, repo };
   const proposes = proposesClaims(ctx.config.repo?.features?.propose, details);

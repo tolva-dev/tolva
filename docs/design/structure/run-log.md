@@ -233,6 +233,13 @@ payload's `envelope` (with empty `args`); the old table is renamed `runs_v0` and
 pruning pass after its newest row has left the retention window, since it holds the full envelopes
 retention removes. `append` validates every event against its kind's schema before writing it.
 
+Several processes write the log at once: the daemon, the commands it runs, and a person's commands.
+The database uses the write-ahead log (`journal_mode = wal`), so readers read while one process
+writes, and a writer waits up to ten seconds (`busyTimeoutMs`) for another's write instead of failing
+with `database is locked`; a daemon append that failed was logged and its event lost, which
+under-counted budgets. Migrations take the write lock first (`begin immediate`) and read
+`user_version` under it, so two processes opening a new log at once never run a step twice.
+
 ## Ids and fingerprints
 
 Two kinds of id, never mixed:

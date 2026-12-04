@@ -20,6 +20,7 @@ import { describeImplementation, implement } from './implement-command.ts';
 import type { ImplementRound } from './implement-run.ts';
 import { lazy } from './lazy.ts';
 import { buildPlan } from './plan-step.ts';
+import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface BuildView {
@@ -36,13 +37,10 @@ export function buildCommand(
 ) {
   const command: Command<BuildView> = {
     ...commandSpecs['stage:build'],
-    run: async (context) => {
-      const tolva = await forgeFor(context.cwd, context.env);
-      const ctx = await defaultPolicy(context, tolva);
-      const registry = await loadRegistry(ctx);
-      const agents = boundAgents(agentsFor, registry.agents, registry.forges);
-      return ctx.values.implement ? implement(ctx, tolva, agents) : build(ctx, tolva, agents);
-    },
+    run: (context) =>
+      withSubjectLock(context.env, repositoryWork, forgeFor, (locked) =>
+        buildIn(context, locked, agentsFor),
+      ),
     render,
   };
   return command;
@@ -57,6 +55,14 @@ function render(view: BuildView): string {
   return view.ideas.length === 0
     ? `no ideas in discussion, approved, or to plan on ${view.base}`
     : view.ideas.map(describe).join('\n');
+}
+
+async function buildIn(context: CommandContext, forgeFor: ForgeFactory, agentsFor: AgentPicker) {
+  const tolva = await forgeFor(context.cwd, context.env);
+  const ctx = await defaultPolicy(context, tolva);
+  const registry = await loadRegistry(ctx);
+  const agents = boundAgents(agentsFor, registry.agents, registry.forges);
+  return ctx.values.implement ? implement(ctx, tolva, agents) : build(ctx, tolva, agents);
 }
 
 async function build(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {

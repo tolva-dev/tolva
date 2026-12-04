@@ -54,6 +54,8 @@ export interface InvokeOptions {
   events?: EventSink;
   /** Where the invoked command reads earlier events from, for its counters. */
   history?: EventReader;
+  /** The invoked command's environment, in place of this one's. */
+  env?: Record<string, string | undefined>;
 }
 
 export interface Invoked {

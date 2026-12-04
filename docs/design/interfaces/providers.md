@@ -372,6 +372,13 @@ interface ModuleRules {
   ignoreFiles?: IgnoreFile[]; // where the providers' tools read ignores, joined to the module's
 }
 
+interface StrictSetting {
+  path: string; // the configuration file that leaves it off
+  line?: number;
+  setting?: string; // 'Nullable', when one file can leave several off; keys the finding with path
+  message: string; // 'nullable reference types are not enabled'
+} // what a provider fed to `types/strict-off` returns
+
 interface UnusedItem {
   kind: 'file' | 'export' | 'type' | 'dependency' | 'devDependency';
   path: string; // the file, or the manifest that declares a dependency
@@ -459,7 +466,7 @@ interface UpstreamTools {
 | `runtimes`          | the `runtime` module                                                        | all but `rust`                                                                           |
 | `runtimeConfigs`    | the `runtime` module, with `.tool-versions`                                 | `docker` (Dockerfiles); `github-actions`, `circleci` (CI plugins)                        |
 | `lockfiles`         | `lockfiles` provider; `generatedPaths`; `secrets`; `stage:revise` conflicts | parsers in `javascript`, `rust`                                                          |
-| `linters`           | `manifest/no-linter`                                                        | `javascript`, `python`, `go`, `ruby`                                                     |
+| `linters`           | `manifest/no-linter`                                                        | every language ecosystem but `rust` and `shell`                                          |
 | `updateEcosystems`  | `repository/uncovered-ecosystem`, by package manager and CI facts           | every ecosystem plugin; `github-actions` (CI plugin)                                     |
 | `ciRecipes`         | `tolva init`, rendered by the CI's workflow                                 | `javascript`, `python`, `go`, `rust`, `dotnet`                                           |
 | `testFiles`         | `testFiles(ecosystems)`: evidence, budget, tampering                        | `jvm` (`Test.kt`, `Test.java`)                                                           |
@@ -470,7 +477,7 @@ interface UpstreamTools {
 | `sourceExtensions`  | `sourceFiles` (`types`, `metrics`)                                          | `javascript`, `python`, `ruby`, `go`, `jvm`, `rust`                                      |
 | `generatedSuffixes` | `isGenerated(path, ecosystems)`: source files, clones, notes, secrets       | `javascript` (`.d.ts`)                                                                   |
 | `typeEscapes`       | `types/escapes`; the `types` module applies to their languages              | `javascript` (TypeScript), `python`                                                      |
-| `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript` (`manifest`, `types`, `unused`), `rust` (`unused`), `python`, `go` (`lint`) |
+| `moduleRules`       | the plugin registry, which joins them to the module with that id            | `javascript`, `rust`, `python`, `go`; `types` in `jvm`, `dotnet`, `php`, `swift`, `dart` |
 | `commentMarkers`    | `notes`, before its own file formats (YAML, TOML, HTML, SQL, ...)           | every language ecosystem; `docker` (Dockerfile)                                          |
 | `release.bump`      | `stage:release`, writing the candidate's version into the root manifests    | `javascript` (package.json), `rust` (Cargo.toml `[package]`, `[workspace.package]`)      |
 | `release.pack`      | `stage:verify` on a release candidate: pack, install without scripts, load  | `javascript` (`npm pack` or `pnpm pack`, `npm install --ignore-scripts`, `import()`)     |
@@ -515,9 +522,16 @@ reviewed once.
 The `github-actions` CI plugin also registers an ecosystem, `github-actions`, whose only part maps
 the CI fact to its update ecosystem. The JavaScript rules of other modules are module rules of
 `javascript`: `manifest/missing-license` and `manifest/no-test-script` with their `package-manifests`
-provider, and `types/strict-off` with the `tsconfig` provider; the registry (and `signalsOf` in
-tests) appends them to the `manifest` and `types` modules, so their ids and fingerprints stay the
-same. `knip` (`javascript`) and `cargo-machete` (`rust`) are providers the ecosystems feed to the
+provider; the registry (and `signalsOf` in tests) appends them to the `manifest` module, so their
+ids and fingerprints stay the same. `types/strict-off` is the `types` module's own rule, fed like
+`unused`: each ecosystem adds a provider that reads its compiler or checker settings from
+configuration files and returns the `StrictSetting`s that are off (`{ path, line?, setting?,
+message }`), and the rule reports each, keyed by path and setting. `tsconfig` (`javascript`) leaves
+`setting` out, so its fingerprint is the one it had as a JavaScript rule; `jvm-warnings` and
+`sbt-warnings` (`jvm`), `msbuild-strictness` (`dotnet`), `php-checker-level` (`php`),
+`swift-concurrency` (`swift`), and `dart-strict-modes` (`dart`) name theirs. Each provider applies
+to its languages, and the module applies where one of them does. `knip` (`javascript`) and
+`cargo-machete` (`rust`) are providers the ecosystems feed to the
 `unused` module: their module rules add no rule but name the module's rules they feed (`feeds`), and
 the generic rules read the `UnusedItem`s of the fed providers, so a language adds unused-code
 detection by adding a provider. `knip`'s ignore files join the module the same way. `ruff`

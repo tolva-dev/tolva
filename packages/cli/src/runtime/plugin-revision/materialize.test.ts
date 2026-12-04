@@ -8,6 +8,7 @@ import { run } from '../cli/run.ts';
 import { basePolicy } from '../config/policy.ts';
 import { commitOnMain, repositoryWithRemote, writeFiles } from '../git/git.fixtures.ts';
 import { loadRegistry } from '../plugins.ts';
+import { materializePlugin, releasePluginRevisions } from './materialize.ts';
 
 /** A plugin that leaves `ran-<version>` in `root` when imported; its version comes from a helper. */
 const plugin = (root: string) => `
@@ -76,5 +77,15 @@ describe('repository plugins from a revision', () => {
     await expect(loadRegistry((await basePolicy(ctx, 'main')) as never)).rejects.toThrow(
       'the path leaves the repository',
     );
+  });
+
+  it('releases the materialized revisions and their scratch directories', async () => {
+    const { root } = await checkoutChangingPlugin();
+    const copy = await materializePlugin(root, 'main', 'plugin.mjs');
+    expect(existsSync(copy)).toBe(true);
+    expect(releasePluginRevisions()).toBeGreaterThan(0);
+    expect(existsSync(copy)).toBe(false);
+    expect(await materializePlugin(root, 'main', 'plugin.mjs')).not.toBe(copy);
+    releasePluginRevisions();
   });
 });

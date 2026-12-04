@@ -29,7 +29,7 @@ export async function draftedFrom(
 ): Promise<DraftSource> {
   if (details === undefined) return { head: defaultHead, diff: '' };
   const { number, baseRef, headSha } = details;
-  const { head, base } = await fetchRevisions(ctx.cwd, number, baseRef, headSha);
+  const { head, base } = await fetchRevisions(ctx.cwd, number, { baseRef, headSha }, ctx.env);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   return { head, pull: number, diff };
 }
