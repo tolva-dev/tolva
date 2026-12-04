@@ -2,29 +2,41 @@ import { matchesGlob } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { committedBlame } from './blame.ts';
-import { git, gitBytes } from './git.ts';
+import { batchObjectReader } from './cat-file.ts';
+import { git } from './git.ts';
 
-/** The files of a commit, each read as text from git once: a revision does not change. */
+/**
+ * The files of a commit, each read as text from git once (a revision does not change), all through
+ * one `git cat-file --batch` rather than a process per file.
+ */
 export async function gitFileSystem(root: string, revision: string): Promise<FileSystem> {
   const commit = await resolveCommit(root, revision);
-  const listing = await git(root, ['ls-tree', '-r', '--name-only', commit]);
+  const [listing, tree, prefix] = await Promise.all([
+    git(root, ['ls-tree', '-r', '--name-only', commit]),
+    gitLine(root, ['rev-parse', `${commit}^{tree}`]),
+    gitLine(root, ['rev-parse', '--show-prefix']),
+  ]);
   const paths = listing.split('\n').filter(Boolean);
   const known = new Set(paths);
-  const tree = (await git(root, ['rev-parse', `${commit}^{tree}`])).trim();
   const blame = committedBlame(root, commit, tree);
-  const show = once((path: string) => git(root, ['show', `${commit}:./${path}`]));
+  const object = batchObjectReader(root);
+  const bytes = (path: string) => object(`${commit}:${prefix}${path}`);
+  const show = once(async (path: string) => (await bytes(path)).toString('utf8'));
   return {
     read: async (path) => (known.has(path) ? show(path) : undefined),
-    readBytes: async (path) =>
-      known.has(path) ? gitBytes(root, ['show', `${commit}:./${path}`]) : undefined,
+    readBytes: async (path) => (known.has(path) ? bytes(path) : undefined),
     glob: async (pattern) => paths.filter((path) => matchesGlob(path, pattern)).sort(),
     blame: async (path) => (known.has(path) ? blame(path) : undefined),
   };
 }
 
+async function gitLine(root: string, args: string[]): Promise<string> {
+  return (await git(root, args)).trim();
+}
+
 async function resolveCommit(root: string, revision: string): Promise<string> {
   try {
-    return (await git(root, ['rev-parse', '--verify', `${revision}^{commit}`])).trim();
+    return await gitLine(root, ['rev-parse', '--verify', `${revision}^{commit}`]);
   } catch {
     throw new CliError(`cannot resolve "${revision}" to a commit`);
   }
