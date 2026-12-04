@@ -7,6 +7,7 @@ export const goRecipe: CiRecipe = {
   actions: ['actions/setup-go'],
   reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
   licenses: licenseListing,
+  runtime: () => ({ name: 'go', setup: [] }),
   steps: async (_fs, _facts, pin) => [
     ...ciStep([`uses: ${pin('actions/setup-go')}`, 'with:', '  go-version-file: go.mod']),
     ...ciRun(

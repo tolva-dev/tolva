@@ -31,6 +31,7 @@ export function verifyJob(pin: Pin, action: string, appPin?: Pin): string[] {
     '      contents: read',
     '      statuses: write # post the tolva/verify status',
     '      pull-requests: write # post the report comment',
+    "      actions: read # read the bundle the base's CI run uploaded",
     '    steps:',
     ...checkout(pin),
     ...(appPin ? appTokenStep(appPin, false) : []),

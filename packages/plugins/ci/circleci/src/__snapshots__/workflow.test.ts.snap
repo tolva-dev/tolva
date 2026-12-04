@@ -1,0 +1,98 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`workflowTemplate > tests in the runtime image, then measures, verifies, and records with one tolva release 1`] = `
+"# test runs the tests with JUnit and coverage (demo) and stores the reports; measure
+# runs tolva measure, then verify judges pull requests and record keeps the default branch,
+# both from its bundle. The jobs read the forge and CircleCI tokens from the \`tolva\` context.
+
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - run:
+          name: Set up node
+          command: sudo corepack enable
+      - run:
+          command: npm test
+      - run:
+          command: list-licenses
+      - store_test_results:
+          path: reports/junit.xml
+      - store_artifacts:
+          path: reports/coverage/lcov.info
+          destination: tolva-coverage/lcov.info
+      - store_artifacts:
+          path: reports/junit.xml
+          destination: tolva-tests/junit.xml
+      - store_artifacts:
+          path: reports/licenses.json
+          destination: tolva-sbom/licenses.json
+
+  measure:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - run:
+          name: Measure with tolva
+          command: npx --yes @tolva/cli@0.4.1 quality:measure --rev "$CIRCLE_SHA1" --out /tmp/tolva/tolva-measure
+      - store_artifacts:
+          path: /tmp/tolva/tolva-measure
+          destination: tolva-measure
+      - persist_to_workspace:
+          root: /tmp/tolva
+          paths: [tolva-measure]
+
+  verify:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - attach_workspace:
+          at: /tmp/tolva
+      - run:
+          name: Verify the pull request
+          command: |
+            if [ -z "\${CIRCLE_PULL_REQUEST:-}\${CIRCLE_PR_NUMBER:-}" ]; then
+              echo "tolva: no pull request for this branch yet"; exit 0
+            fi
+            npx --yes @tolva/cli@0.4.1 stage:verify --ci --bundle /tmp/tolva/tolva-measure
+
+  record:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - attach_workspace:
+          at: /tmp/tolva
+      - run:
+          name: Record the indicators in tolva/history
+          command: npx --yes @tolva/cli@0.4.1 quality:record --bundle /tmp/tolva/tolva-measure
+
+workflows:
+  tolva:
+    jobs:
+      - test
+      - measure:
+          context: tolva
+          requires:
+            - test: [success, failed]
+      - verify:
+          context: tolva
+          requires: [measure]
+          filters:
+            branches:
+              ignore: main
+      - record:
+          context: tolva
+          requires: [measure]
+          serial-group: << pipeline.project.slug >>/tolva-history
+          filters:
+            branches:
+              only: main
+"
+`;

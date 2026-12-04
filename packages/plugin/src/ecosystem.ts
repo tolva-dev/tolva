@@ -7,7 +7,7 @@ import type {
   TypeEscapeSpec,
 } from './ecosystem-checks.ts';
 import type { ReleaseHistorySource } from './package-releases.ts';
-import type { LicenseListing } from './providers.ts';
+import type { CiRuntime, LicenseListing } from './providers.ts';
 import type { ReleaseSupport } from './release.ts';
 import type { RuntimeHinter } from './runtime-hints.ts';
 
@@ -188,4 +188,6 @@ export interface CiRecipe {
   reports(fs: FileSystem): Promise<{ lcov?: string; junit?: string }>;
   /** Steps for an SBOM with licenses when the language-neutral SBOM step lacks them. */
   licenses?(facts: RepoFacts): LicenseListing | undefined;
+  /** The runtime whose image runs the steps' commands, for a CI that has no setup actions. */
+  runtime?(facts: RepoFacts): CiRuntime | undefined;
 }

@@ -100,9 +100,12 @@ verify or record job needs no tools of its own, except where a comparison would 
 on its two sides:
 
 - **The base of a pull request.** `stage:verify --bundle` looks for the `tolva-measure` artifact the
-  merge base's CI uploaded (the measure job on the default branch). With it, both sides come from
-  bundles. Without it, the base is measured in the same job with the tools installed there, and the
-  head's bundle is used only as a cache, so both sides see the same tools; install them in the
+  merge base's CI uploaded (the measure job on the default branch; on GitHub Actions the verify job
+  needs `actions: read` to download it). With it, both sides come from bundles, including the
+  artifact-fed indicators (coverage, tests, SARIF, licenses), which the base reads from its own
+  bundle; only `tolva-bench` comes from the head's run. Without it, those indicators are unmeasured
+  on the base, which is measured in the same job with the tools installed there, and the head's
+  bundle is used only as a cache, so both sides see the same tools; install them in the
   verify job until the default branch has bundles.
 - **`quality:check --diff`** measures the base in the job, so the head's bundle is a cache only.
 
@@ -241,8 +244,9 @@ daemon read bundles without changes.
 - **GitHub Actions**: an artifact uploaded under the name, from the commit's completed workflow runs,
   through the forge's credential. The gate action uploads them.
 - **CircleCI**: files a job stored under the name as a path prefix, from the commit's newest
-  pipeline that stored any; a path two parallel nodes both stored is kept once per job and node.
-  `tolva repo:init` lists the steps in its pull request:
+  pipeline that stored any, following the listings' pages; a path two parallel nodes both stored is
+  kept once per job and node. The generated config stores them; a job of the repository's own
+  stores them with steps like:
 
   ```yaml
   - store_artifacts:
@@ -270,7 +274,8 @@ the repository-side producers' steps:
 
 On GitHub Actions each job is one composite action, SHA-pinned by init to one tolva release, with
 only the permissions its job needs (`contents: read` to measure; `statuses` and `pull-requests:
-write` to verify; `contents: write` and `pull-requests: read` to record):
+write` to verify, with `actions: read` for the base's bundle; `contents: write` and
+`pull-requests: read` to record):
 
 ```yaml
 - uses: tolva-dev/tolva/actions/measure@<sha> # vX.Y.Z
@@ -286,6 +291,16 @@ write` to verify; `contents: write` and `pull-requests: read` to record):
 The measure action measures the pull request's head, not the merge commit the job checks out, since
 that is the commit Verify judges. The verify and record actions download the run's `tolva-measure`
 artifact unless `bundle` names a directory.
+
+On CircleCI init writes `.circleci/tolva.yml`, orb-free, with every image pinned by digest. A `test`
+job runs the ecosystem recipe's commands in an image of its runtime and stores the reports with
+`store_artifacts` under the contract's names (and `store_test_results`); `measure` waits for it
+whether it passed or failed and runs `tolva measure`, which reads those reports back from the
+commit's CircleCI artifacts, persists the bundle to the workspace, and stores it as `tolva-measure`;
+`verify` (branches other than the default) and `record` (the default branch, in a `serial-group`)
+attach the workspace and run `stage:verify --ci --bundle` and `quality:record --bundle`. The jobs
+run tolva with `npx @tolva/cli@<version>` and read `GH_TOKEN` and `CIRCLE_TOKEN` from the `tolva`
+context, which builds of pull requests from forks do not get.
 
 ### The one-step gate action
 

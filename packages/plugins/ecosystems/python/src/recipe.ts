@@ -15,6 +15,10 @@ export const pytestRecipe: CiRecipe = {
   actions: ['actions/setup-python', 'astral-sh/setup-uv'],
   reports: async () => ({ lcov: 'reports/lcov.info', junit: 'reports/junit.xml' }),
   licenses: licenseListing,
+  runtime: (facts) => ({
+    name: 'python',
+    setup: facts.packageManagers.includes('uv') ? ['pip install uv'] : [],
+  }),
   steps: async (fs, facts, pin) => {
     const versionFile = (await fs.read('.python-version')) !== undefined;
     const setup = ciStep([

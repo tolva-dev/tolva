@@ -1,6 +1,6 @@
 ---
 title: The gate in CI
-description: Measure every commit, run tolva's deterministic Verify on every pull request, and record the default branch with tolva's GitHub Actions.
+description: Measure every commit, run tolva's deterministic Verify on every pull request, and record the default branch, with tolva's GitHub Actions or a generated CircleCI config.
 sidebar:
   order: 5
 ---
@@ -42,6 +42,7 @@ jobs:
       contents: read
       statuses: write # post the tolva/verify status
       pull-requests: write # post the report comment
+      actions: read # read the bundle the base's CI run uploaded
     steps:
       # checkout (fetch-depth: 0)
       - uses: tolva-dev/tolva/actions/verify@<sha>
@@ -122,8 +123,31 @@ and the step for each ecosystem in
 artifact names and formats are the
 [CI contract](https://github.com/tolva-dev/tolva/blob/main/docs/design/interfaces/ci-contract.md).
 
-On CircleCI there is no gate yet, but tolva reads the reports a job stores with `store_artifacts`
-under the artifact name as the destination prefix (`tolva-coverage/lcov.info`).
+## On CircleCI
+
+When the repository has `.circleci/config.yml`, `tolva init` writes `.circleci/tolva.yml` beside it
+and leaves your config as it is. The config uses no orbs and pins every image by digest:
+
+| Job       | When                        | What it does                                                                                   |
+| --------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `test`    | every pipeline              | for JavaScript, Go, and Python: installs and tests in a CircleCI image, and stores the reports |
+| `measure` | every pipeline              | runs `tolva measure`, which reads the stored reports back, and keeps the bundle                |
+| `verify`  | branches other than default | `stage:verify --ci` from the bundle: posts `tolva/verify` and the report                       |
+| `record`  | the default branch          | `quality:record` from the bundle, one at a time (`serial-group`)                               |
+
+Before merging:
+
+1. CircleCI reads `.circleci/config.yml` unless a pipeline names another file. Add a pipeline in
+   the project settings whose config file is `.circleci/tolva.yml`, or copy its jobs and workflow
+   into your config.
+2. Create a context named `tolva` with `GH_TOKEN` (a token that may post commit statuses and
+   comments and push `tolva/history`) and `CIRCLE_TOKEN` (a CircleCI API token, which reads the
+   jobs' artifacts of a private project).
+3. Turn on _Only build pull requests_, so a branch is verified once its pull request opens. Builds of
+   pull requests from forks get no context and are not verified.
+
+A job of your own can also store reports for tolva with `store_artifacts`, under the artifact name
+as the destination prefix (`tolva-coverage/lcov.info`).
 
 ## Require it
 
