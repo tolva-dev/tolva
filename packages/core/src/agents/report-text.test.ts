@@ -106,4 +106,27 @@ describe('renderReport', () => {
     );
     expect(shown.result.findings[0]?.suggestion).toBe('@Override\n<!-- note -->\nvoid run() {');
   });
+
+  it.each([
+    ['refute', { reason: forged }, (r: object) => (r as { reason: string }).reason],
+    ['repair-tests', { cause: forged }, (r: object) => (r as { cause: string }).cause],
+    [
+      'reproduce-bug',
+      { tests: [{ path: 'a.test.ts', name: forged }], cause: forged },
+      (r: object) => (r as { tests: { name: string }[] }).tests[0]?.name,
+    ],
+    [
+      'triage-idea',
+      { reproduction: null, rationale: forged },
+      (r: object) => (r as { rationale: string }).rationale,
+    ],
+    [
+      'triage-idea',
+      { reproduction: forged, rationale: '' },
+      (r: object) => (r as { reproduction: string }).reproduction,
+    ],
+  ])('shapes the model-written text of a %s result', (kind, result, text) => {
+    const shown = renderReport(report(kind as AgentKind, result as never));
+    expect(text(shown.result as object)).not.toContain('tolva:own');
+  });
 });
