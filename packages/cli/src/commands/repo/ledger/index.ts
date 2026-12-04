@@ -3,7 +3,7 @@ import type { Forge } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { applyIssueSteps, type IssueResult } from '../../../runtime/issues/issues.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { resolveModules } from '../../../runtime/plugins.ts';
@@ -47,10 +47,10 @@ export function ledgerCommand(
 async function ledger(ctx: CommandContext, modules: Module[], tolva: Forge) {
   const { view: forge, writer } = writeAccess(ctx, { tolva });
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const tools = toolSource(ctx, ctx.cwd, `origin/${base}`);
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
+  const tools = toolSource(ctx, ctx.cwd, head);
   const options = { modules, context: ctx, history: new Map(), weights: {}, tools };
-  const report = await withWorktree(ctx.cwd, `origin/${base}`, (path) =>
+  const report = await withWorktree(ctx.cwd, head, (path) =>
     measure(nodeFileSystem(path), options),
   );
   const open = await forge.openIssues(ledgerLabel);

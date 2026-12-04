@@ -3,7 +3,8 @@ import { commitAuthor, repositoryPulls, type ForgeView } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
-import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
+import { gitOrUndefined } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import {
@@ -80,12 +81,12 @@ async function proposalOf(
   entries: IgnoreEntry[],
 ): Promise<Proposal> {
   const base = await forge.defaultBranch();
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const existing = await gitOrUndefined(ctx.cwd, ['show', `origin/${base}:${configPath}`]);
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
+  const existing = await gitOrUndefined(ctx.cwd, ['show', `${head}:${configPath}`]);
   const title = 'chore(tolva): ignore improvements closed unmerged';
   const change = { path: configPath, content: withIgnores(existing, entries) };
   const author = commitAuthor(forge.identity);
-  const commit = await commitFiles(ctx.cwd, `origin/${base}`, [change], title, author);
+  const commit = await commitFiles(ctx.cwd, head, [change], title, author);
   const remote = await remoteBranch(ctx.cwd, learnBranch);
   return { branch: learnBranch, commit, remote, base, title, body: learnBody(entries) };
 }

@@ -145,7 +145,7 @@ async function reviewHead(
 ): Promise<Reviewed> {
   const { number } = pull;
   const forge = access.view;
-  const { head, base } = await fetchRevisions(ctx.cwd, number, pull.baseRef, pull.headSha);
+  const { head, base } = await fetchRevisions(ctx.cwd, number, pull, ctx.env);
   const diff = await git(ctx.cwd, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
   const patchId = await patchIdOf(ctx.cwd, diff);

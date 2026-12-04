@@ -10,7 +10,7 @@ import { exitCodes, type Command, type CommandContext } from '../../../runtime/c
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { baseCommit } from '../../../runtime/git/fetch.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { applyIdeaAnswers, type IdeaAnswer } from './answers.ts';
@@ -59,8 +59,7 @@ async function triage(ctx: CommandContext, tolva: Forge, agentsFor: AgentsFor) {
     done({ base, answers: answered.answers, ideas }, [...answered.effects, ...effects]);
   const pending = untriagedIdeas(open);
   if (pending.length === 0) return finish([], []);
-  await git(ctx.cwd, ['fetch', '--quiet', 'origin', base]);
-  const head = (await git(ctx.cwd, ['rev-parse', `origin/${base}`])).trim();
+  const head = await baseCommit(ctx.cwd, base, ctx.env);
   const context = await readTriageContext(ctx.cwd, head, open);
   const { reviewer: agent } = agentsFor(ctx);
   const repo = slugOf(forge.repo);
