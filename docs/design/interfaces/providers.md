@@ -198,6 +198,7 @@ interface CiWorkflow {
   uses: string[]; // references it pins before rendering
   pins: Record<string, string>; // pins known without a lookup
   app?: { uses: string[]; secrets: { name: string; value: string }[] }; // posting as the forge app
+  setup?: string[]; // init's body: what the owner sets up in the CI first (Markdown lines)
   render(input: {
     defaultBranch: string;
     pins: ReadonlyMap<string, string>;
@@ -213,7 +214,16 @@ provider with an event and hands the report to every `summary`; `init` writes th
 of the first detected provider that has one, around the ecosystem's CI steps (`ciRecipes`). Example:
 `github-actions` detects `.github/workflows/*.{yml,yaml}`, reads `GITHUB_EVENT_PATH`, appends to
 `GITHUB_STEP_SUMMARY`, and renders `.github/workflows/tolva.yml`; `circleci` detects
-`.circleci/config.yml`. With `app`, `github-actions` adds an
+`.circleci/config.yml`, reads the pull request from `CIRCLE_PULL_REQUEST` (or `CIRCLE_PR_NUMBER` for
+a fork's), and renders `.circleci/tolva.yml` beside the repository's config, which init keeps: an
+orb-free `test` job runs the recipe's `run` steps in a CircleCI image of the recipe's `runtime`
+(`CiRecipe.runtime`, a runtime name and the shell commands that stand for its setup actions; the
+images are pinned by digest, and a recipe without a runtime or with one CircleCI has no image for is
+left out), drops its `uses` steps, and stores the reports under the contract's names; `measure`,
+`verify`, and `record` run `npx @tolva/cli@<version>` of the release init pins, hand the bundle on
+through the workspace and store it as the `tolva-measure` artifact, and read the forge and CircleCI
+tokens from a context named `tolva`. Its `setup` tells the owner to add a pipeline for the file and
+the context. With `app`, `github-actions` adds an
 `actions/create-github-app-token` step reading the `TOLVA_APP_ID` and `TOLVA_APP_PRIVATE_KEY`
 secrets and passes its token to the tolva step; `init` asks for it only when the app is installed. A CI plugin also carries the modules that check its
 configuration: `actions`, `ci`, and `workflows` (actionlint and zizmor) in `github-actions`,
@@ -232,7 +242,7 @@ in its artifacts archive, from the newest finished pipeline of the commit that k
 `artifactSetup` copies the reports under their names and keeps those directories as job artifacts. Its token is
 `ci.circleci.token` in the owner config or `CIRCLE_TOKEN`, sent only to CircleCI hosts over https;
 it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
-request body when the detected CI has no workflow: `circleci` gives `store_artifacts` steps. The
+request body when the detected CI has no workflow, and the workflow's `setup` when it has one. The
 [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend on the CI.
 
 ### AgentRunner

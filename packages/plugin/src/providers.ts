@@ -100,6 +100,8 @@ export interface CiWorkflow {
   pins: Record<string, string>;
   /** How the workflow posts as the forge app: what else it uses, and the secrets it reads. */
   app?: { uses: string[]; secrets: WorkflowSecret[] };
+  /** What the owner sets up in the CI before the workflow runs, as Markdown lines for init's body. */
+  setup?: string[];
   render(input: WorkflowInput): string;
 }
 
@@ -126,6 +128,16 @@ export interface WorkflowRecipe {
   reports: { lcov?: string; junit?: string };
   /** Replaces the language-neutral SBOM step when it cannot read this ecosystem's licenses. */
   licenses?: LicenseListing;
+  /** The runtime whose image runs the steps, for a CI without setup actions. */
+  runtime?: CiRuntime;
+}
+
+/** A language runtime that runs a recipe's commands in its own image instead of setup actions. */
+export interface CiRuntime {
+  /** The runtime, as `node`, `go`, or `python`; a CI picks its image by this name. */
+  name: string;
+  /** Shell commands that stand for the recipe's setup actions in that image, run first. */
+  setup: string[];
 }
 
 /** Steps that write a license listing of the installed packages; the gate action keeps it as the SBOM. */

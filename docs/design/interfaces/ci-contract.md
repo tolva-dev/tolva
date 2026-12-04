@@ -241,8 +241,9 @@ daemon read bundles without changes.
 - **GitHub Actions**: an artifact uploaded under the name, from the commit's completed workflow runs,
   through the forge's credential. The gate action uploads them.
 - **CircleCI**: files a job stored under the name as a path prefix, from the commit's newest
-  pipeline that stored any; a path two parallel nodes both stored is kept once per job and node.
-  `tolva repo:init` lists the steps in its pull request:
+  pipeline that stored any, following the listings' pages; a path two parallel nodes both stored is
+  kept once per job and node. The generated config stores them; a job of the repository's own
+  stores them with steps like:
 
   ```yaml
   - store_artifacts:
@@ -286,6 +287,16 @@ write` to verify; `contents: write` and `pull-requests: read` to record):
 The measure action measures the pull request's head, not the merge commit the job checks out, since
 that is the commit Verify judges. The verify and record actions download the run's `tolva-measure`
 artifact unless `bundle` names a directory.
+
+On CircleCI init writes `.circleci/tolva.yml`, orb-free, with every image pinned by digest. A `test`
+job runs the ecosystem recipe's commands in an image of its runtime and stores the reports with
+`store_artifacts` under the contract's names (and `store_test_results`); `measure` waits for it
+whether it passed or failed and runs `tolva measure`, which reads those reports back from the
+commit's CircleCI artifacts, persists the bundle to the workspace, and stores it as `tolva-measure`;
+`verify` (branches other than the default) and `record` (the default branch, in a `serial-group`)
+attach the workspace and run `stage:verify --ci --bundle` and `quality:record --bundle`. The jobs
+run tolva with `npx @tolva/cli@<version>` and read `GH_TOKEN` and `CIRCLE_TOKEN` from the `tolva`
+context, which builds of pull requests from forks do not get.
 
 ### The one-step gate action
 
