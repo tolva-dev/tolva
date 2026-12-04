@@ -18,6 +18,7 @@ import { learnBranch, lessonsFrom, type IgnoreEntry } from './compile.ts';
 import { configPath, withIgnores } from './config-edit.ts';
 import { heldBy } from '../../../runtime/stage/hold.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
+import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
 
 export interface LearnView {
   outcome: 'opened' | 'planned' | 'idle' | 'held' | 'stale' | 'refused';
@@ -33,7 +34,8 @@ export function learnCommand(forgeFor: ForgeFactory = originForge) {
     scope: 'forge',
     summary: 'Propose ignore entries in .tolva/config.yml for improvements closed unmerged',
     options: {},
-    run: (ctx) => learn(ctx, forgeFor),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, repositoryWork, forgeFor, (locked) => learn(ctx, locked)),
     render: (view) =>
       [`${view.outcome}: ${view.detail}`, ...view.entries.map(describeEntry), view.url]
         .filter(Boolean)

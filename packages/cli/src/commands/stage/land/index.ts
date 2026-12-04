@@ -10,6 +10,7 @@ import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { landWrites } from './writes.ts';
 import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
 
 export interface LandResult {
   number: number;
@@ -36,7 +37,10 @@ export function landCommand(forgeFor: ForgeFactory = originForge) {
     scope: 'forge',
     summary: 'Merge a pull request verified on its current base, as the land rules allow',
     options: {},
-    run: (ctx) => land(ctx, forgeFor),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, pullSubject(ctx.positionals[0]), forgeFor, (locked) =>
+        land(ctx, locked),
+      ),
     render: renderLand,
   };
   return command;

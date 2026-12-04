@@ -45,6 +45,7 @@ import type { TypedPull } from '../../../runtime/report/work-type.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
 
 export type { ReviewVerdict };
 
@@ -98,7 +99,10 @@ export function reviewCommand(
     scope: 'forge',
     summary: 'Review a pull request the gate passed, as an external reviewer would',
     options: { force: { type: 'boolean' } },
-    run: (ctx) => review(ctx, forgeFor, agentsFor, { runner, fetcher }),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, pullSubject(ctx.positionals[0]), forgeFor, (locked) =>
+        review(ctx, locked, agentsFor, { runner, fetcher }),
+      ),
     render: (r) =>
       `#${r.number} @ ${r.head.slice(0, 7)}: ${r.verdict}${r.reason ? ` (${r.reason})` : ''}${r.url ? `\n${r.url}` : ''}`,
   };

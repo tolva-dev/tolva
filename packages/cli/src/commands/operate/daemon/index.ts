@@ -22,6 +22,7 @@ import { pruneCloneRefs } from './refs.ts';
 import { daemonLockPath, lockDaemon } from '../../../runtime/daemon/daemon-lock.ts';
 import type { HeldLock } from '../../../runtime/locks/lock-file.ts';
 import { passFetchedVariable } from '../../../runtime/git/fetch.ts';
+import { holdSubject, type Release } from '../../../runtime/locks/subject.ts';
 import { releasePluginRevisions } from '../../../runtime/plugin-revision/materialize.ts';
 import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
@@ -59,6 +60,8 @@ export interface DaemonDependencies {
   clone(root: string, slug: string, url: string): Promise<string>;
   /** Takes the daemon lock, so only one daemon runs; none is taken without it. */
   lock?(env: Record<string, string | undefined>, home: string): Promise<HeldLock>;
+  /** Holds a subject's lock while its item runs (`holdSubject`); items run unlocked without it. */
+  holdSubject?(key: string, env: Record<string, string | undefined>): Promise<Release>;
   /** Removes refs and branches no open pull request needs from a clone; nothing without it. */
   pruneRefs?(path: string, open: readonly number[]): Promise<string[]>;
   forgeFor(path: string, env: Record<string, string | undefined>): Promise<Forge>;
@@ -75,6 +78,7 @@ const defaults: DaemonDependencies = {
   clone: ensureClone,
   lock: (env, home) => lockDaemon(daemonLockPath(env, home)),
   pruneRefs: pruneCloneRefs,
+  holdSubject,
   forgeFor: originForge,
   openLog: openDefaultRunLog,
   writeStatus: writeDaemonStatus,
@@ -167,6 +171,7 @@ async function daemon(
     );
     const health = healthState();
     const passEnv = { ...ctx.env, [passFetchedVariable]: '1' };
+    const hold = dependencies.holdSubject;
     const owner = ctx.config.owner;
     const deps = {
       repositories,
@@ -207,6 +212,7 @@ async function daemon(
         if (event.event === 'error') observed.tracker.update({ errors: (health.errors += 1) });
       },
       stopping: stop.stopping,
+      ...(hold && { holdSubject: (key: string) => hold(key, ctx.env) }),
     };
     const observed = observeDaemon({
       settings: { pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },

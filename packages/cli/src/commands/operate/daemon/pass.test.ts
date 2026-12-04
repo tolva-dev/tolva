@@ -4,6 +4,7 @@ import { attemptVersion } from '../../stage/build/implement-attempts.ts';
 import { memoryReader } from '../../../runtime/history/events.ts';
 import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
 import { commandRun, pull } from './daemon.fixtures.ts';
+import { SubjectBusy } from '../../../runtime/locks/subject.ts';
 import { runPass, type PassDependencies } from './pass.ts';
 
 function deps(overrides: Partial<PassDependencies> = {}) {
@@ -54,6 +55,25 @@ function concurrency(keyOf: (argv: string[], cwd: string) => string) {
 }
 
 describe('runPass', () => {
+  it('holds each item subject while it runs and leaves a subject another process holds', async () => {
+    const held: string[] = [];
+    const holdSubject = vi.fn(async (key: string) => {
+      if (key === 'o/r#1' && held.length > 0) throw new SubjectBusy(`${key} is being worked on`);
+      held.push(key);
+      return async () => void held.push(`released ${key}`);
+    });
+    const { deps: d, events } = deps({ holdSubject });
+    await runPass(d);
+    expect(held).toEqual(['o/r#1', 'released o/r#1']);
+    expect(commandsOf(d)).toEqual(['/clones/o/r:stage:review 1']);
+    expect(events).toContainEqual({
+      event: 'busy',
+      repo: 'o/r',
+      pull: 1,
+      message: 'o/r#1 is being worked on',
+    });
+  });
+
   it('prunes the clone refs of every pull request no longer open, drafts kept', async () => {
     const pruneRefs = vi.fn(async () => ['refs/tolva/pull/9']);
     const { deps: d, events } = deps({ pruneRefs });

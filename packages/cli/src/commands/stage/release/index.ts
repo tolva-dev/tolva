@@ -10,6 +10,7 @@ import { writeAccess } from '../../../runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { propose, type Release } from './propose.ts';
 import { publish } from './publish-run.ts';
+import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
 
 export interface ReleaseView {
   outcome: 'published' | 'opened' | 'planned' | 'idle' | 'held' | 'stale' | 'refused' | 'waiting';
@@ -29,7 +30,10 @@ export function releaseCommand(
     scope: 'forge',
     summary: 'Propose a release candidate from the merged changes, and release it once merged',
     options: { version: { type: 'string' } },
-    run: (ctx) => release(ctx, forgeFor, agentsFor),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, repositoryWork, forgeFor, (locked) =>
+        release(ctx, locked, agentsFor),
+      ),
     render: (view) => [`${view.outcome}: ${view.detail}`, view.url].filter(Boolean).join('\n'),
   };
   return command;

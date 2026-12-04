@@ -29,6 +29,7 @@ import { heldBy } from '../../../runtime/stage/hold.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { writeAccess } from '../../../runtime/writer/access.ts';
 import { plannedProposal } from '../../../runtime/writer/proposal.ts';
+import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
 
 export interface ImproveView {
   rule?: string;
@@ -63,7 +64,10 @@ export function improveCommand(
     scope: 'forge',
     summary: 'Open one pull request that fixes the most pressing signals of one rule',
     options: {},
-    run: async (ctx) => improve(await onDefaultBranch(ctx, forgeFor, modules), { agentFor, run }),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, repositoryWork, forgeFor, async (locked) =>
+        improve(await onDefaultBranch(ctx, locked, modules), { agentFor, run }),
+      ),
     render: (view) =>
       [view.rule && `${view.rule} → ${view.branch}`, `${view.outcome}: ${view.detail}`, view.url]
         .filter(Boolean)

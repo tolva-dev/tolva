@@ -14,6 +14,7 @@ type Env = Record<string, string | undefined>;
 
 const signals = ['SIGINT', 'SIGTERM'] as const;
 const made = new Set<string>();
+const bases = new Set<string>();
 let installed = false;
 
 /**
@@ -28,6 +29,18 @@ export async function tempDir(prefix: string): Promise<string> {
   if (!made.has(run)) await recordOwner(run, runOwnerFile);
   made.add(run);
   return mkdtemp(join(run, prefix));
+}
+
+/**
+ * The temp base, made if missing, for files several processes share there (subject locks); it is
+ * removed when this process exits if nothing else is left in it.
+ */
+export async function sharedTempBase(env: Env = process.env): Promise<string> {
+  installCleanup();
+  const base = tempBase(env);
+  await mkdir(base, { recursive: true, mode: 0o700 });
+  bases.add(base);
+  return base;
 }
 
 /** Every process's run directory sits here: `$TOLVA_TMP`, else `<os tmp>/tolva-<uid>`. */
@@ -59,10 +72,11 @@ function onSignal(signal: NodeJS.Signals): void {
   process.kill(process.pid, signal);
 }
 
-/** Removes the run directories, then the base too once no other process has one there. */
+/** Removes the run directories, then each base too once no other process has anything there. */
 function removeRunDirs(): void {
   made.forEach((run) => rmSync(run, { recursive: true, force: true }));
   made.forEach((run) => removeIfEmpty(dirname(run)));
+  bases.forEach(removeIfEmpty);
 }
 
 function removeIfEmpty(dir: string): void {

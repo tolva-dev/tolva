@@ -27,6 +27,7 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure, type Writer, type Written } from '../../../runtime/writer/writer.ts';
+import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
 
 export interface VerifyResult extends ReportInput {
   repo: RepoRef;
@@ -75,7 +76,10 @@ export function verifyCommand(
       artifacts: { type: 'string' },
       wait: { type: 'string' },
     },
-    run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),
+    run: (ctx) =>
+      withSubjectLock(ctx.env, pullSubject(ctx.positionals[0]), forgeFor, (locked) =>
+        verify(ctx, modules, locked, agentsFor),
+      ),
     render: (result) => verifyReport(result),
   };
   return command;
