@@ -15,7 +15,10 @@ import { packageSources } from './api-entries.ts';
 import { jvmLinter, scalaLinter } from './linters.ts';
 import { typesRules } from './strictness.ts';
 
-/** Java, Kotlin, and Scala on the JVM, built with Maven, Gradle, or sbt, with their linters and compiler settings. */
+/**
+ * Java, Kotlin, and Scala on the JVM, built with Maven, Gradle, or sbt, with their linters and
+ * compiler settings.
+ */
 export const jvm: Ecosystem = {
   id: 'jvm',
   apiEntries: packageSources,
