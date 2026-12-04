@@ -12,9 +12,11 @@ const idleMs = 1000;
 
 /**
  * One `git cat-file --batch` for every read at `root`, instead of a `git show` per object: requests
- * are answered in order by a single process, which ends after a second without any.
+ * are answered in order by a single process, which ends after a second without any. With `nul`
+ * (`-z`, git 2.41 and later) requests end in NUL, so a path may contain a newline; without it the
+ * caller must not ask for such a path, which would read as two requests.
  */
-export function batchObjectReader(root: string): ObjectReader {
+export function batchObjectReader(root: string, nul: boolean): ObjectReader {
   let batch: Batch | undefined;
   let idle: NodeJS.Timeout | undefined;
   const stop = () => {
@@ -27,7 +29,7 @@ export function batchObjectReader(root: string): ObjectReader {
   const settled = () => (idle = setTimeout(stop, idleMs).unref());
   return (spec) => {
     clearTimeout(idle);
-    const current: Batch = batch ?? startBatch(root, settled, () => forget(current));
+    const current: Batch = batch ?? startBatch(root, nul, settled, () => forget(current));
     batch = current;
     return current.read(spec);
   };
@@ -44,8 +46,9 @@ interface Batch {
   end(): void;
 }
 
-function startBatch(root: string, settled: () => void, exited: () => void): Batch {
-  const child = spawn('git', ['cat-file', '--batch'], {
+function startBatch(root: string, nul: boolean, settled: () => void, exited: () => void): Batch {
+  const args = ['cat-file', '--batch', ...(nul ? ['-z'] : [])];
+  const child = spawn('git', args, {
     cwd: root,
     stdio: ['pipe', 'pipe', 'ignore'],
   });
@@ -72,7 +75,7 @@ function startBatch(root: string, settled: () => void, exited: () => void): Batc
       new Promise((resolve, reject) => {
         queue.push({ resolve, reject });
         hold(true);
-        child.stdin.write(`${spec}\n`);
+        child.stdin.write(`${spec}${nul ? '\0' : '\n'}`);
       }),
     end: () => child.stdin.end(),
   };

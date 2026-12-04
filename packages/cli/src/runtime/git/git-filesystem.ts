@@ -2,24 +2,28 @@ import { matchesGlob } from 'node:path';
 import type { FileSystem } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { committedBlame } from './blame.ts';
-import { batchObjectReader } from './cat-file.ts';
-import { git } from './git.ts';
+import { batchObjectReader, type ObjectReader } from './cat-file.ts';
+import { git, gitBytes } from './git.ts';
+import { batchTakesNul } from './git-version.ts';
 
 /**
  * The files of a commit, each read as text from git once (a revision does not change), all through
- * one `git cat-file --batch` rather than a process per file.
+ * one `git cat-file --batch` rather than a process per file. Paths come from the tree, which a
+ * pull request controls: a path with a newline is read through its own `git show` where git is too
+ * old for NUL-terminated batch input.
  */
 export async function gitFileSystem(root: string, revision: string): Promise<FileSystem> {
   const commit = await resolveCommit(root, revision);
-  const [listing, tree, prefix] = await Promise.all([
-    git(root, ['ls-tree', '-r', '--name-only', commit]),
+  const [listing, tree, prefix, nul] = await Promise.all([
+    git(root, ['ls-tree', '-r', '-z', '--name-only', commit]),
     gitLine(root, ['rev-parse', `${commit}^{tree}`]),
     gitLine(root, ['rev-parse', '--show-prefix']),
+    batchTakesNul(),
   ]);
-  const paths = listing.split('\n').filter(Boolean);
+  const paths = listing.split('\0').filter(Boolean);
   const known = new Set(paths);
   const blame = committedBlame(root, commit, tree);
-  const object = batchObjectReader(root);
+  const object = objectReader(root, nul);
   const bytes = (path: string) => object(`${commit}:${prefix}${path}`);
   const show = once(async (path: string) => (await bytes(path)).toString('utf8'));
   return {
@@ -28,6 +32,12 @@ export async function gitFileSystem(root: string, revision: string): Promise<Fil
     glob: async (pattern) => paths.filter((path) => matchesGlob(path, pattern)).sort(),
     blame: async (path) => (known.has(path) ? blame(path) : undefined),
   };
+}
+
+/** The batch reader, or a `git show` per object for a spec the batch cannot take. */
+function objectReader(root: string, nul: boolean): ObjectReader {
+  const batch = batchObjectReader(root, nul);
+  return (spec) => (nul || !spec.includes('\n') ? batch(spec) : gitBytes(root, ['show', spec]));
 }
 
 async function gitLine(root: string, args: string[]): Promise<string> {

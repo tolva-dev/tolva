@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitFileSystem } from './git-filesystem.ts';
 import { temporaryDirectory } from '../temporary.fixtures.ts';
+import { newlinePath, readsBoth, repositoryWithNewlinePath } from './git-filesystem.fixtures.ts';
 
 const bigSize = 300_000;
 
@@ -60,6 +61,12 @@ describe('gitFileSystem', () => {
     const fs = await gitFileSystem(join(root, 'a'), 'main');
     expect(await fs.read('x.yml')).toBe('first');
     expect(await fs.glob('*.yml')).toEqual(['x.yml']);
+  });
+
+  it('reads a path with a newline as one file, not as two batch requests', async () => {
+    const fs = await gitFileSystem(await repositoryWithNewlinePath(), 'main');
+    expect(await fs.glob('*')).toEqual([newlinePath, 'other.txt'].sort());
+    expect(await readsBoth(fs.read)).toEqual(['evil', 'other', 'evil']);
   });
 
   it('rejects revisions that do not exist', async () => {
