@@ -63,9 +63,9 @@ async function cachedRun(tool: ToolRequirement, launch: Resolved, options: Optio
   const tree = await cacheKey(tool, options.tree, resolved);
   const cached = await options.cache.get(tool, tree);
   if (cached) return cached;
-  const output = await withScratch((dir) => runOnce(tool, resolved, dir, options));
-  await options.cache.set(tool, tree, output);
-  return output;
+  return options.cache.once(tool, tree, () =>
+    withScratch((dir) => runOnce(tool, resolved, dir, options)),
+  );
 }
 
 async function runOnce(tool: ToolRequirement, launch: Launch, dir: string, options: Options) {
