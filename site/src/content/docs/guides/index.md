@@ -15,6 +15,7 @@ and know the [concepts](../concepts/index.md).
 | [Runtime verification](runtime-verification.md)      | Run your application in Verify: claim cases, smoke, differential |
 | [External reviewers](external-reviewers.md)          | Combine CodeRabbit, Copilot, or Greptile with tolva's review     |
 | [Dependency updates](dependency-updates.md)          | Review and land Dependabot and Renovate pull requests            |
+| [GitLab](gitlab.md)                                  | Run tolva on a gitlab.com or self-managed GitLab project         |
 | [Agents, models, and budgets](agents-and-budgets.md) | Pick agents per task and cap what they spend                     |
 | [Notifications](notifications.md)                    | Hear about decisions by webhook or Slack                         |
 | [Web UI](web-ui.md)                                  | See the state of your repositories and answer decisions          |

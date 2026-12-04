@@ -103,5 +103,5 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `runtime.local` | `boolean` | — |
 | `runtime.record` | `boolean` | — |
 | `runtime.judgeCalls` | `number` | — |
-| `forges` | `map of any` | Settings per forge provider id, such as `forges.<id>.app`; each provider reads and checks its own. |
+| `forges` | `map of any` | Settings per forge provider id, such as `forges.github.app` or `forges.gitlab` (`token`, `tokenPath`, `url`); each provider reads and checks its own. |
 | `github` | `any` | Deprecated: read as `forges.github` when that is absent; `repo:doctor` asks to move it. |

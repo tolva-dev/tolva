@@ -147,9 +147,12 @@ Tools a repository already runs in CI feed tolva through five artifacts
 | ------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
 | Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                               |
 | Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
-| Forge               | GitLab, Bitbucket             | ⬜     |                                                                                                        |
+| Forge               | GitLab                        | 🟡     | Merge requests, notes, statuses, approvals, merges; no check runs                                      |
+| Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                         |
+| Forge               | Bitbucket                     | ⬜     |                                                                                                        |
 | CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
 | CI                  | CircleCI                      | 🟡     | Config rules, artifacts (`store_artifacts`); no gate or workflow                                       |
+| CI                  | GitLab CI                     | 🟡     | Merge request pipelines, artifacts (job archives); no workflow or config rules                         |
 | Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
 | External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
 | External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |

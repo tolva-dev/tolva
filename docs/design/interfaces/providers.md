@@ -74,7 +74,9 @@ interface RepoWeb {
 
 `@tolva/plugin` defines the `Forge` interface and its normalized types, types only, so a forge
 plugin outside the repository implements the whole interface; `@tolva/forge` re-exports them with
-the runtime around them (`readOnly`, `slugOf`, `gateNote`, the credential errors). Neither names a
+the runtime around them (`readOnly`, `slugOf`, `gateNote`, the credential errors, and the
+vendor-neutral pieces forge plugins share: `tokenOf`, `observingFetch`, `conditionalReads`, and the
+change-feed helpers `baseChanges`, `commentTriggers`, and `parseCursor`). Neither names a
 vendor.
 `PullRequestDetails` carries `mergeability`; `checks(sha)` returns gates, one concept for what GitHub
 splits into commit statuses and check runs; `setStatus` takes a `GateState`. The optional
@@ -131,6 +133,37 @@ flow (`appSetup`, the only place the permission list lives); offers its REST API
 installation or user token; links into `https://github.com/<owner>/<name>` and caps comments at 65,536
 characters; and is the only place
 `mergeable_state` appears.
+
+Example: `gitlab` (`packages/plugins/forge/gitlab/`) implements the contract over GitLab's REST API
+v4 for gitlab.com and self-managed instances. It recognizes remotes on `gitlab.com`, on any host
+whose first label is `gitlab` (`gitlab.example.com`), and on the hosts `GITLAB_HOST` names
+(comma-separated), over SSH or HTTP(S) and in nested groups: the last path segment is `name` and the
+groups before it are `owner`, and the project is addressed by its URL-encoded full path. It talks to
+the instance the remote points at, or to `forges.gitlab.url` when that names the same host (another
+port or scheme). Its credential is an access token (personal, group, or project) from
+`GITLAB_TOKEN`, then `forges.gitlab.token`, then the file at `forges.gitlab.tokenPath`, always a
+`user` identity, and the person credential is the same token. Merge requests are pull requests,
+notes are comments, and approvals are the submitted reviews (naming no commit); `createReview` posts
+one diff discussion per line comment on the latest diff version and a note with the body, listing
+the comments GitLab could not place on a diff line. `detailed_merge_status` maps `mergeable` to
+`clean`, `need_rebase` to `behind`, `conflict` and `broken_status` to `conflict`, the states still
+being computed to `unknown`, and every other state to `blocked`. `checks(sha)` reads the commit
+statuses, which are every job of the head's pipelines and every external status; the pipeline's own
+status is not a gate, because GitLab folds external statuses (tolva's among them) into it. A job
+allowed to fail that failed is `neutral`, a manual or skipped job `skipped`; `setStatus` posts
+`pending`, `failed`, or `success` and ignores GitLab's refusal to move a status to the state it is
+in. `merge` passes `sha`, so GitLab refuses (409) when the head moved; `updateBranch` checks the head
+and then rebases. GitLab numbers issues and merge requests separately, while the contract shares one
+number between them: the methods for pull requests address merge requests, the ones for issues
+address issues, and the shared ones (`issue`, `comment`, `comments`, `issueComments`,
+`upsertComment`, `addLabels`, `removeLabel`) address the kind the forge last read or wrote under
+that number, else the merge request with it, else the issue. `changes` reads the open merge
+requests by `updated_at`, the statuses of each non-draft head, the project's `commented` events,
+and the default branch with `If-None-Match`; `quota` reads the `RateLimit-*` headers of every
+answer, keyed by the host and the token's source; `api` offers GETs under the project to CI plugins;
+pushes go to `<instance>/<path>.git` as `oauth2` with the token; links use `/-/blob`, `/-/commit`,
+and `/-/merge_requests`; comments are capped at 1,000,000 characters. It posts no check runs and
+has no `cloneUrl` or app setup.
 
 ### CiProvider
 
@@ -192,7 +225,11 @@ runs through the forge's `api` (`Forge.api`, a read-only capability; only the `g
 it); `circleci` finds the commit's pipelines through the CircleCI v2 API (the project slug is
 `ci.circleci.project`, or `gh/<owner>/<name>` and `bb/<owner>/<name>` from `origin`), lists the
 artifacts of their jobs, and downloads the files stored under a contract name, such as
-`tolva-coverage/lcov.info`, from the newest pipeline that stored any. Its token is
+`tolva-coverage/lcov.info`, from the newest pipeline that stored any. `gitlab-ci` detects
+`.gitlab-ci.yml`, takes the merge request of a merge request pipeline from `CI_MERGE_REQUEST_IID`,
+and reads artifacts through the `gitlab` forge's `api`: the files a job kept under a contract name
+in its artifacts archive, from the newest finished pipeline of the commit that kept any; its
+`artifactSetup` copies the reports under their names and keeps those directories as job artifacts. Its token is
 `ci.circleci.token` in the owner config or `CIRCLE_TOKEN`, sent only to CircleCI hosts over https;
 it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
 request body when the detected CI has no workflow: `circleci` gives `store_artifacts` steps. The
@@ -723,6 +760,7 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | ------------------------------------ | ------------------------------------------------------------------ |
 | `@tolva/plugin-checks-*`             | one language-neutral module each, under `packages/plugins/checks/` |
 | `@tolva/plugin-forge-github`         | forge `github`                                                     |
+| `@tolva/plugin-forge-gitlab`         | forge `gitlab`                                                     |
 | `@tolva/plugin-agents-claude`        | agent `claude`                                                     |
 | `@tolva/plugin-agents-codex`         | agent `codex`                                                      |
 | `@tolva/plugin-reviewers-coderabbit` | reviewer `coderabbit`                                              |
@@ -735,6 +773,7 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-notifiers-slack`      | notifier `slack`                                                   |
 | `@tolva/plugin-ci-github-actions`    | CI `github-actions` (artifacts); modules `actions` and `ci`        |
 | `@tolva/plugin-ci-circleci`          | CI `circleci` (artifacts); module `circleci`                       |
+| `@tolva/plugin-ci-gitlab-ci`         | CI `gitlab-ci` (event, artifacts)                                  |
 | `@tolva/plugin-ecosystems-*`         | one ecosystem each, under `packages/plugins/ecosystems/`           |
 | `@tolva/plugin-recipes-builtin`      | work types, task kinds, recipes ([recipes](recipes.md))            |
 
