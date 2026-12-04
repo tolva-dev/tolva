@@ -15,7 +15,7 @@ import { knowledgeFile } from './knowledge.ts';
 import { planned, proposedFiles } from './proposed-files.ts';
 import { investigateWith, investigationOf } from './investigate-step.ts';
 import { draftSummary, draftWith, withDraft } from './draft-step.ts';
-import { appSecrets, artifactSetupOf, workflowFile } from './workflow.ts';
+import { appSecrets, artifactSetupOf, workflowFile, workflowSetupOf } from './workflow.ts';
 import { proposeInit } from './propose.ts';
 import { refreshable, stampGenerated, wholeFile } from './generated.ts';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
@@ -141,7 +141,8 @@ async function init(
     ...(investigation && { investigation }),
   };
   if (changes.length === 0) return done(result, []);
-  const body = initBody(files, report, identity, artifactSetupOf(facts, ci), investigation);
+  const needs = { artifacts: artifactSetupOf(facts, ci), setup: workflowSetupOf(facts, ci) };
+  const body = initBody(files, report, identity, needs, investigation);
   const proposal = { base, defaultBranch, branch, title, body, changes };
   const { pullRequest, effects } = await proposeInit(context, access, proposal);
   return done({ ...result, ...(pullRequest && { pullRequest }) }, effects);

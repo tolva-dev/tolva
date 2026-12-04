@@ -1,4 +1,4 @@
-import { ciRun, ciStep, type CiRecipe, type FileSystem } from '@tolva/plugin';
+import { ciRun, ciStep, type CiRecipe, type FileSystem, type RepoFacts } from '@tolva/plugin';
 import { licenseListing } from './licenses.ts';
 
 export const vitestRecipe: CiRecipe = {
@@ -11,9 +11,12 @@ export const vitestRecipe: CiRecipe = {
     ...((await vitestCoverage(fs)) && { lcov: 'reports/coverage/lcov.info' }),
   }),
   licenses: licenseListing,
+  runtime: (facts) => ({
+    name: 'node',
+    setup: managerOf(facts) === 'npm' ? [] : ['sudo corepack enable'],
+  }),
   steps: async (fs, facts, pin) => {
-    const manager =
-      facts.packageManagers.find((each) => ['pnpm', 'yarn', 'npm'].includes(each)) ?? 'npm';
+    const manager = managerOf(facts);
     const versionFile = await nodeVersionFile(fs);
     const install = {
       pnpm: 'pnpm install --frozen-lockfile',
@@ -39,6 +42,10 @@ export const vitestRecipe: CiRecipe = {
     ];
   },
 };
+
+function managerOf(facts: RepoFacts): string {
+  return facts.packageManagers.find((each) => ['pnpm', 'yarn', 'npm'].includes(each)) ?? 'npm';
+}
 
 async function nodeVersionFile(fs: FileSystem): Promise<string | undefined> {
   if ((await fs.read('.nvmrc')) !== undefined) return '.nvmrc';

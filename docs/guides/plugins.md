@@ -314,6 +314,11 @@ export const woodpecker: CiProvider = {
 `ci.<id>` section as `settings` and, for a CI the forge hosts, `context.forge` with authenticated
 GETs of the forge API. Keep tokens inside the provider: never in errors, never handed to agents.
 
+A `workflow` renders its jobs around the ecosystem recipe's steps, which are YAML lines with
+`uses` setup actions and `run` commands. A CI without actions runs the `run` commands in an image of
+the recipe's `runtime` (`{ name, setup }`, the setup commands standing for the actions), as the
+CircleCI plugin does, and its `setup` lines tell the owner what to configure in the CI first.
+
 ## Forge
 
 A forge provider parses origin URLs (`matches`), resolves who tolva acts as (`credential`, and

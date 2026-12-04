@@ -59,13 +59,28 @@ export const recorded: Record<string, unknown> = {
     ],
   },
   [`${apiBase}/project/gh/o/r/102/artifacts`]: {
+    next_page_token: 'artifacts-2',
+    items: [
+      { path: 'tolva-findings/lint.sarif', node_index: 0, url: `${store}/102/lint.sarif` },
+      { path: 'tolva-measure/tolva-measure.json', node_index: 0, url: `${store}/102/m.json` },
+    ],
+  },
+  [`${apiBase}/project/gh/o/r/102/artifacts?page-token=artifacts-2`]: {
     next_page_token: null,
-    items: [{ path: 'tolva-findings/lint.sarif', node_index: 0, url: `${store}/102/lint.sarif` }],
+    items: [
+      {
+        path: 'tolva-measure/tolva-tools/0a1b.json',
+        node_index: 0,
+        url: `${store}/102/tools/0a1b.json`,
+      },
+    ],
   },
   [`${store}/101/lcov.info`]: 'SF:src/a.ts\nDA:1,1\nend_of_record\n',
   [`${store}/101/junit.xml`]: '<testsuite name="node 0"/>',
   [`${store}/101/1/junit.xml`]: '<testsuite name="node 1"/>',
   [`${store}/102/lint.sarif`]: '{"runs":[]}',
+  [`${store}/102/m.json`]: '{"version":1}',
+  [`${store}/102/tools/0a1b.json`]: '{"stdout":""}',
 };
 
 /** A fetch answering the recorded responses by URL, and 404 for anything else. */

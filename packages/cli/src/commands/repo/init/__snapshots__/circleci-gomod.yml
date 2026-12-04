@@ -1,0 +1,101 @@
+# test runs the tests with JUnit and coverage (go) and stores the reports; measure
+# runs tolva measure, then verify judges pull requests and record keeps the default branch,
+# both from its bundle. The jobs read the forge and CircleCI tokens from the `tolva` context.
+
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/go:1.27.4@sha256:2d2d629e6e5a8f18924e1b6cd9d44312a9d3bc1a6cdb71dfec6927b6bb5db0fb
+    steps:
+      - checkout
+      - run:
+          name: Test with JUnit and coverage
+          command: mkdir -p reports && go run gotest.tools/gotestsum@latest --junitfile reports/junit.xml -- -coverprofile=reports/cover.out ./...
+      - run:
+          name: Convert coverage to lcov
+          command: go run github.com/jandelgado/gcov2lcov@latest -infile reports/cover.out -outfile reports/lcov.info
+      - run:
+          name: License listing of the required modules, for the SBOM
+          command: |
+            mkdir -p reports
+            go mod download -json > reports/go-modules.json
+            jq -r 'select(.Dir and (.Error | not)) | .Dir' reports/go-modules.json | while read -r dir; do
+              find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'unlicense*' \) -exec jq -Rs '{File: input_filename, Text: .}' {} \;
+            done > reports/go-license-files.json
+            jq -s '{modules: map(select(.Path)), licenseFiles: map(select(.File))}' reports/go-modules.json reports/go-license-files.json > reports/licenses.json
+      - store_test_results:
+          path: reports/junit.xml
+      - store_artifacts:
+          path: reports/lcov.info
+          destination: tolva-coverage/lcov.info
+      - store_artifacts:
+          path: reports/junit.xml
+          destination: tolva-tests/junit.xml
+      - store_artifacts:
+          path: reports/licenses.json
+          destination: tolva-sbom/licenses.json
+
+  measure:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - run:
+          name: Measure with tolva
+          command: npx --yes @tolva/cli@0.1.0 quality:measure --rev "$CIRCLE_SHA1" --out /tmp/tolva/tolva-measure
+      - store_artifacts:
+          path: /tmp/tolva/tolva-measure
+          destination: tolva-measure
+      - persist_to_workspace:
+          root: /tmp/tolva
+          paths: [tolva-measure]
+
+  verify:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - attach_workspace:
+          at: /tmp/tolva
+      - run:
+          name: Verify the pull request
+          command: |
+            if [ -z "${CIRCLE_PULL_REQUEST:-}${CIRCLE_PR_NUMBER:-}" ]; then
+              echo "tolva: no pull request for this branch yet"; exit 0
+            fi
+            npx --yes @tolva/cli@0.1.0 stage:verify --ci --bundle /tmp/tolva/tolva-measure
+
+  record:
+    docker:
+      - image: cimg/node:24.23.0@sha256:b1f0dd3dd37dc137be1503e26b1aacf5100921ffedfd4263a82e04fc0a951d5f
+    steps:
+      - checkout
+      - attach_workspace:
+          at: /tmp/tolva
+      - run:
+          name: Record the indicators in tolva/history
+          command: npx --yes @tolva/cli@0.1.0 quality:record --bundle /tmp/tolva/tolva-measure
+
+workflows:
+  tolva:
+    jobs:
+      - test
+      - measure:
+          context: tolva
+          requires:
+            - test: [success, failed]
+      - verify:
+          context: tolva
+          requires: [measure]
+          filters:
+            branches:
+              ignore: main
+      - record:
+          context: tolva
+          requires: [measure]
+          serial-group: << pipeline.project.slug >>/tolva-history
+          filters:
+            branches:
+              only: main

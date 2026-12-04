@@ -42,6 +42,7 @@ export type {
   ForgeProvider,
   LinterSpec,
   LicenseListing,
+  CiRuntime,
   DeclaredPackages,
   Locked,
   LockfileSpec,

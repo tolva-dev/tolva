@@ -149,7 +149,7 @@ Tools a repository already runs in CI feed tolva through five artifacts
 | Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
 | Forge               | GitLab, Bitbucket             | ⬜     |                                                                                                        |
 | CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
-| CI                  | CircleCI                      | 🟡     | Config rules, artifacts (`store_artifacts`); no gate or workflow                                       |
+| CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)        |
 | Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
 | External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
 | External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
@@ -582,3 +582,10 @@ report formats read every listing.
 ecosystems it detects. It writes only the reports the project's own build can produce (a JaCoCo plugin, a PHPUnit
 source filter, a gem); for a missing one the workflow carries a comment saying what to add. SARIF
 steps are the repository's to add.
+
+On CircleCI, `init` writes `.circleci/tolva.yml` beside the repository's own config: an orb-free
+`test` job runs the same commands in a CircleCI image of the recipe's runtime (JavaScript, Go, and
+Python; Node, Go, and Python images pinned by digest) and stores the reports under the artifact
+names, then `measure`, `verify`, and `record` run tolva from npm. Other ecosystems get the measure,
+verify, and record jobs and store their reports with the `store_artifacts` steps of the
+[CI contract](design/interfaces/ci-contract.md#where-tolva-reads-them).
