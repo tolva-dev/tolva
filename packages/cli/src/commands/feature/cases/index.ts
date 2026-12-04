@@ -1,9 +1,8 @@
-import { readFeatureFiles, writeEffect, type Effect, type FileSystem } from '@tolva/core';
+import { readFeatureFiles, type Effect, type FileSystem } from '@tolva/core';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
 import { withPolicyAgents } from '../../../runtime/agent-run.ts';
 import { pickAgents, type AgentPicker, type AgentsFor } from '../../../runtime/agents.ts';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
 import { originForge } from '../../../runtime/forge/forge.ts';
 import { commitFiles } from '../../../runtime/git/git-commit.ts';
 import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
@@ -12,7 +11,7 @@ import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import { withWorktree } from '../../../runtime/git/worktree.ts';
 import { taskBudget } from '../../../runtime/limits/budget.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
-import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
+import { commitEffect, openProposal, plannedProposal } from '../../../runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { draftEvents } from '../../repo/init/draft-event.ts';
 import { draftCases, type CasesDraft } from './draft.ts';
@@ -91,11 +90,8 @@ async function propose(ctx: CommandContext, access: WriteAccess, opening: Openin
   const body = casesBody(draft, result.pull);
   const cases = proposalFeatures(draft);
   const proposal = { branch, commit, remote, base, title, body, cases };
-  const records = await access.writer.write(proposalWrites(proposal, { command: 'feature:cases' }));
-  const proposed = proposedBy(records);
-  const effects = [commitEffect(branch, true, commit), ...records.map(writeEffect)];
-  if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
-  return done({ ...result, pullRequest: { number: proposed.number, url: proposed.url } }, effects);
+  const opened = await openProposal(access.writer, proposal, { command: 'feature:cases' });
+  return done({ ...result, pullRequest: opened.pullRequest }, opened.effects);
 }
 
 async function proposingFrom(fs: FileSystem, selection: DraftSelection): Promise<Proposing> {
@@ -115,10 +111,6 @@ function changeOf({ pull, diff }: DraftSource) {
 function outcomeOf({ features, proposed, dropped, error, stopped }: CasesDraft) {
   const proposals = proposed.length > 0 || dropped.length > 0 ? { proposed, dropped } : {};
   return { features, ...proposals, ...(error && { error }), ...(stopped && { stopped }) };
-}
-
-function commitEffect(branch: string, applied: boolean, commit?: string): Effect {
-  return { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) };
 }
 
 function done(result: CasesResult, effects: Effect[]) {

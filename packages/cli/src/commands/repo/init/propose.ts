@@ -1,11 +1,10 @@
-import { writeEffect, type Effect } from '@tolva/core';
+import type { Effect } from '@tolva/core';
 import { commitAuthor, type PullRequest } from '@tolva/forge';
 import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
 import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
 import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
 import type { WriteAccess } from '../../../runtime/writer/access.ts';
-import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
+import { commitEffect, openProposal, plannedProposal } from '../../../runtime/writer/proposal.ts';
 
 export interface InitProposal {
   /** The default branch commit the files were planned against. */
@@ -33,13 +32,5 @@ export async function proposeInit(
   const commit = await commitFiles(context.cwd, base, changes, title, author);
   const remote = await remoteBranch(context.cwd, branch);
   const proposal = { branch, commit, remote, base: defaultBranch, title, body };
-  const records = await access.writer.write(proposalWrites(proposal, { command: 'repo:init' }));
-  const proposed = proposedBy(records);
-  const effects = [commitEffect(branch, true, commit), ...records.map(writeEffect)];
-  if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
-  return { pullRequest: { number: proposed.number, url: proposed.url }, effects };
-}
-
-function commitEffect(branch: string, applied: boolean, commit?: string): Effect {
-  return { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) };
+  return openProposal(access.writer, proposal, { command: 'repo:init' });
 }

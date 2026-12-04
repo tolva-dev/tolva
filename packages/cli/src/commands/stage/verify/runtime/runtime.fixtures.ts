@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { matchesQuery, type EventReader, type RunEvent } from '@tolva/core';
 import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
+import { pushPullRequest, repositoryWithRemote } from '../../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../../runtime/cli/run.ts';
 import { builtinModules } from '../../../../runtime/builtins/index.ts';
@@ -16,13 +16,7 @@ export const optedIn = 'runtime:\n  local: true\n';
 /** A real repository whose pull request 5 makes `change` on top of `base`. */
 export async function pullRequest(base: Record<string, string>, change: Record<string, string>) {
   const repo = await repositoryWithRemote({ 'README.md': '', ...base });
-  repo.git('switch', '-q', '-c', 'feature');
-  await writeFiles(repo.root, change);
-  repo.git('add', '.');
-  repo.git('commit', '-qm', 'change');
-  repo.git('push', '-q', 'origin', 'HEAD:refs/pull/5/head');
-  const head = repo.git('rev-parse', 'HEAD');
-  repo.git('switch', '-q', 'main');
+  const head = await pushPullRequest(repo.root, change);
   return { ...repo, head };
 }
 

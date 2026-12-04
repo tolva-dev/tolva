@@ -50,10 +50,18 @@ function reportPayload<K extends AgentKind>(
     agent: run.agent,
     outcome: reportOutcome(verdict),
     ...(!verdict.ok && { reason: verdict.reason }),
+    ...callUsage(outcome),
+    ...(dropped.length > 0 && { dropped }),
+  };
+}
+
+/** What a call's `agent/report` carries of its run: its usage, its task, and its report. */
+export function callUsage<K extends AgentKind>(outcome: TaskOutcome<K>) {
+  const run = outcome.ok ? outcome.report.run : outcome.run;
+  return {
     usage: { calls: run.rounds, ...run.usage },
     tasks: [outcome.task.id],
     ...(outcome.ok && { reports: [outcome.report] }),
-    ...(dropped.length > 0 && { dropped }),
   };
 }
 

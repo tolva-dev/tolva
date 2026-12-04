@@ -19,6 +19,7 @@ import {
 } from '@tolva/core';
 import type { CommandContext } from '../cli/command.ts';
 import { dailyBudgetLimit, taskBudget } from '../limits/budget.ts';
+import { callUsage } from '../stage/judgment-events.ts';
 import { rankAttachments, rankPrompt } from './prompt.ts';
 
 /** One list code built for a model to reorder, and what it is for. */
@@ -112,9 +113,7 @@ function callEvents(request: RankRequest, outcome: TaskOutcome<'rank'>): EventDr
       agent: run.agent,
       outcome: outcome.ok ? 'ran' : 'failed',
       ...(!outcome.ok && { reason: outcome.reason }),
-      usage: { calls: run.rounds, ...run.usage },
-      tasks: [outcome.task.id],
-      ...(outcome.ok && { reports: [outcome.report] }),
+      ...callUsage(outcome),
     },
   };
   return [...agentTaskEvents({ ...where(request), stage: work }, [callOf(outcome)]), report];

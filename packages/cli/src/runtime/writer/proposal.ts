@@ -1,12 +1,14 @@
 import {
   repositorySubject,
+  writeEffect,
   type Effect,
   type ImproveMarker,
   type ReleaseMarker,
   type Write,
   type WriteSource,
 } from '@tolva/core';
-import { throwFailure, type Written } from './writer.ts';
+import { CliError } from '../cli/errors.ts';
+import { throwFailure, type Writer, type Written } from './writer.ts';
 
 /** A local commit proposed as a pull request from a branch tolva owns. */
 export interface Proposal {
@@ -63,4 +65,19 @@ export function proposedBy(records: readonly Written[]): Proposed {
     return { outcome: 'opened', number: last.number ?? 0, url: last.ref ?? '' };
   const outcome = last?.outcome === 'held' || last?.outcome === 'refused' ? last.outcome : 'stale';
   return { outcome, reason: last?.reason ?? 'the push was not made' };
+}
+
+/** Writes the proposal and returns its pull request; one the writer did not open throws. */
+export async function openProposal(writer: Writer, proposal: Proposal, source: WriteSource) {
+  const { branch, commit } = proposal;
+  const records = await writer.write(proposalWrites(proposal, source));
+  const proposed = proposedBy(records);
+  const effects = [commitEffect(branch, true, commit), ...records.map(writeEffect)];
+  if (proposed.outcome !== 'opened') throw new CliError(`${branch}: ${proposed.reason}`);
+  return { pullRequest: { number: proposed.number, url: proposed.url }, effects };
+}
+
+/** The commit a proposal pushes from its branch, or would on a dry run. */
+export function commitEffect(branch: string, applied: boolean, commit?: string): Effect {
+  return { kind: 'commit', target: branch, applied, ...(commit && { ref: commit }) };
 }

@@ -1,5 +1,6 @@
 import { callOf, type TaskOutcome } from '@tolva/agents';
 import { agentTaskEvents, type EventDraft } from '@tolva/core';
+import { callUsage } from '../../../runtime/stage/judgment-events.ts';
 
 /** A drafting call: its outcome, and why nothing from it was used when nothing was. */
 export interface DraftCall {
@@ -40,9 +41,7 @@ function reportEvent(where: Where, stage: string, draft: DraftCall): EventDraft 
       agent: run.agent,
       outcome: draft.error ? 'failed' : draft.stopped ? 'error' : 'ran',
       ...(reason !== undefined && { reason }),
-      usage: { calls: run.rounds, ...run.usage },
-      tasks: [outcome.task.id],
-      ...(outcome.ok && { reports: [outcome.report] }),
+      ...callUsage(outcome),
     },
   };
 }
