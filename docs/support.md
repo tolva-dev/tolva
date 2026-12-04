@@ -217,10 +217,12 @@ progress, and the report says where the base's artifact indicators came from.
 | Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
 | Forge               | GitLab                        | 🟡     | Merge requests, notes, statuses, approvals, merges; no check runs                                      |
 | Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                         |
-| Forge               | Bitbucket                     | ⬜     |                                                                                                        |
+| Forge               | Bitbucket Cloud               | 🟡     | Pull requests, comments, statuses, approvals, merges; labels kept in descriptions; no branch update    |
+| Forge identity      | Bitbucket token               | 🟡     | Access token, or API token or app password with its account; bitbucket.org only                        |
 | CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
 | CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)        |
 | CI                  | GitLab CI                     | 🟡     | Merge request pipelines, artifacts (job archives); no workflow or config rules                         |
+| CI                  | Bitbucket Pipelines           | 🟡     | Pull request pipelines, artifacts (an archive in Downloads); no workflow or config rules               |
 | Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
 | External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
 | External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
