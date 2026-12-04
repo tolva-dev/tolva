@@ -1,16 +1,15 @@
 import { statSync } from 'node:fs';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { commandRun } from './run-log.fixtures.ts';
 import { openRunLog, runLogPath } from './run-log.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 const at = '2026-11-20T00:00:00.000Z';
 
 async function databasePath() {
-  return join(await mkdtemp(join(tmpdir(), 'tolva-log-')), 'runs.sqlite');
+  return join(await temporaryDirectory('tolva-log-'), 'runs.sqlite');
 }
 
 function seedRunsTable(path: string) {
@@ -28,7 +27,7 @@ function seedRunsTable(path: string) {
 
 describe('openRunLog', () => {
   it('creates the database file, private to the user, and its directory', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-log-'));
+    const root = await temporaryDirectory('tolva-log-');
     const path = runLogPath({ XDG_STATE_HOME: root }, '/home/u');
     expect(path).toBe(join(root, 'tolva', 'runs.sqlite'));
     const log = openRunLog(path);

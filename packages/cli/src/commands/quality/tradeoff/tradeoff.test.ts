@@ -1,6 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Module, RunEvent } from '@tolva/core';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
@@ -9,6 +6,7 @@ import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { openRunLog } from '../../../runtime/history/run-log.ts';
 import { ulid } from '../../../runtime/history/ulid.ts';
 import { tradeoffCommand, type TradeoffDeps } from './index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const rule = (id: string, aspect: 'maintainability' | 'performance-efficiency') => ({
   ...{ id, aspect, summary: id, severity: 'low' as const, uses: [], detect: () => [] },
@@ -57,7 +55,7 @@ function seeded() {
 }
 
 async function output(argv: string[], deps: TradeoffDeps = {}) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-tradeoff-'));
+  const root = await temporaryDirectory('tolva-tradeoff-');
   await writeFiles(root, {
     '.tolva/purpose.md': '# Purpose\n\n## Qualities\n\n- maintainability: high\n',
   });

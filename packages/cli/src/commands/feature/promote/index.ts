@@ -8,8 +8,6 @@ import { featureBase, openFeaturePull, type FeatureBase } from '../pull.ts';
 import { promotedFeature, promotionStep, type PromotionInputs } from './plan.ts';
 import { renderPromotions, type Promotion, type PromotionsResult } from './render.ts';
 
-export type { PromotionsResult } from './render.ts';
-
 /** The most `claim/result` events one run reads. */
 const eventLimit = 20_000;
 

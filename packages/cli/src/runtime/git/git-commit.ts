@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitAuthor } from '@tolva/forge';
+import { tempDir } from '../storage/temp.ts';
 import { botIdentity, git } from './git.ts';
 
 export interface FileChange {
@@ -16,7 +16,8 @@ export async function commitFiles(
   message: string,
   author?: GitAuthor,
 ) {
-  const index = join(tmpdir(), `tolva-index-${process.pid}-${Date.now()}`);
+  const scratch = await tempDir('index-');
+  const index = join(scratch, 'index');
   const env = { GIT_INDEX_FILE: index };
   try {
     await git(root, ['read-tree', base], { env });
@@ -32,7 +33,7 @@ export async function commitFiles(
     const args = ['commit-tree', tree, '-p', base, '-m', message];
     return (await git(root, args, { env: botIdentity(author) })).trim();
   } finally {
-    await rm(index, { force: true });
+    await rm(scratch, { recursive: true, force: true });
   }
 }
 

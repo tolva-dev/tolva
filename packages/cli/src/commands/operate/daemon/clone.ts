@@ -1,11 +1,10 @@
 import { mkdir, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { git } from '../../../runtime/git/git.ts';
+import { clonesPath } from '../../../runtime/storage/stores.ts';
 import { removeStaleWorktrees } from './worktrees.ts';
 
-export function cloneRoot(env: Record<string, string | undefined>, home: string): string {
-  return join(env.XDG_CACHE_HOME ?? join(home, '.cache'), 'tolva', 'clones');
-}
+export const cloneRoot = clonesPath;
 
 export async function ensureClone(root: string, slug: string, url: string): Promise<string> {
   const path = join(root, slug);

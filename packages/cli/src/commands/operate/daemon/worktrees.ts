@@ -1,9 +1,9 @@
 import { readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { processAlive } from '../../../runtime/daemon/process.ts';
 import { git } from '../../../runtime/git/git.ts';
 import { worktreeOwnerFile } from '../../../runtime/git/worktree.ts';
+import { runPrefix, tempBase } from '../../../runtime/storage/temp.ts';
 
 /** One entry of `git worktree list --porcelain`. */
 interface Listed {
@@ -14,7 +14,7 @@ interface Listed {
 
 /**
  * Pure: the worktrees a crashed run left behind in a clone: entries whose directory is gone, and
- * tolva's own temporary checkouts (`<tmp>/tolva-*`) whose owner process is no longer alive. The
+ * tolva's own temporary checkouts (`<temp base>/run-<pid>/<dir>/tree`) whose owner process is no longer alive. The
  * clone, locked worktrees, checkouts a live run (a stuck one included) still owns, and any other
  * checkout are kept.
  */
@@ -33,7 +33,7 @@ export function staleWorktrees(
 /** Removes the orphaned worktrees of a clone and their temporary directories; returns them. */
 export async function removeStaleWorktrees(
   path: string,
-  temp = tmpdir(),
+  temp = tempBase(),
   alive: (pid: number) => boolean = processAlive,
 ): Promise<string[]> {
   const listing = await git(path, ['worktree', 'list', '--porcelain']);
@@ -65,8 +65,8 @@ async function removeTree(clone: string, tree: string, temp: string) {
 }
 
 function ownedBy(path: string, temp: string): boolean {
-  const parent = dirname(path);
-  return dirname(parent) === join(temp) && basename(parent).startsWith('tolva-');
+  const run = dirname(dirname(path));
+  return dirname(run) === join(temp) && basename(run).startsWith(runPrefix);
 }
 
 function listed(listing: string): Listed[] {

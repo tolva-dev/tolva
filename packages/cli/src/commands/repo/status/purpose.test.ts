@@ -1,6 +1,3 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
@@ -8,6 +5,7 @@ import { commands } from '../../../registry.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { statusCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
 
 const purpose = `# Purpose
 
@@ -28,7 +26,7 @@ A GUI.
 `;
 
 async function inRepo(files: Record<string, string>) {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-purpose-'));
+  const root = await temporaryDirectory('tolva-purpose-');
   await writeFiles(root, files);
   return root;
 }

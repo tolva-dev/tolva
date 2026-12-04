@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildTask } from '@tolva/agents';
 import { defaultIntentRules, type EventDraft, type Recipe } from '@tolva/core';
@@ -13,6 +12,7 @@ import { runRecipe, type Attempt } from '../run.ts';
 import type { AttemptStrategy } from '../settings.ts';
 import { editAttempts } from './edit-run.ts';
 import type { SignalProbe } from './signals.ts';
+import { temporaryDirectory } from '../../temporary.fixtures.ts';
 
 const scope = {
   repo: 'o/r',
@@ -44,7 +44,7 @@ const ctx = {
 };
 
 async function work() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-edit-attempts-'));
+  const root = await temporaryDirectory('tolva-edit-attempts-');
   const git = gitIn(root);
   git('init', '-q', '-b', 'main');
   await writeFiles(root, { 'code.txt': 'a\n', '.gitignore': 'node_modules/\n' });
@@ -146,7 +146,7 @@ describe('editAttempts', () => {
 });
 
 async function installedCheckout() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-checkout-'));
+  const root = await temporaryDirectory('tolva-checkout-');
   gitIn(root)('init', '-q', '-b', 'main');
   await writeFiles(root, { '.gitignore': 'node_modules/\n', 'node_modules/dep/index.js': 'd\n' });
   return root;

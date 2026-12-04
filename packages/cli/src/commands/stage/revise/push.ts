@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
@@ -10,6 +9,7 @@ import { botIdentity, git } from '../../../runtime/git/git.ts';
 import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
 import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
 import { runTests } from './agent-repair.ts';
+import { tempDir } from '../../../runtime/storage/temp.ts';
 
 const sh = promisify(execFile);
 
@@ -66,7 +66,7 @@ async function prepare(
   mode: PushMode,
   settings: Preparing,
 ) {
-  const path = join(await mkdtemp(join(tmpdir(), 'tolva-revise-')), 'tree');
+  const path = join(await tempDir('revise-'), 'tree');
   const ref = `refs/tolva/revise/${pull.number}`;
   await git(root, [
     'fetch',
@@ -91,6 +91,7 @@ async function prepare(
     return { outcome: 'ready', detail, sha } satisfies PushOutcome;
   } finally {
     await git(root, ['worktree', 'remove', '--force', path]).catch(() => undefined);
+    await rm(dirname(path), { recursive: true, force: true });
   }
 }
 

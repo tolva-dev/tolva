@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitFileSystem } from './git-filesystem.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 async function repository() {
-  const root = await mkdtemp(join(tmpdir(), 'tolva-git-'));
+  const root = await temporaryDirectory('tolva-git-');
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
   git('init', '-q', '-b', 'main');
   await mkdir(join(root, 'a'));

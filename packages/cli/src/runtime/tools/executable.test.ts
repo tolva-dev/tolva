@@ -1,12 +1,12 @@
-import { chmod, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { onPath, pathLaunch } from './executable.ts';
 import { contentSha256 } from './prebuilt.fixtures.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 async function bin(files: Record<string, number>): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'tolva-path-'));
+  const dir = await temporaryDirectory('tolva-path-');
   await Promise.all(
     Object.entries(files).map(async ([name, mode]) => {
       await mkdir(join(dir, name, '..'), { recursive: true });

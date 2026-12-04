@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 /** A WASI command whose `_start` calls `proc_exit(7)`. */
 const exitsWithSeven = Uint8Array.from([
@@ -20,9 +20,23 @@ const exitsWithSeven = Uint8Array.from([
 
 const runner = fileURLToPath(new URL('./wasi-run.ts', import.meta.url));
 
+/** Imports the runner in this process with `args` as its command line; returns the exit code it set. */
+async function runInProcess(args: string[]) {
+  const { argv, exitCode } = process;
+  process.argv = [process.execPath, runner, ...args];
+  vi.resetModules();
+  try {
+    await import('./wasi-run.ts');
+    return process.exitCode;
+  } finally {
+    process.argv = argv;
+    process.exitCode = exitCode;
+  }
+}
+
 describe('wasi-run', () => {
   it('runs the module as its own process and exits with its code', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tolva-wasi-'));
+    const dir = await temporaryDirectory('tolva-wasi-');
     await writeFile(join(dir, 'exit.wasm'), exitsWithSeven);
     const run = spawnSync(process.execPath, ['--no-warnings', runner, join(dir, 'exit.wasm')]);
     expect(run.status).toBe(7);
@@ -31,5 +45,21 @@ describe('wasi-run', () => {
   it('prints its usage without a module', () => {
     const run = spawnSync(process.execPath, ['--no-warnings', runner], { encoding: 'utf8' });
     expect([run.status, run.stderr]).toEqual([2, expect.stringContaining('usage: wasi-run')]);
+  });
+
+  it('sets the module exit code when imported in-process', async () => {
+    const dir = await temporaryDirectory('tolva-wasi-');
+    await writeFile(join(dir, 'exit.wasm'), exitsWithSeven);
+    expect(await runInProcess(['--dir', dir, join(dir, 'exit.wasm')])).toBe(7);
+  });
+
+  it('sets exit code 2 and writes its usage in-process without a module', async () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    try {
+      expect(await runInProcess([])).toBe(2);
+      expect(stderr).toHaveBeenCalledWith(expect.stringContaining('usage: wasi-run'));
+    } finally {
+      stderr.mockRestore();
+    }
   });
 });

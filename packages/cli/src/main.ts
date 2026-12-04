@@ -4,6 +4,9 @@ import { text } from 'node:stream/consumers';
 import { commands } from './registry.ts';
 import { run } from './runtime/cli/run.ts';
 import { system } from './runtime/cli/system.ts';
+import { prepareTempRoot } from './runtime/storage/startup.ts';
+
+await prepareTempRoot();
 
 process.exitCode = await run(process.argv.slice(2), commands, {
   stdout: (output) => process.stdout.write(`${output}\n`),

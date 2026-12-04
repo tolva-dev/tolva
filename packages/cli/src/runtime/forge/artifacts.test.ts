@@ -1,16 +1,14 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { artifactsFrom, directoryArtifacts } from './artifacts.ts';
 import { writeFiles } from '../git/git.fixtures.ts';
 import { fakeIo } from '../cli/io.fixtures.ts';
 import { commands } from '../../registry.ts';
 import { run } from '../cli/run.ts';
+import { temporaryDirectory } from '../temporary.fixtures.ts';
 
 describe('directoryArtifacts', () => {
   it('reads every file of an artifact directory by relative path', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-artifacts-'));
+    const root = await temporaryDirectory('tolva-artifacts-');
     await writeFiles(root, {
       'tolva-coverage/lcov.info': 'x',
       'tolva-coverage/nested/b.info': 'y',
@@ -22,7 +20,7 @@ describe('directoryArtifacts', () => {
   });
 
   it('feeds quality:check --artifacts', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'tolva-artifacts-'));
+    const root = await temporaryDirectory('tolva-artifacts-');
     await writeFiles(root, {
       'src/a.ts': '',
       'artifacts/tolva-coverage/lcov.info': 'SF:src/a.ts\nDA:1,1\nDA:2,0\nend_of_record\n',

@@ -89,6 +89,10 @@ status file and waits until that process has exited or `--timeout` passes (`resu
 plus the running ones when the wait timed out; exit code 1 on a timeout). A self-update runs `tolva operate:daemon --drain`, replaces the code, and starts the daemon again; under
 systemd, `systemctl --user stop` sends the same SIGTERM, and `TimeoutStopSec` bounds the wait. On start and then once a day it prunes the run log to counts past
 `runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).
+Before every sweep it removes the temp run directories of processes that are gone, and on its first
+sweep and then hourly it keeps every store to the owner's `storage` budgets as
+[`operate:prune`](#operateprune) does, logging a `storage` line and recording `storage/pruned`
+when something went ([storage](../../structure/scheduler.md#storage)).
 
 After every pass it sends the owner's `notifications.channels` (owner config only) what newly waits
 for a person: decisions asked, `tolva:needs-human` escalations, learn pull requests, and spent daily
@@ -188,7 +192,7 @@ serve:
 ## `operate:status`
 
 Scope `read`. What the daemon on this machine is doing: its loops, queue, running items, last pass,
-forge quotas, and today's budgets.
+forge quotas, today's budgets, and the disk tolva uses.
 
 ```
 tolva operate:status
@@ -208,6 +212,38 @@ pid runs. The web UI reads the same envelope from `GET /api/operate:status`.
   `quotas`, one per forge credential: `key`, `limit`, `remaining`, `resetAt`, `observedAt`.
 - `budgets`: today's model spend (`calls`, `costUsd`) against its limit (null without one): the
   machine's `scheduler.budget` first, then each configured repository's `agents.budget.daily`.
+- `storage`: `stores`, one per store (`tools`, `releases`, `recordings`, `clones`, `runLog`,
+  `temp`) with its `path`, `bytes`, and `maxBytes` (null without a size limit); and `lastPrune`,
+  the latest `storage/pruned` event's `at`, `by`, and per-store `removed` and `bytes`, or null.
+
+## `operate:prune`
+
+Scope `worktree`. Keeps every store on this machine to the owner's `storage` budgets now, as each
+daemon sweep does ([storage](../../structure/scheduler.md#storage)).
+
+```
+tolva operate:prune [--dry-run] [--json]
+```
+
+It removes tool cache and release cache entries and recordings older than their store's
+`maxAgeDays`, then the least recently written ones until the store fits `maxSizeMb`; the clones of
+repositories no longer in `repositories` (unless `storage.clones.keepUnlisted`, and never with no
+repositories configured); and temp run directories whose process is gone or that were untouched
+for `storage.temp.maxAgeHours`. `--dry-run` lists what would go and removes nothing. When it
+removed something it records a `storage/pruned` event in the run log.
+
+```yaml
+# ~/.config/tolva/config.yml
+storage:
+  tools: { maxSizeMb: 2048, maxAgeDays: 14 }
+  releases: { maxAgeDays: 7 }
+  recordings: { maxSizeMb: 1024 }
+  clones: { keepUnlisted: false }
+  temp: { maxAgeHours: 12 }
+```
+
+`result`: `dryRun` and `stores`, one per store (`tools`, `releases`, `recordings`, `clones`,
+`temp`) with the `removed` paths (or those that would be) and their `bytes`.
 
 ## `operate:decisions`
 

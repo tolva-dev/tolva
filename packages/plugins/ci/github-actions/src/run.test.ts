@@ -1,12 +1,14 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { memoryFs } from './check.fixtures.ts';
 import { githubActions, githubActionsPlugin } from './index.ts';
 
 async function tempFile(name: string, content: string): Promise<string> {
-  const path = join(await mkdtemp(join(tmpdir(), 'tolva-actions-')), name);
+  const dir = await mkdtemp(join(tmpdir(), 'tolva-actions-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const path = join(dir, name);
   await writeFile(path, content);
   return path;
 }

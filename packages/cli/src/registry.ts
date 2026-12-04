@@ -32,6 +32,7 @@ import { daemonCommand } from './commands/operate/daemon/index.ts';
 import { logCommand } from './commands/operate/log/index.ts';
 import { ratesCommand } from './commands/operate/rates/index.ts';
 import { daemonStatusCommand } from './commands/operate/status/index.ts';
+import { pruneCommand } from './commands/operate/prune/index.ts';
 import { indicatorsCommand } from './commands/operate/indicators/index.ts';
 import { featuresCommand } from './commands/operate/features/index.ts';
 import { openDecisionsCommand } from './commands/operate/decisions/index.ts';
@@ -72,6 +73,7 @@ export const commands: Command[] = [
   logCommand() as Command,
   ratesCommand() as Command,
   daemonStatusCommand() as Command,
+  pruneCommand() as Command,
   indicatorsCommand() as Command,
   featuresCommand() as Command,
   openDecisionsCommand() as Command,

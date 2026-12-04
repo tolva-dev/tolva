@@ -7,6 +7,7 @@ import { checkFixTools } from './tools.ts';
 import { checkModuleTools } from './module-tools.ts';
 import { checkRecipes } from './recipes.ts';
 import { checkRegistryLookups } from './registries.ts';
+import { checkStorage } from './storage.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { legacyForgeSections } from '../../../runtime/forge/settings.ts';
 
@@ -34,16 +35,17 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
     name: 'repo:doctor',
     aliases: [],
     scope: 'read',
-    summary: 'Diagnose the tools, configuration, and access tolva needs',
+    summary: 'Diagnose the tools, configuration, access, and disk use tolva needs',
     options: {},
     acceptsConfigIssues: true,
     async run(context) {
-      const [purpose, fixTools, moduleTools, recipes, { check: access, identity }] =
+      const [purpose, fixTools, moduleTools, recipes, storage, { check: access, identity }] =
         await Promise.all([
           checkPurpose(context),
           checkFixTools(context),
           checkModuleTools(context, toolSource(context, context.cwd)),
           checkRecipes(context),
+          checkStorage(context),
           probe(context),
         ]);
       const checks = [
@@ -55,6 +57,7 @@ export function doctorCommand(probe: IdentityProbe = originProbe()): Command<Doc
         ...fixTools,
         ...moduleTools,
         checkRegistryLookups(context),
+        ...storage,
       ];
       const all = [...checks, access];
       const failed = all.some((check) => check.status === 'problem');

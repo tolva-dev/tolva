@@ -1,15 +1,17 @@
 import type { IncomingMessage } from 'node:http';
-import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { embeddedElsewhere, sentFromHere } from './headers.ts';
 import { recording } from './recordings.ts';
 
 describe('recording', () => {
+  let base = '';
   let root = '';
+  afterAll(() => rm(base, { recursive: true, force: true }));
   beforeAll(async () => {
-    const base = await mkdtemp(join(tmpdir(), 'tolva-recordings-'));
+    base = await mkdtemp(join(tmpdir(), 'tolva-recordings-'));
     root = join(base, 'recordings');
     await mkdir(join(root, 'o', 'r', 'run'), { recursive: true });
     await writeFile(join(root, 'o', 'r', 'run', 'stdout.txt'), '<b>out</b>');

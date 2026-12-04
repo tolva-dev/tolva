@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { tolvaMetricsTool } from '../packages/plugin/src/index.ts';
 import {
   addOptionalDependencies,
@@ -54,7 +54,7 @@ describe('engine packages', () => {
   });
 
   it('lays out the packages and the release assets with their checksums', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'tolva-engine-'));
+    const dir = scratch('tolva-engine-');
     enginePackages().forEach((engine) => {
       mkdirSync(join(dir, 'artifacts', `engine-${engine.key}`), { recursive: true });
       const file = engine.file.split('/').at(-1) ?? '';
@@ -71,7 +71,7 @@ describe('engine packages', () => {
   });
 
   it('adds every package as an optional dependency at the version', () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'tolva-cli-')), 'package.json');
+    const path = join(scratch('tolva-cli-'), 'package.json');
     writeFileSync(path, JSON.stringify({ name: '@tolva/cli', version: '1.0.0' }));
     addOptionalDependencies(path, '0.5.0');
     const manifest = JSON.parse(readFileSync(path, 'utf8'));
@@ -79,3 +79,9 @@ describe('engine packages', () => {
     expect(Object.keys(manifest.optionalDependencies)).toHaveLength(8);
   });
 });
+
+function scratch(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
