@@ -1,10 +1,11 @@
-import { mkdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, rm, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProcessOutput } from '@tolva/agents';
 import { fingerprint, redactOutput, type RunOutput, type RuntimeSide } from '@tolva/core';
 import { copyDeclared } from './files.ts';
 import { writeStdout, writeWritten } from './outputs.ts';
 import { cappedStream } from './streams.ts';
+import { writeFileAtomic } from '../storage/atomic.ts';
 
 /** One run of a claim case, smoke check, or differential check on one side, to keep. */
 export interface Recording {
@@ -86,7 +87,7 @@ function touch(dir: string): Promise<void> {
 }
 
 function writePrivate(path: string, content: string): Promise<void> {
-  return writeFile(path, content, { mode: 0o600 });
+  return writeFileAtomic(path, content, { mode: 0o600 });
 }
 
 function slug(text: string): string {
