@@ -63,3 +63,20 @@ export interface CommentMarkers {
   /** Markers that start a comment only at the start of a line, as `*` inside a block comment. */
   leading?: string[];
 }
+
+/**
+ * A strict compiler or type checker setting that is off, found by a provider an ecosystem feeds to
+ * `types/strict-off` (module rules with `feeds`); read from configuration files, never by building.
+ */
+export interface StrictSetting {
+  /** The configuration file that leaves it off, where turning it on belongs. */
+  path: string;
+  line?: number;
+  /**
+   * The setting's name, as `Nullable`, when one file can leave several off; the finding is keyed by
+   * the path and the setting. tsconfig's one `strict` switch leaves it out.
+   */
+  setting?: string;
+  /** What is off, as `Nullable is not enabled`. */
+  message: string;
+}
