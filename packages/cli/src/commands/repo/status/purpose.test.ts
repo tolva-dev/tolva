@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';

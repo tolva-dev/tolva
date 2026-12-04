@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { artifactsFrom, directoryArtifacts } from './artifacts.ts';
 import { writeFiles } from '../git/git.fixtures.ts';

@@ -1,5 +1,4 @@
 import type { DiffFile, UpdateType } from '@tolva/core';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { builtins } from '../../../runtime/builtins/index.ts';
 import { updateReaders } from '../review/dependency/readers.ts';

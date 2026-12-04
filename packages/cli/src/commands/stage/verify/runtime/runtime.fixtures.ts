@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { vi } from 'vitest';
 import { matchesQuery, type EventReader, type RunEvent } from '@tolva/core';
 import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';

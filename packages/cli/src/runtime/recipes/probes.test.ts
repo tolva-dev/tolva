@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitIn, writeFiles } from '../git/git.fixtures.ts';
 import { worktreeProbes } from './probes.ts';
