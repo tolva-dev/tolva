@@ -2,7 +2,7 @@ import type { LinterSpec } from '@tolva/plugin';
 import { composerRequires } from './composer-tools.ts';
 
 /** Tools that lint or check PHP with their defaults, so requiring one configures it. */
-export const phpLintPackages = [
+const phpLintPackages = [
   'squizlabs/php_codesniffer',
   'friendsofphp/php-cs-fixer',
   'laravel/pint',
