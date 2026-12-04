@@ -1,5 +1,7 @@
+export * from './feed.ts';
 export * from './forge.ts';
 export * from './head-repository.ts';
+export * from './http.ts';
 export * from './identity.ts';
 export * from './repo.ts';
 export * from './state.ts';

@@ -1,5 +1,9 @@
-import type { ForgeQuota, Identity } from '@tolva/forge';
-import type { Fetch } from './client.ts';
+import {
+  observingFetch as observing,
+  type Fetch,
+  type ForgeQuota,
+  type Identity,
+} from '@tolva/forge';
 
 /** The last quota GitHub reported per credential and resource (`core`, `graphql`, ...). */
 export type QuotaStore = Map<string, Map<string, ForgeQuota>>;
@@ -26,12 +30,10 @@ export function observingFetch(
   key: string,
   now: () => Date,
 ): Fetch {
-  return async (url, init) => {
-    const response = await fetch(url, init);
-    const quota = fromHeaders(response.headers, key, now());
+  return observing(fetch, (headers) => {
+    const quota = fromHeaders(headers, key, now());
     if (quota) observe(store, quota.resource, quota.value);
-    return response;
-  };
+  });
 }
 
 /** Records a quota for one resource of its credential. */
@@ -51,8 +53,7 @@ export function fromGraphql(
   return { key, limit, remaining, resetAt, observedAt: now.toISOString() };
 }
 
-function fromHeaders(headers: Headers | undefined, key: string, now: Date) {
-  if (typeof headers?.get !== 'function') return undefined;
+function fromHeaders(headers: Headers, key: string, now: Date) {
   const number = (name: string) => Number(headers.get(`x-ratelimit-${name}`) ?? Number.NaN);
   const [limit, remaining, reset] = [number('limit'), number('remaining'), number('reset')];
   if (![limit, remaining, reset].every(Number.isFinite)) return undefined;

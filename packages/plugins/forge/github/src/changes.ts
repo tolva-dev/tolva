@@ -1,4 +1,4 @@
-import type { ChangeCursor, RepoChanges } from '@tolva/forge';
+import { parseCursor, type ChangeCursor, type RepoChanges } from '@tolva/forge';
 import { baseChanges, commentChanges, type BaseState, type CommentsState } from './change-repo.ts';
 import { checkChanges, pullChanges, type PullsState } from './change-pulls.ts';
 import type { Conditional } from './conditional.ts';
@@ -20,7 +20,7 @@ export async function changesSince(
   cursor: ChangeCursor | undefined,
   now: () => Date = () => new Date(),
 ): Promise<RepoChanges> {
-  const state = parseCursor(cursor);
+  const state = parseCursor<FeedState>(cursor, (parsed) => parsed.pulls !== undefined);
   const pulls = await pullChanges(read, state?.pulls);
   const checks = await checkChanges(read, pulls.seen, state?.pulls.heads);
   const comments = await commentChanges(read, state?.comments ?? { since: now().toISOString() });
@@ -34,13 +34,4 @@ export async function changesSince(
     ? [...pulls.triggers, ...checks.triggers, ...comments.triggers, ...base.triggers]
     : [];
   return { cursor: JSON.stringify(next), triggers };
-}
-
-function parseCursor(cursor: ChangeCursor | undefined): FeedState | undefined {
-  if (cursor === undefined) return undefined;
-  try {
-    return JSON.parse(cursor) as FeedState;
-  } catch {
-    return undefined;
-  }
 }

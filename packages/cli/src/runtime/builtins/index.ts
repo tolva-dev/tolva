@@ -5,7 +5,9 @@ import dependabot from '@tolva/plugin-bots-dependabot';
 import renovate from '@tolva/plugin-bots-renovate';
 import { circleciPlugin } from '@tolva/plugin-ci-circleci';
 import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
+import { gitlabCiPlugin } from '@tolva/plugin-ci-gitlab-ci';
 import githubPlugin from '@tolva/plugin-forge-github';
+import gitlabPlugin from '@tolva/plugin-forge-gitlab';
 import recipes from '@tolva/plugin-recipes-builtin';
 import desktop from '@tolva/plugin-notifiers-desktop';
 import email from '@tolva/plugin-notifiers-email';
@@ -22,6 +24,7 @@ import { reportPlugins } from './reports.ts';
 const plugins: Plugin[] = [
   ...checkPlugins,
   githubPlugin,
+  gitlabPlugin,
   claudePlugin,
   codexPlugin,
   coderabbit,
@@ -36,6 +39,7 @@ const plugins: Plugin[] = [
   ...reportPlugins,
   circleciPlugin,
   githubActionsPlugin,
+  gitlabCiPlugin,
   ...ecosystemPlugins,
   recipes,
   { name: 'tolva built-in producers', producers: [...repositoryProducers, apiProducer] },

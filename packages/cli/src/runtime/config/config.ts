@@ -299,7 +299,7 @@ export const ownerConfig = z.strictObject({
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      'Settings per forge provider id, such as `forges.<id>.app`; each provider reads and checks its own.',
+      'Settings per forge provider id, such as `forges.github.app` or `forges.gitlab` (`token`, `tokenPath`, `url`); each provider reads and checks its own.',
     ),
   github: z
     .unknown()
