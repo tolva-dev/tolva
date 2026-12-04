@@ -8,6 +8,7 @@ import {
   type Token,
 } from '@tolva/forge';
 import type { QuotaStore } from './quota.ts';
+import { withoutTrailingSlashes } from './site.ts';
 
 export type { Fetch, Request } from '@tolva/forge';
 
@@ -51,7 +52,7 @@ export function downloader(options: GitLabOptions): Download {
 }
 
 export function apiBase({ baseUrl = gitlabCom }: Pick<GitLabOptions, 'baseUrl'>): string {
-  return `${baseUrl.replace(/\/+$/, '')}/api/v4`;
+  return `${withoutTrailingSlashes(baseUrl)}/api/v4`;
 }
 
 /** The project's API path: GitLab takes the URL-encoded full path in place of the numeric id. */

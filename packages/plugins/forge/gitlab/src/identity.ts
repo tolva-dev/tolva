@@ -8,6 +8,7 @@ import {
 import type { CredentialSources } from '@tolva/plugin';
 import { baseUrlOf } from './remote.ts';
 import { gitlabSettings, type GitLabSettings } from './settings.ts';
+import { withoutTrailingSlashes } from './site.ts';
 
 /** A credential with the instance it is for, which `open` talks to. */
 export interface GitLabCredential extends Credential {
@@ -41,7 +42,7 @@ export function instanceOf(repo: RepoRef, settings: GitLabSettings): string {
   const remote = baseUrlOf(repo);
   if (!settings.url) return remote;
   const sameHost = new URL(settings.url).hostname === new URL(remote).hostname;
-  return sameHost ? settings.url.replace(/\/+$/, '') : remote;
+  return sameHost ? withoutTrailingSlashes(settings.url) : remote;
 }
 
 async function resolveToken(sources: CredentialSources, settings: GitLabSettings) {

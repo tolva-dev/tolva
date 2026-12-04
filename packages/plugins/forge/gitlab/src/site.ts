@@ -5,7 +5,13 @@ const commentChars = 1_000_000;
 
 /** The project's web address on its instance. */
 export function projectUrl(baseUrl: string, repo: RepoRef): string {
-  return `${baseUrl.replace(/\/+$/, '')}/${slugOf(repo)}`;
+  return `${withoutTrailingSlashes(baseUrl)}/${slugOf(repo)}`;
+}
+
+/** The address without its trailing slashes, in linear time. */
+export function withoutTrailingSlashes(url: string): string {
+  const end = [...url].findLastIndex((char) => char !== '/');
+  return url.slice(0, end + 1);
 }
 
 /** How the instance shows the project on the web, and the longest note it takes. */
