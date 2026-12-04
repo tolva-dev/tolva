@@ -29,12 +29,27 @@ describe('channelsOf', () => {
   });
 
   it('refuses an unknown notifier and two channels with one name', () => {
-    expect(() => channelsOf({ channels: [{ notifier: 'email' }] }, notifiers)).toThrow(
-      'no notifier email; use webhook, slack',
+    expect(() => channelsOf({ channels: [{ notifier: 'pager' }] }, notifiers)).toThrow(
+      'no notifier pager; use webhook, slack',
     );
     const twice = { channels: [{ notifier: 'webhook' }, { notifier: 'webhook' }] };
     expect(() => channelsOf(twice, notifiers)).toThrow(
       'two notification channels are named webhook',
     );
+  });
+
+  it("takes the notifier's interval for the channel's settings, refusing a bad one", () => {
+    const paced: Notifier = {
+      id: 'paced',
+      send: async () => {},
+      interval: (config) => {
+        if (config.minutes === 0) throw new Error('paced channel needs minutes above 0');
+        return Number(config.minutes ?? 5) * 60_000;
+      },
+    };
+    const [channel] = channelsOf({ channels: [{ notifier: 'paced', minutes: 2 }] }, [paced]);
+    expect(channel?.interval).toBe(120_000);
+    const zero = { channels: [{ notifier: 'paced', minutes: 0 }] };
+    expect(() => channelsOf(zero, [paced])).toThrow('paced channel needs minutes above 0');
   });
 });

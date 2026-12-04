@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Have the daemon tell you by webhook or Slack when a decision, an escalation, or a spent budget waits for you.
+description: Have the daemon tell you by webhook, Slack, email, or a desktop toast when a decision, an escalation, or a spent budget waits for you.
 sidebar:
   order: 6
 ---
@@ -32,20 +32,46 @@ notifications:
   channels:
     - { notifier: webhook, url: https://hooks.example/tolva, secret: … } # HMAC-SHA256 signed JSON
     - { notifier: slack, name: team, url: https://hooks.slack.com/services/… }
+    - notifier: email
+      host: smtp.example.com
+      from: tolva@example.com
+      to: [owner@example.com]
+      userEnv: TOLVA_SMTP_USER # the environment variable that holds the user name
+      passwordEnv: TOLVA_SMTP_PASSWORD # and the one that holds the password
+    - { notifier: desktop }
   digest: daily # one message a day with every pending item; one message per item when omitted
   at: '09:00' # when the digest goes out, local time
   quiet: { from: '22:00', to: '07:00' } # nothing is sent between these; it waits until after
   timeZone: Asia/Tokyo # for `at` and `quiet`; the machine's when omitted
 ```
 
-| Notifier  | Settings                                                                  |
-| --------- | ------------------------------------------------------------------------- |
-| `webhook` | `url`, and an optional `secret` that signs the JSON body with HMAC-SHA256 |
-| `slack`   | `url`: a Slack incoming webhook                                           |
+| Notifier  | Settings                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| `webhook` | `url`, and an optional `secret` that signs the JSON body with HMAC-SHA256                      |
+| `slack`   | `url`: a Slack incoming webhook                                                                |
+| `email`   | `host`, `from`, `to`; optional `security`, `port`, `userEnv`, `passwordEnv`, `intervalMinutes` |
+| `desktop` | none                                                                                           |
 
 `name` tells two channels of one notifier apart and defaults to the notifier id. The daemon refuses
 to start when a channel names a notifier no plugin registers. Other notifiers are plugins
 ([writing plugins](plugins.md)).
+
+### Email
+
+`email` sends plain text over SMTP. `security` is `starttls` (port 587, the default), which refuses a
+server that does not offer STARTTLS, or `tls` (port 465); certificates are verified and there is no
+unencrypted mode. Credentials never go in the config: `userEnv` and `passwordEnv` name the
+environment variables the daemon reads them from, and a channel with `user` or `password` is
+refused. Leave both out for a relay that needs no login.
+
+A channel sends at most one email per `intervalMinutes` (15 by default). Items that come in between
+wait and go out together in one email, so a busy pass does not flood your inbox.
+
+### Desktop
+
+`desktop` shows a toast on the machine the daemon runs on: `notify-send` on Linux (libnotify),
+`osascript` on macOS, and a PowerShell toast on Windows. Under WSL it shows a Windows toast through
+`powershell.exe`, and uses `notify-send` when `powershell.exe` is not reachable.
 
 ## Secrets stay out of logs
 

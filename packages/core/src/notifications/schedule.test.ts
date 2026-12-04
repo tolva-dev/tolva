@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { digestDue, inQuietHours, minutesOf } from './schedule.ts';
+import { digestDue, inQuietHours, intervalDue, minutesOf } from './schedule.ts';
 
 const utc = (time: string) => new Date(`2026-11-30T${time}:00.000Z`);
 
@@ -40,6 +40,17 @@ describe('digestDue', () => {
 
   it('honours `at`', () => {
     expect(digestDue(utc('07:00'), { ...schedule, at: '06:30' }, undefined)).toBe(true);
+  });
+});
+
+describe('intervalDue', () => {
+  it.each([
+    ['nothing sent yet', undefined, true],
+    ['sent within the interval', '2026-11-30T09:50:00.000Z', false],
+    ['sent exactly one interval ago', '2026-11-30T09:45:00.000Z', true],
+  ])('%s', (_name, lastSent, expected) => {
+    const now = new Date('2026-11-30T10:00:00.000Z');
+    expect(intervalDue(now, 15 * 60_000, lastSent)).toBe(expected);
   });
 });
 
