@@ -191,7 +191,9 @@ Tools a repository already runs in CI feed tolva through five artifacts
 
 `tolva measure` runs or collects every producer into a measurement bundle that `stage:verify`,
 `quality:check`, and `quality:record` read with `--bundle`
-([CI contract](design/interfaces/ci-contract.md#producers)).
+([CI contract](design/interfaces/ci-contract.md#producers)). `stage:verify` reads the merge base's
+bundle from its CI; on GitHub Actions it waits up to `--base-wait` seconds for a base run still in
+progress, and the report says where the base's artifact indicators came from.
 
 | Producer                   | Side       | Artifact         | Status | Where it comes from                                                                                             |
 | -------------------------- | ---------- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------------- |

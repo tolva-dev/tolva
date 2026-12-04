@@ -206,6 +206,7 @@ export const commandSpecs = {
       artifacts: { type: 'string' },
       bundle: { type: 'string' },
       wait: { type: 'string' },
+      'base-wait': { type: 'string' },
     },
   },
   'stage:review': {

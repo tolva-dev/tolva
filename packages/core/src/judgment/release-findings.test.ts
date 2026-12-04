@@ -24,6 +24,21 @@ describe('releaseFindings', () => {
     expect(judge(findings, context).verdict).toBe('fail');
   });
 
+  it('asks for a decision when the last release tag could not be resolved', () => {
+    const findings = releaseFindings({
+      version: '1.2.0',
+      since: 'v1.1.0',
+      tagMissing: true,
+      pack: [],
+    });
+    expect(findings.map((finding) => [finding.kind, finding.subject])).toEqual([
+      ['release/approval', '1.2.0'],
+      ['release/tag-missing', 'v1.1.0'],
+    ]);
+    expect(findings[1]?.message).toContain('compared with the merge base, not the last release');
+    expect(judge(findings.slice(1), context).verdict).toBe('needs-decision');
+  });
+
   it('has none outside a release candidate', () => {
     expect(releaseFindings(undefined)).toEqual([]);
   });

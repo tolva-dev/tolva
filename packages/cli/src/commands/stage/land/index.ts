@@ -1,5 +1,5 @@
 import { writeEffect, type Action, type Effect } from '@tolva/core';
-import type { Forge, PullRequestDetails } from '@tolva/forge';
+import type { PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
 import { CliError } from '../../../runtime/cli/errors.ts';
 import { basePolicy } from '../../../runtime/config/policy.ts';
@@ -12,6 +12,9 @@ import { landWrites } from './writes.ts';
 import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
 import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import type { ForgeFactory } from '../../quality/fix/index.ts';
+
+export type { ForgeFactory };
 
 export interface LandResult {
   number: number;
@@ -25,11 +28,6 @@ export interface LandResult {
   /** The reconcile pass: snapshot digest, outcome, and why. */
   pass?: { digest: string; outcome: PassRecord<unknown>['outcome']; reason: string };
 }
-
-export type ForgeFactory = (
-  root: string,
-  env: Record<string, string | undefined>,
-) => Promise<Forge>;
 
 export function landCommand(forgeFor: ForgeFactory = originForge) {
   const command: Command<LandResult> = {

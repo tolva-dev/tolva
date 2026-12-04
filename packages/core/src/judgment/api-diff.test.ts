@@ -92,4 +92,34 @@ describe('diffApi', () => {
       ['c', false],
     ]);
   });
+
+  it('compares no file the engine could not measure at either tree', () => {
+    const base = [file('a.ts', fn('f')), file('b.ts', fn('g'))];
+    const head = [file('b.ts', fn('g', { params: [a] }))];
+    expect(diffApi(base, head, undefined, new Set(['a.ts', 'b.ts']))).toEqual([]);
+    expect(diffApi(base, head, undefined, new Set(['a.ts'])).map((c) => c.kind)).toEqual([
+      'signature',
+    ]);
+  });
+
+  it('removes a named re-export a public file dropped', () => {
+    const reexporting = (...names: string[]): ApiFile => ({
+      ...file('index.ts'),
+      reexported: names.map((name, index) => ({ name, line: index + 1 })),
+    });
+    const scope = { base: new Set(['index.ts']), head: new Set(['index.ts']) };
+    expect(diffApi([reexporting('x', 'y')], [reexporting('y')], scope)).toEqual([
+      {
+        kind: 'removed',
+        path: 'index.ts',
+        name: 'x',
+        line: 1,
+        detail: 're-export removed',
+        public: true,
+      },
+    ]);
+    expect(diffApi([reexporting('x')], [], { ...scope, base: new Set() })).toEqual([
+      expect.objectContaining({ name: 'x', public: false }),
+    ]);
+  });
 });

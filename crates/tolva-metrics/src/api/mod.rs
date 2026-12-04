@@ -4,10 +4,11 @@
 
 mod owners;
 mod params;
+mod reexported;
 mod report;
 mod tables;
 
-pub use report::{API_SCHEMA_VERSION, ApiFile, ApiReport, Param, Signature};
+pub use report::{API_SCHEMA_VERSION, ApiFile, ApiReport, Param, Reexported, Signature};
 
 use crate::collect::label;
 use crate::docs::Exported;
@@ -23,43 +24,75 @@ use tree_sitter::Node;
 
 const ANONYMOUS: &str = "(anonymous)";
 
-/// The signatures of `files`, labeled relative to `root`; unreadable files are left out.
+/// The signatures of `files`, labeled relative to `root`; files the engine cannot read or parse
+/// without errors are listed as unmeasured, those it parsed kept with what it read of them.
 pub fn api(root: &Path, files: &[PathBuf]) -> ApiReport {
     let mut reexports: HashMap<String, Vec<String>> = crate::graph::reexports(root, files)
         .into_iter()
         .map(|(path, targets)| (path, targets.into_iter().collect()))
         .collect();
-    let mut files: Vec<ApiFile> = files
+    let read: Vec<Read> = files
         .par_iter()
         .filter_map(|path| api_file(root, path))
-        .collect::<Vec<_>>()
+        .collect();
+    let mut unmeasured: Vec<String> = read
+        .iter()
+        .filter(|each| !each.complete)
+        .map(|each| each.path.clone())
+        .collect();
+    let mut files: Vec<ApiFile> = read
         .into_iter()
+        .filter_map(|each| each.file)
         .map(|file| ApiFile {
             reexports: reexports.remove(&file.path).unwrap_or_default(),
             ..file
         })
-        .filter(|file| !file.signatures.is_empty() || !file.reexports.is_empty())
+        .filter(|file| {
+            !file.signatures.is_empty() || !file.reexports.is_empty() || !file.reexported.is_empty()
+        })
         .collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
+    unmeasured.sort();
     ApiReport {
         schema: API_SCHEMA_VERSION,
         files,
+        unmeasured,
     }
 }
 
-/// Reads one file's signatures, labeled relative to `root`.
-pub fn api_file(root: &Path, path: &Path) -> Option<ApiFile> {
-    let source = std::fs::read(path)
-        .inspect_err(|error| eprintln!("tolva-metrics: skipping {}: {error}", path.display()))
-        .ok()?;
-    api_source(&label(root, path), &source)
+/// What the engine read of one file of a language with signatures.
+#[derive(Debug, PartialEq)]
+pub struct Read {
+    pub path: String,
+    /// Its signatures as far as it parsed; none when it could not be read.
+    pub file: Option<ApiFile>,
+    /// Read and parsed without syntax errors, so `file` holds every signature.
+    pub complete: bool,
 }
 
-/// The signatures of `source` as the language its `path` extension names.
-pub fn api_source(path: &str, source: &[u8]) -> Option<ApiFile> {
-    let language = languages::for_path(Path::new(path))?;
-    let table = table(language.language.id)?;
+/// Reads one file's signatures, labeled relative to `root`; none for a language without them.
+pub fn api_file(root: &Path, path: &Path) -> Option<Read> {
+    let label = label(root, path);
+    match std::fs::read(path) {
+        Ok(source) => api_source(&label, &source),
+        Err(error) => {
+            signatures_of(path)?;
+            eprintln!("tolva-metrics: skipping {}: {error}", path.display());
+            Some(Read {
+                path: label,
+                file: None,
+                complete: false,
+            })
+        }
+    }
+}
+
+/// The signatures of `source` as the language its `path` extension names; none for a language
+/// without signatures.
+pub fn api_source(path: &str, source: &[u8]) -> Option<Read> {
+    let (language, table) = signatures_of(Path::new(path))?;
     let tree = language.parse(source)?;
+    let complete = !tree.root_node().has_error();
     let root = tree.root_node();
     let exported = Exported::of(root, source, language);
     let file = File {
@@ -73,12 +106,25 @@ pub fn api_source(path: &str, source: &[u8]) -> Option<ApiFile> {
         .filter_map(|node| file.signature(node))
         .collect();
     signatures.sort_by(|a, b| (a.line, &a.name).cmp(&(b.line, &b.name)));
-    Some(ApiFile {
+    let id = language.language.id;
+    let file = ApiFile {
         path: path.to_string(),
-        language: language.language.id.to_string(),
+        language: id.to_string(),
         signatures,
         reexports: Vec::new(),
+        reexported: reexported::reexported(path, id, root, source),
+    };
+    Some(Read {
+        path: path.to_string(),
+        file: Some(file),
+        complete,
     })
+}
+
+/// The language of `path` and how it writes signatures; none for a language without them.
+fn signatures_of(path: &Path) -> Option<(&'static Compiled, &'static Signatures)> {
+    let language = languages::for_path(path)?;
+    Some((language, table(language.language.id)?))
 }
 
 struct File<'f> {

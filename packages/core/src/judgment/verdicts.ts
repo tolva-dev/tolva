@@ -87,6 +87,7 @@ export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'tradeoff/requirement-unmet' }, effect: 'decide' },
   { match: { kind: 'release/approval' }, effect: 'decide' },
   { match: { kind: 'release/pack-failed' }, effect: 'block' },
+  { match: { kind: 'release/tag-missing' }, effect: 'decide' },
   { match: { kind: 'bench/regression' }, effect: 'decide' },
   { match: { kind: 'api/breaking-change', severity: 'high' }, effect: 'block' },
   { match: { kind: 'api/breaking-change' }, effect: 'decide' },

@@ -4,15 +4,18 @@ import { packSmokes } from './pack.ts';
 
 /**
  * What Verify checks only on a release candidate: the version it proposes, the tag it is compared
- * with, and the package smoke of each ecosystem. Undefined for every other pull request.
+ * with (and whether that tag was missing), and the package smoke of each ecosystem. Undefined for
+ * every other pull request.
  */
 export async function releaseCheck(
   ctx: CommandContext,
   marker: ReleaseMarker | undefined,
   head: string,
   ecosystems: readonly Ecosystem[],
+  tagMissing = false,
 ): Promise<ReleaseCheck | undefined> {
   if (!marker) return undefined;
   const pack = await packSmokes(ctx, head, ecosystems);
-  return { version: marker.version, ...(marker.since && { since: marker.since }), pack };
+  const since = marker.since && { since: marker.since, ...(tagMissing && { tagMissing }) };
+  return { version: marker.version, ...since, pack };
 }

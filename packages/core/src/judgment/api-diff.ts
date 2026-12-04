@@ -1,4 +1,5 @@
 import type { ApiFile, ApiSignature } from '@tolva/plugin';
+import { reexportChanges } from './api-reexports.ts';
 import { signatureChanges } from './api-signatures.ts';
 
 /**
@@ -31,12 +32,27 @@ export function isBreaking(change: ApiChange): boolean {
  * The exported API of `head` against `base`, each change public where `scope` says its file is (at
  * the base for a breaking change, at the head for an addition). An export that left its file for
  * another file of the same language under the same name and kind moved: only its signature
- * changes count.
+ * changes count. A named re-export a file dropped is a removal. Files `unmeasured` at either tree
+ * are not compared.
  */
 export function diffApi(
   base: readonly ApiFile[],
   head: readonly ApiFile[],
   scope?: ApiScope,
+  unmeasured: ReadonlySet<string> = new Set(),
+): ApiChange[] {
+  const measured = (files: readonly ApiFile[]) => files.filter((f) => !unmeasured.has(f.path));
+  const [before, after] = [measured(base), measured(head)];
+  return [
+    ...exportChanges(before, after, scope),
+    ...reexportChanges(before, after, scope?.base),
+  ].sort(byPlace);
+}
+
+function exportChanges(
+  base: readonly ApiFile[],
+  head: readonly ApiFile[],
+  scope: ApiScope | undefined,
 ): ApiChange[] {
   const [before, after] = [base.flatMap(entries), head.flatMap(entries)];
   const [baseAt, headAt] = [byKey(before), byKey(after)];
@@ -59,7 +75,7 @@ export function diffApi(
     ...fresh
       .filter((entry) => !targets.has(entry.key))
       .map((entry) => ({ ...addedChange(entry), public: isPublic(scope?.head, entry) })),
-  ].sort(byPlace);
+  ];
 }
 
 function isPublic(paths: ReadonlySet<string> | undefined, entry: Entry): boolean {

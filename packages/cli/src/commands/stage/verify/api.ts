@@ -3,8 +3,8 @@ import {
   apiSurfaceTool,
   diffApi,
   publicPaths,
-  type ApiFile,
   type ApiOutcome,
+  type ApiSurface,
   type Ecosystem,
   type Module,
   type ToolSource,
@@ -45,24 +45,37 @@ export async function apiOutcome(
     surface(ctx, revisions.head, head, sources),
   ] as const;
   return Promise.all(sides)
-    .then(([before, after]): ApiOutcome => {
-      const scope = { base: before.public, head: after.public };
-      return { status: 'measured', changes: diffApi(before.files, after.files, scope) };
-    })
+    .then(([before, after]) => measured(before, after))
     .catch((error: unknown) => skipped(error instanceof Error ? error.message : String(error)));
 }
 
-/** The signatures at `revision` and the files whose exports are public there. */
+/** The signatures at one tree, the files whose exports are public there, and those not read. */
+interface Surface extends ApiSurface {
+  public: Set<string>;
+}
+
+/** The changes between the trees, leaving out the files either could not measure. */
+function measured(before: Surface, after: Surface): ApiOutcome {
+  const unmeasured = new Set([...before.unmeasured, ...after.unmeasured]);
+  const scope = { base: before.public, head: after.public };
+  const changes = diffApi(before.files, after.files, scope, unmeasured);
+  return {
+    status: 'measured',
+    changes,
+    ...(unmeasured.size > 0 && { unmeasured: [...unmeasured].sort() }),
+  };
+}
+
 async function surface(
   ctx: CommandContext,
   revision: string,
   tools: ToolSource,
   sources: ApiSources,
-) {
-  const files: ApiFile[] = await apiSurfaceAt(tools, sources.ecosystems);
+): Promise<Surface> {
+  const read = await apiSurfaceAt(tools, sources.ecosystems);
   const entries =
     sources.entries ?? (await ecosystemEntries(ctx.cwd, revision, sources.ecosystems));
-  return { files, public: publicPaths(files, entries) };
+  return { ...read, public: publicPaths(read.files, entries) };
 }
 
 async function ecosystemEntries(

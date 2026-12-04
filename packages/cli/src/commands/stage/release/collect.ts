@@ -30,7 +30,11 @@ export async function mergedPulls(forge: ForgeView, merged: readonly string[]) {
     .sort((a, b) => a.number - b.number);
 }
 
-/** The pulls with a finding of a kind the policy calls breaking, from the run log. */
+/**
+ * The pulls with a finding of a kind the policy calls breaking, from the run log: only the
+ * findings of the last head Verify judged on each, the head that merged, as an older head's may
+ * have been fixed since.
+ */
 export function breakingPulls(
   read: EventReader,
   repo: string,
@@ -40,11 +44,23 @@ export function breakingPulls(
   if (kinds.length === 0) return [];
   return pulls
     .map((pull) => pull.number)
-    .filter((number) =>
-      read({ repo, kind: 'finding', subject: `pull/${number}` }).some(
-        (event) => event.kind === 'finding' && kinds.includes(event.payload.finding.kind),
-      ),
-    );
+    .filter((number) => breaksAtLastHead(read, repo, `pull/${number}`, kinds));
+}
+
+function breaksAtLastHead(
+  read: EventReader,
+  repo: string,
+  subject: string,
+  kinds: readonly string[],
+): boolean {
+  const [last] = read({ repo, kind: 'verdict', subject, limit: 1 });
+  if (!last?.version) return false;
+  return read({ repo, kind: 'finding', subject }).some(
+    (event) =>
+      event.kind === 'finding' &&
+      event.version === last.version &&
+      kinds.includes(event.payload.finding.kind),
+  );
 }
 
 /** Where direct dependencies moved: the manifests the ecosystems edit, and their readers. */

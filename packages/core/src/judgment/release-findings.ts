@@ -14,19 +14,27 @@ export interface ReleaseCheck {
   version: string;
   /** The tag the candidate is compared with; none for a first release. */
   since?: string;
+  /** `since` could not be resolved, so the candidate was compared with the merge base instead. */
+  tagMissing?: boolean;
   pack: PackOutcome[];
 }
 
 export const releaseApprovalKind = 'release/approval';
 export const packFailedKind = 'release/pack-failed';
+export const tagMissingKind = 'release/tag-missing';
 
 /**
- * A release candidate's findings: the owner's approval of the version, always asked, and every
- * package smoke that failed. The approval is fingerprinted by the version, so it survives new heads.
+ * A release candidate's findings: the owner's approval of the version, always asked, every
+ * package smoke that failed, and a last release tag that could not be resolved. The approval is
+ * fingerprinted by the version, so it survives new heads.
  */
 export function releaseFindings(release: ReleaseCheck | undefined): Finding[] {
   if (!release) return [];
-  return [approval(release), ...release.pack.filter((p) => p.status === 'fail').map(packFailed)];
+  return [
+    approval(release),
+    ...release.pack.filter((p) => p.status === 'fail').map(packFailed),
+    ...(release.tagMissing && release.since ? [tagMissing(release.since)] : []),
+  ];
 }
 
 function approval({ version, since }: ReleaseCheck): Finding {
@@ -34,6 +42,14 @@ function approval({ version, since }: ReleaseCheck): Finding {
     ...{ check: 'release', kind: releaseApprovalKind, severity: 'medium', subject: version },
     message: `Release ${version}${since ? ` (since ${since})` : ''} needs the owner's approval`,
     fingerprint: fingerprint(releaseApprovalKind, version),
+  };
+}
+
+function tagMissing(since: string): Finding {
+  return {
+    ...{ check: 'release', kind: tagMissingKind, severity: 'medium', subject: since },
+    message: `The last release tag \`${since}\` could not be resolved, so the candidate was compared with the merge base, not the last release: decide whether to release on that comparison`,
+    fingerprint: fingerprint(tagMissingKind, since),
   };
 }
 

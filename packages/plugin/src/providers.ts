@@ -50,6 +50,8 @@ export interface CiProvider {
   dependencyUpdates?: DependencyUpdateReader[];
   /** The CI contract artifacts this CI uploaded for a commit. */
   artifacts?(context: CiArtifactContext): ArtifactSource;
+  /** Whether a run of this CI for the commit has not finished, so its artifacts may still come. */
+  running?(context: CiArtifactContext): Promise<boolean>;
   /** What to add to the repository's own configuration to publish the artifacts, without a workflow. */
   artifactSetup?: CiArtifactSetup;
 }

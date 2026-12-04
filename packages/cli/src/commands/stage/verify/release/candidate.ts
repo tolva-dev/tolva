@@ -12,18 +12,28 @@ export function candidateOf(
   return isReleaseBranch(pull, repo) ? readReleaseMarker(pull.body) : undefined;
 }
 
+/** The commit a change is compared with, and whether a candidate's last release tag was missing. */
+export interface ReleaseBase {
+  commit: string;
+  /** The candidate names a last release tag that could not be fetched or resolved. */
+  tagMissing: boolean;
+}
+
 /**
  * The commit a candidate is compared with: its last release tag, fetched from the origin; the
- * merge base when origin has no such tag; any other fetch failure is thrown.
+ * merge base when origin has no such tag, said by `tagMissing`, or when the tag cannot be read;
+ * any other fetch failure is thrown.
  */
 export async function releaseBase(
   root: string,
   marker: ReleaseMarker | undefined,
   mergeBase: string,
-): Promise<string> {
+): Promise<ReleaseBase> {
   const since = marker?.since;
-  if (!since) return mergeBase;
+  if (!since) return { commit: mergeBase, tagMissing: false };
   await fetchIfPresent(root, [`+refs/tags/${since}:refs/tags/${since}`]);
-  const commit = await gitOrUndefined(root, ['rev-parse', '--verify', `${since}^{commit}`]);
-  return commit?.trim() || mergeBase;
+  const commit = (
+    await gitOrUndefined(root, ['rev-parse', '--verify', `${since}^{commit}`])
+  )?.trim();
+  return commit ? { commit, tagMissing: false } : { commit: mergeBase, tagMissing: true };
 }
