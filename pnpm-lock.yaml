@@ -317,6 +317,9 @@ importers:
       '@tolva/plugin-checks-vulnerabilities':
         specifier: workspace:*
         version: link:../plugins/checks/vulnerabilities
+      '@tolva/plugin-ci-bitbucket-pipelines':
+        specifier: workspace:*
+        version: link:../plugins/ci/bitbucket-pipelines
       '@tolva/plugin-ci-circleci':
         specifier: workspace:*
         version: link:../plugins/ci/circleci
@@ -368,6 +371,9 @@ importers:
       '@tolva/plugin-ecosystems-swift':
         specifier: workspace:*
         version: link:../plugins/ecosystems/swift
+      '@tolva/plugin-forge-bitbucket':
+        specifier: workspace:*
+        version: link:../plugins/forge/bitbucket
       '@tolva/plugin-forge-github':
         specifier: workspace:*
         version: link:../plugins/forge/github
@@ -674,6 +680,15 @@ importers:
         specifier: workspace:*
         version: link:../../../plugin
 
+  packages/plugins/ci/bitbucket-pipelines:
+    dependencies:
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../../../core
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
   packages/plugins/ci/circleci:
     dependencies:
       '@tolva/core':
@@ -816,6 +831,15 @@ importers:
 
   packages/plugins/ecosystems/swift:
     dependencies:
+      '@tolva/plugin':
+        specifier: workspace:*
+        version: link:../../../plugin
+
+  packages/plugins/forge/bitbucket:
+    dependencies:
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../../../forge
       '@tolva/plugin':
         specifier: workspace:*
         version: link:../../../plugin

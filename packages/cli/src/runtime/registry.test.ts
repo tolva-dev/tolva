@@ -75,7 +75,7 @@ describe('registryOf', () => {
 describe('builtins', () => {
   it('registers the default set', () => {
     const ids = (entries: { id: string }[]) => entries.map((entry) => entry.id);
-    expect(ids(builtins.forges)).toEqual(['github', 'gitlab']);
+    expect(ids(builtins.forges)).toEqual(['github', 'gitlab', 'bitbucket']);
     expect(ids(builtins.agents)).toEqual(['claude', 'codex']);
     expect(ids(builtins.reviewers)).toEqual(['coderabbit', 'copilot', 'greptile']);
     expect(ids(builtins.bots)).toEqual(['dependabot', 'renovate']);
