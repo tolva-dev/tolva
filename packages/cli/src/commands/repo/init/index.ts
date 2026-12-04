@@ -25,6 +25,7 @@ import { toolSource } from '../../../runtime/tools/local.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export type { InitResult } from './render.ts';
 
@@ -49,15 +50,7 @@ export function initCommand(
   installUrlFor: InstallUrlFor = originInstallUrl,
 ) {
   const command: Command<InitResult> = {
-    name: 'repo:init',
-    aliases: ['init'],
-    scope: 'forge',
-    summary: 'Propose tolva configuration, a purpose draft, and a workflow as a pull request',
-    options: {
-      draft: { type: 'boolean' },
-      investigate: { type: 'boolean' },
-      update: { type: 'boolean' },
-    },
+    ...commandSpecs['repo:init'],
     run: async (context) => {
       const tolva = await forgeFor(context.cwd, context.env);
       const ctx = await defaultPolicy(context, tolva);

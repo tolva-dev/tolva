@@ -5,6 +5,7 @@ import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/r
 import { ownerRegistry } from '../../../runtime/plugins.ts';
 import { liveDecisions, type OpenEntry, type ViewFactory } from './live.ts';
 import { renderDecisions } from './render.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface DecisionsView {
   decisions: OpenEntry[];
@@ -18,11 +19,7 @@ export function openDecisionsCommand(
   viewFor: ViewFactory = originForge,
 ): Command<DecisionsView> {
   return {
-    name: 'operate:decisions',
-    aliases: [],
-    scope: 'read',
-    summary: 'Decisions that wait for the owner, from the run log, checked against the forge',
-    options: { repo: { type: 'string' } },
+    ...commandSpecs['operate:decisions'],
     run: async (ctx) => {
       const repo = typeof ctx.values.repo === 'string' ? ctx.values.repo : undefined;
       const pending = pendingDecisions(askedAndResolved(ctx, openLog, repo));

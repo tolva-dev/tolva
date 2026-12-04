@@ -12,6 +12,7 @@ import { decideRevise } from './decide.ts';
 import { applyPush, defaultRepairAgent, type RepairAgent, type Repaired } from './pushed.ts';
 import { escalateWrites, reviseSource } from './push-writes.ts';
 import { readRevise, type ReviseSnapshot } from './snapshot.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ReviseResult {
   number: number;
@@ -30,11 +31,7 @@ export function reviseCommand(
   repairAgent: RepairAgent = defaultRepairAgent,
 ) {
   const command: Command<ReviseResult> = {
-    name: 'stage:revise',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Repair a pull request: ask bots to rebase, or push fixes where allowed',
-    options: {},
+    ...commandSpecs['stage:revise'],
     run: (ctx) => revise(ctx, forgeFor, repairAgent),
     render: (r) => `#${r.number} @ ${r.head.slice(0, 7)}: ${r.repair} (${r.reason})`,
   };

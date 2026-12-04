@@ -27,6 +27,7 @@ import { builtinModules } from '../../../runtime/builtins/index.ts';
 import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
 import { pullWrite } from '../../../runtime/writer/build.ts';
 import { throwFailure, type Writer, type Written } from '../../../runtime/writer/writer.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface VerifyResult extends ReportInput {
   repo: RepoRef;
@@ -66,16 +67,7 @@ export function verifyCommand(
   agentsFor: AgentPicker = pickAgents,
 ) {
   const command: Command<VerifyResult> = {
-    name: 'stage:verify',
-    aliases: ['verify'],
-    scope: 'forge',
-    summary: 'Judge a pull request head and post the verdict and report',
-    options: {
-      ci: { type: 'boolean' },
-      artifacts: { type: 'string' },
-      bundle: { type: 'string' },
-      wait: { type: 'string' },
-    },
+    ...commandSpecs['stage:verify'],
     run: (ctx) => verify(ctx, modules, forgeFor, agentsFor),
     render: (result) => verifyReport(result),
   };

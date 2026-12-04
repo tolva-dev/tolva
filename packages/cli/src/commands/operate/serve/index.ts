@@ -5,17 +5,14 @@ import { stopSignal } from '../../../runtime/cli/stop.ts';
 import { accessOf, tokenHeader, urlHost, type Access } from './access.ts';
 import { route } from './route.ts';
 import { recordingsPath } from '../../../runtime/recordings/location.ts';
+import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ServeResult {
   url: string;
 }
 
 export const serveCommand: Command<ServeResult> = {
-  name: 'operate:serve',
-  aliases: [],
-  scope: 'process',
-  summary: 'Serve the web UI, its HTTP API, and owner decisions on 127.0.0.1',
-  options: { port: { type: 'string' }, host: { type: 'string' } },
+  ...commandSpecs['operate:serve'],
   run: async (ctx) => ({ result: await serve(ctx), effects: [], exitCode: exitCodes.ok }),
   render: ({ url }) => `Stopped serving ${url}`,
 };
