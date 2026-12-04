@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { findingsOn, latestHead, runtimeOn, verdictsOn } from './pull-model.ts';
-import { recordingHref } from './pull-evidence.ts';
+import { recordingHref, runtimeSection } from './pull-evidence.ts';
 import { pullSections } from './view-pull.ts';
-import { pullEvents, squashed } from './pull.fixtures.ts';
+import { pullEvent, pullEvents, squashed } from './pull.fixtures.ts';
+import type { EventOf } from './pull-model.ts';
 
 describe('the pull request page', () => {
   const page = squashed(pullSections(pullEvents).html);
@@ -46,4 +47,20 @@ describe('recordingHref', () => {
     ['o/r/pull-1/h/x/head', '/recordings/o/r/pull-1/h/x/head'],
     ['a b/c#d', '/recordings/a%20b/c%23d'],
   ])('%s', (path, expected) => expect(recordingHref(path)).toBe(expected));
+});
+
+describe('runtimeSection', () => {
+  type Runtime = EventOf<'smoke/result' | 'differential/result'>;
+  const results = [
+    pullEvent('smoke/result', { name: 'boots', side: 'head', result: 'pass' }),
+    pullEvent('differential/result', { name: 'help', input: '--help', result: 'same' }),
+    pullEvent('differential/result', { name: 'version', result: 'changed', reason: 'differs' }),
+  ] as Runtime[];
+  const shown = squashed(runtimeSection(results).html);
+
+  it.each([
+    ['a smoke check by name and side', '<td>smoke</td><td>boots</td><td>head</td>'],
+    ['a differential check with its input', '<td>help<code>--help</code></td><td>base → head</td>'],
+    ['a differential check without input', '<td>version</td><td>base → head</td>'],
+  ])('shows %s', (_, expected) => expect(shown).toContain(expected));
 });

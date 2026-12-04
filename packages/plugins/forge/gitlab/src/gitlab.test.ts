@@ -175,4 +175,17 @@ describe('gitlabForge', () => {
     await expect(failure).rejects.toThrow('GitLab GET  failed: 404 {"message":"404 Not Found"}');
     await expect(failure).rejects.not.toThrow('glpat-x');
   });
+
+  it('replaces a merge request description', async () => {
+    const { fetch, forge } = open({ [`PUT ${api}/merge_requests/7`]: { body: mergeRequest } });
+    await forge.updateBody(7, 'New body');
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body as string)).toEqual({
+      description: 'New body',
+    });
+  });
+
+  it('reads the changes feed through the forge, surfacing a failed read', async () => {
+    const { forge } = open({});
+    await expect(forge.changes?.(undefined)).rejects.toThrow('404');
+  });
 });

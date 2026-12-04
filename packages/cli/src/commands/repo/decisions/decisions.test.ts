@@ -7,6 +7,7 @@ import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
 import { decisionsCommand } from './index.ts';
+import type { DecisionResult } from './steps.ts';
 
 const leaks = 'a\nb\nc\nd\ne\n';
 
@@ -139,3 +140,23 @@ const secrets: Module = {
     },
   ],
 };
+
+describe('repo:decisions text output', () => {
+  const render = (decisions: DecisionResult[]) =>
+    decisionsCommand().render?.({ base: 'main', decisions });
+
+  it('says when there is nothing to ask', () => {
+    expect(render([])).toBe('no decisions to ask on main');
+  });
+
+  it.each<[DecisionResult, string]>([
+    [{ id: 'd1', topic: 'breach', outcome: 'created', number: 4 }, 'created #4: breach d1'],
+    [{ id: 'd2', outcome: 'closed' }, 'closed: decision d2'],
+    [
+      { id: 'd3', topic: 'breach', outcome: 'settled', number: 5, applied: { verb: 'accept' } },
+      'settled #5: breach d3 (accept)',
+    ],
+  ])('describes %o as one line', (result, line) => {
+    expect(render([result])).toBe(line);
+  });
+});

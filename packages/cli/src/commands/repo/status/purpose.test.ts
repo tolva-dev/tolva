@@ -100,6 +100,18 @@ describe('repo:status', () => {
       'Purpose: written, 3 issue(s)',
     );
   });
+  it('counts the features by status', async () => {
+    const feature = (id: string, status: string) =>
+      `---\nid: ${id}\nstatus: ${status}\n---\n\n# ${id}\n\n## Claims\n\n- Works.\n`;
+    const root = await inRepo({
+      '.tolva/features/a.md': feature('a', 'goal'),
+      '.tolva/features/b.md': feature('b', 'goal'),
+      '.tolva/features/c.md': feature('c', 'invariant'),
+    });
+    const empty = statusCommand(builtinModules, async () => []);
+    const { out } = await output(['status'], root, [empty] as never);
+    expect(out).toContain('Features: 0 proposed, 2 goal, 1 invariant, 0 retired');
+  });
 });
 
 describe('quality:check with a purpose', () => {

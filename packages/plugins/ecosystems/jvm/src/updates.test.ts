@@ -109,6 +109,15 @@ describe('mavenUpdates.read', () => {
   });
 });
 
+describe('mavenUpdates.references', () => {
+  it.each([
+    ['org.slf4j:slf4j-api', ['import org.slf4j.', 'import static org.slf4j.']],
+    ['com.google.guava:guava', ['import com.google.guava.', 'import static com.google.guava.']],
+  ])('names the import prefixes of %s', (name, expected) => {
+    expect(mavenUpdates.references(name)).toEqual(expected);
+  });
+});
+
 describe('mavenUpdates.upstream', () => {
   it('diffs the poms and jar resources and lists classes by name only', async () => {
     const tools = recordedTools({

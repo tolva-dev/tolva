@@ -187,6 +187,32 @@ describe('stage:build --implement', () => {
     expect(agent.prompts).toHaveLength(0);
   });
 
+  it("posts the agent's comment intents on the pull request it opened", async () => {
+    const forge = forgeWith([planned(21)]);
+    const intents = [{ kind: 'comment' as const, body: 'Delimiter is configurable later.' }];
+    const changes = [{ path: 'src/csv.ts', why: 'CSV' }];
+    const reply = implemented({ result: evidence, intents, changes });
+    const agent = editingAgent([{ ...writesCsv, reply }]);
+    const { result } = await implement(forge, agent);
+    expect(result.implemented).toMatchObject([{ issue: 21, outcome: 'opened', pull: 30 }]);
+    expect(vi.mocked(forge.comment).mock.calls).toEqual([
+      [30, expect.stringContaining('Delimiter is configurable later.')],
+    ]);
+  });
+
+  it('holds the pull request when a hold lands while the agent works', async () => {
+    const forge = forgeWith([planned(21)]);
+    const agent = editingAgent([writesCsv]);
+    vi.mocked(forge.hold).mockImplementation(async () =>
+      agent.prompts.length > 0 ? 7 : undefined,
+    );
+    const { result } = await implement(forge, agent);
+    expect(result.implemented).toMatchObject([
+      { issue: 21, outcome: 'held', reason: 'held by #7 (tolva:hold)' },
+    ]);
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
+  });
+
   it('stops while the repository is held', async () => {
     const forge = forgeWith([planned(21)]);
     vi.mocked(forge.hold).mockResolvedValue(7);

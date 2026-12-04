@@ -222,6 +222,18 @@ describe('stage:improve', () => {
     expect(await outcome()).toBe('idle');
   });
 
+  it('plans a deterministic fix with no agent on the PATH', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const system = { ...fakeIo().system, commandExists: () => false };
+    const io = fakeIo({}, { cwd: root, system });
+    const command = improveCommand(builtinModules, async () => forgeWith());
+    await run(['improve', '--json', '--dry-run'], [command] as never, io);
+    expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
+      outcome: 'planned',
+      rule: 'actions/unpinned-action',
+    });
+  });
+
   it('refuses fixes that touch tests', async () => {
     const { root } = await repositoryWithRemote({ 'a.test.ts': 'test' });
     const forge = forgeWith();
