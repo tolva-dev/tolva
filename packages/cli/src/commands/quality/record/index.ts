@@ -24,7 +24,7 @@ import {
 import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
 import { recordOutcomes } from './outcomes.ts';
 import { recordRuntime, type RuntimeRecord } from './runtime.ts';
-import { historyWrite } from './push.ts';
+import { recordAndPush } from './push.ts';
 import { loadPurpose } from '../../../runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
 import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
@@ -168,9 +168,9 @@ async function write(
     const planned = [{ kind: 'record-history', target: historyBranch, applied: false }];
     return push ? [...planned, { kind: 'push', target: historyBranch, applied: false }] : planned;
   }
+  if (push && forge) return recordAndPush(context, forge, entry);
   const ref = await appendHistory(context.cwd, entry, commitAuthor(forge?.identity));
-  const recorded = [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
-  return push && forge ? [...recorded, await historyWrite(context, forge, ref)] : recorded;
+  return [{ kind: 'record-history', target: historyBranch, applied: true, ref }];
 }
 
 const noForgeToPush = `no forge credential to push ${historyBranch} with; configure one, or record with --local`;
