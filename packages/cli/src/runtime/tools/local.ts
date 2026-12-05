@@ -51,6 +51,11 @@ export function registryLookupsOff(context: Pick<CommandContext, 'config'>): str
     : undefined;
 }
 
+/** The registry release lookup the owner config allows; undefined when lookups are off. */
+export function packageReleases(context: CommandContext): PackageReleaseLookup | undefined {
+  return registryLookupsOff(context) ? undefined : releasesFor(context);
+}
+
 function registryAccess(context: CommandContext): Pick<ToolSource, 'releases' | 'releasesOff'> {
   const off = registryLookupsOff(context);
   return off ? { releasesOff: off } : { releases: releasesFor(context) };

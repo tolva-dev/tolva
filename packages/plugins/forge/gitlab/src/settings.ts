@@ -6,9 +6,23 @@ export interface GitLabSettings {
   token?: string;
   /** A file holding the token, so the config itself carries no secret. */
   tokenPath?: string;
+  /** A personal access token of the owner, for posting answers when `token` is a bot's. */
+  answerToken?: string;
+  answerTokenPath?: string;
+  /** The secret token every webhook delivery must carry in `X-Gitlab-Token`. */
+  webhookSecret?: string;
+  webhookSecretPath?: string;
 }
 
-const keys = ['url', 'token', 'tokenPath'] as const;
+const keys = [
+  'url',
+  'token',
+  'tokenPath',
+  'answerToken',
+  'answerTokenPath',
+  'webhookSecret',
+  'webhookSecretPath',
+] as const;
 
 /** The section as `GitLabSettings`; throws naming the first setting of the wrong shape. */
 export function gitlabSettings(settings: unknown): GitLabSettings {

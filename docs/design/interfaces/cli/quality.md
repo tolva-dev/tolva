@@ -118,7 +118,8 @@ orphan branch `tolva/history`, then pushes the branch. It refuses a dirty workin
 nothing when `HEAD` is already recorded, and `--local` skips the push. It runs on the owner's machine and
 downloads the commit's CI artifacts unless `--artifacts` is given; history commits are authored by the
 App's bot user when acting as the App, else by `tolva`, and never touch the working tree. The push is
-a [write](../../structure/writes.md) as the forge credential, leased on the branch as it was fetched;
+a [write](../../structure/writes.md) as the forge credential, leased on the branch as it was fetched,
+that asks the forge not to start CI (on GitLab, `-o ci.skip`);
 without a forge credential it is refused unless `--local` is given.
 
 Before measuring, it records how the forge's recently closed pull requests ended and which merged

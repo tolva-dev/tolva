@@ -76,7 +76,15 @@ describe('gitlabSettings', () => {
 
   it('accepts nothing and every setting', () => {
     expect(gitlabSettings(undefined)).toEqual({});
-    const all = { url: 'https://g.example.com', token: 't', tokenPath: '~/t' };
+    const all = {
+      url: 'https://g.example.com',
+      token: 't',
+      tokenPath: '~/t',
+      answerToken: 'a',
+      answerTokenPath: '~/a',
+      webhookSecret: 'w',
+      webhookSecretPath: '~/w',
+    };
     expect(gitlabSettings(all)).toEqual(all);
   });
 });

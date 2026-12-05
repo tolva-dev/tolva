@@ -8,3 +8,4 @@ export type * from './quota.ts';
 export type * from './repo.ts';
 export type * from './state.ts';
 export type * from './web.ts';
+export type * from './webhook.ts';

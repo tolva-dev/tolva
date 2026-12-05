@@ -31,7 +31,9 @@ export function loopOf(fake: FakeLoop) {
     watch: {
       track: () => undefined,
       comments: () => [],
-      poll: async () => {
+      receive: () => true,
+      poll: async (ask = true) => {
+        if (!ask) return new Map();
         state.polls += 1;
         const found = fake.triggersAt?.includes(state.polls) ?? false;
         return new Map(found ? [['o/r', [trigger]]] : []);

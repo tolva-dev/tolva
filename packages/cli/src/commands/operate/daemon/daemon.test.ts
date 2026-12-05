@@ -30,6 +30,17 @@ describe('operate:daemon', () => {
     ).toBe(2);
     expect(jobs.err[0]).toContain('--jobs must be a positive integer');
   });
+
+  it('refuses --webhook without a forge webhook secret, or with a bad address', async () => {
+    const config = { '/home/user/.config/tolva/config.yml': 'repositories: [o/r]\n' };
+    const missing = fakeIo(config);
+    const args = ['operate:daemon', '--once', '--webhook'];
+    expect(await run([...args, '8787'], [daemonCommand as Command], missing)).toBe(2);
+    expect(missing.err[0]).toContain('--webhook needs a webhook secret');
+    const bad = fakeIo(config);
+    expect(await run([...args, 'nope'], [daemonCommand as Command], bad)).toBe(2);
+    expect(bad.err[0]).toContain('--webhook must be a port or host:port');
+  });
 });
 
 describe('invoke', () => {

@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { z } from 'zod';
 import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
+import { requestBody } from '../../../runtime/cli/request-body.ts';
 import { repositoryRoot } from '../repository-root.ts';
 
 /** What the page posts to `/api/stage:decide`: the same words `tolva decide` takes. */
@@ -53,15 +54,10 @@ export function failure(status: number, message: string): Reply {
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > maxBody) return undefined;
-    chunks.push(chunk);
-  }
+  const body = await requestBody(request, maxBody);
+  if (body === undefined) return undefined;
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return JSON.parse(body);
   } catch {
     return undefined;
   }

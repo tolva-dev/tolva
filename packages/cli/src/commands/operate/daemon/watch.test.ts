@@ -47,6 +47,22 @@ describe('createWatch', () => {
   });
 });
 
+describe('createWatch receive', () => {
+  it('keeps delivered triggers of tracked repositories for the next poll, without asking', async () => {
+    const changes = vi.fn();
+    const wake = vi.fn();
+    const watch = createWatch({ forgeFor: async () => fakeForge({ changes }), log: vi.fn(), wake });
+    expect(watch.receive('o/r', [comment])).toBe(false);
+    watch.track([{ slug: 'o/r', path: '/clones/o/r' }]);
+    expect(watch.receive('o/r', [comment])).toBe(true);
+    expect(wake).toHaveBeenCalledOnce();
+    expect(watch.comments('o/r')).toEqual([comment]);
+    expect(await watch.poll(false)).toEqual(new Map([['o/r', [comment]]]));
+    expect(await watch.poll(false)).toEqual(new Map());
+    expect(changes).not.toHaveBeenCalled();
+  });
+});
+
 describe('runLoop', () => {
   it('sweeps once with --once', async () => {
     const loop = loopOf({ once: true });
@@ -67,5 +83,30 @@ describe('runLoop', () => {
     await runLoop(loop.options);
     expect(loop.polls).toBe(0);
     expect(loop.waits).toEqual([300]);
+  });
+
+  it('runs a pass for delivered triggers when the wait ends early, without polling', async () => {
+    const loop = loopOf({ intervalMs: 300, pollMs: 0, stopAfterSweeps: 2 });
+    const received = new Map([['o/r', [comment]]]);
+    const asks: boolean[] = [];
+    let now = 0;
+    const options = {
+      ...loop.options,
+      clock: () => now,
+      wait: async (ms: number) => {
+        now += asks.length === 1 ? 10 : ms;
+        return true;
+      },
+      watch: {
+        ...loop.options.watch,
+        poll: async (ask = true) => {
+          asks.push(ask);
+          return asks.length === 2 ? received : new Map();
+        },
+      },
+    };
+    await runLoop(options);
+    expect(asks).toEqual([false, false, false]);
+    expect(loop.triggered).toEqual([received]);
   });
 });

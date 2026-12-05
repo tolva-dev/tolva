@@ -2,7 +2,9 @@ import type { Credential, Forge, RepoRef } from '@tolva/forge';
 import type { ForgeProvider } from '@tolva/plugin';
 import { gitlabForge } from './gitlab.ts';
 import { gitlabCredential, type GitLabCredential } from './identity.ts';
+import { personCredential } from './person.ts';
 import { baseUrlOf, knownHosts, parseRemote } from './remote.ts';
+import { gitlabWebhook } from './webhook.ts';
 
 /**
  * The `gitlab` forge: gitlab.com and self-managed remotes, an access token, and the REST API v4.
@@ -15,7 +17,7 @@ export function gitlabProvider(
     id: 'gitlab',
     matches: (remote) => parseRemote(remote, hosts),
     credential: gitlabCredential,
-    personCredential: gitlabCredential,
+    personCredential,
     open: (repo, credential) =>
       gitlabForge({
         repo,
@@ -24,5 +26,6 @@ export function gitlabProvider(
         baseUrl: (credential as Partial<GitLabCredential>).baseUrl ?? baseUrlOf(repo),
       }),
     credentialEnvPrefixes: ['GITLAB_', 'CI_JOB_TOKEN'],
+    webhook: gitlabWebhook(hosts),
   };
 }

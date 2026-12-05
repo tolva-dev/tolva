@@ -155,6 +155,21 @@ describe('createWriter', () => {
     expect(JSON.stringify(events)).not.toContain('token');
   });
 
+  it('asks the forge not to start CI only for a push that skips it, with its own options', async () => {
+    const target = { url: 'u', username: 'bot', password: 't', skipCiOptions: ['ci.skip'] };
+    const forge = fakeForge({ pushTarget: vi.fn(async () => target) });
+    const quiet = write(
+      'push',
+      { branch: 'h', commit: 'c1', skipCi: true },
+      { expected: { ref: 'a' } },
+    );
+    const loud = write('push', { branch: 'b', commit: 'c2' }, { expected: { ref: 'a' } });
+    const { writer: w, push: pusher } = writer(forge);
+    await w.write([quiet, loud]);
+    const calls = pusher.mock.calls as unknown as [{ options?: string[] }][];
+    expect(calls.map(([request]) => request.options)).toEqual([['ci.skip'], undefined]);
+  });
+
   it('opens a pull request from a branch, or updates the body of the one already open', async () => {
     const opened = write(
       'pull-open',

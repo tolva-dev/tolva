@@ -74,6 +74,7 @@ export function gitlabForge(given: GitLabOptions): Forge {
       url: `${web}.git`,
       username: 'oauth2',
       password: await tokenOf(options.token),
+      skipCiOptions: ['ci.skip'],
     }),
   };
 }

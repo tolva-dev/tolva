@@ -42,7 +42,8 @@ and the loops read its `tolva/verify` status. Every item runs as one [reconcile]
 read a snapshot, decide one action with a pure function in `core`, and apply it only if the
 snapshot still holds.
 
-It polls the forge instead of receiving webhooks, so it runs on a laptop behind NAT. Work is
+It polls the forge, so it runs on a laptop behind NAT, and takes the forge's webhooks too where a
+public endpoint exists ([triggers](scheduler.md#triggers)). Work is
 serialized per subject, and per repository where invariants require it (merges), and bounded by the
 scheduler's [resource limits](scheduler.md#concurrency-and-admission). It runs as a systemd user
 unit (`deploy/systemd/`) or from the container image the root `Dockerfile` builds
