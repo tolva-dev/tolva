@@ -15,7 +15,7 @@ password is refused: git's credential helper holds credentials.
 ```
 tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,cases,promote,release]
                      [--jobs <n>]
-                     [--interval <s>] [--poll <s>] [--health <port>] [--once]
+                     [--interval <s>] [--poll <s>] [--webhook <[host:]port>] [--health <port>] [--once]
 tolva operate:daemon --drain
 ```
 
@@ -41,7 +41,10 @@ their facts and cost estimates from the run log, orders them with the
 nothing while the repository is at its WIP limit. The sweep runs every `--interval` seconds (default
 300). Between sweeps the daemon polls each repository's forge every `--poll` seconds (default 60;
 `0` turns polling off) for [event triggers](../../structure/scheduler.md#triggers), with conditional
-requests, and runs a pass over only the subjects they name. One item runs per subject at
+requests, and runs a pass over only the subjects they name. `--webhook <[host:]port>` also takes
+the forges' webhook deliveries there (127.0.0.1 unless a host is named; put a TLS proxy or tunnel in
+front), checked against each forge's configured secret, as the same
+[triggers](../../structure/scheduler.md#triggers). One item runs per subject at
 a time, and items of one subject keep the loop order (review, revise, land; record, learn, improve).
 Land runs serially per repository; agent calls are limited to two per machine and one per agent
 runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn, Build implementation, claim cases) in use at once and

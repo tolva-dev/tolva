@@ -39,7 +39,9 @@ tolva operate:daemon                    # run until stopped
 
 Each pass refreshes every clone, lists its open pull requests, lets the loops propose work, orders
 it, admits what the limits allow, and runs it. It sweeps every 300 seconds (`--interval`) and polls
-for changes every 60 seconds in between (`--poll`).
+for changes every 60 seconds in between (`--poll`). Where the forge can reach the daemon,
+`--webhook <[host:]port>` takes its webhooks as well, so changes start a pass at once (GitLab:
+[webhooks](../guides/gitlab.md#webhooks)).
 
 A systemd user unit is in
 [deploy/systemd/tolva.service](https://github.com/tolva-dev/tolva/blob/main/deploy/systemd/tolva.service),

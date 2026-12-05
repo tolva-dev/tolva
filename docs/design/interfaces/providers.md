@@ -23,6 +23,14 @@ interface ForgeProvider {
   cloneUrl?(slug: string): string; // where the daemon clones a bare `owner/name` from
   appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
   credentialEnvPrefixes?: string[]; // 'GH_', 'GITHUB_': variables no agent environment carries
+  webhook?: WebhookIntake; // operate:daemon --webhook: deliveries as change triggers
+}
+
+interface WebhookIntake {
+  accepts(request: WebhookRequest): boolean; // a header only this forge sends
+  secret(sources: CredentialSources): Promise<string | undefined>; // the configured secret
+  verify(request: WebhookRequest, secret: string): boolean; // in constant time (`sameSecret`)
+  read(request: WebhookRequest): { repo: RepoRef; triggers: ChangeTrigger[] } | undefined;
 }
 
 interface AppSetup {
@@ -55,6 +63,7 @@ interface PushTarget {
   url: string; // the repository, with no credential in it
   username: string;
   password: string; // the token of the resolved identity; only the writer's push reads it
+  skipCiOptions?: string[]; // `git push -o` options that keep a push from starting CI
 }
 
 interface ForgeSite {
@@ -99,7 +108,15 @@ It is a write method, behind the writer's `release` write ([release](../stages/r
 `ClosedPullRequest.title` is what the release notes list for a merged pull request.
 `Forge.pushTarget()` returns a `PushTarget` for the credential the forge was opened with, so a push
 is made as the same identity as the API writes; it is a write method, which only the
-[writer](../structure/writes.md#identity) holds.
+[writer](../structure/writes.md#identity) holds. Its `skipCiOptions` are the push options that keep
+a push from starting CI, which the writer passes only for a push that asks (`skipCi`, as
+`quality:record`'s push of `tolva/history` does); a forge without them starts CI as it would.
+The optional `webhook` (`WebhookIntake`) takes the forge's webhook deliveries as an alternative to
+polling: `accepts` claims a delivery by a header only the forge sends, `secret` reads the secret
+the owner configured, `verify` compares the delivery's against it in constant time (`sameSecret`
+from `@tolva/forge`, which compares SHA-256 digests so neither length leaks), and `read` names the
+repository and the same `ChangeTrigger`s `changes` would, or nothing for an event tolva does not act
+on. The daemon checks the secret before it reads the body ([triggers](../structure/scheduler.md#triggers)).
 The optional `changes(cursor)` (`ChangeFeed`) is the capability behind the daemon's
 [event triggers](../structure/scheduler.md#triggers): given the opaque cursor it returned last time,
 it names what changed since as `ChangeTrigger`s (a pull request updated or given a new head, gates
@@ -149,7 +166,10 @@ groups before it are `owner`, and the project is addressed by its URL-encoded fu
 the instance the remote points at, or to `forges.gitlab.url` when that names the same host (another
 port or scheme). Its credential is an access token (personal, group, or project) from
 `GITLAB_TOKEN`, then `forges.gitlab.token`, then the file at `forges.gitlab.tokenPath`, always a
-`user` identity, and the person credential is the same token. Merge requests are pull requests,
+`user` identity. The person credential is the owner's personal access token from
+`GITLAB_ANSWER_TOKEN`, then `forges.gitlab.answerToken`, then the file at
+`forges.gitlab.answerTokenPath`, so tolva can act as a project or group bot while answers count as
+the owner's; without one it is the same token. Merge requests are pull requests,
 notes are comments, and approvals are the submitted reviews (naming no commit); `createReview` posts
 one diff discussion per line comment on the latest diff version and a note with the body, listing
 the comments GitLab could not place on a diff line. `detailed_merge_status` maps `mergeable` to
@@ -167,7 +187,13 @@ the merge request with it, else the issue. `changes` reads the open merge
 requests by `updated_at`, the statuses of each non-draft head, the project's `commented` events,
 and the default branch with `If-None-Match`; `quota` reads the `RateLimit-*` headers of every
 answer, keyed by the host and the token's source; `api` offers GETs under the project to CI plugins;
-pushes go to `<instance>/<path>.git` as `oauth2` with the token; links use `/-/blob`, `/-/commit`,
+pushes go to `<instance>/<path>.git` as `oauth2` with the token, and `ci.skip` keeps a push from
+starting a pipeline (`skipCiOptions`); `webhook` takes project hooks whose `X-Gitlab-Token` is the
+secret from `GITLAB_WEBHOOK_SECRET`, `forges.gitlab.webhookSecret`, or the file at
+`forges.gitlab.webhookSecretPath`, reading merge request events as `pull-updated` (a new head on
+`open`, `reopen`, or an update with `oldrev`), notes on merge requests and issues as `comment`,
+finished merge request pipelines as `checks-completed`, and pushes to the default branch as
+`base-moved`; links use `/-/blob`, `/-/commit`,
 and `/-/merge_requests`; comments are capped at 1,000,000 characters. It posts no check runs and
 has no `cloneUrl` or app setup: the daemon clones a GitLab repository from its remote URL in
 `repositories`.
@@ -247,6 +273,7 @@ interface CiWorkflow {
   path: string; // where init writes it
   uses: string[]; // references it pins before rendering
   pins: Record<string, string>; // pins known without a lookup
+  packages?: Record<string, { registry: string; name: string }>; // a reference's published package
   app?: { uses: string[]; secrets: { name: string; value: string }[] }; // posting as the forge app
   setup?: string[]; // init's body: what the owner sets up in the CI first (Markdown lines)
   render(input: {
@@ -270,7 +297,10 @@ orb-free `test` job runs the recipe's `run` steps in a CircleCI image of the rec
 (`CiRecipe.runtime`, a runtime name and the shell commands that stand for its setup actions; the
 images are pinned by digest, and a recipe without a runtime or with one CircleCI has no image for is
 left out), drops its `uses` steps, and stores the reports under the contract's names; `measure`,
-`verify`, and `record` run `npx @tolva/cli@<version>` of the release init pins, hand the bundle on
+`verify`, and `record` run `npx @tolva/cli@<version>` of the release init pins (where the forge cannot
+read tolva's releases, as on GitLab, from the `latest` version of `@tolva/cli` that an ecosystem's
+`releaseHistories` reads for the registry `packages` names, unless registry lookups are off; else
+the major line), hand the bundle on
 through the workspace and store it as the `tolva-measure` artifact, and read the forge and CircleCI
 tokens from a context named `tolva`. Its `setup` tells the owner to add a pipeline for the file and
 the context. With `app`, `github-actions` adds an
