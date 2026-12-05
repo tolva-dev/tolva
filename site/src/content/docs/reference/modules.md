@@ -48,6 +48,15 @@ Benchmarks from the tolva-bench CI artifact, head against base on the same runne
 | `bench/regression` | Benchmarks worse than the base measured on the same runner, beyond the threshold and the noise. | performance-efficiency | medium | — |
 | `bench/result` | Each benchmark of the tolva-bench CI artifact, one indicator per benchmark. | performance-efficiency | low | — |
 
+## bitbucket-pipelines
+
+Bitbucket Pipelines images and pipes that can change under the pipeline.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `ci/bitbucket-unpinned-image` | Bitbucket Pipelines images named by a tag that can move, not by digest. | security | low | agent |
+| `ci/bitbucket-unpinned-pipe` | Bitbucket Pipelines pipes at a version that can move, which run with the step’s variables. | security | medium | agent |
+
 ## ci
 
 CI configuration that no longer runs or soon will not.

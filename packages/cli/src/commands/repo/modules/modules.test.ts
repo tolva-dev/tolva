@@ -56,6 +56,7 @@ describe('repo:modules', () => {
       ['ci', false],
       ['workflows', false],
       ['gitlab-ci', false],
+      ['bitbucket-pipelines', false],
       ['container', true],
     ]);
   });

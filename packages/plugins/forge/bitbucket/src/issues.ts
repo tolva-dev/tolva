@@ -1,4 +1,4 @@
-import type { Issue, IssueChanges, IssueDetails, IssueInput } from '@tolva/forge';
+import type { Issue, IssueChanges, IssueDetails, IssueInput, ThreadKind } from '@tolva/forge';
 import type { Request } from './client.ts';
 import { labelsOf, withLabels, withoutLabels } from './labels.ts';
 import { literal, missing, paged, query } from './pages.ts';
@@ -26,8 +26,8 @@ export function issues(request: Request, subjects: Subjects) {
       seen(await request('POST', '/issues', { title, content: { raw: withLabels(body, labels) } })),
     updateIssue: async (number: number, changes: IssueChanges): Promise<Issue> =>
       seen(await request('PUT', `/issues/${number}`, await fieldsOf(request, number, changes))),
-    issue: async (number: number): Promise<IssueDetails> => {
-      const kind = await subjects.kindOf(number);
+    issue: async (number: number, named?: ThreadKind): Promise<IssueDetails> => {
+      const kind = await subjects.kindOf(number, named);
       if (kind === 'issues')
         return { ...toIssue(await request('GET', `/issues/${number}`)), pull: false };
       const pr = await request<PullRequestResponse>('GET', `/pullrequests/${number}`);

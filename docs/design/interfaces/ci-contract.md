@@ -317,6 +317,20 @@ default branch, in the `tolva-history` resource group) run `stage:verify --ci --
 pipeline through the forge's API. The jobs read `GITLAB_TOKEN` from the project's CI/CD variables,
 which pipelines of merge requests from forks do not get.
 
+On Bitbucket Pipelines init writes `.bitbucket/tolva-pipelines.yml`, whose step definitions and
+pipelines go into `bitbucket-pipelines.yml`, every image pinned by digest. `tolva-test` runs the
+recipe's commands in a Docker official image of its runtime and keeps the reports under the
+contract's names as step artifacts; a failure of its own does not stop the pipeline (`on-fail:
+strategy: ignore`). `tolva-measure` runs in pull request pipelines and on the default branch, reads
+those reports (`--ci --artifacts .`), measures `BITBUCKET_COMMIT`, keeps the bundle as the
+`tolva-measure/` step artifact, and uploads the reports and the bundle to the repository's Downloads
+as `tolva-<commit>.zip`, since Pipelines offers no API to read step artifacts; `tolva-verify` (pull
+request pipelines) and `tolva-record` (the default branch, in the `tolva-history` concurrency group)
+run `stage:verify --ci --bundle` and `quality:record --bundle` from it. The base's bundle is read
+back from the default branch commit's archive in Downloads. The steps read `BITBUCKET_TOKEN`, a
+repository access token, from a secured repository variable, which pipelines of pull requests from
+forks do not get.
+
 ### The one-step gate action
 
 The root action stays for a repository that adds tolva as the last step of an existing CI job:

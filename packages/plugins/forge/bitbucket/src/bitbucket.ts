@@ -52,7 +52,7 @@ export function bitbucketForge(given: BitbucketOptions): Forge {
     changedFiles: (number) => pulls.changedFiles(request, number),
     createReview: (number, input) =>
       createReview(request, number, input, `${web}/pull-requests/${number}`),
-    reviews: said.comments,
+    reviews: (number) => said.comments(number, 'pull'),
     submittedReviews: (number) => participantReviews(request, number),
     reviewComments: (number) => inlineComments(request, number),
     canWrite: (login) => canWrite(apiClient(options), slug, login),

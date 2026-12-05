@@ -183,9 +183,9 @@ the forge keeps them in a Markdown comment line at the end of a pull request's d
 issue's content, `[//]: # (tolva-labels: a, b)`, which Bitbucket does not render; bodies are read
 without it and written keeping it, and `ensureLabels` is absent. Issues are the repository's issue
 tracker, whose open states are `new`, `open`, `submitted`, and `on hold`; closing resolves one, and
-reads find no issues where the tracker is disabled. Numbers are shared as in `gitlab`: the shared
-methods address the kind last read or written under a number, else the pull request with it, else
-the issue. Pull requests name commits by twelve characters, which the forge resolves to full
+reads find no issues where the tracker is disabled. Numbers are kept apart as in `gitlab`: the shared
+methods address the `ThreadKind` the caller names, else the kind last read or written under a
+number, else the pull request with it, else the issue. Pull requests name commits by twelve characters, which the forge resolves to full
 hashes once each. Bitbucket reports no mergeability: an open pull request whose diffstat shows a
 `merge conflict` (or a `local deleted` or `remote deleted` file) is `conflict`, every other open
 one `clean`; it never reports `behind`, since Bitbucket has no update-branch API, and
@@ -212,7 +212,8 @@ to `https://bitbucket.org/<workspace>/<repo>.git` as `x-token-auth` for an acces
 `x-bitbucket-api-token-auth` for an API token (whose account is an email address), or the account
 for an app password; links use `/src`, `/commits`, and `/pull-requests`; comments are capped at
 32,768 characters. It follows a list's `next` page only under the API, posts no check runs, and
-has no `cloneUrl` or app setup.
+has no `cloneUrl` or app setup: the daemon clones a Bitbucket repository from its remote URL in
+`repositories`.
 
 ### CiProvider
 
@@ -277,7 +278,8 @@ the context. With `app`, `github-actions` adds an
 `actions/create-github-app-token` step reading the `TOLVA_APP_ID` and `TOLVA_APP_PRIVATE_KEY`
 secrets and passes its token to the tolva step; `init` asks for it only when the app is installed. A CI plugin also carries the modules that check its
 configuration: `actions`, `ci`, and `workflows` (actionlint and zizmor) in `github-actions`,
-`circleci` in `circleci`, `gitlab-ci` in `gitlab-ci`. All three also register an ecosystem whose `runtimeConfigs` name their
+`circleci` in `circleci`, `gitlab-ci` in `gitlab-ci`, `bitbucket-pipelines` in
+`bitbucket-pipelines`. All four also register an ecosystem whose `runtimeConfigs` name their
 configuration files, so the `runtime` module reads the runtimes their setup steps and images pin. Verify, Improve, and `quality:record` read artifacts from the CI providers detected for the
 repository, in registry order: each artifact comes from the first provider that has it, and a
 provider that fails counts as having none. `github-actions` reads the commit's completed workflow
@@ -305,7 +307,20 @@ jobs that still choose pipelines with `only`/`except`.
 pipeline from `BITBUCKET_PR_ID`, and reads artifacts through the `bitbucket` forge's `api`:
 Pipelines keeps a step's artifacts only for later steps and offers no API to read them, so its
 `artifactSetup` zips the reports under their names into `tolva-<commit>.zip` and uploads it to the
-repository's Downloads, and the provider reads the files under a contract name from that archive. Its token is
+repository's Downloads, and the provider reads the files under a contract name from that archive.
+It renders `.bitbucket/tolva-pipelines.yml`, whose step definitions and pipelines the owner copies
+into `bitbucket-pipelines.yml`, since Pipelines reads no other file (its `setup` says how): a
+`tolva-test` step runs the recipe's commands in the same Docker official images as `gitlab-ci`
+(the image table and the script and report-copy helpers are shared in `@tolva/plugin`), keeps the
+reports under the contract's names as step artifacts, and ignores its own failure (`on-fail:
+strategy: ignore`) so the pipeline goes on to measure; `tolva-measure` reads them (`--ci
+--artifacts .`), zips every `tolva-*/` directory with its bundle into `tolva-<commit>.zip`, and
+uploads it to Downloads, which is where Verify finds the base's bundle; `tolva-verify` (pull request
+pipelines) and `tolva-record` (the default branch, in a `tolva-history` concurrency group) read the
+bundle step artifact. tolva's steps run in the Node image with the whole history and read
+`BITBUCKET_TOKEN` from a secured repository variable. Its `bitbucket-pipelines` module checks
+`bitbucket-pipelines.yml`: images anywhere in it not pinned by digest, and pipes not at an exact
+version (a `docker://` pipe not by digest). The CircleCI token is
 `ci.circleci.token` in the owner config or `CIRCLE_TOKEN`, sent only to CircleCI hosts over https;
 it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
 request body when the detected CI has no workflow, and the workflow's `setup` when it has one. The

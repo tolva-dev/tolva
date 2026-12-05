@@ -1,3 +1,4 @@
+import type { ThreadKind } from '@tolva/forge';
 import type { Request } from './client.ts';
 import { labelsOf, withLabels } from './labels.ts';
 import { literal, missing, query } from './pages.ts';
@@ -5,8 +6,12 @@ import type { Subjects } from './subjects.ts';
 
 /** Labels on pull requests and issues, kept in their description (see `labels.ts`). */
 export function labelEdits(request: Request, subjects: Subjects) {
-  const edit = async (number: number, change: (labels: string[]) => string[]) => {
-    const kind = await subjects.kindOf(number);
+  const edit = async (
+    number: number,
+    change: (labels: string[]) => string[],
+    named?: ThreadKind,
+  ) => {
+    const kind = await subjects.kindOf(number, named);
     const path = `/${kind}/${number}`;
     const subject = await request<Described>('GET', path);
     const text = textOf(subject);
@@ -18,9 +23,10 @@ export function labelEdits(request: Request, subjects: Subjects) {
     );
   };
   return {
-    addLabels: (number: number, names: string[]) => edit(number, (labels) => [...labels, ...names]),
-    removeLabel: (number: number, name: string) =>
-      edit(number, (labels) => labels.filter((label) => label !== name)),
+    addLabels: (number: number, names: string[], named?: ThreadKind) =>
+      edit(number, (labels) => [...labels, ...names], named),
+    removeLabel: (number: number, name: string, named?: ThreadKind) =>
+      edit(number, (labels) => labels.filter((label) => label !== name), named),
   };
 }
 
