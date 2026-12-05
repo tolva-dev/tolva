@@ -10,9 +10,10 @@ export type RunGit = (root: string, args: string[], options?: GitOptions) => Pro
  * The lease makes the push fail instead of overwriting a branch that moved.
  */
 export function gitPusher(root: string, run: RunGit = git): Pusher {
-  return async ({ branch, commit, lease, target }) => {
+  return async ({ branch, commit, lease, target, options = [] }) => {
     const ref = `refs/heads/${branch}`;
-    const args = ['push', '--quiet', `--force-with-lease=${ref}:${lease ?? ''}`];
+    const pushOptions = options.map((option) => `--push-option=${option}`);
+    const args = ['push', '--quiet', `--force-with-lease=${ref}:${lease ?? ''}`, ...pushOptions];
     const env = target ? credentialEnv(target) : {};
     try {
       await run(root, [...args, target?.url ?? 'origin', `${commit}:${ref}`], { env });

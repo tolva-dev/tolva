@@ -18,6 +18,8 @@ export interface PushRequest {
   lease: string | null;
   /** The forge's push target and credential; absent pushes go to origin. */
   target?: PushTarget;
+  /** Push options git passes to the forge (`-o`). */
+  options?: string[];
 }
 
 export type PushResult = { pushed: true } | { pushed: false; reason: string };
@@ -116,11 +118,13 @@ const performers: Performers = {
   push: async ({ forge, write: { payload, expected }, push }) => {
     const target = await forge.pushTarget?.();
     const { branch, commit } = payload;
+    const options = payload.skipCi ? target?.skipCiOptions : undefined;
     const pushed = await push({
       branch,
       commit,
       lease: expected.ref ?? null,
       ...(target && { target }),
+      ...(options?.length && { options }),
     });
     return pushed.pushed ? applied(payload.commit) : { outcome: 'stale', reason: pushed.reason };
   },

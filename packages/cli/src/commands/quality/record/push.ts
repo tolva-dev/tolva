@@ -62,7 +62,7 @@ async function pushOf(root: string, commit: string): Promise<Write> {
   return {
     kind: 'push',
     subject: repositorySubject,
-    payload: { branch: historyBranch, commit },
+    payload: { branch: historyBranch, commit, skipCi: true },
     expected: { ref: await fetchedHistory(root) },
     as: 'tolva',
     source: { command: 'quality:record' },

@@ -143,7 +143,7 @@ describe('gitlabForge', () => {
     });
   });
 
-  it('pushes over HTTPS as oauth2 with the same token, kept out of the URL', async () => {
+  it('pushes over HTTPS as oauth2 with the same token, kept out of the URL, and can skip CI', async () => {
     const forge = gitlabForge({
       repo,
       token: async () => 'fresh',
@@ -153,6 +153,7 @@ describe('gitlabForge', () => {
       url: 'https://gitlab.example.com/group/sub/proj.git',
       username: 'oauth2',
       password: 'fresh',
+      skipCiOptions: ['ci.skip'],
     });
     expect(forge.web.pull).toBe(
       'https://gitlab.example.com/group/sub/proj/-/merge_requests/{number}',

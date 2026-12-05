@@ -47,6 +47,19 @@ describe('gitPusher', () => {
     expect(options.env).toMatchObject({ TOLVA_PUSH_PASSWORD: 'secret-token' });
     expect(process.env.TOLVA_PUSH_PASSWORD).toBeUndefined();
   });
+
+  it('passes push options to the forge', async () => {
+    const run = vi.fn(async () => '');
+    const request = { branch: 'b', commit: 'c1', lease: 'a0', target, options: ['ci.skip'] };
+    await gitPusher('/work', run)(request);
+    const [, args] = run.mock.calls[0] as unknown as [string, string[]];
+    expect(args.slice(0, 4)).toEqual([
+      'push',
+      '--quiet',
+      '--force-with-lease=refs/heads/b:a0',
+      '--push-option=ci.skip',
+    ]);
+  });
 });
 
 describe('credentialEnv', () => {
