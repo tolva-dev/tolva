@@ -1,16 +1,14 @@
 import type { CiWorkflow, WorkflowInput } from '@tolva/core';
-import { recipeImage, tolvaNpx } from '@tolva/plugin';
+import { recipeImage, tolvaNpx, tolvaReferences, tolvaRepository } from '@tolva/plugin';
 import { images } from './images.ts';
 import { measureJob, recordJob, testJob, verifyJob } from './jobs.ts';
 import { setup, workflowPath } from './setup.ts';
 
-/** tolva's repository; init pins it to a release, whose version the jobs run from npm. */
-export const tolvaRepository = 'tolva-dev/tolva';
+export { tolvaRepository };
 
 export const workflow: CiWorkflow = {
   path: workflowPath,
-  uses: [tolvaRepository],
-  pins: {},
+  ...tolvaReferences,
   setup,
   render: workflowTemplate,
 };

@@ -1,4 +1,17 @@
-import type { CiRuntime, WorkflowRecipe } from './providers.ts';
+import type { CiRuntime, CiWorkflow, WorkflowRecipe } from './providers.ts';
+
+/** tolva's repository; init pins it to a release, whose version the jobs run from npm. */
+export const tolvaRepository = 'tolva-dev/tolva';
+
+/**
+ * What a workflow running tolva from npm pins: tolva's repository, and its npm package for where the
+ * forge cannot read tolva's releases.
+ */
+export const tolvaReferences: Pick<CiWorkflow, 'uses' | 'pins' | 'packages'> = {
+  uses: [tolvaRepository],
+  pins: {},
+  packages: { [tolvaRepository]: { registry: 'npm', name: '@tolva/cli' } },
+};
 
 /** A recipe whose runtime a CI runs in one of its images, with that image. */
 export interface ImagedRecipe {
