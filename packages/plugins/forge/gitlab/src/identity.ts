@@ -7,6 +7,7 @@ import {
 } from '@tolva/forge';
 import type { CredentialSources } from '@tolva/plugin';
 import { baseUrlOf } from './remote.ts';
+import { readSecret, type FoundSecret, type SecretPlace } from './secrets.ts';
 import { gitlabSettings, type GitLabSettings } from './settings.ts';
 import { withoutTrailingSlashes } from './site.ts';
 
@@ -17,6 +18,14 @@ export interface GitLabCredential extends Credential {
 
 const fix =
   'Set GITLAB_TOKEN, or forges.gitlab.token or forges.gitlab.tokenPath in the owner config';
+
+/** Where the access token tolva acts with is configured. */
+const tokenPlace: SecretPlace = {
+  variable: 'GITLAB_TOKEN',
+  setting: 'token',
+  what: 'GitLab token',
+  fix,
+};
 
 /** No access token is configured. */
 class MissingTokenError extends MissingCredentialError {
@@ -30,11 +39,22 @@ export async function gitlabCredential(
   repo: RepoRef,
   sources: CredentialSources,
 ): Promise<GitLabCredential> {
-  const settings = checked(sources.settings);
-  const { token, source } = await resolveToken(sources, settings);
+  const settings = checkedSettings(sources.settings, fix);
+  const found = await readSecret(sources, settings, tokenPlace);
+  if (!found) throw new MissingTokenError();
+  return credentialOf(repo, settings, found, 'access token');
+}
+
+/** The credential a found token gives on the repository's instance. */
+export function credentialOf(
+  repo: RepoRef,
+  settings: GitLabSettings,
+  { value, source }: FoundSecret,
+  kind: string,
+): GitLabCredential {
+  const description = `GitLab ${kind} from ${source} on ${slugOf(repo)}`;
   const baseUrl = instanceOf(repo, settings);
-  const description = `GitLab access token from ${source} on ${slugOf(repo)}`;
-  return { identity: { kind: 'user', source }, token: async () => token, description, baseUrl };
+  return { identity: { kind: 'user', source }, token: async () => value, description, baseUrl };
 }
 
 /** The configured address when it is the remote's instance, else the remote's own. */
@@ -45,26 +65,11 @@ export function instanceOf(repo: RepoRef, settings: GitLabSettings): string {
   return sameHost ? withoutTrailingSlashes(settings.url) : remote;
 }
 
-async function resolveToken(sources: CredentialSources, settings: GitLabSettings) {
-  if (sources.env.GITLAB_TOKEN) return { token: sources.env.GITLAB_TOKEN, source: 'GITLAB_TOKEN' };
-  if (settings.token) return { token: settings.token, source: 'forges.gitlab.token' };
-  if (!settings.tokenPath) throw new MissingTokenError();
-  const path = settings.tokenPath.replace(/^~\//, `${sources.home}/`);
-  const token = (await sources.readFile(path).catch(unreadable(path))).trim();
-  if (!token) throw new CredentialError(`the GitLab token file ${path} is empty`, fix);
-  return { token, source: 'forges.gitlab.tokenPath' };
-}
-
-function checked(settings: unknown): GitLabSettings {
+/** The `forges.gitlab` section, or a credential error naming the setting of the wrong shape. */
+export function checkedSettings(settings: unknown, hint: string): GitLabSettings {
   try {
     return gitlabSettings(settings);
   } catch (error) {
-    throw new CredentialError(error instanceof Error ? error.message : String(error), fix);
+    throw new CredentialError(error instanceof Error ? error.message : String(error), hint);
   }
-}
-
-function unreadable(path: string) {
-  return (error: Error): never => {
-    throw new CredentialError(`cannot read the GitLab token file ${path}: ${error.message}`, fix);
-  };
 }

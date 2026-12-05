@@ -5,12 +5,14 @@ import type {
   CiWorkflow,
   Ecosystem,
   FileSystem,
+  PackageReleaseLookup,
   RepoFacts,
   WorkflowSecret,
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { pinActions } from './pins.ts';
+import { publishedVersion } from './published.ts';
 
 export interface WorkflowInputs {
   defaultBranch: string;
@@ -20,6 +22,8 @@ export interface WorkflowInputs {
   ecosystems: readonly Ecosystem[];
   /** Whether the workflow posts as the forge app, when the CI can. */
   app?: boolean;
+  /** Registry releases, for references the forge cannot pin; none when lookups are off. */
+  releases?: PackageReleaseLookup;
 }
 
 /** The tolva workflow in the syntax of the first detected CI that has one, with its references pinned. */
@@ -33,7 +37,8 @@ export async function workflowFile(
   const recipe = await recipeFor(inputs);
   const appUses = (inputs.app && workflow.app?.uses) || [];
   const uses = [...workflow.uses, ...appUses, ...(recipe?.actions ?? [])];
-  const pins = await pinActions(forge, uses, workflow.pins);
+  const published = publishedVersion(workflow, inputs);
+  const pins = await pinActions(forge, uses, workflow.pins, published);
   return { path: workflow.path, content: await renderWorkflow(workflow, { ...inputs, pins }) };
 }
 

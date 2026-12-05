@@ -89,7 +89,8 @@ export interface WritePayloads {
   };
   /** `head` binds the body to a head with the revise marker. */
   'pull-body': { body: string; head: string; verbatim?: boolean };
-  push: { branch: string; commit: string };
+  /** `skipCi` asks the forge not to start CI for the push, as for the history branch. */
+  push: { branch: string; commit: string; skipCi?: boolean };
   'update-branch': Record<string, never>;
   merge: { sha: string; title: string };
   /** Tags `sha` and publishes the forge release with the notes; a tag already released is kept. */

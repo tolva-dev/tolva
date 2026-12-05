@@ -323,6 +323,7 @@ Review and land pull requests of the configured repositories continuously.
 | `--loops <loops>` | — | no |
 | `--jobs <jobs>` | — | no |
 | `--health <health>` | — | no |
+| `--webhook <webhook>` | — | no |
 | `--drain` | — | no |
 | `--timeout <timeout>` | — | no |
 

@@ -1,8 +1,8 @@
-import { dockerImages } from '@tolva/plugin';
+import { dockerImages, tolvaRepository } from '@tolva/plugin';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { bitbucketPipelines } from './index.ts';
-import { tolvaRepository, workflowTemplate } from './workflow.ts';
+import { workflowTemplate } from './workflow.ts';
 
 const pins = new Map([[tolvaRepository, `${tolvaRepository}@ddd # v0.4.1`]]);
 const recipe = {

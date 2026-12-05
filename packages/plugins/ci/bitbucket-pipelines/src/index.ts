@@ -1,11 +1,12 @@
 import type { CiProvider, Ecosystem, Module, Plugin } from '@tolva/core';
+import { tolvaReferences } from '@tolva/plugin';
 import { artifactSetup } from './artifact-setup.ts';
 import { artifacts } from './artifacts.ts';
 import { pipelinesConfig } from './config.ts';
 import { bitbucketUnpinnedImage, bitbucketUnpinnedPipe } from './pinning.ts';
 import { configPath, detect, event } from './run.ts';
 import { setup, workflowPath } from './setup.ts';
-import { tolvaRepository, workflowTemplate } from './workflow.ts';
+import { workflowTemplate } from './workflow.ts';
 
 export const bitbucketPipelinesModule: Module = {
   id: 'bitbucket-pipelines',
@@ -21,8 +22,7 @@ export const bitbucketPipelines: CiProvider = {
   event,
   workflow: {
     path: workflowPath,
-    uses: [tolvaRepository],
-    pins: {},
+    ...tolvaReferences,
     setup,
     render: workflowTemplate,
   },

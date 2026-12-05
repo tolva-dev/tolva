@@ -1,9 +1,6 @@
 import type { WorkflowInput } from '@tolva/core';
-import { dockerImages, recipeImage, tolvaNpx } from '@tolva/plugin';
+import { dockerImages, recipeImage, tolvaNpx, tolvaRepository } from '@tolva/plugin';
 import { measureStep, recordStep, testStep, verifyStep } from './steps.ts';
-
-/** tolva's repository; init pins it to a release, whose version the steps run from npm. */
-export const tolvaRepository = 'tolva-dev/tolva';
 
 /**
  * tolva's steps as a Bitbucket Pipelines config: test with the recipe when its runtime has an

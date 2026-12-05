@@ -338,7 +338,14 @@ they name and runs only the items whose subjects they name, each with the trigge
 The first poll takes a baseline, and the poll before each sweep only moves the cursors. The sweep
 recovers anything an event missed, so events only make passes sooner. `/tolva` comments are kept in
 memory for a week for `waiting`; a restart forgets them, which only delays the subject to its tier.
-Webhooks, when a public endpoint exists, feed the same queue.
+Webhooks, where a public endpoint exists, feed the same triggers: `--webhook <[host:]port>`
+(127.0.0.1 unless a host is named) takes the deliveries of every forge with a
+[`webhook`](../interfaces/providers.md) intake whose secret the owner configured, refusing to start
+when none is. A delivery no intake claims is 404, one without the secret 401 (checked before the
+body is read; bodies over 5 MiB are 413), and every verified one 202. Its triggers are kept for the
+repository when the daemon tracks it and end the wait between polls at once, so the pass over the
+subjects they name runs without asking the forges; polling and the sweep go on as before and
+recover any delivery that was lost, so `--poll 0` with webhooks is safe.
 
 ## Land serialization
 

@@ -126,7 +126,8 @@ otherwise). The writer's push passes the token only in the environment of that o
 credential helper set through `GIT_CONFIG_COUNT` that reads it from there; it is never in an
 argument, a URL, a config file, the run log, or `process.env`, so agents and other subprocesses
 never receive it. A forge without `pushTarget` (the test fakes) pushes to `origin` with git's own
-credential. Commits tolva makes before a push are authored by the App's bot user when acting as the
+credential. A `push` whose payload sets `skipCi` (the history branch) passes the target's
+`skipCiOptions` as `--push-option`s, so a forge that has them starts no CI for it. Commits tolva makes before a push are authored by the App's bot user when acting as the
 App, and by `tolva` otherwise.
 `check-run` needs the App with `checks: write`: the forge offers `setCheckRun` only then, and
 otherwise the writer posts the write as a `status` (context = name, state = conclusion, description

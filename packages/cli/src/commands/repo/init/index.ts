@@ -21,7 +21,7 @@ import { refreshable, stampGenerated, wholeFile } from './generated.ts';
 import type { FileChange } from '../../../runtime/git/git-commit.ts';
 import { updateBranch, updateSetup } from './update-step.ts';
 import { loadRegistry } from '../../../runtime/plugins.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import { packageReleases, toolSource } from '../../../runtime/tools/local.ts';
 import { defaultPolicy } from '../../../runtime/config/policy.ts';
 import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
 import type { Registry } from '../../../runtime/registry.ts';
@@ -87,7 +87,9 @@ async function init(
     appSecrets(facts, ci),
   );
   const app = identity.kind === 'app';
-  const workflow = await workflowFile(forge, { defaultBranch, fs, facts, ecosystems, app }, ci);
+  const releases = packageReleases(context);
+  const inputs = { defaultBranch, fs, facts, ecosystems, app, ...(releases && { releases }) };
+  const workflow = await workflowFile(forge, inputs, ci);
   const pick = boundAgents(agentsFor, agents, forges);
   const where = { root, base, repo: slugOf(forge.repo) };
   const declared = await suggestRuntime(fs, facts, ecosystems);
