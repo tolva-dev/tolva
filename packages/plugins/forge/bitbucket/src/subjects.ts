@@ -1,3 +1,4 @@
+import type { ThreadKind } from '@tolva/forge';
 import type { Request } from './client.ts';
 import { missing } from './pages.ts';
 
@@ -5,23 +6,26 @@ import { missing } from './pages.ts';
 export type Kind = 'pullrequests' | 'issues';
 
 /**
- * Which of the two a number shared by the contract means: the kind this forge last read or wrote
- * under it, else the pull request when one has the number, else the issue.
+ * Which of the two a number shared by the contract means: the kind the caller names, else the kind
+ * this forge last read or wrote under it, else the pull request when one has it, else the issue.
  */
 export interface Subjects {
   /** Notes what kind of subject the value's number names, and hands the value back. */
   seen<T extends { number: number } | undefined>(value: T, kind: Kind): T;
-  kindOf(number: number): Promise<Kind>;
+  kindOf(number: number, named?: ThreadKind): Promise<Kind>;
   /** The subject's API path, such as `/pullrequests/3`. */
-  pathOf(number: number): Promise<string>;
+  pathOf(number: number, named?: ThreadKind): Promise<string>;
 }
+
+const named: Record<ThreadKind, Kind> = { pull: 'pullrequests', issue: 'issues' };
 
 export function subjects(request: Request): Subjects {
   const kinds = new Map<number, Promise<Kind>>();
-  const kindOf = (number: number) => {
-    const kind = kinds.get(number) ?? probe(request, number);
-    kinds.set(number, kind);
-    return kind;
+  const kindOf = (number: number, kind?: ThreadKind) => {
+    const known = kind ? Promise.resolve(named[kind]) : kinds.get(number);
+    const found = known ?? probe(request, number);
+    kinds.set(number, found);
+    return found;
   };
   return {
     seen: (value, kind) => {
@@ -29,7 +33,7 @@ export function subjects(request: Request): Subjects {
       return value;
     },
     kindOf,
-    pathOf: async (number) => `/${await kindOf(number)}/${number}`,
+    pathOf: async (number, kind) => `/${await kindOf(number, kind)}/${number}`,
   };
 }
 

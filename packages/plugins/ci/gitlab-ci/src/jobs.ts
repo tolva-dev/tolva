@@ -1,4 +1,5 @@
 import type { WorkflowRecipe } from '@tolva/core';
+import { reportCopies } from '@tolva/plugin';
 import { imageSetup, images } from './images.ts';
 import { asRoot, scriptItem, scripts } from './script.ts';
 
@@ -12,11 +13,7 @@ const defaultBranch = `'$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'`;
 export function testJob(recipe: WorkflowRecipe & { runtime: { name: string } }, image: string) {
   const { runtime, reports, licenses } = recipe;
   const { script, after } = scripts([...recipe.steps, ...(licenses?.steps ?? [])]);
-  const kept = [
-    ...keptAs(reports.lcov, 'tolva-coverage'),
-    ...keptAs(reports.junit, 'tolva-tests'),
-    ...keptAs(licenses?.path, 'tolva-sbom'),
-  ];
+  const kept = reportCopies(recipe);
   const afterScript = [...after, ...kept.map(({ copy }) => copy).flatMap(scriptItem)];
   return [
     'tolva-test:',
@@ -92,11 +89,6 @@ function rules(conditions: string[], when?: string): string[] {
     ...(when ? [`      when: ${when}`] : []),
   ];
   return ['  rules:', ...conditions.flatMap(item)];
-}
-
-function keptAs(path: string | undefined, artifact: string) {
-  if (!path) return [];
-  return [{ artifact, copy: `mkdir -p ${artifact} && cp ${path} ${artifact}/ || true` }];
 }
 
 function section(key: string, lines: string[]): string[] {

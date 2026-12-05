@@ -50,6 +50,8 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | `actions/missing-permissions` | signal count | signals | down | actions | — | — |
 | `actions/pull-request-target-checkout` | signal count | signals | down | actions | — | — |
 | `actions/expression-injection` | signal count | signals | down | actions | — | — |
+| `ci/bitbucket-unpinned-image` | signal count | signals | down | bitbucket-pipelines | — | — |
+| `ci/bitbucket-unpinned-pipe` | signal count | signals | down | bitbucket-pipelines | — | — |
 | `container/root-user` | signal count | signals | down | container | — | — |
 | `ci/gitlab-unpinned-include` | signal count | signals | down | gitlab-ci | — | — |
 | `patterns/security` | signal count | signals | down | patterns | semgrep 1.187.0 | — |

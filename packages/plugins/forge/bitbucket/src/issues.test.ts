@@ -84,6 +84,33 @@ describe('issues', () => {
     expect(fetch.mock.calls.map(([url]) => url)).toContain(`${api}/pullrequests/3`);
   });
 
+  it('addresses the kind the caller names, without probing and over what it saw before', async () => {
+    const { fetch, forge } = open({
+      [`GET ${api}/issues/7`]: { body: { ...issue, id: 7 } },
+      [`GET ${api}/pullrequests/7/comments?sort=created_on&pagelen=100`]: {
+        body: page([
+          {
+            id: 1,
+            content: { raw: 'review' },
+            user: null,
+            created_on: '2026-12-01T09:00:00+00:00',
+          },
+        ]),
+      },
+      [`GET ${api}/pullrequests/7`]: { body: pullRequest },
+      [`PUT ${api}/pullrequests/7`]: { body: pullRequest },
+    });
+    expect(await forge.issue(7, 'issue')).toMatchObject({ number: 7, pull: false });
+    expect(await forge.comments(7, 'pull')).toEqual(['review']);
+    await forge.addLabels(7, ['a'], 'pull');
+    expect(fetch.mock.calls.map(([url, init]) => `${init.method ?? 'GET'} ${url}`)).toEqual([
+      `GET ${api}/issues/7`,
+      `GET ${api}/pullrequests/7/comments?sort=created_on&pagelen=100`,
+      `GET ${api}/pullrequests/7`,
+      `PUT ${api}/pullrequests/7`,
+    ]);
+  });
+
   it('updates the comment carrying the marker, people comments only', async () => {
     const comments = [
       {

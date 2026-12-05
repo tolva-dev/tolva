@@ -1,5 +1,6 @@
 import type { ForgeProvider } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
+import { builtins } from '../builtins/index.ts';
 import { repositorySlug, repositorySource } from './repositories.ts';
 
 function provider(id: string, host: string, cloneUrl?: (slug: string) => string): ForgeProvider {
@@ -51,5 +52,12 @@ describe('repositorySource', () => {
       /keep credentials out/,
     );
     expect(() => repositorySource('o/r', forges.slice(0, 1))).toThrow(/can clone o\/r/);
+  });
+
+  it.each([
+    ['git@bitbucket.org:team/app.git', 'team/app'],
+    ['https://alice@bitbucket.org/team/app.git', 'team/app'],
+  ])('clones the Bitbucket remote %s as written, keyed as %s', (url, slug) => {
+    expect(repositorySource(url, builtins.forges)).toEqual({ slug, url });
   });
 });
