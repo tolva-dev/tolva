@@ -249,6 +249,7 @@ export const commandSpecs = {
       loops: { type: 'string' },
       jobs: { type: 'string' },
       health: { type: 'string' },
+      webhook: { type: 'string' },
       drain: { type: 'boolean' },
       timeout: { type: 'string' },
     },

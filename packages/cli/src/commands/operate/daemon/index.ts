@@ -36,6 +36,7 @@ import { observeDaemon } from './observe.ts';
 import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
 import { createWatch } from './watch.ts';
+import { listenForWebhooks, webhookIntakes } from './webhook-intakes.ts';
 import {
   proposeClaims,
   recordRuntime,
@@ -150,6 +151,7 @@ async function daemon(
   const port = parsePositive('health', ctx.values.health, 0);
   const registry = await ownerRegistry(ctx);
   const sources = cloneSources(repositories, registry.forges);
+  const webhooks = await webhookIntakes(ctx, registry.forges);
   const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
   const lock = await dependencies.lock?.(ctx.env, ctx.home);
   try {
@@ -234,7 +236,8 @@ async function daemon(
       ...{ env: ctx.env, home: ctx.home, owner },
       ...{ record: eventRecorder(record).record, log: deps.log },
     });
-    const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
+    const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log, wake: stop.nudge });
+    const hooks = await listenForWebhooks(webhooks, watch.receive, deps.log);
     const passDeps = {
       ...{ ...deps, admit, comments: watch.comments },
       ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
@@ -275,6 +278,7 @@ async function daemon(
     }
     stop.dispose();
     server?.close();
+    hooks?.close();
     runLog.close();
     return { passes, ...(stuck.length > 0 && { stuck }) };
   } finally {

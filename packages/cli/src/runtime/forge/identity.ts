@@ -48,7 +48,8 @@ export async function personCredential(
   return credential;
 }
 
-function credentialSources(id: string, sources: IdentitySources): CredentialSources {
+/** What a forge reads its credential and other secrets from: the environment and `forges.<id>`. */
+export function credentialSources(id: string, sources: IdentitySources): CredentialSources {
   const { env, home, owner, readFile } = sources;
   const settings = forgeSettings(owner, id);
   const runCommand = async (command: string, args: string[]) => (await run(command, args)).stdout;
