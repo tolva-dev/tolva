@@ -30,7 +30,8 @@ export function sourcePattern(ecosystems: readonly Ecosystem[]): string | undefi
 
 /** In a `test`, `tests`, `spec`, or `__tests__` directory, or named `*.test.*`, `*_spec.*`, and so on. */
 export function isTestFile(path: string): boolean {
-  return testDir.test(path) || testName.test(path);
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return testDir.test(path) || testMarkers.some((marker) => name.includes(marker));
 }
 
 /** Build output, vendored code, bundles, and the files the ecosystems' tools generate. */
@@ -45,7 +46,7 @@ export function isGenerated(path: string, ecosystems: readonly Ecosystem[]): boo
 
 // Called for every file by many rules, so each check is one precompiled pattern.
 const testDir = /(^|\/)(test|tests|spec|__tests__)(\/|$)/;
-const testName = /(\.test\.|\.spec\.|_test\.|_spec\.)[^/]*$/;
+const testMarkers = ['.test.', '.spec.', '_test.', '_spec.'];
 const generatedDir = /(^|\/)(dist|build|out|vendor|coverage|target|\.next)(\/|$)/;
 const minified = /\.min\./;
 const suffixesOf = new WeakMap<readonly Ecosystem[], string[]>();
