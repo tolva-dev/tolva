@@ -10,7 +10,6 @@ import type { ForgeView } from '@tolva/forge';
 import type { CommandContext } from '../cli/command.ts';
 import { nodeFileSystem } from '../git/filesystem.ts';
 import { gitOrUndefined } from '../git/git.ts';
-import { loadRegistry } from '../plugins.ts';
 
 type ArtifactContext = Pick<CommandContext, 'cwd' | 'env' | 'config'>;
 
@@ -94,6 +93,8 @@ type ArtifactProvider = CiProvider & Required<Pick<CiProvider, 'artifacts'>>;
 
 async function detectedProviders(ctx: ArtifactContext): Promise<ArtifactProvider[]> {
   const fs = nodeFileSystem(ctx.cwd);
+  // Loaded on use: the plugin registry pulls every built-in module, which CLI startup must not.
+  const { loadRegistry } = await import('../plugins.ts');
   const readers = (await loadRegistry(ctx)).ci.filter(
     (provider): provider is ArtifactProvider => !!provider.artifacts,
   );

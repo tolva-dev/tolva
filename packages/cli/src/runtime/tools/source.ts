@@ -5,6 +5,7 @@ import { toolLabel, type ToolOutput, type ToolRequirement, type ToolSource } fro
 import type { GitTree } from '../git/tree.ts';
 import { invocationKey, type ToolCache } from './cache.ts';
 import type { PackageLookup } from './prebuilt.ts';
+import type { ProbeCache } from './probes.ts';
 import { argumentsFor, collectOutput, readsHistory, writeInputs, type ToolDirs } from './output.ts';
 import type { Launch } from './launch.ts';
 import { sharedLaunches } from './launches.ts';
@@ -19,6 +20,8 @@ export interface LocalToolsOptions {
   fetch: boolean;
   /** Where the packages of tools' `prebuilt` builds are installed. */
   packages?: PackageLookup;
+  /** Version probes kept from earlier processes (`fileProbeCache`). */
+  probes?: ProbeCache;
   run?: RunProcess;
   timeoutMs?: number;
 }
