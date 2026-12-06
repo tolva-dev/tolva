@@ -142,6 +142,7 @@ A count that compares against a limit counts what exceeds it, such as functions 
 | --- | --- | --- | --- | --- | --- | --- |
 | `bench/result:<key>` | raw value | per indicator | per indicator | bench | `tolva-bench` | — |
 | `bench/regression` | raw value | benchmarks | down | bench | `tolva-bench` | `modules.bench.threshold` (default 10), `modules.bench.noise` (default 2) |
+| `bench/slow` | raw value | benchmarks | down | bench | `tolva-bench` | — |
 | `lockfile/duplicate-versions` | signal count | signals | down | lockfile | — | — |
 | `tests/slow` | signal count | signals | down | tests | `tolva-tests` | `modules.tests.slowSeconds` (default 5) |
 

@@ -22,9 +22,10 @@ only agent signals are skipped. One run opens at most one pull request.
 
 ## Work it runs
 
-A candidate is one work of type `signal-fix`, chosen by Improve rather than
-[classified](../../work/classification.md); the `improve-rule` rule gives the same type to an
-Improve pull request when Verify classifies it.
+A candidate is one work typed by the [classification rules](../../work/classification.md) on its
+origin (`improve`) and rule: `perf-improve` for a `bench` rule ([performance](#performance)),
+`signal-fix` for every other. The same rules give the same type to an Improve pull request when
+Verify classifies it.
 
 | Fixer         | What runs                                                                                                                                                                                                |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,6 +55,53 @@ worktree alone, so it is agent-fixed only with `remeasure`. Its signals come fro
 artifact, and the re-check runs the ecosystem's coverage command in the worktree in place of
 `revise.test`. Without such a command, a test-only change is accepted on `revise.test` and the body
 says the artifact was not re-measured.
+
+### Performance
+
+The `bench` module's rules make performance an Improve candidate for a repository that publishes
+the `tolva-bench` CI artifact and declares how to benchmark on the base branch:
+
+```yaml
+# .tolva/config.yml on the default branch
+revise:
+  test: pnpm test
+  bench: node scripts/bench-engine.ts # prints a tolva-bench file
+  profile: scripts/profile-engine.sh timings # optional: its output is attached as data
+modules:
+  bench:
+    threshold: 10 # percent a benchmark must move to count
+    noise: 2 # standard deviations of the difference
+    targets: { engine/metrics: 700 } # bench/slow: the value each benchmark should reach
+recipes:
+  perf-improve:
+    attempts:
+      fix-signals: { climb: 3 } # rounds, 3 when unset
+```
+
+| Rule               | Signal                                                                         |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `bench/regression` | A benchmark worse than the base measured beside it, beyond threshold and noise |
+| `bench/slow`       | A benchmark worse than its `modules.bench.targets` value                       |
+
+Both are `fixable: agent`, one benchmark per pull request, with a brief and `agentFix.remeasure:
+tolva-bench`; without `revise.bench` Improve cannot measure a change, so their signals are never
+candidates. Ordered like every candidate (pressure, aspect weight, then hotspots), a bench
+candidate runs the [`perf` recipe](../../work/recipes.md#built-in-recipes), a hill-climb in which
+every judgment is a bench number and none is the model's:
+
+1. **Profile.** `revise.bench` runs in a worktree of the base; the numbers, and `revise.profile`'s
+   output when set, are attached to the task as data.
+2. **Climb.** Each round is one `fix-signals` edit in a fresh worktree holding the rounds kept so
+   far, with the numbers to beat. Its checks: no test file changed, the tests pass, the bench
+   command runs, no benchmark is slower than before the round and a benchmark the signals name is
+   faster, both beyond the module's threshold and noise. A passing round is kept and becomes the
+   next round's baseline; the first round that gains nothing beyond the noise ends the climb, as
+   do the round limit and the work's budget.
+3. **Gates.** `differential` runs the unchanged tests on the base and the head, and `bench`
+   benchmarks both on the same machine: something faster, nothing slower.
+4. **Proposal.** The behavior guard runs the differential checks, which the defaults select for
+   `bench` rules as for refactorings, so golden outputs must stay identical. The body carries the
+   before and after table with each side's samples, which the `recipe/result` records too.
 
 The only judgment task is `rank`: with `scheduler.rank.improve` on, the candidates tied on pressure
 at the top (up to `scheduler.rank.max`) are reordered by a recorded `rank` result, asked for once
@@ -101,7 +149,7 @@ A change is not Improve, and is filed as a Build idea instead, when it:
 - changes user-visible output or configuration defaults.
 
 The differential checks declared on the base branch run on base and the fixed head before the pull
-request opens, by default for refactoring rules (`complexity`, `duplicates`, `metrics`); a changed
+request opens, by default for refactoring rules (`complexity`, `duplicates`, `metrics`) and `bench`; a changed
 output refuses the fix. Verify runs them again on the pull request.
 
 ## Output
@@ -121,6 +169,8 @@ suppresses the rule for the cool-down; a declined or blocked agent suppresses it
   since uncovered code yields a test signal, never a refactoring signal.
 - **Enable modules in order of how mechanical their verification is:** hygiene and conformance
   first, then tests, security, and licenses, then metrics and refactoring, then performance.
+- **Benchmarks judge performance.** A perf change is kept on bench numbers measured on one machine,
+  base against head, never on an agent's claim that it is faster.
 
 ## Documents
 
