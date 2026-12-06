@@ -1,6 +1,6 @@
 //! cobra, pflag, and flag commands and flags; net/http, chi, gin, and echo routes.
 
-use super::Rules;
+use super::rules::Rules;
 
 pub static GO: Rules = Rules {
     query: r#"

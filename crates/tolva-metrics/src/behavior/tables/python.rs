@@ -1,6 +1,6 @@
 //! argparse, click, and typer commands and options; `FastAPI` and Flask routes.
 
-use super::Rules;
+use super::rules::Rules;
 
 pub static PYTHON: Rules = Rules {
     query: r#"

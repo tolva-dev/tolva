@@ -1,6 +1,6 @@
 //! clap derive and builder commands and flags; axum, actix-web, and rocket routes.
 
-use super::Rules;
+use super::rules::Rules;
 
 pub static RUST: Rules = Rules {
     query: r#"

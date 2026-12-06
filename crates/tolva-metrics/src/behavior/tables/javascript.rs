@@ -1,6 +1,6 @@
 //! commander and yargs commands and options; express, fastify, hono, and koa routes.
 
-use super::Rules;
+use super::rules::Rules;
 
 pub static JAVASCRIPT: Rules = Rules {
     query: r#"
