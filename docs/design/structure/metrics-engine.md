@@ -326,11 +326,14 @@ keyed by language id like the assertion patterns, read by `src/api/`:
 
 Files are read in parallel and sorted by path, signatures by line, then name; files without a
 signature or a re-export are left out. A file of a supported language the engine cannot read, or
-that parses only with syntax errors (a grammar behind the language, such as TypeScript's
-`export type * from`), is listed by path in the top-level **`unmeasured`**: its signatures are
-incomplete, so tolva compares nothing in it rather than read a lost export as removed. A file
-that parsed with errors still reports what was read of it, so its re-exports keep the files behind
-it public.
+that parses only with syntax errors (a grammar behind the language), is listed by path in the
+top-level **`unmeasured`**: its signatures are incomplete, so tolva compares nothing in it rather
+than read a lost export as removed. A file that parsed with errors still reports what was read of
+it, so its re-exports keep the files behind it public. Errors the engine knows a grammar to report
+on valid code, and to recover around, are tolerated: the `type` of TypeScript's
+`export type * from` and `export type * as ns from`, which tree-sitter-typescript wraps alone in
+an error node while it reads the glob and the source, so such a file is measured and the
+statement is a re-export like `export * from`.
 
 ## History
 
