@@ -33,4 +33,11 @@ describe('redactSecrets', () => {
     const out = redactSecrets(text, { DEPLOY_SECRET: 's3cr3t-value-x' });
     expect(out.split('\n')).toEqual(['a', '***', '***', '***', 'value ***']);
   });
+
+  it('masks a long log in linear time', () => {
+    const fence = `-----BEGIN ${['PRIVATE', 'KEY'].join(' ')}-----`;
+    const started = performance.now();
+    redactSecrets(`${fence}\n`.repeat(50_000) + 'A_'.repeat(100_000), {});
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
 });
