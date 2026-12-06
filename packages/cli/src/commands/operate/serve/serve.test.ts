@@ -12,43 +12,47 @@ import { openDecisionsCommand } from '../decisions/index.ts';
 import { daemonStatusCommand } from '../status/index.ts';
 import { serveCommand } from './index.ts';
 
+function serveCommands(): Command[] {
+  const log = openRunLog(':memory:');
+  log.append(
+    commandRun({
+      at: '2026-11-21T00:00:00.000Z',
+      repo: 'o/b',
+      pull: 2,
+      command: 'stage:review',
+      code: 1,
+    }),
+  );
+  log.append(
+    indicatorValue({
+      at: '2026-11-21T00:00:00.000Z',
+      repo: 'o/b',
+      commit: 'c1',
+      indicator: 'unused/export',
+      value: 3,
+    }),
+  );
+  return [
+    serveCommand,
+    logCommand(() => ({ ...log, close: () => undefined })),
+    ratesCommand(() => ({ ...log, close: () => undefined })),
+    indicatorsCommand(
+      () => ({ ...log, close: () => undefined }),
+      async () => [],
+    ),
+    featuresCommand(),
+    openDecisionsCommand(() => ({ ...log, close: () => undefined })),
+    daemonStatusCommand({
+      openLog: () => ({ ...log, close: () => undefined }),
+      alive: () => false,
+      now: () => new Date(),
+    }),
+  ] as Command[];
+}
+
 describe('operate:serve', () => {
   it('serves the page and the run log through the operate:log envelope until stopped', async () => {
-    const log = openRunLog(':memory:');
-    log.append(
-      commandRun({
-        at: '2026-11-21T00:00:00.000Z',
-        repo: 'o/b',
-        pull: 2,
-        command: 'stage:review',
-        code: 1,
-      }),
-    );
-    log.append(
-      indicatorValue({
-        at: '2026-11-21T00:00:00.000Z',
-        repo: 'o/b',
-        commit: 'c1',
-        indicator: 'unused/export',
-        value: 3,
-      }),
-    );
-    const commands = [
-      serveCommand,
-      logCommand(() => ({ ...log, close: () => undefined })),
-      ratesCommand(() => ({ ...log, close: () => undefined })),
-      indicatorsCommand(
-        () => ({ ...log, close: () => undefined }),
-        async () => [],
-      ),
-      featuresCommand(),
-      openDecisionsCommand(() => ({ ...log, close: () => undefined })),
-      daemonStatusCommand({
-        openLog: () => ({ ...log, close: () => undefined }),
-        alive: () => false,
-        now: () => new Date(),
-      }),
-    ] as Command[];
+    const commands = serveCommands();
     const io = fakeIo({}, { env: { TOLVA_DAEMON_STATUS: '/nonexistent/daemon.json' } });
     const serving = run(['operate:serve', '--port', '0'], commands, io);
     await expect.poll(() => io.out[0]).toMatch(/^Serving http:\/\/127\.0\.0\.1:\d+$/);
