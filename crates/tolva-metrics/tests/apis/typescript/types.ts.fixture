@@ -1,0 +1,6 @@
+export type * from './cart';
+export type * as shapes from './format';
+
+export function typed(a: number): number {
+  return a;
+}

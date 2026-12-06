@@ -35,6 +35,7 @@ import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import { observeDaemon } from './observe.ts';
 import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
+import { settledItems } from './settled.ts';
 import { createWatch } from './watch.ts';
 import { listenForWebhooks, webhookIntakes } from './webhook-intakes.ts';
 import {
@@ -241,6 +242,7 @@ async function daemon(
     const passDeps = {
       ...{ ...deps, admit, comments: watch.comments },
       ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
+      ...((poll > 0 || webhooks) && { settled: settledItems() }),
     };
     const notified = daemonNotify({
       config: ctx.config.owner?.notifications,

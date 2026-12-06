@@ -6,6 +6,7 @@ import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { commandRun, pull } from './daemon.fixtures.ts';
 import { SubjectBusy } from '@tolva/runtime/locks/subject.ts';
 import { runPass, type PassDependencies } from './pass.ts';
+import { settledItems } from './settled.ts';
 
 function deps(overrides: Partial<PassDependencies> = {}) {
   const events: Record<string, unknown>[] = [];
@@ -436,3 +437,29 @@ function idea(number: number, labels: string[], body = '') {
   const all = ['tolva:idea', ...labels];
   return { number, url: 'u', title: 't', body, labels: all, state: 'open' as const };
 }
+
+describe('runPass with settled items', () => {
+  const settledDeps = (base: { head: string }) =>
+    deps({ settled: settledItems(), readHead: async () => base.head });
+
+  it('leaves pull items answered on the same head and base in a sweep, not in a triggered pass', async () => {
+    const base = { head: 'b1' };
+    const { deps: d, events } = settledDeps(base);
+    await runPass(d);
+    await runPass(d);
+    expect(commandsOf(d)).toEqual(['/clones/o/r:stage:review 1', '/clones/o/r:stage:land 1']);
+    expect(events).toContainEqual({ event: 'settled', repo: 'o/r', items: 2 });
+    const pullUpdated = { kind: 'pull-updated' as const, number: 1, head: true };
+    await runPass(d, new Map([['o/r', [pullUpdated]]]));
+    expect(vi.mocked(d.runCommand)).toHaveBeenCalledTimes(4);
+  });
+
+  it('runs the items again once the default branch moved', async () => {
+    const base = { head: 'b1' };
+    const { deps: d } = settledDeps(base);
+    await runPass(d);
+    base.head = 'b2';
+    await runPass(d);
+    expect(vi.mocked(d.runCommand)).toHaveBeenCalledTimes(4);
+  });
+});

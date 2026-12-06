@@ -28,6 +28,8 @@ export interface Swept {
   slug: string;
   path: string;
   pulls: OpenPullRequest[];
+  /** The default branch commit the refreshed clone is at, when the sweep read it. */
+  base?: string | undefined;
   ideas?: IdeaCounts | undefined;
   /** Ideas in Build discussion due a round: never discussed, or a person wrote since the last. */
   discussions?: number | undefined;

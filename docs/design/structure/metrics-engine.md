@@ -186,7 +186,8 @@ in its block; Rust's `#[should_panic]` counts as one), `skipped`, `focused`, `sl
 sleep), and `conditionals` (`if`, `switch`, and `match` in its block; none for Go, whose tests
 assert with `if`). A test case that asserts through a helper it calls has no assertions of its
 own. `tests/smells.rs` checks every directory of `tests/smells/fixtures` against its
-`expected.json`.
+`expected.json`, reading a copy where the JavaScript and TypeScript sources, stored as
+`<name>.fixture`, have their real names.
 
 ## Duplicates
 
@@ -326,11 +327,14 @@ keyed by language id like the assertion patterns, read by `src/api/`:
 
 Files are read in parallel and sorted by path, signatures by line, then name; files without a
 signature or a re-export are left out. A file of a supported language the engine cannot read, or
-that parses only with syntax errors (a grammar behind the language, such as TypeScript's
-`export type * from`), is listed by path in the top-level **`unmeasured`**: its signatures are
-incomplete, so tolva compares nothing in it rather than read a lost export as removed. A file
-that parsed with errors still reports what was read of it, so its re-exports keep the files behind
-it public.
+that parses only with syntax errors (a grammar behind the language), is listed by path in the
+top-level **`unmeasured`**: its signatures are incomplete, so tolva compares nothing in it rather
+than read a lost export as removed. A file that parsed with errors still reports what was read of
+it, so its re-exports keep the files behind it public. Errors the engine knows a grammar to report
+on valid code, and to recover around, are tolerated: the `type` of TypeScript's
+`export type * from` and `export type * as ns from`, which tree-sitter-typescript wraps alone in
+an error node while it reads the glob and the source, so such a file is measured and the
+statement is a re-export like `export * from`.
 
 ## History
 
@@ -554,8 +558,9 @@ their members, and external packages by name:
 `edges` counts each importing and imported pair once, `typeOnlyEdges` those of them that are
 type-only, and `filesInCycles` the members of `cycles`. The fields `typeOnly`, `runtimeCycles`,
 `classes`, and their totals were added in tolva-metrics 0.7.0 without a schema change. Rust imports through a re-export resolve to the defining module since 0.8.0. `tests/graph.rs` checks every directory of
-`tests/graphs` against its `expected.json`; manifests there are named `<name>.fixture` so this
-repository does not read them as its own, and the test copies each fixture under their real names.
+`tests/graphs` against its `expected.json`; manifests and JavaScript and TypeScript sources there
+are named `<name>.fixture` so this repository does not read them as its own, and the test copies
+each fixture under their real names.
 
 `api` reports with a `schema` of its own, added in tolva-metrics 0.11.0; `type`, `visibility`,
 `returns`, and `reexports` are left out where nothing is written; `reexported` and `unmeasured`
@@ -638,7 +643,10 @@ tree edits change nothing.
 
 `tests/golden.rs` checks every fixture against its `expected.json`; `tests/parity.rs` checks the
 same fixtures against lizard 1.26.1's recorded output (`scripts/record-lizard.sh`), cyclomatic,
-`nloc`, end line, and name, listing each deliberate difference. On this repository's `packages/`
+`nloc`, end line, and name, listing each deliberate difference. The JavaScript, TypeScript, and
+TSX fixtures are stored as `<name>.fixture`, so the repository's own unused-file check does not
+report them; the tests, the recording script, and `scripts/engine-golden.ts` read a copy under
+their real names. On this repository's `packages/`
 (1,436 files, 11,268 functions matched by path, line, and name), cyclomatic agrees for 99.8% of
 functions and `nloc` for 95.5% (99.9% within one line); the functions over the default budgets
 (cyclomatic 15, 80 lines) are the same set. The deliberate differences:
