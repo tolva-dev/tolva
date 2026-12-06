@@ -19,6 +19,7 @@ import {
   type EventReader,
   type MachineBudget,
   type SchedulerPolicy,
+  type SubscriptionCeilings,
   type WorkItem,
   type WorkKind,
   type Write,
@@ -26,6 +27,7 @@ import {
 } from '@tolva/core';
 import { budgetWorkOf, usesAgent } from './limits.ts';
 import { monthlyLimit } from './monthly.ts';
+import { subscriptionLimit } from './subscription.ts';
 
 /** The limits a repository's own config sets; each only lowers the owner's. */
 export interface RepoLimits {
@@ -53,12 +55,14 @@ export interface AdmissionSources {
   machine?: MachineBudget | undefined;
   /** The share of a forge quota kept for the reserve tiers (`scheduler.quota.reserve`). */
   quotaReserve?: number | undefined;
+  /** The owner's subscription utilization ceilings per window (`agents.limits.subscription`). */
+  subscription?: SubscriptionCeilings | undefined;
   now(): Date;
 }
 
 /**
  * Why the scheduler holds an item back, in order: the hold for kinds that change code, branches,
- * or history; the forge quota, exhausted or inside the reserve for the item's tier; the model budgets for items
+ * or history; the forge quota, exhausted or inside the reserve for the item's tier; a subscription window at its ceiling; the model budgets for items
  * that call a model (today's machine-wide, this month's machine-wide and repository, today's
  * repository and kind), against the item's `cost` estimate; and the write rate an item's write would exceed.
  */
@@ -70,6 +74,7 @@ export function admission(
   return (
     holdLimit(item, repo) ??
     forgeQuotaLimit(item, repo, sources) ??
+    subscriptionLimit(item, sources) ??
     machineLimit(item, sources) ??
     monthlyLimit(item, repo, sources) ??
     budgetLimit(item, repo, sources) ??

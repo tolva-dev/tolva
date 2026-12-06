@@ -10,7 +10,7 @@ function detail(kind: string, payload: unknown): string {
   return line.slice(line.indexOf('o/r') + 24);
 }
 
-const report = { task: { kind: 'fix-signals' }, status: 'done' };
+const report = { task: { kind: 'fix-signals' }, status: 'done', run: { agent: 'a' } };
 const pruned = { by: 'daemon', stores: [{ store: 'tools', removed: 2 }] };
 
 const cases: Array<[string, unknown, string]> = [
@@ -51,6 +51,14 @@ const cases: Array<[string, unknown, string]> = [
     'agent/report',
     { stage: 'improve', agent: 'a', outcome: 'done', usage: { costUsd: 1.234 } },
     'improve a done $1.23',
+  ],
+  [
+    'agent/report',
+    {
+      ...{ stage: 'improve', agent: 'a', outcome: 'done', usage: { costUsd: 1.234 } },
+      billing: { mode: 'subscription' },
+    },
+    'improve a done (subscription)',
   ],
   [
     'write',

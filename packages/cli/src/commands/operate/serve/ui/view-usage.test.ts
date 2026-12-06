@@ -16,7 +16,11 @@ const report = (stage: string, costUsd: number, run: string) =>
 const events = [report('review', 0.25, 'r1'), report('verify', 1, 'r2')];
 
 describe('the usage page', () => {
-  const view = { since: '2026-11-01T00:00:00.000Z', ...usageSummary(events, '2026-11-01') };
+  const view = {
+    since: '2026-11-01T00:00:00.000Z',
+    ...usageSummary(events, '2026-11-01'),
+    rateLimits: [],
+  };
   const page = squashed(usageBody({ ok: true, result: view }).html);
 
   it('shows the totals, the trend, and the top consumers', () => {

@@ -1,5 +1,5 @@
 import type { UsageRow, UsageTotals } from '@tolva/core';
-import { tokens, usd } from '../../usage/render.ts';
+import { tokens, usd } from '../../usage/format.ts';
 import { escapeXml } from '../charts.ts';
 import { href, link, raw, type Html } from './html.ts';
 import { stats, table } from './parts.ts';
@@ -16,11 +16,17 @@ export function totalsStats(totals: UsageTotals, extra: [string, string][] = [])
   ]);
 }
 
-/** One group per row with its calls, tokens, and cost; a subject links to its page. */
-export function usageTable(caption: string, rows: readonly UsageRow[], limit = 10): Html {
+/** One group per row with its calls, tokens, and metered cost; a subject links to its page. */
+export function usageTable(
+  caption: string,
+  rows: readonly UsageRow[],
+  limit = 10,
+  priced = true,
+): Html {
+  const cost = <T>(cell: T) => (priced ? [cell] : []);
   return table({
     caption,
-    head: [caption, 'Calls', 'Input', 'Cached', 'Output', 'Cost'],
+    head: [caption, 'Calls', 'Input', 'Cached', 'Output', ...cost('Cost')],
     rows: rows
       .slice(0, limit)
       .map((row) => [
@@ -29,7 +35,7 @@ export function usageTable(caption: string, rows: readonly UsageRow[], limit = 1
         tokens(row.inputTokens),
         tokens(row.cacheReadTokens),
         tokens(row.outputTokens),
-        usd(row.costUsd),
+        ...cost(usd(row.costUsd)),
       ]),
     none: 'No agent calls.',
   });

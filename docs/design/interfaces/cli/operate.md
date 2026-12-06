@@ -153,8 +153,8 @@ through it with the arrow keys, opens the one match on Enter, and closes it on E
 | `/decisions`  | The [decisions waiting for the owner](#operatedecisions), one card each with a submit button per option of its topic, a labelled argument field when an option takes one, and an optional reason                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `/indicators` | `?range=30\|90\|365\|all` (default 90 days): each indicator series charted as inline SVG with its high-water mark (dashed) and a marker on the last value and on every value judged `dip` (square), `near` (triangle), or `breach` (cross), the latest value, best, drawdown, and trend as text, and every point in a table, grouped by category (tests and coverage, complexity, duplication, architecture, dependencies, security, docs and community, API and types, size, performance, CI and tooling, features, other) from the indicator id, each category collapsible with its breach, near, and worsening counts and open when any is non-zero |
 | `/graph`      | The `graph/*` indicators over time; with `?measure=1` (the page's button) the import cycles, read from the signals of `quality:check architecture` run in the clone with nothing recorded, each drawn as a ring of its files and listed                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `/queue`      | From `operate:status`, when this build has that command: the daemon's state, passes, and errors, each forge quota left, the model budgets (today's and this month's), and the items running, stuck past their deadline, waiting, and held back with why; then the `work/limited` events of the run log                                                                                                                                                                                                                                                                                                                                                 |
-| `/usage`      | `?range=30\|90` (default 30 days): [`operate:usage`](#operateusage) as totals (cost, calls, input, cached input, and output tokens, cost per merged improvement), the cost per day as bars, and the top consumers by repository, stage, recipe, subject (linked to its page), and model                                                                                                                                                                                                                                                                                                                                                                |
+| `/queue`      | From `operate:status`, when this build has that command: the daemon's state, passes, and errors, each forge quota left, the subscription windows against their ceilings, the model budgets (today's and this month's, cost of metered calls), and the items running, stuck past their deadline, waiting, and held back with why; then the `work/limited` events of the run log                                                                                                                                                                                                                                                                         |
+| `/usage`      | `?range=30\|90` (default 30 days): [`operate:usage`](#operateusage) as totals (cost, calls, input, cached input, and output tokens, cost per merged improvement) for metered calls and calls and tokens for subscription calls, apart when both ran, the cost per day as bars while any call was metered, the subscription windows (utilization against the ceiling, reset, tolva's calls, tokens, and rise), and the top consumers by repository, stage, recipe, subject (linked to its page), and model                                                                                                                                              |
 | `/log`        | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 All text from the run log, the forge, and runs is escaped; outside links are kept only when they are
@@ -209,7 +209,8 @@ serve:
 ## `operate:status`
 
 Scope `read`. What the daemon on this machine is doing: its loops, queue, running items, last pass,
-forge quotas, today's and this month's budgets, and the disk tolva uses.
+forge quotas, subscription windows against their ceilings, today's and this month's budgets, and
+the disk tolva uses.
 
 ```
 tolva operate:status
@@ -225,9 +226,12 @@ pid runs. The web UI reads the same envelope from `GET /api/operate:status`.
   `stopped`), `startedAt`, `heartbeatAt`, `loops`, `jobs`, `intervalMs`, `pollMs`, `passes`,
   `lastPassAt`, `errors`; `queue` (the current pass's items not started yet) and `running` and
   `stuck` items, each with `repo`, `kind`, `subject`, `version`, and for running and stuck ones
-  `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota`); and
+  `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota` and a
+  subscription window at its ceiling); and
   `quotas`, one per forge credential: `key`, `limit`, `remaining`, `resetAt`, `observedAt`.
-- `budgets`: model spend (`calls`, `costUsd`) against its limit (null without one), each row with
+- `subscription`: each agent's plan windows against the owner's ceilings, as
+  [`operate:usage`](#operateusage) gives `rateLimits`.
+- `budgets`: model spend (`calls`, and `costUsd` of metered calls) against its limit (null without one), each row with
   its `period`: `day` rows for the machine's `scheduler.budget` first, then each configured
   repository's `agents.budget.daily`; then `month` rows for `scheduler.budget.monthly` and each
   repository's `agents.budget.monthly`, where the owner set one.
@@ -350,17 +354,31 @@ tolva operate:usage [--repo <owner/name>] [--since <date>] [--subject pull/<n>] 
 
 Each report counts as the budgets count it: its `usage.calls`, or one call without a count. Tokens
 are what the runner's CLI reported: input (cache reads and writes included), output, cache reads,
-and cache writes; cost is summed where the runner reports it (Claude Code does, Codex does not). A
+and cache writes. Cost counts metered calls only (an API key or a cloud provider, where the runner
+reports a cost: Claude Code does, Codex does not); a call on a flat-rate subscription (a Claude
+Code or Codex login to a plan) counts its calls and tokens but no money, whatever list price the CLI
+quotes, and a report from before billing modes were recorded counts as metered. A
 report's recipe is the one its run's `work/classified` event named (`none` without one); its model
 is the report's `model`, else the model of its first agent report (`unknown` without one). The
 cost per merged improvement is what `stage:improve`'s calls cost in the window divided by the
 `pull/outcome` `merged` events of `improve` origin that happened in it (null without one).
 
+The subscription windows are each agent's plan windows as its latest report gave them (in the
+last eight days, whatever `--since` says): utilization, reset, whether the window still holds
+(`current`, false once it has reset), the owner's ceiling for it (`agents.limits.subscription`), and
+tolva's share: its calls and tokens in the window and how far utilization rose from its first
+report in the window to its last (other use of the plan in between counts too).
+
 `result`: `since`; `totals` (`calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`,
-`cacheWriteTokens`, `costUsd`); `groups` by `day` (oldest first), `repo`, `stage`, `recipe`,
-`subject` (`owner/name pull/154`), and `model` (by cost, then calls), each row its `key` and the
-same totals; and `improvements`: `merged`, `costUsd`, `perMerged`. The text output prints the
-totals, the cost per merged improvement, and the top ten rows of each group (the last ten days).
+`cacheWriteTokens`, `costUsd`); `billing`: the same totals for `metered` and `subscription` calls;
+`groups` by `day` (oldest first), `repo`, `stage`, `recipe`, `subject` (`owner/name pull/154`), and
+`model` (by cost, then calls), each row its `key` and the same totals; `improvements`: `merged`,
+`costUsd`, `perMerged` (metered cost only); and `rateLimits`, one per agent and window: `agent`,
+`plan`, `name` (`session`, `weekly`, ...), `usedPercent`, `resetsAt`, `observedAt`, `current`,
+`ceiling` (null without one), and `tolva` (`calls`, `inputTokens`, `outputTokens`, `risePercent`).
+The text output prints the totals (metered with their cost and subscription apart when both ran),
+the cost per merged improvement while any call was metered, the subscription windows, and the top
+ten rows of each group (the last ten days), with a cost column only while any call was metered.
 
 ## `operate:indicators`
 
