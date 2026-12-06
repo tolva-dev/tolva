@@ -2,6 +2,7 @@ import type { RunProcess } from '@tolva/agents';
 import { toolLabel, type ToolRequirement } from '@tolva/core';
 import { pathLaunch } from './executable.ts';
 import type { Launch } from './launch.ts';
+import type { ProbeCache } from './probes.ts';
 import { prebuiltLaunch, type BuildKind, type PackageLookup } from './prebuilt.ts';
 
 export interface ResolveOptions {
@@ -14,6 +15,8 @@ export interface ResolveOptions {
   cwd: string;
   /** Where the packages of a tool's `prebuilt` builds are installed; none are looked up when absent. */
   packages?: PackageLookup;
+  /** Version probes kept from earlier processes; every probe runs when absent. */
+  probes?: ProbeCache;
 }
 
 const probeTimeoutMs = 30_000;
@@ -85,6 +88,13 @@ function versionArgs(tool: ToolRequirement): string[] {
 }
 
 async function versionOutput(launch: Launch, args: string[], options: ResolveOptions) {
+  const probe = () => probeOutput(launch, args, options);
+  return options.probes
+    ? options.probes.output({ launch, args, env: options.env }, probe)
+    : probe();
+}
+
+async function probeOutput(launch: Launch, args: string[], options: ResolveOptions) {
   const { run, env, cwd } = options;
   const { command, prefix } = launch;
   const input = { command, args: [...prefix, ...args], cwd, env, stdin: '' };
