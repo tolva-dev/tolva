@@ -228,6 +228,38 @@
       ],
       "reexports": ["cart.ts", "format.ts"],
       "signatures": []
+    },
+    {
+      "language": "typescript",
+      "path": "types.ts",
+      "reexported": [
+        {
+          "line": 1,
+          "name": "*"
+        },
+        {
+          "line": 2,
+          "name": "shapes"
+        }
+      ],
+      "reexports": ["cart.ts", "format.ts"],
+      "signatures": [
+        {
+          "exported": true,
+          "kind": "function",
+          "line": 4,
+          "name": "typed",
+          "params": [
+            {
+              "name": "a",
+              "optional": false,
+              "rest": false,
+              "type": "number"
+            }
+          ],
+          "returns": "number"
+        }
+      ]
     }
   ],
   "schema": 1,

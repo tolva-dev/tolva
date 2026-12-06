@@ -150,7 +150,7 @@ only some providers of a module need, such as gitleaks for `secrets`, is marked 
 module runs its other providers without it (`optional: secrets runs without it`). When none of
 a module's providers can run with the tools installed, the module is skipped and the check names
 the tool set each provider needs
-(`complexity is skipped: it needs one of tolva-metrics 0.13.0, lizard 1.26.1`). Modules apply
+(`complexity is skipped: it needs one of tolva-metrics 0.14.0, lizard 1.26.1`). Modules apply
 by the repository's facts, so shellcheck is named only where there are shell scripts.
 
 A `storage` check lists each store's disk use against its size limit (`tools`, `releases`,
