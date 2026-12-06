@@ -1,6 +1,7 @@
-import { workSubjectText, type WorkSubject } from '@tolva/core';
+import { workSubjectText, type SubscriptionRow, type WorkSubject } from '@tolva/core';
 import { href, html, link, time, type Html } from './html.ts';
 import { badge, empty, section, stats, table } from './parts.ts';
+import { windowsSection } from './subscription-parts.ts';
 
 interface Item {
   repo: string;
@@ -37,13 +38,14 @@ export interface SchedulerStatus {
     spent: { calls: number; costUsd: number };
     limit: { calls: number | null; costUsd: number | null };
   }[];
+  subscription?: SubscriptionRow[];
 }
 
-/** The daemon's state, its forge quotas and model budgets, and what runs, waits, and is held. */
+/** The daemon's state, its forge quotas, subscription windows, and model budgets, and what runs, waits, and is held. */
 export function schedulerSections(status: SchedulerStatus): Html {
   const { daemon } = status;
   if (!daemon)
-    return html`${section('Daemon', empty('No daemon has run on this machine.'))}${budgetsSection(status)}`;
+    return html`${section('Daemon', empty('No daemon has run on this machine.'))}${limitSections(status)}`;
   return html`${section(
     'Daemon',
     stats([
@@ -54,7 +56,7 @@ export function schedulerSections(status: SchedulerStatus): Html {
       ['Loops', daemon.loops.join(', ')],
     ]),
   )}
-  ${quotaSection(daemon.quotas)}${budgetsSection(status)}
+  ${quotaSection(daemon.quotas)}${limitSections(status)}
   ${itemSection('Running', daemon.running, 'Nothing is running.')}
   ${itemSection('Stuck', daemon.stuck, 'Nothing ran past its deadline.')}
   ${itemSection('Waiting', daemon.queue, 'The queue is empty.')}
@@ -78,6 +80,10 @@ function quotaSection(quotas: Daemon['quotas']): Html {
   );
 }
 
+function limitSections(status: SchedulerStatus): Html {
+  return html`${windowsSection(status.subscription ?? [])}${budgetsSection(status)}`;
+}
+
 function budgetsSection({ budgets }: SchedulerStatus): Html {
   const of = (spent: number, limit: number | null) =>
     limit === null ? `${spent}` : `${spent} of ${limit}`;
@@ -85,7 +91,7 @@ function budgetsSection({ budgets }: SchedulerStatus): Html {
     'Model budgets',
     table({
       caption: 'Model budgets',
-      head: ['Scope', 'Period', 'Calls', 'Cost (USD)'],
+      head: ['Scope', 'Period', 'Calls', 'Metered cost (USD)'],
       rows: budgets.map((b) => [
         b.scope,
         b.period === 'month' ? 'this month' : 'today',

@@ -365,7 +365,7 @@ Merge, revert, override, and accept rates per repository, origin, and rule.
 
 ### operate:usage
 
-Model calls, tokens, and cost per day, repository, stage, recipe, subject, and model.
+Model calls, tokens, and metered cost per day, repository, stage, recipe, subject, and model, and the subscription windows.
 
 - Aliases: —
 - Scope: `read`
@@ -378,7 +378,7 @@ Model calls, tokens, and cost per day, repository, stage, recipe, subject, and m
 
 ### operate:status
 
-The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use.
+The daemon's loops, queue, running items, last pass, forge quotas, subscription windows, budgets, and disk use.
 
 - Aliases: —
 - Scope: `read`

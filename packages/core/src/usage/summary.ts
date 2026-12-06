@@ -1,4 +1,5 @@
 import type { RunEvent } from '../events/run-event.ts';
+import type { BillingMode } from './billing.ts';
 import { usageRecords, type UsageRecord, type UsageTotals } from './records.ts';
 
 /** What usage is grouped by. */
@@ -11,7 +12,7 @@ export interface UsageRow extends UsageTotals {
   key: string;
 }
 
-/** Improve's model cost against the improvements that merged in the same window. */
+/** Improve's metered model cost against the improvements that merged in the same window. */
 export interface ImprovementCost {
   merged: number;
   costUsd: number;
@@ -21,6 +22,8 @@ export interface ImprovementCost {
 
 export interface UsageSummary {
   totals: UsageTotals;
+  /** The totals of the metered calls, priced in USD, and of the subscription ones, paid flat. */
+  billing: Record<BillingMode, UsageTotals>;
   /** Days oldest first; every other dimension by cost, then calls, highest first. */
   groups: Record<UsageDimension, UsageRow[]>;
   improvements: ImprovementCost;
@@ -41,7 +44,12 @@ export function usageSummary(events: readonly RunEvent[], since: string): UsageS
   const groups = Object.fromEntries(
     usageDimensions.map((dimension) => [dimension, groupBy(records, dimension)]),
   ) as Record<UsageDimension, UsageRow[]>;
-  return { totals: sumOf(records), groups, improvements: improvementCost(events, records, since) };
+  const billing = {
+    metered: sumOf(records.filter((record) => record.billing === 'metered')),
+    subscription: sumOf(records.filter((record) => record.billing === 'subscription')),
+  };
+  const improvements = improvementCost(events, records, since);
+  return { totals: sumOf(records), billing, groups, improvements };
 }
 
 const keyOf: Record<UsageDimension, (record: UsageRecord) => string> = {

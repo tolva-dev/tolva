@@ -22,6 +22,7 @@ Version 1.
 | `reason` | `string` | no |
 | `model` | `string` | no |
 | `usage` | `object` | no |
+| `billing` | `object` | no |
 | `tasks` | `string[]` | no |
 | `reports` | `({ status, summary, changes, blockers, intents, result, schema, task, run })[]` | no |
 | `dropped` | `object[]` | no |

@@ -1,4 +1,4 @@
-import type { JsonSchema } from './agent-contract.ts';
+import type { Billing, JsonSchema } from './agent-contract.ts';
 
 /** A registered agent runner's id, such as claude or codex. */
 export type AgentName = string;
@@ -43,6 +43,8 @@ export interface AgentResult {
   session?: string;
   /** The model that answered, when the agent reports it. */
   model?: string;
+  /** How the call is billed, and the plan's rate-limit windows when it is a subscription. */
+  billing?: Billing;
 }
 
 /** What a runner can do beyond plain prompts, declared by its plugin. */
