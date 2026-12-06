@@ -9,10 +9,6 @@ import { claudePlugin } from '@tolva/plugin-agents-claude';
 import { codexPlugin } from '@tolva/plugin-agents-codex';
 import dependabot from '@tolva/plugin-bots-dependabot';
 import renovate from '@tolva/plugin-bots-renovate';
-import { bitbucketPipelinesPlugin } from '@tolva/plugin-ci-bitbucket-pipelines';
-import { circleciPlugin } from '@tolva/plugin-ci-circleci';
-import { githubActionsPlugin } from '@tolva/plugin-ci-github-actions';
-import { gitlabCiPlugin } from '@tolva/plugin-ci-gitlab-ci';
 import bitbucketPlugin from '@tolva/plugin-forge-bitbucket';
 import githubPlugin from '@tolva/plugin-forge-github';
 import gitlabPlugin from '@tolva/plugin-forge-gitlab';
@@ -26,6 +22,7 @@ import copilot from '@tolva/plugin-reviewers-copilot';
 import greptile from '@tolva/plugin-reviewers-greptile';
 import { registryOf, type Registry } from '../registry.ts';
 import { checkPlugins } from './checks.ts';
+import { ciPlugins } from './ci.ts';
 import { ecosystemPlugins } from './ecosystems.ts';
 import { reportPlugins } from './reports.ts';
 
@@ -46,10 +43,7 @@ const plugins: Plugin[] = [
   email,
   desktop,
   ...reportPlugins,
-  circleciPlugin,
-  githubActionsPlugin,
-  gitlabCiPlugin,
-  bitbucketPipelinesPlugin,
+  ...ciPlugins,
   ...ecosystemPlugins,
   recipes,
   {
