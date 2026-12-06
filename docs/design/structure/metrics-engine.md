@@ -949,8 +949,8 @@ Runs of the engine are cached by the SHA-256 of the build that ran (the package'
 executable the PATH finds) as well as the version, invocation, and tree, so a locally rebuilt
 engine of the same version never reuses another build's results.
 
-The gate action installs the packages of the pinned version next to its bundle
-(`packages/cli/dist/node_modules`, through `node scripts/engine-packages.ts manifest`, the same
+The gate actions install the packages of the pinned version next to their `tolva-ci` bundle
+(`packages/ci/dist/node_modules`, through `node scripts/engine-packages.ts manifest`, the same
 optional dependencies the CLI declares) and goes on without them when they are not published yet.
 
 ### Distribution
@@ -981,7 +981,7 @@ published at the crate's version, and `@tolva/cli` depends on all of them as opt
 at the version it pins (`tolvaMetricsTool.prebuilt`), so a CLI release always runs the engine its
 code was written against.
 
-**WASI.** `packages/cli/src/runtime/tools/wasi-run.ts` (bundled as `dist/wasi-run.js`) runs a
+**WASI.** `packages/runtime/src/tools/wasi-run.ts` (bundled as `dist/wasi-run.js`) runs a
 `wasm32-wasip1` module as its own process: `node --no-warnings wasi-run.js [--dir <path>]...
 <module.wasm> [args]`. The module sees only the preopened directories (the parent of its working
 directory by default, which for a tool run is the scratch directory holding the checkout and the
@@ -994,7 +994,7 @@ identical output.
 ### Checksums
 
 A release build of `@tolva/cli` embeds the SHA-256 of every engine package at the pinned version in
-`packages/cli/src/runtime/tools/embedded-checksums.ts`, keyed by version and package name. The CLI
+`packages/runtime/src/tools/embedded-checksums.ts`, keyed by version and package name. The CLI
 release (`release.yml`) generates it, once the pinned version is on npm, from the `SHA256SUMS` of
 the engine's GitHub release (`node scripts/engine-checksums.ts SHA256SUMS`, which requires a sum for
 every package) and commits it with the release, so the tag and the gate action built from it embed

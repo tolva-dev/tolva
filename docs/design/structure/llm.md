@@ -85,7 +85,7 @@ agents:
 
 A repository's `.tolva/config.yml` takes the same `agents.budget` and may only lower each value;
 the deprecated `review.budgetMinutes` lowers the review timeout. Callers build every task's budget
-with one helper, `taskBudget(ctx, kind, { repo, work })` (`packages/cli/src/runtime/limits/`), which
+with one helper, `taskBudget(ctx, kind, { repo, work })` (`packages/runtime/src/limits/`), which
 also caps `maxCostUsd` at what the day's budgets have left. `runTask` enforces it on its clock:
 
 | Budget       | When                           | Outcome                                                                          |
