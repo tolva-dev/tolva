@@ -35,12 +35,18 @@ describe('tempDir', () => {
 });
 
 describe('run directory cleanup on a signal', () => {
-  const onSignal = () => process.listeners('SIGTERM').find((each) => each.name === 'onSignal');
+  const onSignal = () => process.listeners('SIGTERM').findLast((each) => each.name === 'onSignal');
+
+  /** A fresh module, so its handler is installed whatever files the worker ran before. */
+  async function freshTemp() {
+    vi.resetModules();
+    return import('./temp.ts');
+  }
 
   async function signalled(others: (() => void)[]) {
     const { env } = await machine();
     process.env.TOLVA_TMP = env.TOLVA_TMP;
-    const made = await tempDir('scratch-');
+    const made = await (await freshTemp()).tempDir('scratch-');
     const handler = onSignal();
     const saved = process.listeners('SIGTERM');
     const kill = vi.spyOn(process, 'kill').mockImplementation(() => true);

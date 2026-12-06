@@ -59,7 +59,7 @@ describe('stage:verify smoke checks', () => {
     expect(Date.now() - started).toBeLessThan(20_000);
     expect(out).toContain('| serve | `sleep 30 & echo up` | pass | — |');
     expect(out).toContain('| hang | `sleep 30 & sleep 30` | fail: timed out after 1s |');
-  });
+  }, 20_000);
 
   it('skips the smoke checks on this machine without the owner opting in', async () => {
     const { root, head } = await pullRequest(greeting, { 'greeting.txt': 'bye\n' });
