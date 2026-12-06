@@ -12,10 +12,11 @@ import type { View } from './view.ts';
 export const overviewView: View = {
   path: '/',
   label: 'Overview',
-  async render({ ctx, repo }) {
-    const [decisions, log] = await Promise.all([
+  async render({ ctx, repo, forge }) {
+    const [decisions, log, links] = await Promise.all([
       readCommand<DecisionsView>(ctx, ['operate:decisions', ...repoFlag(repo)]),
       readEvents(ctx, repo),
+      forge,
     ]);
     const open = decisions.ok ? decisions.result.decisions : [];
     if (!repo) return { title: 'Overview', body: repositoriesSection(log, open), refresh: 60 };
@@ -23,8 +24,9 @@ export const overviewView: View = {
       readInClone<StatusView>(ctx, repo, ['repo:status']),
       readInClone<TradeoffView>(ctx, repo, ['quality:tradeoff']),
     ]);
-    const body = html`${statusSection(status)} ${openWorkSection(repo, open, log)}
-    ${tradeoffSection(tradeoff, aspectsSection(status), repo)} ${hotspotsSection(status)}`;
+    const at = { repo, links };
+    const body = html`${statusSection(status, at)} ${openWorkSection(repo, open, log, links)}
+    ${tradeoffSection(tradeoff, aspectsSection(status), repo, links)} ${hotspotsSection(status, at)}`;
     return { title: repo, body, refresh: 60 };
   },
 };

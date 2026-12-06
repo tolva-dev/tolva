@@ -157,6 +157,14 @@ through it with the arrow keys, opens the one match on Enter, and closes it on E
 | `/usage`      | `?range=30\|90` (default 30 days): [`operate:usage`](#operateusage) as totals (cost, calls, input, cached input, and output tokens, cost per merged improvement), the cost per day as bars, and the top consumers by repository, stage, recipe, subject (linked to its page), and model                                                                                                                                                                                                                                                                                                                                                                |
 | `/log`        | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
+Pull request and issue numbers, commits (heads, verdict heads, recorded commits, indicator
+points), and files (finding evidence at its line, recipe evidence, hotspots) carry a small `↗` link
+to the forge, after the in-app link, opening in a new tab with `rel="noopener noreferrer"`; the
+pull request page also says `Open on <forge>`. The URLs are filled from the forge's
+[`ForgeSite` templates](../providers.md) for the repository's remote (its daemon clone's origin,
+the working directory's, or its owner-config `repositories` entry) without asking the forge; a
+repository whose remote no registered forge recognizes gets no forge links.
+
 All text from the run log, the forge, and runs is escaped; outside links are kept only when they are
 `http` or `https`. Status words are always written out, colour only repeats them. Pages send a
 `Content-Security-Policy` that allows only the server's own script and stylesheet (`default-src

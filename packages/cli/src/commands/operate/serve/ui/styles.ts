@@ -21,6 +21,7 @@ export const styles = `:root {
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--text); font: 15px/1.55 var(--body); }
 a { color: var(--link); text-underline-offset: 2px; }
+a.forge { color: var(--muted); text-decoration: none; font-size: 0.85em; padding: 0 2px; } a.forge:hover { color: var(--link); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3, .wordmark { font-family: var(--heading); font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 26px; margin: 8px 0 16px; } h2 { font-size: 19px; margin: 32px 0 10px; } h3 { font-size: 16px; margin: 20px 0 6px; }

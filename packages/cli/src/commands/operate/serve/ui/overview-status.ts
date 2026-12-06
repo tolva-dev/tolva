@@ -1,5 +1,6 @@
 import type { StatusView } from '../../../repo/status/index.ts';
-import { html, short, type Html } from './html.ts';
+import { commitLink, fileLink, unlinked } from './forge-links.ts';
+import { html, type Html } from './html.ts';
 import { badge, empty, notice, section, stats, table } from './parts.ts';
 import type { Read } from './read.ts';
 
@@ -8,7 +9,7 @@ type Aspect = StatusView['quality']['aspects'][number] & { score?: unknown };
 const severity = ['ok', 'dip', 'near', 'breach'];
 
 /** Purpose, features, and the recorded quality, from `repo:status` in the repository's clone. */
-export function statusSection(read: Read<StatusView>): Html {
+export function statusSection(read: Read<StatusView>, { repo, links } = unlinked): Html {
   if (!read.ok) return section('Status', notice(`No status: ${read.error}`));
   const { purpose, features, quality } = read.result;
   return section(
@@ -24,7 +25,7 @@ export function statusSection(read: Read<StatusView>): Html {
         `${status} features`,
         count,
       ]),
-      ['Recorded', quality.commit ? html`<code>${short(quality.commit)}</code>` : 'never'],
+      ['Recorded', quality.commit ? commitLink(links, repo, quality.commit) : 'never'],
     ]),
     quality.recordedAt
       ? `Quality last recorded ${quality.recordedAt.replace('T', ' ').slice(0, 16)}.`
@@ -63,8 +64,9 @@ function worst(aspect: Aspect): string {
 }
 
 /** The hottest files: complexity times churn. */
-export function hotspotsSection(read: Read<StatusView>): Html {
+export function hotspotsSection(read: Read<StatusView>, { repo, links } = unlinked): Html {
   const hotspots = read.ok ? read.result.hotspots : [];
+  const ref = (read.ok && read.result.quality.commit) || 'HEAD';
   const top = Math.max(1, ...hotspots.map((hotspot) => hotspot.score));
   return section(
     'Hotspots',
@@ -75,7 +77,7 @@ export function hotspotsSection(read: Read<StatusView>): Html {
           head: ['Rank', 'File', 'Score', 'Complexity', 'Commits'],
           rows: hotspots.map((hotspot) => [
             String(hotspot.rank),
-            html`<code>${hotspot.path}</code>`,
+            fileLink(links, repo, { ref, path: hotspot.path }),
             html`<meter min="0" max="${top}" value="${hotspot.score}" aria-hidden="true"></meter>
               ${hotspot.score}`,
             String(hotspot.complexity),

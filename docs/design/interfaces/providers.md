@@ -20,6 +20,7 @@ interface ForgeProvider {
   credential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
   personCredential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>; // never an app
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
+  site?(repo: RepoRef): ForgeSite; // its web templates from the remote alone, no credential
   cloneUrl?(slug: string): string; // where the daemon clones a bare `owner/name` from
   appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
   credentialEnvPrefixes?: string[]; // 'GH_', 'GITHUB_': variables no agent environment carries
@@ -78,6 +79,8 @@ interface RepoWeb {
   line: string; // '#L{start}'
   lines: string; // '#L{start}-L{end}'
   pull?: string; // 'https://github.com/o/r/pull/{number}', which release notes link to
+  issue?: string; // 'https://github.com/o/r/issues/{number}'
+  run?: string; // 'https://github.com/o/r/actions/runs/{id}', a CI run
 }
 ```
 
@@ -99,6 +102,9 @@ the normalized `Identity`, a token function, a description, and any problem the 
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
 `web` templates and fit their comments into `limits.commentChars`, naming the forge when sections are
 left out. The templates are plain data, so the verify result carries them as `forge`.
+The optional `ForgeProvider.site(repo)` returns the same `ForgeSite` from the matched remote alone,
+with no credential and no call, so the web UI links pull requests (merge requests on GitLab),
+issues, commits, and files to the forge. GitHub, GitLab, and Bitbucket provide it.
 The optional `ensureLabels(labels)` creates the labels a repository does not have yet, with their
 color and description, and leaves the ones it has; GitHub creates each and ignores `422` (already
 exists). `PullRequestDetails.state` is `open`, `closed`, or `merged` (open when absent).

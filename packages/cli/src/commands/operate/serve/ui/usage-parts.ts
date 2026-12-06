@@ -1,7 +1,8 @@
 import type { UsageRow, UsageTotals } from '@tolva/core';
 import { tokens, usd } from '../../usage/render.ts';
 import { escapeXml } from '../charts.ts';
-import { href, link, raw, type Html } from './html.ts';
+import { noLinks, subjectLink, type ForgeLinks } from './forge-links.ts';
+import { raw, type Html } from './html.ts';
 import { stats, table } from './parts.ts';
 
 /** Calls, tokens, cache reads, and cost as a row of labelled numbers. */
@@ -17,14 +18,19 @@ export function totalsStats(totals: UsageTotals, extra: [string, string][] = [])
 }
 
 /** One group per row with its calls, tokens, and cost; a subject links to its page. */
-export function usageTable(caption: string, rows: readonly UsageRow[], limit = 10): Html {
+export function usageTable(
+  caption: string,
+  rows: readonly UsageRow[],
+  limit = 10,
+  links = noLinks,
+): Html {
   return table({
     caption,
     head: [caption, 'Calls', 'Input', 'Cached', 'Output', 'Cost'],
     rows: rows
       .slice(0, limit)
       .map((row) => [
-        keyCell(row.key),
+        keyCell(row.key, links),
         row.calls,
         tokens(row.inputTokens),
         tokens(row.cacheReadTokens),
@@ -36,9 +42,10 @@ export function usageTable(caption: string, rows: readonly UsageRow[], limit = 1
 }
 
 /** `owner/name pull/12` links to that pull request's page; any other key is text. */
-function keyCell(key: string): Html | string {
-  const pull = /^(\S+) pull\/(\d+)$/.exec(key);
-  return pull ? link(href('/pull', { repo: pull[1], number: pull[2] }), key) : key;
+function keyCell(key: string, links: ForgeLinks): Html | string {
+  const subject = /^(\S+) (pull|issue)\/(\d+)$/.exec(key);
+  if (!subject?.[1] || !subject[2]) return key;
+  return subjectLink(links, subject[1], { kind: subject[2], number: Number(subject[3]) }, key);
 }
 
 /** Cost per day as bars, one per day with calls, labelled for screen readers. */

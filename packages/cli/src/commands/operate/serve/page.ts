@@ -1,3 +1,5 @@
+import { forgeSites } from './forge-sites.ts';
+import { noLinks, type ForgeLinks } from './ui/forge-links.ts';
 import { layout } from './ui/layout.ts';
 import { notice } from './ui/parts.ts';
 import type { Reader } from './ui/read.ts';
@@ -46,12 +48,20 @@ export async function page({
   if (!view) return undefined;
   const repo = repoOf(url.searchParams);
   const named = url.searchParams.get('repo')?.trim();
+  const catalog = readCatalog(ctx);
+  const forge = catalog.then((entries) => linksOf(ctx, [...entries.map((e) => e.repo), repo]));
   const [body, repos] = await Promise.all([
     named && !repo
       ? { title: view.label, body: notice(`Not a repository: ${named}; use owner/name.`) }
-      : view.render({ ctx, query: url.searchParams, repo, actions, fromHere }),
-    readCatalog(ctx),
+      : view.render({ ctx, query: url.searchParams, repo, actions, fromHere, forge }),
+    catalog,
   ]);
   const nav = views.filter((each) => !each.hidden).map(({ path, label }) => ({ path, label }));
   return layout({ ...body, path: view.path, repo, nav, actions, token, repos, now: new Date() });
+}
+
+/** The forge links of the repositories a page may show; none when the remotes cannot be read. */
+function linksOf(ctx: Reader, repos: (string | undefined)[]): Promise<ForgeLinks> {
+  const named = repos.filter((repo): repo is string => repo !== undefined);
+  return forgeSites(ctx, named).catch(() => noLinks);
 }
