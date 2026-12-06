@@ -31,6 +31,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - run: pnpm build
+      - name: tolva-ci stays within its size and startup budget
+        run: pnpm --filter @tolva/ci budget
       - name: Generated docs reference is up to date
         run: pnpm --filter site gen && git diff --exit-code -- site/src/content/docs/reference
       - run: pnpm --filter site build

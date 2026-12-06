@@ -24,6 +24,7 @@
   },
   "scripts": {
     "build": "node build.ts",
+    "budget": "node budget.ts",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
