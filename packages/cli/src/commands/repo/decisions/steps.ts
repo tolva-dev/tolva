@@ -17,7 +17,7 @@ import { decisionDraft, withdrawnComment } from './body.ts';
 import type { DecisionInputs, Tracked } from './plan.ts';
 import { resolveOpen } from './resolve.ts';
 
-export type DecisionOutcome =
+type DecisionOutcome =
   'created' | 'updated' | 'unchanged' | 'deferred' | 'settled' | 'closed' | 'held';
 
 export interface DecisionResult {
