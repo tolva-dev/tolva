@@ -289,7 +289,8 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 | ci                  | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                         |
 | coverage            | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                       |
 | bench               | `bench/result:<benchmark>`                   | performance efficiency | R    | `tolva-bench`                          |
-| bench               | `bench/regression`                           | performance efficiency | R    | `tolva-bench` with a base              |
+| bench               | `bench/regression`                           | performance efficiency | A    | `tolva-bench` with a base              |
+| bench               | `bench/slow`                                 | performance efficiency | A    | `tolva-bench`, `modules.bench.targets` |
 | types               | `types/escapes`                              | maintainability        | A    | TypeScript or Python                   |
 | types               | `types/strict-off`                           | maintainability        | A    | TypeScript, JVM, C#, PHP, Swift, Dart  |
 | metrics             | `metrics/long-files`                         | maintainability        | A    |                                        |
@@ -483,7 +484,12 @@ charted. Their scale in the trade-off is 5% of the base value. Timings depend on
 they are judged only head against base measured beside it in one CI job: `bench/regression`
 counts the benchmarks worse than their base by more than `modules.bench.threshold` percent (10) and
 more than `modules.bench.noise` (2) standard deviations of the difference, and Verify raises each
-new one as a `bench/regression` finding, which asks for a decision.
+new one as a `bench/regression` finding, which asks for a decision. `bench/slow` counts the head
+benchmarks worse than their `modules.bench.targets` value. With `revise.bench` (a command printing a
+`tolva-bench` file) on the base branch, `stage:improve` fixes either rule's benchmark with the `perf`
+recipe: an agent climbs in rounds, each kept only when the benchmarks measured on one machine are
+faster than the round before beyond the noise, and the tests and the differential checks must stay
+the same.
 
 Other raw values come from lockfiles and sources rather than the engine, with the same rules:
 
@@ -561,7 +567,7 @@ the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/iss
 | Review                                     | tolva's review with refutation and panels, dependency review for the registries in [Ecosystems](#ecosystems), and external reviewers                                                                                                                                                                                                                                                     | [#91](https://github.com/tolva-dev/tolva/issues/91), [#235](https://github.com/tolva-dev/tolva/issues/235) |
 | [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` and `resolve-conflicts` repairs                                                                                                                                                                                                                                                                                          |                                                                                                            |
 | [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                                                                                                                                                                                                                                    | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
-| [Improve](design/stages/improve/README.md) | Deterministic fixes and the `improve-fix` recipe, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                                                                                                                                                                                                                                         | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
+| [Improve](design/stages/improve/README.md) | Deterministic fixes, the `improve-fix` recipe, and the `perf` recipe for benchmarks, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                                                                                                                                                                                                      | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
 | Learn                                      | Ignore proposals for improvements closed unmerged or declined by the fix agent                                                                                                                                                                                                                                                                                                           |                                                                                                            |
 | [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                                                                                                                                                             | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
 | [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke and the API diff, breaking API changes making the release major, the `release` decision, and the tag and forge release                                                               | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
@@ -602,7 +608,7 @@ and the size and complexity totals); the rest are under [Not yet](#not-yet).
 Runtime methods are selected by origin, Improve rule, and semver jump: smoke checks run for
 `dependency` changes and the `improve` changes of `unused` rules (read from the
 `tolva/improve/<rule>` branch), differential checks for the `improve` changes of refactoring rules
-(`complexity`, `duplicates`, `metrics`) and dependency majors (the largest jump the dependency update
+(`complexity`, `duplicates`, `metrics`, `bench`) and dependency majors (the largest jump the dependency update
 readers find in the diff, else the one the title names), and either for `human` and `build` only
 when `verify.runtime.<method>.origins` lists them, which also runs them for every change of a listed
 origin; claim cases run on every change

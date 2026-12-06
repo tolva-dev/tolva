@@ -4,6 +4,7 @@ import { gitTree } from '../../../runtime/git/tree.ts';
 import { fetchAllowed } from '../../../runtime/tools/local.ts';
 import type { BundledTools } from '../../../runtime/measure/bundled-tools.ts';
 import type { MeasureOptions } from './measure.ts';
+import { storedBaseReport, type MeasureBase } from './base-store.ts';
 
 /** What else the base measurement reads, such as the benchmark baseline the head carries. */
 export type BaseInputs = unknown;
@@ -16,19 +17,20 @@ const reports = new Map<string, { at: number; report: Promise<CheckReport> }>();
  * The base report measured once per process for every check of the same base: same tree, the
  * same modules, config (with the revision repository plugins load from), history, weights,
  * selection, and tool environment. Entries last ten minutes, so a tool installed meanwhile counts;
- * a base whose tree cannot be named is measured every time.
+ * a base whose tree cannot be named is measured every time. A miss reads the report other processes
+ * stored (`storedBaseReport`) before measuring.
  */
 export async function cachedBaseReport(
   where: { root: string; revision: string; inputs?: BaseInputs },
   options: MeasureOptions,
-  measure: () => Promise<CheckReport>,
+  measure: MeasureBase,
   now: number = Date.now(),
 ): Promise<CheckReport> {
   const key = await baseKey(where, options).catch(() => undefined);
-  if (key === undefined) return measure();
+  if (key === undefined) return measure(options);
   const known = reports.get(key);
   if (known && now - known.at < ttlMs) return known.report;
-  const report = measure();
+  const report = storedBaseReport(key, options, measure, now);
   remember(key, { at: now, report });
   report.catch(() => reports.delete(key));
   return report;
