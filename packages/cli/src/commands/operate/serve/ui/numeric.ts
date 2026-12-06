@@ -18,8 +18,8 @@ export function numericColumns(rows: readonly (readonly Cell[])[]): boolean[] {
   });
 }
 
+/** A cell's text; markup with elements in it is never a bare number. */
 function textOf(cell: Cell): string {
-  if (typeof cell === 'number') return String(cell);
-  const text = typeof cell === 'string' ? cell : cell.html.replace(/<[^>]*>/g, '');
-  return text.replace(/\s+/g, ' ').trim();
+  const text = typeof cell === 'object' ? cell.html : String(cell);
+  return text.includes('<') ? '<markup>' : text.replace(/\s+/g, ' ').trim();
 }

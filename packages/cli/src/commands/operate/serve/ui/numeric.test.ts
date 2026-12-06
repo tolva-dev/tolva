@@ -14,7 +14,8 @@ describe('numericColumns', () => {
     { name: 'placeholders aside', rows: [['-'], ['4']], numeric: [true] },
     { name: 'only placeholders', rows: [['-'], ['-']], numeric: [false] },
     { name: 'words', rows: [['improve'], ['3']], numeric: [false] },
-    { name: 'markup around a number', rows: [[html`<strong>12</strong>`]], numeric: [true] },
+    { name: 'markup around a number', rows: [[html`<strong>12</strong>`]], numeric: [false] },
+    { name: 'escaped text of a number', rows: [[html`${12}`]], numeric: [true] },
     { name: 'times', rows: [[html`<time>2026-12-06 12:00</time>`]], numeric: [false] },
     {
       name: 'mixed columns',
