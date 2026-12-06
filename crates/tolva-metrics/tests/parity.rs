@@ -1,7 +1,11 @@
 //! Parity with lizard 1.26.1, which the complexity module runs today: the cyclomatic complexity,
 //! lines of code, and name of every fixture function match lizard's recorded output
-//! (`scripts/record-lizard.sh`), except for the deliberate differences below.
+//! (`scripts/record-lizard.sh`), except for the deliberate differences below. The fixtures are read
+//! from a copy under real names (`copied`).
 
+mod copied;
+
+use copied::Copied;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use tolva_metrics::FunctionMetrics;
@@ -88,8 +92,9 @@ fn is_documented((path, start, _): &Key) -> bool {
 }
 
 fn ours() -> BTreeMap<Key, Measured> {
-    let root = fixtures();
-    tolva_metrics::analyze(&root, &tolva_metrics::discover(&root, &[]))
+    let copy = Copied::of(&fixtures(), "parity");
+    let root = copy.path();
+    tolva_metrics::analyze(root, &tolva_metrics::discover(root, &[]))
         .files
         .into_iter()
         .flat_map(|file| {
