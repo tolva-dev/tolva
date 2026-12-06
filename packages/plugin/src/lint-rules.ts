@@ -1,7 +1,7 @@
 import { byteEditsFix, type ByteEdit } from './byte-edits.ts';
 import type { Provider, Rule } from './contract.ts';
 import type { ModuleRules } from './ecosystem-checks.ts';
-import { outputOf, signalOf } from './helpers.ts';
+import { outputOf, signalOf, type SignalSpec } from './helpers.ts';
 import type { IgnoreFile } from './ignore-files.ts';
 import type { AnchoredFinding, LineFinding } from './tool-files.ts';
 
@@ -59,12 +59,24 @@ export function editableFindingSignal(
   finding: AnchoredFinding<LintFinding>,
 ) {
   const signal = signalOf(rule, module, {
-    target: { kind: 'file', id: finding.path },
-    location: { path: finding.path, startLine: finding.line },
-    message: `${finding.code}: ${finding.message}`,
+    ...lineFindingSpec(finding),
     value: { code: finding.code, ...(finding.edits && { edits: finding.edits }) },
-    key: [finding.path, finding.code, finding.anchor],
     fixable: finding.edits ? 'deterministic' : 'agent',
   });
   return { ...signal, severity: finding.severity };
+}
+
+/**
+ * The parts of a signal spec every tool finding at a line shares: its file and line, its code and
+ * message, keyed by its anchor so it keeps its fingerprint when the line moves.
+ */
+export function lineFindingSpec(
+  finding: AnchoredFinding<LineFinding>,
+): Pick<SignalSpec, 'target' | 'location' | 'message' | 'key'> {
+  return {
+    target: { kind: 'file', id: finding.path },
+    location: { path: finding.path, startLine: finding.line },
+    message: `${finding.code}: ${finding.message}`,
+    key: [finding.path, finding.code, finding.anchor],
+  };
 }
