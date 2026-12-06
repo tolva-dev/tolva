@@ -29,9 +29,10 @@ export interface View {
   render(request: PageRequest): Promise<PageBody>;
 }
 
-const slug = /^[\w.-]+\/[\w.-]+$/;
+/** `owner/name`, where a GitLab owner may be a nested group path. */
+const slug = /^[\w.-]+(?:\/[\w.-]+)+$/;
 
-/** The repository a query names, when it is a valid `owner/name`. */
+/** The repository a query names, when it is a valid `owner/name` (or `group/sub/name`). */
 export function repoOf(query: URLSearchParams): string | undefined {
   const repo = query.get('repo')?.trim();
   return repo && slug.test(repo) && !repo.includes('..') ? repo : undefined;

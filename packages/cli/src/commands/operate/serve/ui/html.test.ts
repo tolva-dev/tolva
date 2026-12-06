@@ -72,7 +72,9 @@ describe('repoOf', () => {
     ['repo=%20o/r%20', 'o/r'],
     ['repo=o', undefined],
     ['repo=../..', undefined],
-    ['repo=o/r/x', undefined],
+    ['repo=group/sub/name', 'group/sub/name'],
+    ['repo=o/../x', undefined],
+    ['repo=o//x', undefined],
     ['', undefined],
   ])('%s', (query, expected) => expect(repoOf(new URLSearchParams(query))).toBe(expected));
 });
