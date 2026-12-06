@@ -1,8 +1,10 @@
 import {
+  archiveUrls,
   failure,
   fetchJson,
   installTimeFinding,
   publishedDiff,
+  registryNotes,
   untarGz,
   withoutTopDirectory,
   type DependencyUpdate,
@@ -16,20 +18,18 @@ export interface CrateVersion {
 
 /** The crates.io metadata of both versions and the diff of their `.crate` archives. */
 export async function cratesUpstream(
-  { name, from, to }: DependencyUpdate,
+  update: DependencyUpdate,
   tools: UpstreamTools,
 ): Promise<UpstreamFacts> {
-  const [before, after] = await Promise.all(
-    [from, to].map((version) => versionOf(name, version, tools)),
-  );
-  const notes = versionNotes(before, after);
+  const notes = await registryNotes(update, tools, versionOf, versionNotes);
   try {
-    const crates = { from: crateUrl(name, from), to: crateUrl(name, to) };
-    const { diff, added, changed } = await publishedDiff(tools, crates, (crate) =>
-      withoutTopDirectory(untarGz(crate)),
+    const { diff, added, changed } = await publishedDiff(
+      tools,
+      archiveUrls(update, crateUrl),
+      (crate) => withoutTopDirectory(untarGz(crate)),
     );
     const build = changed.includes('build.rs') ? ['build.rs changes; it runs at build time'] : [];
-    const findings = added.includes('build.rs') ? [buildScriptFinding(name)] : [];
+    const findings = added.includes('build.rs') ? [buildScriptFinding(update.name)] : [];
     return { diff, notes: [...notes, ...build], findings };
   } catch (error) {
     return { diff: failure('crate download', error), notes, findings: [] };

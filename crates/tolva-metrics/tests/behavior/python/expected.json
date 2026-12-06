@@ -1,0 +1,272 @@
+[
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "flask",
+          "kind": "route",
+          "line": 17,
+          "name": "GET /"
+        },
+        {
+          "framework": "flask",
+          "kind": "route",
+          "line": 61,
+          "name": "GET /create"
+        },
+        {
+          "framework": "flask",
+          "kind": "route",
+          "line": 61,
+          "name": "POST /create"
+        },
+        {
+          "framework": "flask",
+          "kind": "route",
+          "line": 87,
+          "name": "GET /<int:id>/update"
+        },
+        {
+          "framework": "flask",
+          "kind": "route",
+          "line": 87,
+          "name": "POST /<int:id>/update"
+        },
+        {
+          "framework": "flask",
+          "kind": "route",
+          "line": 114,
+          "name": "POST /<int:id>/delete"
+        }
+      ],
+      "language": "python",
+      "path": "blog.py"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "fastapi",
+          "kind": "route",
+          "line": 17,
+          "name": "GET /"
+        },
+        {
+          "framework": "fastapi",
+          "kind": "route",
+          "line": 22,
+          "name": "GET /{item_id}"
+        },
+        {
+          "framework": "fastapi",
+          "kind": "route",
+          "line": 30,
+          "name": "PUT /{item_id}"
+        }
+      ],
+      "language": "python",
+      "path": "items.py"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 28,
+          "name": "--repo-home"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 35,
+          "name": "--config"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 42,
+          "name": "--verbose"
+        },
+        {
+          "framework": "click",
+          "kind": "command",
+          "line": 45,
+          "name": "cli"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 64,
+          "name": "--shallow"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 69,
+          "name": "--rev"
+        },
+        {
+          "framework": "click",
+          "kind": "command",
+          "line": 73,
+          "name": "clone"
+        },
+        {
+          "framework": "click",
+          "kind": "command",
+          "line": 92,
+          "name": "delete"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 102,
+          "name": "--username"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 103,
+          "name": "--email"
+        },
+        {
+          "framework": "click",
+          "kind": "command",
+          "line": 106,
+          "name": "setuser"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 118,
+          "name": "--message"
+        },
+        {
+          "framework": "click",
+          "kind": "command",
+          "line": 127,
+          "name": "commit"
+        },
+        {
+          "framework": "click",
+          "kind": "flag",
+          "line": 156,
+          "name": "--force"
+        },
+        {
+          "framework": "click",
+          "kind": "command",
+          "line": 162,
+          "name": "copy"
+        }
+      ],
+      "language": "python",
+      "path": "repo.py"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "fastapi",
+          "kind": "route",
+          "line": 8,
+          "name": "GET /"
+        }
+      ],
+      "language": "python",
+      "path": "test_main.py",
+      "tests": [
+        {
+          "line": 16,
+          "name": "test_read_main"
+        }
+      ]
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 33,
+          "name": "--sort-keys"
+        },
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 35,
+          "name": "--no-ensure-ascii"
+        },
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 37,
+          "name": "--json-lines"
+        },
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 41,
+          "name": "--indent"
+        },
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 44,
+          "name": "--tab"
+        },
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 47,
+          "name": "--no-indent"
+        },
+        {
+          "framework": "argparse",
+          "kind": "flag",
+          "line": 50,
+          "name": "--compact"
+        }
+      ],
+      "language": "python",
+      "path": "tool.py"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "typer",
+          "kind": "command",
+          "line": 8,
+          "name": "create"
+        },
+        {
+          "framework": "typer",
+          "kind": "command",
+          "line": 13,
+          "name": "delete"
+        },
+        {
+          "framework": "typer",
+          "kind": "command",
+          "line": 18,
+          "name": "sell"
+        }
+      ],
+      "language": "python",
+      "path": "typer_items.py"
+    }
+  }
+]

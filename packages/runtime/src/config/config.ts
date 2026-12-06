@@ -14,7 +14,7 @@ import {
 } from '@tolva/core';
 import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
-import { budgetConfig, machineBudget, writesConfig } from './limits.ts';
+import { agentLimits, budgetConfig, machineBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
 import { reviseConfig } from './revise.ts';
@@ -223,6 +223,7 @@ export const ownerConfig = z.strictObject({
       order: z.array(z.string()),
       env: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)),
       budget: budgetConfig,
+      limits: agentLimits,
       guidance: z
         .string()
         .describe(

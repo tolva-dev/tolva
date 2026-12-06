@@ -36,6 +36,10 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget.monthly` | `object` | Per repository and UTC calendar month; the daemon starts no model work past it. |
 | `agents.budget.monthly.calls` | `number` | — |
 | `agents.budget.monthly.costUsd` | `number` | — |
+| `agents.limits` | `object` | Limits on agent use beyond the USD budgets: subscription utilization ceilings. |
+| `agents.limits.subscription` | `object` | Percent of a flat-rate plan window (`session`: the 5-hour one, `weekly`, or another window an agent reports, such as `weekly-opus`) at or above which the daemon starts no agent work until the window resets. |
+| `agents.limits.subscription.session` | `number` | — |
+| `agents.limits.subscription.weekly` | `number` | — |
 | `agents.guidance` | `string` | Guidance appended to every agent task's instructions; it cannot change the contract. |
 | `recipes` | `map of object` | Per work type, as in the repository config; limits only lower the repository's. |
 | `recipes.<name>` | `object` | — |

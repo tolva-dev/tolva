@@ -2,11 +2,12 @@ import { workSubjectText } from '@tolva/core';
 import type { ForgeQuota } from '@tolva/forge';
 import type { StatusItem } from '@tolva/runtime/daemon/status-file.ts';
 import { storageLines } from '@tolva/runtime/storage/render.ts';
+import { windowText } from '../usage/windows.ts';
 import type { BudgetRow } from './budgets.ts';
 import type { StatusView } from './index.ts';
 
-/** The daemon's state, then what runs, is stuck, waits, and is held back, then quotas, budgets, and disk. */
-export function renderStatus({ daemon, budgets, storage }: StatusView): string {
+/** The daemon's state, then what runs, is stuck, waits, and is held back, then quotas, subscription windows, budgets, and disk. */
+export function renderStatus({ daemon, budgets, subscription, storage }: StatusView): string {
   const lines = daemon
     ? [
         `Daemon ${daemon.pid} ${daemon.alive ? daemon.state : 'not running'} since ${daemon.startedAt}, heartbeat ${daemon.heartbeatAt}`,
@@ -28,7 +29,9 @@ export function renderStatus({ daemon, budgets, storage }: StatusView): string {
       ]
     : ['No daemon has run on this machine'];
   const disk = section('Disk', storageLines(storage));
-  return [...lines, ...section('Budgets', budgets.map(budgetText)), ...disk].join('\n');
+  const windows = section('Subscription windows', subscription.map(windowText));
+  const money = section('Budgets (USD of metered calls)', budgets.map(budgetText));
+  return [...lines, ...windows, ...money, ...disk].join('\n');
 }
 
 function section(title: string, rows: string[]): string[] {

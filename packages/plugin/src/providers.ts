@@ -5,6 +5,7 @@ import type { Agent } from './agent.ts';
 import type { Forge, ForgeView } from './forge/forge.ts';
 import type { Credential as HostCredential } from './forge/identity.ts';
 import type { RepoRef } from './forge/repo.ts';
+import type { ForgeSite } from './forge/web.ts';
 import type { WebhookIntake } from './forge/webhook.ts';
 import type { ReviewOutcome } from './review.ts';
 
@@ -18,6 +19,8 @@ export interface ForgeProvider<Repo = RepoRef, Credential = HostCredential, Clie
   /** The person's own credential, for answers to decisions; never an app identity. */
   personCredential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
   open(repo: Repo, credential: Credential): Client;
+  /** How the forge shows the repository on the web, from its remote alone: no credential, no call. */
+  site?(repo: Repo): ForgeSite;
   /** Where the daemon clones an `owner/name` repository from. */
   cloneUrl?(slug: string): string;
   /** Registering tolva's app, for forges that act as an app when one is configured. */

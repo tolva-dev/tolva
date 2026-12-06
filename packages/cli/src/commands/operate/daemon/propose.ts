@@ -46,7 +46,7 @@ export interface Swept {
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
-export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
+const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   record: 'record',
   review: 'review',
   revise: 'revise',

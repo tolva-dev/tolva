@@ -5,10 +5,13 @@ import {
   withTempFile,
   type Agent,
   type AgentPrompt,
+  type AgentResult,
+  type Billing,
   type RunProcess,
 } from '@tolva/agents';
 import type { JsonSchema } from '@tolva/plugin';
 import { parseCodex } from './parse.ts';
+import { codexHome, rolloutBilling } from './rollout.ts';
 
 /** Codex's own login and configuration, such as OPENAI_API_KEY or CODEX_HOME. */
 export const codexEnvPrefixes = ['OPENAI_', 'CODEX_'];
@@ -17,6 +20,8 @@ export function codexAgent(
   run: RunProcess = runProcess,
   env = agentEnv(process.env, [], codexEnvPrefixes),
   model?: string,
+  billing: (thread: string) => Promise<Billing | undefined> = (thread) =>
+    rolloutBilling(codexHome(env), thread),
 ): Agent {
   return {
     name: 'codex',
@@ -26,9 +31,17 @@ export function codexAgent(
         const sent = withSystem(prompt);
         const args = codexArgs(sent, schemaFile, model);
         const result = parseCodex(await run(agentProcess('codex', args, sent, env)));
-        return model && result.ok ? { ...result, model } : result;
+        return withBilling(model && result.ok ? { ...result, model } : result, billing);
       }),
   };
+}
+
+async function withBilling(
+  result: AgentResult,
+  billing: (thread: string) => Promise<Billing | undefined>,
+): Promise<AgentResult> {
+  const found = result.session ? await billing(result.session).catch(() => undefined) : undefined;
+  return found ? { ...result, billing: found } : result;
 }
 
 /** The largest system prompt passed as an argument; a longer one is prepended to the prompt. */

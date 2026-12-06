@@ -7,7 +7,7 @@ import {
   type Trend,
 } from '@tolva/core';
 
-export interface IndicatorPoint {
+interface IndicatorPoint {
   at: string;
   commit: string | null;
   value: number;

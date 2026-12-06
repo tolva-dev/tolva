@@ -1,14 +1,13 @@
 import {
   byteEditsFix,
+  editableFindingSignal,
   outputOf,
-  signalOf,
-  type AnchoredFinding,
   type Ecosystem,
   type Module,
   type Plugin,
   type Rule,
 } from '@tolva/plugin';
-import { semgrep, type PatternFinding } from './semgrep.ts';
+import { semgrep } from './semgrep.ts';
 import { semgrepIgnores } from './semgrep-ignores.ts';
 
 export { ruleIdOf } from './rule-files.ts';
@@ -59,22 +58,10 @@ function patternRule(id: string, summary: string, aspect: Rule['aspect'], securi
     detect: (input) =>
       outputOf(input, semgrep)
         .filter((finding) => finding.security === security)
-        .map((finding) => findingSignal(rule, finding)),
+        .map((finding) => editableFindingSignal(rule, 'patterns', finding)),
     fix: async (signal, { fs }) => byteEditsFix(signal, fs),
   };
   return rule;
-}
-
-function findingSignal(rule: Rule, finding: AnchoredFinding<PatternFinding>) {
-  const signal = signalOf(rule, 'patterns', {
-    target: { kind: 'file', id: finding.path },
-    location: { path: finding.path, startLine: finding.line },
-    message: `${finding.code}: ${finding.message}`,
-    value: { code: finding.code, ...(finding.edits && { edits: finding.edits }) },
-    key: [finding.path, finding.code, finding.anchor],
-    fixable: finding.edits ? 'deterministic' : 'agent',
-  });
-  return { ...signal, severity: finding.severity };
 }
 
 export const plugin: Plugin = {

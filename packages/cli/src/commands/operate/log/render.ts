@@ -1,4 +1,10 @@
-import { subjectText, type EventKind, type EventPayload, type RunEvent } from '@tolva/core';
+import {
+  billingModeOf,
+  subjectText,
+  type EventKind,
+  type EventPayload,
+  type RunEvent,
+} from '@tolva/core';
 
 /** `<at>  <kind>  <repo> [subject]  <what happened>`. */
 export function renderEvent(event: RunEvent): string {
@@ -24,8 +30,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
     `${topic} ${state} ${chosen.join(',')} by ${by}`.replace(/\s+/g, ' '),
   'agent/task': ({ stage, task, outcome, checks }) =>
     `${stage} ${task.kind} ${task.id} ${outcome}${checks ? ` checks ${checks}` : ''}`,
-  'agent/report': ({ stage, agent, outcome, usage, reports, checks }) =>
-    `${stage} ${agent} ${outcome}${reportOf(reports?.at(-1), checks)}${usage?.costUsd === undefined ? '' : ` $${usage.costUsd.toFixed(2)}`}`,
+  'agent/report': (payload) =>
+    `${payload.stage} ${payload.agent} ${payload.outcome}${reportOf(payload.reports?.at(-1), payload.checks)}${spentOf(payload)}`,
   write: ({ kind, outcome, as, reason }) =>
     `${kind} ${outcome}${as === 'person' ? ' as person' : ''}${reason ? `: ${reason}` : ''}`,
   'work/limited': ({ kind, reason, until }) =>
@@ -78,4 +84,10 @@ function reportOf(
 function detailOf(event: RunEvent): string {
   const render = details[event.kind] as ((payload: unknown) => string) | undefined;
   return render ? render(event.payload) : '';
+}
+
+/** A metered call's cost; a subscription call is paid flat and says so. */
+function spentOf(payload: EventPayload<'agent/report'>): string {
+  if (billingModeOf(payload) === 'subscription') return ' (subscription)';
+  return payload.usage?.costUsd === undefined ? '' : ` $${payload.usage.costUsd.toFixed(2)}`;
 }

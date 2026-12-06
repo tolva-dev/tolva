@@ -20,6 +20,7 @@ interface ForgeProvider {
   credential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
   personCredential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>; // never an app
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
+  site?(repo: RepoRef): ForgeSite; // its web templates from the remote alone, no credential
   cloneUrl?(slug: string): string; // where the daemon clones a bare `owner/name` from
   appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
   credentialEnvPrefixes?: string[]; // 'GH_', 'GITHUB_': variables no agent environment carries
@@ -78,6 +79,8 @@ interface RepoWeb {
   line: string; // '#L{start}'
   lines: string; // '#L{start}-L{end}'
   pull?: string; // 'https://github.com/o/r/pull/{number}', which release notes link to
+  issue?: string; // 'https://github.com/o/r/issues/{number}'
+  run?: string; // 'https://github.com/o/r/actions/runs/{id}', a CI run
 }
 ```
 
@@ -99,6 +102,9 @@ the normalized `Identity`, a token function, a description, and any problem the 
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
 `web` templates and fit their comments into `limits.commentChars`, naming the forge when sections are
 left out. The templates are plain data, so the verify result carries them as `forge`.
+The optional `ForgeProvider.site(repo)` returns the same `ForgeSite` from the matched remote alone,
+with no credential and no call, so the web UI links pull requests (merge requests on GitLab),
+issues, commits, and files to the forge. GitHub, GitLab, and Bitbucket provide it.
 The optional `ensureLabels(labels)` creates the labels a repository does not have yet, with their
 color and description, and leaves the ones it has; GitHub creates each and ignores `422` (already
 exists). `PullRequestDetails.state` is `open`, `closed`, or `merged` (open when absent).
@@ -409,10 +415,24 @@ interface AgentRunner {
 An `AgentResult` carries the `usage` its command reported, normalized at the plugin boundary:
 `inputTokens` (every input token, the cached ones included), `outputTokens`, `cacheReadTokens` and
 `cacheWriteTokens` (parts of the input), and `costUsd` when the command reports a cost, plus the
-`model` that answered. `claude` reads them from `--output-format json` (`usage`, `total_cost_usd`,
+`model` that answered. `claude` reads them from the `result` event of `--output-format stream-json` (`usage`, `total_cost_usd`,
 the main model of `modelUsage`); `codex` from the `turn.completed` event of `exec --json` (no cost,
 and the model the recipe asked for). Each plugin keeps a recorded output of its command as a test
 fixture (`src/recorded/`).
+
+It also carries the call's `billing`, normalized the same way: `mode` (`subscription` for a
+flat-rate plan the CLI is logged in to, `metered` for an API key or a cloud provider), the `plan`
+when the CLI names it, and the plan's rate-limit `windows` after the call (`name`: `session` for the
+5-hour window, `weekly`, or another the CLI names; `usedPercent`; `resetsAt`; `windowMinutes`).
+`claude` runs with `--output-format stream-json --verbose` and reads the mode from the `init`
+event's `apiKeySource` (`none` for a claude.ai login) and the providers of `modelUsage` (Bedrock and
+Vertex are metered), the windows from its `rate_limit_event`s (`unifiedWindows`, utilization 0 to
+1), and the plan once per runner from `claude auth status --json`, keeping only
+`subscriptionType`. `codex exec --json` reports no rate limits, so `codex` reads the last
+`token_count` of the thread's session rollout under `$CODEX_HOME/sessions` (else `~/.codex`):
+`rate_limits.plan_type` for a ChatGPT login (none for an API key), and `primary` and `secondary`
+`used_percent`, `window_minutes`, and `resets_at`. A runner that cannot tell leaves `billing` out,
+and the call counts as metered.
 
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
 `AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime

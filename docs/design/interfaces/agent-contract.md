@@ -112,6 +112,12 @@ What comes back. The model writes the first group of fields; the runner adds the
       "cacheWriteTokens": 1400,
       "costUsd": 0.21,
     },
+    // When the runner can tell: a flat-rate plan with its windows after the call, or "metered"
+    "billing": {
+      "mode": "subscription",
+      "plan": "max",
+      "windows": [{ "name": "weekly", "usedPercent": 26, "resetsAt": "2026-12-11T10:00:00.000Z" }],
+    },
   },
 }
 ```
@@ -208,7 +214,7 @@ How code uses each result beyond the status rules above:
   with the errors (never more replies than the task's `rounds`); after that the call fails.
 - **One entry point.** `runTask(agent, task, { cwd })` in `@tolva/agents` builds the prompt from the
   task, sends it, validates the reply, and returns either the report with `run` filled (agent,
-  model when the runner reports it, session, rounds, duration, summed usage) or `failed` with the
+  model when the runner reports it, session, rounds, duration, summed usage, the latest billing) or `failed` with the
   reason and the same `run`. `buildTask(kind, fields)` fills the envelope, the mode from the kind,
   and empty defaults.
 - **Status steers, checks decide.** No field in a report makes a change pass, merge, or skip a

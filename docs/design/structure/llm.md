@@ -82,7 +82,17 @@ agents:
     kinds: { review: { timeoutMs: 600000 } } # per task kind, over the general budget
     daily: { calls: 200, costUsd: 20, kinds: { review: { costUsd: 5 } } } # per repository and day
     monthly: { costUsd: 300 } # per repository and UTC calendar month; the daemon admits no more
+  limits:
+    subscription: { session: 80, weekly: 90 } # owner only: percent of a flat-rate plan's windows
 ```
+
+USD budgets count metered calls (an API key or a cloud provider): a call on a flat-rate plan (a
+Claude Code or Codex login) costs nothing per call, so the daily and monthly budgets count its calls
+but no cost. Such plans limit use by rate-limit windows instead, which the runners report after
+each call ([providers](../interfaces/providers.md)); `agents.limits.subscription` stops the daemon
+from starting agent work while a window is at or over its ceiling, until the window resets
+([admission](scheduler.md#concurrency-and-admission)). The per-call `maxCostUsd` and the per-work
+budgets still read the cost the CLI quotes, its list price on a plan, as a bound on effort.
 
 A repository's `.tolva/config.yml` takes the same `agents.budget` and may only lower each value;
 the deprecated `review.budgetMinutes` lowers the review timeout. Callers build every task's budget

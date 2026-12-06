@@ -1,4 +1,4 @@
-import type { DeclaredPackages, Locked } from '@tolva/plugin';
+import { uniqueLocked, type DeclaredPackages } from '@tolva/plugin';
 
 /**
  * The workspace of a Cargo.lock: its members are the packages without a `source`, and what they
@@ -17,7 +17,7 @@ export function cargoDeclared(text: string): DeclaredPackages {
         ? [{ name, version }]
         : locked(name).map((table) => ({ name, version: table.version })),
     );
-  return { direct: unique(direct), workspace: [...workspace].toSorted() };
+  return { direct: uniqueLocked(direct), workspace: [...workspace].toSorted() };
 }
 
 interface Table {
@@ -45,9 +45,4 @@ function tableOf(table: string): Table {
     ...(source && { source }),
     dependencies: entries.map((entry) => entry.replaceAll('"', '').replace(/,$/, '').split(' ')),
   };
-}
-
-function unique(entries: Locked[]): Locked[] {
-  const byKey = new Map(entries.map((entry) => [`${entry.name} ${entry.version}`, entry]));
-  return [...byKey.keys()].toSorted().flatMap((key) => byKey.get(key) ?? []);
 }

@@ -1,9 +1,13 @@
-import { html, outsideUrl, short, time, type Html } from './html.ts';
+import { commitLink, fileLink, unlinked, type RepoLinks } from './forge-links.ts';
+import { html, outsideUrl, time, type Html } from './html.ts';
 import { badge, empty, section, table } from './parts.ts';
 import { effectOrder, type EventOf } from './pull-model.ts';
 
 type Verdict = EventOf<'verdict'>;
 type Finding = EventOf<'finding'>['payload']['finding'];
+
+/** A repository's links and the head its findings were recorded on. */
+export type HeadLinks = RepoLinks & { head?: string | undefined };
 
 const effectTitles = {
   block: 'Blocking',
@@ -12,11 +16,15 @@ const effectTitles = {
 };
 
 /** The newest verdict of each status on the head. */
-export function verdictSection(verdicts: Verdict[], head: string | undefined): Html {
+export function verdictSection(
+  verdicts: Verdict[],
+  head: string | undefined,
+  { repo, links } = unlinked,
+): Html {
   const rows = verdicts.map((event) => [
     event.payload.status,
     badge(event.payload.verdict),
-    html`<code>${short(event.version)}</code>`,
+    event.version ? commitLink(links, repo, event.version) : html`<code>-</code>`,
     effectOrder
       .map((effect) => `${event.payload.findings[effect]?.length ?? 0} ${effect}`)
       .join(', '),
@@ -34,7 +42,7 @@ export function verdictSection(verdicts: Verdict[], head: string | undefined): H
 }
 
 /** The findings of those verdicts, grouped by what they do to the verdict. */
-export function findingsSection(findings: Finding[]): Html {
+export function findingsSection(findings: Finding[], at: HeadLinks = unlinked): Html {
   const groups = effectOrder.map((effect) => ({
     effect,
     items: findings.filter((finding) => finding.effect === effect),
@@ -47,12 +55,12 @@ export function findingsSection(findings: Finding[]): Html {
       : shown.map(
           ({ effect, items }) =>
             html`<h3>${effectTitles[effect]} (${items.length})</h3>
-              ${findingTable(effect, items)}`,
+              ${findingTable(effect, items, at)}`,
         ),
   );
 }
 
-function findingTable(effect: string, items: Finding[]): Html {
+function findingTable(effect: string, items: Finding[], at: HeadLinks): Html {
   return table({
     caption: `${effectTitles[effect as keyof typeof effectTitles]} findings`,
     head: ['Severity', 'Kind', 'Subject', 'Message', 'Evidence'],
@@ -61,15 +69,17 @@ function findingTable(effect: string, items: Finding[]): Html {
       html`<code>${finding.kind}</code>`,
       finding.subject,
       html`${finding.message}${finding.because ? html`<br /><span class="muted">${finding.because}</span>` : ''}`,
-      evidence(finding.evidence),
+      evidence(finding.evidence, at),
     ]),
     none: '',
   });
 }
 
-function evidence(found: Finding['evidence']): Html {
+function evidence(found: Finding['evidence'], { repo, links, head }: HeadLinks): Html {
   if (!found) return html`<span class="muted">-</span>`;
-  const place = found.path ? `${found.path}${found.line ? `:${found.line}` : ''}` : '';
+  const place = found.path
+    ? fileLink(links, repo, { ref: head, path: found.path, line: found.line })
+    : '';
   const url = outsideUrl(found.url);
-  return html`${place ? html`<code>${place}</code>` : ''}${url ? html` <a href="${url}" rel="noreferrer noopener">link</a>` : ''}`;
+  return html`${place}${url ? html` <a href="${url}" target="_blank" rel="noopener noreferrer">link</a>` : ''}`;
 }

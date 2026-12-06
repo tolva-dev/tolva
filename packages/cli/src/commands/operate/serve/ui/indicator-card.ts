@@ -1,13 +1,14 @@
 import type { IndicatorSeries } from '../../indicators/series.ts';
 import { chartSvg } from '../charts.ts';
-import { html, raw, short, time, type Html } from './html.ts';
+import { commitLink, noLinks, type ForgeLinks } from './forge-links.ts';
+import { html, raw, time, type Html } from './html.ts';
 import { badge, stats, table } from './parts.ts';
 
 /** The size a series card draws its chart at; it scales to the card's width. */
 const cardChart = { width: 320, height: 96 };
 
 /** One series: its chart with the range and span as text, its numbers, and every point. */
-export function seriesCard(series: IndicatorSeries): Html {
+export function seriesCard(series: IndicatorSeries, links: ForgeLinks = noLinks): Html {
   const values = series.points.map((point) => point.value);
   return html`<article class="card">
     <h3><code>${series.indicator}</code></h3>
@@ -30,12 +31,12 @@ export function seriesCard(series: IndicatorSeries): Html {
     </figure>
     <details>
       <summary>${series.points.length} values</summary>
-      ${pointsTable(series)}
+      ${pointsTable(series, links)}
     </details>
   </article>`;
 }
 
-function pointsTable(series: IndicatorSeries): Html {
+function pointsTable(series: IndicatorSeries, links: ForgeLinks): Html {
   return table({
     caption: `${series.indicator} values`,
     head: ['At', 'Commit', 'Value', 'Status'],
@@ -43,7 +44,7 @@ function pointsTable(series: IndicatorSeries): Html {
       .reverse()
       .map((point) => [
         time(point.at),
-        html`<code>${short(point.commit)}</code>`,
+        point.commit ? commitLink(links, series.repo, point.commit) : html`<code>-</code>`,
         String(point.value),
         point.status ? badge(point.status) : html`<span class="muted">not judged</span>`,
       ]),

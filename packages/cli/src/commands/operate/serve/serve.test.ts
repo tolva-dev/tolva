@@ -60,7 +60,7 @@ describe('operate:serve', () => {
     const home = await fetch(url);
     expect(home.headers.get('content-security-policy')).toContain("script-src 'self'");
     const html = await home.text();
-    expect(html).toContain('<title>Overview · tolva</title>');
+    expect(html).toContain('<title>Repositories · tolva</title>');
     expect(html).toContain('href="/?repo=o%2Fb">o/b</a>');
     expect(html).not.toMatch(/<script\b(?![^>]*\bsrc="\/assets\/app\.js")/i);
     expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1|www\.w3\.org)/);
@@ -71,7 +71,7 @@ describe('operate:serve', () => {
     expect(indicatorsPage).toContain('<code>unused/export</code>');
     expect(indicatorsPage).toContain('class="chart"');
     const queue = await (await fetch(`${url}/queue`)).text();
-    expect(queue).toContain('No daemon has run on this machine.');
+    expect(queue).toContain('No daemon has run on this machine;');
     const logPage = await (await fetch(`${url}/log?kind=indicator/value`)).text();
     expect(logPage).toContain('unused/export = 3');
     expect(await (await fetch(`${url}/decisions?repo=o/b`)).text()).toContain(

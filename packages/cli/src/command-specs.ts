@@ -229,7 +229,8 @@ export const commandSpecs = {
     name: 'operate:usage',
     aliases: [],
     scope: 'read',
-    summary: 'Model calls, tokens, and cost per day, repository, stage, recipe, subject, and model',
+    summary:
+      'Model calls, tokens, and metered cost per day, repository, stage, recipe, subject, and model, and the subscription windows',
     options: { repo: { type: 'string' }, since: { type: 'string' }, subject: { type: 'string' } },
   },
   'operate:status': {
@@ -237,7 +238,7 @@ export const commandSpecs = {
     aliases: [],
     scope: 'read',
     summary:
-      "The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use",
+      "The daemon's loops, queue, running items, last pass, forge quotas, subscription windows, budgets, and disk use",
     options: {},
   },
   'operate:prune': {

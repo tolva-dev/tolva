@@ -1,0 +1,241 @@
+[
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "actix-web",
+          "kind": "route",
+          "line": 4,
+          "name": "GET /resource1/{name}/index.html"
+        },
+        {
+          "framework": "actix-web",
+          "kind": "route",
+          "line": 15,
+          "name": "GET /"
+        }
+      ],
+      "language": "rust",
+      "path": "basic.rs"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 22,
+          "name": "clone"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 27,
+          "name": "diff"
+        },
+        {
+          "framework": "clap",
+          "kind": "flag",
+          "line": 43,
+          "name": "--color"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 47,
+          "name": "push"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 53,
+          "name": "add"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 58,
+          "name": "stash"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 92,
+          "name": "push"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 93,
+          "name": "pop"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 94,
+          "name": "apply"
+        },
+        {
+          "framework": "clap",
+          "kind": "flag",
+          "line": 100,
+          "name": "--message"
+        }
+      ],
+      "language": "rust",
+      "path": "git-derive.rs"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 9,
+          "name": "git"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 15,
+          "name": "clone"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 21,
+          "name": "diff"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 36,
+          "name": "push"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 42,
+          "name": "add"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 48,
+          "name": "stash"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 52,
+          "name": "push"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 53,
+          "name": "pop"
+        },
+        {
+          "framework": "clap",
+          "kind": "command",
+          "line": 54,
+          "name": "apply"
+        }
+      ],
+      "language": "rust",
+      "path": "git.rs"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 39,
+          "name": "GET /"
+        },
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 41,
+          "name": "POST /json"
+        },
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 47,
+          "name": "GET /requires-connect-info"
+        }
+      ],
+      "language": "rust",
+      "path": "testing.rs",
+      "tests": [
+        {
+          "line": 68,
+          "name": "hello_world"
+        },
+        {
+          "line": 85,
+          "name": "json"
+        },
+        {
+          "line": 110,
+          "name": "not_found"
+        },
+        {
+          "line": 130,
+          "name": "the_real_deal"
+        },
+        {
+          "line": 160,
+          "name": "multiple_request"
+        },
+        {
+          "line": 188,
+          "name": "with_into_make_service_with_connect_info"
+        }
+      ]
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 50,
+          "name": "GET /todos"
+        },
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 50,
+          "name": "POST /todos"
+        },
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 51,
+          "name": "DELETE /todos/:id"
+        },
+        {
+          "framework": "axum",
+          "kind": "route",
+          "line": 51,
+          "name": "PATCH /todos/:id"
+        }
+      ],
+      "language": "rust",
+      "path": "todos.rs"
+    }
+  }
+]

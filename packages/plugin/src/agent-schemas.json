@@ -2384,6 +2384,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -2581,6 +2604,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -2718,6 +2764,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -2943,6 +3012,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -3081,6 +3173,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -3215,6 +3330,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3365,6 +3503,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -3510,6 +3671,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3658,6 +3842,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3838,6 +4045,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4028,6 +4258,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -4179,6 +4432,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -4317,6 +4593,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4505,6 +4804,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -4655,6 +4977,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -4802,6 +5147,29 @@
               },
               "required": ["inputTokens", "outputTokens"],
               "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             }
           },
           "required": ["agent", "rounds", "durationMs", "usage"],
@@ -4936,6 +5304,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -5074,6 +5465,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -5223,6 +5637,29 @@
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },

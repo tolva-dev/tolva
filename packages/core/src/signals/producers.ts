@@ -1,5 +1,5 @@
 import type { CiRecipe, Producer, ProducerInput, ToolRequirement } from '../contracts/plugin.ts';
-import { apiSurfaceTool, reportArtifacts } from '../contracts/plugin.ts';
+import { apiSurfaceTool, behaviorSurfaceTool, reportArtifacts } from '../contracts/plugin.ts';
 import type { Module } from '../contracts/module.ts';
 import { moduleTools, type ModuleSite } from './requirements.ts';
 
@@ -62,6 +62,19 @@ export const apiProducer: Producer = {
   tools: [apiSurfaceTool],
   run: async ({ tools }) => {
     await tools.run(apiSurfaceTool);
+    return new Map();
+  },
+};
+
+/** The engine's entry points and test names of the tree, the gains Verify's trade-off weighs. */
+export const behaviorProducer: Producer = {
+  id: producerOfTool(behaviorSurfaceTool),
+  summary: 'Entry points and test names, for the gains of the trade-off',
+  side: 'tolva',
+  artifact: { name: toolArtifact, format: 'tolva tool output' },
+  tools: [behaviorSurfaceTool],
+  run: async ({ tools }) => {
+    await tools.run(behaviorSurfaceTool);
     return new Map();
   },
 };
