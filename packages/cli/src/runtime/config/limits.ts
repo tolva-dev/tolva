@@ -8,7 +8,7 @@ const callBudget = z
   })
   .partial();
 
-export const dailyBudget = z
+const dailyBudget = z
   .strictObject({
     calls: z.number().int().nonnegative(),
     costUsd: z.number().nonnegative(),
@@ -19,10 +19,16 @@ export const budgetConfig = callBudget
   .extend({
     kinds: z.partialRecord(z.enum(agentKindNames), callBudget),
     daily: dailyBudget.extend({ kinds: z.record(z.string(), dailyBudget).optional() }),
+    monthly: dailyBudget.describe(
+      'Per repository and UTC calendar month; the daemon starts no model work past it.',
+    ),
   })
   .partial()
   .optional()
-  .describe('Per call, per agent kind, and per repository and day, by kind of work.');
+  .describe('Per call, per agent kind, per repository and day by kind of work, and per month.');
+
+/** `scheduler.budget`: machine-wide per UTC day, and per calendar month as `monthly`. */
+export const machineBudget = dailyBudget.extend({ monthly: dailyBudget.optional() });
 
 export const writesConfig = z
   .strictObject({

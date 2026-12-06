@@ -127,8 +127,8 @@ prints. Owner actions in the UI call the same commands.
 tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.1
 ```
 
-`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
-`/api/operate:decisions`, `/api/operate:status`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff) take those
+`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:usage`, `/api/operate:indicators`,
+`/api/operate:features`, `/api/operate:decisions`, `/api/operate:status`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff) take those
 commands' options as query parameters and return their envelopes.
 
 ### Pages
@@ -139,15 +139,16 @@ elsewhere, and reads without the script (which only switches the theme, answers 
 refreshes). `?repo=owner/name` picks the repository on every page; any other value is refused with
 a note.
 
-| Path          | Shows                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`           | Without a repository, each repository the run log names with its newest command and open decisions. With one: status (`repo:status` in its clone: purpose, features, recorded commit), open work (open decisions, each pull request's latest command and verdict), aspects and trade-offs (`quality:tradeoff` in the clone when this build has it, else the aspects `repo:status` reports), and hotspots |
-| `/pull`       | `?repo&number`: the newest verdict per status on the newest judged head, its findings grouped by effect (block, decide, inform), the `tradeoff/result` table (deltas, offsets, requirements, intent), the `recipe/result` steps and evidence, the head's `claim/result`, `smoke/result`, and `differential/result` with links to their recordings, the open decision on it, and every command run        |
-| `/decisions`  | The [decisions waiting for the owner](#operatedecisions), one card each with a submit button per option of its topic, a labelled argument field when an option takes one, and an optional reason                                                                                                                                                                                                         |
-| `/indicators` | `?range=30\|90\|365\|all` (default 90 days): each indicator series charted as inline SVG with its high-water mark (dashed) and a marker on the last value and on every value judged `dip` (square), `near` (triangle), or `breach` (cross), the latest value, best, drawdown, and trend as text, and every point in a table                                                                              |
-| `/graph`      | The `graph/*` indicators over time; with `?measure=1` (the page's button) the import cycles, read from the signals of `quality:check architecture` run in the clone with nothing recorded, each drawn as a ring of its files and listed                                                                                                                                                                  |
-| `/queue`      | From `operate:status`, when this build has that command: the daemon's state, passes, and errors, each forge quota left, today's model budgets, and the items running, stuck past their deadline, waiting, and held back with why; then the `work/limited` events of the run log                                                                                                                          |
-| `/log`        | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                  |
+| Path          | Shows                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`           | Without a repository, each repository the run log names with its newest command and open decisions. With one: status (`repo:status` in its clone: purpose, features, recorded commit), open work (open decisions, each pull request's latest command and verdict), aspects and trade-offs (`quality:tradeoff` in the clone when this build has it, else the aspects `repo:status` reports), and hotspots                    |
+| `/pull`       | `?repo&number`: the newest verdict per status on the newest judged head, its findings grouped by effect (block, decide, inform), the `tradeoff/result` table (deltas, offsets, requirements, intent), the `recipe/result` steps and evidence, the head's `claim/result`, `smoke/result`, and `differential/result` with links to their recordings, the open decision on it, its model usage by stage, and every command run |
+| `/decisions`  | The [decisions waiting for the owner](#operatedecisions), one card each with a submit button per option of its topic, a labelled argument field when an option takes one, and an optional reason                                                                                                                                                                                                                            |
+| `/indicators` | `?range=30\|90\|365\|all` (default 90 days): each indicator series charted as inline SVG with its high-water mark (dashed) and a marker on the last value and on every value judged `dip` (square), `near` (triangle), or `breach` (cross), the latest value, best, drawdown, and trend as text, and every point in a table                                                                                                 |
+| `/graph`      | The `graph/*` indicators over time; with `?measure=1` (the page's button) the import cycles, read from the signals of `quality:check architecture` run in the clone with nothing recorded, each drawn as a ring of its files and listed                                                                                                                                                                                     |
+| `/queue`      | From `operate:status`, when this build has that command: the daemon's state, passes, and errors, each forge quota left, the model budgets (today's and this month's), and the items running, stuck past their deadline, waiting, and held back with why; then the `work/limited` events of the run log                                                                                                                      |
+| `/usage`      | `?range=30\|90` (default 30 days): [`operate:usage`](#operateusage) as totals (cost, calls, input, cached input, and output tokens, cost per merged improvement), the cost per day as bars, and the top consumers by repository, stage, recipe, subject (linked to its page), and model                                                                                                                                     |
+| `/log`        | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                                     |
 
 All text from the run log, the forge, and runs is escaped; outside links are kept only when they are
 `http` or `https`. Status words are always written out, colour only repeats them. Pages send a
@@ -201,7 +202,7 @@ serve:
 ## `operate:status`
 
 Scope `read`. What the daemon on this machine is doing: its loops, queue, running items, last pass,
-forge quotas, today's budgets, and the disk tolva uses.
+forge quotas, today's and this month's budgets, and the disk tolva uses.
 
 ```
 tolva operate:status
@@ -219,8 +220,10 @@ pid runs. The web UI reads the same envelope from `GET /api/operate:status`.
   `stuck` items, each with `repo`, `kind`, `subject`, `version`, and for running and stuck ones
   `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota`); and
   `quotas`, one per forge credential: `key`, `limit`, `remaining`, `resetAt`, `observedAt`.
-- `budgets`: today's model spend (`calls`, `costUsd`) against its limit (null without one): the
-  machine's `scheduler.budget` first, then each configured repository's `agents.budget.daily`.
+- `budgets`: model spend (`calls`, `costUsd`) against its limit (null without one), each row with
+  its `period`: `day` rows for the machine's `scheduler.budget` first, then each configured
+  repository's `agents.budget.daily`; then `month` rows for `scheduler.budget.monthly` and each
+  repository's `agents.budget.monthly`, where the owner set one.
 - `storage`: `stores`, one per store (`tools`, `releases`, `recordings`, `clones`, `runLog`,
   `temp`) with its `path`, `bytes`, and `maxBytes` (null without a size limit); and `lastPrune`,
   the latest `storage/pruned` event's `at`, `by`, and per-store `removed` and `bytes`, or null.
@@ -328,6 +331,29 @@ must run for a repository to have them.
 
 `result`: `since` and `rows`, busiest first, each with the repository, origin, rule (null outside
 Improve), the counts above, and the four rates.
+
+## `operate:usage`
+
+Scope `read`. What model calls used and cost, from the `agent/report` events of the run log
+([agent calls](../../structure/run-log.md#agent-calls)).
+
+```
+tolva operate:usage [--repo <owner/name>] [--since <date>] [--subject pull/<n>]   # default: the last 30 days
+```
+
+Each report counts as the budgets count it: its `usage.calls`, or one call without a count. Tokens
+are what the runner's CLI reported: input (cache reads and writes included), output, cache reads,
+and cache writes; cost is summed where the runner reports it (Claude Code does, Codex does not). A
+report's recipe is the one its run's `work/classified` event named (`none` without one); its model
+is the report's `model`, else the model of its first agent report (`unknown` without one). The
+cost per merged improvement is what `stage:improve`'s calls cost in the window divided by the
+`pull/outcome` `merged` events of `improve` origin that happened in it (null without one).
+
+`result`: `since`; `totals` (`calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`,
+`cacheWriteTokens`, `costUsd`); `groups` by `day` (oldest first), `repo`, `stage`, `recipe`,
+`subject` (`owner/name pull/154`), and `model` (by cost, then calls), each row its `key` and the
+same totals; and `improvements`: `merged`, `costUsd`, `perMerged`. The text output prints the
+totals, the cost per merged improvement, and the top ten rows of each group (the last ten days).
 
 ## `operate:indicators`
 

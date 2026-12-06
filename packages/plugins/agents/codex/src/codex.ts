@@ -25,7 +25,8 @@ export function codexAgent(
       withTempFile('schema.json', schemaText(prompt.schema), async (schemaFile) => {
         const sent = withSystem(prompt);
         const args = codexArgs(sent, schemaFile, model);
-        return parseCodex(await run(agentProcess('codex', args, sent, env)));
+        const result = parseCodex(await run(agentProcess('codex', args, sent, env)));
+        return model && result.ok ? { ...result, model } : result;
       }),
   };
 }

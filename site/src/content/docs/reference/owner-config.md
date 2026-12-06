@@ -19,7 +19,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents` | `object` | — |
 | `agents.order` | `string[]` | — |
 | `agents.env` | `string[]` | — |
-| `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
+| `agents.budget` | `object` | Per call, per agent kind, per repository and day by kind of work, and per month. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
 | `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff' \| 'draft-release-notes'` | — |
@@ -33,6 +33,9 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget.daily.kinds.<name>` | `object` | — |
 | `agents.budget.daily.kinds.<name>.calls` | `number` | — |
 | `agents.budget.daily.kinds.<name>.costUsd` | `number` | — |
+| `agents.budget.monthly` | `object` | Per repository and UTC calendar month; the daemon starts no model work past it. |
+| `agents.budget.monthly.calls` | `number` | — |
+| `agents.budget.monthly.costUsd` | `number` | — |
 | `agents.guidance` | `string` | Guidance appended to every agent task's instructions; it cannot change the contract. |
 | `recipes` | `map of object` | Per work type, as in the repository config; limits only lower the repository's. |
 | `recipes.<name>` | `object` | — |
@@ -57,10 +60,13 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.label` | `string \| string[]` | — |
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
-| `scheduler` | `object` | The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work. |
+| `scheduler` | `object` | The daemon's machine-wide limits: a daily and monthly model budget over every repository, the forge quota reserve, and the deadlines of running work. |
 | `scheduler.budget` | `object` | — |
 | `scheduler.budget.calls` | `number` | — |
 | `scheduler.budget.costUsd` | `number` | — |
+| `scheduler.budget.monthly` | `object` | — |
+| `scheduler.budget.monthly.calls` | `number` | — |
+| `scheduler.budget.monthly.costUsd` | `number` | — |
 | `scheduler.quota` | `object` | The share of each forge credential's rate limit kept for merge-ready, unblocking, and people-waiting work (default 0.1). |
 | `scheduler.quota.reserve` | `number` | — |
 | `scheduler.deadlines` | `map of number by 'verify' \| 'review' \| 'revise' \| 'update-base' \| 'regenerate' \| 'merge' \| 'escalate' \| 'decision' \| 'improve' \| 'learn' \| 'ledger' \| 'record' \| 'triage' \| 'build-round' \| 'build-implement' \| 'cases' \| 'promote' \| 'release'` | Minutes a work item of the kind may run before the daemon reports it stuck and stops waiting for it. |

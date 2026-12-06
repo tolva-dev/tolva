@@ -8,6 +8,7 @@ import { logView } from './ui/view-log.ts';
 import { overviewView } from './ui/view-overview.ts';
 import { pullView } from './ui/view-pull.ts';
 import { queueView } from './ui/view-queue.ts';
+import { usageView } from './ui/view-usage.ts';
 import { repoOf, type View } from './ui/view.ts';
 
 /** The sections of the web UI, in navigation order. */
@@ -17,6 +18,7 @@ const views: View[] = [
   indicatorsView,
   graphView,
   queueView,
+  usageView,
   logView,
   pullView,
 ];
