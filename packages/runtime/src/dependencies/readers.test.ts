@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtins } from '@tolva/runtime/builtins/index.ts';
+import { builtins } from '../builtins/index.ts';
 import { noUpdateDetail, updateReaders } from './readers.ts';
 
 describe('updateReaders', () => {

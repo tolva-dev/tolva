@@ -1,4 +1,5 @@
-import { buildTask, type AgentTask } from '@tolva/agents';
+import { buildTask, type AgentTask, type TaskOutcome } from '@tolva/agents';
+import type { JudgmentVerdict } from '../stage/judgment-events.ts';
 import type { WorkType } from '@tolva/core';
 
 /** The most of a work's body a classification task carries; the rest is cut. */
@@ -50,4 +51,11 @@ function classifyPrompt(): string {
     'In `result.workType`, give the id of one listed work type, exactly as listed; in',
     '`result.reason`, one sentence on why. Use status "declined" when none of them fits.',
   ].join('\n');
+}
+
+/** Pure: whether the call gave a usable type: a `done` report. */
+export function verdictOf(outcome: TaskOutcome<'classify-work'>): JudgmentVerdict {
+  if (!outcome.ok) return { ok: false, outcome: 'failed', reason: outcome.reason };
+  const { status } = outcome.report;
+  return status === 'done' ? { ok: true } : { ok: false, outcome: 'skipped', reason: status };
 }

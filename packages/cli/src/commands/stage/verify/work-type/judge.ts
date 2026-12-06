@@ -5,9 +5,8 @@ import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { intentRules } from '@tolva/runtime/config/intents.ts';
 import { taskBudget } from '@tolva/runtime/limits/budget.ts';
 import type { JudgedType } from '@tolva/runtime/recipes/classify.ts';
-import { classifyTask } from '@tolva/runtime/recipes/classify-task.ts';
+import { classifyTask, verdictOf } from '@tolva/runtime/recipes/classify-task.ts';
 import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
-import { verdictOf } from '../../build/implement-judge.ts';
 
 /** The stage `classify-work` calls on pull requests are recorded and budgeted under. */
 export const pullClassifyStage = 'pull-classify';

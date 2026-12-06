@@ -29,7 +29,7 @@ import { caseJudge } from './runtime/judge.ts';
 import { secondsOption } from './seconds.ts';
 import { selectionChange } from './selection-change.ts';
 import { tradeoffInput } from './tradeoff.ts';
-import { updateReaders } from '../review/dependency/readers.ts';
+import { updateReaders } from '@tolva/runtime/dependencies/readers.ts';
 import { candidateOf, releaseBase } from './release/candidate.ts';
 import { releaseCheck } from './release/check.ts';
 import { classifyPull } from './work-type/classify.ts';

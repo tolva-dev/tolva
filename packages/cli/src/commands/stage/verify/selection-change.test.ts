@@ -1,7 +1,7 @@
 import type { DiffFile, UpdateType } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { builtins } from '@tolva/runtime/builtins/index.ts';
-import { updateReaders } from '../review/dependency/readers.ts';
+import { updateReaders } from '@tolva/runtime/dependencies/readers.ts';
 import { dependencyJumpOf, dependencyOf, selectionChange } from './selection-change.ts';
 import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 

@@ -28,7 +28,11 @@ import { originForge } from '@tolva/runtime/forge/forge.ts';
 import { git } from '@tolva/runtime/git/git.ts';
 import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import type { Registry } from '@tolva/runtime/registry.ts';
-import { noUpdateDetail, noUpdateReason, updateReaders } from './dependency/readers.ts';
+import {
+  noUpdateDetail,
+  noUpdateReason,
+  updateReaders,
+} from '@tolva/runtime/dependencies/readers.ts';
 import { fetchRevisions } from '../verify/gather.ts';
 import { originOf } from '../verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';

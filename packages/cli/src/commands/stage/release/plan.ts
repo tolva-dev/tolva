@@ -11,7 +11,7 @@ import { slugOf, type ForgeView } from '@tolva/forge';
 import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 import type { Registry } from '@tolva/runtime/registry.ts';
-import { updateReaders } from '../review/dependency/readers.ts';
+import { updateReaders } from '@tolva/runtime/dependencies/readers.ts';
 import { breakingPulls, dependencyMajors, mergedPulls, type MergedPull } from './collect.ts';
 import type { ReleaseHistory } from './history.ts';
 import { declaredVersion, versionedManifests, type VersionedManifest } from './manifests.ts';

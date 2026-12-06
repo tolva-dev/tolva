@@ -1,5 +1,5 @@
 import type { ChangedLines, DiffFile } from '@tolva/core';
-import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
+import { gitOrUndefined } from '../git/git.ts';
 
 /** More changed files than a dependency update touches; past it, readers see the hunks only. */
 const maxFiles = 100;

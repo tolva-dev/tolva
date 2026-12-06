@@ -1,7 +1,7 @@
 import { changelogSection, readReleaseMarker, repositorySubject, type Write } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
 import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
-import { isReleaseBranch } from './branch.ts';
+import { isReleaseBranch } from '@tolva/runtime/stage/release-branch.ts';
 import { tagExists } from './history.ts';
 
 /** A merged release candidate whose tag does not exist yet. */

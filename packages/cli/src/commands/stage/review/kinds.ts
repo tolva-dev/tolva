@@ -13,7 +13,7 @@ import { withWorktree } from '@tolva/runtime/git/worktree.ts';
 import { taskBudgets, type TaskBudgets } from '@tolva/runtime/limits/budget.ts';
 import { withinWork } from '@tolva/runtime/limits/work.ts';
 import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
-import { withContents } from './dependency/contents.ts';
+import { withContents } from '@tolva/runtime/dependencies/contents.ts';
 import { gatherFacts, upstreamSummary, type Runner } from './dependency/facts.ts';
 import type { Fetcher } from './dependency/fetch.ts';
 import { dependencyAttachments, upstreamContext } from './dependency/prompt.ts';

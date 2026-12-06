@@ -8,7 +8,7 @@ import { recipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import type { Registry } from '@tolva/runtime/registry.ts';
 import { plannedProposal, proposalWrites, proposedBy } from '@tolva/runtime/writer/proposal.ts';
 import type { Writer } from '@tolva/runtime/writer/writer.ts';
-import { isReleaseBranch, releaseBranch } from './branch.ts';
+import { isReleaseBranch, releaseBranch } from '@tolva/runtime/stage/release-branch.ts';
 import { candidateProposal } from './candidate.ts';
 import { releaseHistory, type ReleaseHistory } from './history.ts';
 import type { Outcome } from './index.ts';

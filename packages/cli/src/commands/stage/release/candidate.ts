@@ -4,7 +4,7 @@ import { commitFiles } from '@tolva/runtime/git/git-commit.ts';
 import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
 import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
 import type { Proposal } from '@tolva/runtime/writer/proposal.ts';
-import { releaseBranch } from './branch.ts';
+import { releaseBranch } from '@tolva/runtime/stage/release-branch.ts';
 import { bumpedManifests } from './manifests.ts';
 import type { CandidatePlan } from './plan.ts';
 

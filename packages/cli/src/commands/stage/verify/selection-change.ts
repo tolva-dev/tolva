@@ -10,7 +10,7 @@ import {
   type UpdateType,
 } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
-import { withContents, type Revisions } from '../review/dependency/contents.ts';
+import { withContents, type Revisions } from '@tolva/runtime/dependencies/contents.ts';
 import { improveRuleOf } from './origin.ts';
 
 /** The diff of a pull request and the readers of its dependency updates. */

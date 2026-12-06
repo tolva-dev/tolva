@@ -7,7 +7,7 @@ import type { Registry } from '@tolva/runtime/registry.ts';
 import { selectionChange } from '../verify/selection-change.ts';
 import { classifyPull, type PullTyped } from '../verify/work-type/classify.ts';
 import { pullProfile } from '../verify/work-type/profile.ts';
-import { updateReaders } from './dependency/readers.ts';
+import { updateReaders } from '@tolva/runtime/dependencies/readers.ts';
 import type { ReviewKind } from './review-task.ts';
 
 /** The pull request under review, at the revisions its diff spans. */
