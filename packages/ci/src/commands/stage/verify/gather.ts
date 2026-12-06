@@ -4,6 +4,7 @@ import {
   lockfileNames,
   outsideBudget,
   parseUnifiedDiff,
+  scopedToChange,
   testFiles,
   transitionFindings,
   type EffectRule,
@@ -67,7 +68,7 @@ export async function gatherChange(
     ctx,
     isTest,
   );
-  const { quality, features } = measured;
+  const { features } = measured;
   const api = await apiOutcome(
     ctx,
     { base: compared, head },
@@ -78,6 +79,10 @@ export async function gatherChange(
   );
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
+  const quality = scopedToChange(
+    measured.quality,
+    files.map((file) => file.path),
+  );
   const threshold = ctx.config.repo?.verify?.patchCoverage;
   const patch = await patchOutcome(
     files,

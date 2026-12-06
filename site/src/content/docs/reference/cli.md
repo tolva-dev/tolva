@@ -363,6 +363,19 @@ Merge, revert, override, and accept rates per repository, origin, and rule.
 | `--repo <repo>` | — | no |
 | `--since <since>` | — | no |
 
+### operate:usage
+
+Model calls, tokens, and cost per day, repository, stage, recipe, subject, and model.
+
+- Aliases: —
+- Scope: `read`
+
+| Option | Short | Repeatable |
+| --- | --- | --- |
+| `--repo <repo>` | — | no |
+| `--since <since>` | — | no |
+| `--subject <subject>` | — | no |
+
 ### operate:status
 
 The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use.

@@ -9,6 +9,7 @@ import { attention, information } from './findings.ts';
 import { footer } from './footer.ts';
 import { headline } from './headline.ts';
 import { indicatorSection } from './indicators.ts';
+import { packageSection } from './packages.ts';
 import type { ReportInput, Section } from './input.ts';
 import { fitted } from '@tolva/runtime/report/limit.ts';
 import { details } from '@tolva/runtime/report/markdown.ts';
@@ -24,6 +25,7 @@ export type { ReportInput } from './input.ts';
 const checks = [
   ciSection,
   indicatorSection,
+  packageSection,
   signalSection,
   transitionSection,
   tradeoffSection,

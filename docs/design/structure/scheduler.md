@@ -134,7 +134,10 @@ scheduler:
 ```yaml
 # ~/.config/tolva/config.yml (owner)
 scheduler:
-  budget: { calls: 200, costUsd: 20 } # machine-wide per UTC day, over every repository
+  budget: # machine-wide, over every repository
+    calls: 200 # per UTC day
+    costUsd: 20
+    monthly: { costUsd: 300 } # per UTC calendar month
 ```
 
 ## Concurrency and admission
@@ -165,7 +168,7 @@ and left for a later pass.
 | Open Build implementations | `build.wip` (default 1)                | Repository                | Repository policy                       |
 | Write rates                | [writes](writes.md#rate-limits)        | Repository and kind       | Owner config; policy may lower          |
 | Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind | Owner `agents.budget`; policy may lower |
-| Model calls and cost       | unlimited                              | Machine, per day          | Owner `scheduler.budget`                |
+| Model calls and cost       | unlimited                              | Machine, per day, month   | Owner `scheduler.budget`                |
 
 An agent item claims the first runner [agent selection](llm.md) would use, and a review every runner
 its panel may use (reviewer and refuter), so agent items mostly run one at a time. Worktrees are
@@ -180,8 +183,10 @@ budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
   `build-implement`, `cases`, `promote`, `release`).
 - **Forge quota.** Every item calls the forge; an exhausted quota holds every item, and one inside
   the reserve holds every tier but the reserve tiers ([forge quota](#forge-quota)).
-- **Budgets.** For items that call a model: the machine-wide daily budget, then the repository's
-  and the kind's daily budgets, under the work its command's reports name as their `stage`: the
+- **Budgets.** For items that call a model: the machine-wide daily budget, the machine-wide and
+  the repository's monthly budgets (`scheduler.budget.monthly`, `agents.budget.monthly`, counted
+  from this UTC month's reports, `monthly budget of $300 for the machine spent`), then the
+  repository's and the kind's daily budgets, under the work its command's reports name as their `stage`: the
   item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
   and `stage:build` count `agents.budget.daily.kinds.build`. A `cases` item and every
   `feature:cases` run report as `cases`, so `agents.budget.daily.kinds.cases` limits them.

@@ -23,3 +23,19 @@ export const signal = z.object({
 
 export type Location = z.infer<typeof location>;
 export type Signal = z.infer<typeof signal>;
+
+/** The file a signal is about: its location, or a `file` target; undefined for anything else. */
+export function signalPath(signal: Signal): string | undefined {
+  return signal.location?.path ?? (signal.target.kind === 'file' ? signal.target.id : undefined);
+}
+
+/** Signals in file and line order, for rules without a metric. */
+export function sortSignals(signals: Signal[]): Signal[] {
+  const key = (signal: Signal) =>
+    [
+      signal.location?.path ?? '',
+      String(signal.location?.startLine ?? 0).padStart(8, '0'),
+      signal.fingerprint,
+    ].join('\u0000');
+  return signals.toSorted((a, b) => key(a).localeCompare(key(b)));
+}

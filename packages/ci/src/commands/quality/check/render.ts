@@ -1,8 +1,9 @@
-import type { CheckReport, DiffReport, Signal } from '@tolva/core';
+import type { Signal } from '@tolva/core';
+import { indicatorLine, type AnyIndicator, type AnyReport } from './indicator-line.ts';
+import { renderPackages } from './render-packages.ts';
 
-type AnyReport = CheckReport | DiffReport;
 type AnyAspect = AnyReport['aspects'][number];
-type AnyIndicator = AnyAspect['indicators'][number];
+
 type AnySignal = Signal & { diff?: 'new' | 'unchanged' | 'unknown' };
 
 const shownSignals = 5;
@@ -19,7 +20,8 @@ export function renderReport(report: AnyReport): string {
         ),
   );
   const modules = skipped.length > 0 ? ['Skipped modules:', ...skipped].join('\n') : '';
-  const sections = [header, ...aspects, resolved, modules].filter(Boolean);
+  const packages = renderPackages(report);
+  const sections = [header, ...aspects, packages, resolved, modules].filter(Boolean);
   return sections.length > (header ? 1 : 0) ? sections.join('\n\n') : 'No applicable modules.';
 }
 
@@ -29,14 +31,7 @@ function renderAspect(aspect: AnyAspect): string {
 }
 
 function renderIndicator(indicator: AnyIndicator): string[] {
-  const tolerance = indicator.tolerance ?? '∞';
-  const base = 'base' in indicator ? ` (base ${indicator.base ?? '-'})` : '';
-  const head = [
-    `  ${indicator.id.padEnd(40)}`,
-    `${indicator.value}${base}`.padStart(4),
-    `  drawdown ${indicator.drawdown}/${tolerance}`.padEnd(18),
-    indicator.status,
-  ].join('');
+  const head = indicatorLine(indicator);
   const ordered = (indicator.signals as AnySignal[]).toSorted(
     (a, b) => Number(b.diff === 'new') - Number(a.diff === 'new'),
   );

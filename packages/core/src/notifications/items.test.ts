@@ -64,6 +64,7 @@ describe('notificationItems', () => {
       ['budget/2026-11-30/o/r/the repository'],
     ],
     ['the machine', 'daily budget of $20 for the machine spent', ['budget/2026-11-30/machine']],
+    ['a month', 'monthly budget of $300 for the machine spent', ['budget/2026-11/machine']],
     ['an estimate', 'estimated 2 calls exceed what is left of the daily budget for review', []],
     ['the hold', 'held by #3 (tolva:hold)', []],
   ])('reads a limit by %s', (_name, reason, expected) => {

@@ -1,12 +1,12 @@
 # Run log
 
 The run log is the local record of what this tolva instance saw, asked, decided, and wrote: a log of
-typed events, so trust levels, [learning](../model/learning.md), the cost report, and the web UI can
+typed events, so trust levels, [learning](../model/learning.md), the usage report, and the web UI can
 query it by what happened. The envelope and the payload schemas are pure code in
 `packages/core/src/events/`; the store is `packages/runtime/src/history/run-log.ts`.
 
 ```
-command run ──► events ──► run log (SQLite) ──► operate:log, web UI, trust, learning, cost
+command run ──► events ──► run log (SQLite) ──► operate:log, web UI, trust, learning, usage
  one run id      typed,      append-only,
                  one subject  local only
 ```
@@ -39,7 +39,7 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | `command/run`         | from the command                         | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `signal/snapshot`     | repository or pull, SHA                  | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `agent/task`          | pull, issue, or repository, SHA          | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, digests per prompt layer, `outcome`, `checks`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `agent/report`        | pull, issue, or repository, SHA          | `stage`, `agent`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage`, `tasks`, the full `reports`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `agent/report`        | pull, issue, or repository, SHA          | `stage`, `agent`, `model`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage` (`calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsd`), `tasks`, the full `reports`                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `finding`             | pull, head SHA                           | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `verdict`             | pull, head SHA                           | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `decision/asked`      | the decision's subject                   | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -136,7 +136,13 @@ request head.
 ### Agent calls
 
 Every agent call is recorded, and budgeted, under a `stage`: the per-kind daily budget and the
-scheduler's admission count usage by it.
+scheduler's admission count usage by it. Its `agent/report` carries the `usage` the runner's CLI
+reported, summed over the call's rounds: input tokens (cache reads and writes included), output
+tokens, `cacheReadTokens` and `cacheWriteTokens` as parts of the input, and `costUsd` where the
+runner reports a cost (Claude Code's `--output-format json` gives `total_cost_usd`; Codex's
+`exec --json` gives tokens only), and the `model` that answered when the runner names it (Claude
+Code's main model by output, Codex the model the recipe asked for). [`operate:usage`](../interfaces/cli/operate.md#operateusage)
+sums them per day, repository, stage, recipe (from the run's `work/classified`), subject, and model.
 
 | Command                              | `stage`           | Task kinds                                           | Subject, version                |
 | ------------------------------------ | ----------------- | ---------------------------------------------------- | ------------------------------- |
@@ -173,8 +179,8 @@ pull request. Applied Improve `pull-open` writes carry the `number` they opened,
 | --------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [Trust levels](../overview/concepts.md#trust-level) | `operate:rates`: `pull/outcome`, Improve `pull-open`, `verdict`, `decision/*` |
 | [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides  |
-| Cost report                                         | `agent/report` usage per kind, stage, and repository                          |
-| Budgets and rate limits                             | Today's `agent/report` usage; `write` outcomes per repository and kind        |
+| `operate:usage` (the web UI's usage page)           | `agent/report` usage by day, repository, stage, recipe, subject, and model    |
+| Budgets and rate limits                             | Today's and this month's `agent/report` usage; `write` outcomes               |
 | Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
 | `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out     |
 | `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                 |

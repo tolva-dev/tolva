@@ -10,6 +10,7 @@ import type { ReleaseHistorySource } from './package-releases.ts';
 import type { CiRuntime, LicenseListing } from './providers.ts';
 import type { ReleaseSupport } from './release.ts';
 import type { RuntimeHinter } from './runtime-hints.ts';
+import type { WorkspacePackage } from './workspace.ts';
 
 /** Everything one language brings; each part is optional and tolva reads the parts of all of them. */
 export interface Ecosystem {
@@ -56,6 +57,8 @@ export interface Ecosystem {
    * in `/` all of whose files are.
    */
   apiEntries?(fs: FileSystem): Promise<string[]>;
+  /** The packages its workspace manifest declares below the root, as a pnpm or Cargo workspace. */
+  workspacePackages?(fs: FileSystem): Promise<WorkspacePackage[]>;
 }
 
 /** Runs the tests with line coverage in a worktree; skipped when its first executable is missing. */

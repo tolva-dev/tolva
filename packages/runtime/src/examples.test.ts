@@ -147,12 +147,12 @@ describe('example plugins', () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response());
     const item = { key: 'k', reason: 'budget' as const, repo: 'o/r', subject: 'repository' };
     const notification = {
-      ...{ title: 'o/r repository daily budget spent', digest: false },
+      ...{ title: 'o/r repository model budget spent', digest: false },
       items: [{ ...item, text: 'daily budget of 5 calls for the repository spent', at: 'now' }],
     };
     await notifier?.send(notification, { config: { url: 'https://push.example/t' }, fetch });
     expect(fetch.mock.calls[0]?.[1]?.body).toBe(
-      'o/r repository daily budget spent\no/r repository: daily budget of 5 calls for the repository spent',
+      'o/r repository model budget spent\no/r repository: daily budget of 5 calls for the repository spent',
     );
   });
 

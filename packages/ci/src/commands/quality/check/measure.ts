@@ -1,5 +1,6 @@
 import {
   detectFacts,
+  resolvePackages,
   runCheck,
   type ArtifactSource,
   type Aspect,
@@ -18,6 +19,8 @@ export interface MeasureOptions {
   context: CommandContext;
   history: ReadonlyMap<string, readonly number[]>;
   records?: readonly HistoryEntry[];
+  /** History for package series only, where providers see no `records` (verify). */
+  packageRecords?: readonly HistoryEntry[];
   weights: Partial<Record<Aspect, Weight>>;
   artifacts?: ArtifactSource;
   select?: string[];
@@ -31,6 +34,7 @@ export async function measure(fs: FileSystem, options: MeasureOptions) {
     context,
     history,
     records = [],
+    packageRecords,
     weights,
     artifacts,
     select = [],
@@ -39,8 +43,14 @@ export async function measure(fs: FileSystem, options: MeasureOptions) {
   const { ecosystems, bots, ci, reports: formats } = await loadRegistry(context);
   const facts = await detectFacts(fs, { ecosystems, ci });
   const config = context.config.repo?.modules;
+  const packages = await resolvePackages(fs, ecosystems, context.config.repo?.packages);
   const reports = artifacts && { artifacts, reports: reportsIn(artifacts, formats) };
-  const optional = { ...(config && { config }), ...reports, tools };
+  const optional = {
+    ...(config && { config }),
+    ...(packageRecords && { packageRecords }),
+    ...reports,
+    tools,
+  };
   return runCheck({
     modules,
     fs,
@@ -51,6 +61,7 @@ export async function measure(fs: FileSystem, options: MeasureOptions) {
     history,
     records,
     weights,
+    packages,
     ...optional,
   });
 }

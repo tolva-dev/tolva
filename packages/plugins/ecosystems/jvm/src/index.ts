@@ -16,6 +16,7 @@ import { mavenUpdates } from './updates.ts';
 import { packageSources } from './api-entries.ts';
 import { jvmLinter, scalaLinter } from './linters.ts';
 import { typesRules } from './strictness.ts';
+import { jvmWorkspace } from './workspace.ts';
 
 /**
  * Java, Kotlin, and Scala on the JVM, built with Maven, Gradle, or sbt, with their linters and
@@ -24,6 +25,7 @@ import { typesRules } from './strictness.ts';
 export const jvm: Ecosystem = {
   id: 'jvm',
   apiEntries: packageSources,
+  workspacePackages: jvmWorkspace,
   commentMarkers: [
     { ...cLikeComments, extensions: ['java', 'kt', 'kts', 'scala', 'groovy', 'gradle'] },
   ],

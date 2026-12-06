@@ -45,6 +45,7 @@ Abstract at the top, concrete at the leaves ([layout](structure/layout.md)).
   - [Features](model/features.md): features, acceptance claims, evidence, lifecycle
   - [Quality](model/quality.md): aspects and indicators with drawdown and trend
   - [Learning](model/learning.md): compiling human decisions into the model
+  - [Packages](model/packages.md): packages below the root, measured, recorded, and verified one by one
 - **Work**: what a unit of work is and how it runs ([overview](work/README.md))
   - [Classification](work/classification.md): a work type per work, deterministic first
   - [Recipes](work/recipes.md): the steps and gates that do a work type

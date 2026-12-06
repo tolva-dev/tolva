@@ -24,8 +24,15 @@ export function entryFromReport(
   commit: string,
   recordedAt: string,
 ): HistoryEntry {
-  const indicators = report.aspects.flatMap((aspect) => aspect.indicators);
-  return { commit, recordedAt, values: Object.fromEntries(indicators.map((i) => [i.id, i.value])) };
+  const packages = report.packages && {
+    packages: Object.fromEntries(report.packages.map((pkg) => [pkg.name, valuesOf(pkg.aspects)])),
+  };
+  return { commit, recordedAt, values: valuesOf(report.aspects), ...packages };
+}
+
+function valuesOf(aspects: CheckReport['aspects']): Record<string, number> {
+  const indicators = aspects.flatMap((aspect) => aspect.indicators);
+  return Object.fromEntries(indicators.map((indicator) => [indicator.id, indicator.value]));
 }
 
 function parseLine(line: string): HistoryEntry | undefined {

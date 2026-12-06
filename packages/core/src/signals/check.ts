@@ -4,13 +4,15 @@ import type { RepoFacts } from '../facts/facts.ts';
 import type { FileSystem } from '../contracts/filesystem.ts';
 import type { HistoryEntry } from '../model/history.ts';
 import type { Weight } from '../model/indicator.ts';
-import type { MetricPoint, Module, ProviderContext, Rule } from '../contracts/module.ts';
+import type { MetricPoint, Module, ProviderContext, Rule, RuleInput } from '../contracts/module.ts';
 import type { Ecosystem, UpdateBot } from '../contracts/plugin.ts';
 import { noReports, noTools, type ReportSource, type ToolSource } from '../contracts/plugin.ts';
 import { ruleRuns, runProviders, withFailures, type ModuleStatus } from './providers.ts';
 import { readinessOf, selectedRules } from './readiness.ts';
 import { buildAspects, type AspectReport } from './report.ts';
-import type { Signal } from './signal.ts';
+import { sortSignals, type Signal } from './signal.ts';
+import { packageReports, type PackageReport } from './packages.ts';
+import type { RepositoryPackage } from '../workspace/resolve.ts';
 
 export type { ModuleStatus } from './providers.ts';
 
@@ -31,15 +33,24 @@ export interface CheckOptions {
   reports?: ReportSource;
   /** Runs the tools of `requires.tools`; modules that need one are skipped without it. */
   tools?: ToolSource;
+  /** Packages below the root, each reported on its own beside the repository. */
+  packages?: readonly RepositoryPackage[];
+  /** The history lines package series come from, where providers see no `records`. */
+  packageRecords?: readonly HistoryEntry[];
 }
 
 export interface CheckReport {
   aspects: AspectReport[];
   modules: ModuleStatus[];
+  /** Per package, in a repository with packages; absent otherwise. */
+  packages?: PackageReport[];
 }
 
 export interface RuleFinding {
   rule: Rule;
+  /** The rule's module, and what the rule ran on, for a package's share and its own options. */
+  module: string;
+  input: RuleInput;
   signals: Signal[];
   metric: number | undefined;
   parts?: Record<string, number> | undefined;
@@ -63,7 +74,8 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
       .filter((rule) => ruleRuns(rule, run))
       .map((rule) => finding(rule, { outputs: run.outputs, options, module })),
   );
-  return { aspects: buildAspects(findings, options), modules: statuses };
+  const packages = options.packages?.length ? { packages: packageReports(findings, options) } : {};
+  return { aspects: buildAspects(findings, options), modules: statuses, ...packages };
 }
 
 function finding(
@@ -79,22 +91,13 @@ function finding(
   const detected = rule.detect(input);
   const signals = rule.metric ? detected : sortSignals(detected);
   const series = rule.metric?.series?.(input);
-  if (series) return { rule, signals, metric: undefined, series };
-  return { rule, signals, metric: rule.metric?.value(input), parts: rule.metric?.parts?.(input) };
+  const ran = { rule, module: module.id, input, signals };
+  if (series) return { ...ran, metric: undefined, series };
+  return { ...ran, metric: rule.metric?.value(input), parts: rule.metric?.parts?.(input) };
 }
 
 function providerContext(options: CheckOptions): ProviderContext {
   const { fs, facts, ecosystems = [], bots = [], records = [] } = options;
   const { artifacts = noArtifacts, reports = noReports, tools = noTools } = options;
   return { fs, facts, ecosystems, bots, artifacts, reports, tools, records, config: undefined };
-}
-
-function sortSignals(signals: Signal[]): Signal[] {
-  const key = (signal: Signal) =>
-    [
-      signal.location?.path ?? '',
-      String(signal.location?.startLine ?? 0).padStart(8, '0'),
-      signal.fingerprint,
-    ].join('\u0000');
-  return signals.toSorted((a, b) => key(a).localeCompare(key(b)));
 }

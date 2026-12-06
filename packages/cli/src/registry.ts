@@ -123,6 +123,10 @@ export const commands: LazyCommand[] = [
     async () => (await import('./commands/operate/rates/index.ts')).ratesCommand() as Command,
   ),
   lazyCommand(
+    commandSpecs['operate:usage'],
+    async () => (await import('./commands/operate/usage/index.ts')).usageCommand() as Command,
+  ),
+  lazyCommand(
     commandSpecs['operate:status'],
     async () =>
       (await import('./commands/operate/status/index.ts')).daemonStatusCommand() as Command,

@@ -44,7 +44,8 @@ const readers: { [K in EventKind]?: Reader<K> } = {
     const scope = spentScope(event.payload.reason);
     if (scope === undefined) return [];
     const who = scope === 'the machine' ? 'machine' : `${event.repo}/${scope}`;
-    const key = `budget/${event.at.slice(0, 10)}/${who}`;
+    const period = event.at.slice(0, event.payload.reason.startsWith('monthly') ? 7 : 10);
+    const key = `budget/${period}/${who}`;
     const item = {
       ...base(event, key, 'budget'),
       subject: 'repository',

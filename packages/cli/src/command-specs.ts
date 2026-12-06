@@ -225,6 +225,13 @@ export const commandSpecs = {
     summary: 'Merge, revert, override, and accept rates per repository, origin, and rule',
     options: { repo: { type: 'string' }, since: { type: 'string' } },
   },
+  'operate:usage': {
+    name: 'operate:usage',
+    aliases: [],
+    scope: 'read',
+    summary: 'Model calls, tokens, and cost per day, repository, stage, recipe, subject, and model',
+    options: { repo: { type: 'string' }, since: { type: 'string' }, subject: { type: 'string' } },
+  },
   'operate:status': {
     name: 'operate:status',
     aliases: [],

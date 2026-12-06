@@ -32,6 +32,7 @@ packages/
 │  ├─ model/          purpose, features and evidence, aspects, indicators, history, status
 │  ├─ signals/        signal, check, report, fingerprint, diff, fix, producers, the bundle manifest
 │  ├─ facts/          repository facts and their detection
+│  ├─ workspace/      packages below the root: their config, resolution, membership, change scope
 │  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
 │  ├─ events/         the run log event envelope, payload schemas per kind, subjects
@@ -42,6 +43,7 @@ packages/
 │  ├─ notifications/  what to tell the owner from the run log, the digest, and quiet hours
 │  ├─ trust/          pull request outcomes and reverts, and the rates trust levels read
 │  ├─ release/        the release policy, the trigger, the next version, and the notes
+│  ├─ usage/          model usage per agent call from the run log, summed by day, repository, stage, recipe, subject, model
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env

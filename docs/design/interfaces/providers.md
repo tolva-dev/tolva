@@ -379,6 +379,14 @@ interface AgentRunner {
 [recipe configuration](../work/configuration.md)); a runner passes it to its command
 (`claude --model`, `codex exec --model`) and uses the command's default without it.
 
+An `AgentResult` carries the `usage` its command reported, normalized at the plugin boundary:
+`inputTokens` (every input token, the cached ones included), `outputTokens`, `cacheReadTokens` and
+`cacheWriteTokens` (parts of the input), and `costUsd` when the command reports a cost, plus the
+`model` that answered. `claude` reads them from `--output-format json` (`usage`, `total_cost_usd`,
+the main model of `modelUsage`); `codex` from the `turn.completed` event of `exec --json` (no cost,
+and the model the recipe asked for). Each plugin keeps a recorded output of its command as a test
+fixture (`src/recorded/`).
+
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
 `AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime
 (the process runner, the environment allowlist, `runTask` from task to report);
@@ -482,6 +490,7 @@ interface Ecosystem {
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
   release?: ReleaseSupport; // the version in its manifests, and a pack → install → load smoke
   apiEntries?(fs): Promise<string[]>; // where the public API starts: package exports, lib.rs, __init__.py
+  workspacePackages?(fs): Promise<WorkspacePackage[]>; // its workspace's members: name, path, internal dependencies
 }
 
 interface ReleaseSupport {
