@@ -62,7 +62,9 @@ function leafList(leaves: [string, unknown][]): Html {
 
 function leafValue(value: unknown): Html {
   if (Array.isArray(value) && value.every((item) => !isRecord(item)))
-    return html`${value.map((item, index) => html`${index ? ', ' : ''}<code>${String(item)}</code>`)}`;
+    return html`<span class="chips"
+      >${value.map((item) => html`<code>${String(item)}</code>`)}</span
+    >`;
   return valueTree(value);
 }
 

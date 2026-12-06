@@ -30,7 +30,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .badge { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); font-size: var(--text-xs); font-weight: 600; line-height: 20px; white-space: nowrap; }
 .badge.good { color: var(--good); } .badge.warn { color: var(--warn); } .badge.bad { color: var(--bad); } .badge.quiet { color: var(--muted); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
-.cards.settings { align-items: start; } .settings-list dt code { color: var(--muted); }
+.cards.settings { align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+dl.fields-of.settings-list { grid-template-columns: minmax(0, 1fr); }
+dl.fields-of.settings-list > dt { padding-bottom: 0; } dl.fields-of.settings-list > dd { padding-top: 2px; border-top: 0; }
+dl.settings-list > dt code { color: var(--muted); font-size: var(--text-xs); }
+section > form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chips code { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--raised); overflow-wrap: anywhere; }
 .card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .card h3 { overflow-wrap: anywhere; } .card h3 code { font-size: var(--text-base); }
 .card > p.muted { font-size: var(--text-sm); margin-top: calc(-1 * var(--space-2)); }

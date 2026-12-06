@@ -46,13 +46,13 @@ export const jobsView: View = {
       title: 'Job analytics',
       lede: 'How tolva’s commands ran: how often, how they ended, and how long they took, then how its pull requests fared.',
       body: html`<div class="toolbar">${rangeLinks('/jobs', repo, ranges, range)}</div>
-        ${jobsBody(log, rates)}`,
+        ${jobsBody(log, rates, repo)}`,
       refresh: 300,
     };
   },
 };
 
-export function jobsBody(log: Read<LogView>, rates: Read<RatesView>): Html {
+export function jobsBody(log: Read<LogView>, rates: Read<RatesView>, repo?: string): Html {
   if (!log.ok) return notice(`Could not read the run log: ${log.error}`);
   const runs = ofKind(log.result.events, 'command/run');
   const all = allStats(runs);
@@ -80,7 +80,7 @@ export function jobsBody(log: Read<LogView>, rates: Read<RatesView>): Html {
     </figure>`,
   )}
   ${section('By command', commandTable(commandStats(runs)), 'Negative means the command finished and said no, such as a failing verdict; error means it could not finish.')}
-  ${ratesSection(rates)}`;
+  ${ratesSection(rates, repo)}`;
 }
 
 function totals(all: CommandStats): Html {

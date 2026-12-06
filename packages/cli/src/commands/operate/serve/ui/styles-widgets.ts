@@ -5,7 +5,7 @@ export const widgetStyles = `.chart { display: block; width: 100%; height: auto;
 .chart.bars { height: 140px; max-height: none; } .chart.bars .bar { fill: color-mix(in srgb, var(--led) 65%, transparent); } .chart.bars .bar:hover { fill: var(--led); } .chart.bars .marked { fill: var(--bad); pointer-events: none; }
 .marker { fill: var(--link); stroke: var(--link); } .marker.dip { fill: var(--warn); stroke: var(--warn); } .marker.near, .marker.breach { fill: var(--bad); stroke: var(--bad); }
 figure { margin: 0; } figcaption { display: flex; justify-content: space-between; gap: var(--space-2); color: var(--muted); font-size: var(--text-xs); }
-.chart-panel { padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-panel, section > figure { padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 details summary { cursor: pointer; color: var(--link); }
 .category-index ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .category-index a { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); text-decoration: none; }

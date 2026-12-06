@@ -51,13 +51,23 @@ function subjectTable(
   none: string,
 ): Html {
   const where = repo ? [] : ['Repository'];
+  const settled = rows.some((row) => row.state !== 'open');
   return table({
     caption,
-    head: ['Number', ...where, 'State', 'Verdict', 'Last command', 'Outcome', 'Runs', 'Last run'],
+    head: [
+      'Number',
+      ...where,
+      ...(settled ? ['State'] : []),
+      'Verdict',
+      'Last command',
+      'Outcome',
+      'Runs',
+      'Last run',
+    ],
     rows: rows.map((row) => [
       subjectCell(row),
       ...(repo ? [] : [link(href('/', { repo: row.repo }), row.repo)]),
-      badge(row.state),
+      ...(settled ? [badge(row.state)] : []),
       row.verdict ? badge(row.verdict) : html`<span class="muted">-</span>`,
       html`<code>${row.lastCommand}</code>`,
       badge(outcomes[row.lastCode] ?? String(row.lastCode)),

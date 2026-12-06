@@ -6,7 +6,8 @@ import type { Read } from './read.ts';
 import { percent } from './job-stats.ts';
 
 /** Pull request outcomes per repository, origin, and rule: counts, then the rates trust reads. */
-export function ratesSection(read: Read<RatesView>): Html {
+export function ratesSection(read: Read<RatesView>, repo?: string): Html {
+  const where = repo ? [] : ['Repository'];
   const intro =
     'Merge: merged of merged or closed. Revert: reverted of merged. Override: verdicts a person overturned. Accept: decisions answered with accept.';
   if (!read.ok)
@@ -20,7 +21,7 @@ export function ratesSection(read: Read<RatesView>): Html {
     table({
       caption: 'Pull request outcomes',
       head: [
-        'Repository',
+        ...where,
         'Origin',
         'Rule',
         'Opened',
@@ -33,7 +34,7 @@ export function ratesSection(read: Read<RatesView>): Html {
         'Accept',
       ],
       rows: read.result.rows.map((row: RateRow) => [
-        row.repo,
+        ...(repo ? [] : [row.repo]),
         row.origin,
         row.rule ? html`<code>${row.rule}</code>` : '-',
         row.opened,
