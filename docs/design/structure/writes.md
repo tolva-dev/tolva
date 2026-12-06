@@ -247,7 +247,7 @@ A [notification](../interfaces/decisions.md#notifications) leaves the machine to
 write: it goes to the owner's own channels (a webhook, Slack), never to the forge, carries no
 marker, and changes nothing a reconcile reads. So it skips the writer: no identity, hold, rate
 limit, or compare-and-set applies, and it adds no `write` event. The daemon's notify step
-(`cli/src/runtime/notify/`) records a `notification` event per item and channel directly, with
+(`runtime/src/notify/`) records a `notification` event per item and channel directly, with
 `sent` or `failed`, and those events are its dedupe and its retry count. On `--dry-run` it logs
 the message and neither sends nor records.
 
@@ -302,7 +302,7 @@ state, and `as: tolva`.
 ## Enforcement
 
 The `Write` type and the pure steps (render, limit check, staleness) live in core
-(`packages/core/src/writes/`); the writer lives in the CLI (`packages/cli/src/runtime/writer/`), where
+(`packages/core/src/writes/`); the writer lives in the CLI (`packages/runtime/src/writer/`), where
 the forge, git, and the run log are. Commands receive a read-only forge view; only the writer holds
 the write methods, so a direct call fails to type-check. A command opens its forges, hands them to
 `writeAccess`, and keeps only the returned `view` (a `ForgeView`, with the write methods and

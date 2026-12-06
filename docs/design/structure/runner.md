@@ -1,7 +1,7 @@
 # Runner
 
 The code that runs the [work model](../work/README.md). The runner is in
-`packages/cli/src/runtime/recipes/`; the stages that call it bind its agent steps.
+`packages/runtime/src/recipes/`; the stages that call it bind its agent steps.
 
 ## Code map
 
@@ -38,11 +38,11 @@ Elsewhere:
 | `packages/core/src/flow/attempts.ts`                   | `pickAttempt`, `compareAttempts`: the selection order of best-of-N                                         |
 | `packages/core/src/judgment/panel.ts`                  | `panelVerdict`, `mergeFindings`: a panel's combine rule                                                    |
 | `packages/core/src/outbound/work-type-marker.ts`       | The work-type marker the writer renders into a Build pull request                                          |
-| `packages/cli/src/runtime/limits/work.ts`              | `workSpend`, `withinWork`, `overWorkBudget`: one work's budget over its steps and attempts                 |
+| `packages/runtime/src/limits/work.ts`                  | `workSpend`, `withinWork`, `overWorkBudget`: one work's budget over its steps and attempts                 |
 | `packages/cli/src/commands/stage/build/implement-*.ts` | Build: classification (`implement-classify.ts`), bindings of `implement-plan` and `reproduce-bug`, the run |
 | `packages/cli/src/commands/stage/improve/agent-fix.ts` | Improve: the `improve-fix` recipe, chosen by id                                                            |
 | `packages/cli/src/commands/stage/improve/perf-*.ts`    | Improve: the `perf` recipe of `perf-improve` (`work-type.ts` types a candidate), its bench judge and task  |
-| `packages/cli/src/commands/stage/verify/work-type/`    | Verify and Review: a pull request's profile, override, plan, judgment, and record                          |
+| `packages/ci/src/commands/stage/verify/work-type/`     | Verify and Review: a pull request's profile, override, plan, judgment, and record                          |
 | `packages/cli/src/commands/stage/review/panel*.ts`     | Review: the panel's reviews, refutation rounds, and budget                                                 |
 | `packages/plugins/recipes/builtin/`                    | The built-in work types, task kinds, recipes, and gates                                                    |
 

@@ -1,10 +1,10 @@
 import { outputOf, type Module, type ProviderContext } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { recordingTools, toyModule } from '@tolva/runtime/tools/tools.fixtures.ts';
 import { ledgerCommand } from './index.ts';
 
 describe('repo:ledger', () => {

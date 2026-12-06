@@ -1,10 +1,10 @@
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CommandContext } from '../../runtime/cli/command.ts';
-import { CliError } from '../../runtime/cli/errors.ts';
-import { gitOrUndefined } from '../../runtime/git/git.ts';
-import { repositoryScope } from '../../runtime/history/measurements.ts';
-import { ownerRegistry } from '../../runtime/plugins.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
+import { repositoryScope } from '@tolva/runtime/history/measurements.ts';
+import { ownerRegistry } from '@tolva/runtime/plugins.ts';
 import { cloneRoot } from './daemon/clone.ts';
 
 export interface RepositoryRoot {

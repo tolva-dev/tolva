@@ -1,6 +1,6 @@
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { editReply, editingAgent, type EditStep } from '../../../runtime/edits/edits.fixtures.ts';
+import { editReply, editingAgent, type EditStep } from '@tolva/runtime/edits/edits.fixtures.ts';
 import { branch, repository, revise } from './revise.fixtures.ts';
 
 const config = 'revise:\n  test: "grep -q fixed a.txt"\n';

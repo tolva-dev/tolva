@@ -90,6 +90,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: tolva-ci stays within its size and startup budget
+        run: pnpm --filter @tolva/ci budget
       - name: Smoke test the bundled CLI
         run: node packages/cli/dist/tolva.js repo:doctor
       - name: SBOM with licenses from the installed packages (CI contract)
@@ -198,13 +200,13 @@ jobs:
           AR_wasm32_wasip1: llvm-ar
         run: cargo build --locked --release -p tolva-metrics --target wasm32-wasip1
       - name: The build measures the golden fixtures as expected, through tolva's WASI runner
-        run: node scripts/engine-golden.ts node --no-warnings "$PWD/packages/cli/src/runtime/tools/wasi-run.ts" "$PWD/target/wasm32-wasip1/release/tolva-metrics.wasm"
+        run: node scripts/engine-golden.ts node --no-warnings "$PWD/packages/runtime/src/tools/wasi-run.ts" "$PWD/target/wasm32-wasip1/release/tolva-metrics.wasm"
       - name: The crate's tests pass on WASI
         env:
           CC_wasm32_wasip1: clang
           AR_wasm32_wasip1: llvm-ar
         run: |
-          export CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-warnings $PWD/packages/cli/src/runtime/tools/wasi-run.ts --dir $PWD"
+          export CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-warnings $PWD/packages/runtime/src/tools/wasi-run.ts --dir $PWD"
           cargo test --locked --target wasm32-wasip1 -p tolva-metrics
 
   bench:

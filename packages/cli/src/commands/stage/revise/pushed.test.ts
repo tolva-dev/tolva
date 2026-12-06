@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { defaultRepairAgent } from './pushed.ts';
 import { branch, repository, revise, settings } from './revise.fixtures.ts';
 

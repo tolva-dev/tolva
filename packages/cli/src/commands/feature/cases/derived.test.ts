@@ -5,11 +5,11 @@ import { claimCasesSchema, type RunEvent } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { parse } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import { run } from '../../../runtime/cli/run.ts';
-import { memoryReader } from '../../../runtime/history/events.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { pushPullRequest, repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { memoryReader } from '@tolva/runtime/history/events.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { pushPullRequest, repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { featureCasesCommand } from './index.ts';
 
 const listed = 'Lists orders.';

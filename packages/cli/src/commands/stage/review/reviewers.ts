@@ -1,7 +1,7 @@
 import type { ReviewOutcome } from '@tolva/core';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import type { Registry } from '../../../runtime/registry.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
 import { refuteExternal } from './external/refute.ts';
 import { codeReview, type ReviewRequest } from './kinds.ts';
 import { panelCodeReview } from './panel-request.ts';

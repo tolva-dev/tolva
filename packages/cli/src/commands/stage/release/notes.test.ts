@@ -1,8 +1,8 @@
 import type { Agent } from '@tolva/agents';
 import { matchesQuery, type EventDraft, type RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import { draftNotes } from './notes.ts';
 import type { NotesInput } from './notes-task.ts';
 

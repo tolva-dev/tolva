@@ -1,17 +1,17 @@
 import { writeEffect, type Effect } from '@tolva/core';
 import { commitAuthor, repositoryPulls, slugOf, type ForgeView } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { commitFiles } from '../../../runtime/git/git-commit.ts';
-import { gitOrUndefined } from '../../../runtime/git/git.ts';
-import { baseCommit } from '../../../runtime/git/fetch.ts';
-import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { commitFiles } from '@tolva/runtime/git/git-commit.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
 import {
   plannedProposal,
   proposalWrites,
   proposedBy,
   type Proposal,
-} from '../../../runtime/writer/proposal.ts';
+} from '@tolva/runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { declinedSince } from '../improve/declined.ts';
 import {
@@ -23,8 +23,8 @@ import {
 } from './compile.ts';
 import { lessonsFromDeclines } from './declined.ts';
 import { configPath, withIgnores } from './config-edit.ts';
-import { repositoryAccess } from '../../../runtime/stage/repository-access.ts';
-import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { repositoryAccess } from '@tolva/runtime/stage/repository-access.ts';
+import { repositoryWork, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LearnView {

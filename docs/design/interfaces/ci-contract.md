@@ -332,6 +332,33 @@ back from the default branch commit's archive in Downloads. The steps read `BITB
 repository access token, from a secured repository variable, which pipelines of pull requests from
 forks do not get.
 
+### The CI package
+
+The commands a CI job runs live in their own package, `@tolva/ci`, with its own binary,
+`tolva-ci`: `quality:measure`, `quality:check`, `stage:verify --ci`, `quality:record --bundle`, and
+`quality:sbom`. It holds the commands and their help, nothing else; the runtime (configuration, git,
+the forge, the tool runner, measurement bundles, the plugin registry) is `@tolva/runtime`, which
+both binaries bundle. `@tolva/cli` lists the same commands from `@tolva/ci`, so `tolva
+quality:measure` and `tolva-ci quality:measure` are one implementation with the same options.
+
+| Rule                                  | Enforced by                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing below imports `@tolva/cli`    | `no-restricted-imports` for `packages/ci` and `packages/runtime`; the runtime does not import `@tolva/ci` either                    |
+| No daemon, notify step, or agent edit | `no-restricted-imports` of `runtime/daemon`, `notify`, `edits`, and `rank` in `packages/ci`, and a test over the bundle's inputs    |
+| Size and startup                      | `pnpm --filter @tolva/ci budget` in CI, after the build: the bundle within 1.6 MB and the median `tolva-ci --version` within 800 ms |
+
+`stage:verify`'s agent judges (intent, runtime cases, the work type) stay optional parts of the gate,
+so the built-in plugin list, with its agent runners and notifiers, is still in the bundle; the
+judges run only when the owner configures them and an agent is on the `PATH`, as before.
+
+The actions in this repository (`actions/measure`, `verify`, `record`, and the root gate action)
+build and run `tolva-ci` from their checkout. The templates `repo:init` writes for CircleCI, GitLab
+CI, and Bitbucket Pipelines keep `npx @tolva/cli@<version>`: npm trusted publishing takes a package
+only once it exists, so the release publishes `@tolva/ci` from the first release after a maintainer
+publishes it once, and until then a template naming it would fail. The package name is one constant
+(`tolvaReferences` and `tolvaNpx` in `@tolva/plugin`), so the templates switch with one change once
+`@tolva/ci` is on npm ([#479](https://github.com/tolva-dev/tolva/issues/479)); the commands and their output are the same either way.
+
 ### The one-step gate action
 
 The root action stays for a repository that adds tolva as the last step of an existing CI job:

@@ -16,9 +16,9 @@ import {
   type WriteExpected,
 } from '@tolva/core';
 import type { ForgeView, IssueDetails } from '@tolva/forge';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { resolveAnswers, type DecisionState } from '../../../runtime/stage/answers.ts';
-import { readVerdict } from '../../../runtime/stage/overrides.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { resolveAnswers, type DecisionState } from '@tolva/runtime/stage/answers.ts';
+import { readVerdict } from '@tolva/runtime/stage/overrides.ts';
 
 /** The decision open on a pull request or issue: its topic, and how to read its answers. */
 export interface OpenDecision {

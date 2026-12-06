@@ -58,7 +58,7 @@ runs:
         REV: ${{ github.event.pull_request.head.sha || github.sha }}
       run: |
         bundle="$RUNNER_TEMP/tolva-measure"
-        node "$GITHUB_ACTION_PATH/../../packages/cli/dist/tolva.js" quality:measure --ci --rev "$REV" \
+        node "$GITHUB_ACTION_PATH/../../packages/ci/dist/tolva-ci.js" quality:measure --ci --rev "$REV" \
           --out "$bundle" --artifacts "${ARTIFACTS:-$RUNNER_TEMP/tolva-reports}"
         echo "bundle=$bundle" >> "$GITHUB_OUTPUT"
     - name: Keep the bundle for the verify and record jobs

@@ -1,5 +1,5 @@
 import { workSubjectText, type WorkItem } from '@tolva/core';
-import { SubjectBusy, type Release } from '../../../runtime/locks/subject.ts';
+import { SubjectBusy, type Release } from '@tolva/runtime/locks/subject.ts';
 import { commandArgs } from './args.ts';
 import type { PassDependencies } from './pass.ts';
 import { commands, type Swept } from './propose.ts';

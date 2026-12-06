@@ -19,6 +19,14 @@ Commands are named `category:command`. Categories follow the [model](../../model
 
 `tolva <category>` lists the commands in a category; `tolva help` lists all of them by category.
 
+## Two binaries
+
+`tolva` (`@tolva/cli`) has every command. `tolva-ci` (`@tolva/ci`) has only the ones a CI job runs:
+`quality:measure`, `quality:check`, `quality:record`, `quality:sbom`, and `stage:verify`, with the
+same names, aliases, options, and output, since `@tolva/cli` runs them from `@tolva/ci`. It
+leaves out the daemon, the web UI, and the stages that edit code. The
+[CI contract](../ci-contract.md#the-ci-package) gives the package boundary and its budget.
+
 ## Aliases
 
 Commands people type often have a short alias:

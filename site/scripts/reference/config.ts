@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod';
-import { ownerConfig, repoConfig } from '../../../packages/cli/src/runtime/config/config.ts';
+import { ownerConfig, repoConfig } from '../../../packages/runtime/src/config/config.ts';
 import { code, orDash, sentence, table, type Page } from './markdown.ts';
 import { keyRows, type KeyRow } from './schema.ts';
 

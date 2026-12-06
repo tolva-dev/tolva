@@ -1,8 +1,8 @@
 import type { LandRule, Observed } from '@tolva/core';
 import type { ForgeView, PullRequestDetails } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { heldBy } from '../../../runtime/stage/hold.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { heldBy } from '@tolva/runtime/stage/hold.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import {
   isVerified,
   isVerifying,

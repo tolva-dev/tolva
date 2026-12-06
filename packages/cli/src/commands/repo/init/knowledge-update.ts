@@ -1,4 +1,4 @@
-import { messageOf } from '../../../runtime/cli/errors.ts';
+import { messageOf } from '@tolva/runtime/cli/errors.ts';
 import {
   knowledgeFile,
   knowledgeSections,

@@ -1,8 +1,8 @@
 import type { Effect } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { featureBase, featureId, openFeaturePull } from '../pull.ts';
 import { renderFeaturePull, type FeaturePullResult } from '../pull-result.ts';

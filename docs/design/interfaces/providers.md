@@ -490,6 +490,7 @@ interface Ecosystem {
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
   release?: ReleaseSupport; // the version in its manifests, and a pack → install → load smoke
   apiEntries?(fs): Promise<string[]>; // where the public API starts: package exports, lib.rs, __init__.py
+  workspacePackages?(fs): Promise<WorkspacePackage[]>; // its workspace's members: name, path, internal dependencies
 }
 
 interface ReleaseSupport {
@@ -946,7 +947,7 @@ repository's own `rules:`; the built-ins go through the same merge as any other 
 | `@tolva/plugin-recipes-builtin`        | work types, task kinds, recipes ([recipes](recipes.md))            |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
-`cli/src/runtime/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
+`runtime/src/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
 reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for

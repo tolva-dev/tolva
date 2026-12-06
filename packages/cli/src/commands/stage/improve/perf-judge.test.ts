@@ -1,8 +1,8 @@
 import type { Benchmark, BenchProbe, Signal } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { gitIn, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import type { BenchMeter } from '../../../runtime/recipes/bench.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { gitIn, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import type { BenchMeter } from '@tolva/runtime/recipes/bench.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 import { perfJudge } from './perf-judge.ts';
 import type { Candidate } from './select.ts';
 

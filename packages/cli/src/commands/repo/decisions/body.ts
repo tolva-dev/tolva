@@ -1,5 +1,5 @@
 import { decisionMarker, type DecisionMark, type Topic } from '@tolva/core';
-import type { IssueDraft } from '../../../runtime/issues/issues.ts';
+import type { IssueDraft } from '@tolva/runtime/issues/issues.ts';
 import type { Ask } from './asks.ts';
 
 export const decisionLabel = 'tolva:decision';

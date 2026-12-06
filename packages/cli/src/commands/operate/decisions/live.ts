@@ -1,7 +1,7 @@
 import { topicOf, type PendingDecision, type Topic } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError, messageOf } from '../../../runtime/cli/errors.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError, messageOf } from '@tolva/runtime/cli/errors.ts';
 import { openDecision, type OpenDecision } from '../../stage/decide/subject.ts';
 import { repositoryRoot } from '../repository-root.ts';
 

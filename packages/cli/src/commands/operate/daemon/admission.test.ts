@@ -1,6 +1,6 @@
 import { workItem, writeEvent, type EventDraft, type RunEvent, type WorkKind } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { memoryReader } from '../../../runtime/history/events.ts';
+import { memoryReader } from '@tolva/runtime/history/events.ts';
 import { admission, type AdmissionSources, type RepoAdmission } from './admission.ts';
 import { createAdmit } from './admit.ts';
 

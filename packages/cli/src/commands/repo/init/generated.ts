@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 
 /** Whether a stamped file still holds exactly what tolva wrote. */
 export type GeneratedState = 'untouched' | 'edited';

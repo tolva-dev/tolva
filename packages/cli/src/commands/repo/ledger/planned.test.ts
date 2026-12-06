@@ -1,6 +1,6 @@
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { plannedBody } from '../../stage/build/build.fixtures.ts';
 import { plannedWork } from './plan.ts';
 

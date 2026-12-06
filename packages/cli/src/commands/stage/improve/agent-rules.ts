@@ -5,7 +5,7 @@ import {
   type Module,
   type Rule,
 } from '@tolva/core';
-import type { Config } from '../../../runtime/config/config.ts';
+import type { Config } from '@tolva/runtime/config/config.ts';
 
 export interface AgentRules {
   briefs: Map<string, string>;

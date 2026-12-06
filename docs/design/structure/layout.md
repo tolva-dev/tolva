@@ -14,6 +14,9 @@ tool does it; nothing near the root names a vendor.
   same loader as user plugins.
 - **Dependencies point up.** Code imports from its parents and from contracts, never from a sibling
   plugin or from a leaf; nothing outside `packages/plugins/` imports a plugin. Lint enforces it.
+- **Binaries on top.** `@tolva/cli` imports `@tolva/ci`, which imports `@tolva/runtime`, which
+  imports `core`, `forge`, `agents`, and the built-in plugins; nothing imports upward, so the CI
+  binary never loads the daemon, the web UI, or the stages that edit code. Lint enforces it.
 - **Vendor strings stay in their plugin.** `dirty`, `dependabot[bot]`, or `GITHUB_STEP_SUMMARY`
   outside a plugin is a bug: values are normalized at the plugin boundary.
 - **One concern per folder.** A folder that mixes two levels (a contract and its implementation)
@@ -29,6 +32,7 @@ packages/
 │  ├─ model/          purpose, features and evidence, aspects, indicators, history, status
 │  ├─ signals/        signal, check, report, fingerprint, diff, fix, producers, the bundle manifest
 │  ├─ facts/          repository facts and their detection
+│  ├─ workspace/      packages below the root: their config, resolution, membership, change scope
 │  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
 │  ├─ events/         the run log event envelope, payload schemas per kind, subjects
@@ -43,32 +47,40 @@ packages/
 │  └─ agents/         agent-contract schemas: tasks, results, reports
 ├─ forge/             the Forge abstraction and normalized state (mergeability, gates)
 ├─ agents/            the agent-contract runtime: tasks, reports, typed output, process, env
-├─ cli/
+├─ runtime/           what both binaries run on: the CLI contract, configuration, git, the forge,
+│  │                  tools, bundles, the plugin registry; imports neither binary (lint enforces it)
+│  ├─ cli/            command contract, argument dispatch, output, help, errors, the process start
+│  ├─ builtins/       the default plugin set: the only place outside plugins/ that imports a plugin
+│  ├─ config/         configuration, the base-branch policy, the purpose file, guidance, intents
+│  ├─ git/            git, commits, worktrees, file systems
+│  ├─ forge/          the origin forge, credentials, artifacts
+│  ├─ plugin-revision/  a repository plugin as it is at one revision, for loading it from there
+│  ├─ stage/          holds, overrides, answers, judgment events, the release branch, the reconcile pass
+│  ├─ dependencies/   the dependency update readers and the file contents they read
+│  ├─ issues/         report issues and their plan
+│  ├─ writer/         the writer: the only holder of forge writes, and the read-only view
+│  ├─ edits/          edit-mode agent calls: changed files, intents, notes, outcomes, events
+│  ├─ limits/         the budgets of agent tasks and of one work, from the config and run log
+│  ├─ recipes/        the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
+│  ├─ rank/           the bounded `rank` call the scheduler's uses share
+│  ├─ tools/          local tools: resolving (prebuilt npm packages, PATH, WASI), running, caching
+│  ├─ measure/        measurement bundles: recording tool runs, reading a bundle back as a tool source
+│  ├─ notify/         the owner's notification channels and the daemon's notify step
+│  ├─ history/        the history branch and the run log
+│  ├─ storage/        the managed temp root, the stores' disk budgets, pruning, and disk use
+│  ├─ locks/          lock files with pid and start-time reclaim, subject locks, keyed mutexes
+│  └─ report/         markdown helpers for comments and reports
+├─ ci/                @tolva/ci, the `tolva-ci` binary: only the commands a CI job runs
 │  ├─ main.ts         the entry point
-│  ├─ registry.ts     the command list
+│  ├─ registry.ts     the CI commands, which @tolva/cli lists too
+│  ├─ commands/       quality/check, quality/measure, quality/record, quality/sbom, stage/verify
+│  ├─ bundle.ts       the esbuild bundle both binaries are built with
+│  └─ budget.ts       the bundle's size and startup budget, checked in CI
+├─ cli/               @tolva/cli, the `tolva` binary: every command
+│  ├─ main.ts         the entry point
+│  ├─ registry.ts     the command list, the CI commands taken from @tolva/ci
 │  ├─ commands/<namespace>/<command>/   repo/, purpose/, feature/, quality/, stage/, operate/
-│  └─ runtime/        the plugin registry, its loader, agent selection, local rules, reports
-│     ├─ builtins/    the default plugin set: the only place outside plugins/ that imports a plugin
-│     ├─ cli/         command contract, argument dispatch, output, help, errors
-│     ├─ config/      configuration, the base-branch policy, the purpose file, guidance, intents
-│     ├─ git/         git, commits, worktrees, file systems
-│     ├─ forge/       the origin forge, credentials, artifacts
-│     ├─ plugin-revision/  a repository plugin as it is at one revision, for loading it from there
-│     ├─ stage/       holds, overrides, answers, judgment events, and the reconcile pass
-│     ├─ issues/      report issues and their plan
-│     ├─ writer/      the writer: the only holder of forge writes, and the read-only view
-│     ├─ edits/       edit-mode agent calls: changed files, intents, notes, outcomes, events
-│     ├─ limits/      the budgets of agent tasks and of one work, from the config and run log
-│     ├─ recipes/     the recipe runner: steps in order, agent bindings, gates, probes, settings, attempts
-│     ├─ rank/        the bounded `rank` call the scheduler's uses share
-│     ├─ tools/       local tools: resolving (prebuilt npm packages, PATH, WASI), running, caching
-│     ├─ measure/     measurement bundles: recording tool runs, reading a bundle back as a tool source
-│     ├─ prompts/     tests that every task kind's prompt keeps untrusted text apart
-│     ├─ notify/      the owner's notification channels and the daemon's notify step
-│     ├─ history/     the history branch and the run log
-│     ├─ storage/     the managed temp root, the stores' disk budgets, pruning, and disk use
-│     ├─ locks/       lock files with pid and start-time reclaim, subject locks, keyed mutexes
-│     └─ report/      markdown helpers for comments and reports
+│  └─ prompts/        tests that every task kind's prompt keeps untrusted text apart
 └─ plugins/           every concrete thing, each a normal plugin
    ├─ forge/github/
    ├─ ci/github-actions/   ci/circleci/

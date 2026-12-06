@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Module, RunEvent } from '@tolva/core';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { ulid } from '../../../runtime/history/ulid.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { ulid } from '@tolva/runtime/history/ulid.ts';
 import { tradeoffCommand, type TradeoffDeps } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const rule = (id: string, aspect: 'maintainability' | 'performance-efficiency') => ({
   ...{ id, aspect, summary: id, severity: 'low' as const, uses: [], detect: () => [] },

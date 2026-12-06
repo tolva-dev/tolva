@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
-import { openRunLog, runLogPath } from '../../../runtime/history/run-log.ts';
-import { prunedEvent } from '../../../runtime/storage/prune.ts';
-import { file, machine } from '../../../runtime/storage/storage.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
+import { openRunLog, runLogPath } from '@tolva/runtime/history/run-log.ts';
+import { prunedEvent } from '@tolva/runtime/storage/prune.ts';
+import { file, machine } from '@tolva/runtime/storage/storage.fixtures.ts';
 import { commands } from '../../../registry.fixtures.ts';
 
 describe('repo:doctor storage', () => {

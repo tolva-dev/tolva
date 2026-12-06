@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Command } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import type { DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
 import { daemonCommandWith } from './index.ts';
 
 describe('operate:daemon with a stuck item', () => {

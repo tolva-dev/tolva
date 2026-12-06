@@ -1,6 +1,6 @@
 import type { Action } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
+import { pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { landWrites } from './writes.ts';
 
 const pull = pullDetails({ number: 5, headSha: 'h1' });

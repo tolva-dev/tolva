@@ -1,8 +1,8 @@
 import type { EventDraft } from '@tolva/core';
-import type { OwnerConfig } from '../../../runtime/config/config.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { pinnedTools } from '../../../runtime/storage/pinned.ts';
-import { prunedEvent, pruneStorage } from '../../../runtime/storage/prune.ts';
+import type { OwnerConfig } from '@tolva/runtime/config/config.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { pinnedTools } from '@tolva/runtime/storage/pinned.ts';
+import { prunedEvent, pruneStorage } from '@tolva/runtime/storage/prune.ts';
 import { messageOf } from './sweep.ts';
 
 export interface StorageSweepDependencies {

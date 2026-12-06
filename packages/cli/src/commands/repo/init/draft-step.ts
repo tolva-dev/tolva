@@ -1,8 +1,8 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { AgentsFor } from '../../../runtime/agents.ts';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
 import { draftModel, type Draft } from './draft.ts';
 import { draftEvents } from './draft-event.ts';
 

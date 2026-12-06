@@ -1,4 +1,4 @@
-import { attemptResultEvent } from '../../../runtime/recipes/attempts/record.ts';
+import { attemptResultEvent } from '@tolva/runtime/recipes/attempts/record.ts';
 import type { ReviewOutcome } from '@tolva/core';
 import type { ReviewScope } from './events.ts';
 import type { PanelReview } from './panel.ts';

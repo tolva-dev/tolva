@@ -1,5 +1,5 @@
 import type { RuleLedger, Signal } from '@tolva/core';
-import type { IssueDraft } from '../../../runtime/issues/issues.ts';
+import type { IssueDraft } from '@tolva/runtime/issues/issues.ts';
 
 export const ledgerLabel = 'tolva:report';
 

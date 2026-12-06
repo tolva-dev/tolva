@@ -1,4 +1,4 @@
-import type { DaemonStatus, RunningItem } from '../../../runtime/daemon/status-file.ts';
+import type { DaemonStatus, RunningItem } from '@tolva/runtime/daemon/status-file.ts';
 
 export interface DrainDependencies {
   read(): Promise<DaemonStatus | undefined>;

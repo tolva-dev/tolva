@@ -8,12 +8,12 @@ import {
 } from '@tolva/core';
 import type { IssueDetails } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
 import { openDecisionsCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const head = 'h'.repeat(40);
 const ideaBody = `Idea\n\n${fingerprintMarker(

@@ -1,13 +1,13 @@
 import type { Agent } from '@tolva/agents';
 import { benchLimitsOf, repositorySubject, type IsTestFile } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { workSpend } from '../../../runtime/limits/work.ts';
-import { editAttempts } from '../../../runtime/recipes/attempts/edit-run.ts';
-import { benchMeter, type Shell } from '../../../runtime/recipes/bench.ts';
-import { collectAttempts } from '../../../runtime/recipes/evidence/collect.ts';
-import { recipeSettings, type RecipeSettings } from '../../../runtime/recipes/settings.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { workSpend } from '@tolva/runtime/limits/work.ts';
+import { editAttempts } from '@tolva/runtime/recipes/attempts/edit-run.ts';
+import { benchMeter, type Shell } from '@tolva/runtime/recipes/bench.ts';
+import { collectAttempts } from '@tolva/runtime/recipes/evidence/collect.ts';
+import { recipeSettings, type RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import { perfJudge } from './perf-judge.ts';
 import type { Candidate } from './select.ts';
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { machine } from './runtime/storage/storage.fixtures.ts';
+import { machine } from '@tolva/runtime/storage/storage.fixtures.ts';
 import { start } from './start.ts';
 
 const saved = { argv: process.argv, tmp: process.env.TOLVA_TMP };

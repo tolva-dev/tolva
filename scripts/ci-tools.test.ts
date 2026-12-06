@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { builtinPlugins } from '../packages/cli/src/runtime/builtins/index.ts';
+import { builtinPlugins } from '../packages/runtime/src/builtins/index.ts';
 import { toolPins } from './tool-pins.ts';
 
 const script = readFileSync(new URL('ci-tools.sh', import.meta.url), 'utf8');

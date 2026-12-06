@@ -1,11 +1,11 @@
 import { eventKinds, parseSubject, type EventKind, type RunEvent } from '@tolva/core';
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 import {
   openDefaultRunLog,
   type EventFilter,
   type RunLogOpener,
-} from '../../../runtime/history/run-log.ts';
+} from '@tolva/runtime/history/run-log.ts';
 import { renderEvent } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
