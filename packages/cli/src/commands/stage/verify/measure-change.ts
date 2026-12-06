@@ -40,13 +40,14 @@ export async function measureChange(
 ) {
   const { head, base, origin, artifacts, headBundle, baseBundle } = revisions;
   await fetchHistory(root);
-  const history = seriesOf(await readHistory(root));
+  const records = await readHistory(root);
+  const history = seriesOf(records);
   const [headFs, baseFs] = await Promise.all([
     gitFileSystem(root, head),
     gitFileSystem(root, base),
   ]);
   const [weights, baseWeights] = await Promise.all([weightsAt(headFs), weightsAt(baseFs)]);
-  const options = { modules, context: ctx, history, weights };
+  const options = { modules, context: ctx, history, packageRecords: records, weights };
   const [after, before] = await Promise.all([
     measure(headFs, { ...options, artifacts, tools: toolSource(ctx, root, head, headBundle) }),
     measureBase(root, base, baseFs, {

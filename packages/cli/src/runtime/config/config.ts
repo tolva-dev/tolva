@@ -4,6 +4,7 @@ import {
   apiPolicySchema,
   aspects,
   differentialChecksSchema,
+  packagesConfigSchema,
   releasePolicySchema,
   runtimeMethodSchema,
   smokeChecksSchema,
@@ -139,6 +140,7 @@ export const repoConfig = z.strictObject({
     .optional(),
   land: landRules,
   areas: z.record(z.string(), z.array(z.string())).optional(),
+  packages: packagesConfigSchema.optional(),
   improve: z
     .strictObject({
       wip: z.number().int().positive().optional(),

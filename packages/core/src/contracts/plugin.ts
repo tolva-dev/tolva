@@ -118,6 +118,7 @@ export type {
   WorkflowInput,
   WorkflowRecipe,
   WorkflowSecret,
+  WorkspacePackage,
 } from '@tolva/plugin';
 export {
   agentKindNames,

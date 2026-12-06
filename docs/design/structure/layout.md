@@ -29,6 +29,7 @@ packages/
 │  ├─ model/          purpose, features and evidence, aspects, indicators, history, status
 │  ├─ signals/        signal, check, report, fingerprint, diff, fix, producers, the bundle manifest
 │  ├─ facts/          repository facts and their detection
+│  ├─ workspace/      packages below the root: their config, resolution, membership, change scope
 │  ├─ judgment/       findings, verdicts, verify, transition and budget, selection, land policy
 │  ├─ decisions/      commands, decisions, topics, overrides
 │  ├─ events/         the run log event envelope, payload schemas per kind, subjects

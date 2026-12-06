@@ -132,7 +132,10 @@ with the code base itself, such as lines of code, a complexity total, or a smell
 not by its delta ([trade-off](../stages/verify/tradeoff.md#size-like-indicators)). A metric may also give
 `parts`, its value broken down by a key stable across revisions, such as each function's complexity
 keyed `path#name`: Verify shows the parts that changed most in the
-[trade-off](../stages/verify/tradeoff.md#deltas), never judging them. A metric may instead give a
+[trade-off](../stages/verify/tradeoff.md#deltas), never judging them. A metric may give `within`,
+its value over the files a predicate accepts, so a [package](../model/packages.md) gets its own value
+(coverage of its files, its size and complexity totals); without it the metric is measured for the
+whole repository only. A metric may instead give a
 `series`, one indicator per item it reads, such as one per benchmark of the `tolva-bench` artifact
 (`bench/result:<name>`): each is `<rule id>:<key>` with its own unit and direction, in the rule's
 aspect, and the rule's own value is not reported. A rule that counts

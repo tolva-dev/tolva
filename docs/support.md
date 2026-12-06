@@ -581,6 +581,14 @@ does not classify), [attempts](design/work/attempts.md) (retry, best-of-N, and p
 per work type. The built-in work types are `feature-slice`, `signal-fix`, `bug-fix`, `refactor`,
 `dependency-update`, and `release` ([recipes](design/work/recipes.md#built-in-recipes)).
 
+[Packages](design/model/packages.md) below the root are opt-in (`packages` in `.tolva/config.yml`):
+detected from pnpm, npm, and yarn workspaces, Cargo workspaces, `go.work`, Gradle settings, and Maven
+modules, or declared by glob, with per-package module options and aspect weights. `quality:check`
+reports each package, `quality:record` records each package's values, and `stage:verify` reports the
+packages a change touches and their dependents. Package values come from signals in the package's
+files and from metrics that can be measured over a subset of files (line coverage, type escapes,
+and the size and complexity totals); the rest are under [Not yet](#not-yet).
+
 ### Verify methods
 
 | Method                     | Status                                                                                                                                                                                                                                                                                                                                                 |
@@ -609,6 +617,11 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 
 ### Not yet
 
+- Packages ([#473](https://github.com/tolva-dev/tolva/issues/473)): package breaches in the verdict
+  and package areas for verdict and land rules, work (Improve, review, `check --package`) targeting
+  a package, independent package releases, owners and land rules per package, trade-off and run log
+  events per package, `within` for the remaining metrics (duplication, architecture, type coverage,
+  documentation), and the package level in the web UI.
 - Release: publish dry-runs, ecosystem API compatibility tools (beyond the engine's API diff), vulnerability and license gates on the candidate,
   upgrade notes for breaking changes, the publish workflow from `repo:init`, refreshing an open
   candidate, workspace manifests, and the install-from-registry smoke and regression watch after a

@@ -44,11 +44,14 @@ export async function bundleIdentity(bundled: BundledTools | undefined): Promise
 
 async function baseKey(
   { root, revision, inputs }: { root: string; revision: string; inputs?: BaseInputs },
-  { modules, context, history, records = [], weights, select = [] }: MeasureOptions,
+  options: MeasureOptions,
 ): Promise<string> {
+  const { modules, context, history, records = [], packageRecords = [], weights } = options;
+  const { select = [] } = options;
   const tree = await gitTree(root, revision).hash();
   const tools = [context.env.PATH ?? '', fetchAllowed(context)];
-  const parts = [root, tree, modules.map(moduleId), context.config, [...history], records];
+  const histories = [[...history], records, packageRecords];
+  const parts = [root, tree, modules.map(moduleId), context.config, ...histories];
   return digest([...parts, weights, select, tools, inputs ?? null]);
 }
 
