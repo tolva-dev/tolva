@@ -32,6 +32,7 @@ export * from './events/query.ts';
 export * from './events/quality-events.ts';
 export * from './events/recipe-payload.ts';
 export * from './events/redact.ts';
+export * from './events/secret-text.ts';
 export * from './events/release-payload.ts';
 export * from './events/run-event.ts';
 export * from './events/differential-events.ts';

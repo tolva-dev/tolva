@@ -61,6 +61,7 @@
         "additionalProperties": false
       },
       "constraints": { "type": "array", "items": { "type": "string" } },
+      "readDirs": { "type": "array", "items": { "type": "string" } },
       "budget": {
         "type": "object",
         "properties": {

@@ -60,6 +60,33 @@ export interface CiProvider {
   running?(context: CiArtifactContext): Promise<boolean>;
   /** What to add to the repository's own configuration to publish the artifacts, without a workflow. */
   artifactSetup?: CiArtifactSetup;
+  /**
+   * The full logs of this CI's jobs behind the failing checks on a commit, as the CI keeps them;
+   * the host redacts and caps them before anything reads them.
+   */
+  failedLogs?(context: CiLogContext): Promise<CiJobLog[]>;
+}
+
+/** What a CI reads the logs of a commit's failing checks with. */
+export interface CiLogContext extends CiArtifactContext {
+  /** The names of the failing checks on the commit. */
+  checks: readonly string[];
+}
+
+/** One failing job's log, named after the check it reports as. */
+export interface CiJobLog {
+  check: string;
+  /** The CI's id of the job. */
+  job: string;
+  url?: string;
+  /** The steps that failed, with their 1-based line range in `text` where the CI marks it. */
+  steps: CiLogStep[];
+  text: string;
+}
+
+export interface CiLogStep {
+  name: string;
+  lines?: { start: number; end: number };
 }
 
 export interface CiArtifactSetup {

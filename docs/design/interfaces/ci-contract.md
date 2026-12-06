@@ -265,6 +265,24 @@ daemon read bundles without changes.
   `CIRCLE_TOKEN`; `ci.circleci.project` overrides the project slug taken from `origin`
   (`gh/<owner>/<name>`). The token is only sent to CircleCI and never reaches an agent.
 
+### Logs of failing checks
+
+Besides artifacts, a CI may offer the logs of the jobs behind the failing checks on a commit
+(`CiProvider.failedLogs`, [providers](providers.md#ciprovider)). Only Revise reads them, to hand a
+failing pull request's job logs to its repair agent
+([revise](../stages/revise.md#repairing-failing-checks)). A log is untrusted data from outside
+tolva:
+
+- it is read with the forge's or the CI's credential inside tolva; no agent receives a token;
+- secrets are masked before it is written anywhere (`redactSecrets` in `@tolva/core`: the
+  environment's secret values, tokens by their shape, `Authorization` headers, URL credentials,
+  secret-named variables, private keys), and each log is capped at its last 4 MiB;
+- it is written to a scratch directory outside the worktree, in the run's managed temp directory,
+  and removed after the task, so it is never committed;
+- its text never goes into a prompt: the task names the files, which the agent reads as data.
+
+GitHub Actions and GitLab CI offer them; CircleCI and Bitbucket Pipelines do not yet.
+
 ## CI templates and actions
 
 `tolva repo:init` (and `--update`) writes three jobs, from the CI plugin's workflow (`CiWorkflow`) and

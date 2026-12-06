@@ -26,6 +26,7 @@ export function pushWrites(
   mode: PushMode,
   prepared: PushOutcome,
   rules: IntentRules,
+  checks: readonly string[] = [],
 ): Write[] {
   const at = { number: pull.number, head: pull.headSha };
   if (prepared.outcome === 'blocked') return blockedWrites(pull, mode, prepared, rules);
@@ -34,7 +35,8 @@ export function pushWrites(
     prepared.outcome === 'ready' && prepared.sha
       ? [pullWrite('push', at, { branch: pull.headRef, commit: prepared.sha }, reviseSource, lease)]
       : [];
-  const body = withNotes(`tolva revise (${mode}): ${prepared.detail}.`, prepared, rules);
+  const line = `tolva revise (${mode}): ${prepared.detail}.${checksLine(checks, prepared)}`;
+  const body = withNotes(line, prepared, rules);
   const comment = pullWrite('comment', at, { body, head: pull.headSha }, reviseSource);
   const conflict = `tolva could not resolve the conflict: ${prepared.detail}.`;
   const escalation = prepared.outcome === 'conflict' ? escalateWrites(pull, conflict) : [];
@@ -55,6 +57,15 @@ function blockedWrites(
     pullWrite('comment', at, { body, head: pull.headSha, blocked: true }, reviseSource),
     ...intentWrites(pull, prepared, rules),
   ];
+}
+
+/** The failing checks the fix was for, and whose logs the agent had: names only, no log text. */
+function checksLine(checks: readonly string[], { logs = [] }: PushOutcome): string {
+  if (checks.length === 0) return '';
+  const names = (list: readonly string[]) =>
+    list.map((name) => `\`${name.replaceAll('`', "'")}\``).join(', ');
+  const read = logs.length > 0 ? ` CI logs given to the agent: ${names(logs)}.` : '';
+  return `\n\nFailing checks: ${names(checks)}.${read}`;
 }
 
 function withNotes(line: string, { edit }: PushOutcome, rules: IntentRules): string {

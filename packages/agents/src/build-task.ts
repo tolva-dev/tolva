@@ -7,6 +7,8 @@ export interface TaskFields {
   context: Pick<AgentTask['context'], 'repository' | 'head' | 'base'> &
     Partial<Pick<AgentTask['context'], 'files' | 'attachments'>>;
   constraints?: string[];
+  /** Directories outside the worktree the agent may read. */
+  readDirs?: string[];
   budget?: AgentTask['budget'];
   rounds?: number;
   session?: string;
@@ -23,7 +25,7 @@ export function buildTask<K extends AgentKind>(
   id: string = randomUUID(),
 ): AgentTask & { kind: K } {
   const { context, constraints = [], budget = {}, rounds = defaultTaskRounds } = fields;
-  const { session, guidance } = fields;
+  const { session, guidance, readDirs = [] } = fields;
   return {
     schema: 'tolva.agent-task/v1',
     id,
@@ -33,6 +35,7 @@ export function buildTask<K extends AgentKind>(
     instructions: fields.instructions,
     context: { files: [], attachments: [], ...context },
     constraints,
+    ...(readDirs.length > 0 && { readDirs }),
     budget,
     rounds,
     ...(session && { session }),

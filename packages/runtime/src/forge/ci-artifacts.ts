@@ -11,7 +11,7 @@ import type { CommandContext } from '../cli/command.ts';
 import { nodeFileSystem } from '../git/filesystem.ts';
 import { gitOrUndefined } from '../git/git.ts';
 
-type ArtifactContext = Pick<CommandContext, 'cwd' | 'env' | 'config'>;
+export type ArtifactContext = Pick<CommandContext, 'cwd' | 'env' | 'config'>;
 
 /** A commit's CI contract artifacts from the CI providers detected for the repository, in order. */
 export async function ciArtifacts(
@@ -48,7 +48,7 @@ export async function ciRunning(
   return (await Promise.all(answers)).some(Boolean);
 }
 
-async function contextOf(
+export async function contextOf(
   ctx: ArtifactContext,
   forge: Pick<ForgeView, 'api'> | undefined,
   sha: string,
@@ -57,7 +57,7 @@ async function contextOf(
   return { sha, remote, forge: forge?.api, env: ctx.env };
 }
 
-function settingsOf(ctx: ArtifactContext, provider: CiProvider): unknown {
+export function settingsOf(ctx: ArtifactContext, provider: CiProvider): unknown {
   return (ctx.config.owner?.ci ?? {})[provider.id];
 }
 
@@ -89,14 +89,18 @@ export function firstArtifacts(sources: readonly ArtifactSource[]): ArtifactSour
   };
 }
 
-type ArtifactProvider = CiProvider & Required<Pick<CiProvider, 'artifacts'>>;
+type Reading<K extends keyof CiProvider> = CiProvider & Required<Pick<CiProvider, K>>;
 
-async function detectedProviders(ctx: ArtifactContext): Promise<ArtifactProvider[]> {
+/** The CI providers detected for the repository that implement the capability. */
+export async function detectedProviders<K extends 'artifacts' | 'failedLogs' = 'artifacts'>(
+  ctx: ArtifactContext,
+  capability: K = 'artifacts' as K,
+): Promise<Reading<K>[]> {
   const fs = nodeFileSystem(ctx.cwd);
   // Loaded on use: the plugin registry pulls every built-in module, which CLI startup must not.
   const { loadRegistry } = await import('../plugins.ts');
   const readers = (await loadRegistry(ctx)).ci.filter(
-    (provider): provider is ArtifactProvider => !!provider.artifacts,
+    (provider): provider is Reading<K> => !!provider[capability],
   );
   const detected = await Promise.all(readers.map((provider) => provider.detect(fs)));
   return readers.filter((_, index) => detected[index]);

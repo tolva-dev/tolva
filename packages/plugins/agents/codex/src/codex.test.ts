@@ -90,6 +90,14 @@ describe('codex', () => {
     expect(run.mock.calls[0]?.[0].args).toContain('workspace-write');
   });
 
+  it('reads a directory outside the worktree without making it writable', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    await codexAgent(run).run({ cwd: '/w', prompt: 'p', mode: 'write', readDirs: ['/t/logs'] });
+    const args = run.mock.calls[0]?.[0].args ?? [];
+    expect(args).not.toContain('--add-dir');
+    expect(args).not.toContain('/t/logs');
+  });
+
   it('resumes a session and reports the session it ran in', async () => {
     const events = [
       { type: 'thread.started', thread_id: 'x-1' },

@@ -30,12 +30,19 @@ What tolva asks for. Built entirely by code.
     "attachments": [{ "name": "test-output", "text": "…" }], // diffs, test output, release notes
   },
   "constraints": ["no-test-weakening", "no-shell", "keep-behavior"],
+  "readDirs": ["/tmp/tolva-1000/run-…/revise-…/ci-logs"], // optional: readable outside the worktree
   "budget": { "timeoutMs": 600000, "maxCostUsd": 1.5 },
   "rounds": 2, // replies allowed, including corrections
   "session": "c-41…", // optional: continue an earlier call
   "guidance": { "workType": "…", "repository": "…", "owner": "…" }, // optional, adds only
 }
 ```
+
+`readDirs` names directories outside the worktree the agent may read with its file tools, such as
+the failing CI job logs Revise writes ([revise](../stages/revise.md#repairing-failing-checks)): the
+user prompt lists them, and the runner makes them readable (Claude Code `--add-dir`; Codex reads
+every file in both sandboxes, so it needs no flag, and `--add-dir` would make the directory
+writable). The run log keeps them in `agent/task`. No shell or other tool comes with them.
 
 Code finds the work and gathers the context deterministically; a task never asks a model what to do
 or where to look ([LLM boundaries](../structure/llm.md#before-a-call)).
