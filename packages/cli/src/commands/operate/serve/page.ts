@@ -1,4 +1,5 @@
 import { layout } from './ui/layout.ts';
+import { scopeOf } from './ui/nav.ts';
 import { notice } from './ui/parts.ts';
 import type { Reader } from './ui/read.ts';
 import { readCatalog } from './ui/repo-catalog.ts';
@@ -10,18 +11,26 @@ import { overviewView } from './ui/view-overview.ts';
 import { pullView } from './ui/view-pull.ts';
 import { queueView } from './ui/view-queue.ts';
 import { usageView } from './ui/view-usage.ts';
+import { jobsView } from './ui/view-jobs.ts';
+import { pullsView } from './ui/view-pulls.ts';
+import { tradeoffView } from './ui/view-tradeoff.ts';
+import { settingsViews } from './ui/view-settings.ts';
 import { repoOf, type View } from './ui/view.ts';
 
-/** The sections of the web UI, in navigation order. */
+/** The pages of the web UI; the sidebar groups them by scope (ui/nav.ts). */
 const views: View[] = [
   overviewView,
-  decisionsView,
-  indicatorsView,
-  graphView,
   queueView,
   usageView,
+  pullsView,
   logView,
+  jobsView,
+  decisionsView,
+  indicatorsView,
+  tradeoffView,
+  graphView,
   pullView,
+  ...settingsViews,
 ];
 
 export interface PageOptions {
@@ -52,6 +61,6 @@ export async function page({
       : view.render({ ctx, query: url.searchParams, repo, actions, fromHere }),
     readCatalog(ctx),
   ]);
-  const nav = views.filter((each) => !each.hidden).map(({ path, label }) => ({ path, label }));
-  return layout({ ...body, path: view.path, repo, nav, actions, token, repos, now: new Date() });
+  const scope = scopeOf(view.path, repo, view.scope ?? 'repository');
+  return layout({ ...body, path: view.path, scope, repo, actions, token, repos, now: new Date() });
 }

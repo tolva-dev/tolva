@@ -27,7 +27,9 @@ describe('the usage page', () => {
     expect(page).toContain('<dt>Cost</dt><dd>$1.25</dd>');
     expect(page).toContain('<dt>Per merged improvement</dt><dd>-</dd>');
     expect(page).toContain('<title>2026-12-01: $1.25, 2 calls</title>');
-    expect(page).toMatch(/<td>verify<\/td><td>1<\/td><td>2\.0k<\/td><td>1\.5k<\/td>/);
+    expect(page).toMatch(
+      /<td>verify<\/td><td class="num">1<\/td><td class="num">2\.0k<\/td><td class="num">1\.5k<\/td>/,
+    );
   });
 
   it('links a subject to its page and shows a model name as text', () => {

@@ -2,8 +2,9 @@ import type { RunEvent } from '@tolva/core';
 import { usageSummary } from '@tolva/core';
 import type { UsageView } from '../../usage/index.ts';
 import { usd } from '../../usage/format.ts';
-import { href, html, link, type Html } from './html.ts';
+import { html, type Html } from './html.ts';
 import { notice, section } from './parts.ts';
+import { daysBefore, rangeLinks, rangeOf } from './range.ts';
 import { readCommand, repoFlag, type Read } from './read.ts';
 import { subscriptionStats, windowsSection } from './subscription-parts.ts';
 import { costTrend, totalsStats, usageTable } from './usage-parts.ts';
@@ -19,9 +20,10 @@ const ranges = ['30', '90'];
 export const usageView: View = {
   path: '/usage',
   label: 'Usage',
+  scope: 'overall',
   async render({ ctx, repo, query }) {
-    const range = ranges.includes(query.get('range') ?? '') ? (query.get('range') ?? '') : '30';
-    const since = new Date(Date.now() - Number(range) * 86_400_000).toISOString().slice(0, 10);
+    const range = rangeOf(query, ranges);
+    const since = daysBefore(range);
     const read = await readCommand<UsageView>(ctx, [
       'operate:usage',
       '--since',
@@ -30,21 +32,13 @@ export const usageView: View = {
     ]);
     return {
       title: 'Usage',
-      body: html`${rangeLinks(repo, range)}${usageBody(read)}`,
+      lede: 'What model calls cost and used: metered calls in dollars, subscription calls in calls and tokens, and who used the most.',
+      body: html`<div class="toolbar">${rangeLinks('/usage', repo, ranges, range)}</div>
+        ${usageBody(read)}`,
       refresh: 300,
     };
   },
 };
-
-function rangeLinks(repo: string | undefined, range: string): Html {
-  const item = (days: string) =>
-    days === range
-      ? html`<strong>${days} days</strong>`
-      : link(href('/usage', { repo, range: days }), `${days} days`);
-  return html`<p class="muted">
-    ${ranges.map((days, index) => html`${index > 0 ? ' · ' : ''}${item(days)}`)}
-  </p>`;
-}
 
 export function usageBody(read: Read<UsageView>): Html {
   if (!read.ok) return notice(`Could not read usage: ${read.error}`);
@@ -53,14 +47,32 @@ export function usageBody(read: Read<UsageView>): Html {
   const table = (caption: string, rows: UsageView['groups']['repo']) =>
     usageTable(caption, rows, 10, priced);
   return html`${totalsSections(read.result)}
-  ${priced ? section('Cost per day', costTrend(groups.day)) : html``} ${windowsSection(rateLimits)}
-  ${section('Top consumers', [
-    table('Repository', groups.repo),
-    table('Stage', groups.stage),
-    table('Recipe', groups.recipe),
-    table('Subject', groups.subject),
-    table('Model', groups.model),
-  ])}`;
+  ${
+    priced
+      ? section(
+          'Cost per day',
+          html`<figure class="chart-panel">
+            ${costTrend(groups.day)}
+            <figcaption>
+              <span>${groups.day[0]?.key}</span><span>${groups.day.at(-1)?.key}</span>
+            </figcaption>
+          </figure>`,
+        )
+      : html``
+  }
+  ${windowsSection(rateLimits)}
+  ${section(
+    'Top consumers',
+    html`<div class="tables">
+        ${[
+          table('Repository', groups.repo),
+          table('Stage', groups.stage),
+          table('Recipe', groups.recipe),
+          table('Model', groups.model),
+        ]}
+      </div>
+      ${table('Subject', groups.subject)}`,
+  )}`;
 }
 
 /** One totals section while every call is billed the same way; metered and subscription apart otherwise. */

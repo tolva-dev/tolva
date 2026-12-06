@@ -1,7 +1,8 @@
 /**
  * The disclosures' part of `/assets/app.js`. The repository selector: typing filters the list, the
  * arrow keys move through what is shown, Enter opens the one match, Escape and a click outside
- * close it. Indicator categories: each keeps the state it was toggled to across refreshes.
+ * close it. Indicator categories: each keeps the state it was toggled to across refreshes. The
+ * sidebar: collapsed on a wide screen it stays collapsed; open as a drawer, Escape closes it.
  */
 export const disclosureScript = `
 function picker() {
@@ -56,5 +57,14 @@ function categories() {
   const reveal = () => { const target = location.hash && document.getElementById(location.hash.slice(1)); if (target?.matches('details.category')) target.open = true; };
   addEventListener('hashchange', reveal);
   reveal();
+}
+
+function sidebarToggle() {
+  const toggle = document.getElementById('nav-toggle');
+  if (!toggle) return;
+  const wide = () => matchMedia('(min-width: 961px)').matches;
+  try { if (wide() && localStorage.getItem('tolva-sidebar') === 'collapsed') toggle.checked = true; } catch {}
+  toggle.addEventListener('change', () => { if (wide()) try { localStorage.setItem('tolva-sidebar', toggle.checked ? 'collapsed' : 'open'); } catch {} });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && toggle.checked && !wide()) toggle.checked = false; });
 }
 `;
