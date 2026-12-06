@@ -48,4 +48,5 @@ export type * from './topics.ts';
 export * from './tree-diff.ts';
 export * from './upstream.ts';
 export * from './validate.ts';
+export * from './workspace.ts';
 export * from './zip.ts';

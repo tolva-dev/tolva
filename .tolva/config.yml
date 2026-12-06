@@ -25,3 +25,7 @@ modules:
 land:
   - match: { origin: improve }
     action: merge
+
+# Each workspace package is measured, recorded, and verified on its own beside the repository.
+packages:
+  detect: true

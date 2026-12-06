@@ -39,6 +39,8 @@ export interface RecordResult {
   commit: string;
   recorded: boolean;
   values: Record<string, number>;
+  /** How many packages were recorded beside the repository, in a repository with packages. */
+  packages?: number;
   /** With `--runtime`: whether the commit's runtime results were recorded now or before. */
   runtime?: RuntimeRecord;
 }
@@ -97,7 +99,11 @@ async function record(context: CommandContext, modules: Module[], forgeFor: Forg
   };
   const effects = await write(context, entry, forge);
   return {
-    result: { commit, recorded: true, values: entry.values, ...(runtime && { runtime }) },
+    result: {
+      ...{ commit, recorded: true, values: entry.values },
+      ...(entry.packages && { packages: Object.keys(entry.packages).length }),
+      ...(runtime && { runtime }),
+    },
     effects,
     exitCode: exitCodes.ok,
   };
@@ -139,9 +145,10 @@ async function scopeOf(
   return repo ? { repo, subject: repositorySubject, version: commit } : undefined;
 }
 
-function renderValues({ commit, recorded, values }: RecordResult): string {
+function renderValues({ commit, recorded, values, packages }: RecordResult): string {
+  const inPackages = packages === undefined ? '' : ` and ${packages} packages`;
   return recorded
-    ? `Recorded ${Object.keys(values).length} indicators for ${commit.slice(0, 7)}`
+    ? `Recorded ${Object.keys(values).length} indicators${inPackages} for ${commit.slice(0, 7)}`
     : `${commit.slice(0, 7)} is already recorded`;
 }
 

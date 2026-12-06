@@ -69,7 +69,9 @@ when a breach happens or the owner wants a different trade-off.
 
 Every merge to the default branch records each indicator's value. Drawdown and trend are computed
 from this history, so local runs and CI share it: it lives in `indicators.jsonl` on the orphan
-branch `tolva/history`, written by `quality:record` and read by `quality:check`.
+branch `tolva/history`, written by `quality:record` and read by `quality:check`. In a repository with
+[packages](packages.md), each line also holds every package's values, and each package has its own
+high-water marks and trends.
 
 ## Aspect scores
 

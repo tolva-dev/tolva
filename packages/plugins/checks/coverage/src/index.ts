@@ -50,12 +50,8 @@ export const lineCoverage: Rule = {
   metric: {
     direction: 'up',
     unit: '%',
-    value: (input) => {
-      const files = outputOf(input, lcov);
-      const found = files.reduce((sum, file) => sum + file.found, 0);
-      const hit = files.reduce((sum, file) => sum + file.hit, 0);
-      return found === 0 ? undefined : Math.round((hit / found) * 1000) / 10;
-    },
+    value: (input) => lineShare(outputOf(input, lcov)),
+    within: (input, inside) => lineShare(outputOf(input, lcov).filter((file) => inside(file.path))),
   },
   detect: (input) =>
     outputOf(input, lcov)
@@ -96,4 +92,10 @@ function shareOf(file: FileCoverage): number {
 function uncoveredOf(signal: Signal): number {
   const uncovered = signal.value.uncovered;
   return typeof uncovered === 'number' ? uncovered : Number.POSITIVE_INFINITY;
+}
+
+function lineShare(files: FileCoverage[]): number | undefined {
+  const found = files.reduce((sum, file) => sum + file.found, 0);
+  const hit = files.reduce((sum, file) => sum + file.hit, 0);
+  return found === 0 ? undefined : Math.round((hit / found) * 1000) / 10;
 }

@@ -119,6 +119,14 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
 | `areas` | `map of string[]` | — |
+| `packages` | `object` | Packages below the root, measured and recorded one by one beside the repository; none without this key. |
+| `packages.detect` | `boolean` | Read the workspaces the ecosystems declare (pnpm, npm, yarn, Cargo, go.work, Gradle, Maven); true by default. |
+| `packages.include` | `string[]` | Globs of further package directories. |
+| `packages.exclude` | `string[]` | Globs of directories that are not packages. |
+| `packages.overrides` | `map of object` | Per package, by name or path: module options and aspect weights. |
+| `packages.overrides.<name>` | `object` | — |
+| `packages.overrides.<name>.modules` | `map of any` | Module options merged over the repository's `modules` for this package only. |
+| `packages.overrides.<name>.weights` | `map of 'critical' \| 'high' \| 'normal' \| 'low' by 'functional-suitability' \| 'reliability' \| 'security' \| 'maintainability' \| 'performance-efficiency' \| 'compatibility' \| 'usability' \| 'portability'` | Aspect weights over the purpose's, which set this package's tolerances. |
 | `improve` | `object` | — |
 | `improve.wip` | `number` | — |
 | `improve.cooldownDays` | `number` | — |

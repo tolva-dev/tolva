@@ -23,6 +23,8 @@ export function rawValueRule(spec: RawValueSpec): Rule {
   const { id, summary, unit, aspect = 'maintainability', direction = 'down', of, parts } = spec;
   const value = overFiles(of);
   const breakdown = parts && { parts: overFiles(parts) };
+  const within = (input: RuleInput, inside: (path: string) => boolean) =>
+    overFiles((files) => of(files.filter((file) => inside(file.path))))(input);
   const kind = spec.kind && { kind: spec.kind };
   return {
     id,
@@ -31,7 +33,7 @@ export function rawValueRule(spec: RawValueSpec): Rule {
     severity: 'low',
     uses: [codeMetrics.id],
     detect: () => [],
-    metric: { direction, unit, value, informational: true, ...kind, ...breakdown },
+    metric: { direction, unit, value, within, informational: true, ...kind, ...breakdown },
   };
 }
 
