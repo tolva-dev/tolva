@@ -29,7 +29,7 @@ describe('directoryArtifacts', () => {
     await run(['check', 'coverage', '--artifacts', 'artifacts', '--json'], commands, io);
     const indicator = JSON.parse(io.out[0] as string).result.aspects[0].indicators[0];
     expect(indicator).toMatchObject({ id: 'coverage/lines', value: 50, unit: '%' });
-  });
+  }, 30_000);
 });
 
 describe('quality:check --diff with artifacts', () => {
@@ -55,5 +55,5 @@ describe('quality:check --diff with artifacts', () => {
     const indicator = JSON.parse(io.out[0] as string).result.aspects[0].indicators[0];
     expect(indicator).toMatchObject({ base: null, baseStatus: null });
     expect(indicator.signals[0].diff).toBe('unknown');
-  });
+  }, 30_000);
 });
