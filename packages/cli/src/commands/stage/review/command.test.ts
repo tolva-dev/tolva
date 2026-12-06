@@ -6,7 +6,7 @@ import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
 import { run } from '@tolva/runtime/cli/run.ts';
-import { pullClassifyStage } from '../verify/work-type/judge.ts';
+import { pullClassifyStage } from '@tolva/ci/commands/stage/verify/work-type/judge.ts';
 import { reviewCommand } from './index.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReply } from './review.fixtures.ts';

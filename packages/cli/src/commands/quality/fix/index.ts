@@ -12,7 +12,7 @@ import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli
 import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
 import { originForge } from '@tolva/runtime/forge/forge.ts';
 import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
-import { measure } from '../check/measure.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
 import { loadRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
 import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 import { commandRunner, type CommandRunner } from '@tolva/runtime/tools/commands.ts';

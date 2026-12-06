@@ -9,7 +9,7 @@ import { writeAccess } from '@tolva/runtime/writer/access.ts';
 import { resolveModules } from '@tolva/runtime/plugins.ts';
 import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
 import { withWorktree } from '@tolva/runtime/git/worktree.ts';
-import { measure } from '../../quality/check/measure.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
 import { toolSource } from '@tolva/runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { ledgerLabel } from './body.ts';

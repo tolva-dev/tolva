@@ -8,7 +8,7 @@ import { proposalWrites, proposedBy } from '@tolva/runtime/writer/proposal.ts';
 import type { FixOutcome } from './agent-fix.ts';
 import type { Applied, ApplyContext } from './apply.ts';
 import { afterValue, improveBody, improveTitle, withMeasurement } from './body.ts';
-import { fileDifferences } from '../verify/runtime/difference-ideas.ts';
+import { fileDifferences } from '@tolva/ci/commands/stage/verify/runtime/difference-ideas.ts';
 import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import { guardBehavior, type Guarded } from './guard.ts';
 import { agentNotes, postCommentIntents } from './intents.ts';

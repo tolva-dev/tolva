@@ -1,6 +1,7 @@
 import type { Command } from '@tolva/runtime/cli/command.ts';
 import { lazyCommand, type LazyCommand } from '@tolva/runtime/cli/lazy.ts';
 import { commandSpecs } from './command-specs.ts';
+import { ciCommand } from '@tolva/ci/registry.ts';
 
 /** Every command; a command's module is imported the first time it runs. */
 export const commands: LazyCommand[] = [
@@ -64,10 +65,7 @@ export const commands: LazyCommand[] = [
     async () =>
       (await import('./commands/feature/promote/index.ts')).featurePromoteCommand() as Command,
   ),
-  lazyCommand(
-    commandSpecs['quality:check'],
-    async () => (await import('./commands/quality/check/index.ts')).checkCommand() as Command,
-  ),
+  ciCommand['quality:check'],
   lazyCommand(
     commandSpecs['quality:fix'],
     async () => (await import('./commands/quality/fix/index.ts')).fixCommand() as Command,
@@ -88,26 +86,14 @@ export const commands: LazyCommand[] = [
     commandSpecs['stage:release'],
     async () => (await import('./commands/stage/release/index.ts')).releaseCommand() as Command,
   ),
-  lazyCommand(
-    commandSpecs['quality:measure'],
-    async () => (await import('./commands/quality/measure/index.ts')).measureCommand() as Command,
-  ),
-  lazyCommand(
-    commandSpecs['quality:record'],
-    async () => (await import('./commands/quality/record/index.ts')).recordCommand() as Command,
-  ),
-  lazyCommand(
-    commandSpecs['quality:sbom'],
-    async () => (await import('./commands/quality/sbom/index.ts')).sbomCommand() as Command,
-  ),
+  ciCommand['quality:measure'],
+  ciCommand['quality:record'],
+  ciCommand['quality:sbom'],
   lazyCommand(
     commandSpecs['quality:tradeoff'],
     async () => (await import('./commands/quality/tradeoff/index.ts')).tradeoffCommand() as Command,
   ),
-  lazyCommand(
-    commandSpecs['stage:verify'],
-    async () => (await import('./commands/stage/verify/index.ts')).verifyCommand() as Command,
-  ),
+  ciCommand['stage:verify'],
   lazyCommand(
     commandSpecs['stage:review'],
     async () => (await import('./commands/stage/review/index.ts')).reviewCommand() as Command,

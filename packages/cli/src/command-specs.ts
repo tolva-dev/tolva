@@ -1,4 +1,5 @@
 import type { CommandSpec } from '@tolva/runtime/cli/lazy.ts';
+import { commandSpecs as ciCommandSpecs } from '@tolva/ci/command-specs.ts';
 
 /**
  * What help and argument parsing need of every command, declared once here so they are known
@@ -108,19 +109,7 @@ export const commandSpecs = {
     summary: 'Propose goal features whose claims keep passing as invariant, one pull request each',
     options: {},
   },
-  'quality:check': {
-    name: 'quality:check',
-    aliases: ['check'],
-    scope: 'read',
-    summary: 'Measure quality aspects, indicators, and signals',
-    options: {
-      format: { type: 'string' },
-      'fail-on': { type: 'string' },
-      diff: { type: 'string' },
-      artifacts: { type: 'string' },
-      bundle: { type: 'string' },
-    },
-  },
+  'quality:check': ciCommandSpecs['quality:check'],
   'quality:fix': {
     name: 'quality:fix',
     aliases: ['fix'],
@@ -158,37 +147,9 @@ export const commandSpecs = {
     summary: 'Propose a release candidate from the merged changes, and release it once merged',
     options: { version: { type: 'string' } },
   },
-  'quality:measure': {
-    name: 'quality:measure',
-    aliases: ['measure'],
-    scope: 'read',
-    summary: 'Run the producers and write the measurement bundle verify, check, and record read',
-    options: {
-      out: { type: 'string' },
-      rev: { type: 'string' },
-      artifacts: { type: 'string' },
-      ci: { type: 'boolean' },
-    },
-  },
-  'quality:record': {
-    name: 'quality:record',
-    aliases: [],
-    scope: 'forge',
-    summary: 'Record the indicator values of HEAD in the tolva/history branch',
-    options: {
-      local: { type: 'boolean' },
-      artifacts: { type: 'string' },
-      bundle: { type: 'string' },
-      runtime: { type: 'boolean' },
-    },
-  },
-  'quality:sbom': {
-    name: 'quality:sbom',
-    aliases: [],
-    scope: 'read',
-    summary: 'Convert a package license listing into the tolva-sbom CycloneDX JSON',
-    options: {},
-  },
+  'quality:measure': ciCommandSpecs['quality:measure'],
+  'quality:record': ciCommandSpecs['quality:record'],
+  'quality:sbom': ciCommandSpecs['quality:sbom'],
   'quality:tradeoff': {
     name: 'quality:tradeoff',
     aliases: [],
@@ -196,19 +157,7 @@ export const commandSpecs = {
     summary: 'Per-aspect scores over recorded commits, the net trend, and who pays for whom',
     options: { repo: { type: 'string' }, window: { type: 'string' }, merges: { type: 'string' } },
   },
-  'stage:verify': {
-    name: 'stage:verify',
-    aliases: ['verify'],
-    scope: 'forge',
-    summary: 'Judge a pull request head and post the verdict and report',
-    options: {
-      ci: { type: 'boolean' },
-      artifacts: { type: 'string' },
-      bundle: { type: 'string' },
-      wait: { type: 'string' },
-      'base-wait': { type: 'string' },
-    },
-  },
+  'stage:verify': ciCommandSpecs['stage:verify'],
   'stage:review': {
     name: 'stage:review',
     aliases: ['review'],

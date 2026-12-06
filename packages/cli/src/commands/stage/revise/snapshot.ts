@@ -9,7 +9,7 @@ import { fromRepository, type ForgeView, type PullRequestDetails } from '@tolva/
 import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { heldBy } from '@tolva/runtime/stage/hold.ts';
 import { loadRegistry } from '@tolva/runtime/plugins.ts';
-import { originOf } from '../verify/origin.ts';
+import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 import { rebaseRequest } from './repairs.ts';
 
 const defaultPush = ['build', 'improve'];

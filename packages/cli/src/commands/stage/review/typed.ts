@@ -4,9 +4,12 @@ import { taskAgent, type AgentChoice, type AgentsFor } from '@tolva/runtime/agen
 import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import type { Registry } from '@tolva/runtime/registry.ts';
-import { selectionChange } from '../verify/selection-change.ts';
-import { classifyPull, type PullTyped } from '../verify/work-type/classify.ts';
-import { pullProfile } from '../verify/work-type/profile.ts';
+import { selectionChange } from '@tolva/ci/commands/stage/verify/selection-change.ts';
+import {
+  classifyPull,
+  type PullTyped,
+} from '@tolva/ci/commands/stage/verify/work-type/classify.ts';
+import { pullProfile } from '@tolva/ci/commands/stage/verify/work-type/profile.ts';
 import { updateReaders } from '@tolva/runtime/dependencies/readers.ts';
 import type { ReviewKind } from './review-task.ts';
 

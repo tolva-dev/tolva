@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@tolva/agents": "workspace:*",
+    "@tolva/ci": "workspace:*",
     "@tolva/core": "workspace:*",
     "@tolva/forge": "workspace:*",
     "@tolva/runtime": "workspace:*",

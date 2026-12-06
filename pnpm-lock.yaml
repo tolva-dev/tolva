@@ -219,11 +219,38 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/ci:
+    devDependencies:
+      '@tolva/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../forge
+      '@tolva/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/cli:
     devDependencies:
       '@tolva/agents':
         specifier: workspace:*
         version: link:../agents
+      '@tolva/ci':
+        specifier: workspace:*
+        version: link:../ci
       '@tolva/core':
         specifier: workspace:*
         version: link:../core

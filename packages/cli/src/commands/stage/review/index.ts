@@ -33,8 +33,8 @@ import {
   noUpdateReason,
   updateReaders,
 } from '@tolva/runtime/dependencies/readers.ts';
-import { fetchRevisions } from '../verify/gather.ts';
-import { originOf } from '../verify/origin.ts';
+import { fetchRevisions } from '@tolva/ci/commands/stage/verify/gather.ts';
+import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 import { defaultRunner, type Runner } from './dependency/facts.ts';
 import { defaultFetcher, type Fetcher } from './dependency/fetch.ts';
 import { dependencyReview } from './kinds.ts';

@@ -13,7 +13,7 @@ import { readHistory } from '@tolva/runtime/history/history-store.ts';
 import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
 import { hotspotsOf } from '@tolva/runtime/tools/hotspots.ts';
 import { toolSource } from '@tolva/runtime/tools/local.ts';
-import { measure } from '../../quality/check/measure.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
 import { ciArtifacts } from '@tolva/runtime/forge/ci-artifacts.ts';
 import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';

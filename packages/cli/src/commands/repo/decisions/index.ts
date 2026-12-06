@@ -18,7 +18,7 @@ import type { Registry } from '@tolva/runtime/registry.ts';
 import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
 import { writersAmong } from '@tolva/runtime/stage/answers.ts';
 import { builtinModules, builtinPlugins } from '@tolva/runtime/builtins/index.ts';
-import { measure } from '../../quality/check/measure.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
 import { toolSource } from '@tolva/runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { writeAccess } from '@tolva/runtime/writer/access.ts';
