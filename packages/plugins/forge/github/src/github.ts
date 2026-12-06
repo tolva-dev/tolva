@@ -1,4 +1,12 @@
-import { holdLabel, slugOf, type CompareFile, type Forge } from '@tolva/forge';
+import {
+  cachingFetch,
+  holdLabel,
+  retryingFetch,
+  sharedEtags,
+  slugOf,
+  type CompareFile,
+  type Forge,
+} from '@tolva/forge';
 import { changesSince } from './changes.ts';
 import { checksFor, statusState } from './checks.ts';
 import { conditional } from './conditional.ts';
@@ -192,11 +200,15 @@ export function githubForge(given: GitHubOptions): Forge {
   };
 }
 
-/** The options with a fetch that keeps the quota every answer reports, and the quota reader. */
+/**
+ * The options with a fetch that keeps the quota every answer reports, waits out a short throttle,
+ * and asks reads it answered before conditionally; and the quota reader.
+ */
 function observed(options: GitHubOptions) {
-  const { quotas = sharedQuotas, now = () => new Date() } = options;
+  const { quotas = sharedQuotas, etags = sharedEtags, now = () => new Date() } = options;
   const key = credentialKey(options.identity);
-  const fetch = observingFetch(options.fetch ?? globalThis.fetch, quotas, key, now);
+  const watched = observingFetch(options.fetch ?? globalThis.fetch, quotas, key, now);
+  const fetch = cachingFetch(retryingFetch(watched), etags, key);
   return { options: { ...options, quotas, now, fetch }, quota: () => quotaOf(quotas, key) };
 }
 
