@@ -73,7 +73,18 @@ export const tradeoffResultPayload = z.object({
       reason: z.string(),
       growth: z.number().optional(),
       absoluteNet: z.number().optional(),
+      explained: z.object({ lines: z.number(), of: z.number(), gains: z.number() }).optional(),
     })
+    .optional(),
+  /** Entry points, behavior tests, and claims added and removed, per kind that moved. */
+  gains: z
+    .array(
+      z.object({
+        kind: z.enum(['command', 'flag', 'route', 'test', 'claim']),
+        added: z.int().nonnegative(),
+        removed: z.int().nonnegative(),
+      }),
+    )
     .optional(),
   change: z.array(
     z.object({

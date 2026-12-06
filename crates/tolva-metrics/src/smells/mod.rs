@@ -59,6 +59,21 @@ pub fn find(root: Node, source: &[u8], language: &Compiled) -> Findings {
     }
 }
 
+/// The test cases of the syntax tree of `source`, without looking for smells.
+pub fn tests(root: Node, source: &[u8], language: &Compiled) -> Vec<TestCase> {
+    tables::table(language.language.id).map_or_default(|table| {
+        let scan = Scan {
+            source,
+            language,
+            table,
+        };
+        testcases::cases(root, &scan)
+            .into_iter()
+            .map(|case| case.test)
+            .collect()
+    })
+}
+
 fn smells(root: Node, nodes: &[Node], scan: &Scan) -> Vec<Smell> {
     let mut smells: Vec<Smell> = [
         catches::smells(nodes, scan),

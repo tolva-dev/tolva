@@ -110,7 +110,7 @@ describe('the trade-off section', () => {
       '| `complexity/cyclomatic-total` | 400 → 445 cyclomatic | +45 (+5 beyond growth) | 10 | normal | -0.5 worse (absolute -3) |',
     );
     expect(report).toContain(
-      "Size-like indicators are scored against the change (an untyped human pull request is taken to add capability): each by its move beyond growing at the base's density, `metrics/code-lines` at 110% of the base. With absolute deltas the net would be -6, worse.",
+      "Size-like indicators are scored against the change (an untyped human pull request is taken to add capability: its gains were not measured): each by its move beyond growing at the base's density, `metrics/code-lines` at 110% of the base. With absolute deltas the net would be -6, worse.",
     );
   });
 

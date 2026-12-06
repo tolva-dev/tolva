@@ -1,0 +1,210 @@
+[
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "gin",
+          "kind": "route",
+          "line": 18,
+          "name": "GET /ping"
+        },
+        {
+          "framework": "gin",
+          "kind": "route",
+          "line": 23,
+          "name": "GET /user/:name"
+        }
+      ],
+      "language": "go",
+      "path": "gin.go"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "language": "go",
+      "path": "gin_test.go",
+      "tests": [
+        {
+          "line": 12,
+          "name": "TestPingRoute"
+        }
+      ]
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 34,
+          "name": "-l"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 35,
+          "name": "-w"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 36,
+          "name": "-r"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 37,
+          "name": "-s"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 38,
+          "name": "-d"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 39,
+          "name": "-e"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 42,
+          "name": "-cpuprofile"
+        }
+      ],
+      "language": "go",
+      "path": "gofmt.go"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "cobra",
+          "kind": "command",
+          "line": 32,
+          "name": "init"
+        }
+      ],
+      "language": "go",
+      "path": "init.go"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 54,
+          "name": "-routes"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 67,
+          "name": "GET /"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 71,
+          "name": "GET /ping"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 75,
+          "name": "GET /panic"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 81,
+          "name": "GET /"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 82,
+          "name": "POST /"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 83,
+          "name": "GET /search"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 87,
+          "name": "GET /"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 88,
+          "name": "PUT /"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 89,
+          "name": "DELETE /"
+        },
+        {
+          "framework": "chi",
+          "kind": "route",
+          "line": 93,
+          "name": "GET /{articleSlug:[a-z-]+}"
+        }
+      ],
+      "language": "go",
+      "path": "rest.go"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 32,
+          "name": "-g"
+        },
+        {
+          "framework": "flag",
+          "kind": "flag",
+          "line": 33,
+          "name": "-addr"
+        },
+        {
+          "framework": "net/http",
+          "kind": "route",
+          "line": 50,
+          "name": "ANY /"
+        },
+        {
+          "framework": "net/http",
+          "kind": "route",
+          "line": 51,
+          "name": "ANY /version"
+        }
+      ],
+      "language": "go",
+      "path": "server.go"
+    }
+  }
+]

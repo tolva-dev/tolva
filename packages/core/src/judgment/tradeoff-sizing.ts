@@ -1,10 +1,12 @@
 import type { DiffReport } from '../signals/diff.ts';
+import type { GainsOutcome } from './gains.ts';
 import { named, round } from './tradeoff-offsets.ts';
 import {
   defaultNormalizedOrigins,
   defaultNormalizedWorkTypes,
   sizeReference,
 } from './tradeoff-normalize-policy.ts';
+import { explainedScoring } from './tradeoff-gains.ts';
 import type { TradeoffPolicy } from './tradeoff-policy.ts';
 
 /** Whether size-like indicators were scored against the change's growth, and why. */
@@ -15,6 +17,8 @@ export interface SizeScoring {
   growth?: number;
   /** The net had every delta been scored absolute, when relative. */
   absoluteNet?: number;
+  /** For an untyped pull request: the added lines its measured gains explain, of those added. */
+  explained?: { lines: number; of: number; gains: number };
 }
 
 /** A size-like delta scored against the change: the head it would have had at the base's density. */
@@ -29,9 +33,14 @@ export interface RelativeMove {
 export interface SizingContext {
   workType?: string | undefined;
   origin?: string | undefined;
+  /** What the change measurably added: an untyped pull request's growth is explained by it. */
+  gains?: GainsOutcome | undefined;
 }
 
-/** Relative for work that adds capability, when the base and head both measured lines of code. */
+/**
+ * Relative for work that adds capability, when the base and head both measured lines of code: by
+ * the whole growth for a typed one, by the growth its measured gains explain for an untyped one.
+ */
 export function sizeScoring(
   policy: TradeoffPolicy,
   context: SizingContext,
@@ -43,9 +52,13 @@ export function sizeScoring(
     .flatMap((aspect) => aspect.indicators)
     .find((indicator) => indicator.id === sizeReference);
   const growth = growthOf(reference?.base, reference?.value);
-  return growth === undefined
-    ? { relative: false, reason: `\`${sizeReference}\` was not measured on both revisions` }
-    : { ...intent, growth };
+  if (growth === undefined || !reference?.base)
+    return { relative: false, reason: `\`${sizeReference}\` was not measured on both revisions` };
+  const proportional = !context.workType && context.gains?.status === 'measured';
+  if (!proportional) return { ...intent, growth };
+  const lines = { base: reference.base, head: reference.value };
+  const untyped = untypedLabel(context.origin);
+  return explainedScoring(untyped, lines, context.gains, policy.normalize?.linesPerGain);
 }
 
 /** Head over base of the size reference; none when either is missing or the base is empty. */
@@ -69,15 +82,20 @@ export function relativeMove(base: number, head: number, growth: number) {
   return { expected, excess: round(head - base * growth) };
 }
 
-function sizingIntent(policy: TradeoffPolicy, { workType, origin }: SizingContext): SizeScoring {
+function sizingIntent(policy: TradeoffPolicy, context: SizingContext): SizeScoring {
+  const { workType, origin } = context;
   const types = policy.normalize?.workTypes ?? defaultNormalizedWorkTypes;
   const origins = policy.normalize?.origins ?? defaultNormalizedOrigins;
   if (workType)
     return types.includes(workType)
       ? { relative: true, reason: `work type \`${workType}\` adds capability` }
       : { relative: false, reason: `work type \`${workType}\` is not one that adds capability` };
-  const untyped = `an untyped ${origin ?? 'unknown'} pull request`;
+  const untyped = untypedLabel(origin);
+  const unmeasured = context.gains?.status === 'measured' ? '' : ': its gains were not measured';
   return origin && origins.includes(origin)
-    ? { relative: true, reason: `${untyped} is taken to add capability` }
+    ? { relative: true, reason: `${untyped} is taken to add capability${unmeasured}` }
     : { relative: false, reason: `${untyped} is not taken to add capability` };
 }
+
+const untypedLabel = (origin: string | undefined) =>
+  `an untyped ${origin ?? 'unknown'} pull request`;

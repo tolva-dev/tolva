@@ -206,6 +206,7 @@ progress, and the report says where the base's artifact indicators came from.
 | `tolva-metrics:duplicates` | tolva      | `tolva-tools`    | ✅     | the engine's duplicate blocks                                                                                   |
 | `tolva-metrics:graph`      | tolva      | `tolva-tools`    | ✅     | the engine's module graph                                                                                       |
 | `tolva-metrics:api`        | tolva      | `tolva-tools`    | ✅     | the engine's exported API, which Verify diffs between base and head                                             |
+| `tolva-metrics:behavior`   | tolva      | `tolva-tools`    | ✅     | the engine's entry points and test names, the gains Verify's trade-off compares between base and head           |
 | pinned local tools         | tolva      | `tolva-tools`    | ✅     | one per tool the modules require (see below), at its pinned version                                             |
 | `bench`                    | repository | `tolva-bench`    | ✅     | the repository's benchmark harness (`reports/bench.json`, the measure action's `bench` input, or `--artifacts`) |
 
@@ -535,15 +536,16 @@ unit, direction, the artifacts and tools it needs, and its threshold option.
 Verify also computes values per pull request that are judged on the change and not recorded as
 indicators:
 
-| Value                                                                      | Finding                                                                     | Limit                                                          |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Patch coverage                                                             | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown       |
-| Changed lines outside tests, documentation, generated files, and lockfiles | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none   |
-| Assertions and skips                                                       | `transition/tests-reduced`                                                  | Any net removal or new skip                                    |
-| Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                     |
-| Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                      |
-| Breaking changes to the public API (`api/breaking-changes`)                | `api/breaking-change`; `api/internal-change` and `api/added` inform         | Any removed, unexported, or incompatibly changed public export |
-| Benchmarks against the base measured on the same runner (`tolva-bench`)    | `bench/regression`                                                          | `modules.bench.threshold` (10%) and `.noise` (2 σ)             |
+| Value                                                                       | Finding                                                                     | Limit                                                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Patch coverage                                                              | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown       |
+| Changed lines outside tests, documentation, generated files, and lockfiles  | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none   |
+| Assertions and skips                                                        | `transition/tests-reduced`                                                  | Any net removal or new skip                                    |
+| Ignore entries                                                              | `transition/ignores-added`                                                  | Any added or widened entry                                     |
+| Runtime results                                                             | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                      |
+| Breaking changes to the public API (`api/breaking-changes`)                 | `api/breaking-change`; `api/internal-change` and `api/added` inform         | Any removed, unexported, or incompatibly changed public export |
+| Benchmarks against the base measured on the same runner (`tolva-bench`)     | `bench/regression`                                                          | `modules.bench.threshold` (10%) and `.noise` (2 σ)             |
+| Entry points (CLI commands and flags, HTTP routes) and behavior tests added | `tradeoff/untested-capability` informs                                      | Entry points added without any behavior test                   |
 
 Not measured yet: distributions such as complexity per function, and a pull request's net change
 across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).

@@ -9,6 +9,7 @@ mod reexported;
 mod report;
 mod tables;
 
+pub(crate) use complete::complete;
 pub use report::{API_SCHEMA_VERSION, ApiFile, ApiReport, Param, Reexported, Signature};
 
 use crate::collect::label;

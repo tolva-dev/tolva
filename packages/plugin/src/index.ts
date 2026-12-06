@@ -4,6 +4,7 @@ export * from './agent-contract.ts';
 export * from './agent-results.ts';
 export * from './agent-schemas.ts';
 export * from './api-surface.ts';
+export * from './behavior-surface.ts';
 export * from './app-setup.ts';
 export * from './bench.ts';
 export * from './bench-compare.ts';
