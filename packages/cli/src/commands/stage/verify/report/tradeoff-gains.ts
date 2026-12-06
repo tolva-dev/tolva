@@ -1,6 +1,7 @@
 import {
   gainCounts,
   gainKindLabels,
+  gainKinds,
   gainSummary,
   type GainCount,
   type GainItem,
@@ -26,9 +27,14 @@ export function gainLines(links: Links, gains: GainsOutcome | undefined): string
     '',
     ...table(['Gain', 'Added', 'Removed'], counts.map(countRow)),
     '',
-    ...capped(gains.added, maxItems, head, 'added'),
-    ...capped(gains.removed, maxItems, base, 'removed'),
+    ...capped(byKind(gains.added), maxItems, head, 'added'),
+    ...capped(byKind(gains.removed), maxItems, base, 'removed'),
   ];
+}
+
+/** Entry points first, then tests and claims, as `gainKinds` orders them. */
+function byKind(items: readonly GainItem[]): GainItem[] {
+  return [...items].sort((a, b) => gainKinds.indexOf(a.kind) - gainKinds.indexOf(b.kind));
 }
 
 function countRow({ kind, added, removed }: GainCount): string[] {
