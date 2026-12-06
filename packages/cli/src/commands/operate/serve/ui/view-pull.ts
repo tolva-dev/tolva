@@ -10,8 +10,9 @@ import { findingsOn, latestHead, newestOn, ofKind, runtimeOn, verdictsOn } from 
 import { tradeoffSection } from './pull-tradeoff.ts';
 import { readCommand } from './read.ts';
 import type { PageRequest, View } from './view.ts';
+import { subjectUsageSection } from './view-usage.ts';
 
-/** One pull request: verdict, findings by effect, trade-off, recipe and runtime evidence. */
+/** One pull request: verdict, findings by effect, trade-off, recipe and runtime evidence, usage. */
 export const pullView: View = {
   path: '/pull',
   label: 'Pull request',
@@ -55,5 +56,6 @@ export function pullSections(events: RunEvent[], decisions: Html[] = []): Html {
     ${findingsSection(findingsOn(events, head).map((event) => event.payload.finding))}
     ${tradeoffSection(newestOn(events, 'tradeoff/result', head))}
     ${recipeSection(newestOn(events, 'recipe/result', head))}
-    ${runtimeSection(runtimeOn(events, head))} ${commandsSection(ofKind(events, 'command/run'))}`;
+    ${runtimeSection(runtimeOn(events, head))} ${subjectUsageSection(events)}
+    ${commandsSection(ofKind(events, 'command/run'))}`;
 }

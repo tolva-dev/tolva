@@ -23,8 +23,13 @@ export interface AgentPrompt {
 }
 
 export interface Usage {
+  /** Every input token, the cached ones included. */
   inputTokens: number;
   outputTokens: number;
+  /** Input tokens read from the provider's prompt cache, part of `inputTokens`. */
+  cacheReadTokens?: number;
+  /** Input tokens written to the provider's prompt cache, part of `inputTokens`. */
+  cacheWriteTokens?: number;
   costUsd?: number;
 }
 

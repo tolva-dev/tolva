@@ -6,7 +6,7 @@ export interface CallBudget {
   maxCostUsd?: number | undefined;
 }
 
-/** What one repository may spend on model calls in a UTC day. */
+/** What may be spent on model calls in a UTC day (or, as `monthly`, a UTC calendar month). */
 export interface DailyBudget {
   calls?: number | undefined;
   costUsd?: number | undefined;
@@ -20,6 +20,13 @@ export interface DailyBudget {
 export interface BudgetConfig extends CallBudget {
   kinds?: Partial<Record<string, CallBudget | undefined>> | undefined;
   daily?: (DailyBudget & { kinds?: Record<string, DailyBudget> | undefined }) | undefined;
+  /** What one repository may spend on model calls in a UTC calendar month. */
+  monthly?: DailyBudget | undefined;
+}
+
+/** `scheduler.budget` in the owner config: over every repository, per day and per month. */
+export interface MachineBudget extends DailyBudget {
+  monthly?: DailyBudget | undefined;
 }
 
 /** The daily budgets that apply to one kind of work: the repository's total and the kind's own. */
@@ -54,6 +61,11 @@ export function dailyBudgetsOf(
     repository: lowerDaily(owner?.daily, repo?.daily),
     kind: lowerDaily(owner?.daily?.kinds?.[work], repo?.daily?.kinds?.[work]),
   };
+}
+
+/** The monthly budget of one repository; a repository only lowers the owner's. */
+export function monthlyBudgetOf(owner?: BudgetConfig, repo?: BudgetConfig): DailyBudget {
+  return lowerDaily(owner?.monthly, repo?.monthly);
 }
 
 function lowerDaily(owner: DailyBudget | undefined, repo: DailyBudget | undefined): DailyBudget {

@@ -63,7 +63,25 @@ describe('codex', () => {
         JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 7, output_tokens: 3 } }),
       ),
     );
-    expect(codex.usage).toEqual({ inputTokens: 7, outputTokens: 3 });
+    expect(codex.usage).toEqual({
+      inputTokens: 7,
+      outputTokens: 3,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    });
+  });
+
+  it('reads usage from a recorded `codex exec --json` run, with the model it asked for', async () => {
+    const stdout = await readFile(new URL('recorded/exec.jsonl', import.meta.url), 'utf8');
+    const run = vi.fn<RunProcess>(async () => output(stdout));
+    expect(await codexAgent(run, {}, 'gpt-5-codex').run({ cwd: '/w', prompt: 'p' })).toEqual({
+      agent: 'codex',
+      ok: true,
+      message: 'OK',
+      session: '01a24993-d158-77b3-9691-c1c4db2fa932',
+      model: 'gpt-5-codex',
+      usage: { inputTokens: 21_286, outputTokens: 5, cacheReadTokens: 12_160, cacheWriteTokens: 0 },
+    });
   });
 
   it('runs in a writable sandbox in write mode', async () => {

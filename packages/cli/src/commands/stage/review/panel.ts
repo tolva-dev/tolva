@@ -15,14 +15,13 @@ import {
   plus,
   reportsOf,
   spentOf,
-  sumUsage,
   unavailable,
   usagesOf,
   type PanelReviewed,
 } from './panel-reviews.ts';
 import { askReviewer, type ReviewInput } from './review.ts';
 import type { ReviewKind } from './review-task.ts';
-import { usageOf } from './usage.ts';
+import { sumUsage, usageOf } from './usage.ts';
 
 export interface PanelInput extends Omit<ReviewInput, 'reviewer' | 'refuter'> {
   /** Two or more agents; each reviews, then refutes the findings it did not report. */

@@ -18,7 +18,7 @@ const storage = async () => ({
 const config = {
   '/home/user/.config/tolva/config.yml': [
     'repositories: [o/r]',
-    'scheduler: { budget: { calls: 50 } }',
+    'scheduler: { budget: { calls: 50, monthly: { costUsd: 300 } } }',
     'agents: { budget: { daily: { costUsd: 5 } } }',
   ].join('\n'),
 };
@@ -106,8 +106,24 @@ describe('operate:status', () => {
       { store: 'tools', path: '/c/tools', bytes: 2048, maxBytes: 1024 },
     ]);
     expect(result.budgets).toEqual([
-      { scope: 'machine', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: 50, costUsd: null } },
-      { scope: 'o/r', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: null, costUsd: 5 } },
+      {
+        scope: 'machine',
+        period: 'day',
+        spent: { calls: 2, costUsd: 1.5 },
+        limit: { calls: 50, costUsd: null },
+      },
+      {
+        scope: 'o/r',
+        period: 'day',
+        spent: { calls: 2, costUsd: 1.5 },
+        limit: { calls: null, costUsd: 5 },
+      },
+      {
+        scope: 'machine',
+        period: 'month',
+        spent: { calls: 2, costUsd: 1.5 },
+        limit: { calls: null, costUsd: 300 },
+      },
     ]);
   });
 

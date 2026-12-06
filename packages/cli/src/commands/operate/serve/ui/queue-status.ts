@@ -33,6 +33,7 @@ export interface SchedulerStatus {
   daemon: Daemon | null;
   budgets: {
     scope: string;
+    period?: 'day' | 'month';
     spent: { calls: number; costUsd: number };
     limit: { calls: number | null; costUsd: number | null };
   }[];
@@ -81,12 +82,13 @@ function budgetsSection({ budgets }: SchedulerStatus): Html {
   const of = (spent: number, limit: number | null) =>
     limit === null ? `${spent}` : `${spent} of ${limit}`;
   return section(
-    'Model budgets today',
+    'Model budgets',
     table({
-      caption: 'Model budgets today',
-      head: ['Scope', 'Calls', 'Cost (USD)'],
+      caption: 'Model budgets',
+      head: ['Scope', 'Period', 'Calls', 'Cost (USD)'],
       rows: budgets.map((b) => [
         b.scope,
+        b.period === 'month' ? 'this month' : 'today',
         of(b.spent.calls, b.limit.calls),
         of(b.spent.costUsd, b.limit.costUsd),
       ]),

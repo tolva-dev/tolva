@@ -14,7 +14,7 @@ import {
 } from '@tolva/core';
 import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
-import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
+import { budgetConfig, machineBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
 import { reviseConfig } from './revise.ts';
@@ -238,7 +238,7 @@ export const ownerConfig = z.strictObject({
   land: landRules,
   scheduler: z
     .strictObject({
-      budget: dailyBudget,
+      budget: machineBudget,
       quota: z
         .strictObject({ reserve: z.number().min(0).max(1).optional() })
         .optional()
@@ -255,7 +255,7 @@ export const ownerConfig = z.strictObject({
     .partial()
     .optional()
     .describe(
-      "The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work.",
+      "The daemon's machine-wide limits: a daily and monthly model budget over every repository, the forge quota reserve, and the deadlines of running work.",
     ),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
   storage: storageConfig,

@@ -20,6 +20,7 @@ Version 1.
 | `agent` | `string` | yes |
 | `outcome` | `'ran' \| 'error' \| 'skipped' \| 'failed'` | yes |
 | `reason` | `string` | no |
+| `model` | `string` | no |
 | `usage` | `object` | no |
 | `tasks` | `string[]` | no |
 | `reports` | `({ status, summary, changes, blockers, intents, result, schema, task, run })[]` | no |
