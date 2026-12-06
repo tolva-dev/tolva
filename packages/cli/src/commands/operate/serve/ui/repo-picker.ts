@@ -19,7 +19,7 @@ export interface PickerOptions {
 export function repoPicker({ repo, repos, action, now }: PickerOptions): Html {
   return html`<details class="picker" id="picker">
     <summary>
-      <span class="picker-kicker">Repository</span>
+      <span class="sr-only">Repository: </span>
       <span class="picker-current">${repo ?? 'All repositories'}</span>
     </summary>
     <div class="picker-panel">

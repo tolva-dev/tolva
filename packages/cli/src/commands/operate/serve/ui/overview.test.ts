@@ -3,7 +3,8 @@ import type { StatusView } from '../../../repo/status/index.ts';
 import type { OpenEntry } from '../../decisions/live.ts';
 import { cyclesBody, graphIndicators } from './graph-cycles.ts';
 import { aspectsSection, hotspotsSection, statusSection } from './overview-status.ts';
-import { openWorkSection, repositoriesSection } from './overview-work.ts';
+import { openWorkSection } from './overview-work.ts';
+import { repositoriesBody } from './overview-repos.ts';
 import { pullEvent, squashed } from './pull.fixtures.ts';
 import type { Read } from './read.ts';
 
@@ -72,11 +73,17 @@ describe('the overview work', () => {
     expect(out).toContain('Nothing has run on a pull request yet.');
   });
 
-  it('shows a card per repository with its last command', () => {
-    const out = page(repositoriesSection(events, [decision]));
+  it('totals the repositories, then lists each with its status and what waits', () => {
+    const entry = {
+      ...{ repo: 'o/r', owner: 'o', name: 'r', open: 2, decisions: 1 },
+      lastRun: { command: 'stage:review', code: 1, at: '2026-12-01T10:00:00.000Z' },
+      lastVerdict: { verdict: 'pass', at: '2026-12-01T09:00:00.000Z' },
+    };
+    const out = page(repositoriesBody([entry], [decision], new Date('2026-12-01T12:00:00Z')));
+    expect(out).toContain('<dt>Decisions waiting</dt><dd>1</dd>');
     expect(out).toContain('stage:review');
-    expect(out).toContain('1 decisions waiting');
-    expect(page(repositoriesSection([], []))).toContain('names no repository yet');
+    expect(out).toContain('2h ago');
+    expect(page(repositoriesBody([], [], new Date()))).toContain('names no repository yet');
   });
 });
 

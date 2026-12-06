@@ -65,7 +65,7 @@ describe('the overview page', () => {
 
   it('lists the repositories when none is chosen', async () => {
     const page = await render(await reader(false));
-    expect(page.title).toBe('Overview');
+    expect(page.title).toBe('Repositories');
     expect(squashed(page.body.html)).toContain('names no repository yet');
   });
 });

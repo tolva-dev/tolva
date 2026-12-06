@@ -179,17 +179,17 @@ pull request. Applied Improve `pull-open` writes carry the `number` they opened,
 
 ## Readers
 
-| Reader                                              | Reads                                                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Trust levels](../overview/concepts.md#trust-level) | `operate:rates`: `pull/outcome`, Improve `pull-open`, `verdict`, `decision/*`                    |
-| [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides                     |
-| `operate:usage` (the web UI's usage page)           | `agent/report` usage by day, repository, stage, recipe, subject, and model                       |
-| Budgets and rate limits                             | Today's and this month's `agent/report` usage; the latest subscription windows; `write` outcomes |
-| Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`                       |
-| `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out                        |
-| `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                                    |
-| Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`                       |
-| `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since                    |
+| Reader                                              | Reads                                                                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [Trust levels](../overview/concepts.md#trust-level) | `operate:rates`: `pull/outcome`, Improve `pull-open`, `verdict`, `decision/*`                                                          |
+| [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides                                                           |
+| `operate:usage` (the web UI's usage page)           | `agent/report` usage by day, repository, stage, recipe, subject, and model                                                             |
+| Budgets and rate limits                             | Today's and this month's `agent/report` usage; the latest subscription windows; `write` outcomes                                       |
+| Web UI and `operate:serve`                          | Latest `command/run`, `verdict`, and `pull/outcome` per pull request or issue, open `decision/asked`, job analytics from `command/run` |
+| `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out                                                              |
+| `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                                                                          |
+| Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`                                                             |
+| `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since                                                          |
 
 ## What stays in `tolva/history`
 

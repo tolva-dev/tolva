@@ -4,7 +4,7 @@ import { notice, section, table } from './parts.ts';
 import { ofKind } from './pull-model.ts';
 import { readCommand, repoFlag, type Read } from './read.ts';
 import { valueTree } from './value-tree.ts';
-import { schedulerSections, type SchedulerStatus } from './queue-status.ts';
+import { isScheduler, schedulerSections, type SchedulerStatus } from './queue-status.ts';
 import type { View } from './view.ts';
 
 /**
@@ -14,6 +14,7 @@ import type { View } from './view.ts';
 export const queueView: View = {
   path: '/queue',
   label: 'Queue',
+  scope: 'overall',
   async render({ ctx, repo }) {
     const [status, limited] = await Promise.all([
       readCommand<SchedulerStatus>(ctx, ['operate:status']),
@@ -27,7 +28,8 @@ export const queueView: View = {
       ]),
     ]);
     return {
-      title: 'Scheduler',
+      title: 'Queue',
+      lede: 'What the daemon runs and has waiting now, and the work admission held back recently.',
       body: html`${statusBody(status)}${limitedBody(limited)}`,
       refresh: 30,
     };
@@ -41,12 +43,6 @@ export function statusBody(read: Read<SchedulerStatus>): Html {
     ? 'The live queue, limits, and quota appear here once the daemon reports them through operate:status.'
     : `Could not read the scheduler's status: ${read.error}`;
   return section('Queue, limits, and quota', notice(why));
-}
-
-/** The result has the shape this page knows; anything else is shown field by field. */
-function isScheduler(result: unknown): result is SchedulerStatus {
-  const value = result as Partial<SchedulerStatus> | null;
-  return Array.isArray(value?.budgets) && value?.daemon !== undefined;
 }
 
 export function limitedBody(read: Read<LogView>): Html {

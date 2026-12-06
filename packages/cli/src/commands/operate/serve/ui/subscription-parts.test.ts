@@ -40,7 +40,7 @@ describe('the usage page on a subscription', () => {
     expect(shown).not.toContain('Cost');
     expect(shown).toContain('<meter min="0" max="100" high="90" value="85"');
     expect(shown).toContain('<td>claude max</td>');
-    expect(shown).toContain('<td>2.5 pts</td>');
+    expect(shown).toContain('<td class="num">2.5 pts</td>');
   });
 
   it('shows metered and subscription sections apart in a mixed setup', () => {
