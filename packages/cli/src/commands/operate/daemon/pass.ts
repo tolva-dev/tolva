@@ -38,7 +38,7 @@ export interface PassDependencies extends SweepDependencies {
   settled?: Settled;
 }
 
-export interface Ran {
+interface Ran {
   code: number;
   output: string;
   /** The run id the command's events carry. */
