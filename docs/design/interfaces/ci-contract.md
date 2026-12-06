@@ -50,7 +50,8 @@ project toolchain: one per subcommand of the tolva-metrics engine (`tolva-metric
 `tolva-metrics:history`, `tolva-metrics:duplicates`, `tolva-metrics:graph`) and one per pinned local
 tool (lizard, jscpd, knip, gitleaks, osv-scanner, …), derived from the tools the check modules
 require, so a module that adds a tool adds its producer; `tolva-metrics:api`, the exported API
-Verify diffs, is registered on its own since no module runs it. Their outputs go into the bundle's
+Verify diffs, and `tolva-metrics:behavior`, the entry points and test names of the trade-off's gains,
+are registered on their own since no module runs them. Their outputs go into the bundle's
 `tolva-tools` artifact. A plugin's producer with its own `run` (a benchmark harness, say) runs
 first, through the same recording tool runner.
 

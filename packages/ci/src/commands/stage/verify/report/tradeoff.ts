@@ -2,11 +2,16 @@ import type { ChangeValue, OffsetOutcome, TradeoffDelta, TradeoffOutcome } from 
 import type { ReportInput, Section } from './input.ts';
 import { more, plural, table } from '@tolva/runtime/report/markdown.ts';
 import { intentLines, partLines, requirementLines, sizingLines } from './tradeoff-details.ts';
+import { gainLines } from './tradeoff-gains.ts';
 
 const maxRows = 30;
 
-/** Every indicator that moved with its share of the net, the net, and the offsetting rules. */
-export function tradeoffSection({ outcome }: ReportInput): Section | undefined {
+/**
+ * Every indicator that moved with its share of the net, the gains beside them, the net, and the
+ * offsetting rules.
+ */
+export function tradeoffSection(input: ReportInput): Section | undefined {
+  const { outcome } = input;
   const tradeoff = outcome.tradeoff;
   if (!tradeoff) return undefined;
   const moved = tradeoff.deltas.filter((delta) => delta.delta !== 0);
@@ -21,6 +26,7 @@ export function tradeoffSection({ outcome }: ReportInput): Section | undefined {
       ),
       ...more(moved.length - maxRows, 'indicators'),
       ...partLines(moved.slice(0, maxRows)),
+      ...gainLines(input, tradeoff.gains),
       '',
       ...summary(tradeoff, moved),
     ],

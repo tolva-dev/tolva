@@ -1,6 +1,7 @@
 import type { Aspect } from '../model/aspect.ts';
 import type { Weight } from '../model/indicator.ts';
 import type { DiffReport } from '../signals/diff.ts';
+import type { GainsOutcome } from './gains.ts';
 import { tradeoffDeltas, type ChangeValue, type TradeoffDelta } from './tradeoff-deltas.ts';
 import {
   effectOffsets,
@@ -37,6 +38,8 @@ export interface TradeoffInput {
   rule?: string | undefined;
   /** Values of the change itself: product lines against the budget, patch coverage. */
   change: ChangeValue[];
+  /** Entry points, behavior tests, and claims the change adds or removes. */
+  gains?: GainsOutcome;
 }
 
 export interface TradeoffOutcome {
@@ -47,6 +50,8 @@ export interface TradeoffOutcome {
   /** Whether size-like indicators were scored against the change's growth, and the absolute net. */
   sizing?: SizeScoring;
   change: ChangeValue[];
+  /** Entry points, behavior tests, and claims the change adds or removes, beside the deltas. */
+  gains?: GainsOutcome;
   offsets: OffsetOutcome[];
   /** The work type's requirements, each indicator met or not. */
   requirements: RequirementOutcome[];
@@ -88,6 +93,7 @@ export function judgeTradeoff(
     judgment: judge(findings, withOffsets),
     tradeoff: {
       ...{ net, class: netClass, band, deltas, sizing, change: input.change, offsets },
+      ...(input.gains && { gains: input.gains }),
       requirements,
       lowered: unanswered.flatMap(loweredOf),
       ...decision,
@@ -97,8 +103,8 @@ export function judgeTradeoff(
 
 /** The deltas, size-like ones relative to the change for work that adds capability. */
 function scoredDeltas(quality: DiffReport, input: TradeoffInput, origin: string) {
-  const { policy, workType } = input;
-  const sizing = sizeScoring(policy, { workType, origin }, quality);
+  const { policy, workType, gains } = input;
+  const sizing = sizeScoring(policy, { workType, origin, gains }, quality);
   const deltas = tradeoffDeltas(quality, input.weights, policy, sizing.growth);
   if (!sizing.relative) return { deltas, sizing };
   const absolute = deltas.reduce(

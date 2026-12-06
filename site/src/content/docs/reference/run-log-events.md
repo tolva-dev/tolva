@@ -299,6 +299,7 @@ Version 1.
 | `band` | `number` | yes |
 | `deltas` | `object[]` | yes |
 | `sizing` | `object` | no |
+| `gains` | `object[]` | no |
 | `change` | `object[]` | yes |
 | `offsets` | `object[]` | yes |
 | `requirements` | `object[]` | no |

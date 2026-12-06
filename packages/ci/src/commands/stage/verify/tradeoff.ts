@@ -3,6 +3,7 @@ import {
   breakingCount,
   type ApiOutcome,
   type Aspect,
+  type GainsOutcome,
   type PatchCoverageOutcome,
   type TradeoffInput,
   type TradeoffPolicy,
@@ -20,13 +21,15 @@ export interface TradeoffSources {
   patch: PatchCoverageOutcome | undefined;
   /** The exported API against the base; the trade-off shows its breaking changes. */
   api?: ApiOutcome;
+  /** Entry points, behavior tests, and claims the change adds or removes. */
+  gains?: GainsOutcome;
 }
 
 /** The trade-off's inputs: the base branch's policy and weights, the work type, the change's values. */
 export function tradeoffInput(sources: TradeoffSources): TradeoffInput {
-  const { policy = {}, weights, workType, rule, summary, patch, api } = sources;
+  const { policy = {}, weights, workType, rule, summary, patch, api, gains } = sources;
   const change = [productLines(summary), patchCoverage(patch), apiBreaking(api)];
-  return { policy, weights, workType, ...(rule && { rule }), change };
+  return { policy, weights, workType, ...(rule && { rule }), change, ...(gains && { gains }) };
 }
 
 function productLines({ files, budget }: ChangeSummary) {

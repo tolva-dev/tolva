@@ -12,7 +12,14 @@ export const normalizeSchema = z
       .array(z.string())
       .optional()
       .describe(
-        'The origins whose pull requests no work type was given to are scored the same way; `[human, build]` by default.',
+        'The origins whose pull requests no work type was given to are scored against the growth their measured gains explain; `[human, build]` by default.',
+      ),
+    linesPerGain: z
+      .number()
+      .positive()
+      .optional()
+      .describe(
+        'Lines of code each measured gain (entry point, behavior test, or promoted claim) explains for a pull request without a work type; 50 by default.',
       ),
     indicators: z
       .array(z.string())
@@ -35,3 +42,6 @@ export const defaultNormalizedWorkTypes: readonly string[] = ['feature-slice'];
 
 /** Origins whose untyped pull requests are taken to add capability. */
 export const defaultNormalizedOrigins: readonly string[] = ['human', 'build'];
+
+/** Lines of code one entry point, behavior test, or promoted claim explains. */
+export const defaultLinesPerGain = 50;

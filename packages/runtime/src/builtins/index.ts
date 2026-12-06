@@ -1,4 +1,10 @@
-import { apiProducer, repositoryProducers, type Module, type Plugin } from '@tolva/core';
+import {
+  apiProducer,
+  behaviorProducer,
+  repositoryProducers,
+  type Module,
+  type Plugin,
+} from '@tolva/core';
 import { claudePlugin } from '@tolva/plugin-agents-claude';
 import { codexPlugin } from '@tolva/plugin-agents-codex';
 import dependabot from '@tolva/plugin-bots-dependabot';
@@ -46,7 +52,10 @@ const plugins: Plugin[] = [
   bitbucketPipelinesPlugin,
   ...ecosystemPlugins,
   recipes,
-  { name: 'tolva built-in producers', producers: [...repositoryProducers, apiProducer] },
+  {
+    name: 'tolva built-in producers',
+    producers: [...repositoryProducers, apiProducer, behaviorProducer],
+  },
 ];
 
 /** The registry of built-ins alone, for call sites that do not load configured plugins yet. */
