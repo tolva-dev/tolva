@@ -79,8 +79,17 @@ function blocks(text: string, tag: string): string[] {
 function withoutBlocks(text: string, names: string[]): string {
   return names.reduce(
     (rest, tag) => rest.replace(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, 'g'), ''),
-    text.replace(/<!--[\s\S]*?-->/g, ''),
+    withoutComments(text),
   );
+}
+
+/** The text outside `<!-- … -->`; an unclosed comment runs to the end. */
+function withoutComments(text: string): string {
+  const [first = '', ...rest] = text.split('<!--');
+  return [
+    first,
+    ...rest.map((part) => (part.includes('-->') ? part.slice(part.indexOf('-->') + 3) : '')),
+  ].join('');
 }
 
 function tags(text: string, tag: string): string[] {

@@ -42,7 +42,7 @@ describe('jvmWorkspace', () => {
     const fs = memoryFs({
       'pom.xml':
         '<project><modules><module>core</module><module>web/</module><module>gone</module></modules></project>',
-      'core/pom.xml': pom('x-core', ['guava']),
+      'core/pom.xml': `<!-- <artifactId>old</artifactId> -->${pom('x-core', ['guava'])}`,
       'web/pom.xml': pom('x-web', ['x-core', 'junit']),
     });
     expect(await jvmWorkspace(fs)).toEqual([

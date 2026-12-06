@@ -31,5 +31,6 @@ export async function memberDirectories(
 }
 
 function clean(glob: string): string {
-  return glob.replace(/^\.\//, '').replace(/\/+$/, '');
+  const parts = glob.split('/').filter((part) => part !== '');
+  return (parts[0] === '.' ? parts.slice(1) : parts).join('/');
 }
