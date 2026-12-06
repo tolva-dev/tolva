@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { commands } from '../../../registry.ts';
+import { commands } from '../../../registry.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
