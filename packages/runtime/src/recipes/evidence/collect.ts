@@ -3,8 +3,11 @@ import type { RecipeOutcome, StepRun } from '../run.ts';
 
 type Attempts = RecipeResult['attempts'];
 
-/** What a recipe result says beyond the outcome: who ran it, its test command, where calls are. */
-export type RecipeMeta = Pick<RecipeResult, 'stage' | 'workType' | 'test' | 'calls'>;
+/**
+ * What a recipe result says beyond the outcome: who ran it, its test command, where calls are, and
+ * the benchmarks a perf recipe measured.
+ */
+export type RecipeMeta = Pick<RecipeResult, 'stage' | 'workType' | 'test' | 'calls' | 'bench'>;
 
 /** A recorder that passes every event on and keeps the `attempt/result`s for the evidence. */
 export interface AttemptCollector {

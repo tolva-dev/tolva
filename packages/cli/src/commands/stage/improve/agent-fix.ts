@@ -18,7 +18,7 @@ import type { Measurement } from './fix-outcome.ts';
 import { fixTask } from './fix-task.ts';
 import type { Candidate } from './select.ts';
 
-type FixEdit = EditOutcome<'fix-signals', Fixed>;
+export type FixEdit = EditOutcome<'fix-signals', Fixed>;
 
 interface Suppress {
   fingerprint: string;
@@ -110,7 +110,8 @@ function withEvidence(fixed: FixOutcome, evidence: RecipeResult): FixOutcome {
   return { ...fixed, evidence };
 }
 
-function fixOutcome(edit: FixEdit, rules: IntentRules): FixOutcome {
+/** The outcome of a `fix-signals` edit: its checked value, or why it opened nothing. */
+export function fixOutcome(edit: FixEdit, rules: IntentRules): FixOutcome {
   if (edit.status === 'passed') return { ok: true, ...edit.value, edit };
   if (edit.status === 'rejected')
     return { ok: false, outcome: edit.refused ? 'refused' : 'unfixed', detail: edit.detail };

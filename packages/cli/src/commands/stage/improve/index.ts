@@ -9,7 +9,7 @@ import {
 import { slugOf, type Forge } from '@tolva/forge';
 import { pickAgents, taskAgent, type AgentChoice } from '@tolva/runtime/agents.ts';
 import { recipeSettings } from '@tolva/runtime/recipes/settings.ts';
-import { fixType } from './agent-fix.ts';
+import { candidateType } from './work-type.ts';
 import {
   exitCodes,
   type Command,
@@ -104,7 +104,6 @@ async function improve(
     };
   const inputs = await gatherInputs(ctx, forge);
   const agent = agentFor(ctx, agents, forges);
-  const fixer = agentFor(ctx, agents, forges, recipeSettings(ctx, fixType).agents['fix-signals']);
   const { effects = [], ...view } = await withWorktree(
     ctx.cwd,
     `origin/${inputs.base}`,
@@ -128,13 +127,14 @@ async function improve(
           detail: 'would fix the signals and open a pull request',
           effects: plannedProposal(branchFor(candidate.rule)),
         };
+      const choice = recipeSettings(ctx, candidateType(candidate)).agents['fix-signals'];
       const applied = await applyCandidate(path, candidate, {
         ctx,
         modules,
         forge,
         writer,
         base: inputs.base,
-        agent: fixer,
+        agent: agentFor(ctx, agents, forges, choice),
         isTest: testFiles(ecosystems),
         run,
       });

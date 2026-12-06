@@ -82,7 +82,7 @@ export function checkCommand(
         (await cachedBaseReport(
           { root: context.cwd, revision: base, inputs: await baseInputs(context) },
           baseOptions,
-          () => measure(baseFs, baseOptions),
+          (measured) => measure(baseFs, measured),
         ));
       const report = base && baseReport ? diffReports(baseReport, head, base) : withoutParts(head);
       const scope = await sources.scope?.(context.cwd, (await ownerRegistry(context)).forges);

@@ -6,6 +6,7 @@ import { toolEnv } from './env.ts';
 import { packageReleaseLookup, releaseCacheDir } from './releases.ts';
 import { installedPackages } from './packages.ts';
 import { localTools } from './source.ts';
+import { fileProbeCache, probesDir } from './probes.ts';
 import { bundledTools, noBundle, type BundledTools } from '../measure/bundled-tools.ts';
 import { bundleOption } from '../measure/option.ts';
 
@@ -37,6 +38,7 @@ export function toolsAt(context: CommandContext, root: string, revision?: string
   const tools = localTools({
     tree: gitTree(root, revision),
     cache: fileToolCache(toolCacheDir(context.env, context.home)),
+    probes: fileProbeCache(probesDir(toolCacheDir(context.env, context.home))),
     env: toolEnv(context.env, [context.cwd, root]),
     fetch: fetchAllowed(context),
     packages: installedPackages(),

@@ -83,7 +83,8 @@ async function measureBase(
   const measured = { ...options, tools: toolSource(options.context, root, base, bundle) };
   const bench = await options.artifacts.get(reportArtifacts.bench);
   const inputs = { bench: bench ? [...bench] : null, bundle: await bundleIdentity(bundle) };
-  return cachedBaseReport({ root, revision: base, inputs }, measured, () => measure(fs, measured));
+  const where = { root, revision: base, inputs };
+  return cachedBaseReport(where, measured, (withTools) => measure(fs, withTools));
 }
 
 /** The artifacts in the bundle the base's CI recorded, which its coverage and tests come from. */

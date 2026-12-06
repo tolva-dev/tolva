@@ -4,6 +4,7 @@ import type { WorkSpend } from '../../limits/work.ts';
 import type { Attempt, StepAttempt, StepExecute, StepRun } from '../run.ts';
 import type { RecipeSettings } from '../settings.ts';
 import { editAttempt } from './choose.ts';
+import { climbIn, type HeldTrees } from './climb-run.ts';
 import { newSignalCounter, type SignalProbe } from './signals.ts';
 import { spentOf } from './strategy.ts';
 import { attemptTrees, productDiffLines, type AttemptTrees } from './worktrees.ts';
@@ -36,10 +37,11 @@ export interface EditAttempts {
  * holding the work so far, and makes the kept attempt the work's before the next step. A step
  * without a strategy runs once in the work's worktree. Every attempt of every step counts against
  * the work's budget; a step that starts with the budget spent fails without a call. Best-of-N
- * counts an attempt's new signals against the work so far with the stage's own measurement.
+ * counts an attempt's new signals against the work so far with the stage's own measurement; a
+ * climb gives each round a fresh worktree of the work so far and keeps every passing round.
  */
 export function editAttempts(run: EditAttemptRun): EditAttempts {
-  let trees: AttemptTrees | undefined;
+  const held: HeldTrees = {};
   const attempt: StepAttempt = async (step, execute) => {
     const spent = run.work.exhausted();
     if (spent && step.type === 'agent')
@@ -47,15 +49,20 @@ export function editAttempts(run: EditAttemptRun): EditAttempts {
     const counted: StepExecute = async (each) => counting(run.work, await execute(each));
     const strategy = step.type === 'agent' ? run.settings.attempts[step.taskKind] : undefined;
     if (!strategy || strategy.strategy === 'panel') return counted();
-    trees = await attemptTrees(run.path, run.base);
+    if (strategy.strategy === 'climb') return climbIn(step, counted, held, run, strategy.rounds);
+    const trees = await attemptTrees(run.path, run.base);
+    held.trees = trees;
     try {
       return await inTrees(step, counted, trees, run);
     } finally {
       await trees.dispose();
-      trees = undefined;
+      held.trees = undefined;
     }
   };
-  return { attempt, cwd: async (each) => (each && trees ? trees.path(each.index) : run.path) };
+  return {
+    attempt,
+    cwd: async (each) => (each && held.trees ? held.trees.path(each.index) : run.path),
+  };
 }
 
 async function inTrees(

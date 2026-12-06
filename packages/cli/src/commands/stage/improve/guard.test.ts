@@ -117,7 +117,7 @@ describe('stage:improve behavior guard', () => {
     expect(result.outcome).toBe('opened');
     const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body;
     expect(body).toContain(
-      'differential checks skipped: differential checks run for improve (complexity, duplicates, metrics rules)',
+      'differential checks skipped: differential checks run for improve (complexity, duplicates, metrics, bench rules)',
     );
   });
 });

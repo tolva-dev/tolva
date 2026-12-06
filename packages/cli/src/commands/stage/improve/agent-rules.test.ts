@@ -1,7 +1,7 @@
 import type { Module, Rule } from '@tolva/core';
 import { staticArtifacts } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
+import { agentRulesOf, onlyArtifacts, remeasurableIn } from './agent-rules.ts';
 
 const rule = (id: string, fields: Partial<Rule> = {}): Rule => ({
   id,
@@ -39,6 +39,20 @@ describe('agentRulesOf', () => {
     expect([...rules.briefs.keys()]).toEqual(['plain/briefed', 'coverage/lines']);
     expect([...rules.policies]).toEqual([['coverage/lines', remeasured]]);
     expect([...rules.artifacts]).toEqual(['tolva-coverage']);
+  });
+
+  it('leaves out the rules whose artifact cannot be re-measured here', () => {
+    const rules = agentRulesOf(modules, (artifact) => artifact !== 'tolva-coverage');
+    expect([...rules.briefs.keys()]).toEqual(['plain/briefed']);
+  });
+
+  it.each([
+    ['without a bench command', undefined, false],
+    ['with a bench command', 'node bench.ts', true],
+  ])('re-measures the benchmarks %s', (_name, bench, expected) => {
+    const config = { repo: { revise: { ...(bench && { bench }) } } } as never;
+    expect(remeasurableIn(config)('tolva-bench')).toBe(expected);
+    expect(remeasurableIn(config)('tolva-coverage')).toBe(true);
   });
 
   it('reads no artifact without modules', () => {

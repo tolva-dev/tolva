@@ -86,7 +86,7 @@ describe('stage:verify differential checks', () => {
     expect(code).toBe(0);
     expect(payloadsOf(events, 'differential/result')).toEqual([]);
     expect(out).toContain(
-      'Skipped: differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `improve` to `verify.runtime.differential.origins` to run them for every improve change',
+      'Skipped: differential checks run for improve (complexity, duplicates, metrics, bench rules) and dependency (major updates) changes; add `improve` to `verify.runtime.differential.origins` to run them for every improve change',
     );
   });
 

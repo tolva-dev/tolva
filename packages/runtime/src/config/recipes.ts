@@ -14,9 +14,10 @@ const attemptsConfig = z
     z.strictObject({ retry: z.number().int().positive() }),
     z.strictObject({ bestOf: z.number().int().min(2) }),
     z.strictObject({ panel: z.array(panelMember).min(2) }),
+    z.strictObject({ climb: z.number().int().positive() }),
   ])
   .describe(
-    'One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`.',
+    'One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`, `climb: 3`.',
   );
 
 const workBudget = z
