@@ -15,7 +15,7 @@ import type { Candidate } from './select.ts';
 export const perfType = 'perf-improve';
 
 /** How many rounds a perf work climbs unless `recipes.perf-improve.attempts.fix-signals` says. */
-export const defaultRounds = 3;
+const defaultRounds = 3;
 
 export interface PerfContext {
   ctx: CommandContext;

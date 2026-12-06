@@ -16,7 +16,7 @@ import { perfTask } from './perf-task.ts';
 import { perfType, perfWork, type PerfContext, type PerfWork } from './perf-work.ts';
 import type { Candidate } from './select.ts';
 
-export { climbing, defaultRounds, perfType, type PerfContext } from './perf-work.ts';
+export { climbing, perfType } from './perf-work.ts';
 
 /**
  * Runs the recipe of `perf-improve` on a bench rule's candidate: the base is benchmarked, an agent

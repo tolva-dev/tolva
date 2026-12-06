@@ -16,6 +16,7 @@ import type { RepositoryGuidance } from './guidance.ts';
 import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
+import { reviseConfig } from './revise.ts';
 import { storageConfig } from './storage.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
@@ -189,27 +190,7 @@ export const repoConfig = z.strictObject({
     .strictObject({ perRun: z.number().int().positive().optional() })
     .optional()
     .describe('`repo:triage`: how many untriaged ideas one run asks the model about.'),
-  revise: z
-    .strictObject({
-      push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
-      fix: z.array(z.string()).optional(),
-      lockfile: z.string().optional(),
-      test: z.string().optional(),
-      bench: z
-        .string()
-        .optional()
-        .describe(
-          'A shell command that runs the benchmarks and prints a tolva-bench file; the perf recipe runs it on the base and on every change. Read from the default branch only.',
-        ),
-      profile: z
-        .string()
-        .optional()
-        .describe(
-          "A shell command whose output (such as an engine's timings) is attached to the perf recipe's agent task as data. Read from the default branch only.",
-        ),
-      attempts: z.number().int().positive().optional(),
-    })
-    .optional(),
+  revise: reviseConfig,
   scheduler: z
     .strictObject({
       tiers: z.array(z.enum(tierNames)).optional(),

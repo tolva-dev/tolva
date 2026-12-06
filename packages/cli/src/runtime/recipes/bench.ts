@@ -6,7 +6,7 @@ import { withWorktree } from '../git/worktree.ts';
 /** Runs a shell command from the base branch's config in a tree; injected by tests. */
 export type Shell = (command: string, cwd: string) => Promise<ShellOutput>;
 
-export interface ShellOutput {
+interface ShellOutput {
   ok: boolean;
   stdout: string;
   /** The tail of what it printed, stdout and stderr. */
