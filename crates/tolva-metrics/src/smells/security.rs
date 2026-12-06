@@ -39,6 +39,10 @@ pub fn smells(nodes: &[Node], scan: &Scan) -> Vec<Smell> {
 }
 
 fn call_smell(call: Node, scan: &Scan) -> Option<Smell> {
+    // No callee matches empty tables, so skip reading one.
+    if scan.table.evals.is_empty() && scan.table.imports.is_empty() {
+        return None;
+    }
     let callee = scan.callee(call)?;
     let kind = [
         ("dynamic-eval", scan.table.evals),

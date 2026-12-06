@@ -5,7 +5,7 @@ import { run } from '@tolva/runtime/cli/run.ts';
 import { openRunLog } from '@tolva/runtime/history/run-log.ts';
 import { ulid } from '@tolva/runtime/history/ulid.ts';
 import { usageCommand } from './index.ts';
-import { tokens } from './render.ts';
+import { tokens } from './format.ts';
 
 const event = (at: string, number: number, kind: string, payload: object): RunEvent =>
   ({
@@ -18,9 +18,10 @@ const usage = (costUsd: number) => ({
   costUsd,
 });
 
-function seeded() {
+function seeded(extra: RunEvent[] = []) {
   const log = openRunLog(':memory:');
   [
+    ...extra,
     event('2026-11-20T00:00:00.000Z', 1, 'agent/report', {
       ...{ stage: 'improve', agent: 'claude', outcome: 'ran', model: 'opus' },
       usage: usage(2),
@@ -38,8 +39,15 @@ function seeded() {
 }
 
 async function usageOf(...argv: string[]) {
+  return usageWith([], ...argv);
+}
+
+async function usageWith(extra: RunEvent[], ...argv: string[]) {
   const io = fakeIo();
-  const command = usageCommand(seeded, () => new Date('2026-11-30T00:00:00Z'));
+  const command = usageCommand(
+    () => seeded(extra),
+    () => new Date('2026-11-30T00:00:00Z'),
+  );
   const code = await run(['operate:usage', ...argv], [command] as never, io);
   return { code, out: io.out.join('\n') };
 }
@@ -52,7 +60,7 @@ describe('operate:usage', () => {
     expect(lines.slice(0, 3)).toEqual([
       'Since 2026-10-31T00:00:00.000Z',
       '2 calls, 24.0k in (18.0k cached), 600 out, $2.50',
-      'Per merged improvement: $2.00 (1 merged, Improve spent $2.00)',
+      'Per merged improvement: $2.00 (1 merged, Improve spent $2.00 metered)',
     ]);
     expect(out).toMatch(/By stage\n\s+calls.*\nimprove\s+1\s+12\.0k\s+9\.0k\s+300\s+\$2\.00/);
     expect(out).toMatch(/Top subjects\n.*\no\/a pull\/1 /);
@@ -74,6 +82,35 @@ describe('operate:usage', () => {
     );
     expect((await usageOf('--since', 'soon')).code).toBe(2);
     expect((await usageOf('--subject', 'pr-1')).code).toBe(2);
+  });
+});
+
+describe('operate:usage on a subscription', () => {
+  const windows = [{ name: 'weekly', usedPercent: 26, resetsAt: '2026-12-03T00:00:00.000Z' }];
+  const flat = event('2026-11-29T00:00:00.000Z', 4, 'agent/report', {
+    ...{ stage: 'review', agent: 'claude', outcome: 'ran', usage: usage(0.7) },
+    billing: { mode: 'subscription', plan: 'max', windows },
+  });
+
+  it("prices only the metered calls and shows the windows with tolva's share", async () => {
+    const lines = (await usageWith([flat])).out.split('\n');
+    expect(lines.slice(0, 7)).toEqual([
+      'Since 2026-10-31T00:00:00.000Z',
+      '3 calls, 36.0k in (27.0k cached), 900 out',
+      '  metered: 2 calls, 24.0k in (18.0k cached), 600 out, $2.50',
+      '  subscription: 1 calls, 12.0k in (9.0k cached), 300 out',
+      'Per merged improvement: $2.00 (1 merged, Improve spent $2.00 metered)',
+      'Subscription windows:',
+      '  claude max weekly 26%, resets 2026-12-03T00:00:00.000Z; tolva 1 calls, 12.0k in, 300 out',
+    ]);
+  });
+
+  it('drops the cost column when every call was on a subscription', async () => {
+    const { out } = await usageWith([flat], '--subject', 'pull/4');
+    expect(out).toMatch(
+      /^Since .*\n1 calls, 12\.0k in \(9\.0k cached\), 300 out on subscriptions\n/,
+    );
+    expect(out).toMatch(/By stage\n\s+calls\s+in\s+cached\s+out\n/);
   });
 });
 

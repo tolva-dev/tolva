@@ -8,6 +8,7 @@ import { sinceFor } from './view-indicators.ts';
 import { filterValues, logBody } from './view-log.ts';
 import { limitedBody, statusBody } from './view-queue.ts';
 import type { SchedulerStatus } from './queue-status.ts';
+import { budgetsSection, daemonSections } from './daemon-status.ts';
 import { valueTree } from './value-tree.ts';
 import { html } from './html.ts';
 import { tradeoffSection, type TradeoffView } from './overview-tradeoff.ts';
@@ -92,13 +93,16 @@ describe('the scheduler page', () => {
       ],
     };
     const shown = squashed(statusBody({ ok: true, result: status }).html);
-    expect(shown).toContain('120 of 5000');
-    expect(shown).toContain('<td>4 of 10</td><td>1.5</td>');
+    expect(squashed(daemonSections(status.daemon).html)).toContain('120 of 5000');
+    expect(squashed(budgetsSection(status).html)).toContain(
+      '<td>4 of 10</td><td class="num">$1.50</td>',
+    );
+    expect(shown).toContain('<dt>Running</dt><dd>1</dd>');
     expect(shown).toContain('href="/pull?repo=o%2Fr&amp;number=7">o/r#7</a>');
     expect(shown).toContain('&lt;script&gt;');
     expect(shown).toContain('The queue is empty.');
     const none = statusBody({ ok: true, result: { daemon: null, budgets: [] } }).html;
-    expect(none).toContain('No daemon has run on this machine.');
+    expect(none).toContain('No daemon has run on this machine;');
   });
 
   it('lists work held back', () => {

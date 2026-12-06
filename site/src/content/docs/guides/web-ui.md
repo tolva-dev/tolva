@@ -34,12 +34,15 @@ as you move between them, and a theme switch (dark by default, light on request)
   every value in a table.
 - **Graph**: the import graph's indicators over time, and on request its import cycles, measured on
   the daemon's clone without recording anything.
-- **Queue**: once the daemon reports its status, whether it runs, the forge quota left, the model
-  budgets (today's, and this month's where one is set), and the work running, stuck, waiting, and
+- **Queue**: once the daemon reports its status, whether it runs, the forge quota left, each
+  flat-rate plan window against your ceiling with its reset, the model budgets (today's, and this
+  month's where one is set; cost of metered calls), and the work running, stuck, waiting, and
   held back and why; and the work held back recently.
-- **Usage**: what model calls cost over the last 30 or 90 days: totals with tokens and cache reads,
-  the cost per day, the cost per merged improvement, and the top consumers by repository, stage,
-  recipe, subject, and model ([`operate:usage`](agents-and-budgets.md#seeing-the-spend)).
+- **Usage**: what model calls cost or used over the last 30 or 90 days: metered calls with tokens,
+  cache reads, the cost per day, and the cost per merged improvement; subscription calls with calls
+  and tokens and each plan window's utilization, reset, and tolva's share; both apart in a mixed
+  setup; and the top consumers by repository, stage, recipe, subject, and model
+  ([`operate:usage`](agents-and-budgets.md#seeing-the-spend)).
 - **Run log**: every event, filtered by repository, kind, subject, command, and date, each with a
   one-line summary and its full payload.
 

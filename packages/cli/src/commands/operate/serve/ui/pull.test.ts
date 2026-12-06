@@ -31,7 +31,9 @@ describe('the pull request page', () => {
 
   it('tables the trade-off, the recipe steps, and the runtime results with recordings', () => {
     expect(page).toContain('<code>coverage/line</code>');
-    expect(page).toContain('<td>80 %</td><td>78 %</td><td>-2</td><td>-0.25</td>');
+    expect(page).toContain(
+      '<td class="num">80 %</td><td class="num">78 %</td><td class="num">-2</td><td class="num">-0.25</td>',
+    );
     expect(page).toContain('<code>reproduce</code>');
     expect(runtimeOn(pullEvents, 'h1')).toHaveLength(1);
     expect(page).toContain('href="/recordings/o/r/pull-7/h1/claim-cancel-ab/head"');

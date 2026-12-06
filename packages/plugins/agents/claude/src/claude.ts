@@ -7,6 +7,7 @@ import {
   type RunProcess,
 } from '@tolva/agents';
 import { parseClaude } from './parse.ts';
+import { claudePlan, withPlan } from './plan.ts';
 
 /** Claude Code's own login and configuration, such as ANTHROPIC_API_KEY or CLAUDE_CONFIG_DIR. */
 export const claudeEnvPrefixes = ['ANTHROPIC_', 'CLAUDE_'];
@@ -20,6 +21,7 @@ export function claudeAgent(
   env = agentEnv(process.env, [], claudeEnvPrefixes),
   model?: string,
 ): Agent {
+  const plan = claudePlan(run, env);
   return {
     name: 'claude',
     capabilities: { structuredOutput: true, systemPrompt: true },
@@ -36,7 +38,8 @@ export function claudeAgent(
           ...system,
           ...resume,
         ];
-        return parseClaude(await run(agentProcess('claude', args, prompt, env)));
+        const result = parseClaude(await run(agentProcess('claude', args, prompt, env)));
+        return withPlan(result, plan, prompt.cwd);
       }),
   };
 }
@@ -47,7 +50,8 @@ export function claudeArgs(mode: 'read' | 'write'): string[] {
   return [
     '-p',
     '--output-format',
-    'json',
+    'stream-json',
+    '--verbose',
     '--permission-mode',
     mode === 'write' ? 'acceptEdits' : 'default',
     '--tools',

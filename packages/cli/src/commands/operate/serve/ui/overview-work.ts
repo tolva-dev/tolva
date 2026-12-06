@@ -64,25 +64,3 @@ function latestByPull<E extends EventOf<'verdict' | 'command/run'>>(events: E[])
     return latest;
   }, new Map<number, E>());
 }
-
-/** Each repository the run log names, with its newest command. */
-export function repositoriesSection(events: RunEvent[], decisions: OpenEntry[]): Html {
-  const latest = ofKind(events, 'command/run').reduce(
-    (map, event) => (map.has(event.repo) ? map : map.set(event.repo, event)),
-    new Map<string, EventOf<'command/run'>>(),
-  );
-  const cards = [...latest.values()].map(
-    (event) =>
-      html`<article class="card">
-        <h3>${link(href('/', { repo: event.repo }), event.repo)}</h3>
-        <p class="muted">Last ran <code>${event.payload.command}</code> ${time(event.at)}</p>
-        <p>${decisions.filter((d) => d.repo === event.repo).length} decisions waiting</p>
-      </article>`,
-  );
-  return section(
-    'Repositories',
-    cards.length === 0
-      ? empty('The run log names no repository yet; start operate:daemon.')
-      : html`<div class="cards">${cards}</div>`,
-  );
-}

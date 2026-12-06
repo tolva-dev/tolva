@@ -17,7 +17,7 @@ import { subjectUsageSection } from './view-usage.ts';
 export const pullView: View = {
   path: '/pull',
   label: 'Pull request',
-  hidden: true,
+  scope: 'repository',
   async render(request) {
     const number = Number(request.query.get('number'));
     const { repo } = request;
