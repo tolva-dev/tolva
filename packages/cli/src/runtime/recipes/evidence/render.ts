@@ -1,6 +1,7 @@
 import type { RecipeResult } from '@tolva/core';
 import { at, type Links } from '../../report/links.ts';
 import { table } from '../../report/markdown.ts';
+import { benchTable } from './bench.ts';
 
 type Step = RecipeResult['steps'][number];
 type Attempts = RecipeResult['attempts'][number];
@@ -12,6 +13,7 @@ const strategies = {
   'best-of': (count: number) => `best of ${count}`,
   retry: (count: number) => `${count} tries`,
   panel: (count: number) => `panel of ${count}`,
+  climb: (count: number) => `climb of ${count} rounds`,
 } as const;
 
 /** Pure: whether the recipe proved more than one edit passing its checks: a gate, or attempts. */
@@ -31,11 +33,13 @@ export function evidenceBlock(result: RecipeResult | undefined): string {
  */
 export function evidenceLines(result: RecipeResult, links?: Links): string[] {
   const rows = result.steps.map((step) => stepRow(step, links));
+  const bench = benchTable(result.bench);
   return [
     headerOf(result),
     '',
     ...table(['Step', 'Gate', 'Evidence'], rows),
     '',
+    ...(bench.length > 0 ? [...bench, ''] : []),
     ...result.attempts.map(attemptsLine),
     `- Run log: \`tolva operate:log --subject ${result.calls} --kind attempt/result\``,
   ];

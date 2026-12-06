@@ -86,11 +86,11 @@ describe('stage:verify differential checks', () => {
     expect(code).toBe(0);
     expect(payloadsOf(events, 'differential/result')).toEqual([]);
     expect(out).toContain(
-      'Skipped: differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `improve` to `verify.runtime.differential.origins` to run them for every improve change',
+      'Skipped: differential checks run for improve (complexity, duplicates, metrics, bench rules) and dependency (major updates) changes; add `improve` to `verify.runtime.differential.origins` to run them for every improve change',
     );
   });
 
-  it('notes inputs that match no file and skips without the owner opting in', async () => {
+  it('notes inputs that match no file', async () => {
     const none = config(
       "      - name: none\n        run: cat {input}\n        inputs: 'missing/*'\n        compare: stdout\n",
     );
@@ -98,6 +98,9 @@ describe('stage:verify differential checks', () => {
     expect((await verify(root, head, optedIn, refactor)).out).toContain(
       '- `none`: no file on the base branch matches `missing/*`',
     );
+  });
+
+  it('skips without the owner opting in', async () => {
     const skipped = await pullRequest(upper, { 'upper.sh': 'cat "$1"\n' });
     const { code, out } = await verify(skipped.root, skipped.head, '');
     expect(code).toBe(0);

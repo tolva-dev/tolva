@@ -323,6 +323,12 @@ among equal lines, so a finding keeps its fingerprint when lines above it move. 
   another build of the same version does not reuse its results. A tool whose output depends on
   external data as well as the tree (an advisory database) declares `cacheTtlMs`; an entry older
   than that, by the time it was written, is a miss.
+- **Version probes.** A `--version` answer is kept for a week under
+  `$XDG_CACHE_HOME/tolva/tools/.probes`, keyed by the real path, size, inode, and modification time
+  of the executable the PATH finds and of every file the launch names, and by the PATH, so the next
+  process starts no tool to ask again and a replaced build is probed anew. Only answers are kept: a
+  tool missing now is looked for again. A command the PATH does not have is missing without being
+  started (not on Windows, where a launcher may be a `.cmd`).
 
 Every command that measures gives modules a tool source, built the same way from the owner config
 and the tree it measures (`toolSource` in the cli, backed by `System.tools`): `quality:check` (the
@@ -332,6 +338,17 @@ base by revision, so a base measured before hits the cache), `stage:improve` (it
 `repo:init`, `repo:decisions`, and `repo:ledger` (the default branch by revision). `repo:doctor` asks the same
 source whether each tool can run; invocations of one tool that resolve apart (the engine's history
 has no WebAssembly build) are listed once, with each `feature` that cannot run named on that line.
+
+`quality:check --diff` and `stage:verify` measure a base once for every check of it. In one
+process, the report is reused for ten minutes by the base tree, the modules, the config, history,
+weights, selection, the tool environment, and the head's benchmark baseline and bundle. Across
+processes it is kept for an hour under `$XDG_CACHE_HOME/tolva/tools/.base-reports`, keyed also by
+the code tolva runs (the bundle's file, or every source file when run from source), and reused
+only while each tool it asked about still can, or still cannot, run; an hour at most, and no longer
+than any of those tools' `cacheTtlMs`. A report where a tool run or a provider failed is not kept,
+nor is any report while an owner plugin, or a repository plugin resolved from the machine, is
+loaded, since their code is not in the key. Both stores sit inside the tool cache and share its
+budget.
 
 In CI (`stage:verify --ci`) tools come from the PATH only: `tools.fetch` does not apply there, and
 fetching needs `tools.fetchInCi: true` in the owner config. A CI job installs the tools it wants

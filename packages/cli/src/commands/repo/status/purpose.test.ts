@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
 import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { commands } from '../../../registry.ts';
+import { commands } from '../../../registry.fixtures.ts';
 import { run } from '../../../runtime/cli/run.ts';
 import { statusCommand } from './index.ts';
 import { builtinModules } from '../../../runtime/builtins/index.ts';

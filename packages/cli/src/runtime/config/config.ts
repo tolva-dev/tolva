@@ -16,6 +16,7 @@ import type { RepositoryGuidance } from './guidance.ts';
 import { budgetConfig, machineBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
+import { reviseConfig } from './revise.ts';
 import { storageConfig } from './storage.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
@@ -189,15 +190,7 @@ export const repoConfig = z.strictObject({
     .strictObject({ perRun: z.number().int().positive().optional() })
     .optional()
     .describe('`repo:triage`: how many untriaged ideas one run asks the model about.'),
-  revise: z
-    .strictObject({
-      push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
-      fix: z.array(z.string()).optional(),
-      lockfile: z.string().optional(),
-      test: z.string().optional(),
-      attempts: z.number().int().positive().optional(),
-    })
-    .optional(),
+  revise: reviseConfig,
   scheduler: z
     .strictObject({
       tiers: z.array(z.enum(tierNames)).optional(),

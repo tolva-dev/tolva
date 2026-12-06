@@ -1,6 +1,13 @@
 import type { BlameLine, Ecosystem, FileSystem, Provider } from '@tolva/core';
 import { isGenerated } from '@tolva/plugin';
-import { markersOf, noteIn, type Markers, type MarkersOf, type Note } from './comments.ts';
+import {
+  markersOf,
+  mayHoldNote,
+  noteIn,
+  type Markers,
+  type MarkersOf,
+  type Note,
+} from './comments.ts';
 
 export interface AgedNote extends Note {
   path: string;
@@ -60,8 +67,9 @@ async function agedIn(
 }
 
 function notesIn(text: string, markers: Markers): (Note & { line: number })[] {
+  if (!mayHoldNote(text)) return [];
   return text.split('\n').flatMap((line, index) => {
-    const note = noteIn(line, markers);
+    const note = mayHoldNote(line) ? noteIn(line, markers) : undefined;
     return note ? [{ ...note, line: index + 1 }] : [];
   });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeSite } from '../../forge/forge.fixtures.ts';
-import { bugfix, single } from './evidence.fixtures.ts';
+import { bugfix, perf, single } from './evidence.fixtures.ts';
 import { evidenceBlock, evidenceLines, showsEvidence } from './render.ts';
 
 describe('showsEvidence', () => {
@@ -14,6 +14,19 @@ describe('showsEvidence', () => {
 });
 
 describe('evidenceLines', () => {
+  it('shows the benchmarks before and after, with their samples, and the climb', () => {
+    expect(evidenceLines(perf).slice(5)).toEqual([
+      '| `bench` | ✅ passed | bench: a 100 → 80 ms (-20%) |',
+      '',
+      '| Benchmark | Base | Head | Change | Outcome |',
+      '| --- | --- | --- | --- | --- |',
+      '| `a` | 100 ms ±1 (n=10) | 80 ms ±1.5 (n=10) | -20% | ✅ faster |',
+      '',
+      '- `climb` climb of 3 rounds, kept attempt 1: 0 claude ✅ · 1 claude ✅ · 2 claude ❌, no gain',
+      '- Run log: `tolva operate:log --subject repository --kind attempt/result`',
+    ]);
+  });
+
   it('lists each step with its gate and evidence, the attempts, and the run log command', () => {
     expect(evidenceLines(bugfix)).toEqual([
       'The `bugfix` recipe for `bug-fix`: every gate is code, and its tests ran `pnpm test`.',

@@ -4,7 +4,8 @@ import { href, html, link, time, type Html } from './html.ts';
 import { badge, empty, section, table } from './parts.ts';
 import { ofKind, type EventOf } from './pull-model.ts';
 
-const outcomes = ['ok', 'negative', 'error', 'waiting'];
+/** The outcome word for each exit code a command run records. */
+export const outcomes = ['ok', 'negative', 'error', 'waiting'];
 
 /** Open decisions and each pull request's latest command and verdict. */
 export function openWorkSection(repo: string, decisions: OpenEntry[], events: RunEvent[]): Html {

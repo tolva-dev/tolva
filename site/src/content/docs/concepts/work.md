@@ -15,6 +15,7 @@ ordered steps, gates, and required evidence that do it. A model never chooses wh
 | ------------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
 | `feature-slice`     | One planned pull request of an approved spec          | `implement`: one `implement-plan` edit                         |
 | `signal-fix`        | Findings of one rule, fixed without changing behavior | `improve-fix`: one `fix-signals` edit                          |
+| `perf-improve`      | A slow benchmark made faster, behavior unchanged      | `perf`: benchmark the base → climb → same tests → no slowdown  |
 | `bug-fix`           | A reported bug, reproduced by a failing test first    | `bugfix`: reproduce → fix → red on the base, green on the head |
 | `refactor`          | A change of structure whose tests behave the same     | `refactor`: edit → the unchanged tests pass on base and head   |
 | `dependency-update` | An update bot's dependency update                     | Names the dependency review that Review already runs           |
@@ -48,6 +49,7 @@ A recipe step can run more than once, configured per task kind in `recipes.<work
 | `retry: N`  | Runs again while it fails, up to N more times                                                           |
 | `bestOf: N` | Runs N attempts in separate worktrees and keeps one in code: passing, fewest new signals, smallest diff |
 | `panel`     | Several agents review; a finding counts only when every member that answered confirms it                |
+| `climb: N`  | Up to N rounds, each building on the last kept one; stops at the first round its gate does not keep     |
 
 A split panel makes a finding `review/disputed`, which asks a person instead of blocking.
 

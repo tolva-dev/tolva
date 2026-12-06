@@ -44,8 +44,8 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `recipes.<name>.agents.<name>` | `object` | A runner id from `agents.order`, optionally with a model the runner passes on. |
 | `recipes.<name>.agents.<name>.agent` | `string` | — |
 | `recipes.<name>.agents.<name>.model` | `string` | — |
-| `recipes.<name>.attempts` | `map of { retry } \| { bestOf } \| { panel }` | — |
-| `recipes.<name>.attempts.<name>` | `{ retry } \| { bestOf } \| { panel }` | One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`. |
+| `recipes.<name>.attempts` | `map of { retry } \| { bestOf } \| { panel } \| { climb }` | — |
+| `recipes.<name>.attempts.<name>` | `{ retry } \| { bestOf } \| { panel } \| { climb }` | One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`, `climb: 3`. |
 | `recipes.<name>.budget` | `object` | What one work of the type may spend on model calls, over all its tasks and attempts. |
 | `recipes.<name>.budget.calls` | `number` | — |
 | `recipes.<name>.budget.costUsd` | `number` | — |

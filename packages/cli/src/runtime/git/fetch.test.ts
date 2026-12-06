@@ -3,22 +3,22 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { concurrently } from '../locks/processes.fixtures.ts';
 import { baseCommit, fetchIfPresent, fetchOrigin, passFetchedVariable } from './fetch.ts';
+import { startGate } from './fetch.fixtures.ts';
 import { gitIn, repositoryWithRemote } from './git.fixtures.ts';
 
 const processes = 8;
 
 async function cloneWithBranches() {
   const repo = await repositoryWithRemote({ 'a.txt': 'a' });
-  Array.from({ length: processes }, (_, index) =>
-    repo.git('push', '-q', 'origin', `HEAD:b${index}`),
-  );
+  const branches = Array.from({ length: processes }, (_, index) => `HEAD:b${index}`);
+  repo.git('push', '-q', 'origin', ...branches);
   return repo;
 }
 
 /**
- * Every process fetches at once through a slow upload-pack while origin's default branch moves:
- * each read the old `origin/main` before the move, so all but the first fail on git's ref lock
- * unless they take turns.
+ * Every process fetches at once through a slow upload-pack after origin's default branch moved:
+ * each still holds the old `origin/main`, so all but the first fail on git's ref lock unless they
+ * take turns. The processes wait at a gate until all have started, not for a moment on the clock.
  */
 async function racedFetches(locked: boolean) {
   const { root, remote, git } = await cloneWithBranches();
@@ -26,11 +26,13 @@ async function racedFetches(locked: boolean) {
   await writeFile(slow, '#!/bin/sh\nsleep 0.4\nexec git-upload-pack "$@"\n');
   await chmod(slow, 0o755);
   git('config', 'remote.origin.uploadpack', slow);
-  const startAt = Date.now() + 1_500;
+  const gateDir = join(root, '..', 'gate');
+  const gate = await startGate(gateDir, processes);
   const module = new URL('./fetch.fixtures.ts', import.meta.url);
-  const exits = concurrently(processes, module, 'fetchPull', [root, locked, startAt]);
-  await new Promise((resolve) => setTimeout(resolve, startAt + 150 - Date.now()));
+  const exits = concurrently(processes, module, 'fetchPull', [root, locked, gateDir]);
+  await Promise.race([gate.allReady(), exits]);
   moveMain(remote, root);
+  await gate.open();
   return { exits: await exits, git };
 }
 

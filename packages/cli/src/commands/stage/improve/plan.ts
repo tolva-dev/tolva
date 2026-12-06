@@ -15,7 +15,7 @@ import { hotspotsOf } from '../../../runtime/tools/hotspots.ts';
 import { toolSource } from '../../../runtime/tools/local.ts';
 import { measure } from '../../quality/check/measure.ts';
 import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
-import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
+import { agentRulesOf, onlyArtifacts, remeasurableIn } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';
 import { coolingDown } from './declined.ts';
 import { withHotspots } from './hotspots.ts';
@@ -57,7 +57,7 @@ export async function planIn(
   const fs = nodeFileSystem(path);
   const purpose = await loadPurpose(fs);
   const weights = purpose?.weights ?? {};
-  const agentRules = agentRulesOf(options.agent ? modules : []);
+  const agentRules = agentRulesOf(options.agent ? modules : [], remeasurableIn(ctx.config));
   const tools = toolSource(ctx, path);
   const report = await measure(fs, {
     modules,
