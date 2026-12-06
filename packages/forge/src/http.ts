@@ -1,4 +1,5 @@
 import type { Identity, RepoRef } from '@tolva/plugin';
+import type { EtagStore } from './etags.ts';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -56,6 +57,8 @@ export interface ClientOptions<Quotas> {
   baseUrl?: string;
   /** Where the rate limits the forge reports are kept; the process-wide store when omitted. */
   quotas?: Quotas;
+  /** Where GET answers are kept for conditional reads; the process-wide store when omitted. */
+  etags?: EtagStore;
   now?: () => Date;
 }
 
