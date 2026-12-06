@@ -5,7 +5,7 @@ import { usesAgent, usesWorktree } from './limits.ts';
 export type Deadlines = Partial<Record<WorkKind, number>>;
 
 /** Two hours for items that call a model or check out a worktree; half an hour for the rest. */
-export function defaultDeadlineMinutes(kind: WorkKind): number {
+function defaultDeadlineMinutes(kind: WorkKind): number {
   return usesAgent(kind) || usesWorktree(kind) ? 120 : 30;
 }
 
