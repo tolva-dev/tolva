@@ -57,7 +57,7 @@ export async function applyIdeaAnswers(
 }
 
 /** Pure: the answer chosen on one idea, with its run log events; none while it is open. */
-export function chosenOn(
+function chosenOn(
   idea: Issue,
   comments: readonly DecisionComment[],
   { writers, now, repo }: { writers: ReadonlySet<string>; now: string; repo: string },

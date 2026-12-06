@@ -33,7 +33,7 @@ export async function plannedWork(forge: ForgeView): Promise<PlannedWork[]> {
 }
 
 /** Pure: one ledger entry per Build plan, listing the items not opened as issues yet. */
-export function pendingWork({ idea, items }: PendingPlan): PlannedWork {
+function pendingWork({ idea, items }: PendingPlan): PlannedWork {
   const lines = items.map((item) => `- \`${item.key}\`: ${item.title}`);
   return {
     id: `build/${idea.number}`,
