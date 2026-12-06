@@ -1,4 +1,6 @@
 import { html, raw, href, type Html } from './html.ts';
+import type { RepoEntry } from './repo-catalog.ts';
+import { repoPicker } from './repo-picker.ts';
 
 export interface LayoutOptions {
   title: string;
@@ -14,6 +16,9 @@ export interface LayoutOptions {
   refresh?: number;
   /** Where the repository field leads: the same page, or the overview for a page about one item. */
   repoAction?: string;
+  /** The repositories the selector lists. */
+  repos: RepoEntry[];
+  now: Date;
 }
 
 /** The mark on dark (sodium strokes, ice dot) or light (ink strokes, sodium dot), by theme. */
@@ -21,7 +26,7 @@ const mark = raw(
   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="mark-line" d="M12 16 H52 L37 34 V46 H27 V34 Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path class="mark-line" d="M19 24 H45" stroke-width="3" stroke-linecap="round"/><circle class="mark-dot" cx="32" cy="54" r="3.2"/></svg>',
 );
 
-/** Every page: the header with the mark, sections, repository field, and theme switch. */
+/** Every page: the header with the mark, sections, repository selector, and theme switch. */
 export function layout(options: LayoutOptions): string {
   const { title, body, actions, token, refresh } = options;
   return `<!doctype html>
@@ -49,7 +54,8 @@ ${body.html}
 `;
 }
 
-function header({ path, repo, nav, actions, token, repoAction }: LayoutOptions): Html {
+function header(options: LayoutOptions): Html {
+  const { path, repo, nav, actions, token, repoAction, repos, now } = options;
   return html`<header class="top">
     <a class="brand" href="${href('/', { repo })}">${mark}<span class="wordmark">tolva</span></a>
     <nav aria-label="Sections">
@@ -57,19 +63,8 @@ function header({ path, repo, nav, actions, token, repoAction }: LayoutOptions):
         ${nav.map((item) => navItem(item, path, repo))}
       </ul>
     </nav>
-    <form class="repo" method="get" action="${repoAction ?? path}" role="search">
-      <label for="repo">Repository</label>
-      <input
-        id="repo"
-        name="repo"
-        value="${repo ?? ''}"
-        placeholder="owner/name"
-        autocomplete="off"
-        size="18"
-      />
-      <button type="submit">Show</button>
-      ${actions && token === undefined ? html`<label for="token">Action token</label><input id="token" type="password" autocomplete="off" size="12" />` : ''}
-    </form>
+    ${repoPicker({ repo, repos, action: repoAction ?? path, now })}
+    ${actions && token === undefined ? html`<span class="token"><label for="token">Action token</label><input id="token" type="password" autocomplete="off" size="12" /></span>` : ''}
     <button type="button" class="theme" id="theme" aria-pressed="false" hidden>Light theme</button>
   </header>`;
 }
