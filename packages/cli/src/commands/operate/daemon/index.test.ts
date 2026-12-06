@@ -2,13 +2,13 @@ import { spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { Command } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import type { RunningItem } from '../../../runtime/daemon/status-file.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import type { RunningItem } from '@tolva/runtime/daemon/status-file.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
 import { daemonCommand, daemonCommandWith, type DaemonResult } from './index.ts';
 
 const item: RunningItem = {

@@ -1,6 +1,6 @@
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { commandRun } from '../../../../runtime/history/run-log.fixtures.ts';
+import { commandRun } from '@tolva/runtime/history/run-log.fixtures.ts';
 import { byOwner, catalogOf, splitRepo } from './repo-catalog.ts';
 
 const now = new Date('2026-12-06T12:00:00.000Z');

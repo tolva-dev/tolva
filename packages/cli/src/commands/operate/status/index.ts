@@ -1,20 +1,20 @@
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
 import {
   daemonStatusPath,
   readDaemonStatus,
   type DaemonStatus,
-} from '../../../runtime/daemon/status-file.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { processAlive } from '../../../runtime/daemon/process.ts';
+} from '@tolva/runtime/daemon/status-file.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import {
   storageReport,
   type StorageReport,
   type UsageSources,
-} from '../../../runtime/storage/usage.ts';
+} from '@tolva/runtime/storage/usage.ts';
 import { budgetsToday, type BudgetRow } from './budgets.ts';
 import { renderStatus } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
-import { repositorySlug } from '../../../runtime/forge/repositories.ts';
+import { repositorySlug } from '@tolva/runtime/forge/repositories.ts';
 
 export interface StatusView {
   /** What the daemon last wrote, with whether it still runs; null when none ever ran. */

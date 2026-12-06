@@ -1,9 +1,9 @@
 import type { Agent, AgentPrompt } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../../runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { reviewCommand } from '../index.ts';
 import type { Runner } from './facts.ts';
 import { refuteReply } from '../refute.fixtures.ts';

@@ -3,7 +3,7 @@
 The run log is the local record of what this tolva instance saw, asked, decided, and wrote: a log of
 typed events, so trust levels, [learning](../model/learning.md), the usage report, and the web UI can
 query it by what happened. The envelope and the payload schemas are pure code in
-`packages/core/src/events/`; the store is `packages/cli/src/runtime/history/run-log.ts`.
+`packages/core/src/events/`; the store is `packages/runtime/src/history/run-log.ts`.
 
 ```
 command run ──► events ──► run log (SQLite) ──► operate:log, web UI, trust, learning, usage

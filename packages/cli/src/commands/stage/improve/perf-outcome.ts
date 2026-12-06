@@ -1,6 +1,6 @@
 import type { IntentRules, RecipeResult } from '@tolva/core';
-import { stepEdit } from '../../../runtime/recipes/agent.ts';
-import type { RecipeOutcome } from '../../../runtime/recipes/run.ts';
+import { stepEdit } from '@tolva/runtime/recipes/agent.ts';
+import type { RecipeOutcome } from '@tolva/runtime/recipes/run.ts';
 import { fixOutcome, type FixOutcome } from './agent-fix.ts';
 import type { Fixed } from './fix-outcome.ts';
 

@@ -1,9 +1,9 @@
 import { runEdit, type Agent, type EditCheck } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
-import { editedFiles } from '../../../runtime/edits/files.ts';
-import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
-import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
-import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
+import { editedFiles } from '@tolva/runtime/edits/files.ts';
+import { blockedDetail, declinedDetail } from '@tolva/runtime/edits/notes.ts';
+import type { TaskBudgets } from '@tolva/runtime/limits/budget.ts';
+import type { AnyEdit } from '@tolva/runtime/edits/outcome.ts';
 import { leftoverMarkers, runTests, tampering } from './agent-repair.ts';
 import { conflictTask, repairTask } from './repair-tasks.ts';
 

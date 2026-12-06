@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { git } from '../../../runtime/git/git.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 
 /**
  * Takes the worktree's status; the returned function puts back what changed since: files that

@@ -1,5 +1,5 @@
 import type { Module, Rule } from '@tolva/core';
-import { builtinModules } from '../../../packages/cli/src/runtime/builtins/index.ts';
+import { builtinModules } from '../../../packages/runtime/src/builtins/index.ts';
 import { code, sentence, table, type Page } from './markdown.ts';
 
 export function modulesPage(): Page {

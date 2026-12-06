@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parseUnifiedDiff, transitionFindings, type IsTestFile } from '@tolva/core';
-import { git } from '../../../runtime/git/git.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 
 const sh = promisify(execFile);
 

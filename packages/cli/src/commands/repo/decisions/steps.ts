@@ -11,7 +11,7 @@ import {
   type WriteOf,
 } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { issueBody } from '../../../runtime/issues/issues.ts';
+import { issueBody } from '@tolva/runtime/issues/issues.ts';
 import type { Ask } from './asks.ts';
 import { decisionDraft, withdrawnComment } from './body.ts';
 import type { DecisionInputs, Tracked } from './plan.ts';

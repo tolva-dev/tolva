@@ -1,11 +1,11 @@
 import { ideaLabel, type Effect } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import { withPolicyAgents } from '../../../runtime/agent-run.ts';
-import { pickAgents, type AgentPicker, type AgentsFor } from '../../../runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { baseCommit } from '../../../runtime/git/fetch.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
+import { withPolicyAgents } from '@tolva/runtime/agent-run.ts';
+import { pickAgents, type AgentPicker, type AgentsFor } from '@tolva/runtime/agents.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { writeAccess } from '@tolva/runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { applyIdeaAnswers, type IdeaAnswer } from './answers.ts';
 import { readTriageContext } from './context.ts';

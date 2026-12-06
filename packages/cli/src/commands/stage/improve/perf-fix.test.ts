@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventDraft, Signal } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { editReply, editingAgent } from '../../../runtime/edits/edits.fixtures.ts';
-import { gitIn, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import type { Shell } from '../../../runtime/recipes/bench.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { editReply, editingAgent } from '@tolva/runtime/edits/edits.fixtures.ts';
+import { gitIn, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import type { Shell } from '@tolva/runtime/recipes/bench.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 import { climbing, fixPerformance } from './perf-fix.ts';
 import type { Candidate } from './select.ts';
 

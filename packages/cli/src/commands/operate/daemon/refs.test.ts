@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { pruneCloneRefs } from './refs.ts';
 
 describe('pruneCloneRefs', () => {

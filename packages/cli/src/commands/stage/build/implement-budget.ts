@@ -1,6 +1,6 @@
 import { writeEffect, type IsTestFile } from '@tolva/core';
-import { git } from '../../../runtime/git/git.ts';
-import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import type { ImplementContext } from './implement-context.ts';
 import { idsOf, type Implementation, type ImplementRun } from './implement-run.ts';
 import type { PlannedIssue } from './planned-issue.ts';

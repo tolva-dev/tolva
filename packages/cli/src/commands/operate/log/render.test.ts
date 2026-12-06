@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import { commandRun } from '../../../runtime/history/run-log.fixtures.ts';
+import { commandRun } from '@tolva/runtime/history/run-log.fixtures.ts';
 import { renderEvent } from './render.ts';
 
 const base = commandRun({ at: '2026-11-21T00:00:00.000Z', repo: 'o/r', command: '', code: 0 });

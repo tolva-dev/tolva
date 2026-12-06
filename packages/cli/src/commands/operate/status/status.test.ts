@@ -1,14 +1,14 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import type { Command } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { writeDaemonStatus, type DaemonStatus } from '../../../runtime/daemon/status-file.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { ulid } from '../../../runtime/history/ulid.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { writeDaemonStatus, type DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { ulid } from '@tolva/runtime/history/ulid.ts';
 import { daemonStatusCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const now = new Date('2026-12-01T12:00:00.000Z');
 const storage = async () => ({

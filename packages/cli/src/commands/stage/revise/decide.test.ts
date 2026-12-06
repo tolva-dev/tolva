@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
+import { pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { decideRevise } from './decide.ts';
 import type { ReviseSnapshot } from './snapshot.ts';
 

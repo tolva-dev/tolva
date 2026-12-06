@@ -1,8 +1,8 @@
 import type { HistoryEntry } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { readHistory } from '../../../runtime/history/history-store.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { readHistory } from '@tolva/runtime/history/history-store.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
 import { repositoryRoot } from '../repository-root.ts';
 import { directionsOf } from './directions.ts';
 import { renderIndicators } from './render.ts';

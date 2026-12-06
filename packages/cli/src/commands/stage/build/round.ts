@@ -1,10 +1,10 @@
 import { runTask, type Agent } from '@tolva/agents';
 import { continues, readDiscussion, writeEffect, type Effect, type EventDraft } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { dailyBudgetLimit, taskBudget } from '../../../runtime/limits/budget.ts';
-import { judgmentEvents } from '../../../runtime/stage/judgment-events.ts';
-import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { dailyBudgetLimit, taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
+import { throwFailure, type Writer } from '@tolva/runtime/writer/writer.ts';
 import type { RoundContext } from './context.ts';
 import { decisionsIn, decisionsSoFar } from './summary.ts';
 import { roundTask } from './task.ts';

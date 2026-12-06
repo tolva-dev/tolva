@@ -7,7 +7,7 @@ import {
   type Provider,
   type Rule,
 } from '@tolva/core';
-import { builtinModules } from '../../../packages/cli/src/runtime/builtins/index.ts';
+import { builtinModules } from '../../../packages/runtime/src/builtins/index.ts';
 import { code, orDash, table, type Page } from './markdown.ts';
 
 const weights = ['critical', 'high', 'normal', 'low'] as const;

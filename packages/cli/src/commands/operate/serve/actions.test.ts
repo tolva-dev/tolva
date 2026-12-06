@@ -2,12 +2,12 @@ import { mkdir } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { decideCommand } from '../../stage/decide/index.ts';
 import { serveCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 interface Call {
   positionals: string[];

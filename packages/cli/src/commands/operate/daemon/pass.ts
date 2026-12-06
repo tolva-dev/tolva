@@ -1,6 +1,6 @@
 import { order, type WorkItem } from '@tolva/core';
 import type { ChangeTrigger } from '@tolva/forge';
-import type { Release } from '../../../runtime/locks/subject.ts';
+import type { Release } from '@tolva/runtime/locks/subject.ts';
 import type { Admit } from './admit.ts';
 import { casesChecked } from './cases-due.ts';
 import { withFacts } from './facts.ts';

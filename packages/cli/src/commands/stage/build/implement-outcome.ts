@@ -1,7 +1,7 @@
 import type { EditOutcome } from '@tolva/agents';
 import type { RecipeResult } from '@tolva/core';
-import { recipeResultOf, type RecipeMeta } from '../../../runtime/recipes/evidence/collect.ts';
-import type { RecipeOutcome } from '../../../runtime/recipes/run.ts';
+import { recipeResultOf, type RecipeMeta } from '@tolva/runtime/recipes/evidence/collect.ts';
+import type { RecipeOutcome } from '@tolva/runtime/recipes/run.ts';
 import type { Implemented } from './implement-checks.ts';
 
 /** How an implementation ended: the last agent step's edit, or the gate that stopped it. */

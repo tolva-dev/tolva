@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { checkReproduction } from './implement-checks.ts';
 
 const isTest = (path: string) => path.endsWith('.test.ts');

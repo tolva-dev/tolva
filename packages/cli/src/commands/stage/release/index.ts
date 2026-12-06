@@ -1,14 +1,14 @@
 import { defaultChangelog, defaultTagPrefix, isVersion, type Effect } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
-import { fetchOrigin } from '../../../runtime/git/fetch.ts';
-import { repositoryAccess } from '../../../runtime/stage/repository-access.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { pickAgents, type AgentPicker } from '@tolva/runtime/agents.ts';
+import { fetchOrigin } from '@tolva/runtime/git/fetch.ts';
+import { repositoryAccess } from '@tolva/runtime/stage/repository-access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { propose, type Release } from './propose.ts';
 import { publish } from './publish-run.ts';
-import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { repositoryWork, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ReleaseView {

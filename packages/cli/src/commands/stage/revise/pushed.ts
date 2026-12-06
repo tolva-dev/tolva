@@ -8,15 +8,15 @@ import {
   type ForgeProvider,
 } from '@tolva/core';
 import { commitAuthor, slugOf, type PullRequestDetails } from '@tolva/forge';
-import { pickAgents } from '../../../runtime/agents.ts';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { editEvents } from '../../../runtime/edits/events.ts';
-import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
-import { taskBudgets } from '../../../runtime/limits/budget.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import type { WriteAccess } from '../../../runtime/writer/access.ts';
-import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
+import { pickAgents } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { editEvents } from '@tolva/runtime/edits/events.ts';
+import type { AnyEdit } from '@tolva/runtime/edits/outcome.ts';
+import { taskBudgets } from '@tolva/runtime/limits/budget.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import type { WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { throwFailure, type Written } from '@tolva/runtime/writer/writer.ts';
 import { pushRepair, type PushMode, type PushOutcome } from './push.ts';
 import { pushWrites } from './push-writes.ts';
 

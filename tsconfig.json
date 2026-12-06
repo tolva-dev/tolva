@@ -7,6 +7,8 @@
   "include": [
     "packages/*/src",
     "packages/*/build.ts",
+    "packages/ci/bundle.ts",
+    "packages/ci/budget.ts",
     "packages/plugins/*/*/src",
     "examples",
     "site/scripts",

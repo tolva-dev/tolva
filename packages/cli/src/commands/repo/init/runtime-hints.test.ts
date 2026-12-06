@@ -1,8 +1,8 @@
 import type { RepoFacts } from '@tolva/core';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import { memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
 import { runtimeLines, suggestRuntime } from './runtime-hints.ts';
 
 const facts = (packageManagers: string[]): RepoFacts => ({

@@ -1,11 +1,11 @@
 import { runTask, type Agent } from '@tolva/agents';
 import { writeEffect, type Effect } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { dailyBudgetLimit, taskBudget } from '../../../runtime/limits/budget.ts';
-import { judgmentEvents } from '../../../runtime/stage/judgment-events.ts';
-import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { dailyBudgetLimit, taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
+import { throwFailure, type Writer } from '@tolva/runtime/writer/writer.ts';
 import type { TriageContext } from './context.ts';
 import { triageTask } from './task.ts';
 import { triageVerdict, type TriageResult } from './verdict.ts';

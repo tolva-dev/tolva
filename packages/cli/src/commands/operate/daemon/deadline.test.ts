@@ -1,6 +1,6 @@
 import { decisionMarker, type DecisionMark } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { deadlineOf, decisionDeadline } from './deadline.ts';
 
 const since = '2026-11-01T00:00:00.000Z';

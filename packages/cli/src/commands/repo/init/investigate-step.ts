@@ -1,7 +1,7 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { AgentsFor } from '../../../runtime/agents.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
 import { draftEvents } from './draft-event.ts';
 import { investigateSetup, type Investigation } from './investigate.ts';
 import type { RuntimeSuggestion } from './runtime-hints.ts';

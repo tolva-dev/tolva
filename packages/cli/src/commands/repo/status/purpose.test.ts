@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
 import { commands } from '../../../registry.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { statusCommand } from './index.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const purpose = `# Purpose
 

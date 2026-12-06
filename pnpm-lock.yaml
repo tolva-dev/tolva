@@ -219,7 +219,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/cli:
+  packages/ci:
     devDependencies:
       '@tolva/agents':
         specifier: workspace:*
@@ -230,201 +230,33 @@ importers:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../forge
-      '@tolva/plugin-agents-claude':
+      '@tolva/runtime':
         specifier: workspace:*
-        version: link:../plugins/agents/claude
-      '@tolva/plugin-agents-codex':
-        specifier: workspace:*
-        version: link:../plugins/agents/codex
-      '@tolva/plugin-bots-dependabot':
-        specifier: workspace:*
-        version: link:../plugins/bots/dependabot
-      '@tolva/plugin-bots-renovate':
-        specifier: workspace:*
-        version: link:../plugins/bots/renovate
-      '@tolva/plugin-checks-architecture':
-        specifier: workspace:*
-        version: link:../plugins/checks/architecture
-      '@tolva/plugin-checks-bench':
-        specifier: workspace:*
-        version: link:../plugins/checks/bench
-      '@tolva/plugin-checks-community':
-        specifier: workspace:*
-        version: link:../plugins/checks/community
-      '@tolva/plugin-checks-complexity':
-        specifier: workspace:*
-        version: link:../plugins/checks/complexity
-      '@tolva/plugin-checks-coverage':
-        specifier: workspace:*
-        version: link:../plugins/checks/coverage
-      '@tolva/plugin-checks-docs':
-        specifier: workspace:*
-        version: link:../plugins/checks/docs
-      '@tolva/plugin-checks-duplicates':
-        specifier: workspace:*
-        version: link:../plugins/checks/duplicates
-      '@tolva/plugin-checks-features':
-        specifier: workspace:*
-        version: link:../plugins/checks/features
-      '@tolva/plugin-checks-licenses':
-        specifier: workspace:*
-        version: link:../plugins/checks/licenses
-      '@tolva/plugin-checks-lint':
-        specifier: workspace:*
-        version: link:../plugins/checks/lint
-      '@tolva/plugin-checks-lockfile':
-        specifier: workspace:*
-        version: link:../plugins/checks/lockfile
-      '@tolva/plugin-checks-manifest':
-        specifier: workspace:*
-        version: link:../plugins/checks/manifest
-      '@tolva/plugin-checks-metrics':
-        specifier: workspace:*
-        version: link:../plugins/checks/metrics
-      '@tolva/plugin-checks-notes':
-        specifier: workspace:*
-        version: link:../plugins/checks/notes
-      '@tolva/plugin-checks-patterns':
-        specifier: workspace:*
-        version: link:../plugins/checks/patterns
-      '@tolva/plugin-checks-repository':
-        specifier: workspace:*
-        version: link:../plugins/checks/repository
-      '@tolva/plugin-checks-runtime':
-        specifier: workspace:*
-        version: link:../plugins/checks/runtime
-      '@tolva/plugin-checks-sarif':
-        specifier: workspace:*
-        version: link:../plugins/checks/sarif
-      '@tolva/plugin-checks-secrets':
-        specifier: workspace:*
-        version: link:../plugins/checks/secrets
-      '@tolva/plugin-checks-shell':
-        specifier: workspace:*
-        version: link:../plugins/checks/shell
-      '@tolva/plugin-checks-smells':
-        specifier: workspace:*
-        version: link:../plugins/checks/smells
-      '@tolva/plugin-checks-tests':
-        specifier: workspace:*
-        version: link:../plugins/checks/tests
-      '@tolva/plugin-checks-types':
-        specifier: workspace:*
-        version: link:../plugins/checks/types
-      '@tolva/plugin-checks-unused':
-        specifier: workspace:*
-        version: link:../plugins/checks/unused
-      '@tolva/plugin-checks-vulnerabilities':
-        specifier: workspace:*
-        version: link:../plugins/checks/vulnerabilities
-      '@tolva/plugin-ci-bitbucket-pipelines':
-        specifier: workspace:*
-        version: link:../plugins/ci/bitbucket-pipelines
-      '@tolva/plugin-ci-circleci':
-        specifier: workspace:*
-        version: link:../plugins/ci/circleci
-      '@tolva/plugin-ci-github-actions':
-        specifier: workspace:*
-        version: link:../plugins/ci/github-actions
-      '@tolva/plugin-ci-gitlab-ci':
-        specifier: workspace:*
-        version: link:../plugins/ci/gitlab-ci
-      '@tolva/plugin-ecosystems-cpp':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/cpp
-      '@tolva/plugin-ecosystems-dart':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/dart
-      '@tolva/plugin-ecosystems-docker':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/docker
-      '@tolva/plugin-ecosystems-dotnet':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/dotnet
-      '@tolva/plugin-ecosystems-elixir':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/elixir
-      '@tolva/plugin-ecosystems-go':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/go
-      '@tolva/plugin-ecosystems-javascript':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/javascript
-      '@tolva/plugin-ecosystems-jvm':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/jvm
-      '@tolva/plugin-ecosystems-php':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/php
-      '@tolva/plugin-ecosystems-python':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/python
-      '@tolva/plugin-ecosystems-ruby':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/ruby
-      '@tolva/plugin-ecosystems-rust':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/rust
-      '@tolva/plugin-ecosystems-shell':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/shell
-      '@tolva/plugin-ecosystems-swift':
-        specifier: workspace:*
-        version: link:../plugins/ecosystems/swift
-      '@tolva/plugin-forge-bitbucket':
-        specifier: workspace:*
-        version: link:../plugins/forge/bitbucket
-      '@tolva/plugin-forge-github':
-        specifier: workspace:*
-        version: link:../plugins/forge/github
-      '@tolva/plugin-forge-gitlab':
-        specifier: workspace:*
-        version: link:../plugins/forge/gitlab
-      '@tolva/plugin-notifiers-desktop':
-        specifier: workspace:*
-        version: link:../plugins/notifiers/desktop
-      '@tolva/plugin-notifiers-email':
-        specifier: workspace:*
-        version: link:../plugins/notifiers/email
-      '@tolva/plugin-notifiers-slack':
-        specifier: workspace:*
-        version: link:../plugins/notifiers/slack
-      '@tolva/plugin-notifiers-webhook':
-        specifier: workspace:*
-        version: link:../plugins/notifiers/webhook
-      '@tolva/plugin-recipes-builtin':
-        specifier: workspace:*
-        version: link:../plugins/recipes/builtin
-      '@tolva/plugin-reports-bench':
-        specifier: workspace:*
-        version: link:../plugins/reports/bench
-      '@tolva/plugin-reports-cobertura':
-        specifier: workspace:*
-        version: link:../plugins/reports/cobertura
-      '@tolva/plugin-reports-cyclonedx':
-        specifier: workspace:*
-        version: link:../plugins/reports/cyclonedx
-      '@tolva/plugin-reports-junit':
-        specifier: workspace:*
-        version: link:../plugins/reports/junit
-      '@tolva/plugin-reports-lcov':
-        specifier: workspace:*
-        version: link:../plugins/reports/lcov
-      '@tolva/plugin-reports-sarif':
-        specifier: workspace:*
-        version: link:../plugins/reports/sarif
-      '@tolva/plugin-reviewers-coderabbit':
-        specifier: workspace:*
-        version: link:../plugins/reviewers/coderabbit
-      '@tolva/plugin-reviewers-copilot':
-        specifier: workspace:*
-        version: link:../plugins/reviewers/copilot
-      '@tolva/plugin-reviewers-greptile':
-        specifier: workspace:*
-        version: link:../plugins/reviewers/greptile
+        version: link:../runtime
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  packages/cli:
+    devDependencies:
+      '@tolva/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@tolva/ci':
+        specifier: workspace:*
+        version: link:../ci
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../forge
+      '@tolva/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -960,6 +792,216 @@ importers:
       '@tolva/forge':
         specifier: workspace:*
         version: link:../../../forge
+
+  packages/runtime:
+    dependencies:
+      '@tolva/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@tolva/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tolva/forge':
+        specifier: workspace:*
+        version: link:../forge
+      '@tolva/plugin-agents-claude':
+        specifier: workspace:*
+        version: link:../plugins/agents/claude
+      '@tolva/plugin-agents-codex':
+        specifier: workspace:*
+        version: link:../plugins/agents/codex
+      '@tolva/plugin-bots-dependabot':
+        specifier: workspace:*
+        version: link:../plugins/bots/dependabot
+      '@tolva/plugin-bots-renovate':
+        specifier: workspace:*
+        version: link:../plugins/bots/renovate
+      '@tolva/plugin-checks-architecture':
+        specifier: workspace:*
+        version: link:../plugins/checks/architecture
+      '@tolva/plugin-checks-bench':
+        specifier: workspace:*
+        version: link:../plugins/checks/bench
+      '@tolva/plugin-checks-community':
+        specifier: workspace:*
+        version: link:../plugins/checks/community
+      '@tolva/plugin-checks-complexity':
+        specifier: workspace:*
+        version: link:../plugins/checks/complexity
+      '@tolva/plugin-checks-coverage':
+        specifier: workspace:*
+        version: link:../plugins/checks/coverage
+      '@tolva/plugin-checks-docs':
+        specifier: workspace:*
+        version: link:../plugins/checks/docs
+      '@tolva/plugin-checks-duplicates':
+        specifier: workspace:*
+        version: link:../plugins/checks/duplicates
+      '@tolva/plugin-checks-features':
+        specifier: workspace:*
+        version: link:../plugins/checks/features
+      '@tolva/plugin-checks-licenses':
+        specifier: workspace:*
+        version: link:../plugins/checks/licenses
+      '@tolva/plugin-checks-lint':
+        specifier: workspace:*
+        version: link:../plugins/checks/lint
+      '@tolva/plugin-checks-lockfile':
+        specifier: workspace:*
+        version: link:../plugins/checks/lockfile
+      '@tolva/plugin-checks-manifest':
+        specifier: workspace:*
+        version: link:../plugins/checks/manifest
+      '@tolva/plugin-checks-metrics':
+        specifier: workspace:*
+        version: link:../plugins/checks/metrics
+      '@tolva/plugin-checks-notes':
+        specifier: workspace:*
+        version: link:../plugins/checks/notes
+      '@tolva/plugin-checks-patterns':
+        specifier: workspace:*
+        version: link:../plugins/checks/patterns
+      '@tolva/plugin-checks-repository':
+        specifier: workspace:*
+        version: link:../plugins/checks/repository
+      '@tolva/plugin-checks-runtime':
+        specifier: workspace:*
+        version: link:../plugins/checks/runtime
+      '@tolva/plugin-checks-sarif':
+        specifier: workspace:*
+        version: link:../plugins/checks/sarif
+      '@tolva/plugin-checks-secrets':
+        specifier: workspace:*
+        version: link:../plugins/checks/secrets
+      '@tolva/plugin-checks-shell':
+        specifier: workspace:*
+        version: link:../plugins/checks/shell
+      '@tolva/plugin-checks-smells':
+        specifier: workspace:*
+        version: link:../plugins/checks/smells
+      '@tolva/plugin-checks-tests':
+        specifier: workspace:*
+        version: link:../plugins/checks/tests
+      '@tolva/plugin-checks-types':
+        specifier: workspace:*
+        version: link:../plugins/checks/types
+      '@tolva/plugin-checks-unused':
+        specifier: workspace:*
+        version: link:../plugins/checks/unused
+      '@tolva/plugin-checks-vulnerabilities':
+        specifier: workspace:*
+        version: link:../plugins/checks/vulnerabilities
+      '@tolva/plugin-ci-bitbucket-pipelines':
+        specifier: workspace:*
+        version: link:../plugins/ci/bitbucket-pipelines
+      '@tolva/plugin-ci-circleci':
+        specifier: workspace:*
+        version: link:../plugins/ci/circleci
+      '@tolva/plugin-ci-github-actions':
+        specifier: workspace:*
+        version: link:../plugins/ci/github-actions
+      '@tolva/plugin-ci-gitlab-ci':
+        specifier: workspace:*
+        version: link:../plugins/ci/gitlab-ci
+      '@tolva/plugin-ecosystems-cpp':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/cpp
+      '@tolva/plugin-ecosystems-dart':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/dart
+      '@tolva/plugin-ecosystems-docker':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/docker
+      '@tolva/plugin-ecosystems-dotnet':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/dotnet
+      '@tolva/plugin-ecosystems-elixir':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/elixir
+      '@tolva/plugin-ecosystems-go':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/go
+      '@tolva/plugin-ecosystems-javascript':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/javascript
+      '@tolva/plugin-ecosystems-jvm':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/jvm
+      '@tolva/plugin-ecosystems-php':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/php
+      '@tolva/plugin-ecosystems-python':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/python
+      '@tolva/plugin-ecosystems-ruby':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/ruby
+      '@tolva/plugin-ecosystems-rust':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/rust
+      '@tolva/plugin-ecosystems-shell':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/shell
+      '@tolva/plugin-ecosystems-swift':
+        specifier: workspace:*
+        version: link:../plugins/ecosystems/swift
+      '@tolva/plugin-forge-bitbucket':
+        specifier: workspace:*
+        version: link:../plugins/forge/bitbucket
+      '@tolva/plugin-forge-github':
+        specifier: workspace:*
+        version: link:../plugins/forge/github
+      '@tolva/plugin-forge-gitlab':
+        specifier: workspace:*
+        version: link:../plugins/forge/gitlab
+      '@tolva/plugin-notifiers-desktop':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/desktop
+      '@tolva/plugin-notifiers-email':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/email
+      '@tolva/plugin-notifiers-slack':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/slack
+      '@tolva/plugin-notifiers-webhook':
+        specifier: workspace:*
+        version: link:../plugins/notifiers/webhook
+      '@tolva/plugin-recipes-builtin':
+        specifier: workspace:*
+        version: link:../plugins/recipes/builtin
+      '@tolva/plugin-reports-bench':
+        specifier: workspace:*
+        version: link:../plugins/reports/bench
+      '@tolva/plugin-reports-cobertura':
+        specifier: workspace:*
+        version: link:../plugins/reports/cobertura
+      '@tolva/plugin-reports-cyclonedx':
+        specifier: workspace:*
+        version: link:../plugins/reports/cyclonedx
+      '@tolva/plugin-reports-junit':
+        specifier: workspace:*
+        version: link:../plugins/reports/junit
+      '@tolva/plugin-reports-lcov':
+        specifier: workspace:*
+        version: link:../plugins/reports/lcov
+      '@tolva/plugin-reports-sarif':
+        specifier: workspace:*
+        version: link:../plugins/reports/sarif
+      '@tolva/plugin-reviewers-coderabbit':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/coderabbit
+      '@tolva/plugin-reviewers-copilot':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/copilot
+      '@tolva/plugin-reviewers-greptile':
+        specifier: workspace:*
+        version: link:../plugins/reviewers/greptile
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   site:
     dependencies:

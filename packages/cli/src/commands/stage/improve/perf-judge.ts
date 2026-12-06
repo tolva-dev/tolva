@@ -1,6 +1,6 @@
 import type { EditCheck } from '@tolva/agents';
 import type { Benchmark, IsTestFile } from '@tolva/core';
-import type { BenchMeter } from '../../../runtime/recipes/bench.ts';
+import type { BenchMeter } from '@tolva/runtime/recipes/bench.ts';
 import { changedFiles } from './fix-checks.ts';
 import { failingTests, testsOf, type Fixed } from './fix-outcome.ts';
 import { climbVerdict } from './perf-verdict.ts';

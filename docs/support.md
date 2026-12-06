@@ -639,6 +639,9 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 - Performing the `suppress`, `decision`, and `followup` intents; they are recorded only ([#125](https://github.com/tolva-dev/tolva/issues/125)).
 - Trust levels (L0–L2) as a policy setting, and trust level proposals from `operate:rates`; trust is
   set through land rules, verdict rules, and the intent policy ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- `@tolva/ci` on npm, and the CircleCI, GitLab CI, and Bitbucket Pipelines templates running
+  `npx @tolva/ci` (they run `@tolva/cli` until then); a `tolva-ci` bundle without the agent runners
+  and notifiers the built-in plugin list brings ([#479](https://github.com/tolva-dev/tolva/issues/479)).
 - Copilot code review and Greptile confirmed on real pull requests ([#91](https://github.com/tolva-dev/tolva/issues/91)).
 
 ## CI artifacts

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indicatorValue } from '../../../runtime/history/run-log.fixtures.ts';
+import { indicatorValue } from '@tolva/runtime/history/run-log.fixtures.ts';
 import {
   indicatorSeries,
   pointsFromEvents,

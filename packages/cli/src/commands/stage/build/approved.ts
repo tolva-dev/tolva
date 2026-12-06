@@ -6,7 +6,7 @@ import {
   type Write,
 } from '@tolva/core';
 import type { ClosedPullRequest, Issue, OpenPullRequest } from '@tolva/forge';
-import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import { featureStep, type FeatureStep } from './feature-step.ts';
 import { mergedWrites, proposedWrite } from './feature-writes.ts';
 import type { IdeaRound, IdeaRun } from './idea.ts';

@@ -1,10 +1,10 @@
 import type { Server } from 'node:http';
 import type { WebhookEvent } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { readUtf8 } from '../../../runtime/forge/forge.ts';
-import { credentialSources, type IdentitySources } from '../../../runtime/forge/identity.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { readUtf8 } from '@tolva/runtime/forge/forge.ts';
+import { credentialSources, type IdentitySources } from '@tolva/runtime/forge/identity.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { startWebhooks, type ReadyIntake } from './webhook.ts';
 
 /** Where `--webhook` listens: `port` on 127.0.0.1, or `host:port`. */

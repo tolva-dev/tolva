@@ -35,5 +35,5 @@ runs:
         BUNDLE: ${{ inputs.bundle }}
         ARTIFACTS: ${{ inputs.artifacts }}
       run: |
-        node "$GITHUB_ACTION_PATH/../../packages/cli/dist/tolva.js" stage:verify --ci \
+        node "$GITHUB_ACTION_PATH/../../packages/ci/dist/tolva-ci.js" stage:verify --ci \
           --bundle "${BUNDLE:-$RUNNER_TEMP/tolva-measure}" ${ARTIFACTS:+--artifacts "$ARTIFACTS"}

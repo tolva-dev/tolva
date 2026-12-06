@@ -1,5 +1,5 @@
 import { matchRules, type WorkType } from '@tolva/core';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
 import { fixType } from './agent-fix.ts';
 import type { Candidate } from './select.ts';
 

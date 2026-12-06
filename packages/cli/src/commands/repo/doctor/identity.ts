@@ -4,11 +4,11 @@ import {
   type Credential,
   type Identity,
 } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { originOf, readUtf8, type Origin } from '../../../runtime/forge/forge.ts';
-import { repoCredential } from '../../../runtime/forge/identity.ts';
-import { ownerRegistry } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { originOf, readUtf8, type Origin } from '@tolva/runtime/forge/forge.ts';
+import { repoCredential } from '@tolva/runtime/forge/identity.ts';
+import { ownerRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import type { Check } from './index.ts';
 
 export interface IdentityReport {

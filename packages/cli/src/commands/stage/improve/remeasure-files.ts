@@ -1,7 +1,7 @@
 import { glob, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { ArtifactFiles, CoverageCommand } from '@tolva/core';
-import { directoryArtifacts } from '../../../runtime/forge/artifacts.ts';
+import { directoryArtifacts } from '@tolva/runtime/forge/artifacts.ts';
 
 /** Creates the report directory with the command's support files in it; their names. */
 export async function prepareDirectory(

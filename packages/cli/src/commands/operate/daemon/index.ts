@@ -1,37 +1,37 @@
 import { workSubjectText } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import { pickedRunnerIds } from '../../../runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { pickedRunnerIds } from '@tolva/runtime/agents.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 import {
   daemonStatusPath,
   readDaemonStatus,
   writeDaemonStatus,
   type DaemonStatus,
   type RunningItem,
-} from '../../../runtime/daemon/status-file.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { repositorySource } from '../../../runtime/forge/repositories.ts';
-import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { ownerRegistry } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+} from '@tolva/runtime/daemon/status-file.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { repositorySource } from '@tolva/runtime/forge/repositories.ts';
+import { eventRecorder, guardedSink, type EventSink } from '@tolva/runtime/history/events.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { ownerRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { createAdmit } from './admit.ts';
 import { uncoveredCount } from './cases-due.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneHead, cloneRoot, ensureClone } from './clone.ts';
 import { pruneCloneRefs } from './refs.ts';
-import { daemonLockPath, lockDaemon } from '../../../runtime/daemon/daemon-lock.ts';
-import type { HeldLock } from '../../../runtime/locks/lock-file.ts';
-import { passFetchedVariable } from '../../../runtime/git/fetch.ts';
-import { holdSubject, type Release } from '../../../runtime/locks/subject.ts';
-import { releasePluginRevisions } from '../../../runtime/plugin-revision/materialize.ts';
+import { daemonLockPath, lockDaemon } from '@tolva/runtime/daemon/daemon-lock.ts';
+import type { HeldLock } from '@tolva/runtime/locks/lock-file.ts';
+import { passFetchedVariable } from '@tolva/runtime/git/fetch.ts';
+import { holdSubject, type Release } from '@tolva/runtime/locks/subject.ts';
+import { releasePluginRevisions } from '@tolva/runtime/plugin-revision/materialize.ts';
 import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
 import { runLoop } from './loop.ts';
 import { runPass } from './pass.ts';
 import { defaultDrainTimeoutMs, drainDaemon, type Drained } from './drain.ts';
-import { processAlive } from '../../../runtime/daemon/process.ts';
+import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import { observeDaemon } from './observe.ts';
 import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
@@ -46,7 +46,7 @@ import {
   schedulerPolicy,
 } from './repo-config.ts';
 import { releaseWork } from './release-due.ts';
-import { stopSignal } from '../../../runtime/cli/stop.ts';
+import { stopSignal } from '@tolva/runtime/cli/stop.ts';
 import { storageSweep } from './storage.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 

@@ -92,7 +92,7 @@ packages and a `tolva-metrics-vX.Y.Z` GitHub release with every build and `SHA25
    GitHub release.
 4. Release the CLI as above: once their version is on npm, `release.yml` embeds the SHA-256 of
    every package from the engine release's `SHA256SUMS` (committed with the release, in
-   `packages/cli/src/runtime/tools/embedded-checksums.ts`) and adds the packages as optional
+   `packages/runtime/src/tools/embedded-checksums.ts`) and adds the packages as optional
    dependencies of `@tolva/cli`.
 
 Before the first engine release, the owner of the `@tolva` npm scope publishes each package once by

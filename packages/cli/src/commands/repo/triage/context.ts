@@ -1,7 +1,7 @@
 import { readFeatures, type Feature } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { purposePath } from '../../../runtime/config/purpose.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
+import { purposePath } from '@tolva/runtime/config/purpose.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 
 /** What every idea is judged against, read from the default branch. */
 export interface TriageContext {

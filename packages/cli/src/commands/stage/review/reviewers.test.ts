@@ -1,7 +1,7 @@
 import type { ReviewOutcome } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
 import { codeReviews } from './reviewers.ts';
 
 const outcome = { status: 'ok', reviewer: 'bugbot', refuter: 'none', refuted: 0, findings: [] };

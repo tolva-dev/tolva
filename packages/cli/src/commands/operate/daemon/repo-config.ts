@@ -1,6 +1,6 @@
 import type { ReleasePolicy, SchedulerPolicy } from '@tolva/core';
-import { parseRepoConfig, type Config, type OwnerConfig } from '../../../runtime/config/config.ts';
-import { gitOrUndefined } from '../../../runtime/git/git.ts';
+import { parseRepoConfig, type Config, type OwnerConfig } from '@tolva/runtime/config/config.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
 import type { RepoLimits } from './admission.ts';
 
 type RepoConfig = Config['repo'];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
-import { version } from '../../../../runtime/cli/version.ts';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { version } from '@tolva/runtime/cli/version.ts';
 import { reviewReport } from './index.ts';
 import { fingerprintOf } from './placed.ts';
 import { head, offByOne, sampleInput, staleDocs } from './report.fixtures.ts';

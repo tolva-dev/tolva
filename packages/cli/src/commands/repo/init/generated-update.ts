@@ -1,5 +1,5 @@
 import type { FileSystem } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import { refreshGenerated } from './generated.ts';
 import type { GeneratedOutcome } from './render.ts';
 

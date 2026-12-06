@@ -1,8 +1,8 @@
 import { readFeatureFiles, writeEffect } from '@tolva/core';
 import { commitAuthor, type Issue } from '@tolva/forge';
-import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
-import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
-import { plannedProposal, proposalWrites, proposedBy } from '../../../runtime/writer/proposal.ts';
+import { commitFiles, type FileChange } from '@tolva/runtime/git/git-commit.ts';
+import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
+import { plannedProposal, proposalWrites, proposedBy } from '@tolva/runtime/writer/proposal.ts';
 import type { ApprovedRun, Built } from './approved.ts';
 import { writeStep } from './approved.ts';
 import { featureFiles } from './feature-files.ts';

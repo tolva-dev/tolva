@@ -1,9 +1,9 @@
 import type { AppSetup, Effect } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { ownerConfigPath } from '../../../runtime/config/config.ts';
-import { ownerRegistry } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { ownerConfigPath } from '@tolva/runtime/config/config.ts';
+import { ownerRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { registered, type Registered } from './register.ts';
 import { keyPath, saveApp } from './save.ts';
 import { commandSpecs } from '../../../command-specs.ts';

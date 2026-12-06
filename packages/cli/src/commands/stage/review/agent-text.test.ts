@@ -6,9 +6,9 @@ import {
   hostile,
   hostileShort,
   postedTexts,
-} from '../../../runtime/edits/edits.fixtures.ts';
-import { fakeSite } from '../../../runtime/forge/forge.fixtures.ts';
-import { pullWrite } from '../../../runtime/writer/build.ts';
+} from '@tolva/runtime/edits/edits.fixtures.ts';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { pullWrite } from '@tolva/runtime/writer/build.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReport } from './report/index.ts';
 import { runReview } from './review.ts';

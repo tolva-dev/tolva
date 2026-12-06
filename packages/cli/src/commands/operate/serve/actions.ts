@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { z } from 'zod';
-import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
-import { requestBody } from '../../../runtime/cli/request-body.ts';
+import { exitCodes, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { requestBody } from '@tolva/runtime/cli/request-body.ts';
 import { repositoryRoot } from '../repository-root.ts';
 
 /** What the page posts to `/api/stage:decide`: the same words `tolva decide` takes. */

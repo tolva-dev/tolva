@@ -7,14 +7,14 @@ import {
   type RepositoryTradeoff,
   type RunEvent,
 } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { readHistory } from '../../../runtime/history/history-store.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { resolveModules } from '../../../runtime/plugins.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { readHistory } from '@tolva/runtime/history/history-store.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { resolveModules } from '@tolva/runtime/plugins.ts';
 import { renderTradeoff } from './render.ts';
 import { locateSource, type SourceLocator, type TradeoffSource } from './source.ts';
 import { commandSpecs } from '../../../command-specs.ts';
