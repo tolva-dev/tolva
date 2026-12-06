@@ -2,6 +2,7 @@ import type { RunEvent } from '@tolva/core';
 import { usageSummary } from '@tolva/core';
 import type { UsageView } from '../../usage/index.ts';
 import { usd } from '../../usage/format.ts';
+import { noLinks } from './forge-links.ts';
 import { html, type Html } from './html.ts';
 import { notice, section } from './parts.ts';
 import { daysBefore, rangeLinks, rangeOf } from './range.ts';
@@ -21,31 +22,29 @@ export const usageView: View = {
   path: '/usage',
   label: 'Usage',
   scope: 'overall',
-  async render({ ctx, repo, query }) {
+  async render({ ctx, repo, query, forge }) {
     const range = rangeOf(query, ranges);
     const since = daysBefore(range);
-    const read = await readCommand<UsageView>(ctx, [
-      'operate:usage',
-      '--since',
-      since,
-      ...repoFlag(repo),
+    const [read, links] = await Promise.all([
+      readCommand<UsageView>(ctx, ['operate:usage', '--since', since, ...repoFlag(repo)]),
+      forge,
     ]);
     return {
       title: 'Usage',
       lede: 'What model calls cost and used: metered calls in dollars, subscription calls in calls and tokens, and who used the most.',
       body: html`<div class="toolbar">${rangeLinks('/usage', repo, ranges, range)}</div>
-        ${usageBody(read)}`,
+        ${usageBody(read, links)}`,
       refresh: 300,
     };
   },
 };
 
-export function usageBody(read: Read<UsageView>): Html {
+export function usageBody(read: Read<UsageView>, links = noLinks): Html {
   if (!read.ok) return notice(`Could not read usage: ${read.error}`);
   const { billing, groups, rateLimits } = read.result;
   const priced = billing.metered.calls > 0;
   const table = (caption: string, rows: UsageView['groups']['repo']) =>
-    usageTable(caption, rows, 10, priced);
+    usageTable(caption, rows, 10, priced, links);
   return html`${totalsSections(read.result)}
   ${
     priced

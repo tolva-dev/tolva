@@ -180,6 +180,14 @@ key, API key, or webhook shows a mask (a `...Path` or `...File` naming where one
 every URL is cut to its scheme and host, and a notifier channel shows only its `notifier` and
 `name`.
 
+Pull request and issue numbers, commits (heads, verdict heads, recorded commits, indicator
+points), and files (finding evidence at its line, recipe evidence, hotspots) carry a small `↗` link
+to the forge, after the in-app link, opening in a new tab with `rel="noopener noreferrer"`; the
+pull request page also says `Open on <forge>`. The URLs are filled from the forge's
+[`ForgeSite` templates](../providers.md) for the repository's remote (its daemon clone's origin,
+the working directory's, or its owner-config `repositories` entry) without asking the forge; a
+repository whose remote no registered forge recognizes gets no forge links.
+
 All text from the run log, the forge, and runs is escaped; outside links are kept only when they are
 `http` or `https`. Status words are always written out, colour only repeats them. Pages send a
 `Content-Security-Policy` that allows only the server's own script and stylesheet (`default-src

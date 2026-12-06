@@ -21,6 +21,8 @@ export function bitbucketSite(repo: RepoRef): ForgeSite {
       line: '#lines-{start}',
       lines: '#lines-{start}:{end}',
       pull: `${base}/pull-requests/{number}`,
+      issue: `${base}/issues/{number}`,
+      run: `${base}/pipelines/results/{id}`,
     },
     limits: { commentChars },
   };

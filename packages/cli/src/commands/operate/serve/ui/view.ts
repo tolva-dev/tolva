@@ -1,3 +1,4 @@
+import type { ForgeLinks } from './forge-links.ts';
 import type { Html } from './html.ts';
 import type { Scope } from './nav.ts';
 import type { Reader } from './read.ts';
@@ -12,6 +13,8 @@ export interface PageRequest {
   actions: boolean;
   /** Whether the request came from this server's own pages (or a tool), not another site. */
   fromHere: boolean;
+  /** Each repository's forge links, built from its remote with no forge call. */
+  forge: Promise<ForgeLinks>;
 }
 
 interface PageBody {

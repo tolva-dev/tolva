@@ -1,5 +1,6 @@
 import type { DecisionsView } from '../../decisions/index.ts';
 import { decisionCard } from './decision-card.ts';
+import { noLinks } from './forge-links.ts';
 import { html, type Html } from './html.ts';
 import { empty, notice } from './parts.ts';
 import { readCommand, repoFlag, type Read } from './read.ts';
@@ -9,11 +10,12 @@ import type { View } from './view.ts';
 export const decisionsView: View = {
   path: '/decisions',
   label: 'Decisions',
-  async render({ ctx, repo, actions }) {
+  async render({ ctx, repo, actions, forge }) {
     const read = await readCommand<DecisionsView>(ctx, ['operate:decisions', ...repoFlag(repo)]);
+    const links = await forge;
     return {
       title: 'Decisions waiting for you',
-      body: decisionsBody(read, { actions }),
+      body: decisionsBody(read, { actions }, links),
       refresh: 300,
     };
   },
@@ -24,11 +26,15 @@ export interface Answering {
   actions: boolean;
 }
 
-export function decisionsBody(read: Read<DecisionsView>, answering: Answering): Html {
+export function decisionsBody(
+  read: Read<DecisionsView>,
+  answering: Answering,
+  links = noLinks,
+): Html {
   if (!read.ok) return notice(`Could not read the decisions: ${read.error}`);
   const { decisions } = read.result;
   return html`${actionsNote(answering)}
-  ${decisions.length === 0 ? empty('Nothing is waiting for you.') : html`<div class="cards">${decisions.map(decisionCard)}</div>`}`;
+  ${decisions.length === 0 ? empty('Nothing is waiting for you.') : html`<div class="cards">${decisions.map((d, i) => decisionCard(d, i, links))}</div>`}`;
 }
 
 function actionsNote({ actions }: Answering): Html {

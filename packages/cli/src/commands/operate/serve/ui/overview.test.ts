@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
 import type { StatusView } from '../../../repo/status/index.ts';
 import type { OpenEntry } from '../../decisions/live.ts';
 import { cyclesBody, graphIndicators } from './graph-cycles.ts';
@@ -51,7 +52,7 @@ describe('the overview status', () => {
   });
 });
 
-const decision = { repo: 'o/r', number: 7, topic: 'verdict' } as OpenEntry;
+const decision = { repo: 'o/r', number: 7, topic: 'verdict', where: 'issue/7' } as OpenEntry;
 
 describe('the overview work', () => {
   const events = [
@@ -63,6 +64,15 @@ describe('the overview work', () => {
     const out = page(openWorkSection('o/r', [decision], events));
     expect(out).toContain('1 decisions wait for you');
     expect(out).toContain('#7 verdict');
+    expect(out).toContain('<a href="/pull?repo=o%2Fr&amp;number=7">#7</a>');
+  });
+
+  it('links the decision and each pull request to the forge as well', () => {
+    const links = new Map([['o/r', fakeSite]]);
+    const out = page(openWorkSection('o/r', [decision], events, links));
+    expect(out).toContain('href="https://github.com/o/r/issues/7" target="_blank"');
+    expect(out).toContain('href="https://github.com/o/r/pull/7" target="_blank"');
+    expect(out).toContain('rel="noopener noreferrer"');
     expect(out).toContain('stage:review');
     expect(out).toContain('negative');
   });
