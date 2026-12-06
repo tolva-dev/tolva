@@ -1,8 +1,10 @@
 import {
+  archiveUrls,
   failure,
   fetchJson,
   installTimeFinding,
   publishedDiff,
+  registryNotes,
   untar,
   untarGz,
   type DependencyUpdate,
@@ -19,19 +21,15 @@ const nativeExtension = /^ext\/.*extconf\.rb$/;
 
 /** The RubyGems metadata of both versions and the diff of the files inside their `.gem` archives. */
 export async function rubygemsUpstream(
-  { name, from, to }: DependencyUpdate,
+  update: DependencyUpdate,
   tools: UpstreamTools,
 ): Promise<UpstreamFacts> {
-  const [before, after] = await Promise.all(
-    [from, to].map((version) => versionOf(name, version, tools)),
-  );
-  const notes = versionNotes(before, after);
+  const notes = await registryNotes(update, tools, versionOf, versionNotes);
   try {
-    const gems = { from: gemUrl(name, from), to: gemUrl(name, to) };
-    const { diff, added } = await publishedDiff(tools, gems, gemFiles);
+    const { diff, added } = await publishedDiff(tools, archiveUrls(update, gemUrl), gemFiles);
     const findings = added
       .filter((path) => nativeExtension.test(path))
-      .map((path) => extensionFinding(name, path));
+      .map((path) => extensionFinding(update.name, path));
     return { diff, notes, findings };
   } catch (error) {
     return { diff: failure('gem download', error), notes, findings: [] };

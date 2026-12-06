@@ -72,6 +72,7 @@ export * from './judgment/land-policy.ts';
 export * from './judgment/merged-tradeoffs.ts';
 export * from './judgment/panel.ts';
 export * from './judgment/release-findings.ts';
+export * from './judgment/review-comments.ts';
 export * from './judgment/runtime-findings.ts';
 export * from './judgment/runtime-selection.ts';
 export * from './judgment/selection.ts';
