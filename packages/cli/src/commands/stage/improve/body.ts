@@ -1,5 +1,5 @@
 import { reportArtifacts, type RecipeResult } from '@tolva/core';
-import { evidenceBlock } from '../../../runtime/recipes/evidence/render.ts';
+import { evidenceBlock } from '@tolva/runtime/recipes/evidence/render.ts';
 import type { Measurement } from './fix-outcome.ts';
 import type { Candidate } from './select.ts';
 

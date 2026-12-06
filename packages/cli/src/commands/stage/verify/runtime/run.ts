@@ -1,7 +1,7 @@
 import { runProcess, type ProcessOutput, type RunProcess } from '@tolva/agents';
 import { judgeCase, unjudgedResult, type CaseResult, type RunnableCase } from '@tolva/core';
-import { withWorktree } from '../../../../runtime/git/worktree.ts';
-import type { Recorder } from '../../../../runtime/recordings/recorder.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import type { Recorder } from '@tolva/runtime/recordings/recorder.ts';
 import { withRecording } from './keep.ts';
 
 export interface RunOptions {

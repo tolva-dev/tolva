@@ -7,33 +7,33 @@ import {
   type CheckReport,
   type Module,
 } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
-import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
-import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { git } from '../../../runtime/git/git.ts';
+import { artifactsFrom } from '@tolva/runtime/forge/artifacts.ts';
+import { ciArtifacts } from '@tolva/runtime/forge/ci-artifacts.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 import {
   appendHistory,
   fetchHistory,
   historyBranch,
   readHistory,
-} from '../../../runtime/history/history-store.ts';
-import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
+} from '@tolva/runtime/history/history-store.ts';
+import { recordMeasurement, repositoryScope } from '@tolva/runtime/history/measurements.ts';
 import { recordOutcomes } from './outcomes.ts';
 import { recordRuntime, type RuntimeRecord } from './runtime.ts';
 import { recordAndPush } from './push.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
 import { measure } from '../check/measure.ts';
-import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { reportsIn } from '../../../runtime/reports.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import { loadRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { reportsIn } from '@tolva/runtime/reports.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 import { commandSpecs } from '../../../command-specs.ts';
-import { assertBundleOf, bundleArtifactSource } from '../../../runtime/measure/option.ts';
+import { assertBundleOf, bundleArtifactSource } from '@tolva/runtime/measure/option.ts';
 
 export interface RecordResult {
   commit: string;

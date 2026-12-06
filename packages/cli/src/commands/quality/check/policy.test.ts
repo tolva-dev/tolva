@@ -2,12 +2,12 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkCommand } from '../../commands/quality/check/index.ts';
-import { fakeIo } from '../cli/io.fixtures.ts';
-import { run } from '../cli/run.ts';
-import { commitOnMain, repositoryWithRemote, writeFiles } from '../git/git.fixtures.ts';
-import { basePolicy, defaultPolicy, revisionPolicy } from './policy.ts';
-import { temporaryDirectory } from '../temporary.fixtures.ts';
+import { checkCommand } from './index.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { basePolicy, defaultPolicy, revisionPolicy } from '@tolva/runtime/config/policy.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const marker = `
 import { writeFileSync } from 'node:fs';

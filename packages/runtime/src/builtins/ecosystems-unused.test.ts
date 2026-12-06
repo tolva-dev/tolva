@@ -5,11 +5,11 @@ import { memoryFs } from '../cli/io.fixtures.ts';
 import {
   knipOutput,
   recordedManifest,
-} from '../../../../plugins/ecosystems/javascript/src/knip/knip.fixtures.ts';
+} from '../../../plugins/ecosystems/javascript/src/knip/knip.fixtures.ts';
 import {
   macheteOutput,
   recordedCargoManifests,
-} from '../../../../plugins/ecosystems/rust/src/cargo-machete.fixtures.ts';
+} from '../../../plugins/ecosystems/rust/src/cargo-machete.fixtures.ts';
 import { builtins } from './index.ts';
 
 const unused = builtins.modules.find((module) => module.id === 'unused') as Module;

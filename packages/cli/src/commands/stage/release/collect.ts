@@ -7,7 +7,7 @@ import {
   type EventReader,
 } from '@tolva/core';
 import type { ClosedPullRequest, ForgeView } from '@tolva/forge';
-import { git } from '../../../runtime/git/git.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 import { withContents } from '../review/dependency/contents.ts';
 import { isReleaseBranch } from './branch.ts';
 

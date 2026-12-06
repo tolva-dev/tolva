@@ -1,7 +1,7 @@
 import type { PullRequestDetails } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { git } from '../../../runtime/git/git.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 import { fetchRevisions } from '../../stage/verify/gather.ts';
 
 /** Where the cases are drafted: the default branch, or a pull request's head and its diff. */

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
+import { exitCodes, type CommandContext } from '@tolva/runtime/cli/command.ts';
 import { actionRefusal, hostAllowed, type Access } from './access.ts';
 import { decideAction, failure, type Reply } from './actions.ts';
 import { assets, embeddedElsewhere, pageHeaders, sentFromHere } from './headers.ts';

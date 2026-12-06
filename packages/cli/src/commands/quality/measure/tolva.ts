@@ -1,7 +1,7 @@
 import { moduleProducers, type Module, type Producer, type ProducerInput } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { recordingTools, type RecordedRun } from '../../../runtime/measure/recording.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { recordingTools, type RecordedRun } from '@tolva/runtime/measure/recording.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 import { measure } from '../check/measure.ts';
 import type { Collected } from './collect.ts';
 import { moduleProducerRecord, runProducer } from './produce.ts';

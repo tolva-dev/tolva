@@ -2,8 +2,8 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { agentEnv, runProcess } from '@tolva/agents';
 import type { FixCommand } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { fixCommandTimeoutMs } from '../../../runtime/tools/commands.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { fixCommandTimeoutMs } from '@tolva/runtime/tools/commands.ts';
 import type { RemeasureContext } from './remeasure.ts';
 
 /** Whether the first executable runs: a repository script (`./mvnw`) exists, or a command is on PATH. */

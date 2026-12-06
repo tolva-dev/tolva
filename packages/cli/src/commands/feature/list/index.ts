@@ -1,6 +1,6 @@
 import type { FileSystem } from '@tolva/core';
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
 import { featureViews, type FeatureView } from '../views.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 

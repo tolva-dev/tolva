@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { readHistory } from '../../../runtime/history/history-store.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { actionsApi, actionsWorkflow, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { readHistory } from '@tolva/runtime/history/history-store.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { actionsApi, actionsWorkflow, fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { recordingTools, toyModule } from '@tolva/runtime/tools/tools.fixtures.ts';
 import { recordCommand } from './index.ts';
 
 const commands = [recordCommand(builtinModules, async () => fakeForge())] as never;

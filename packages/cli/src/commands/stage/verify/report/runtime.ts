@@ -1,7 +1,7 @@
 import type { CaseResult, ClaimCheck, RuntimeOutcome } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { at, type Links } from '../../../../runtime/report/links.ts';
-import { table } from '../../../../runtime/report/markdown.ts';
+import { at, type Links } from '@tolva/runtime/report/links.ts';
+import { table } from '@tolva/runtime/report/markdown.ts';
 import { caseRecordings, recordingLines } from './recordings.ts';
 
 const title = 'Claim cases';

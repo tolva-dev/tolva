@@ -4,7 +4,7 @@ import {
   type MeasurementScope,
   type RunEvent,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { runtimeAt } from '../../stage/verify/runtime/revision.ts';
 
 /** Whether this run recorded the commit's runtime results, or found them recorded already. */

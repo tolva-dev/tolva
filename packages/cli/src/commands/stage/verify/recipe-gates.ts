@@ -1,10 +1,10 @@
 import { testFiles, type RecipeResult } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import { recipeResultOf } from '../../../runtime/recipes/evidence/collect.ts';
-import { worktreeProbes } from '../../../runtime/recipes/probes.ts';
-import { rerunGates, rerunProblem } from '../../../runtime/recipes/rerun.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import { recipeResultOf } from '@tolva/runtime/recipes/evidence/collect.ts';
+import { worktreeProbes } from '@tolva/runtime/recipes/probes.ts';
+import { rerunGates, rerunProblem } from '@tolva/runtime/recipes/rerun.ts';
 import { trustReason } from './runtime/options.ts';
 
 /** How long all the test runs of one re-run may take together. */

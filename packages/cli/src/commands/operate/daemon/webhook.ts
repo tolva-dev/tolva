@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { requestBody } from '../../../runtime/cli/request-body.ts';
+import { requestBody } from '@tolva/runtime/cli/request-body.ts';
 import { slugOf, type WebhookEvent, type WebhookIntake, type WebhookRequest } from '@tolva/forge';
 
 /** A forge's webhook intake with the secret its deliveries must carry. */

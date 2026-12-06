@@ -1,6 +1,6 @@
 import type { EventReader } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { recipeResultEvent } from '../../../runtime/recipes/evidence/collect.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { recipeResultEvent } from '@tolva/runtime/recipes/evidence/collect.ts';
 import { rerunRecipeGates, type GateRerun } from './recipe-gates.ts';
 import type { RecipeEvidence } from './report/input.ts';
 

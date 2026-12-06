@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { text } from 'node:stream/consumers';
 import { commands } from './registry.ts';
-import { run } from './runtime/cli/run.ts';
-import { system } from './runtime/cli/system.ts';
-import { prepareTempRoot } from './runtime/storage/startup.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { system } from '@tolva/runtime/cli/system.ts';
+import { prepareTempRoot } from '@tolva/runtime/storage/startup.ts';
 
 /** Runs the command the process was started with; `main.ts` loads this after the compile cache. */
 export async function start(): Promise<void> {

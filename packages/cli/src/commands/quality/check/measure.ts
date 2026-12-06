@@ -9,9 +9,9 @@ import {
   type ToolSource,
   type Weight,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import { reportsIn } from '../../../runtime/reports.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import { reportsIn } from '@tolva/runtime/reports.ts';
 
 export interface MeasureOptions {
   modules: Module[];

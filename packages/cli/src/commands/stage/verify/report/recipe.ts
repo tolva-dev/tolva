@@ -1,6 +1,6 @@
 import type { RecipeResult } from '@tolva/core';
-import { commitUrl } from '../../../../runtime/report/links.ts';
-import { evidenceLines, showsEvidence } from '../../../../runtime/recipes/evidence/render.ts';
+import { commitUrl } from '@tolva/runtime/report/links.ts';
+import { evidenceLines, showsEvidence } from '@tolva/runtime/recipes/evidence/render.ts';
 import { rerunStage } from '../recipe-gates.ts';
 import type { RecipeEvidence, ReportInput, Section } from './input.ts';
 

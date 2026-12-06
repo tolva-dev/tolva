@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
+import { pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { pushRepair, type PushMode, type PushSettings } from './push.ts';
 import { branch, repository } from './revise.fixtures.ts';
 

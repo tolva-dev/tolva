@@ -1,5 +1,5 @@
 import type { ReviewOutcome, UpstreamSummary } from '@tolva/core';
-import { plural, table, type Section } from '../../../../runtime/report/markdown.ts';
+import { plural, table, type Section } from '@tolva/runtime/report/markdown.ts';
 import type { ReviewReportInput } from './input.ts';
 
 const header = ['Package', 'Ecosystem', 'Version', 'Referenced here', 'Upstream diff', 'Notes'];

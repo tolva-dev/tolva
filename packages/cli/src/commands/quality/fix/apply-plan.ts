@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { commandLine, settleCommands, type FixPlan, type FixResult } from '@tolva/core';
-import { runCommands, type CommandRunner } from '../../../runtime/tools/commands.ts';
+import { runCommands, type CommandRunner } from '@tolva/runtime/tools/commands.ts';
 
 export interface AppliedPlan {
   results: FixResult[];

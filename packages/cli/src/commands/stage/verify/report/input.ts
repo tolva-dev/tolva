@@ -7,7 +7,7 @@ import type {
   VerifyOutcome,
 } from '@tolva/core';
 import type { ForgeSite } from '@tolva/forge';
-import type { TypedPull } from '../../../../runtime/report/work-type.ts';
+import type { TypedPull } from '@tolva/runtime/report/work-type.ts';
 import type { Baseline } from '../base-bundle.ts';
 import type { ChangeSummary } from '../change-summary.ts';
 
@@ -43,4 +43,4 @@ export interface RecipeEvidence {
   notRerun?: string;
 }
 
-export type { Section, SectionStatus } from '../../../../runtime/report/markdown.ts';
+export type { Section, SectionStatus } from '@tolva/runtime/report/markdown.ts';

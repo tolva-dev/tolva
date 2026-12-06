@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { ideaArgument } from './build-run.ts';
 import { buildCommand, type BuildView } from './index.ts';
 

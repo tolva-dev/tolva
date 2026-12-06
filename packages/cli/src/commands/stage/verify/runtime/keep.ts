@@ -1,6 +1,6 @@
 import type { ProcessOutput } from '@tolva/agents';
 import type { RuntimeSide } from '@tolva/core';
-import type { Recorder, Recording } from '../../../../runtime/recordings/recorder.ts';
+import type { Recorder, Recording } from '@tolva/runtime/recordings/recorder.ts';
 
 /** What names one run in its recording. */
 export type NamedRun = Pick<Recording, 'method' | 'name' | 'command'> & {

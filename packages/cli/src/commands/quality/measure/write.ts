@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { manifestFile, type ArtifactRecord, type BundleManifest } from '@tolva/core';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 
 /** Artifacts by name, each its files by path relative to `<name>/`. */
 export type BundleArtifacts = ReadonlyMap<string, ReadonlyMap<string, string>>;

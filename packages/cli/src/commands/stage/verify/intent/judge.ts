@@ -1,12 +1,12 @@
 import { runTask, type Agent, type TaskOutcome } from '@tolva/agents';
 import { renderReport, type IntentJudgment, type VerifyOutcome } from '@tolva/core';
-import { taskAgent, type AgentsFor } from '../../../../runtime/agents.ts';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { intentRules } from '../../../../runtime/config/intents.ts';
-import { dailyBudgetLimit, taskBudget } from '../../../../runtime/limits/budget.ts';
-import { withinWork } from '../../../../runtime/limits/work.ts';
-import { withWorkType, type RecipeSettings } from '../../../../runtime/recipes/settings.ts';
-import { judgmentEvents } from '../../../../runtime/stage/judgment-events.ts';
+import { taskAgent, type AgentsFor } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { dailyBudgetLimit, taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { withinWork } from '@tolva/runtime/limits/work.ts';
+import { withWorkType, type RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
 import { asksIntent, priorIntent, type IntentWhere } from './ask.ts';
 import { intentTask, type IntentInput } from './task.ts';
 

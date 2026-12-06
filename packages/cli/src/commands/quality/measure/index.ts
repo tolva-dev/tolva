@@ -1,8 +1,8 @@
 import { bundleVersion, detectFacts, type BundleManifest, type Module } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { version } from '../../../runtime/cli/version.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { version } from '@tolva/runtime/cli/version.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { loadRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
 import { bundleArtifacts, repositoryRecords } from './artifacts.ts';
 import { collectReports } from './collect.ts';
 import { renderMeasure } from './render.ts';

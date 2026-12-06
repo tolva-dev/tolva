@@ -1,11 +1,7 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { commands } from '../../../packages/cli/src/registry.ts';
-import {
-  categories,
-  type Category,
-  type Command,
-} from '../../../packages/cli/src/runtime/cli/command.ts';
-import { globalOptionHelp } from '../../../packages/cli/src/runtime/cli/help.ts';
+import { categories, type Category, type Command } from '../../../packages/runtime/src/cli/command.ts';
+import { globalOptionHelp } from '../../../packages/runtime/src/cli/help.ts';
 import { code, orDash, sentence, table, type Page } from './markdown.ts';
 
 export function commandsPage(): Page {

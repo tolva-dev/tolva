@@ -1,4 +1,4 @@
-import type { CommandSpec } from './runtime/cli/lazy.ts';
+import type { CommandSpec } from '@tolva/runtime/cli/lazy.ts';
 
 /**
  * What help and argument parsing need of every command, declared once here so they are known

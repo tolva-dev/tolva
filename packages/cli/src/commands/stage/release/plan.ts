@@ -8,9 +8,9 @@ import {
   type VersionPlan,
 } from '@tolva/core';
 import { slugOf, type ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { updateReaders } from '../review/dependency/readers.ts';
 import { breakingPulls, dependencyMajors, mergedPulls, type MergedPull } from './collect.ts';
 import type { ReleaseHistory } from './history.ts';

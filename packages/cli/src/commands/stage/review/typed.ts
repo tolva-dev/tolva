@@ -1,9 +1,9 @@
 import { testFiles, type DiffFile, type Origin } from '@tolva/core';
 import type { ForgeView, PullRequestDetails } from '@tolva/forge';
-import { taskAgent, type AgentChoice, type AgentsFor } from '../../../runtime/agents.ts';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import { taskAgent, type AgentChoice, type AgentsFor } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { selectionChange } from '../verify/selection-change.ts';
 import { classifyPull, type PullTyped } from '../verify/work-type/classify.ts';
 import { pullProfile } from '../verify/work-type/profile.ts';

@@ -1,10 +1,10 @@
 import type { Agent, RunProcess } from '@tolva/agents';
 import { repositorySubject, type Effect, type IsTestFile, type Module } from '@tolva/core';
 import { slugOf, type ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { recipeResultOn } from '../../../runtime/recipes/evidence/collect.ts';
-import type { Writer } from '../../../runtime/writer/writer.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { recipeResultOn } from '@tolva/runtime/recipes/evidence/collect.ts';
+import type { Writer } from '@tolva/runtime/writer/writer.ts';
 import type { FixOutcome } from './agent-fix.ts';
 import { declinedEvents } from './declined.ts';
 import { fixCandidate } from './fix-candidate.ts';

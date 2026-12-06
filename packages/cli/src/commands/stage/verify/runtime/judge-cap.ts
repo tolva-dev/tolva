@@ -1,5 +1,5 @@
 import { lowered } from '@tolva/core';
-import type { Config } from '../../../../runtime/config/config.ts';
+import type { Config } from '@tolva/runtime/config/config.ts';
 
 /** The `judge-case` calls one `stage:verify` run makes when no config sets a cap. */
 export const defaultJudgeCalls = 10;

@@ -2,14 +2,10 @@ import type { RunEvent } from '@tolva/core';
 import type { Agent } from '@tolva/agents';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { pullClassifyStage } from '../verify/work-type/judge.ts';
 import { reviewCommand } from './index.ts';
 import { refuteReply } from './refute.fixtures.ts';

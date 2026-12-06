@@ -1,6 +1,6 @@
 import { isBreaking, type ApiChange, type ReleaseCheck } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { more, plural, table } from '../../../../runtime/report/markdown.ts';
+import { more, plural, table } from '@tolva/runtime/report/markdown.ts';
 
 const title = 'API';
 const maxRows = 30;

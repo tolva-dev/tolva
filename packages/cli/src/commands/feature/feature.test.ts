@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fakeIo, memoryFs } from '../../runtime/cli/io.fixtures.ts';
-import { run } from '../../runtime/cli/run.ts';
+import { fakeIo, memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { featureListCommand } from './list/index.ts';
 import { featureShowCommand } from './show/index.ts';
 

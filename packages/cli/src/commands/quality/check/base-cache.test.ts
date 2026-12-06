@@ -1,8 +1,8 @@
 import type { CheckReport } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 import { cachedBaseReport } from './base-cache.ts';
 import type { MeasureOptions } from './measure.ts';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { locateSource } from './source.ts';
 
 const roots = vi.hoisted(() => ({
@@ -7,7 +7,7 @@ const roots = vi.hoisted(() => ({
   defaultBranchRef: vi.fn(async () => 'origin/HEAD'),
 }));
 vi.mock('../../operate/repository-root.ts', () => roots);
-vi.mock('../../../runtime/config/policy.ts', () => ({
+vi.mock('@tolva/runtime/config/policy.ts', () => ({
   revisionPolicy: vi.fn(async (ctx: CommandContext, ref: string) => ({ ...ctx, ref })),
 }));
 

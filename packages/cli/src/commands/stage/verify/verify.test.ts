@@ -1,19 +1,15 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import { actionsApi, fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { actionsApi, fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { verifyCommand } from './index.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 import { pullClassifyStage } from './work-type/judge.ts';
 import { judging } from './runtime/judge.fixtures.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 /**
  * Each test builds repositories and runs verify end to end, tens of git processes per run, whose
@@ -472,7 +468,7 @@ describe('stage:verify --ci', () => {
     const { root, head } = await pullRequest({
       'src/sum.ts': 'export const sum = (a, b) => {\n  return a + b;\n};\n',
     });
-    const { writeFiles: write } = await import('../../../runtime/git/git.fixtures.ts');
+    const { writeFiles: write } = await import('@tolva/runtime/git/git.fixtures.ts');
     await write(root, {
       'reports/tolva-coverage/lcov.info': 'SF:src/sum.ts\nDA:1,1\nDA:2,1\nend_of_record\n',
     });

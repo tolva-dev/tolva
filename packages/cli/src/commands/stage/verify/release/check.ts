@@ -1,5 +1,5 @@
 import type { Ecosystem, ReleaseCheck, ReleaseMarker } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { packSmokes } from './pack.ts';
 
 /**

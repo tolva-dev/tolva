@@ -11,15 +11,15 @@ import {
   type Module,
   type Origin,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { fetchHistory, readHistory } from '../../../runtime/history/history-store.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { fetchHistory, readHistory } from '@tolva/runtime/history/history-store.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
 import { bundleIdentity, cachedBaseReport } from '../../quality/check/base-cache.ts';
 import { measure, type MeasureOptions } from '../../quality/check/measure.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
-import { noBundle, type BundledTools } from '../../../runtime/measure/bundled-tools.ts';
-import { baselineArtifacts } from '../../../runtime/forge/baseline-artifacts.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
+import { noBundle, type BundledTools } from '@tolva/runtime/measure/bundled-tools.ts';
+import { baselineArtifacts } from '@tolva/runtime/forge/baseline-artifacts.ts';
 
 export interface Revisions {
   head: string;

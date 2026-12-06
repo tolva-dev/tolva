@@ -1,15 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { gitIn, repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { gitIn, repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
 import {
   appendHistory,
   fetchHistory,
   historyBranch,
   readHistory,
-} from '../../../runtime/history/history-store.ts';
+} from '@tolva/runtime/history/history-store.ts';
 import { recordAndPush } from './push.ts';
 
 const entry = (commit: string, x = 1) => ({ commit, recordedAt: 'now', values: { x } });

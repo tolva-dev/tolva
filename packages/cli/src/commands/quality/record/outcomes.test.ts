@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { eventRecorder, memoryReader } from '../../../runtime/history/events.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { eventRecorder, memoryReader } from '@tolva/runtime/history/events.ts';
 import { recordOutcomes } from './outcomes.ts';
 
 const improveBody = '<!-- tolva:improve rule=unused/export fingerprints=a -->';

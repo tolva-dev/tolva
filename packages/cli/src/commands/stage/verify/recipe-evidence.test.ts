@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
-import { bugfix, single } from '../../../runtime/recipes/evidence/evidence.fixtures.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
+import { bugfix, single } from '@tolva/runtime/recipes/evidence/evidence.fixtures.ts';
 import { recipeEvidenceAt } from './recipe-evidence.ts';
 import { rerunRecipeGates } from './recipe-gates.ts';
 

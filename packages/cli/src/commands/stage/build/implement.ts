@@ -1,6 +1,6 @@
 import { plannedLabel } from '@tolva/core';
 import { repositoryPulls } from '@tolva/forge';
-import { dailyBudgetLimit } from '../../../runtime/limits/budget.ts';
+import { dailyBudgetLimit } from '@tolva/runtime/limits/budget.ts';
 import { earlierAttempt, implementWork } from './implement-attempts.ts';
 import { defaultBuildWip, openImplementations, readyIssues } from './implement-due.ts';
 import {

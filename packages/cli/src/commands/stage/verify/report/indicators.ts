@@ -1,7 +1,7 @@
 import type { DiffIndicatorReport, IndicatorStatus } from '@tolva/core';
 import { baselineNote } from './baseline.ts';
 import type { ReportInput, Section } from './input.ts';
-import { more, plural, table } from '../../../../runtime/report/markdown.ts';
+import { more, plural, table } from '@tolva/runtime/report/markdown.ts';
 
 const maxRows = 30;
 const icons: Record<IndicatorStatus, string> = { ok: '✅', dip: '↘️', near: '⚠️', breach: '❌' };

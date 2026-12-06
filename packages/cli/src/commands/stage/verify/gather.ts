@@ -10,14 +10,14 @@ import {
   type Module,
 } from '@tolva/core';
 import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
-import { boundAgents, type AgentPicker } from '../../../runtime/agents.ts';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
+import { boundAgents, type AgentPicker } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { changeBundles, headArtifacts } from './bundles.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
-import { fetchOrigin } from '../../../runtime/git/fetch.ts';
-import { readVerdictAnswers } from '../../../runtime/stage/overrides.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { git, gitOrUndefined } from '@tolva/runtime/git/git.ts';
+import { fetchOrigin } from '@tolva/runtime/git/fetch.ts';
+import { readVerdictAnswers } from '@tolva/runtime/stage/overrides.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { apiOutcome } from './api.ts';
 import { summarizeChange } from './change-summary.ts';
 import { ignoreFindings } from './ignores.ts';

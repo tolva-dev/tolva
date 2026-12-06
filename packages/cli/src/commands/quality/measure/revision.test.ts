@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { bundleDir, measuredRevision, reportSources } from './revision.ts';
 
 const context = (cwd: string, values: Record<string, unknown> = {}) =>

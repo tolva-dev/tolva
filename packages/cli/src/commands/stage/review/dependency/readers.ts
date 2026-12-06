@@ -1,5 +1,5 @@
 import type { DependencyUpdateReader } from '@tolva/core';
-import type { Registry } from '../../../../runtime/registry.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 
 /** The dependency update readers of the registered ecosystems, then of the CI providers. */
 export function updateReaders({

@@ -1,6 +1,6 @@
 import { toolArtifact, type ProducerRecord } from '@tolva/core';
-import { entryPath, entryText } from '../../../runtime/measure/bundle-entries.ts';
-import type { RecordedRun } from '../../../runtime/measure/recording.ts';
+import { entryPath, entryText } from '@tolva/runtime/measure/bundle-entries.ts';
+import type { RecordedRun } from '@tolva/runtime/measure/recording.ts';
 import type { Collected } from './collect.ts';
 import { ran, skipped, type Produced } from './produce.ts';
 import type { BundleArtifacts } from './write.ts';

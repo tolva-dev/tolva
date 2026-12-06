@@ -5,11 +5,11 @@ import { memoryFs } from '../cli/io.fixtures.ts';
 import {
   golangciOutput,
   recordedGo,
-} from '../../../../plugins/ecosystems/go/src/golangci-lint/golangci-lint.fixtures.ts';
+} from '../../../plugins/ecosystems/go/src/golangci-lint/golangci-lint.fixtures.ts';
 import {
   recordedPython,
   ruffOutput,
-} from '../../../../plugins/ecosystems/python/src/ruff/ruff.fixtures.ts';
+} from '../../../plugins/ecosystems/python/src/ruff/ruff.fixtures.ts';
 import { builtins } from './index.ts';
 
 const lint = builtins.modules.find((module) => module.id === 'lint') as Module;

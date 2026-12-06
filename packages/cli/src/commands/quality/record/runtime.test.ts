@@ -1,12 +1,12 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { memoryReader } from '../../../runtime/history/events.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { memoryReader } from '@tolva/runtime/history/events.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { recordCommand } from './index.ts';
 import { hasRuntimeResults } from './runtime.ts';
 

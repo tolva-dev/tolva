@@ -6,13 +6,13 @@ import {
   type TaskOutcome,
 } from '@tolva/agents';
 import { judgedResult, renderReport, unjudgedResult, type CaseResult } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { taskAgent, type AgentsFor } from '../../../../runtime/agents.ts';
-import { intentRules } from '../../../../runtime/config/intents.ts';
-import { dailyBudgetLimit, taskBudget } from '../../../../runtime/limits/budget.ts';
-import { withinWork } from '../../../../runtime/limits/work.ts';
-import { withWorkType, type RecipeSettings } from '../../../../runtime/recipes/settings.ts';
-import { judgmentEvents, type JudgmentVerdict } from '../../../../runtime/stage/judgment-events.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { taskAgent, type AgentsFor } from '@tolva/runtime/agents.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { dailyBudgetLimit, taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { withinWork } from '@tolva/runtime/limits/work.ts';
+import { withWorkType, type RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import { judgmentEvents, type JudgmentVerdict } from '@tolva/runtime/stage/judgment-events.ts';
 import { callAllowance, judgeCallCap, type CallAllowance } from './judge-cap.ts';
 import { judgmentKey, priorJudgment } from './judge-reuse.ts';
 import { judgeTask, type JudgeScope } from './judge-task.ts';

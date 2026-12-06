@@ -1,8 +1,8 @@
 import type { Producer, ToolRequirement, ToolSource } from '@tolva/core';
 import { noFacts } from '@tolva/core/testing';
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import type { RecordedRun } from '../../../runtime/measure/recording.ts';
+import { memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import type { RecordedRun } from '@tolva/runtime/measure/recording.ts';
 import { moduleProducerRecord, runProducer } from './produce.ts';
 
 const toy: ToolRequirement = { name: 'toy', version: '1.2.0', launcher: 'binary', run: ['{root}'] };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { eventRecorder } from '../../../../runtime/history/events.ts';
-import { bugfix, single } from '../../../../runtime/recipes/evidence/evidence.fixtures.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
+import { bugfix, single } from '@tolva/runtime/recipes/evidence/evidence.fixtures.ts';
 import { recipeEvidenceOf } from '../recipe-evidence.ts';
 import { verifyReport } from './index.ts';
 import { recipeSection } from './recipe.ts';

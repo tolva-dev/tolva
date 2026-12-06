@@ -25,6 +25,6 @@ await build({
 // The WASI runner starts as its own process, next to the bundle (runtime/tools/packages.ts).
 await build({
   ...shared,
-  entryPoints: ['src/runtime/tools/wasi-run.ts'],
+  entryPoints: ['../runtime/src/tools/wasi-run.ts'],
   outfile: 'dist/wasi-run.js',
 });

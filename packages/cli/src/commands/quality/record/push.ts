@@ -6,17 +6,17 @@ import {
   type Write,
 } from '@tolva/core';
 import { commitAuthor, type Forge } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 import {
   appendHistory,
   fetchedHistory,
   fetchHistory,
   historyBranch,
   readHistory,
-} from '../../../runtime/history/history-store.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
-import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
+} from '@tolva/runtime/history/history-store.ts';
+import { writeAccess } from '@tolva/runtime/writer/access.ts';
+import { throwFailure, type Written } from '@tolva/runtime/writer/writer.ts';
 
 /** How many times a history push is tried when others push the branch meanwhile. */
 const historyAttempts = 3;

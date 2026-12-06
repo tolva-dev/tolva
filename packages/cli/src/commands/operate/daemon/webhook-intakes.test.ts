@@ -1,6 +1,6 @@
 import type { WebhookIntake } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
-import type { Registry } from '../../../runtime/registry.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { readyIntakes, webhookAddress } from './webhook-intakes.ts';
 
 const sources = { env: {}, home: '/h', owner: undefined, readFile: async () => '' };

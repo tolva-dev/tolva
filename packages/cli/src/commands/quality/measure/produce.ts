@@ -6,7 +6,7 @@ import {
   type ProducerRecord,
   type ToolSource,
 } from '@tolva/core';
-import type { RecordedRun } from '../../../runtime/measure/recording.ts';
+import type { RecordedRun } from '@tolva/runtime/measure/recording.ts';
 
 /** What a plugin's tolva-side producer with a `run` wrote, or why it did not run. */
 export interface Produced {

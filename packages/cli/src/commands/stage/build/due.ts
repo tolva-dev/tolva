@@ -6,7 +6,7 @@ import {
   type DecisionComment,
 } from '@tolva/core';
 import { repositoryPulls, type ForgeView, type Issue } from '@tolva/forge';
-import { authorsWhoWrite } from '../../../runtime/stage/answers.ts';
+import { authorsWhoWrite } from '@tolva/runtime/stage/answers.ts';
 import { approvedIdeas, featureStep, stepDue } from './feature-step.ts';
 import { discussedIdeas, goalIdeas, roundDue } from './ideas.ts';
 

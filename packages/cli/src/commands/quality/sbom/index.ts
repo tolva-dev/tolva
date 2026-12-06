@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { reportArtifacts, type ReportFormat, type SbomComponent } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface SbomResult {

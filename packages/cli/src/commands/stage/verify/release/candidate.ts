@@ -1,7 +1,7 @@
 import { readReleaseMarker, type ReleaseMarker } from '@tolva/core';
 import type { HeadRepository, RepoRef } from '@tolva/forge';
-import { fetchIfPresent } from '../../../../runtime/git/fetch.ts';
-import { gitOrUndefined } from '../../../../runtime/git/git.ts';
+import { fetchIfPresent } from '@tolva/runtime/git/fetch.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
 import { isReleaseBranch } from '../../release/branch.ts';
 
 /** A release candidate's marker, read only from tolva's release branch in the repository itself. */

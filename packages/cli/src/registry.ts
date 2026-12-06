@@ -1,5 +1,5 @@
-import type { Command } from './runtime/cli/command.ts';
-import { lazyCommand, type LazyCommand } from './runtime/cli/lazy.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { lazyCommand, type LazyCommand } from '@tolva/runtime/cli/lazy.ts';
 import { commandSpecs } from './command-specs.ts';
 
 /** Every command; a command's module is imported the first time it runs. */

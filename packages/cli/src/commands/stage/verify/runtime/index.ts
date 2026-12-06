@@ -6,10 +6,10 @@ import type {
   SelectionChange,
   SmokeOutcome,
 } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
-import { recordingsPath } from '../../../../runtime/recordings/location.ts';
-import { createRecorder, type RecordingScope } from '../../../../runtime/recordings/recorder.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { recordingsPath } from '@tolva/runtime/recordings/location.ts';
+import { createRecorder, type RecordingScope } from '@tolva/runtime/recordings/recorder.ts';
 import { readClaimCases } from './cases.ts';
 import { planDifferential, withScratch } from './differential-plan.ts';
 import { runOptions, trustReason } from './options.ts';

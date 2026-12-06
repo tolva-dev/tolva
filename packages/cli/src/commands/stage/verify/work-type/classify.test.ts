@@ -1,9 +1,9 @@
 import { matchesQuery, type EventDraft, type RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { Agent } from '@tolva/agents';
-import { builtins } from '../../../../runtime/builtins/index.ts';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { classifyPull, type PullTypeInput } from './classify.ts';
 
 const head = 'h'.repeat(40);

@@ -1,6 +1,6 @@
 import { isSmokeRegression, type CaseResult, type SmokeResult } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { table } from '../../../../runtime/report/markdown.ts';
+import { table } from '@tolva/runtime/report/markdown.ts';
 import { caseRecordings, recordingLines } from './recordings.ts';
 
 const title = 'Smoke checks';

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Command } from '../cli/command.ts';
-import { improveCommand } from '../../commands/stage/improve/index.ts';
-import { landCommand } from '../../commands/stage/land/index.ts';
-import { learnCommand } from '../../commands/stage/learn/index.ts';
-import { reviseCommand } from '../../commands/stage/revise/index.ts';
-import { fakeForge, pullDetails } from '../forge/forge.fixtures.ts';
-import { fakeIo } from '../cli/io.fixtures.ts';
-import { run } from '../cli/run.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { improveCommand } from './improve/index.ts';
+import { landCommand } from './land/index.ts';
+import { learnCommand } from './learn/index.ts';
+import { reviseCommand } from './revise/index.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 
 const held = () =>
   fakeForge({

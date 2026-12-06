@@ -1,5 +1,5 @@
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { toolEnv } from '../../../../runtime/tools/env.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { toolEnv } from '@tolva/runtime/tools/env.ts';
 import type { RunOptions } from './run.ts';
 
 export const defaultCaseTimeoutSeconds = 60;

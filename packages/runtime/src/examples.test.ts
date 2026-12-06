@@ -6,7 +6,7 @@ import { builtinPlugins } from './builtins/index.ts';
 import { loadPlugin } from './plugins.ts';
 import { registryOf } from './registry.ts';
 
-const repository = join(import.meta.dirname, '..', '..', '..', '..');
+const repository = join(import.meta.dirname, '..', '..', '..');
 const facts = { languages: [], packageManagers: [], testRunners: [], ci: [] };
 const categories = [
   'check',

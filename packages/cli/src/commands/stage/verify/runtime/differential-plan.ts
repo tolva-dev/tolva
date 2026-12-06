@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { DifferentialCheck, FileSystem } from '@tolva/core';
-import { tempDir } from '../../../../runtime/storage/temp.ts';
+import { tempDir } from '@tolva/runtime/storage/temp.ts';
 
 /** One run of a differential check: on one input, or on none when it declares no `inputs`. */
 export interface PlannedDifferential {

@@ -1,6 +1,6 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { revisionPolicy } from '../../../runtime/config/policy.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { revisionPolicy } from '@tolva/runtime/config/policy.ts';
 import { defaultBranchRef, repositoryRoot } from '../../operate/repository-root.ts';
 
 /** Where the repository the trade-off reads is checked out, its slug, and its config. */

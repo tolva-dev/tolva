@@ -1,6 +1,6 @@
 import { changelogSection, readReleaseMarker, repositorySubject, type Write } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import { gitOrUndefined } from '../../../runtime/git/git.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
 import { isReleaseBranch } from './branch.ts';
 import { tagExists } from './history.ts';
 

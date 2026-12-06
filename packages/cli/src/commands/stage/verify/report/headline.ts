@@ -1,8 +1,8 @@
 import type { ReportInput } from './input.ts';
-import { attentionSummary } from '../../../../runtime/report/attention.ts';
-import { commitUrl } from '../../../../runtime/report/links.ts';
-import { plural } from '../../../../runtime/report/markdown.ts';
-import { workTypeLine } from '../../../../runtime/report/work-type.ts';
+import { attentionSummary } from '@tolva/runtime/report/attention.ts';
+import { commitUrl } from '@tolva/runtime/report/links.ts';
+import { plural } from '@tolva/runtime/report/markdown.ts';
+import { workTypeLine } from '@tolva/runtime/report/work-type.ts';
 import { releaseLines } from './release.ts';
 
 const icons = { pass: '✅', fail: '❌', pending: '⏳', 'needs-decision': '🟡' } as const;

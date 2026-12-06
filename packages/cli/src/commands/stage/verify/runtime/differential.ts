@@ -1,6 +1,6 @@
 import type { DifferentialOutcome, SelectionChange } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 import { planDifferential, withScratch } from './differential-plan.ts';
 import { runOptions, trustReason } from './options.ts';
 import { differentialOutcome } from './outcomes.ts';

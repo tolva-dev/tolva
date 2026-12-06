@@ -7,8 +7,8 @@ import {
   type UpdateBot,
 } from '@tolva/core';
 import { slugOf, type ClosedPullRequest, type ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { git } from '../../../runtime/git/git.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 import { originOf } from '../../stage/verify/origin.ts';
 
 /**

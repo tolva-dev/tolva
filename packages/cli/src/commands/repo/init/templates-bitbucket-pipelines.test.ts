@@ -1,8 +1,8 @@
 import type { RepoFacts } from '@tolva/core';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import { memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
 import { renderWorkflow } from './workflow.ts';
 
 const pins = new Map([['tolva-dev/tolva', `tolva-dev/tolva@${'2'.repeat(40)} # v0.1.0`]]);

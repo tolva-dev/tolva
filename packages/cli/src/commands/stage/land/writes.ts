@@ -9,7 +9,7 @@ import {
   type WriteOf,
 } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
-import { pullWrite } from '../../../runtime/writer/build.ts';
+import { pullWrite } from '@tolva/runtime/writer/build.ts';
 
 /**
  * The writes an action becomes: first the label change that leaves only its progress label (and

@@ -6,10 +6,7 @@ import { forgeWriteMethods } from './packages/forge/src/forge.ts';
 
 // Temporary directories go under the managed temp root, which is removed on exit and swept when
 // a run crashed; only its helper (and the agents package's fallback) touch the system's.
-const tempHelpers = [
-  'packages/cli/src/runtime/storage/temp.ts',
-  'packages/agents/src/temp-file.ts',
-];
+const tempHelpers = ['packages/runtime/src/storage/temp.ts', 'packages/agents/src/temp-file.ts'];
 const tempMessage = 'Make temporary directories with tempDir() from runtime/storage/temp.ts.';
 const tempSelectors = [
   "ImportDeclaration[source.value=/^(node:)?os$/] ImportSpecifier[imported.name='tmpdir']",
@@ -37,7 +34,7 @@ export default defineConfig(
   {
     // Concrete plugins are loaded through the registry, never imported (docs/design/interfaces/providers.md);
     // the cli's built-in list is the one place that names them.
-    ignores: ['packages/plugins/**', 'packages/cli/src/runtime/builtins/**'],
+    ignores: ['packages/plugins/**', 'packages/runtime/src/builtins/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -60,8 +57,8 @@ export default defineConfig(
   },
   {
     // Only the writer holds the forge's write methods and pushes (docs/design/structure/writes.md).
-    files: ['packages/cli/src/**/*.ts'],
-    ignores: ['packages/cli/src/runtime/writer/**', ...tempHelpers, ...testFiles],
+    files: ['packages/{cli,ci,runtime}/src/**/*.ts'],
+    ignores: ['packages/runtime/src/writer/**', ...tempHelpers, ...testFiles],
     rules: {
       'no-restricted-syntax': [
         'error',

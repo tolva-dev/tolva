@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { CheckReport, Module } from '@tolva/core';
-import { gitTree } from '../../../runtime/git/tree.ts';
-import { fetchAllowed } from '../../../runtime/tools/local.ts';
-import type { BundledTools } from '../../../runtime/measure/bundled-tools.ts';
+import { gitTree } from '@tolva/runtime/git/tree.ts';
+import { fetchAllowed } from '@tolva/runtime/tools/local.ts';
+import type { BundledTools } from '@tolva/runtime/measure/bundled-tools.ts';
 import type { MeasureOptions } from './measure.ts';
 
 /** What else the base measurement reads, such as the benchmark baseline the head carries. */

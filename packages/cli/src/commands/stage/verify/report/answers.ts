@@ -1,5 +1,5 @@
 import { verdictTopic, type Answers, type IgnoredBecause } from '@tolva/core';
-import { describeOverride } from '../../../../runtime/stage/overrides.ts';
+import { describeOverride } from '@tolva/runtime/stage/overrides.ts';
 import type { ReportInput } from './input.ts';
 
 type Ignored = Answers['ignored'][number];

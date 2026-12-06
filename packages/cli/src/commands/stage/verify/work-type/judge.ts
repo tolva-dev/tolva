@@ -1,12 +1,12 @@
 import { runTask, type Agent } from '@tolva/agents';
 import { renderReport, revisionOf, type RunEvent, type WorkType } from '@tolva/core';
-import type { AgentsFor } from '../../../../runtime/agents.ts';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { intentRules } from '../../../../runtime/config/intents.ts';
-import { taskBudget } from '../../../../runtime/limits/budget.ts';
-import type { JudgedType } from '../../../../runtime/recipes/classify.ts';
-import { classifyTask } from '../../../../runtime/recipes/classify-task.ts';
-import { judgmentEvents } from '../../../../runtime/stage/judgment-events.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
+import type { JudgedType } from '@tolva/runtime/recipes/classify.ts';
+import { classifyTask } from '@tolva/runtime/recipes/classify-task.ts';
+import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
 import { verdictOf } from '../../build/implement-judge.ts';
 
 /** The stage `classify-work` calls on pull requests are recorded and budgeted under. */

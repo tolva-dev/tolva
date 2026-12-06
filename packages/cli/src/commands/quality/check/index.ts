@@ -10,25 +10,25 @@ import {
   type MeasurementScope,
   type Module,
 } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { readHistory } from '../../../runtime/history/history-store.ts';
-import { recordMeasurement, repositoryScope } from '../../../runtime/history/measurements.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { artifactsFrom } from '@tolva/runtime/forge/artifacts.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { readHistory } from '@tolva/runtime/history/history-store.ts';
+import { recordMeasurement, repositoryScope } from '@tolva/runtime/history/measurements.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
 import { bundleIdentity, cachedBaseReport } from './base-cache.ts';
 import { measure } from './measure.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
-import { ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
-import { revisionPolicy } from '../../../runtime/config/policy.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import { ownerRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { revisionPolicy } from '@tolva/runtime/config/policy.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 import { commandSpecs } from '../../../command-specs.ts';
-import { bundleArtifactSource, headBundle } from '../../../runtime/measure/option.ts';
+import { bundleArtifactSource, headBundle } from '@tolva/runtime/measure/option.ts';
 
 export interface CheckSources {
   workingTree(root: string): FileSystem;

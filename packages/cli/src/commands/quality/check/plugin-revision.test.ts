@@ -2,13 +2,16 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkCommand } from '../../commands/quality/check/index.ts';
-import { fakeIo } from '../cli/io.fixtures.ts';
-import { run } from '../cli/run.ts';
-import { basePolicy } from '../config/policy.ts';
-import { commitOnMain, repositoryWithRemote, writeFiles } from '../git/git.fixtures.ts';
-import { loadRegistry } from '../plugins.ts';
-import { materializePlugin, releasePluginRevisions } from './materialize.ts';
+import { checkCommand } from './index.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { basePolicy } from '@tolva/runtime/config/policy.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import {
+  materializePlugin,
+  releasePluginRevisions,
+} from '@tolva/runtime/plugin-revision/materialize.ts';
 
 /** A plugin that leaves `ran-<version>` in `root` when imported; its version comes from a helper. */
 const plugin = (root: string) => `

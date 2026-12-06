@@ -1,5 +1,5 @@
 import type { CaseResult } from '@tolva/core';
-import { capped } from '../../../../runtime/report/markdown.ts';
+import { capped } from '@tolva/runtime/report/markdown.ts';
 
 /** Where each result on either side was kept, head first. */
 export function caseRecordings(

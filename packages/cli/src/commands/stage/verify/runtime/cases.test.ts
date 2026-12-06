@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { memoryFs } from '../../../../runtime/cli/io.fixtures.ts';
+import { memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
 import { readClaimCases } from './cases.ts';
 
 const feature = (status: string) =>

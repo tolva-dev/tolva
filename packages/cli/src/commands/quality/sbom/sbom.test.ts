@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { sbomCommand } from './index.ts';
 
 const listing = JSON.stringify({

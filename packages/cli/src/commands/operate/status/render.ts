@@ -1,7 +1,7 @@
 import { workSubjectText } from '@tolva/core';
 import type { ForgeQuota } from '@tolva/forge';
-import type { StatusItem } from '../../../runtime/daemon/status-file.ts';
-import { storageLines } from '../../../runtime/storage/render.ts';
+import type { StatusItem } from '@tolva/runtime/daemon/status-file.ts';
+import { storageLines } from '@tolva/runtime/storage/render.ts';
 import type { BudgetRow } from './budgets.ts';
 import type { StatusView } from './index.ts';
 

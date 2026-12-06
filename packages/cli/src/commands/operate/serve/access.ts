@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import type { OwnerConfig } from '../../../runtime/config/config.ts';
+import type { OwnerConfig } from '@tolva/runtime/config/config.ts';
 
 /** Who may act through the server: the token actions carry, and whether the page embeds it. */
 export interface Access {

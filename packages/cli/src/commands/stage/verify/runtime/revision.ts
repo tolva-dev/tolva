@@ -1,6 +1,6 @@
 import { declaredChecks, type RuntimeResults } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 import { readClaimCases } from './cases.ts';
 import { runOptions } from './options.ts';
 import { runtimeResults } from './results.ts';

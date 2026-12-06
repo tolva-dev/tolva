@@ -1,20 +1,20 @@
 import type { Module } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { baseCommit } from '../../../runtime/git/fetch.ts';
-import { applyIssueSteps, type IssueResult } from '../../../runtime/issues/issues.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
-import { resolveModules } from '../../../runtime/plugins.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { applyIssueSteps, type IssueResult } from '@tolva/runtime/issues/issues.ts';
+import { writeAccess } from '@tolva/runtime/writer/access.ts';
+import { resolveModules } from '@tolva/runtime/plugins.ts';
+import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
 import { measure } from '../../quality/check/measure.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { ledgerLabel } from './body.ts';
 import { planLedger, plannedWork } from './plan.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface LedgerView {

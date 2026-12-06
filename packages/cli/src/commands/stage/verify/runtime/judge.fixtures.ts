@@ -1,5 +1,5 @@
 import type { Agent } from '@tolva/agents';
-import type { AgentPicker } from '../../../../runtime/agents.ts';
+import type { AgentPicker } from '@tolva/runtime/agents.ts';
 
 /**
  * An agent that answers every `judge-case` call with `result`, and the prompts of those calls; a

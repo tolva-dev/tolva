@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parseUnifiedDiff, type Module } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import { ignoreFindings } from './ignores.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const module: Module = {
   id: 'tool',

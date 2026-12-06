@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { ArtifactFiles, ArtifactSource, Producer, ProducerInput } from '@tolva/core';
-import { directoryArtifacts } from '../../../runtime/forge/artifacts.ts';
+import { directoryArtifacts } from '@tolva/runtime/forge/artifacts.ts';
 
 /** Where repository-side reports are looked for, in order; `checkout` only for the working tree. */
 export interface ReportSources {

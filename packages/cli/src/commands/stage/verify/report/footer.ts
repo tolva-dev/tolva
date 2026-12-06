@@ -1,6 +1,6 @@
-import { version } from '../../../../runtime/cli/version.ts';
+import { version } from '@tolva/runtime/cli/version.ts';
 import type { ReportInput } from './input.ts';
-import { commitUrl } from '../../../../runtime/report/links.ts';
+import { commitUrl } from '@tolva/runtime/report/links.ts';
 
 /** Which tolva and which policy judged the head, and how to judge it again. */
 export function footer({ forge, policy, number }: ReportInput): string[] {

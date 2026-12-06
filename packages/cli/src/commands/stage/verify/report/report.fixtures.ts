@@ -5,7 +5,7 @@ import {
   type DiffSignal,
 } from '@tolva/core';
 import type { ReportInput } from './input.ts';
-import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
 
 export const head = 'c3f8bb0'.padEnd(40, '0');
 

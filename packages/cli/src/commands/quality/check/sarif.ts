@@ -1,5 +1,5 @@
 import type { CheckReport, DiffReport, Signal } from '@tolva/core';
-import { version } from '../../../runtime/cli/version.ts';
+import { version } from '@tolva/runtime/cli/version.ts';
 
 const levels = { high: 'error', medium: 'warning', low: 'note' } as const;
 const schema = 'https://json.schemastore.org/sarif-2.1.0.json';

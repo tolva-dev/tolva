@@ -1,7 +1,7 @@
 import type { ChangedFile } from '../change-summary.ts';
 import type { ReportInput, Section } from './input.ts';
-import { at, type Links } from '../../../../runtime/report/links.ts';
-import { more, plural, table } from '../../../../runtime/report/markdown.ts';
+import { at, type Links } from '@tolva/runtime/report/links.ts';
+import { more, plural, table } from '@tolva/runtime/report/markdown.ts';
 
 const maxPerGroup = 50;
 

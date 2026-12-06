@@ -5,10 +5,10 @@ import {
   type DifferentialResult,
   type WriteSource,
 } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { planIssues } from '../../../../runtime/issues/issues.ts';
-import type { WriteAccess } from '../../../../runtime/writer/access.ts';
-import type { Written } from '../../../../runtime/writer/writer.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { planIssues } from '@tolva/runtime/issues/issues.ts';
+import type { WriteAccess } from '@tolva/runtime/writer/access.ts';
+import type { Written } from '@tolva/runtime/writer/writer.ts';
 
 /** New ideas one run may open; the rest wait for a later run with the same difference. */
 const maxNew = 3;

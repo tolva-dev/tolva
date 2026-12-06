@@ -1,6 +1,6 @@
 import { plannedLabel, readFingerprint } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import type { IssueDraft } from '../../../runtime/issues/issues.ts';
+import type { IssueDraft } from '@tolva/runtime/issues/issues.ts';
 import type { PlanItem } from './plan-summary.ts';
 
 /** Pure: the fingerprint of the issue planned for `key` of an idea's plan. */

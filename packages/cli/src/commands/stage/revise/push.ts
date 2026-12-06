@@ -5,12 +5,12 @@ import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
-import { fetchOrigin } from '../../../runtime/git/fetch.ts';
-import { botIdentity, git } from '../../../runtime/git/git.ts';
-import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
+import { fetchOrigin } from '@tolva/runtime/git/fetch.ts';
+import { botIdentity, git } from '@tolva/runtime/git/git.ts';
+import type { TaskBudgets } from '@tolva/runtime/limits/budget.ts';
 import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
 import { runTests } from './agent-repair.ts';
-import { tempDir } from '../../../runtime/storage/temp.ts';
+import { tempDir } from '@tolva/runtime/storage/temp.ts';
 
 const sh = promisify(execFile);
 

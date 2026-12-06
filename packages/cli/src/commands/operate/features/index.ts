@@ -1,7 +1,7 @@
 import { featureStatuses, type FileSystem } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
 import { featureViews } from '../../feature/views.ts';
 import { defaultBranchRef, repositoryRoot } from '../repository-root.ts';
 import { featuresByStatus, type FeaturesByStatus } from './groups.ts';

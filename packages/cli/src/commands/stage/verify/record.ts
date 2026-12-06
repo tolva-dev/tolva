@@ -18,9 +18,9 @@ import {
   type VerifyOutcome,
 } from '@tolva/core';
 import { slugOf, type ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { EventRecorder } from '../../../runtime/history/events.ts';
-import { recordMeasurement } from '../../../runtime/history/measurements.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { EventRecorder } from '@tolva/runtime/history/events.ts';
+import { recordMeasurement } from '@tolva/runtime/history/measurements.ts';
 import { statusContext, type Change } from './gather.ts';
 
 /** The head's measurement and runtime results, answers, findings, verdict, trade-off, and any ask. */

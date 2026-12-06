@@ -1,9 +1,9 @@
 import type { ForgeView } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { actionsApi, actionsWorkflow } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { actionsApi, actionsWorkflow } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 import { changeBundles } from './bundles.ts';
 
 const manifest = (commit: string) =>

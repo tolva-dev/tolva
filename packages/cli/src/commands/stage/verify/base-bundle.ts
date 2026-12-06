@@ -1,4 +1,4 @@
-import type { Bundle } from '../../../runtime/measure/bundle.ts';
+import type { Bundle } from '@tolva/runtime/measure/bundle.ts';
 
 /**
  * Where the base's artifact indicators (tests, coverage, SARIF, the SBOM) came from: the bundle its

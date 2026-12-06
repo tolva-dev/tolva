@@ -5,7 +5,7 @@ import type {
   TradeoffOutcome,
   TradeoffPolicy,
 } from '@tolva/core';
-import type { RecipeSettings } from '../../../../runtime/recipes/settings.ts';
+import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 
 /** The pull request head an intent check is made and recorded for. */
 export interface IntentWhere {

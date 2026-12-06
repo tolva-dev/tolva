@@ -7,11 +7,11 @@ import {
   type PackSmoke,
   type PackStep,
 } from '@tolva/core';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../../runtime/git/git-filesystem.ts';
-import { withWorktree } from '../../../../runtime/git/worktree.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
 import { runOptions, trustReason } from '../runtime/options.ts';
-import { tempDir } from '../../../../runtime/storage/temp.ts';
+import { tempDir } from '@tolva/runtime/storage/temp.ts';
 
 /** How long one pack, install, or load step may take. */
 export const packStepSeconds = 600;

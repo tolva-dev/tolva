@@ -1,10 +1,10 @@
 import type { EventQuery, Module, RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { fakeIo, memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
-import { entryOf } from '../../../runtime/registry.ts';
-import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
+import { fakeIo, memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
+import { entryOf } from '@tolva/runtime/registry.ts';
+import { recordingTools, toyModule } from '@tolva/runtime/tools/tools.fixtures.ts';
 import { checkCommand } from './index.ts';
 
 const actions = entryOf(builtins, 'modules', 'actions') as Module;

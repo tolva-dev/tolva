@@ -1,7 +1,7 @@
 import type { PatchCoverageOutcome } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { at, blobUrl, rangeLabel, ranges, type Links } from '../../../../runtime/report/links.ts';
-import { more, table } from '../../../../runtime/report/markdown.ts';
+import { at, blobUrl, rangeLabel, ranges, type Links } from '@tolva/runtime/report/links.ts';
+import { more, table } from '@tolva/runtime/report/markdown.ts';
 
 const maxFiles = 30;
 const maxRanges = 15;

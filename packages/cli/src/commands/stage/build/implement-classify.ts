@@ -14,9 +14,9 @@ import {
   doableTypes,
   typeSettings,
   type Doable,
-} from '../../../runtime/recipes/classify.ts';
-import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
-import { authorsWhoWrite } from '../../../runtime/stage/answers.ts';
+} from '@tolva/runtime/recipes/classify.ts';
+import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import { authorsWhoWrite } from '@tolva/runtime/stage/answers.ts';
 import { canBuild } from './implement-bindings.ts';
 import { judgeType, textVersion } from './implement-judge.ts';
 import type { ImplementContext } from './implement-context.ts';

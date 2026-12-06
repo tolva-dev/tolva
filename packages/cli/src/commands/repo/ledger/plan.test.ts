@@ -1,7 +1,7 @@
 import type { CheckReport, Module, Signal } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
-import { issueBody } from '../../../runtime/issues/issues.ts';
+import { issueBody } from '@tolva/runtime/issues/issues.ts';
 import { ledgerLabel, planDraft, ruleDraft } from './body.ts';
 import { planLedger, type LedgerInputs } from './plan.ts';
 

@@ -8,7 +8,7 @@ import {
   type EventDraft,
 } from '@tolva/core';
 import { slugOf, type ForgeView } from '@tolva/forge';
-import { authorsWhoWrite } from '../../../../runtime/stage/answers.ts';
+import { authorsWhoWrite } from '@tolva/runtime/stage/answers.ts';
 
 /**
  * The latest `/tolva type <work-type>` answer on the pull request; the decision events of its

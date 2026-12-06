@@ -1,10 +1,10 @@
 import { releaseMarker, type RunEvent } from '@tolva/core';
 import type { ProcessInput } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../../runtime/cli/run.ts';
-import { builtinModules } from '../../../../runtime/builtins/index.ts';
-import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { noAgents, payloadsOf, pullRequest } from '../runtime/runtime.fixtures.ts';
 import { verifyCommand } from '../index.ts';
 import { candidateOf, releaseBase } from './candidate.ts';

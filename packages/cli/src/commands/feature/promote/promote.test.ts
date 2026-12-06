@@ -1,7 +1,7 @@
 import { parseFeature, type FeatureFile, type RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { claimResult } from '../../../runtime/history/run-log.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { claimResult } from '@tolva/runtime/history/run-log.fixtures.ts';
 import { featureText, pushingRepository, runIn } from '../lifecycle.fixtures.ts';
 import { featurePromoteCommand } from './index.ts';
 import { promotedFeature, promotionStep } from './plan.ts';

@@ -1,18 +1,18 @@
 import { writeEffect, type Action, type Write } from '@tolva/core';
 import type { Forge, PullRequestDetails } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { basePolicy } from '../../../runtime/config/policy.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { reconcileOnce } from '../../../runtime/stage/reconcile.ts';
-import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
-import { pullWrite } from '../../../runtime/writer/build.ts';
-import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { basePolicy } from '@tolva/runtime/config/policy.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { reconcileOnce } from '@tolva/runtime/stage/reconcile.ts';
+import { writeAccess, type WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { pullWrite } from '@tolva/runtime/writer/build.ts';
+import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import { decideRevise } from './decide.ts';
 import { applyPush, defaultRepairAgent, type RepairAgent, type Repaired } from './pushed.ts';
 import { escalateWrites, reviseSource } from './push-writes.ts';
 import { readRevise, type ReviseSnapshot } from './snapshot.ts';
-import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { pullSubject, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ReviseResult {

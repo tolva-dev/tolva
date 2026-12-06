@@ -1,13 +1,13 @@
 import { resolve } from 'node:path';
 import type { ArtifactSource, FileSystem } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
-import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { gitTree } from '../../../runtime/git/tree.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { artifactsFrom } from '@tolva/runtime/forge/artifacts.ts';
+import { ciArtifacts } from '@tolva/runtime/forge/ci-artifacts.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { gitTree } from '@tolva/runtime/git/tree.ts';
 import type { ReportSources } from './collect.ts';
 
 /** What `tolva measure` measures: `--rev`, or the working tree at HEAD. */

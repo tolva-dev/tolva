@@ -1,13 +1,13 @@
 import { vi } from 'vitest';
 import { matchesQuery, type EventReader, type RunEvent } from '@tolva/core';
-import { fakeForge } from '../../../../runtime/forge/forge.fixtures.ts';
-import { pushPullRequest, repositoryWithRemote } from '../../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../../runtime/cli/run.ts';
-import { builtinModules } from '../../../../runtime/builtins/index.ts';
-import type { AgentPicker } from '../../../../runtime/agents.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { pushPullRequest, repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import type { AgentPicker } from '@tolva/runtime/agents.ts';
 import { verifyCommand } from '../index.ts';
-import { temporaryDirectory } from '../../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const ownerConfig = '/home/user/.config/tolva/config.yml';
 

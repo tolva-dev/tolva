@@ -1,10 +1,10 @@
 import { runTask, type TaskOutcome } from '@tolva/agents';
 import { renderReport, type ReleaseProse } from '@tolva/core';
-import { taskAgent, type AgentsFor } from '../../../runtime/agents.ts';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { dailyBudgetLimit, taskBudget } from '../../../runtime/limits/budget.ts';
-import { withinWork } from '../../../runtime/limits/work.ts';
-import { withWorkType, type RecipeSettings } from '../../../runtime/recipes/settings.ts';
+import { taskAgent, type AgentsFor } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { dailyBudgetLimit, taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { withinWork } from '@tolva/runtime/limits/work.ts';
+import { withWorkType, type RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import { draftEvents } from '../../repo/init/draft-event.ts';
 import { notesTask, type NotesInput } from './notes-task.ts';
 

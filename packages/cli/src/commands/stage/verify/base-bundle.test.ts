@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Bundle } from '../../../runtime/measure/bundle.ts';
+import type { Bundle } from '@tolva/runtime/measure/bundle.ts';
 import { awaitedBundle, type BaseRun, type Clock } from './base-bundle.ts';
 
 const bundle = { manifest: { commit: 'b' } } as unknown as Bundle;

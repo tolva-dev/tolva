@@ -1,15 +1,15 @@
 import type { Classification, WorkProfile } from '@tolva/core';
 import { slugOf, type ForgeView, type PullRequestDetails } from '@tolva/forge';
-import type { AgentsFor } from '../../../../runtime/agents.ts';
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import {
   classifyWork,
   doableTypes,
   typeSettings,
   type Doable,
-} from '../../../../runtime/recipes/classify.ts';
-import { configuresTypes, type RecipeSettings } from '../../../../runtime/recipes/settings.ts';
-import type { Registry } from '../../../../runtime/registry.ts';
+} from '@tolva/runtime/recipes/classify.ts';
+import { configuresTypes, type RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { judgePullType } from './judge.ts';
 import { overrideOnPull } from './override.ts';
 import { plannedOf, recordOnce } from './record.ts';

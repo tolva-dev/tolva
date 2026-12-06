@@ -1,15 +1,15 @@
 import { bundleArtifact, type ArtifactSource } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { artifactsFrom } from '../../../runtime/forge/artifacts.ts';
-import { ciArtifacts, ciRunning } from '../../../runtime/forge/ci-artifacts.ts';
-import { bundleOfFiles, type Bundle } from '../../../runtime/measure/bundle.ts';
-import type { BundledTools } from '../../../runtime/measure/bundled-tools.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { artifactsFrom } from '@tolva/runtime/forge/artifacts.ts';
+import { ciArtifacts, ciRunning } from '@tolva/runtime/forge/ci-artifacts.ts';
+import { bundleOfFiles, type Bundle } from '@tolva/runtime/measure/bundle.ts';
+import type { BundledTools } from '@tolva/runtime/measure/bundled-tools.ts';
 import {
   assertBundleOf,
   bundleArtifactSource,
   bundleOption,
-} from '../../../runtime/measure/option.ts';
+} from '@tolva/runtime/measure/option.ts';
 import { awaitedBundle, type BaseRun, type Baseline } from './base-bundle.ts';
 import { secondsOption } from './seconds.ts';
 

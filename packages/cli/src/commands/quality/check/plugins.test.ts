@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkCommand } from '../commands/quality/check/index.ts';
-import { writeFiles } from './git/git.fixtures.ts';
-import { fakeIo } from './cli/io.fixtures.ts';
-import { loadRegistry } from './plugins.ts';
-import { run } from './cli/run.ts';
-import { temporaryDirectory } from './temporary.fixtures.ts';
+import { checkCommand } from './index.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const pluginSource = (name: string, id: string) => `
 export default {

@@ -64,13 +64,14 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           (cd packages/cli && npm version "$VERSION" --no-git-tag-version)
+          (cd packages/runtime && npm version "$VERSION" --no-git-tag-version)
           (cd packages/plugin && npm version "$VERSION" --no-git-tag-version)
       - name: Write CHANGELOG.md and the release notes
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           node scripts/changelog.ts "$VERSION" "$RUNNER_TEMP/release-notes.md"
-          pnpm exec prettier --write CHANGELOG.md packages/cli/package.json packages/plugin/package.json
+          pnpm exec prettier --write CHANGELOG.md packages/{cli,runtime,plugin}/package.json
       - name: Embed the SHA-256 of the pinned engine's packages, once they are published
         id: engine
         env:
@@ -80,7 +81,7 @@ jobs:
           if npm view "@tolva/metrics-wasm@$engine" version > /dev/null 2>&1; then
             gh release download "tolva-metrics-v$engine" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
             node scripts/engine-checksums.ts "$RUNNER_TEMP/SHA256SUMS"
-            pnpm exec prettier --write packages/cli/src/runtime/tools/embedded-checksums.ts
+            pnpm exec prettier --write packages/runtime/src/tools/embedded-checksums.ts
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::@tolva/metrics-* $engine is not published; @tolva/cli ships without the engine (see engine-release.yml)"
@@ -91,8 +92,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CHANGELOG.md packages/cli/package.json packages/plugin/package.json \
-            packages/cli/src/runtime/tools/embedded-checksums.ts
+          git add CHANGELOG.md packages/{cli,runtime,plugin}/package.json \
+            packages/runtime/src/tools/embedded-checksums.ts
           git commit -m "chore(release): v$VERSION"
           git tag "v$VERSION"
           git push origin HEAD:main "v$VERSION"

@@ -1,10 +1,10 @@
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
 import { attemptVersion } from '../../stage/build/implement-attempts.ts';
-import { memoryReader } from '../../../runtime/history/events.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { memoryReader } from '@tolva/runtime/history/events.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { commandRun, pull } from './daemon.fixtures.ts';
-import { SubjectBusy } from '../../../runtime/locks/subject.ts';
+import { SubjectBusy } from '@tolva/runtime/locks/subject.ts';
 import { runPass, type PassDependencies } from './pass.ts';
 
 function deps(overrides: Partial<PassDependencies> = {}) {

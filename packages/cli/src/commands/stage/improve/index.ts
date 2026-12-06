@@ -7,29 +7,29 @@ import {
   type Module,
 } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import { pickAgents, taskAgent, type AgentChoice } from '../../../runtime/agents.ts';
-import { recipeSettings } from '../../../runtime/recipes/settings.ts';
+import { pickAgents, taskAgent, type AgentChoice } from '@tolva/runtime/agents.ts';
+import { recipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import { fixType } from './agent-fix.ts';
 import {
   exitCodes,
   type Command,
   type CommandContext,
   type ExitCode,
-} from '../../../runtime/cli/command.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
+} from '@tolva/runtime/cli/command.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { applyCandidate, type Applied } from './apply.ts';
 import { gatherInputs, planIn } from './plan.ts';
 import { branchFor, type Candidate } from './select.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
-import type { Registry } from '../../../runtime/registry.ts';
-import { heldBy } from '../../../runtime/stage/hold.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
-import { plannedProposal } from '../../../runtime/writer/proposal.ts';
-import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import { builtinModules, builtinPlugins } from '@tolva/runtime/builtins/index.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { heldBy } from '@tolva/runtime/stage/hold.ts';
+import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
+import { writeAccess } from '@tolva/runtime/writer/access.ts';
+import { plannedProposal } from '@tolva/runtime/writer/proposal.ts';
+import { repositoryWork, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ImproveView {

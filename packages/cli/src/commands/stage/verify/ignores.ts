@@ -6,7 +6,7 @@ import {
   type Module,
   type TransitionFinding,
 } from '@tolva/core';
-import { gitOrUndefined } from '../../../runtime/git/git.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
 
 /**
  * Ignores the change adds to any ignore file the modules' tools read under the policy's module

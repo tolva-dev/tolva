@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { version } from '../../../../runtime/cli/version.ts';
+import { version } from '@tolva/runtime/cli/version.ts';
 import { verifyReport } from './index.ts';
-import { fitted } from '../../../../runtime/report/limit.ts';
-import { fakeSite } from '../../../../runtime/forge/forge.fixtures.ts';
-import { ranges } from '../../../../runtime/report/links.ts';
+import { fitted } from '@tolva/runtime/report/limit.ts';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { ranges } from '@tolva/runtime/report/links.ts';
 import { head, indicator, quality, sampleInput, signal } from './report.fixtures.ts';
 
 const blob = `https://github.com/o/r/blob/${head}`;

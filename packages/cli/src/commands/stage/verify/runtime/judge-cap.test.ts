@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Config } from '../../../../runtime/config/config.ts';
+import type { Config } from '@tolva/runtime/config/config.ts';
 import { callAllowance, defaultJudgeCalls, judgeCallCap } from './judge-cap.ts';
 
 function config(owner?: number, repo?: number): Config {

@@ -9,10 +9,10 @@ import {
   type Module,
   type ToolSource,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
-import { noBundle, type BundledTools } from '../../../runtime/measure/bundled-tools.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
+import { noBundle, type BundledTools } from '@tolva/runtime/measure/bundled-tools.ts';
 import type { ChangeBundles } from './bundles.ts';
 
 export interface ApiSources {

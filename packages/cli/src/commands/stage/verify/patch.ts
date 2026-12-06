@@ -5,8 +5,8 @@ import {
   type FileSystem,
   type PatchCoverageOutcome,
 } from '@tolva/core';
-import type { Registry } from '../../../runtime/registry.ts';
-import { reportsIn } from '../../../runtime/reports.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { reportsIn } from '@tolva/runtime/reports.ts';
 import { patchCoverage } from './patch-coverage.ts';
 
 /** The CI artifacts of the head and the loaded report formats that parse them. */

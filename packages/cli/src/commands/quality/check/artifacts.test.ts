@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { artifactsFrom, directoryArtifacts } from './artifacts.ts';
-import { writeFiles } from '../git/git.fixtures.ts';
-import { fakeIo } from '../cli/io.fixtures.ts';
-import { commands } from '../../registry.ts';
-import { run } from '../cli/run.ts';
-import { temporaryDirectory } from '../temporary.fixtures.ts';
+import { artifactsFrom, directoryArtifacts } from '@tolva/runtime/forge/artifacts.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { commands } from '../../../registry.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 describe('directoryArtifacts', () => {
   it('reads every file of an artifact directory by relative path', async () => {
@@ -34,7 +34,7 @@ describe('directoryArtifacts', () => {
 
 describe('quality:check --diff with artifacts', () => {
   it('does not count signals of indicators the base could not measure as new', async () => {
-    const { repositoryWithRemote } = await import('../git/git.fixtures.ts');
+    const { repositoryWithRemote } = await import('@tolva/runtime/git/git.fixtures.ts');
     const { root } = await repositoryWithRemote({ 'src/a.ts': '' });
     await writeFiles(root, {
       'artifacts/tolva-coverage/lcov.info': 'SF:src/a.ts\nDA:1,0\nend_of_record\n',

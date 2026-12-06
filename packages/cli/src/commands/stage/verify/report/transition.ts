@@ -1,7 +1,7 @@
 import type { TransitionFinding } from '@tolva/core';
 import type { ChangedFile } from '../change-summary.ts';
 import type { ReportInput, Section } from './input.ts';
-import { plural, table } from '../../../../runtime/report/markdown.ts';
+import { plural, table } from '@tolva/runtime/report/markdown.ts';
 
 /** The diff budget with counted and uncounted lines apart, and how tests changed. */
 export function transitionSection({ outcome, change }: ReportInput): Section {

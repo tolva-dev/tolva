@@ -1,4 +1,4 @@
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 
 /** A seconds option's value, or `fallback` when it is not given. */
 export function secondsOption(value: unknown, name: string, fallback: number): number {

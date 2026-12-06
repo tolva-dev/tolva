@@ -10,10 +10,10 @@ import {
   type Write,
 } from '@tolva/core';
 import { siteOf, slugOf, type Forge, type ForgeView, type RepoRef } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { pickAgents, type AgentPicker } from '../../../runtime/agents.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { pickAgents, type AgentPicker } from '@tolva/runtime/agents.ts';
 import { pullFromEvent, writeSummary } from './ci.ts';
 import { gatherChange, statusContext, type Change } from './gather.ts';
 import { withIntent, type IntentSources } from './intent/judge.ts';
@@ -21,13 +21,13 @@ import { recipeEvidenceAt } from './recipe-evidence.ts';
 import { recordJudgment } from './record.ts';
 import { verifyReport, type ReportInput } from './report/index.ts';
 import { fileDifferences } from './runtime/difference-ideas.ts';
-import { loadRegistry, ownerRegistry, resolveModules } from '../../../runtime/plugins.ts';
-import { basePolicy } from '../../../runtime/config/policy.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
-import { pullWrite } from '../../../runtime/writer/build.ts';
-import { throwFailure, type Writer, type Written } from '../../../runtime/writer/writer.ts';
-import { pullSubject, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { loadRegistry, ownerRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
+import { basePolicy } from '@tolva/runtime/config/policy.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { writeAccess, type WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { pullWrite } from '@tolva/runtime/writer/build.ts';
+import { throwFailure, type Writer, type Written } from '@tolva/runtime/writer/writer.ts';
+import { pullSubject, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface VerifyResult extends ReportInput {

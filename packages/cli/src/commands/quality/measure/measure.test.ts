@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { BundleManifest, Module } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { recordingTools, toy, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { recordingTools, toy, toyModule } from '@tolva/runtime/tools/tools.fixtures.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
 import { checkCommand } from '../check/index.ts';
 import { measureCommand } from './index.ts';
 

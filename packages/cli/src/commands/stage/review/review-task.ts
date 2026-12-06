@@ -1,7 +1,7 @@
 import { buildTask, stopReason, type AgentReport, type AgentTask } from '@tolva/agents';
 import type { ModelFinding } from '@tolva/core';
-import { withinDeadline, type TaskBudgets } from '../../../runtime/limits/budget.ts';
-import { withWorkType } from '../../../runtime/recipes/settings.ts';
+import { withinDeadline, type TaskBudgets } from '@tolva/runtime/limits/budget.ts';
+import { withWorkType } from '@tolva/runtime/recipes/settings.ts';
 import { dependencyPrompt } from './dependency/prompt.ts';
 import { pullAttachments, reviewPrompt, type PullContext } from './prompts.ts';
 

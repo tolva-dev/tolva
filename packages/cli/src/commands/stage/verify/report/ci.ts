@@ -1,6 +1,6 @@
 import type { CheckConclusion, ExternalCheck, VerifyOutcome } from '@tolva/core';
 import type { ReportInput, Section } from './input.ts';
-import { more, plural, table } from '../../../../runtime/report/markdown.ts';
+import { more, plural, table } from '@tolva/runtime/report/markdown.ts';
 
 const maxChecks = 50;
 const order: Record<CheckConclusion, number> = {

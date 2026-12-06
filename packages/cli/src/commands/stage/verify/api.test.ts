@@ -1,10 +1,10 @@
 import { apiSurfaceTool, type Ecosystem, type Module, type ToolSource } from '@tolva/core';
 import { toolsOf } from '@tolva/core/testing';
 import { describe, expect, it } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { entryPath, entryText } from '../../../runtime/measure/bundle-entries.ts';
-import { bundleOfFiles } from '../../../runtime/measure/bundle.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { entryPath, entryText } from '@tolva/runtime/measure/bundle-entries.ts';
+import { bundleOfFiles } from '@tolva/runtime/measure/bundle.ts';
 import { apiOutcome } from './api.ts';
 
 const engine: Module = {
