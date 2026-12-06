@@ -27,6 +27,7 @@ export * from './ignore-files.ts';
 export * from './license-text.ts';
 export * from './lint-rules.ts';
 export * from './measured-files.ts';
+export * from './memo.ts';
 export * from './notifiers.ts';
 export * from './package-releases.ts';
 export * from './providers.ts';

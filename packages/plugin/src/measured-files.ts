@@ -1,6 +1,7 @@
 import { codeMetrics, type MeasuredFile } from './code-metrics.ts';
 import type { Aspect, MetricKind, Rule, RuleInput } from './contract.ts';
 import { outputIfRan } from './helpers.ts';
+import { memoizeWeak } from './memo.ts';
 import { isGenerated, isTestFile } from './source-files.ts';
 
 /** A raw value over the engine's files: maintainability and lower-is-better unless given. */
@@ -46,7 +47,10 @@ function overFiles<T>(read: (files: MeasuredFile[]) => T) {
 
 /** The engine's non-test, non-generated files; undefined where it did not run. */
 export function measuredProductFiles(input: RuleInput): MeasuredFile[] | undefined {
-  return outputIfRan(input, codeMetrics)?.filter(
-    (file) => !isTestFile(file.path) && !isGenerated(file.path, input.ecosystems),
-  );
+  const files = outputIfRan(input, codeMetrics);
+  return files && productFiles(files, input.ecosystems);
 }
+
+const productFiles = memoizeWeak((files: MeasuredFile[], ecosystems: RuleInput['ecosystems']) =>
+  files.filter((file) => !isTestFile(file.path) && !isGenerated(file.path, ecosystems)),
+);
