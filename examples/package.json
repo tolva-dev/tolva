@@ -4,6 +4,10 @@
   "private": true,
   "description": "Example tolva plugins, one per category, typechecked against @tolva/plugin",
   "type": "module",
+  "exports": {
+    "./plugins/*": "./plugins/*/index.ts",
+    "./license-header": "./tolva-plugin-license-header/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p ."
   },

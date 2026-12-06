@@ -125,6 +125,14 @@ first call, without a cursor, only takes a baseline. GitHub implements it with c
 (ETags, so an unchanged read costs no rate limit) on the open pull list sorted by `updated_at`, the
 combined status and check suites of each non-draft head, the comments since the last look, and the
 default branch. A forge without it leaves the daemon to its periodic sweep.
+Every GET the GitHub and GitLab forges make outside the feed goes through `cachingFetch` from
+`@tolva/forge`: an answer with an ETag is kept per credential, accept header, and URL (the
+process-wide `sharedEtags`, 1000 answers, none over 1 MB or not JSON), the same read is asked again
+with `If-None-Match`, and a 304 is served from the kept body, so repeated reads within a command and
+across the daemon's passes cost no rate limit. `retryingFetch` waits out a throttle once (429, or
+403 with `Retry-After` or an exhausted limit) when the wait is at most a minute, else fails as
+before. GitHub's REST client follows `Link: rel="next"` for a full-page (`per_page=100`) list, up to
+ten pages and only on the API's own host.
 The optional `quota()` returns the `ForgeQuota` the forge's last answer reported for its credential:
 `limit`, `remaining`, `resetAt`, when it was observed, and an opaque `key` naming the credential, so
 every forge opened with the same credential in one process shares it. It reads nothing itself; the
