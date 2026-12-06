@@ -352,6 +352,14 @@ repository when the daemon tracks it and end the wait between polls at once, so 
 subjects they name runs without asking the forges; polling and the sweep go on as before and
 recover any delivery that was lost, so `--poll 0` with webhooks is safe.
 
+While polls or webhooks feed triggers, a sweep leaves a pull request item that already ran to an
+answer (exit `ok` or `negative`) on the same head and the same default branch head
+(`operate/daemon/settled.ts`): a new head, finished checks, a comment, or a merge triggers it, so
+rerunning review, revise, and land on every idle sweep only spent forge calls. A `waiting: person`
+item always runs, a triggered pass never leaves one, and an answer older than an hour runs again as
+the sweep's fallback. The record is in memory, so a restart runs every item once. With `--poll 0`
+and no webhooks the sweep is the only source, and it runs every item.
+
 ## Land serialization
 
 Each repository has one merge train: its land-eligible pull requests (verified, allowed by a land

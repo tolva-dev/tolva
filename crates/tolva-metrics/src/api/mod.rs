@@ -2,6 +2,7 @@
 //! with whether it is exported, and the files each file exports again, from which tolva tells the
 //! public API apart when it compares the base and head of a change.
 
+mod complete;
 mod owners;
 mod params;
 mod reexported;
@@ -25,7 +26,7 @@ use tree_sitter::Node;
 const ANONYMOUS: &str = "(anonymous)";
 
 /// The signatures of `files`, labeled relative to `root`; files the engine cannot read or parse
-/// without errors are listed as unmeasured, those it parsed kept with what it read of them.
+/// without errors (other than the tolerated ones) are listed as unmeasured, those it parsed kept with what it read of them.
 pub fn api(root: &Path, files: &[PathBuf]) -> ApiReport {
     let mut reexports: HashMap<String, Vec<String>> = crate::graph::reexports(root, files)
         .into_iter()
@@ -66,7 +67,8 @@ pub struct Read {
     pub path: String,
     /// Its signatures as far as it parsed; none when it could not be read.
     pub file: Option<ApiFile>,
-    /// Read and parsed without syntax errors, so `file` holds every signature.
+    /// Read and parsed without syntax errors but the tolerated ones, so `file` holds every
+    /// signature.
     pub complete: bool,
 }
 
@@ -92,8 +94,8 @@ pub fn api_file(root: &Path, path: &Path) -> Option<Read> {
 pub fn api_source(path: &str, source: &[u8]) -> Option<Read> {
     let (language, table) = signatures_of(Path::new(path))?;
     let tree = language.parse(source)?;
-    let complete = !tree.root_node().has_error();
     let root = tree.root_node();
+    let complete = complete::complete(root, source);
     let exported = Exported::of(root, source, language);
     let file = File {
         source,
