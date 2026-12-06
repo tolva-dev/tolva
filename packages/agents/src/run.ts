@@ -16,13 +16,17 @@ export function runOf(agent: AgentName, results: AgentResult[], durationMs: numb
 }
 
 function usageOf(results: AgentResult[]): AgentRun['usage'] {
-  const costs = results.flatMap((result) =>
-    result.usage?.costUsd === undefined ? [] : [result.usage.costUsd],
-  );
+  const usages = results.flatMap((result) => (result.usage ? [result.usage] : []));
+  const optional = (key: 'cacheReadTokens' | 'cacheWriteTokens' | 'costUsd') => {
+    const values = usages.flatMap((usage) => (usage[key] === undefined ? [] : [usage[key]]));
+    return values.length > 0 ? { [key]: sum(values) } : {};
+  };
   return {
-    inputTokens: sum(results.map((result) => result.usage?.inputTokens ?? 0)),
-    outputTokens: sum(results.map((result) => result.usage?.outputTokens ?? 0)),
-    ...(costs.length > 0 && { costUsd: sum(costs) }),
+    inputTokens: sum(usages.map((usage) => usage.inputTokens)),
+    outputTokens: sum(usages.map((usage) => usage.outputTokens)),
+    ...optional('cacheReadTokens'),
+    ...optional('cacheWriteTokens'),
+    ...optional('costUsd'),
   };
 }
 

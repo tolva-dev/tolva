@@ -10,6 +10,7 @@ import { recording } from './recordings.ts';
 const endpoints: Record<string, string[]> = {
   'operate:log': ['repo', 'since', 'kind', 'subject', 'command', 'pr', 'limit'],
   'operate:rates': ['repo', 'since'],
+  'operate:usage': ['repo', 'since', 'subject'],
   'operate:indicators': ['repo', 'since'],
   'operate:features': ['repo'],
   'operate:decisions': ['repo'],

@@ -2373,6 +2373,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -2564,6 +2570,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -2696,6 +2708,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -2914,6 +2932,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3046,6 +3070,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3175,6 +3205,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3318,6 +3354,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3458,6 +3500,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3600,6 +3648,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3774,6 +3828,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -3957,6 +4017,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4102,6 +4168,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4235,6 +4307,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4416,6 +4494,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4560,6 +4644,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4701,6 +4791,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4830,6 +4926,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -4962,6 +5064,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
@@ -5105,6 +5213,12 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],

@@ -68,6 +68,8 @@ export interface ReviewUsage {
   calls: number;
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
   costUsd: number;
 }
 

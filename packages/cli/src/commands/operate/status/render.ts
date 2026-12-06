@@ -28,7 +28,7 @@ export function renderStatus({ daemon, budgets, storage }: StatusView): string {
       ]
     : ['No daemon has run on this machine'];
   const disk = section('Disk', storageLines(storage));
-  return [...lines, ...section('Budgets today', budgets.map(budgetText)), ...disk].join('\n');
+  return [...lines, ...section('Budgets', budgets.map(budgetText)), ...disk].join('\n');
 }
 
 function section(title: string, rows: string[]): string[] {
@@ -43,8 +43,8 @@ function quotaText(quota: ForgeQuota): string {
   return `${quota.key} ${quota.remaining}/${quota.limit}, resets ${quota.resetAt}`;
 }
 
-function budgetText({ scope, spent, limit }: BudgetRow): string {
+function budgetText({ scope, period, spent, limit }: BudgetRow): string {
   const calls = `${spent.calls}${limit.calls === null ? '' : `/${limit.calls}`} calls`;
   const cost = `$${spent.costUsd.toFixed(2)}${limit.costUsd === null ? '' : `/$${limit.costUsd}`}`;
-  return `${scope} ${calls}, ${cost}`;
+  return `${scope}${period === 'month' ? ' this month' : ''} ${calls}, ${cost}`;
 }
