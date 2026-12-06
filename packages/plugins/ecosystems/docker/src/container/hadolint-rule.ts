@@ -1,4 +1,4 @@
-import { outputOf, signalOf, type Rule } from '@tolva/plugin';
+import { lineFindingSpec, outputOf, signalOf, type Rule } from '@tolva/plugin';
 import { hadolint } from './hadolint.ts';
 
 /** hadolint checks the built-in rules already report: untagged and latest images, a root USER. */
@@ -17,11 +17,8 @@ export const hadolintFinding: Rule = {
       .filter((finding) => !builtIn.has(finding.code))
       .map((finding) => ({
         ...signalOf(hadolintFinding, 'container', {
-          target: { kind: 'file', id: finding.path },
-          location: { path: finding.path, startLine: finding.line },
-          message: `${finding.code}: ${finding.message}`,
+          ...lineFindingSpec(finding),
           value: { code: finding.code },
-          key: [finding.path, finding.code, finding.anchor],
           fixable: 'agent',
         }),
         severity: finding.severity,
