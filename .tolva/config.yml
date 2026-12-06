@@ -1,5 +1,14 @@
 # tolva configuration for tolva itself: https://github.com/tolva-dev/tolva
 modules:
+  # bench/slow makes each engine benchmark an Improve candidate until it reaches its target, about
+  # a fifth below the CI runner's values on 0aaace24 (milliseconds, lower is better).
+  bench:
+    targets:
+      engine/metrics: 1100
+      engine/duplicates: 370
+      engine/graph: 720
+      engine/history: 1240
+      engine/api: 1020
   licenses:
     # The permissive defaults plus MPL-2.0: file-level copyleft that does not reach tolva's own
     # files. lightningcss (through vite, a development dependency) is MPL-2.0. Unicode-3.0 is
@@ -29,3 +38,8 @@ land:
 # Each workspace package is measured, recorded, and verified on its own beside the repository.
 packages:
   detect: true
+
+# The perf recipe benchmarks the base and every round of a change with this command.
+revise:
+  bench: scripts/bench-revise.sh
+  profile: scripts/profile-engine.sh timings
