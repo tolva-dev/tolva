@@ -1,5 +1,5 @@
-import { matchesGlob } from 'node:path';
-import type { CoverageCommand, FileSystem, RepoFacts } from '@tolva/plugin';
+import type { CoverageCommand, RepoFacts } from '@tolva/plugin';
+import { memoryFs } from '@tolva/plugin/testing';
 import { describe, expect, it } from 'vitest';
 import {
   gradleCoverageCommand,
@@ -13,13 +13,6 @@ const facts = (...packageManagers: string[]): RepoFacts => ({
   testRunners: [],
   ci: [],
 });
-
-function memoryFs(files: Record<string, string>): FileSystem {
-  return {
-    read: async (path) => files[path],
-    glob: async (pattern) => Object.keys(files).filter((path) => matchesGlob(path, pattern)),
-  };
-}
 
 const jacocoPom = { 'pom.xml': '<artifactId>jacoco-maven-plugin</artifactId>' };
 
