@@ -4,8 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
 import { run } from '@tolva/runtime/cli/run.ts';
 import { builtinModules } from '@tolva/runtime/builtins/index.ts';
-import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
-import { noAgents, payloadsOf, pullRequest } from '../runtime/runtime.fixtures.ts';
+import {
+  noAgents,
+  payloadsOf,
+  pullRequest,
+  pullRequestForge,
+} from '../runtime/runtime.fixtures.ts';
 import { verifyCommand } from '../index.ts';
 import { candidateOf, releaseBase } from './candidate.ts';
 import { packSmokes } from './pack.ts';
@@ -167,18 +171,8 @@ function context(cwd: string, ci: boolean) {
 }
 
 function candidateForge(head: string) {
-  return fakeForge({
-    pullRequest: vi.fn(async () => ({
-      ...{ number: 5, url: 'u', title: 'chore(release): v1.1.0', author: 'tolva', headSha: head },
-      body: `notes\n\n<!-- tolva:work-type release -->\n\n${marker}`,
-      ...{
-        headRef: 'tolva/release/next',
-        headRepo: 'o/r',
-        baseRef: 'main',
-        baseSha: 'b'.repeat(40),
-      },
-      ...{ draft: false, labels: [], mergeability: 'clean' as const },
-    })),
-    checks: vi.fn(async () => [{ name: 'ci', conclusion: 'success' as const }]),
+  return pullRequestForge(head, {
+    ...{ title: 'chore(release): v1.1.0', author: 'tolva', headRef: 'tolva/release/next' },
+    body: `notes\n\n<!-- tolva:work-type release -->\n\n${marker}`,
   });
 }

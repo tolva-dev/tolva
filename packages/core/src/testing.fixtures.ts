@@ -1,7 +1,7 @@
 import { memoryFs, noFacts } from '@tolva/plugin/testing';
-import { outputIfRan, type Module, type Rule } from './contracts/module.ts';
+import { outputIfRan, type Module, type Provider, type Rule } from './contracts/module.ts';
 import { signalOf } from './contracts/plugin.ts';
-import type { Ecosystem, UpdateBot } from './contracts/plugin.ts';
+import type { Ecosystem, ToolRequirement, UpdateBot } from './contracts/plugin.ts';
 import type { RepoFacts } from './facts/facts.ts';
 import { runCheck } from './signals/check.ts';
 import { withModuleRules } from './signals/module-rules.ts';
@@ -20,6 +20,20 @@ export {
   type FakeToolOutput,
   type ReportRecords,
 } from '@tolva/plugin/testing';
+
+/** A tool that prints lines, for testing modules that need tools. */
+export const toy: ToolRequirement = {
+  name: 'toy',
+  version: '1.2.3',
+  launcher: 'binary',
+  run: ['{root}'],
+};
+
+/** The non-empty lines `toy` printed. */
+export const toyLines: Provider<string[]> = {
+  id: 'toy',
+  run: async ({ tools }) => (await tools.run(toy)).stdout.split('\n').filter(Boolean),
+};
 
 /**
  * Signals of one module over in-memory files, with these ecosystems and update bots registered and

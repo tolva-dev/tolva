@@ -42,14 +42,23 @@ function lintRule({ id, summary, brief, provider }: LintSpec): Rule {
     severity: 'low',
     uses: [provider.id],
     brief,
-    detect: (input) => outputOf(input, provider).map((finding) => findingSignal(rule, finding)),
+    detect: (input) =>
+      outputOf(input, provider).map((finding) => editableFindingSignal(rule, 'lint', finding)),
     fix: async (signal, { fs }) => byteEditsFix(signal, fs),
   };
   return rule;
 }
 
-function findingSignal(rule: Rule, finding: AnchoredFinding<LintFinding>) {
-  const signal = signalOf(rule, 'lint', {
+/**
+ * The signal of one finding of `module`'s rule: fixed deterministically with the tool's byte edits
+ * where it has them, else by an agent, at the finding's own severity.
+ */
+export function editableFindingSignal(
+  rule: Rule,
+  module: string,
+  finding: AnchoredFinding<LintFinding>,
+) {
+  const signal = signalOf(rule, module, {
     target: { kind: 'file', id: finding.path },
     location: { path: finding.path, startLine: finding.line },
     message: `${finding.code}: ${finding.message}`,

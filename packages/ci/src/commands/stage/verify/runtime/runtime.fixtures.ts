@@ -75,11 +75,20 @@ export function judgeReports(events: readonly RunEvent[]) {
 }
 
 function forgeFor(head: string, headRef: string) {
+  return pullRequestForge(head, { headRef });
+}
+
+/** A fake forge whose pull request 5 at `head` is clean with passing checks, `details` aside. */
+export function pullRequestForge(
+  head: string,
+  details: Partial<Record<'title' | 'body' | 'author' | 'headRef', string>> = {},
+) {
   return fakeForge({
     pullRequest: vi.fn(async () => ({
       ...{ number: 5, url: 'u', title: 'T', body: '', author: 'someone', headSha: head },
-      ...{ headRef, headRepo: 'o/r', baseRef: 'main', baseSha: 'b'.repeat(40) },
+      ...{ headRef: 'feature', headRepo: 'o/r', baseRef: 'main', baseSha: 'b'.repeat(40) },
       ...{ draft: false, labels: [], mergeability: 'clean' as const },
+      ...details,
     })),
     checks: vi.fn(async () => [{ name: 'ci', conclusion: 'success' as const }]),
   });
