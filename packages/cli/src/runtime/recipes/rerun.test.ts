@@ -51,6 +51,12 @@ describe('rerunProblem', () => {
       'the recipe r has no gate to re-run',
     ],
     [
+      'gates that benchmark',
+      recipe,
+      { ...recorded, bench: [] },
+      'the recipe r benchmarks its changes, which a re-run does not do',
+    ],
+    [
       'an agent step not recorded',
       recipe,
       { ...recorded, steps: [] },

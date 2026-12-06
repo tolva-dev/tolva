@@ -15,6 +15,7 @@ export type {
   BenchComparison,
   BenchLimits,
   BenchmarkResult,
+  BenchProbe,
   BenchFile,
   BenchRun,
   RegisteredApp,
@@ -121,7 +122,9 @@ export type {
 export {
   agentKindNames,
   benchBaseline,
+  benchLimitsOf,
   compareBenchmarks,
+  comparisonText,
   defaultBenchLimits,
   benchResults,
   agentKinds,

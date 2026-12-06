@@ -37,9 +37,14 @@ export const defaultMethodOrigins: Record<SelectableMethod, readonly Origin[]> =
 
 /**
  * The Improve modules whose fixes restructure code that must keep behaving the same, rather than
- * delete it, fix configuration, or change behavior on purpose.
+ * delete it, fix configuration, or change behavior on purpose; `bench` fixes make code faster.
  */
-export const refactoringModules: readonly string[] = ['complexity', 'duplicates', 'metrics'];
+export const refactoringModules: readonly string[] = [
+  'complexity',
+  'duplicates',
+  'metrics',
+  'bench',
+];
 
 /** What of their origins the methods run for when their config names no origins. */
 export const defaultScopes: Record<SelectableMethod, DefaultScope> = {
