@@ -7,9 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0 && prettier --check --cache .",
     "format": "eslint . --fix && prettier --write .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc -p .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "pnpm -r --filter '!site' build",

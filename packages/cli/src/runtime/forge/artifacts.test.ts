@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { artifactsFrom, directoryArtifacts } from './artifacts.ts';
 import { writeFiles } from '../git/git.fixtures.ts';
 import { fakeIo } from '../cli/io.fixtures.ts';
-import { commands } from '../../registry.ts';
+import { commands } from '../../registry.fixtures.ts';
 import { run } from '../cli/run.ts';
 import { temporaryDirectory } from '../temporary.fixtures.ts';
 
