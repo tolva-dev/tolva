@@ -111,11 +111,7 @@ const cases: Array<[string, unknown, string]> = [
     },
     's p best 2 attempts kept 1, 1 skipped: budget',
   ],
-  [
-    'recipe/result',
-    { stage: 's', recipe: 'r', steps: [{ step: 'a', status: 'ok' }] },
-    's r: a ok',
-  ],
+  ['recipe/result', { stage: 's', recipe: 'r', steps: [{ step: 'a', status: 'ok' }] }, 's r: a ok'],
   [
     'tradeoff/result',
     {
