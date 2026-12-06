@@ -35,11 +35,20 @@ land:
   - match: { origin: improve }
     action: merge
 
+# How many Improve pull requests may be open at once.
+improve:
+  wip: 6
+
 # Each workspace package is measured, recorded, and verified on its own beside the repository.
 packages:
   detect: true
 
-# The perf recipe benchmarks the base and every round of a change with this command.
+# Revise repairs failing checks of tolva's pull requests: it formats, then runs the gate a change
+# must pass (also the test gate of Improve's recipes). Commands run in a fresh worktree.
 revise:
+  fix:
+    - pnpm install --frozen-lockfile --prefer-offline --silent && pnpm format
+  test: pnpm install --frozen-lockfile --prefer-offline --silent && pnpm lint && pnpm typecheck && pnpm test
+  # The perf recipe benchmarks the base and every round of a change with this command.
   bench: scripts/bench-revise.sh
   profile: scripts/profile-engine.sh timings
