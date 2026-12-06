@@ -1,9 +1,7 @@
 import { ideaLabel, type Effect } from '@tolva/core';
 import { slugOf, type Forge } from '@tolva/forge';
-import { withPolicyAgents } from '@tolva/runtime/agent-run.ts';
-import { pickAgents, type AgentPicker, type AgentsFor } from '@tolva/runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
-import { originForge } from '@tolva/runtime/forge/forge.ts';
+import type { AgentPicker, AgentsFor } from '@tolva/runtime/agents.ts';
+import type { Command, CommandContext } from '@tolva/runtime/cli/command.ts';
 import { baseCommit } from '@tolva/runtime/git/fetch.ts';
 import { writeAccess } from '@tolva/runtime/writer/access.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
@@ -13,6 +11,7 @@ import { splitRun, untriagedIdeas } from './ideas.ts';
 import { orderedIdeas } from './order.ts';
 import { triageOne, type IdeaTriage, type TriageRun } from './triage.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import { finished, policyAgentsRun } from '../../../policy-command.ts';
 
 export interface TriageView {
   base: string;
@@ -21,13 +20,10 @@ export interface TriageView {
   ideas: IdeaTriage[];
 }
 
-export function triageCommand(
-  forgeFor: ForgeFactory = originForge,
-  agentsFor: AgentPicker = pickAgents,
-) {
+export function triageCommand(forgeFor?: ForgeFactory, agentsFor?: AgentPicker) {
   const command: Command<TriageView> = {
     ...commandSpecs['repo:triage'],
-    run: withPolicyAgents(forgeFor, agentsFor, triage),
+    run: policyAgentsRun(triage, forgeFor, agentsFor),
     render: (view) =>
       view.answers.length + view.ideas.length === 0
         ? `no ideas to triage on ${view.base}`
@@ -70,7 +66,7 @@ async function triageEach(ideas: TriageRun['context']['ideas'], run: TriageRun) 
 }
 
 function done(result: TriageView, effects: Effect[]) {
-  return { result, effects, exitCode: exitCodes.ok };
+  return finished(result, effects);
 }
 
 function describeAnswer({ number, verb, by, outcome, reason }: IdeaAnswer): string {
