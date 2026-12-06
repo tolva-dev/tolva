@@ -78,7 +78,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verify.tradeoff.normalize.indicators` | `string[]` | Indicator ids or groups scored against the change; the indicators whose metric is `kind: size` by default, `[]` for none. |
 | `verify.tradeoff.judge` | `boolean` | Ask a bounded `judge-tradeoff` call whether the intent justifies a neutral trade-off; off by default. |
 | `agents` | `object` | — |
-| `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
+| `agents.budget` | `object` | Per call, per agent kind, per repository and day by kind of work, and per month. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
 | `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff' \| 'draft-release-notes'` | — |
@@ -92,6 +92,9 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget.daily.kinds.<name>` | `object` | — |
 | `agents.budget.daily.kinds.<name>.calls` | `number` | — |
 | `agents.budget.daily.kinds.<name>.costUsd` | `number` | — |
+| `agents.budget.monthly` | `object` | Per repository and UTC calendar month; the daemon starts no model work past it. |
+| `agents.budget.monthly.calls` | `number` | — |
+| `agents.budget.monthly.costUsd` | `number` | — |
 | `recipes` | `map of object` | Per work type: guidance file, agents and attempts per task kind, budget, and diff limit. |
 | `recipes.<name>` | `object` | — |
 | `recipes.<name>.guidance` | `string` | — |
@@ -99,8 +102,8 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `recipes.<name>.agents.<name>` | `object` | A runner id from `agents.order`, optionally with a model the runner passes on. |
 | `recipes.<name>.agents.<name>.agent` | `string` | — |
 | `recipes.<name>.agents.<name>.model` | `string` | — |
-| `recipes.<name>.attempts` | `map of { retry } \| { bestOf } \| { panel }` | — |
-| `recipes.<name>.attempts.<name>` | `{ retry } \| { bestOf } \| { panel }` | One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`. |
+| `recipes.<name>.attempts` | `map of { retry } \| { bestOf } \| { panel } \| { climb }` | — |
+| `recipes.<name>.attempts.<name>` | `{ retry } \| { bestOf } \| { panel } \| { climb }` | One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`, `climb: 3`. |
 | `recipes.<name>.budget` | `object` | What one work of the type may spend on model calls, over all its tasks and attempts. |
 | `recipes.<name>.budget.calls` | `number` | — |
 | `recipes.<name>.budget.costUsd` | `number` | — |
@@ -153,6 +156,8 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `revise.fix` | `string[]` | — |
 | `revise.lockfile` | `string` | — |
 | `revise.test` | `string` | — |
+| `revise.bench` | `string` | A shell command that runs the benchmarks and prints a tolva-bench file; the perf recipe runs it on the base and on every change. Read from the default branch only. |
+| `revise.profile` | `string` | A shell command whose output (such as an engine's timings) is attached to the perf recipe's agent task as data. Read from the default branch only. |
 | `revise.attempts` | `number` | — |
 | `scheduler` | `object` | — |
 | `scheduler.tiers` | `('merge-ready' \| 'unblocking' \| 'people-waiting' \| 'decisions-defaulting' \| 'revise' \| 'verify-review' \| 'improve' \| 'ledger')[]` | — |

@@ -20,6 +20,7 @@ Version 1.
 | `agent` | `string` | yes |
 | `outcome` | `'ran' \| 'error' \| 'skipped' \| 'failed'` | yes |
 | `reason` | `string` | no |
+| `model` | `string` | no |
 | `usage` | `object` | no |
 | `tasks` | `string[]` | no |
 | `reports` | `({ status, summary, changes, blockers, intents, result, schema, task, run })[]` | no |
@@ -48,7 +49,7 @@ Version 1.
 | --- | --- | --- |
 | `stage` | `string` | yes |
 | `step` | `string` | yes |
-| `strategy` | `'retry' \| 'best-of' \| 'panel'` | yes |
+| `strategy` | `'retry' \| 'best-of' \| 'panel' \| 'climb'` | yes |
 | `attempts` | `object[]` | yes |
 | `chosen` | `number` | no |
 | `skipped` | `object` | no |
@@ -218,6 +219,7 @@ Version 1.
 | `calls` | `string` | yes |
 | `steps` | `object[]` | yes |
 | `attempts` | `object[]` | yes |
+| `bench` | `object[]` | no |
 
 ## release/candidate
 

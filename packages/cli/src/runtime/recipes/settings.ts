@@ -4,11 +4,15 @@ import type { Config } from '../config/config.ts';
 import type { AgentChoice } from '../agents.ts';
 import type { AgentChoiceConfig, AttemptsConfig } from '../config/recipes.ts';
 
-/** Retry the step, run it N times and pick one, or run it once per panel member. */
+/**
+ * Retry the step, run it N times and pick one, run it once per panel member, or climb: rounds that
+ * each build on the last kept one.
+ */
 export type AttemptStrategy =
   | { strategy: 'retry'; times: number }
   | { strategy: 'bestOf'; n: number }
-  | { strategy: 'panel'; members: AgentChoice[] };
+  | { strategy: 'panel'; members: AgentChoice[] }
+  | { strategy: 'climb'; rounds: number };
 
 /** What the repository (base branch) and owner configs say about one work type's recipe. */
 export interface RecipeSettings {
@@ -77,6 +81,7 @@ function guidanceOf(config: Config, workType: string, owner: string | undefined)
 function strategyOf(config: AttemptsConfig): AttemptStrategy {
   if ('retry' in config) return { strategy: 'retry', times: config.retry };
   if ('bestOf' in config) return { strategy: 'bestOf', n: config.bestOf };
+  if ('climb' in config) return { strategy: 'climb', rounds: config.climb };
   return { strategy: 'panel', members: config.panel.map(agentChoiceOf) };
 }
 

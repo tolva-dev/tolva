@@ -45,8 +45,9 @@ Benchmarks from the tolva-bench CI artifact, head against base on the same runne
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
-| `bench/regression` | Benchmarks worse than the base measured on the same runner, beyond the threshold and the noise. | performance-efficiency | medium | — |
+| `bench/regression` | Benchmarks worse than the base measured on the same runner, beyond the threshold and the noise. | performance-efficiency | medium | agent |
 | `bench/result` | Each benchmark of the tolva-bench CI artifact, one indicator per benchmark. | performance-efficiency | low | — |
+| `bench/slow` | Benchmarks worse than the target the module config sets for them. | performance-efficiency | medium | agent |
 
 ## bitbucket-pipelines
 

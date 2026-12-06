@@ -13,9 +13,10 @@ import {
 } from '@tolva/core';
 import { z } from 'zod';
 import type { RepositoryGuidance } from './guidance.ts';
-import { budgetConfig, dailyBudget, writesConfig } from './limits.ts';
+import { budgetConfig, machineBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
+import { reviseConfig } from './revise.ts';
 import { storageConfig } from './storage.ts';
 
 const oneOrMany = z.union([z.string(), z.array(z.string())]);
@@ -189,15 +190,7 @@ export const repoConfig = z.strictObject({
     .strictObject({ perRun: z.number().int().positive().optional() })
     .optional()
     .describe('`repo:triage`: how many untriaged ideas one run asks the model about.'),
-  revise: z
-    .strictObject({
-      push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
-      fix: z.array(z.string()).optional(),
-      lockfile: z.string().optional(),
-      test: z.string().optional(),
-      attempts: z.number().int().positive().optional(),
-    })
-    .optional(),
+  revise: reviseConfig,
   scheduler: z
     .strictObject({
       tiers: z.array(z.enum(tierNames)).optional(),
@@ -243,7 +236,7 @@ export const ownerConfig = z.strictObject({
   land: landRules,
   scheduler: z
     .strictObject({
-      budget: dailyBudget,
+      budget: machineBudget,
       quota: z
         .strictObject({ reserve: z.number().min(0).max(1).optional() })
         .optional()
@@ -260,7 +253,7 @@ export const ownerConfig = z.strictObject({
     .partial()
     .optional()
     .describe(
-      "The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work.",
+      "The daemon's machine-wide limits: a daily and monthly model budget over every repository, the forge quota reserve, and the deadlines of running work.",
     ),
   runLog: z.strictObject({ retentionDays: z.number().int().positive().optional() }).optional(),
   storage: storageConfig,

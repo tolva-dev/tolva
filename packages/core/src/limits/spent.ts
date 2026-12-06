@@ -59,9 +59,9 @@ export function overDailyBudget(
   );
 }
 
-/** The scope whose daily budget a limit reason says is spent (`the machine`), or undefined. */
+/** The scope whose daily or monthly budget a limit reason says is spent (`the machine`), or undefined. */
 export function spentScope(reason: string): string | undefined {
-  return /^daily budget of \S+(?: calls)? for (.+) spent$/.exec(reason)?.[1];
+  return /^(?:daily|monthly) budget of \S+(?: calls)? for (.+) spent$/.exec(reason)?.[1];
 }
 
 /** Why the owner's machine-wide daily budget stops more calls, counted like the others. */
@@ -92,19 +92,21 @@ function sum(reports: readonly Report[]): Spent {
   );
 }
 
-function overBudget(
+/** Why the budget of one window stops more calls, or undefined while some of it remains. */
+export function overBudget(
   spent: Spent,
   budget: DailyBudget,
   scope: string,
   cost: Spent = { calls: 0, costUsd: 0 },
+  window: 'daily' | 'monthly' = 'daily',
 ): string | undefined {
   if (budget.calls !== undefined && spent.calls >= budget.calls)
-    return `daily budget of ${budget.calls} calls for ${scope} spent`;
+    return `${window} budget of ${budget.calls} calls for ${scope} spent`;
   if (budget.costUsd !== undefined && spent.costUsd >= budget.costUsd)
-    return `daily budget of $${budget.costUsd} for ${scope} spent`;
+    return `${window} budget of $${budget.costUsd} for ${scope} spent`;
   if (budget.calls !== undefined && spent.calls + cost.calls > budget.calls)
-    return `estimated ${cost.calls} calls exceed what is left of the daily budget for ${scope}`;
+    return `estimated ${cost.calls} calls exceed what is left of the ${window} budget for ${scope}`;
   if (budget.costUsd !== undefined && spent.costUsd + cost.costUsd > budget.costUsd)
-    return `estimated $${cost.costUsd} exceeds what is left of the daily budget for ${scope}`;
+    return `estimated $${cost.costUsd} exceeds what is left of the ${window} budget for ${scope}`;
   return undefined;
 }

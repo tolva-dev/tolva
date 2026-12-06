@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { RunProcess } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { claudeAgent } from './claude.ts';
@@ -51,7 +52,31 @@ describe('claude', () => {
         }),
       ),
     );
-    expect(claude.usage).toEqual({ inputTokens: 100, outputTokens: 5, costUsd: 0.12 });
+    expect(claude.usage).toEqual({
+      inputTokens: 100,
+      outputTokens: 5,
+      cacheReadTokens: 90,
+      cacheWriteTokens: 0,
+      costUsd: 0.12,
+    });
+  });
+
+  it('reads usage, cost, and model from a recorded `--output-format json` result', async () => {
+    const stdout = await readFile(new URL('recorded/result.json', import.meta.url), 'utf8');
+    expect(parseClaude(output(stdout))).toEqual({
+      agent: 'claude',
+      ok: true,
+      message: 'OK',
+      session: '323d5738-d8c2-4d2f-b1d3-f22d9a700c84',
+      model: 'claude-haiku-4-5-20251001',
+      usage: {
+        inputTokens: 24_492,
+        outputTokens: 91,
+        cacheReadTokens: 13_696,
+        cacheWriteTokens: 10_786,
+        costUsd: 0.0234066,
+      },
+    });
   });
 
   it('asks for the model a recipe chose, and the default otherwise', async () => {

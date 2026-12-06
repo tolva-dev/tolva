@@ -98,7 +98,13 @@ What comes back. The model writes the first group of fields; the runner adds the
     "session": "c-41…",
     "rounds": 1,
     "durationMs": 48211,
-    "usage": { "inputTokens": 21034, "outputTokens": 1880, "costUsd": 0.21 },
+    "usage": {
+      "inputTokens": 21034,
+      "outputTokens": 1880,
+      "cacheReadTokens": 18200,
+      "cacheWriteTokens": 1400,
+      "costUsd": 0.21,
+    },
   },
 }
 ```

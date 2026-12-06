@@ -112,7 +112,13 @@ export interface AgentRun {
   session?: string | undefined;
   rounds: number;
   durationMs: number;
-  usage: { inputTokens: number; outputTokens: number; costUsd?: number | undefined };
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens?: number | undefined;
+    cacheWriteTokens?: number | undefined;
+    costUsd?: number | undefined;
+  };
 }
 
 export type JsonSchema = Record<string, unknown>;

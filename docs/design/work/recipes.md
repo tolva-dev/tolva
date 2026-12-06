@@ -28,14 +28,15 @@ A recipe is the ordered steps that do one or more work types. The plugin contrac
 
 ## Built-in work types
 
-| Work type           | Summary                                                          | Rule                                                                                | Guidance |
-| ------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------- |
-| `feature-slice`     | One planned pull request of an approved spec                     | None: Build's fallback                                                              | None     |
-| `signal-fix`        | Findings of one rule, fixed without changing behavior            | Origin `improve` with a rule                                                        | None     |
-| `bug-fix`           | A reported bug: reproduced by a failing test first, then fixed   | A `bug` label (`bug`, `type: bug`, `kind/bug`, `…:bug`)                             | Yes      |
-| `refactor`          | A change of structure whose tests behave the same                | A `refactor` label (`refactor`, `refactoring`, `type: refactor`, `kind/refactor`)   | Yes      |
-| `dependency-update` | An update bot's dependency update, judged by its upstream change | Origin `dependency` with a dependency, priority 10, so it wins over the label rules | Yes      |
-| `release`           | A release candidate: the next version, its notes, its manifests  | None: its pull request carries the work-type marker (plan)                          | Yes      |
+| Work type           | Summary                                                               | Rule                                                                                                                      | Guidance |
+| ------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `feature-slice`     | One planned pull request of an approved spec                          | None: Build's fallback                                                                                                    | None     |
+| `signal-fix`        | Findings of one rule, fixed without changing behavior                 | Origin `improve` with a rule                                                                                              | None     |
+| `perf-improve`      | A benchmark made faster without changing behavior, each step measured | Origin `improve` with a `bench` rule (`bench/…` or the branch slug `bench-…`), priority 5, so it wins over `improve-rule` | Yes      |
+| `bug-fix`           | A reported bug: reproduced by a failing test first, then fixed        | A `bug` label (`bug`, `type: bug`, `kind/bug`, `…:bug`)                                                                   | Yes      |
+| `refactor`          | A change of structure whose tests behave the same                     | A `refactor` label (`refactor`, `refactoring`, `type: refactor`, `kind/refactor`)                                         | Yes      |
+| `dependency-update` | An update bot's dependency update, judged by its upstream change      | Origin `dependency` with a dependency, priority 10, so it wins over the label rules                                       | Yes      |
+| `release`           | A release candidate: the next version, its notes, its manifests       | None: its pull request carries the work-type marker (plan)                                                                | Yes      |
 
 A work type's guidance is the first part of the work-type [prompt layer](tasks.md#prompt-layers).
 
@@ -45,6 +46,7 @@ A work type's guidance is the first part of the work-type [prompt layer](tasks.m
 | ------------------- | ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------ |
 | `implement`         | `feature-slice`     | `implement` (`implement-plan`)                                                                  | Build                          |
 | `improve-fix`       | `signal-fix`        | `fix` (`fix-signals`)                                                                           | Improve                        |
+| `perf`              | `perf-improve`      | `profile` → `climb` (`fix-signals`, climbing) → `differential` → `bench`                        | Improve                        |
 | `bugfix`            | `bug-fix`           | `reproduce` (`reproduce-bug`, evidence `failing-test`) → `fix` (`implement-plan`) → `red-green` | Build                          |
 | `refactor`          | `refactor`          | `refactor` (`implement-plan`) → `differential`                                                  | Build                          |
 | `dependency-update` | `dependency-update` | `review` (`dependency-review`)                                                                  | None; names Review's judgment  |
@@ -53,6 +55,14 @@ A work type's guidance is the first part of the work-type [prompt layer](tasks.m
 - **`implement` and `improve-fix`** are one edit task each, decided by the stage's checks: the
   repository's tests and the test-weakening refusal for `implement-plan`; the rule re-run, the
   tests, and the change limits for `fix-signals`.
+- **`perf`.** `profile` benchmarks the base with the repository's bench command (`revise.bench`)
+  and fails without one; its evidence is the base's numbers. `climb` is one `fix-signals` edit per
+  round under the [`climb` strategy](attempts.md#climbing), each round judged by Improve's bench
+  judge rather than the model: no test file changed, the tests pass, no benchmark slower than the
+  round before, and a benchmark the signals name faster than it, beyond the `bench` module's
+  threshold and noise. `differential` then requires the unchanged tests to pass on the base and the
+  head, and `bench` benchmarks both on the same machine: something faster beyond the noise and
+  nothing slower, with the comparison as evidence.
 - **`bugfix`.** `reproduce` writes tests that fail because of the bug and nothing else: a change to
   anything but test files, or one that weakens a test, is refused. `fix` runs only after a passing
   reproduction, under the planned issue's checks. `red-green` runs the tests at the base with the

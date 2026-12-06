@@ -2,10 +2,15 @@ import type { Recipe, RecipeResult, RecipeStep } from '@tolva/core';
 import { CliError } from '../cli/errors.ts';
 import { runRecipe, type RecipeOutcome, type StepProbes, type StepRun } from './run.ts';
 
-/** Why the recipe's gates cannot run again from `recorded`: no gate, or an agent step it lacks. */
+/**
+ * Why the recipe's gates cannot run again from `recorded`: no gate, gates that benchmark (a re-run
+ * has no bench probe and no time for one), or an agent step it lacks.
+ */
 export function rerunProblem(recipe: Recipe, recorded: RecipeResult): string | undefined {
   if (!recipe.steps.some((step) => step.type === 'deterministic'))
     return `the recipe ${recipe.id} has no gate to re-run`;
+  if (recorded.bench !== undefined)
+    return `the recipe ${recipe.id} benchmarks its changes, which a re-run does not do`;
   const missing = recipe.steps.filter((step) => step.type === 'agent' && !recordOf(recorded, step));
   if (missing.length === 0) return undefined;
   return `the recorded result lacks the step ${missing.map((step) => step.id).join(', ')}`;

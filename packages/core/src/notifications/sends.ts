@@ -56,7 +56,7 @@ export function notificationEvents(
 const headlines: Record<NotificationReason, string> = {
   decision: 'needs a decision',
   escalation: 'needs a person',
-  budget: 'daily budget spent',
+  budget: 'model budget spent',
   learn: 'a learned suppression waits for review',
 };
 
