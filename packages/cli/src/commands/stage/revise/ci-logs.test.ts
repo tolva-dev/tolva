@@ -97,4 +97,25 @@ describe('stage:revise with the failing CI job logs', () => {
     expect(prompt).toContain('log ');
     expect(agent.read[0]).toBe(lintLog);
   });
+
+  it('keeps going when a fix command fails, and hands its exit code and output to the agent', async () => {
+    const { root, head, git } = await repository(
+      { 'ci.yml': 'steps:\n  - name: ok\n' },
+      { 'ci.yml': 'steps:\n  - name:The tag\n' },
+    );
+    const fix = 'echo "[error] ci.yml: SyntaxError: Implicit map keys" >&2; exit 2';
+    const config = `revise:\n  fix: [${JSON.stringify(fix)}]\n`;
+    const agent = readingAgent([
+      { files: { 'ci.yml': 'steps:\n  - name: The tag\n' }, reply: editReply('repair-tests') },
+    ]);
+    const { code, out } = await revise(root, head, {}, { config, agent, logs });
+    expect(code).toBe(3);
+    expect(out).toContain('push (applied fixes)');
+    const prompt = agent.prompts[0]?.prompt ?? '';
+    expect(prompt).toContain(
+      `Fix commands output:\n$ ${fix}\n[error] ci.yml: SyntaxError: Implicit map keys\n(exit 2)`,
+    );
+    git('fetch', '-q', 'origin');
+    expect(git('show', `origin/${branch}:ci.yml`)).toContain('- name: The tag');
+  });
 });
