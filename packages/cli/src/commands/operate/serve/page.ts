@@ -1,6 +1,7 @@
 import { layout } from './ui/layout.ts';
 import { notice } from './ui/parts.ts';
 import type { Reader } from './ui/read.ts';
+import { readCatalog } from './ui/repo-catalog.ts';
 import { decisionsView } from './ui/view-decisions.ts';
 import { graphView } from './ui/view-graph.ts';
 import { indicatorsView } from './ui/view-indicators.ts';
@@ -43,10 +44,12 @@ export async function page({
   if (!view) return undefined;
   const repo = repoOf(url.searchParams);
   const named = url.searchParams.get('repo')?.trim();
-  const body =
+  const [body, repos] = await Promise.all([
     named && !repo
       ? { title: view.label, body: notice(`Not a repository: ${named}; use owner/name.`) }
-      : await view.render({ ctx, query: url.searchParams, repo, actions, fromHere });
+      : view.render({ ctx, query: url.searchParams, repo, actions, fromHere }),
+    readCatalog(ctx),
+  ]);
   const nav = views.filter((each) => !each.hidden).map(({ path, label }) => ({ path, label }));
-  return layout({ ...body, path: view.path, repo, nav, actions, token });
+  return layout({ ...body, path: view.path, repo, nav, actions, token, repos, now: new Date() });
 }
