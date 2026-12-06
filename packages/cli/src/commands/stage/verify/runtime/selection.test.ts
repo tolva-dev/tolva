@@ -22,7 +22,7 @@ const both = (setup: string) =>
   );
 
 describe('stage:verify runtime selection', () => {
-  it('runs claim cases on every change, and smoke checks for people only when listed', async () => {
+  it('runs claim cases on every change, and skips smoke checks for people unless listed', async () => {
     const unlisted = await pullRequest({ ...claimed, ...runtime(smoke()) }, { 'other.txt': '' });
     const skipped = await verify(unlisted.root, unlisted.head);
     expect(payloadsOf(skipped.events, 'claim/result')).toHaveLength(1);
@@ -30,25 +30,26 @@ describe('stage:verify runtime selection', () => {
     expect(skipped.out).toContain(
       'Skipped: smoke checks run for improve (unused rules) and dependency changes; add `human` to `verify.runtime.smoke.origins` to run them here',
     );
+  });
+
+  it('runs smoke checks for people when listed', async () => {
     const listed = await pullRequest(runtime(smoke('human')), { 'o.txt': '' });
     const ran = await verify(listed.root, listed.head);
     expect(payloadsOf(ran.events, 'smoke/result')).toHaveLength(2);
   });
 
-  it('runs smoke checks for improve changes removing unused code unless every one is listed', async () => {
+  it('skips smoke checks for improve changes that do not remove unused code', async () => {
     const { root, head } = await pullRequest(runtime(smoke()), { 'o.txt': '' });
     const refactor = await verify(root, head, optedIn, 'tolva/improve/complexity-function');
     expect(payloadsOf(refactor.events, 'smoke/result')).toEqual([]);
     expect(refactor.out).toContain(
       'Skipped: smoke checks run for improve (unused rules) and dependency changes; add `improve` to `verify.runtime.smoke.origins` to run them for every improve change',
     );
-    const listed = await pullRequest(runtime(smoke('improve')), { 'o.txt': '' });
-    const ran = await verify(
-      listed.root,
-      listed.head,
-      optedIn,
-      'tolva/improve/complexity-function',
-    );
+  });
+
+  it('runs smoke checks for every improve change when improve is listed', async () => {
+    const { root, head } = await pullRequest(runtime(smoke('improve')), { 'o.txt': '' });
+    const ran = await verify(root, head, optedIn, 'tolva/improve/complexity-function');
     expect(payloadsOf(ran.events, 'smoke/result')).toHaveLength(2);
   });
 
