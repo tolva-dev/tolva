@@ -34,6 +34,10 @@ export function codexAgent(
 /** The largest system prompt passed as an argument; a longer one is prepended to the prompt. */
 export const maxDeveloperInstructions = 64 * 1024;
 
+/**
+ * Both sandboxes let Codex read every file, so `readDirs` needs no flag; `--add-dir` would make a
+ * directory writable, which a readable one must not be.
+ */
 export function codexArgs(prompt: AgentPrompt, schemaFile?: string, model?: string): string[] {
   return [
     'exec',

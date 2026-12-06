@@ -76,6 +76,8 @@ export interface AgentTask {
     attachments: { name: string; text: string }[];
   };
   constraints: string[];
+  /** Directories outside the worktree the agent may read, such as the failing CI jobs' logs. */
+  readDirs?: string[] | undefined;
   budget: { timeoutMs?: number | undefined; maxCostUsd?: number | undefined };
   rounds: number;
   session?: string | undefined;

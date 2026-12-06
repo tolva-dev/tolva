@@ -16,6 +16,8 @@ export interface AgentPrompt {
   timeoutMs?: number;
   /** `write` lets the agent edit files in `cwd`; it never gets a shell. */
   mode?: 'read' | 'write';
+  /** Directories outside `cwd` the agent may read, such as the failing CI jobs' logs. */
+  readDirs?: readonly string[];
   /** Continue this session, so a follow-up prompt keeps the earlier context. */
   session?: string;
   /** Constrain the final reply to this JSON Schema; only sent to agents with `structuredOutput`. */

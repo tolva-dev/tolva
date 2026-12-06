@@ -59,7 +59,30 @@ export const untrustedTasks: Record<AgentKind, () => AgentTask> = {
   'draft-model': () => draftTask(revision),
   'fix-signals': () =>
     fixTask({ rule: u, summary: u, brief: u, signals: [signal] } as never, revision),
-  'repair-tests': () => repairTask(u, revision),
+  'repair-tests': () =>
+    repairTask(
+      {
+        logs: {
+          checks: [
+            {
+              name: u,
+              provider: u,
+              job: u,
+              url: u,
+              steps: [{ name: u, lines: { start: 1, end: 2 } }],
+              file: u,
+            },
+            { name: u },
+          ],
+          index: u,
+        },
+        logDir: u,
+        fixOutput: u,
+        fixDiff: u,
+        tests: { ok: false, output: u },
+      },
+      revision,
+    ),
   'resolve-conflicts': () => conflictTask([u], revision),
   rank: () =>
     rankTask({

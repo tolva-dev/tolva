@@ -262,6 +262,19 @@ interface CiProvider {
   artifacts?(context: CiArtifactContext): ArtifactSource; // the CI contract artifacts of a commit
   running?(context: CiArtifactContext): Promise<boolean>; // a run of the commit is unfinished
   artifactSetup?: { path: string; snippet: string }; // init: storing them without a tolva workflow
+  failedLogs?(context: CiLogContext): Promise<CiJobLog[]>; // the full logs of failing checks' jobs
+}
+
+interface CiLogContext extends CiArtifactContext {
+  checks: readonly string[]; // the names of the failing checks on the commit
+}
+
+interface CiJobLog {
+  check: string; // the check the job reports as
+  job: string; // the CI's job id
+  url?: string;
+  steps: { name: string; lines?: { start: number; end: number } }[]; // failing steps, 1-based lines
+  text: string; // the full log, as the CI keeps it; the host redacts and caps it
 }
 
 interface CiArtifactContext {
@@ -363,6 +376,20 @@ version (a `docker://` pipe not by digest). The CircleCI token is
 it never appears in errors and agents never receive it. `init` shows `artifactSetup` in the pull
 request body when the detected CI has no workflow, and the workflow's `setup` when it has one. The
 [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend on the CI.
+
+Revise reads the logs of the failing checks on a head through `failedLogs`
+([revise](../stages/revise.md#repairing-failing-checks)): a provider returns each failing job's full
+log with the check it reports as and its failing steps, and the host (`ciFailedLogs` in
+`@tolva/runtime`) masks secrets, keeps at most ten logs of 4 MiB each, and writes them to files the
+agent reads; a provider that fails gives none. `github-actions` reads the commit's completed workflow
+runs through the forge's `api`, takes the newest failing job named after each failing check
+(`/actions/runs/<run>/jobs?filter=latest`, whose failed steps it names), and downloads its log
+(`/actions/jobs/<job>/logs`); the first failing step's range runs from the `##[group]Run` line of
+the step holding the first `##[error]` to the line before the next step. `gitlab-ci` reads the
+newest finished pipelines' failed jobs named after the failing checks (every job reports as a commit
+status of its name) and their traces (`/jobs/<job>/trace`); the failing step is the section started
+last before `ERROR: Job failed`. `circleci` and `bitbucket-pipelines` have no `failedLogs` yet: a
+failing check there is listed to the agent by name, without a log.
 
 ### AgentRunner
 
@@ -921,30 +948,30 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin                        | Entries                                                            |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `@tolva/plugin-checks-*`               | one language-neutral module each, under `packages/plugins/checks/` |
-| `@tolva/plugin-forge-github`           | forge `github`                                                     |
-| `@tolva/plugin-forge-gitlab`           | forge `gitlab`                                                     |
-| `@tolva/plugin-forge-bitbucket`        | forge `bitbucket`                                                  |
-| `@tolva/plugin-agents-claude`          | agent `claude`                                                     |
-| `@tolva/plugin-agents-codex`           | agent `codex`                                                      |
-| `@tolva/plugin-reviewers-coderabbit`   | reviewer `coderabbit`                                              |
-| `@tolva/plugin-reviewers-copilot`      | reviewer `copilot`                                                 |
-| `@tolva/plugin-reviewers-greptile`     | reviewer `greptile`                                                |
-| `@tolva/plugin-bots-dependabot`        | update bot `dependabot`                                            |
-| `@tolva/plugin-bots-renovate`          | update bot `renovate`                                              |
-| `@tolva/plugin-reports-*`              | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
-| `@tolva/plugin-notifiers-webhook`      | notifier `webhook`                                                 |
-| `@tolva/plugin-notifiers-slack`        | notifier `slack`                                                   |
-| `@tolva/plugin-notifiers-email`        | notifier `email` (SMTP over TLS or STARTTLS)                       |
-| `@tolva/plugin-notifiers-desktop`      | notifier `desktop` (notify-send, osascript, PowerShell toast)      |
-| `@tolva/plugin-ci-github-actions`      | CI `github-actions` (artifacts); modules `actions` and `ci`        |
-| `@tolva/plugin-ci-circleci`            | CI `circleci` (artifacts); module `circleci`                       |
-| `@tolva/plugin-ci-gitlab-ci`           | CI `gitlab-ci` (event, artifacts)                                  |
-| `@tolva/plugin-ci-bitbucket-pipelines` | CI `bitbucket-pipelines` (event, artifacts)                        |
-| `@tolva/plugin-ecosystems-*`           | one ecosystem each, under `packages/plugins/ecosystems/`           |
-| `@tolva/plugin-recipes-builtin`        | work types, task kinds, recipes ([recipes](recipes.md))            |
+| Built-in plugin                        | Entries                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `@tolva/plugin-checks-*`               | one language-neutral module each, under `packages/plugins/checks/`       |
+| `@tolva/plugin-forge-github`           | forge `github`                                                           |
+| `@tolva/plugin-forge-gitlab`           | forge `gitlab`                                                           |
+| `@tolva/plugin-forge-bitbucket`        | forge `bitbucket`                                                        |
+| `@tolva/plugin-agents-claude`          | agent `claude`                                                           |
+| `@tolva/plugin-agents-codex`           | agent `codex`                                                            |
+| `@tolva/plugin-reviewers-coderabbit`   | reviewer `coderabbit`                                                    |
+| `@tolva/plugin-reviewers-copilot`      | reviewer `copilot`                                                       |
+| `@tolva/plugin-reviewers-greptile`     | reviewer `greptile`                                                      |
+| `@tolva/plugin-bots-dependabot`        | update bot `dependabot`                                                  |
+| `@tolva/plugin-bots-renovate`          | update bot `renovate`                                                    |
+| `@tolva/plugin-reports-*`              | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`        |
+| `@tolva/plugin-notifiers-webhook`      | notifier `webhook`                                                       |
+| `@tolva/plugin-notifiers-slack`        | notifier `slack`                                                         |
+| `@tolva/plugin-notifiers-email`        | notifier `email` (SMTP over TLS or STARTTLS)                             |
+| `@tolva/plugin-notifiers-desktop`      | notifier `desktop` (notify-send, osascript, PowerShell toast)            |
+| `@tolva/plugin-ci-github-actions`      | CI `github-actions` (artifacts, failed logs); modules `actions` and `ci` |
+| `@tolva/plugin-ci-circleci`            | CI `circleci` (artifacts); module `circleci`                             |
+| `@tolva/plugin-ci-gitlab-ci`           | CI `gitlab-ci` (event, artifacts, failed logs)                           |
+| `@tolva/plugin-ci-bitbucket-pipelines` | CI `bitbucket-pipelines` (event, artifacts)                              |
+| `@tolva/plugin-ecosystems-*`           | one ecosystem each, under `packages/plugins/ecosystems/`                 |
+| `@tolva/plugin-recipes-builtin`        | work types, task kinds, recipes ([recipes](recipes.md))                  |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
 `runtime/src/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are

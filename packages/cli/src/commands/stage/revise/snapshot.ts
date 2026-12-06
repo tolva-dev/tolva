@@ -10,6 +10,7 @@ import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { heldBy } from '@tolva/runtime/stage/hold.ts';
 import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
+import type { RepairAgent } from './pushed.ts';
 import { rebaseRequest } from './repairs.ts';
 
 const defaultPush = ['build', 'improve'];
@@ -30,17 +31,22 @@ export interface ReviseSnapshot extends Observed {
   blockedThisHead: boolean;
   attempts: number;
   attemptLimit: number;
-  failing: boolean;
+  /** The names of the failed checks on the head, `tolva/review` aside. */
+  failing: string[];
+  /** `revise.fix` or `revise.test` is set. */
   configured: boolean;
+  /** An agent can repair the failing checks. */
+  agent: boolean;
 }
 
 export async function readRevise(
   ctx: CommandContext,
   forge: ForgeView,
   number: number,
+  repairAgent: RepairAgent,
 ): Promise<ReviseSnapshot> {
   const settings = ctx.config.repo?.revise ?? {};
-  const [pull, held, { bots }] = await Promise.all([
+  const [pull, held, { bots, agents, forges }] = await Promise.all([
     forge.pullRequest(number),
     heldBy(forge),
     loadRegistry(ctx),
@@ -65,10 +71,11 @@ export async function readRevise(
     ),
     attempts: comments.filter((comment) => comment.includes(reviseAttemptPrefix)).length,
     attemptLimit: settings.attempts ?? defaultAttempts,
-    failing: checks.some(
-      (check) => check.name !== 'tolva/review' && check.conclusion === 'failure',
-    ),
+    failing: checks
+      .filter((check) => check.name !== 'tolva/review' && check.conclusion === 'failure')
+      .map((check) => check.name),
     configured: Boolean(settings.fix?.length || settings.test),
+    agent: repairAgent(ctx, agents, forges) !== undefined,
     ...(rebase && { rebase }),
     ...(held && { held }),
   };
