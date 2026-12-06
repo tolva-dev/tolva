@@ -1,17 +1,9 @@
-import { matchesGlob } from 'node:path';
-import { runCheck, type FileSystem, type Module, type RepoFacts, type Signal } from '@tolva/core';
+import { runCheck, type Module, type RepoFacts, type Signal } from '@tolva/core';
+import { memoryFs } from '@tolva/plugin/testing';
+
+export { memoryFs };
 
 export const noFacts: RepoFacts = { languages: [], packageManagers: [], testRunners: [], ci: [] };
-
-export function memoryFs(files: Record<string, string>): FileSystem {
-  return {
-    read: async (path) => files[path],
-    glob: async (pattern) =>
-      Object.keys(files)
-        .filter((path) => matchesGlob(path, pattern))
-        .sort(),
-  };
-}
 
 export async function signalsOf(
   module: Module,
