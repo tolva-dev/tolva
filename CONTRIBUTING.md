@@ -11,12 +11,17 @@ Requirements: Node.js (version in `.node-version`) and pnpm (version in `package
 ```sh
 pnpm install
 pnpm test          # unit tests
-pnpm typecheck     # TypeScript in every package
-pnpm lint          # ESLint and Prettier
+pnpm typecheck     # TypeScript in every package, as one program (tsconfig.json)
+pnpm lint          # ESLint and Prettier, cached under node_modules/.cache
 pnpm format        # fix lint and formatting
 pnpm build         # bundle the CLI into packages/cli/dist/tolva.js
 node scripts/tool-pins.ts  # pinned analysis tools against their latest releases
 ```
+
+Test files share each vitest worker's module cache (`isolate: false`), so a test restores what it
+changes in the process (environment variables, listeners, module state). Files that mock modules
+(`vi.mock`, `vi.doMock`) run isolated in a project of their own, which `vitest.config.ts` finds.
+Worktrees can share one Cargo build directory with `export CARGO_TARGET_DIR=~/.cache/tolva-target`.
 
 The user docs site lives in `site/` (Astro Starlight). Its reference pages are generated from the
 source; regenerate them after changing commands, configuration schemas, built-in rules, run log

@@ -4,7 +4,6 @@ import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { pushPullRequest, repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
 import { run } from '@tolva/runtime/cli/run.ts';
-import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 import type { AgentPicker } from '@tolva/runtime/agents.ts';
 import { verifyCommand } from '../index.ts';
 import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
@@ -51,7 +50,7 @@ export async function verify(
   );
   const forge = forgeFor(head, headRef);
   prepare(forge);
-  const command = verifyCommand(builtinModules, async () => forge, agentsFor);
+  const command = verifyCommand([], async () => forge, agentsFor);
   const code = await run(['verify', '5'], [command] as never, io);
   return { code, out: io.out.join('\n'), events, forge, recordings };
 }

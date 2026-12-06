@@ -6,7 +6,7 @@ import { eventRecorder } from '@tolva/runtime/history/events.ts';
 import { openRunLog, runLogPath } from '@tolva/runtime/history/run-log.ts';
 import { prunedEvent } from '@tolva/runtime/storage/prune.ts';
 import { file, machine } from '@tolva/runtime/storage/storage.fixtures.ts';
-import { commands } from '../../../registry.ts';
+import { commands } from '../../../registry.fixtures.ts';
 
 describe('repo:doctor storage', () => {
   it('reports disk use, warns about a store over its limit, and names the last prune', async () => {

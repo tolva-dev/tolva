@@ -4,10 +4,12 @@ import { builtinPlugins } from '../packages/runtime/src/builtins/index.ts';
 import { toolPins } from './tool-pins.ts';
 
 const script = readFileSync(new URL('ci-tools.sh', import.meta.url), 'utf8');
-const installed = [...script.matchAll(/^install_tool (\S+) (\S+) /gm)].map(([, name, version]) => ({
-  name,
-  version,
-}));
+const installed = [...script.matchAll(/^install_tool (\S+) (\S+) /gm)].map(
+  ([, name = '', version = '']) => ({
+    name,
+    version,
+  }),
+);
 const pins = new Map(toolPins(builtinPlugins()).map((pin) => [pin.name, pin.version]));
 
 describe('CI tools', () => {

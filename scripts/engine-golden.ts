@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { tempDir } from '../packages/cli/src/runtime/storage/temp.ts';
+import { tempDir } from '../packages/runtime/src/storage/temp.ts';
 
 const fixtures = resolve('crates/tolva-metrics/tests/fixtures');
 const stored = '.fixture';

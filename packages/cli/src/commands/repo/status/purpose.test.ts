@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
-import { commands } from '../../../registry.ts';
+import { commands } from '../../../registry.fixtures.ts';
 import { run } from '@tolva/runtime/cli/run.ts';
 import { statusCommand } from './index.ts';
 import { builtinModules } from '@tolva/runtime/builtins/index.ts';
