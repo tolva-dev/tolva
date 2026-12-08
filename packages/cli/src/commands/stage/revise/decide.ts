@@ -1,4 +1,5 @@
 import type { Step } from '@tolva/core';
+import { reviseFirst } from '../rejection.ts';
 import { repairFor } from './repairs.ts';
 import type { ReviseSnapshot } from './snapshot.ts';
 
@@ -23,6 +24,8 @@ export function decideRevise(snapshot: ReviseSnapshot): Step {
   if (snapshot.blockedThisHead)
     return { action: undefined, reason: 'the agent is blocked on this head' };
   if (snapshot.revisedThisHead) return { action: undefined, reason: 'already revised this head' };
+  if (snapshot.rejected && !reviseFirst(snapshot.repairable, snapshot.attempts))
+    return { action: undefined, reason: 'tolva/verify rejected this head; Land closes it' };
   if (snapshot.attempts >= snapshot.attemptLimit)
     return { action: { kind: 'escalate', subject, expected, reason: 'attempt limit reached' } };
   const mode =

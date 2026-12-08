@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const effect = z.enum(['block', 'decide', 'inform']);
+const effect = z.enum(['reject', 'block', 'decide', 'inform']);
 
 /** One indicator base → head: its scale, the base branch's weight, and its share of the net. */
 const delta = z.object({

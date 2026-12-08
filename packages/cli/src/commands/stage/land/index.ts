@@ -1,5 +1,5 @@
 import { writeEffect, type Action, type Effect } from '@tolva/core';
-import type { PullRequestDetails } from '@tolva/forge';
+import { slugOf, type PullRequestDetails } from '@tolva/forge';
 import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
 import { CliError } from '@tolva/runtime/cli/errors.ts';
 import { basePolicy } from '@tolva/runtime/config/policy.ts';
@@ -9,6 +9,7 @@ import { readLand, type LandSnapshot } from './snapshot.ts';
 import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 import { writeAccess } from '@tolva/runtime/writer/access.ts';
 import { landWrites } from './writes.ts';
+import { rejectedEvents } from './close.ts';
 import { throwFailure, type Writer } from '@tolva/runtime/writer/writer.ts';
 import { pullSubject, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
@@ -52,16 +53,32 @@ async function land(context: CommandContext, forgeFor: ForgeFactory) {
   const pass = await reconcileOnce<LandSnapshot, Applied>({
     read: async () => (seen = await readLand(ctx, forge, number)),
     decide: decideLandStep,
-    apply: (action, current) => act(writer, current.pull, action),
+    apply: async (action, current) => {
+      const applied = await act(writer, current.pull, action);
+      return recorded(ctx, slugOf(forge.repo), { pull: current.pull, action, applied });
+    },
     dryRun: ctx.dryRun,
   });
   return outcomeOf(number, seen, pass);
+}
+
+/** A change Land closed goes into the run log, so Improve cools it down and Learn reads why. */
+function recorded(
+  ctx: CommandContext,
+  repo: string,
+  { pull, action, applied }: { pull: PullRequestDetails; action: Action; applied: Applied },
+): Applied {
+  if (!applied.closed) return applied;
+  const reason = action.payload?.rejection ?? '';
+  rejectedEvents(repo, pull, reason).forEach(ctx.events.record);
+  return applied;
 }
 
 interface Applied {
   effects: Effect[];
   merged?: string;
   error?: string;
+  closed?: boolean;
 }
 
 function outcomeOf(number: number, snapshot: LandSnapshot | undefined, pass: PassRecord<Applied>) {
@@ -96,7 +113,8 @@ async function act(writer: Writer, pull: PullRequestDetails, action: Action): Pr
   const merge = records.find((record) => record.write.kind === 'merge');
   if (merge?.outcome === 'failed') return { effects, error: merge.reason ?? '' };
   if (merge?.outcome === 'applied') return { effects, merged: merge.ref ?? '' };
-  return { effects };
+  const closed = records.some((r) => r.write.kind === 'pull-close' && r.outcome === 'applied');
+  return { effects, ...(closed && { closed }) };
 }
 
 function renderLand(result: LandResult): string {

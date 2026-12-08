@@ -93,6 +93,8 @@ export interface WritePayloads {
   push: { branch: string; commit: string; skipCi?: boolean };
   'update-branch': Record<string, never>;
   merge: { sha: string; title: string };
+  /** Closes the pull request unmerged, as tolva does with a change Verify rejected. */
+  'pull-close': Record<string, never>;
   /** Tags `sha` and publishes the forge release with the notes; a tag already released is kept. */
   release: { tag: string; sha: string; title: string; body: string };
 }
@@ -144,6 +146,7 @@ export const stoppedWhileHeld: readonly WriteKind[] = [
   'push',
   'update-branch',
   'merge',
+  'pull-close',
   'release',
 ];
 

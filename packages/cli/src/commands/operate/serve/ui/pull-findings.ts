@@ -10,6 +10,7 @@ type Finding = EventOf<'finding'>['payload']['finding'];
 export type HeadLinks = RepoLinks & { head?: string | undefined };
 
 const effectTitles = {
+  reject: 'Closes the pull request',
   block: 'Blocking',
   decide: 'Needs your decision',
   inform: 'For information',

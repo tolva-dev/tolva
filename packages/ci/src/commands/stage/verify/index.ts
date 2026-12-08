@@ -2,6 +2,8 @@ import {
   acceptedDifferences,
   decideVerify,
   findingAnnotations,
+  rejectNote,
+  rejectedTitle,
   writeEffect,
   type Effect,
   type Module,
@@ -46,18 +48,21 @@ const source = { command: 'stage:verify' };
 const states = {
   pass: 'success',
   fail: 'failure',
+  reject: 'failure',
   pending: 'pending',
   'needs-decision': 'pending',
 } as const;
 const exits = {
   pass: exitCodes.ok,
   fail: exitCodes.negative,
+  reject: exitCodes.negative,
   pending: exitCodes.waiting,
   'needs-decision': exitCodes.waiting,
 } as const;
 const descriptions = {
   pass: 'tolva: pass',
   fail: 'tolva: fail',
+  reject: 'tolva: reject',
   pending: 'tolva: pending',
   'needs-decision': 'tolva: needs a decision',
 } as const;
@@ -176,11 +181,17 @@ function publishWrites(result: VerifyResult): Write[] {
   const report = verifyReport(result);
   const run = {
     ...{ sha: result.head, name: statusContext, conclusion: states[verdict] },
-    ...{ title: descriptions[verdict], summary: report },
+    ...{ title: titleOf(result.outcome), summary: report },
     annotations: findingAnnotations(result.outcome.findings),
   };
   return [
     pullWrite('check-run', pull, run, source),
     pullWrite('summary-comment', pull, { marker: 'verify', body: report }, source),
   ];
+}
+
+/** A rejected head's title says why, so Land can close it without reading the report. */
+function titleOf({ verdict, findings, tradeoff }: VerifyOutcome): string {
+  if (verdict !== 'reject') return descriptions[verdict];
+  return rejectedTitle(rejectNote(findings, tradeoff?.deltas ?? []));
 }

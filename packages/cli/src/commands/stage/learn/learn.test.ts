@@ -28,6 +28,18 @@ function declined(
 }
 
 describe('lessonsFrom', () => {
+  it('says why Verify rejected an improvement Land closed', () => {
+    const rejected = new Map([[1, '`coverage/lines` before 99.2 %, after 99.2 %']]);
+    expect(lessonsFrom([declined(1, 'a/one', ['f1'])], [], rejected)).toEqual([
+      {
+        rule: 'a/one',
+        fingerprint: 'f1',
+        reason:
+          'improvement closed unmerged: #1 (tolva/verify rejected it: `coverage/lines` before 99.2 %, after 99.2 %)',
+      },
+    ]);
+  });
+
   it('ignores the fingerprints of one declined improvement and the whole rule after two', () => {
     const closed = [
       declined(1, 'a/one', ['f1', 'f2']),

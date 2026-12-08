@@ -14,6 +14,8 @@ const snapshot = (overrides: Partial<ReviseSnapshot> = {}): ReviseSnapshot => ({
   attempts: 0,
   attemptLimit: 3,
   failing: ['test'],
+  rejected: false,
+  repairable: ['test'],
   configured: true,
   agent: false,
   ...overrides,
@@ -35,6 +37,12 @@ describe('decideRevise', () => {
       { push: 'merge' },
     ],
     ['escalates at the attempt limit', snapshot({ attempts: 3 }), 'escalate', undefined],
+    [
+      'takes its one try at a rejected head whose other checks failed',
+      snapshot({ rejected: true, failing: ['tolva/verify', 'test'] }),
+      'revise',
+      { push: 'fix' },
+    ],
     [
       'asks the owning bot to rebase',
       snapshot({
@@ -58,6 +66,14 @@ describe('decideRevise', () => {
     ['already revised this head', snapshot({ revisedThisHead: true })],
     ['the agent is blocked on this head', snapshot({ blockedThisHead: true, attempts: 3 })],
     ['nothing to repair', snapshot({ failing: [] })],
+    [
+      'tolva/verify rejected this head; Land closes it',
+      snapshot({ rejected: true, failing: ['tolva/verify'], repairable: [] }),
+    ],
+    [
+      'tolva/verify rejected this head; Land closes it',
+      snapshot({ rejected: true, failing: ['tolva/verify', 'test'], attempts: 1 }),
+    ],
     [
       'neither revise.fix, revise.test, nor a repair agent is configured',
       snapshot({ configured: false }),

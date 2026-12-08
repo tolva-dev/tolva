@@ -27,6 +27,8 @@ export interface RequirementContext {
 }
 
 export const requirementKind = 'tradeoff/requirement-unmet';
+/** An `improves` requirement the change missed: it did not move what it set out to fix. */
+export const noEffectKind = 'tradeoff/no-effect';
 
 /** The work type's requirements (the policy's, else the defaults) against the deltas. */
 export function evaluateRequirements(
@@ -44,12 +46,17 @@ export function evaluateRequirements(
   );
 }
 
-/** A `decide` finding for every requirement the change did not meet, stable across heads. */
+/**
+ * A finding for every requirement the change did not meet, stable across heads: an unmet `improves`
+ * is `tradeoff/no-effect`, the rest `tradeoff/requirement-unmet`.
+ */
 export function requirementFindings(outcomes: readonly RequirementOutcome[]): Finding[] {
   return outcomes
     .filter((outcome) => outcome.met === false)
     .map(({ workType, check, indicator, reason }) => ({
-      ...{ check: 'tradeoff', kind: requirementKind, severity: 'medium' as const },
+      check: 'tradeoff',
+      kind: check === 'improves' ? noEffectKind : requirementKind,
+      severity: 'medium' as const,
       subject: indicator,
       message: `A ${workType} ${check === 'improves' ? 'must improve' : 'must not worsen'} \`${indicator}\`: ${reason}`,
       fingerprint: fingerprint(requirementKind, workType, check, indicator),

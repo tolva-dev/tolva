@@ -78,6 +78,11 @@ take the same path, since Revise repairs them.
   not tried again until it changes.
 - **`revise.attempts`** (default 3): once that many attempts are recorded on the pull request,
   Revise escalates instead of trying again.
+- **A rejected head gets one try.** When `tolva/verify`
+  [rejected](../interfaces/verdicts.md#reject) tolva's own change, Revise repairs it only when
+  another check failed too (the change may not have built) and it has not revised the pull request
+  yet; otherwise it leaves the head to Land, which closes it
+  ([rejected changes](land.md#rejected-changes)).
 - **The head has not moved.** The commit is pushed with the head it was prepared on as a lease.
 
 ## Output

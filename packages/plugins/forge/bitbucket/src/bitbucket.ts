@@ -48,6 +48,9 @@ export function bitbucketForge(given: BitbucketOptions): Forge {
     api: { forge: 'bitbucket', json: (path) => request('GET', path), bytes: downloader(options) },
     updateBranch: (number, expectedHead) => updateBranch(request, commits, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, commits, number, sha, title),
+    closePullRequest: async (number) => {
+      await request('POST', `/pullrequests/${number}/decline`);
+    },
     updateBody: (number, body) => updateDescription(request, number, body),
     changedFiles: (number) => pulls.changedFiles(request, number),
     createReview: (number, input) =>

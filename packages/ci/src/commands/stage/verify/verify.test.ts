@@ -363,6 +363,26 @@ describe('stage:verify patch coverage and policy', () => {
     );
   });
 
+  it('rejects the head when a rule says so, saying why in a failing status', async () => {
+    const { root, head } = await pullRequest({
+      '.github/workflows/ci.yml': workflow('actions/checkout@v7'),
+    });
+    await commitOnMain(root, {
+      '.tolva/config.yml': 'verdicts:\n  - match: { kind: signals/new }\n    effect: reject\n',
+    });
+    const forge = forgeFor(head);
+    const { code, out } = await verify(root, forge, '5');
+    expect(code).toBe(1);
+    expect(out).toContain('## tolva verify: ⛔ reject');
+    expect(out).toContain('### Closes the pull request');
+    expect(forge.setStatus).toHaveBeenCalledWith(
+      head,
+      'tolva/verify',
+      'failure',
+      expect.stringMatching(/^tolva: reject: .+/),
+    );
+  });
+
   it('asks the trade-off decision when a change over its budget nets out neutral', async () => {
     const { root, head } = await pullRequest({
       'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
