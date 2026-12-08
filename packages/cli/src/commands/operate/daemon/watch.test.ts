@@ -51,7 +51,12 @@ describe('createWatch receive', () => {
   it('keeps delivered triggers of tracked repositories for the next poll, without asking', async () => {
     const changes = vi.fn();
     const wake = vi.fn();
-    const watch = createWatch({ forgeFor: async () => fakeForge({ changes }), log: vi.fn(), wake });
+    const watch = createWatch({
+      forgeFor: async () => fakeForge({ changes }),
+      log: vi.fn(),
+      wake,
+      now: () => new Date('2026-11-30T12:00:00Z'),
+    });
     expect(watch.receive('o/r', [comment])).toBe(false);
     watch.track([{ slug: 'o/r', path: '/clones/o/r' }]);
     expect(watch.receive('o/r', [comment])).toBe(true);
