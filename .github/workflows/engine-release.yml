@@ -31,7 +31,7 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name:The tag names the crate's version
+      - name: The tag names the crate's version
         id: version
         run: |
           version=$(node scripts/engine-packages.ts version)
@@ -120,7 +120,7 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name:Install the toolchain rust-toolchain.toml pins, with the target
+      - name: Install the toolchain rust-toolchain.toml pins, with the target
         run: rustup toolchain install && rustup target add "$TARGET"
       - name: Install zig and cargo-zigbuild
         if: ${{ matrix.zig }}
