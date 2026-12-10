@@ -3,7 +3,7 @@ import type { Ecosystem, Provider, UnusedItem } from '@tolva/plugin';
 export const sync = { command: 'toy', args: ['lock'] };
 
 /** Items one toy tool finds unused, as the ecosystems' providers return them. */
-export const toyItems: UnusedItem[] = [
+const toyItems: UnusedItem[] = [
   { kind: 'file', path: 'src/orphan.toy', name: 'src/orphan.toy' },
   { kind: 'file', path: 'dist/bundle.toy', name: 'dist/bundle.toy' },
   { kind: 'export', path: 'src/lib.toy', name: 'helper', line: 2 },
