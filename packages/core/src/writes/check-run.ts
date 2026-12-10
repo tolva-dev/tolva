@@ -29,4 +29,4 @@ export function capAnnotations(
   return { ...write, payload: { ...write.payload, annotations } };
 }
 
-const effectOrder: Record<FindingEffect, number> = { block: 0, decide: 1, inform: 2 };
+const effectOrder: Record<FindingEffect, number> = { reject: 0, block: 1, decide: 2, inform: 3 };

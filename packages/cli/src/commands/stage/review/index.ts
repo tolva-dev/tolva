@@ -14,6 +14,7 @@ import {
   type Origin,
   type Override,
   type ReviewOutcome,
+  type Verdict,
   type Write,
   writeEffect,
 } from '@tolva/core';
@@ -210,7 +211,7 @@ async function reviewHead(
   const result = {
     number,
     head,
-    verdict: judged.verdict === 'pending' ? ('waiting' as const) : judged.verdict,
+    verdict: reviewVerdict(judged.verdict),
     patchId,
     ...(overrides.length > 0 && { overrides }),
     ...(typed && { typed: { classification: typed.classification, recipe: typed.recipe } }),
@@ -219,6 +220,12 @@ async function reviewHead(
     ...(error && { reason: error }),
   };
   return finish(ctx, access, result, files, judged.findings);
+}
+
+/** Only Verify closes a change: a reject among review findings fails the review. */
+function reviewVerdict(verdict: Verdict) {
+  if (verdict === 'pending') return 'waiting' as const;
+  return verdict === 'reject' ? ('fail' as const) : verdict;
 }
 
 async function reviewsFor(

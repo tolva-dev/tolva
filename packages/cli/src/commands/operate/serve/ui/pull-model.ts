@@ -44,4 +44,4 @@ export function runtimeOn(events: readonly RunEvent[], head: string | undefined)
   >[];
 }
 
-export const effectOrder = ['block', 'decide', 'inform'] as const;
+export const effectOrder = ['reject', 'block', 'decide', 'inform'] as const;

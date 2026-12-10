@@ -23,7 +23,7 @@ import { storagePrunedPayload } from './storage-payload.ts';
 import { tradeoffResultPayload } from './tradeoff-payload.ts';
 import { writePayload } from './write-payload.ts';
 
-const effect = z.enum(['block', 'decide', 'inform']);
+const effect = z.enum(['reject', 'block', 'decide', 'inform']);
 
 const commandRun = z.object({
   command: z.string(),
@@ -55,7 +55,7 @@ const verdict = z.object({
   status: z.string(),
   /** Who sent the pull request: `build`, `improve`, `dependency`, or `human`. */
   origin: z.enum(origins).optional(),
-  verdict: z.enum(['pass', 'fail', 'pending', 'needs-decision', 'skipped', 'waiting']),
+  verdict: z.enum(['pass', 'fail', 'reject', 'pending', 'needs-decision', 'skipped', 'waiting']),
   /** Finding fingerprints per effect. */
   findings: z.partialRecord(effect, z.array(z.string())),
 });

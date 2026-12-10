@@ -41,6 +41,7 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `push`               | branch, commit                         | Remote branch at the expected SHA, or absent if new | No-op when equal     | Stopped    |
 | `update-branch`      | number                                 | Head and base                                       | No-op                | Stopped    |
 | `merge`              | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
+| `pull-close`         | number                                 | Head and labels                                     | Fails: closed        | Stopped    |
 | `release`            | tag, sha, title, body                  | None: the forge keeps a tag's existing release      | Unchanged release    | Stopped    |
 
 Commits stay local work in a temporary worktree; the write is the push. `check-run` succeeds
@@ -282,6 +283,7 @@ the forge does not.
 | Reconcile `merge`   | `merge`, with the action's expected head                                                                   |
 | `update-base`       | `update-branch`                                                                                            |
 | `escalate`          | `label` (`tolva:needs-human`, progress label removed) then `summary-comment`                               |
+| Land `close`        | progress `label` removed, then `summary-comment` (why, the indicator before and after) and `pull-close`    |
 | Land `label`        | `label`: the [progress label](reconcile.md#progress-labels) swap, labels expected                          |
 | Land step           | Its progress `label` first when the labels do not show it, then the step's writes                          |
 | `revise`            | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs                     |

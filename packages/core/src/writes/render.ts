@@ -101,6 +101,7 @@ const renderers: Renderers = {
   push: (payload) => payload,
   'update-branch': (payload) => payload,
   merge: ({ sha, title }) => ({ sha, title: renderTitle(title) }),
+  'pull-close': (payload) => payload,
   release: ({ title, body, ...rest }) => ({
     ...rest,
     title: renderTitle(title),

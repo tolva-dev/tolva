@@ -153,8 +153,9 @@ Version 1.
 | --- | --- | --- |
 | `rule` | `string` | yes |
 | `fingerprints` | `string[]` | yes |
-| `outcome` | `'declined' \| 'blocked'` | yes |
+| `outcome` | `'declined' \| 'blocked' \| 'rejected'` | yes |
 | `reason` | `string` | yes |
+| `pull` | `number` | no |
 | `suppress` | `object[]` | no |
 
 ## indicator/value
@@ -316,8 +317,8 @@ Version 1.
 | --- | --- | --- |
 | `status` | `string` | yes |
 | `origin` | `'build' \| 'improve' \| 'dependency' \| 'human'` | no |
-| `verdict` | `'pass' \| 'fail' \| 'pending' \| 'needs-decision' \| 'skipped' \| 'waiting'` | yes |
-| `findings` | `map of string[] by 'block' \| 'decide' \| 'inform'` | yes |
+| `verdict` | `'pass' \| 'fail' \| 'reject' \| 'pending' \| 'needs-decision' \| 'skipped' \| 'waiting'` | yes |
+| `findings` | `map of string[] by 'reject' \| 'block' \| 'decide' \| 'inform'` | yes |
 
 ## work/classified
 

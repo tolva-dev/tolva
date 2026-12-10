@@ -10,6 +10,7 @@ export const forgeWriteMethods = [
   'upsertComment',
   'updateBranch',
   'merge',
+  'closePullRequest',
   'addLabels',
   'removeLabel',
   'ensureLabels',

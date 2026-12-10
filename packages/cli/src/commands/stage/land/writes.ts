@@ -10,6 +10,7 @@ import {
 } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 import { pullWrite } from '@tolva/runtime/writer/build.ts';
+import { closeComment } from './close.ts';
 
 /**
  * The writes an action becomes: first the label change that leaves only its progress label (and
@@ -41,6 +42,14 @@ type Build = <K extends WriteKind>(
 function stepWrites(pull: PullRequestDetails, action: Action, write: Build, labels: string[]) {
   if (action.kind === 'label') return [];
   if (action.kind === 'update-base') return [write('update-branch', {})];
+  if (action.kind === 'close')
+    return [
+      write('summary-comment', {
+        marker: 'land',
+        body: closeComment(pull, action.payload?.rejection ?? ''),
+      }),
+      write('pull-close', {}),
+    ];
   if (action.kind === 'escalate')
     return [
       write('summary-comment', {

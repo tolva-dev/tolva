@@ -65,6 +65,9 @@ export function githubForge(given: GitHubOptions): Forge {
     api: { forge: 'github', json: (path) => request('GET', path), bytes: download },
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergePull(request, number, sha, title),
+    closePullRequest: async (number) => {
+      await request('PATCH', `/pulls/${number}`, { state: 'closed' });
+    },
     addLabels: (number, labels) => addLabels(request, number, labels),
     removeLabel: (number, label) => removeLabel(request, number, label),
     ensureLabels: (labels) => ensureLabels(request, labels),

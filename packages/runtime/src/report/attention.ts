@@ -2,6 +2,8 @@ import { usage, verdictTopic, type FindingEffect, type Override } from '@tolva/c
 import { plural } from './markdown.ts';
 
 const needs = {
+  reject: (count: number) =>
+    `${plural(count, 'finding')} ${count === 1 ? 'rejects' : 'reject'} this change; tolva closes it`,
   block: (count: number) =>
     `${plural(count, 'finding')} ${count === 1 ? 'blocks' : 'block'} the merge`,
   decide: (count: number) => `${count} ${count === 1 ? 'needs' : 'need'} a decision`,
@@ -18,7 +20,7 @@ export function attentionSummary(
   const rejected = overrides.find((override) => override.action === 'reject');
   if (rejected)
     return `**Rejected by @${rejected.by}**${rejected.reason ? `: ${rejected.reason}` : ''}.`;
-  const parts = (['block', 'decide'] as const)
+  const parts = (['reject', 'block', 'decide'] as const)
     .map((effect) => [effect, findings.filter((each) => each.effect === effect).length] as const)
     .filter(([, count]) => count > 0)
     .map(([effect, count]) => needs[effect](count));

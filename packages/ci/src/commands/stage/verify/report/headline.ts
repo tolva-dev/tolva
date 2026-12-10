@@ -5,10 +5,17 @@ import { plural } from '@tolva/runtime/report/markdown.ts';
 import { workTypeLine } from '@tolva/runtime/report/work-type.ts';
 import { releaseLines } from './release.ts';
 
-const icons = { pass: '✅', fail: '❌', pending: '⏳', 'needs-decision': '🟡' } as const;
+const icons = {
+  pass: '✅',
+  fail: '❌',
+  reject: '⛔',
+  pending: '⏳',
+  'needs-decision': '🟡',
+} as const;
 const verdicts = {
   pass: 'pass',
   fail: 'fail',
+  reject: 'reject',
   pending: 'pending',
   'needs-decision': 'needs a decision',
 } as const;

@@ -1,17 +1,17 @@
+import { reviseBlockedMarker, reviseMarker, type Observed, type RebaseRequest } from '@tolva/core';
 import {
-  reviseAttemptPrefix,
-  reviseBlockedMarker,
-  reviseMarker,
-  type Observed,
-  type RebaseRequest,
-} from '@tolva/core';
-import { fromRepository, type ForgeView, type PullRequestDetails } from '@tolva/forge';
+  fromRepository,
+  type ForgeView,
+  type PullRequestDetails,
+  type RepoRef,
+} from '@tolva/forge';
 import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { heldBy } from '@tolva/runtime/stage/hold.ts';
 import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 import type { RepairAgent } from './pushed.ts';
 import { rebaseRequest } from './repairs.ts';
+import { rejectedBy, repairableFailures, reviseAttempts } from '../rejection.ts';
 
 const defaultPush = ['build', 'improve'];
 const defaultAttempts = 3;
@@ -33,6 +33,10 @@ export interface ReviseSnapshot extends Observed {
   attemptLimit: number;
   /** The names of the failed checks on the head, `tolva/review` aside. */
   failing: string[];
+  /** `tolva/verify` rejected tolva's own change on this head; Land closes it. */
+  rejected: boolean;
+  /** The failed checks besides tolva's own verdicts, which a rejected head may still repair. */
+  repairable: string[];
   /** `revise.fix` or `revise.test` is set. */
   configured: boolean;
   /** An agent can repair the failing checks. */
@@ -57,26 +61,37 @@ export async function readRevise(
     forge.checks(pull.headSha),
   ]);
   const marked = (text: string) => text.includes(reviseMarker(pull.headSha));
+  const origin = originOf(pull, bots, forge.repo);
   return {
     pull,
     head: pull.headSha,
     base: pull.baseSha,
     labels: pull.labels,
-    pushable:
-      (settings.push ?? defaultPush).includes(originOf(pull, bots, forge.repo)) &&
-      fromRepository(pull, forge.repo),
+    pushable: mayPush(settings, origin, pull, forge.repo),
     revisedThisHead: marked(pull.body) || comments.some(marked),
     blockedThisHead: comments.some((comment) =>
       comment.includes(reviseBlockedMarker(pull.headSha)),
     ),
-    attempts: comments.filter((comment) => comment.includes(reviseAttemptPrefix)).length,
+    attempts: reviseAttempts(comments),
     attemptLimit: settings.attempts ?? defaultAttempts,
     failing: checks
       .filter((check) => check.name !== 'tolva/review' && check.conclusion === 'failure')
       .map((check) => check.name),
+    rejected: rejectedBy(checks, origin) !== undefined,
+    repairable: repairableFailures(checks),
     configured: Boolean(settings.fix?.length || settings.test),
     agent: repairAgent(ctx, agents, forges) !== undefined,
     ...(rebase && { rebase }),
     ...(held && { held }),
   };
+}
+
+/** Whether Revise may push to the pull request: its origin is in `revise.push`, its branch here. */
+export function mayPush(
+  settings: { push?: readonly string[] | undefined },
+  origin: string,
+  pull: PullRequestDetails,
+  repo: RepoRef,
+): boolean {
+  return (settings.push ?? defaultPush).includes(origin) && fromRepository(pull, repo);
 }

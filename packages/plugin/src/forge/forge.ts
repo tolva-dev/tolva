@@ -62,6 +62,8 @@ export interface Forge extends ForgeSite {
   api?: ForgeApi;
   updateBranch(number: number, expectedHead: string): Promise<void>;
   merge(number: number, sha: string, title: string): Promise<MergeResult>;
+  /** Closes the pull request unmerged. Without it, tolva cannot close a change it rejected. */
+  closePullRequest?(number: number): Promise<void>;
   addLabels(number: number, labels: string[], kind?: ThreadKind): Promise<void>;
   removeLabel(number: number, label: string, kind?: ThreadKind): Promise<void>;
   /**
@@ -130,6 +132,7 @@ export type ForgeWriteMethod =
   | 'upsertComment'
   | 'updateBranch'
   | 'merge'
+  | 'closePullRequest'
   | 'addLabels'
   | 'removeLabel'
   | 'ensureLabels'
