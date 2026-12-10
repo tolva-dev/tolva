@@ -18,6 +18,7 @@ export const agentTask = z
       attachments: z.array(z.object({ name: z.string(), text: z.string() })),
     }),
     constraints: z.array(z.string()),
+    readDirs: z.array(z.string()).optional(),
     budget: z.object({
       timeoutMs: z.int().positive().optional(),
       maxCostUsd: z.number().positive().optional(),

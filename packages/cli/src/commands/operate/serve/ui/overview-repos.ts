@@ -1,4 +1,5 @@
 import type { OpenEntry } from '../../decisions/live.ts';
+import { noLinks, onForge, type ForgeLinks } from './forge-links.ts';
 import { href, html, link, type Html } from './html.ts';
 import { outcomes } from './overview-work.ts';
 import { badge, empty, section, stats, table } from './parts.ts';
@@ -6,7 +7,12 @@ import type { RepoEntry } from './repo-catalog.ts';
 import { ago } from './repo-picker.ts';
 
 /** Every repository at a glance: totals first, then each repository's status, then what waits. */
-export function repositoriesBody(entries: RepoEntry[], decisions: OpenEntry[], now: Date): Html {
+export function repositoriesBody(
+  entries: RepoEntry[],
+  decisions: OpenEntry[],
+  now: Date,
+  links = noLinks,
+): Html {
   if (entries.length === 0)
     return empty('The run log names no repository yet; start operate:daemon.');
   const waiting = (repo: string) => decisions.filter((d) => d.repo === repo).length;
@@ -34,10 +40,10 @@ export function repositoriesBody(entries: RepoEntry[], decisions: OpenEntry[], n
     }),
     'Open counts pull requests run on in the last two weeks with no outcome yet.',
   )}
-  ${section('Waiting for you', waitingList(decisions))}`;
+  ${section('Waiting for you', waitingList(decisions, links))}`;
 }
 
-function waitingList(decisions: OpenEntry[]): Html {
+function waitingList(decisions: OpenEntry[], links: ForgeLinks): Html {
   if (decisions.length === 0) return empty('Nothing is waiting for you.');
   return html`<ul>
       ${decisions
@@ -45,7 +51,13 @@ function waitingList(decisions: OpenEntry[]): Html {
         .map(
           (d) =>
             html`<li>
-              ${link(href('/decisions', { repo: d.repo }), `${d.repo}#${d.number}`)} ${d.question}
+              ${link(href('/decisions', { repo: d.repo }), `${d.repo}#${d.number}`)}${onForge(
+                links,
+                d.repo,
+                { kind: d.where.startsWith('pull/') ? 'pull' : 'issue', number: d.number },
+                `${d.repo}#${d.number}`,
+              )}
+              ${d.question}
             </li>`,
         )}
     </ul>

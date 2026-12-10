@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Config } from '@tolva/runtime/config/config.ts';
 import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { noLinks } from './forge-links.ts';
 import { hostile, pullEvent, squashed } from './pull.fixtures.ts';
 import type { Reader } from './read.ts';
 import { settingsViews } from './view-settings.ts';
@@ -35,7 +37,14 @@ const render = async (path: string, ctx: Reader, repo?: string) => {
   const view = settingsViews.find((each) => each.path === path);
   if (!view) throw new Error(`no view at ${path}`);
   const query = new URLSearchParams();
-  return view.render({ ctx, query, repo, actions: false, fromHere: true });
+  return view.render({
+    ctx,
+    query,
+    repo,
+    actions: false,
+    fromHere: true,
+    forge: Promise.resolve(noLinks),
+  });
 };
 
 describe('the settings pages', () => {
@@ -74,6 +83,13 @@ describe('the pull requests page', () => {
     expect(shown).toContain('<dt>Open pull requests</dt><dd>1</dd>');
     expect(shown).toContain('href="/pull?repo=o%2Fr&amp;number=7"');
     expect(shown).toContain('No pull request has settled yet.');
+  });
+
+  it('links each pull request to the forge after its page here', () => {
+    const run = pullEvent('command/run', { command: 'stage:land', code: 3, args: [] });
+    const links = new Map([['o/r', fakeSite]]);
+    const shown = squashed(pullsBody(subjectRows([run]), undefined, links).html);
+    expect(shown).toContain('href="https://github.com/o/r/pull/7" target="_blank"');
   });
 });
 

@@ -7,6 +7,7 @@ import { resolveCredential } from './identity.ts';
 import { personCredential } from './person.ts';
 import { cloneUrl, parseRemote } from './remote.ts';
 import { appSettings } from './settings.ts';
+import { githubSite } from './site.ts';
 
 const credentialFix =
   'Check forges.github.app in the owner config, or set GH_TOKEN, or run `gh auth login`';
@@ -22,6 +23,7 @@ export function githubProvider(
     personCredential,
     open: (repo, { identity, token, checkRuns }) =>
       githubForge({ repo, identity, token, ...(checkRuns && { checkRuns }) }),
+    site: githubSite,
     cloneUrl,
     appSetup: githubAppSetup(),
     credentialEnvPrefixes: ['GH_', 'GITHUB_', 'TOLVA_APP_'],

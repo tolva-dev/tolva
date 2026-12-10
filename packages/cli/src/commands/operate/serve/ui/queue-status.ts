@@ -1,5 +1,6 @@
 import { workSubjectText, type SubscriptionRow, type WorkSubject } from '@tolva/core';
-import { href, html, link, time, type Html } from './html.ts';
+import { noLinks, subjectLink as linkedSubject, type ForgeLinks } from './forge-links.ts';
+import { html, time, type Html } from './html.ts';
 import { badge, notice, section, stats, table } from './parts.ts';
 
 interface Item {
@@ -41,7 +42,7 @@ export interface SchedulerStatus {
 }
 
 /** What runs, waits, is stuck, and is held back now, counted first. */
-export function schedulerSections(status: SchedulerStatus): Html {
+export function schedulerSections(status: SchedulerStatus, links = noLinks): Html {
   const { daemon } = status;
   if (!daemon)
     return notice('No daemon has run on this machine; start it with tolva operate:daemon.');
@@ -52,10 +53,10 @@ export function schedulerSections(status: SchedulerStatus): Html {
     ['Held back now', daemon.limited.length],
     ['Daemon', badge(daemon.alive ? daemon.state : 'stopped')],
   ])}
-  ${itemSection('Running', daemon.running, 'Nothing is running.')}
-  ${itemSection('Stuck', daemon.stuck, 'Nothing ran past its deadline.')}
-  ${itemSection('Waiting', daemon.queue, 'The queue is empty.')}
-  ${itemSection('Held back now', daemon.limited, 'Nothing is held back.')}`;
+  ${itemSection('Running', daemon.running, 'Nothing is running.', links)}
+  ${itemSection('Stuck', daemon.stuck, 'Nothing ran past its deadline.', links)}
+  ${itemSection('Waiting', daemon.queue, 'The queue is empty.', links)}
+  ${itemSection('Held back now', daemon.limited, 'Nothing is held back.', links)}`;
 }
 
 /** The result has the shape these pages know; anything else is shown field by field. */
@@ -64,7 +65,7 @@ export function isScheduler(result: unknown): result is SchedulerStatus {
   return Array.isArray(value?.budgets) && value?.daemon !== undefined;
 }
 
-function itemSection(title: string, items: Item[], none: string): Html {
+function itemSection(title: string, items: Item[], none: string, links: ForgeLinks): Html {
   return section(
     title,
     table({
@@ -72,7 +73,7 @@ function itemSection(title: string, items: Item[], none: string): Html {
       head: ['Work', 'Subject', 'Since', 'Deadline or reason'],
       rows: items.map((item) => [
         html`<code>${item.kind}</code>`,
-        subjectLink(item),
+        subjectLink(item, links),
         time(item.startedAt ?? item.until),
         item.reason ?? (item.deadlineAt ? time(item.deadlineAt) : '-'),
       ]),
@@ -81,9 +82,6 @@ function itemSection(title: string, items: Item[], none: string): Html {
   );
 }
 
-function subjectLink({ repo, subject }: Item): Html {
-  const text = workSubjectText(repo, subject);
-  return subject.kind === 'pull'
-    ? link(href('/pull', { repo, number: subject.number }), text)
-    : html`${text}`;
+function subjectLink({ repo, subject }: Item, links: ForgeLinks): Html {
+  return linkedSubject(links, repo, subject, workSubjectText(repo, subject));
 }

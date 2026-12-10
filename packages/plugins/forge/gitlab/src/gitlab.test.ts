@@ -158,6 +158,8 @@ describe('gitlabForge', () => {
     expect(forge.web.pull).toBe(
       'https://gitlab.example.com/group/sub/proj/-/merge_requests/{number}',
     );
+    expect(forge.web.issue).toBe('https://gitlab.example.com/group/sub/proj/-/issues/{number}');
+    expect(forge.web.run).toBe('https://gitlab.example.com/group/sub/proj/-/pipelines/{id}');
   });
 
   it('offers GETs under the project to CI plugins', async () => {

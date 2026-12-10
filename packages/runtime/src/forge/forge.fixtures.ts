@@ -12,6 +12,7 @@ export const fakeSite: ForgeSite = {
     line: '#L{start}',
     lines: '#L{start}-L{end}',
     pull: 'https://github.com/o/r/pull/{number}',
+    issue: 'https://github.com/o/r/issues/{number}',
   },
   limits: { commentChars: 65_536 },
 };

@@ -8,6 +8,7 @@ export function taskPrompt(task: AgentTask): string {
   return [
     `Goal: ${task.goal}`,
     contextSection(task.context),
+    listSection('Readable outside the repository', task.readDirs ?? []),
     listSection('Constraints', task.constraints),
   ]
     .filter((section) => section !== '')

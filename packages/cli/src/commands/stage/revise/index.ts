@@ -9,7 +9,14 @@ import { writeAccess, type WriteAccess } from '@tolva/runtime/writer/access.ts';
 import { pullWrite } from '@tolva/runtime/writer/build.ts';
 import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import { decideRevise } from './decide.ts';
-import { applyPush, defaultRepairAgent, type RepairAgent, type Repaired } from './pushed.ts';
+import { ciFailedLogs } from '@tolva/runtime/forge/ci-logs.ts';
+import {
+  applyPush,
+  defaultRepairAgent,
+  type LogReader,
+  type RepairAgent,
+  type Repaired,
+} from './pushed.ts';
 import { escalateWrites, reviseSource } from './push-writes.ts';
 import { readRevise, type ReviseSnapshot } from './snapshot.ts';
 import { pullSubject, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
@@ -20,6 +27,10 @@ export interface ReviseResult {
   head: string;
   repair: string;
   reason: string;
+  /** The failing checks a fix was prepared for. */
+  checks?: readonly string[];
+  /** The checks whose CI job logs the agent was given; never the log text. */
+  logs?: string[];
 }
 
 export type ForgeFactory = (
@@ -30,19 +41,22 @@ export type ForgeFactory = (
 export function reviseCommand(
   forgeFor: ForgeFactory = originForge,
   repairAgent: RepairAgent = defaultRepairAgent,
+  readLogs: LogReader = ciFailedLogs,
 ) {
   const command: Command<ReviseResult> = {
     ...commandSpecs['stage:revise'],
     run: (ctx) =>
       withSubjectLock(ctx.env, pullSubject(ctx.positionals[0]), forgeFor, (locked) =>
-        revise(ctx, locked, repairAgent),
+        revise(ctx, locked, { repairAgent, readLogs }),
       ),
     render: (r) => `#${r.number} @ ${r.head.slice(0, 7)}: ${r.repair} (${r.reason})`,
   };
   return command;
 }
 
-async function revise(context: CommandContext, forgeFor: ForgeFactory, repairAgent: RepairAgent) {
+type Deps = { repairAgent: RepairAgent; readLogs: LogReader };
+
+async function revise(context: CommandContext, forgeFor: ForgeFactory, deps: Deps) {
   const number = Number(context.positionals[0]);
   if (!Number.isInteger(number) || number <= 0)
     throw new CliError('usage: tolva stage:revise <pull request number>');
@@ -51,9 +65,9 @@ async function revise(context: CommandContext, forgeFor: ForgeFactory, repairAge
   const access = writeAccess(ctx, { tolva });
   let seen: ReviseSnapshot | undefined;
   const pass = await reconcileOnce<ReviseSnapshot, Repaired>({
-    read: async () => (seen = await readRevise(ctx, access.view, number)),
+    read: async () => (seen = await readRevise(ctx, access.view, number, deps.repairAgent)),
     decide: decideRevise,
-    apply: (action, current) => applyRevise(ctx, access, current, action, repairAgent),
+    apply: (action, current) => applyRevise(ctx, access, current, action, deps),
     dryRun: ctx.dryRun,
   });
   const head = seen?.head ?? '';
@@ -65,20 +79,22 @@ async function revise(context: CommandContext, forgeFor: ForgeFactory, repairAge
   if (seen?.held) return none(seen.held, exitCodes.waiting);
   if (!pass.result || pass.outcome === 'stale')
     return none(pass.reason, pass.outcome === 'stale' ? exitCodes.waiting : exitCodes.ok);
-  const { repair, reason, effects } = pass.result;
-  return { result: { number, head, repair, reason }, effects, exitCode: exitCodes.waiting };
+  const { effects, ...repaired } = pass.result;
+  return { result: { number, head, ...repaired }, effects, exitCode: exitCodes.waiting };
 }
 
 async function applyRevise(
   ctx: CommandContext,
   access: WriteAccess,
-  { pull }: ReviseSnapshot,
+  { pull, failing }: ReviseSnapshot,
   action: Action,
-  repairAgent: RepairAgent,
+  deps: Deps,
 ): Promise<Repaired> {
   const mode = action.payload?.push;
   if (mode === 'fix' || mode === 'merge')
-    return ctx.dryRun ? plannedPush(pull, action) : applyPush(ctx, access, pull, mode, repairAgent);
+    return ctx.dryRun
+      ? plannedPush(pull, action)
+      : applyPush(ctx, access, pull, mode, { ...deps, checks: failing });
   const kind = action.kind === 'escalate' ? 'escalate' : (action.payload?.repair ?? 'comment');
   const records = await access.writer.write(repairWrites(pull, action));
   throwFailure(records);

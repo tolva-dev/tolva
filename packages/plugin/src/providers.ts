@@ -5,6 +5,7 @@ import type { Agent } from './agent.ts';
 import type { Forge, ForgeView } from './forge/forge.ts';
 import type { Credential as HostCredential } from './forge/identity.ts';
 import type { RepoRef } from './forge/repo.ts';
+import type { ForgeSite } from './forge/web.ts';
 import type { WebhookIntake } from './forge/webhook.ts';
 import type { ReviewOutcome } from './review.ts';
 
@@ -18,6 +19,8 @@ export interface ForgeProvider<Repo = RepoRef, Credential = HostCredential, Clie
   /** The person's own credential, for answers to decisions; never an app identity. */
   personCredential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
   open(repo: Repo, credential: Credential): Client;
+  /** How the forge shows the repository on the web, from its remote alone: no credential, no call. */
+  site?(repo: Repo): ForgeSite;
   /** Where the daemon clones an `owner/name` repository from. */
   cloneUrl?(slug: string): string;
   /** Registering tolva's app, for forges that act as an app when one is configured. */
@@ -57,6 +60,33 @@ export interface CiProvider {
   running?(context: CiArtifactContext): Promise<boolean>;
   /** What to add to the repository's own configuration to publish the artifacts, without a workflow. */
   artifactSetup?: CiArtifactSetup;
+  /**
+   * The full logs of this CI's jobs behind the failing checks on a commit, as the CI keeps them;
+   * the host redacts and caps them before anything reads them.
+   */
+  failedLogs?(context: CiLogContext): Promise<CiJobLog[]>;
+}
+
+/** What a CI reads the logs of a commit's failing checks with. */
+export interface CiLogContext extends CiArtifactContext {
+  /** The names of the failing checks on the commit. */
+  checks: readonly string[];
+}
+
+/** One failing job's log, named after the check it reports as. */
+export interface CiJobLog {
+  check: string;
+  /** The CI's id of the job. */
+  job: string;
+  url?: string;
+  /** The steps that failed, with their 1-based line range in `text` where the CI marks it. */
+  steps: CiLogStep[];
+  text: string;
+}
+
+export interface CiLogStep {
+  name: string;
+  lines?: { start: number; end: number };
 }
 
 export interface CiArtifactSetup {

@@ -30,6 +30,7 @@ export const styles = `:root {
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--text); font: var(--text-base)/var(--leading) var(--body); }
 a { color: var(--link); text-underline-offset: 2px; }
+a.forge { color: var(--muted); text-decoration: none; font-size: 0.85em; padding: 0 2px; } a.forge:hover { color: var(--link); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3, .wordmark { font-family: var(--heading); font-weight: 600; letter-spacing: -0.01em; line-height: var(--leading-tight); }
 h1 { font-size: var(--text-xl); margin: 0; } h2 { font-size: var(--text-lg); margin: 0; } h3 { font-size: var(--text-md); margin: 0; }

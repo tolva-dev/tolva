@@ -1,5 +1,6 @@
 import type { RunEvent } from '@tolva/core';
 import type { LogView } from '../../log/index.ts';
+import { noLinks, subjectLink, type ForgeLinks } from './forge-links.ts';
 import { href, html, link, time, type Html } from './html.ts';
 import { outcomes } from './overview-work.ts';
 import { badge, notice, section, stats, table } from './parts.ts';
@@ -17,18 +18,22 @@ const kinds = [
 export const pullsView: View = {
   path: '/pulls',
   label: 'Pull requests and issues',
-  async render({ ctx, repo }) {
-    const events = await readEvents(ctx, repo);
+  async render({ ctx, repo, forge }) {
+    const [events, links] = await Promise.all([readEvents(ctx, repo), forge]);
     return {
       title: 'Pull requests and issues',
       lede: 'Every pull request and issue a tolva command ran on, newest work first; open ones until the forge records an outcome.',
-      body: events ? pullsBody(subjectRows(events), repo) : notice('Could not read the run log.'),
+      body: events
+        ? pullsBody(subjectRows(events), repo, links)
+        : notice('Could not read the run log.'),
       refresh: 60,
     };
   },
 };
 
-export function pullsBody(rows: SubjectRow[], repo: string | undefined): Html {
+export function pullsBody(rows: SubjectRow[], repo: string | undefined, links = noLinks): Html {
+  const tableOf = (caption: string, shown: SubjectRow[], none: string) =>
+    subjectTable({ caption, rows: shown, repo, none, links });
   const pulls = rows.filter((row) => row.kind === 'pull');
   const open = pulls.filter((row) => row.state === 'open');
   const settled = pulls.filter((row) => row.state !== 'open');
@@ -39,17 +44,20 @@ export function pullsBody(rows: SubjectRow[], repo: string | undefined): Html {
     ['Closed or reverted', settled.filter((row) => row.state !== 'merged').length],
     ['Issues', issues.length],
   ])}
-  ${section('Open pull requests', subjectTable('Open pull requests', open, repo, 'No pull request is open.'))}
-  ${section('Issues', subjectTable('Issues', issues, repo, 'No issue has been worked on.'))}
-  ${section('Settled pull requests', subjectTable('Settled pull requests', settled, repo, 'No pull request has settled yet.'))}`;
+  ${section('Open pull requests', tableOf('Open pull requests', open, 'No pull request is open.'))}
+  ${section('Issues', tableOf('Issues', issues, 'No issue has been worked on.'))}
+  ${section('Settled pull requests', tableOf('Settled pull requests', settled, 'No pull request has settled yet.'))}`;
 }
 
-function subjectTable(
-  caption: string,
-  rows: SubjectRow[],
-  repo: string | undefined,
-  none: string,
-): Html {
+interface SubjectTable {
+  caption: string;
+  rows: SubjectRow[];
+  repo: string | undefined;
+  none: string;
+  links: ForgeLinks;
+}
+
+function subjectTable({ caption, rows, repo, none, links }: SubjectTable): Html {
   const where = repo ? [] : ['Repository'];
   const settled = rows.some((row) => row.state !== 'open');
   return table({
@@ -65,7 +73,7 @@ function subjectTable(
       'Last run',
     ],
     rows: rows.map((row) => [
-      subjectCell(row),
+      subjectLink(links, row.repo, row, `#${row.number}`),
       ...(repo ? [] : [link(href('/', { repo: row.repo }), row.repo)]),
       ...(settled ? [badge(row.state)] : []),
       row.verdict ? badge(row.verdict) : html`<span class="muted">-</span>`,
@@ -76,12 +84,6 @@ function subjectTable(
     ]),
     none,
   });
-}
-
-function subjectCell(row: SubjectRow): Html {
-  return row.kind === 'pull'
-    ? link(href('/pull', { repo: row.repo, number: row.number }), `#${row.number}`)
-    : html`#${row.number}`;
 }
 
 async function readEvents(ctx: Reader, repo: string | undefined): Promise<RunEvent[] | undefined> {
