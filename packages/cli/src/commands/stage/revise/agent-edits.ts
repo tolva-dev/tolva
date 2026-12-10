@@ -26,7 +26,7 @@ export interface Repairing {
   budgets?: TaskBudgets | undefined;
 }
 
-export type EditFailure = {
+type EditFailure = {
   outcome: 'unfixed' | 'conflict' | 'blocked' | 'declined';
   detail: string;
 };
