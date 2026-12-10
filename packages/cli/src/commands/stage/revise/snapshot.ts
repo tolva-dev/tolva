@@ -1,10 +1,4 @@
-import {
-  reviseAttemptPrefix,
-  reviseBlockedMarker,
-  reviseMarker,
-  type Observed,
-  type RebaseRequest,
-} from '@tolva/core';
+import { reviseAttemptPrefix, type Observed, type RebaseRequest } from '@tolva/core';
 import { fromRepository, type ForgeView, type PullRequestDetails } from '@tolva/forge';
 import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { heldBy } from '@tolva/runtime/stage/hold.ts';
@@ -12,23 +6,30 @@ import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 import type { RepairAgent } from './pushed.ts';
 import { rebaseRequest } from './repairs.ts';
+import { baseDistance, type BaseDistance } from './behind.ts';
+import { headMarks, type HeadMarks } from './marks.ts';
 
 const defaultPush = ['build', 'improve'];
+const ownOrigins = ['build', 'improve'];
 const defaultAttempts = 3;
 
 /** Facts Revise decides on; settings come from the base branch policy. */
-export interface ReviseSnapshot extends Observed {
+export interface ReviseSnapshot extends Observed, HeadMarks {
   pull: PullRequestDetails;
   head: string;
+  /** The base branch's current commit, as the clone has it; the forge's where it cannot tell. */
   base: string;
   labels: readonly string[];
   /** tolva may push to this branch: its origin is in revise.push and it lives in this repository. */
   pushable: boolean;
   /** How the update bot that owns the pull request is asked to rebase it, if one can be. */
   rebase?: RebaseRequest;
-  revisedThisHead: boolean;
-  /** The agent was blocked on this head; a person has to act before Revise tries it again. */
-  blockedThisHead: boolean;
+  /** tolva opened it (Build, Improve) and may push to it. */
+  owned: boolean;
+  /** How many base commits the head lacks; counted for owned pull requests only. */
+  behind: number;
+  /** `revise.refreshBehind`: bring the base into a green owned pull request this far behind. */
+  refreshBehind?: number;
   attempts: number;
   attemptLimit: number;
   /** The names of the failed checks on the head, `tolva/review` aside. */
@@ -56,19 +57,21 @@ export async function readRevise(
     forge.comments(number, 'pull'),
     forge.checks(pull.headSha),
   ]);
-  const marked = (text: string) => text.includes(reviseMarker(pull.headSha));
+  const origin = originOf(pull, bots, forge.repo);
+  const pushable =
+    (settings.push ?? defaultPush).includes(origin) && fromRepository(pull, forge.repo);
+  const owned = pushable && ownOrigins.includes(origin);
+  const { base, behind } = await distanceOf(ctx, pull, owned);
   return {
     pull,
     head: pull.headSha,
-    base: pull.baseSha,
+    base,
     labels: pull.labels,
-    pushable:
-      (settings.push ?? defaultPush).includes(originOf(pull, bots, forge.repo)) &&
-      fromRepository(pull, forge.repo),
-    revisedThisHead: marked(pull.body) || comments.some(marked),
-    blockedThisHead: comments.some((comment) =>
-      comment.includes(reviseBlockedMarker(pull.headSha)),
-    ),
+    pushable,
+    owned,
+    behind,
+    ...headMarks([pull.body, ...comments], pull.headSha, pushable ? base : undefined),
+    ...(settings.refreshBehind && { refreshBehind: settings.refreshBehind }),
     attempts: comments.filter((comment) => comment.includes(reviseAttemptPrefix)).length,
     attemptLimit: settings.attempts ?? defaultAttempts,
     failing: checks
@@ -79,4 +82,14 @@ export async function readRevise(
     ...(rebase && { rebase }),
     ...(held && { held }),
   };
+}
+
+/** Only tolva's own pull requests are measured against the base: the others are never updated. */
+function distanceOf(
+  ctx: CommandContext,
+  pull: PullRequestDetails,
+  owned: boolean,
+): Promise<BaseDistance> {
+  if (!owned) return Promise.resolve({ base: pull.baseSha, behind: 0 });
+  return baseDistance(ctx.cwd, pull, ctx.env);
 }

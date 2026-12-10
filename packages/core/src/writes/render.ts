@@ -9,6 +9,7 @@ import {
   reviewMarker,
   reviseBlockedMarker,
   reviseMarker,
+  reviseUpdateMarker,
 } from '../outbound/markers.ts';
 import { outboundText } from '../outbound/outbound.ts';
 import type { Write, WriteKind, WriteOf, WritePayloads } from './write.ts';
@@ -50,11 +51,13 @@ export function renderTitle(title: string): string {
 type Renderers = { [K in WriteKind]: (payload: WritePayloads[K]) => WritePayloads[K] };
 
 const renderers: Renderers = {
-  comment: ({ body, head, verbatim, blocked }) => ({
-    body: marked(verbatim ? body : bodyText(body), headMarker(head, blocked)),
-    ...(head !== undefined && { head }),
+  comment: ({ body, verbatim, ...binding }) => ({
+    body: marked(verbatim ? body : bodyText(body), headMarker(binding)),
+    ...(binding.head !== undefined && { head: binding.head }),
+    ...(binding.base !== undefined && { base: binding.base }),
     ...(verbatim && { verbatim }),
-    ...(blocked && { blocked }),
+    ...(binding.blocked && { blocked: binding.blocked }),
+    ...(binding.update && { update: binding.update }),
   }),
   'summary-comment': ({ marker, body }) => ({ marker, body: marked(bodyText(body)) }),
   answer: ({ body }) => ({ body: bodyText(body) }),
@@ -142,9 +145,10 @@ function decisionMarkers(mark: DecisionMark | undefined): string[] {
   return mark ? [decisionMarker(mark)] : [];
 }
 
-function headMarker(head: string | undefined, blocked: boolean | undefined): string {
+function headMarker({ head, base, blocked, update }: Omit<WritePayloads['comment'], 'body'>) {
   if (head === undefined) return '';
-  return blocked ? reviseBlockedMarker(head) : reviseMarker(head);
+  if (blocked) return reviseBlockedMarker(head, base);
+  return update ? reviseUpdateMarker(head, base) : reviseMarker(head, base);
 }
 
 function bodyText(text: string): string {

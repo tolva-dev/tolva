@@ -34,19 +34,29 @@ export function summaryMarker(name: string): string {
   return `${tolvaMarkerPrefix}${name} -->`;
 }
 
-/** The marker that binds a revise attempt to the head it was made for. */
-export function reviseMarker(head: string): string {
-  if (!/^[0-9a-zA-Z]+$/.test(head)) throw new Error(`Invalid revise head: ${head}`);
-  return `${reviseAttemptPrefix}${head} -->`;
+/** The marker that binds a revise attempt to the head it was made for, and the base it saw. */
+export function reviseMarker(head: string, base?: string): string {
+  return `${reviseAttemptPrefix}${revision(head, base)} -->`;
 }
 
 /**
- * The marker that stops Revise on a head where the agent is blocked, without counting as one of
- * its attempts.
+ * The marker that stops Revise on a head and base where the agent is blocked, without counting as
+ * one of its attempts.
  */
-export function reviseBlockedMarker(head: string): string {
+export function reviseBlockedMarker(head: string, base?: string): string {
+  return `${tolvaMarkerPrefix}revise-blocked ${revision(head, base)} -->`;
+}
+
+/** The marker of a base Revise brought into a head, which is no attempt either. */
+export function reviseUpdateMarker(head: string, base?: string): string {
+  return `${tolvaMarkerPrefix}revise-update ${revision(head, base)} -->`;
+}
+
+function revision(head: string, base: string | undefined): string {
   if (!/^[0-9a-zA-Z]+$/.test(head)) throw new Error(`Invalid revise head: ${head}`);
-  return `${tolvaMarkerPrefix}revise-blocked ${head} -->`;
+  if (base === undefined) return head;
+  if (!/^[0-9a-zA-Z]+$/.test(base)) throw new Error(`Invalid revise base: ${base}`);
+  return `${head} base=${base}`;
 }
 
 /** Any revise attempt's marker, whatever head it names. */

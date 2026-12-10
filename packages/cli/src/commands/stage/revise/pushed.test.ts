@@ -6,6 +6,7 @@ import { branch, repository, revise, settings } from './revise.fixtures.ts';
 describe('stage:revise pushed repairs', () => {
   it('runs the fix commands on a failing pull request and pushes the result', async () => {
     const { root, head, git } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
+    const base = git('rev-parse', 'origin/main');
     const { code, out, forge } = await revise(root, head, {});
     expect(code).toBe(3);
     expect(out).toContain('push (applied fixes)');
@@ -14,18 +15,21 @@ describe('stage:revise pushed repairs', () => {
     expect(git('log', '-1', '--format=%an %s', `origin/${branch}`)).toBe(
       'tolva fix: apply tolva revise fixes',
     );
-    expect(vi.mocked(forge.comment).mock.calls[0]?.[1]).toContain(`<!-- tolva:revise ${head} -->`);
+    expect(vi.mocked(forge.comment).mock.calls[0]?.[1]).toContain(
+      `<!-- tolva:revise ${head} base=${base} -->`,
+    );
   });
 
   it.each(['tolva/improve/x', 'tolva/build/x', 'tolva/features/x'])(
     'never pushes to a fork branch named %s, even when people allow it',
     async (headRef) => {
-      const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
       const config = `${settings}\n  push: [improve, build]`;
+      const change = { 'a.txt': 'bad\n' };
+      const { root, head } = await repository({ 'a.txt': 'ok\n' }, change, undefined, config);
       const pull = { headRef, headRepo: 'fork/r' };
-      const fork = await revise(root, head, pull, { config });
+      const fork = await revise(root, head, pull);
       expect(fork.out).toContain('nothing to repair');
-      const conflict = await revise(root, head, { ...pull, mergeability: 'conflict' }, { config });
+      const conflict = await revise(root, head, { ...pull, mergeability: 'conflict' });
       expect(conflict.out).toContain('tolva does not push to this author’s branch');
       expect(fork.forge.comment).not.toHaveBeenCalled();
     },
@@ -56,18 +60,27 @@ describe('stage:revise pushed repairs', () => {
   });
 
   it('stops after the attempt limit, and does not repeat an attempt on the same head', async () => {
-    const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
+    const { root, head, git } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
+    const base = git('rev-parse', 'origin/main');
     const tries = ['<!-- tolva:revise a -->', '<!-- tolva:revise b -->', '<!-- tolva:revise c -->'];
     const limited = await revise(root, head, {}, { comments: tries });
     expect(limited.out).toContain('escalate (attempt limit reached)');
-    const repeated = await revise(root, head, {}, { comments: [`<!-- tolva:revise ${head} -->`] });
+    const repeated = await revise(
+      root,
+      head,
+      {},
+      {
+        comments: [`<!-- tolva:revise ${head} base=${base} -->`],
+      },
+    );
     expect(repeated.out).toContain('already revised this head');
   });
 
   it('does nothing without failures or fix commands, plans on --dry-run, and never pushes for people by default', async () => {
     const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
     expect((await revise(root, head, {}, { checks: [] })).out).toContain('nothing to repair');
-    expect((await revise(root, head, {}, { config: '' })).out).toContain(
+    const bare = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' }, undefined, '');
+    expect((await revise(bare.root, bare.head, {})).out).toContain(
       'neither revise.fix, revise.test, nor a repair agent is configured',
     );
     expect((await revise(root, head, {}, { argv: ['--dry-run'] })).out).toContain(
