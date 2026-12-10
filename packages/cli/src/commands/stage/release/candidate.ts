@@ -49,7 +49,7 @@ export async function candidateProposal(
 }
 
 /** The pull request body: the version and why, the notes, and how the release goes out. */
-export function candidateBody(plan: CandidatePlan, notes: string): string {
+function candidateBody(plan: CandidatePlan, notes: string): string {
   const why = plan.reasons.length > 0 ? `: ${plan.reasons.join(', ')}` : '';
   const since = plan.since ? ` since \`${plan.since}\`` : '';
   return [
