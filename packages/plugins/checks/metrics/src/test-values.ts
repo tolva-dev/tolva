@@ -24,7 +24,7 @@ export const assertionDensity = testValueRule({
 });
 
 /** The engine's non-generated files, split into test files and the rest. */
-export interface SplitFiles {
+interface SplitFiles {
   tests: MeasuredFile[];
   product: MeasuredFile[];
 }
