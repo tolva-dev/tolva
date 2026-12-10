@@ -1,17 +1,15 @@
 import { readFeatureFiles, type Effect, type FileSystem } from '@tolva/core';
 import { commitAuthor, slugOf, type Forge } from '@tolva/forge';
-import { withPolicyAgents } from '../../../runtime/agent-run.ts';
-import { pickAgents, type AgentPicker, type AgentsFor } from '../../../runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { commitFiles } from '../../../runtime/git/git-commit.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
-import { baseCommit } from '../../../runtime/git/fetch.ts';
-import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
-import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
-import { commitEffect, openProposal, plannedProposal } from '../../../runtime/writer/proposal.ts';
+import type { AgentPicker, AgentsFor } from '@tolva/runtime/agents.ts';
+import type { Command, CommandContext } from '@tolva/runtime/cli/command.ts';
+import { commitFiles } from '@tolva/runtime/git/git-commit.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { writeAccess, type WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { commitEffect, openProposal, plannedProposal } from '@tolva/runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { draftEvents } from '../../repo/init/draft-event.ts';
 import { draftCases, type CasesDraft } from './draft.ts';
@@ -21,6 +19,7 @@ import { draftSelection, type DraftSelection } from './selection.ts';
 import { draftedFrom, pullOption, type DraftSource } from './source.ts';
 import { casesBody, renderCases, type CasesResult } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import { finished, policyAgentsRun } from '../../../policy-command.ts';
 
 const casesTitle = 'test(features): draft claim cases';
 const proposalTitle = 'feat(features): propose goal claims with cases';
@@ -28,13 +27,10 @@ const proposalTitle = 'feat(features): propose goal claims with cases';
 const casesWork = 'cases';
 const stage = casesWork;
 
-export function featureCasesCommand(
-  forgeFor: ForgeFactory = originForge,
-  agentsFor: AgentPicker = pickAgents,
-) {
+export function featureCasesCommand(forgeFor?: ForgeFactory, agentsFor?: AgentPicker) {
   const command: Command<CasesResult> = {
     ...commandSpecs['feature:cases'],
-    run: withPolicyAgents(forgeFor, agentsFor, cases),
+    run: policyAgentsRun(cases, forgeFor, agentsFor),
     render: renderCases,
   };
   return command;
@@ -114,5 +110,5 @@ function outcomeOf({ features, proposed, dropped, error, stopped }: CasesDraft) 
 }
 
 function done(result: CasesResult, effects: Effect[]) {
-  return { result, effects, exitCode: exitCodes.ok };
+  return finished(result, effects);
 }

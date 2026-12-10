@@ -1,6 +1,9 @@
+import { disclosureScript } from './client-disclosures.ts';
+
 /**
  * The page's one script, served as `/assets/app.js` so the page can forbid inline script: the theme
- * switch, answering a decision (posting the words `tolva decide` takes), and the periodic refresh.
+ * switch, the sidebar, the repository selector and categories, answering a decision (posting the words
+ * `tolva decide` takes), and the periodic refresh.
  * Every page reads fine without it; only answering needs it.
  */
 export const clientScript = `(() => {
@@ -44,16 +47,20 @@ async function answer(event) {
   const response = await fetch('/api/stage:decide', { method: 'POST', headers, body: JSON.stringify(body) }).catch(() => undefined);
   status.textContent = response ? answerText(await response.json().catch(() => ({}))) : 'The server could not be reached.';
 }
-
+${disclosureScript}
 function refresh() {
   const seconds = Number(document.body.dataset.refresh || 0);
   if (!seconds) return;
-  const busy = () => document.hidden || document.activeElement?.matches('input, select, textarea, button, summary') || document.querySelector('details[open]');
+  const busy = () => document.hidden || document.activeElement?.matches('input, select, textarea, button, summary') || document.querySelector('details[open]:not(.category)') || drawerOpen();
+  const drawerOpen = () => document.getElementById('nav-toggle')?.checked && !matchMedia('(min-width: 961px)').matches;
   setInterval(() => { if (!busy()) location.reload(); }, seconds * 1000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   themeButton();
+  picker();
+  sidebarToggle();
+  categories();
   document.querySelectorAll('form.decision button[type="submit"]').forEach((button) => { button.disabled = document.body.dataset.actions !== 'true'; });
   document.addEventListener('submit', answer);
   refresh();

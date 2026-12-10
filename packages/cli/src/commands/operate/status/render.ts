@@ -1,12 +1,13 @@
 import { workSubjectText } from '@tolva/core';
 import type { ForgeQuota } from '@tolva/forge';
-import type { StatusItem } from '../../../runtime/daemon/status-file.ts';
-import { storageLines } from '../../../runtime/storage/render.ts';
+import type { StatusItem } from '@tolva/runtime/daemon/status-file.ts';
+import { storageLines } from '@tolva/runtime/storage/render.ts';
+import { windowText } from '../usage/windows.ts';
 import type { BudgetRow } from './budgets.ts';
 import type { StatusView } from './index.ts';
 
-/** The daemon's state, then what runs, is stuck, waits, and is held back, then quotas, budgets, and disk. */
-export function renderStatus({ daemon, budgets, storage }: StatusView): string {
+/** The daemon's state, then what runs, is stuck, waits, and is held back, then quotas, subscription windows, budgets, and disk. */
+export function renderStatus({ daemon, budgets, subscription, storage }: StatusView): string {
   const lines = daemon
     ? [
         `Daemon ${daemon.pid} ${daemon.alive ? daemon.state : 'not running'} since ${daemon.startedAt}, heartbeat ${daemon.heartbeatAt}`,
@@ -28,7 +29,9 @@ export function renderStatus({ daemon, budgets, storage }: StatusView): string {
       ]
     : ['No daemon has run on this machine'];
   const disk = section('Disk', storageLines(storage));
-  return [...lines, ...section('Budgets today', budgets.map(budgetText)), ...disk].join('\n');
+  const windows = section('Subscription windows', subscription.map(windowText));
+  const money = section('Budgets (USD of metered calls)', budgets.map(budgetText));
+  return [...lines, ...windows, ...money, ...disk].join('\n');
 }
 
 function section(title: string, rows: string[]): string[] {
@@ -43,8 +46,8 @@ function quotaText(quota: ForgeQuota): string {
   return `${quota.key} ${quota.remaining}/${quota.limit}, resets ${quota.resetAt}`;
 }
 
-function budgetText({ scope, spent, limit }: BudgetRow): string {
+function budgetText({ scope, period, spent, limit }: BudgetRow): string {
   const calls = `${spent.calls}${limit.calls === null ? '' : `/${limit.calls}`} calls`;
   const cost = `$${spent.costUsd.toFixed(2)}${limit.costUsd === null ? '' : `/$${limit.costUsd}`}`;
-  return `${scope} ${calls}, ${cost}`;
+  return `${scope}${period === 'month' ? ' this month' : ''} ${calls}, ${cost}`;
 }

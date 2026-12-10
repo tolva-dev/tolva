@@ -1,0 +1,62 @@
+[
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 10,
+          "name": "GET /"
+        },
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 14,
+          "name": "GET /posts"
+        },
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 19,
+          "name": "POST /posts"
+        },
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 28,
+          "name": "GET /posts/:id"
+        },
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 37,
+          "name": "PUT /posts/:id"
+        },
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 49,
+          "name": "DELETE /posts/:id"
+        }
+      ],
+      "language": "typescript",
+      "path": "api.ts"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "hono",
+          "kind": "route",
+          "line": 9,
+          "name": "GET /"
+        }
+      ],
+      "language": "typescript",
+      "path": "index.ts"
+    }
+  }
+]

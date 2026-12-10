@@ -9,13 +9,13 @@ import {
   type CoverageCommand,
   type RepoFacts,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { prepareDirectory, reportFiles } from './remeasure-files.ts';
 import { executableAvailable, runInOrder } from './remeasure-run.ts';
 import { snapshotWorktree } from './worktree-snapshot.ts';
-import { tempDir } from '../../../runtime/storage/temp.ts';
+import { tempDir } from '@tolva/runtime/storage/temp.ts';
 
 /** How a fix's CI artifact was produced again in the worktree, or why it was not. */
 export type Remeasured =

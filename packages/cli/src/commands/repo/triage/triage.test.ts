@@ -2,10 +2,10 @@ import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { triageCommand } from './index.ts';
 
 const files = {
@@ -74,7 +74,7 @@ describe('repo:triage', () => {
     expect([number, marker]).toEqual([3, '<!-- tolva:triage -->']);
     expect(body).toContain('The purpose lists a GUI as a non-goal.');
     expect(body).not.toContain('<!-- tolva:own --> ');
-    expect(forge.addLabels).toHaveBeenCalledWith(3, ['tolva:triage:non-goal']);
+    expect(forge.addLabels).toHaveBeenCalledWith(3, ['tolva:triage:non-goal'], 'issue');
     expect(forge.comment).not.toHaveBeenCalled();
     const report = events.find((event) => event.kind === 'agent/report');
     expect(report?.payload).toMatchObject({
@@ -122,7 +122,7 @@ describe('repo:triage', () => {
     const forge = answeredForge(`/tolva ${verb} worth it`);
     const { envelope, events } = await triage(forge, agentReplying(nonGoal));
     expect(envelope.result.answers).toEqual([{ number: 2, verb, by: 'owner', outcome }]);
-    expect(forge.addLabels).toHaveBeenCalledWith(2, add);
+    expect(forge.addLabels).toHaveBeenCalledWith(2, add, 'issue');
     const [number, body] = vi.mocked(forge.comment).mock.calls[0] ?? [];
     expect(number).toBe(2);
     expect(body).toContain(`\`@owner\` chose \`${verb}\``);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { reviseCommand } from './index.ts';
 
 const head = 'h'.repeat(40);
@@ -38,6 +38,7 @@ describe('stage:revise', () => {
     expect(first.forge.comment).toHaveBeenCalledWith(
       5,
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->\n\n<!-- tolva:own -->`,
+      'pull',
     );
     const again = await revise({ mergeability: 'conflict' }, [
       `@dependabot rebase\n\n<!-- tolva:revise ${head} -->`,

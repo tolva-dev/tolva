@@ -9,6 +9,7 @@ is deterministic: no model computes, weighs, or overrides the numbers.
 
 ```
 indicators base → head ──► delta (size-like: beyond growth) / scale × weight ──► net ──► class
+entry points, tests, claims base → head ──► gains ──► growth an untyped change may have
                                                         │
 offsetting rules (base branch) ─────────────────────────┴──► lower a finding's effect, shown
 requirements of the work type (base branch) ─────────────────► raise `tradeoff/requirement-unmet`
@@ -43,6 +44,34 @@ own finding, which is what an offsetting rule weighs:
 | `change/product-lines`  | Product code lines changed, against the origin's diff budget      |
 | `change/patch-coverage` | Patch coverage of the added lines, against `verify.patchCoverage` |
 | `api/breaking-changes`  | Breaking changes to the public API ([API](static.md#api))         |
+
+## Gains
+
+The deltas weigh what a change costs; most repositories declare no features, so what it adds is
+measured from the change itself ([#483](https://github.com/tolva-dev/tolva/issues/483)). Where an
+active module reads the [metrics engine](../../structure/metrics-engine.md#behavior), Verify reads
+the entry points and test names of the base and the head with `tolva-metrics behavior` and compares
+them by kind and name over the whole tree, so a route or test that moved files is neither added nor
+removed:
+
+| Gain      | Is                                                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `command` | A CLI command: commander, yargs, click, typer, argparse subparsers, cobra, clap (derive and builder)                  |
+| `flag`    | A CLI flag of the same libraries, and Go's `flag` and `pflag`                                                         |
+| `route`   | An HTTP route, `METHOD /path`: express, fastify, hono, koa, FastAPI, Flask, net/http, chi, gin, echo, axum, actix-web |
+| `test`    | A behavior test: `it`/`test` (under `describe`), pytest's `test_*`, Go's `func Test*`, Rust's `#[test]`               |
+| `claim`   | A [feature](../../model/features.md) promoted from `goal` to `invariant`                                              |
+
+The report shows them beside the deltas, per kind (`commands +1, flags +4 −1, behavior tests +6`),
+then each added one at the head (`file:line`) and each removed one where the base had it. Files
+either revision could not parse are left out, and where the engine is missing or fails the report
+says the gains were not measured. Gains are not scored into the net: they decide how far an untyped
+pull request's [size-like indicators](#size-like-indicators) may grow, and the run log records
+their counts in `tradeoff/result`.
+
+Entry points added without any behavior test added are a capability nothing checks, not a gain:
+they raise one `tradeoff/untested-capability` finding ([verdicts](../../interfaces/verdicts.md#kinds)),
+`inform` by default, listing the first three with their places. Its fingerprint is its kind.
 
 ## Net score
 
@@ -112,13 +141,28 @@ verify:
     normalize:
       workTypes: [feature-slice] # the default
       origins: [human, build] # untyped pull requests of these origins; the default
+      linesPerGain: 50 # lines each measured gain explains for an untyped pull request; the default
       indicators: [complexity/cyclomatic-total, metrics/files] # ids or groups; `kind: size` by default
 ```
 
 A pull request is scored against its growth when its [work type](../../work/classification.md#pull-requests)
 is one of `workTypes`, or it has no work type and its origin is one of `origins`: a Build pull
 request (`feature-slice` unless its planned issue says otherwise) and a person's pull request no
-label, answer, or `classify-work` typed. A `refactor`, `signal-fix`, `bug-fix`, or
+label, answer, or `classify-work` typed. A typed one grows by its whole growth, since its work type
+says it adds capability. An untyped one grows only as far as its measured [gains](#gains) explain:
+each entry point, behavior test, and claim it adds explains `linesPerGain` lines of code, up to the
+lines it added, and the size-like indicators are scored against that growth.
+
+```
+explained = min(head − base, gains × linesPerGain)     # of metrics/code-lines
+growth    = (base + explained) ÷ base
+```
+
+An untyped pull request adding 400 lines with one command and three behavior tests explains 200 of
+them: its size-like indicators may grow by 200 lines' worth at the base's density, and the rest
+scores as it is. Without a gain it keeps its absolute deltas; when the gains were not measured (no
+engine), it is still taken to add capability, as before gains were measured, and the report says
+so. A `refactor`, `signal-fix`, `bug-fix`, or
 `dependency-update` keeps absolute deltas, so a refactor that shrinks the code still earns it, and a
 `refactor` requirement still holds a complexity total to its delta. `workTypes: []` and
 `origins: []` turn it off; `indicators: []` too. When either revision did not measure

@@ -1,7 +1,7 @@
 import { isSecurityFix, readFeatures, type IsTestFile, type ReleaseFacts } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import { git } from '../../../runtime/git/git.ts';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 import { daysSince, type ReleaseHistory } from './history.ts';
 
 /** git's empty tree, the base of a repository never released. */

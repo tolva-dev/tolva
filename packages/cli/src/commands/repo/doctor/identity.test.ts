@@ -1,9 +1,9 @@
 import { CredentialError, MissingCredentialError, type Credential } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import type { Origin } from '../../../runtime/forge/forge.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import type { Origin } from '@tolva/runtime/forge/forge.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
 import { doctorCommand } from './index.ts';
 import { originProbe } from './identity.ts';
 

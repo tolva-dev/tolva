@@ -22,7 +22,7 @@ export interface PromotionInputs {
 }
 
 /** Pure: the branch a feature's promotion comes from, one per feature. */
-export function promoteBranch(id: string): string {
+function promoteBranch(id: string): string {
   return `tolva/features/promote-${id}`;
 }
 

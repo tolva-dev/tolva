@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { defaultRepairAgent } from './pushed.ts';
 import { branch, repository, revise, settings } from './revise.fixtures.ts';
 
 describe('stage:revise pushed repairs', () => {
@@ -50,7 +52,7 @@ describe('stage:revise pushed repairs', () => {
     );
     const { out, forge } = await revise(root, head, { mergeability: 'conflict' });
     expect(out).toContain('conflict (conflicts in a.txt need a person)');
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
   });
 
   it('stops after the attempt limit, and does not repeat an attempt on the same head', async () => {
@@ -66,7 +68,7 @@ describe('stage:revise pushed repairs', () => {
     const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
     expect((await revise(root, head, {}, { checks: [] })).out).toContain('nothing to repair');
     expect((await revise(root, head, {}, { config: '' })).out).toContain(
-      'neither revise.fix nor revise.test is configured',
+      'neither revise.fix, revise.test, nor a repair agent is configured',
     );
     expect((await revise(root, head, {}, { argv: ['--dry-run'] })).out).toContain(
       'planned  push tolva/improve/x',
@@ -77,5 +79,23 @@ describe('stage:revise pushed repairs', () => {
       mergeability: 'conflict',
     });
     expect(human.out).toContain('tolva does not push to this author’s branch');
+  });
+});
+
+describe('defaultRepairAgent', () => {
+  const gemini = { name: 'gemini', run: vi.fn() };
+  const runners = [{ id: 'gemini', command: 'gemini', create: () => gemini }];
+  const context = (installed: boolean) =>
+    ({
+      config: { issues: [] },
+      env: {},
+      system: { commandExists: () => installed },
+    }) as unknown as CommandContext;
+
+  it.each([
+    ['the picked reviewer', true, 'gemini'],
+    ['none when no agent is on the PATH', false, undefined],
+  ])('is %s', (_, installed, name) => {
+    expect(defaultRepairAgent(context(installed), runners)?.name).toBe(name);
   });
 });

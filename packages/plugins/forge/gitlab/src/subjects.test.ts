@@ -45,6 +45,23 @@ describe('numbers shared by issues and merge requests', () => {
     expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1].body))).toEqual({ add_labels: 'a,b' });
   });
 
+  it('addresses the kind the caller names, without probing and over what it saw before', async () => {
+    const fetch = recordedFetch({
+      [`GET ${api}/issues/7`]: { body: { ...issue, iid: 7 } },
+      [`GET ${api}/merge_requests/7/${notes}`]: { body: [note(1, 'review')] },
+      [`PUT ${api}/merge_requests/7`]: { body: mergeRequest },
+    });
+    const forge = gitlabForge({ repo, token: 't', fetch });
+    expect(await forge.issue(7, 'issue')).toMatchObject({ number: 7, pull: false });
+    expect(await forge.comments(7, 'pull')).toEqual(['review']);
+    await forge.addLabels(7, ['a'], 'pull');
+    expect(fetch.mock.calls.map((call) => call[0])).toEqual([
+      `${api}/issues/7`,
+      `${api}/merge_requests/7/${notes}`,
+      `${api}/merge_requests/7`,
+    ]);
+  });
+
   it('updates the summary note in place, keyed by its marker', async () => {
     const fetch = recordedFetch({
       [`GET ${api}/merge_requests/7`]: { body: mergeRequest },

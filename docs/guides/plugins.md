@@ -856,7 +856,7 @@ argument when the module reads them; `memoryFs` is a `FileSystem` of in-memory f
 `reportsOf` stand in for tool runs and parsed CI reports, `recordedTools` answers a dependency
 reader's upstream fetches from recorded responses, and `zipOf`, `tarOf`, and `tarGzOf` build
 archives. The cli's
-[examples test](../../packages/cli/src/runtime/examples.test.ts) loads every example here through
+[examples test](../../packages/runtime/src/examples.test.ts) loads every example here through
 the real loader and registers it next to the built-ins.
 
 ## Versioning and compatibility

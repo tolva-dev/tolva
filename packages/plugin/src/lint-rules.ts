@@ -1,7 +1,7 @@
 import { byteEditsFix, type ByteEdit } from './byte-edits.ts';
 import type { Provider, Rule } from './contract.ts';
 import type { ModuleRules } from './ecosystem-checks.ts';
-import { outputOf, signalOf } from './helpers.ts';
+import { outputOf, signalOf, type SignalSpec } from './helpers.ts';
 import type { IgnoreFile } from './ignore-files.ts';
 import type { AnchoredFinding, LineFinding } from './tool-files.ts';
 
@@ -42,20 +42,41 @@ function lintRule({ id, summary, brief, provider }: LintSpec): Rule {
     severity: 'low',
     uses: [provider.id],
     brief,
-    detect: (input) => outputOf(input, provider).map((finding) => findingSignal(rule, finding)),
+    detect: (input) =>
+      outputOf(input, provider).map((finding) => editableFindingSignal(rule, 'lint', finding)),
     fix: async (signal, { fs }) => byteEditsFix(signal, fs),
   };
   return rule;
 }
 
-function findingSignal(rule: Rule, finding: AnchoredFinding<LintFinding>) {
-  const signal = signalOf(rule, 'lint', {
-    target: { kind: 'file', id: finding.path },
-    location: { path: finding.path, startLine: finding.line },
-    message: `${finding.code}: ${finding.message}`,
+/**
+ * The signal of one finding of `module`'s rule: fixed deterministically with the tool's byte edits
+ * where it has them, else by an agent, at the finding's own severity.
+ */
+export function editableFindingSignal(
+  rule: Rule,
+  module: string,
+  finding: AnchoredFinding<LintFinding>,
+) {
+  const signal = signalOf(rule, module, {
+    ...lineFindingSpec(finding),
     value: { code: finding.code, ...(finding.edits && { edits: finding.edits }) },
-    key: [finding.path, finding.code, finding.anchor],
     fixable: finding.edits ? 'deterministic' : 'agent',
   });
   return { ...signal, severity: finding.severity };
+}
+
+/**
+ * The parts of a signal spec every tool finding at a line shares: its file and line, its code and
+ * message, keyed by its anchor so it keeps its fingerprint when the line moves.
+ */
+export function lineFindingSpec(
+  finding: AnchoredFinding<LineFinding>,
+): Pick<SignalSpec, 'target' | 'location' | 'message' | 'key'> {
+  return {
+    target: { kind: 'file', id: finding.path },
+    location: { path: finding.path, startLine: finding.line },
+    message: `${finding.code}: ${finding.message}`,
+    key: [finding.path, finding.code, finding.anchor],
+  };
 }

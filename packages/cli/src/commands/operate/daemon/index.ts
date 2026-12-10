@@ -1,39 +1,43 @@
 import { workSubjectText } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import { pickedRunnerIds } from '../../../runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { pickedRunnerIds } from '@tolva/runtime/agents.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 import {
   daemonStatusPath,
   readDaemonStatus,
   writeDaemonStatus,
   type DaemonStatus,
   type RunningItem,
-} from '../../../runtime/daemon/status-file.ts';
-import { cloneUrlOf, originForge } from '../../../runtime/forge/forge.ts';
-import { eventRecorder, guardedSink, type EventSink } from '../../../runtime/history/events.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { ownerRegistry } from '../../../runtime/plugins.ts';
+} from '@tolva/runtime/daemon/status-file.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { repositorySource } from '@tolva/runtime/forge/repositories.ts';
+import { eventRecorder, guardedSink, type EventSink } from '@tolva/runtime/history/events.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { ownerRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { createAdmit } from './admit.ts';
 import { uncoveredCount } from './cases-due.ts';
 import { recordCommand } from './command-run.ts';
 import { cloneHead, cloneRoot, ensureClone } from './clone.ts';
 import { pruneCloneRefs } from './refs.ts';
-import { daemonLockPath, lockDaemon } from '../../../runtime/daemon/daemon-lock.ts';
-import type { HeldLock } from '../../../runtime/locks/lock-file.ts';
-import { passFetchedVariable } from '../../../runtime/git/fetch.ts';
-import { holdSubject, type Release } from '../../../runtime/locks/subject.ts';
-import { releasePluginRevisions } from '../../../runtime/plugin-revision/materialize.ts';
+import { daemonLockPath, lockDaemon } from '@tolva/runtime/daemon/daemon-lock.ts';
+import type { HeldLock } from '@tolva/runtime/locks/lock-file.ts';
+import { passFetchedVariable } from '@tolva/runtime/git/fetch.ts';
+import { holdSubject, type Release } from '@tolva/runtime/locks/subject.ts';
+import { releasePluginRevisions } from '@tolva/runtime/plugin-revision/materialize.ts';
 import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
 import { runLoop } from './loop.ts';
 import { runPass } from './pass.ts';
 import { defaultDrainTimeoutMs, drainDaemon, type Drained } from './drain.ts';
-import { processAlive } from '../../../runtime/daemon/process.ts';
+import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import { observeDaemon } from './observe.ts';
 import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
+import { settledItems } from './settled.ts';
 import { createWatch } from './watch.ts';
+import { listenForWebhooks, webhookIntakes } from './webhook-intakes.ts';
 import {
   proposeClaims,
   recordRuntime,
@@ -42,7 +46,7 @@ import {
   schedulerPolicy,
 } from './repo-config.ts';
 import { releaseWork } from './release-due.ts';
-import { stopSignal } from '../../../runtime/cli/stop.ts';
+import { stopSignal } from '@tolva/runtime/cli/stop.ts';
 import { storageSweep } from './storage.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
@@ -147,6 +151,8 @@ async function daemon(
   const root = cloneRoot(ctx.env, ctx.home);
   const port = parsePositive('health', ctx.values.health, 0);
   const registry = await ownerRegistry(ctx);
+  const sources = cloneSources(repositories, registry.forges);
+  const webhooks = await webhookIntakes(ctx, registry.forges);
   const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
   const lock = await dependencies.lock?.(ctx.env, ctx.home);
   try {
@@ -162,12 +168,12 @@ async function daemon(
     const hold = dependencies.holdSubject;
     const owner = ctx.config.owner;
     const deps = {
-      repositories,
+      repositories: [...sources.keys()],
       loops,
       jobs,
       dryRun: ctx.dryRun,
       agentRunners: pickedRunnerIds(ctx, registry.agents),
-      clone: (slug: string) => dependencies.clone(root, slug, cloneUrlOf(slug, registry.forges)),
+      clone: (slug: string) => dependencies.clone(root, slug, sources.get(slug) ?? slug),
       ...(dependencies.pruneRefs && { pruneRefs: dependencies.pruneRefs }),
       forgeFor: async (path: string) =>
         observed.tracked(path, await dependencies.forgeFor(path, ctx.env)),
@@ -220,6 +226,7 @@ async function daemon(
           writes: owner?.writes?.limits,
           machine: owner?.scheduler?.budget,
           quotaReserve: owner?.scheduler?.quota?.reserve,
+          subscription: owner?.agents?.limits?.subscription,
           now: () => new Date(),
         },
         { record: eventRecorder(record).record, log: deps.log },
@@ -231,10 +238,12 @@ async function daemon(
       ...{ env: ctx.env, home: ctx.home, owner },
       ...{ record: eventRecorder(record).record, log: deps.log },
     });
-    const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log });
+    const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log, wake: stop.nudge });
+    const hooks = await listenForWebhooks(webhooks, watch.receive, deps.log);
     const passDeps = {
       ...{ ...deps, admit, comments: watch.comments },
       ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
+      ...((poll > 0 || webhooks) && { settled: settledItems() }),
     };
     const notified = daemonNotify({
       config: ctx.config.owner?.notifications,
@@ -272,6 +281,7 @@ async function daemon(
     }
     stop.dispose();
     server?.close();
+    hooks?.close();
     runLog.close();
     return { passes, ...(stuck.length > 0 && { stuck }) };
   } finally {
@@ -298,4 +308,11 @@ async function timed<T extends object>(
 ): Promise<T & { durationMs: number }> {
   const started = Date.now();
   return { ...(await running()), durationMs: Date.now() - started };
+}
+
+/** Each configured repository's slug and where it is cloned from, read before the first sweep. */
+function cloneSources(entries: readonly string[], forges: Registry['forges']): Map<string, string> {
+  return new Map(
+    entries.map((entry) => repositorySource(entry, forges)).map(({ slug, url }) => [slug, url]),
+  );
 }

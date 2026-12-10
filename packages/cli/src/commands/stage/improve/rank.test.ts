@@ -1,9 +1,9 @@
 import type { Agent } from '@tolva/agents';
-import type { Signal } from '@tolva/core';
+import type { Purpose, Signal } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
 import { rankedCandidates } from './rank.ts';
 import type { Candidate } from './select.ts';
 
@@ -38,14 +38,19 @@ function ranker(order: string[]): Agent {
   };
 }
 
-async function rank(eligible: Candidate[], improve: boolean | undefined, agent: Agent) {
+async function rank(
+  eligible: Candidate[],
+  improve: boolean | undefined,
+  agent: Agent,
+  purpose?: Purpose,
+) {
   const { root } = await repositoryWithRemote({ 'README.md': '# r\n' });
   const scheduler = improve === undefined ? undefined : { rank: { improve } };
   const ctx = {
     config: { repo: { scheduler }, owner: undefined, issues: [] },
     events: eventRecorder(undefined),
   } as unknown as CommandContext;
-  const context = { ctx, agent, repo: 'o/r', path: root, purpose: undefined };
+  const context = { ctx, agent, repo: 'o/r', path: root, purpose };
   return (await rankedCandidates(eligible, context)).map((each) => each.rule);
 }
 
@@ -74,5 +79,26 @@ describe('rankedCandidates', () => {
       'c',
     ]);
     expect(agent.run).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Purpose, string[], string[]]>([
+    [
+      'the summary and its weighted qualities',
+      { summary: 'Fast CLI', sections: {}, weights: { security: 'high' }, issues: [] },
+      ['Fast CLI', 'Qualities: security: high'],
+      [],
+    ],
+    [
+      'only the summary when no quality is weighted',
+      { summary: 'Fast CLI', sections: {}, weights: {}, issues: [] },
+      ['Fast CLI'],
+      ['Qualities:'],
+    ],
+  ])('tells the ranker %s', async (_name, purpose, present, absent) => {
+    const agent = ranker(['a', 'b']);
+    await rank(tied, true, agent, purpose);
+    const prompt = vi.mocked(agent.run).mock.calls[0]?.[0].prompt ?? '';
+    present.forEach((text) => expect(prompt).toContain(text));
+    absent.forEach((text) => expect(prompt).not.toContain(text));
   });
 });

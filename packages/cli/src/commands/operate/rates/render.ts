@@ -1,3 +1,4 @@
+import { columns } from '../columns.ts';
 import type { RateRow } from '@tolva/core';
 import type { RatesView } from './index.ts';
 
@@ -20,17 +21,7 @@ const header = [
 /** One line per repository, origin, and rule: counts, then rates as percentages. */
 export function renderRates({ since, rows }: RatesView): string {
   if (rows.length === 0) return `Nothing recorded since ${since}.`;
-  const table = [header, ...rows.map(cellsOf)];
-  const widths = header.map((_, column) =>
-    Math.max(...table.map((row) => (row[column] ?? '').length)),
-  );
-  const lines = table.map((row) =>
-    row
-      .map((cell, column) => cell.padEnd(widths[column] ?? 0))
-      .join('  ')
-      .trimEnd(),
-  );
-  return [`Since ${since}`, ...lines].join('\n');
+  return [`Since ${since}`, ...columns([header, ...rows.map(cellsOf)])].join('\n');
 }
 
 function cellsOf(row: RateRow): string[] {
@@ -48,6 +39,6 @@ function cellsOf(row: RateRow): string[] {
   ];
 }
 
-export function percent(rate: number | null): string {
+function percent(rate: number | null): string {
   return rate === null ? '-' : `${Math.round(rate * 100)}%`;
 }

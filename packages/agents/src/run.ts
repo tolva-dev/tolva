@@ -1,10 +1,11 @@
 import type { AgentRun } from '@tolva/plugin';
 import type { AgentName, AgentResult } from './agent.ts';
 
-/** What the runner adds to a report: who answered, in which session, how often, and what it cost. */
+/** What the runner adds to a report: who answered, in which session, how often, what it cost, and how it was billed. */
 export function runOf(agent: AgentName, results: AgentResult[], durationMs: number): AgentRun {
   const model = results.findLast((result) => result.model)?.model;
   const session = results.findLast((result) => result.session)?.session;
+  const billing = results.findLast((result) => result.billing)?.billing;
   return {
     agent,
     ...(model && { model }),
@@ -12,17 +13,22 @@ export function runOf(agent: AgentName, results: AgentResult[], durationMs: numb
     rounds: results.length,
     durationMs,
     usage: usageOf(results),
+    ...(billing && { billing }),
   };
 }
 
 function usageOf(results: AgentResult[]): AgentRun['usage'] {
-  const costs = results.flatMap((result) =>
-    result.usage?.costUsd === undefined ? [] : [result.usage.costUsd],
-  );
+  const usages = results.flatMap((result) => (result.usage ? [result.usage] : []));
+  const optional = (key: 'cacheReadTokens' | 'cacheWriteTokens' | 'costUsd') => {
+    const values = usages.flatMap((usage) => (usage[key] === undefined ? [] : [usage[key]]));
+    return values.length > 0 ? { [key]: sum(values) } : {};
+  };
   return {
-    inputTokens: sum(results.map((result) => result.usage?.inputTokens ?? 0)),
-    outputTokens: sum(results.map((result) => result.usage?.outputTokens ?? 0)),
-    ...(costs.length > 0 && { costUsd: sum(costs) }),
+    inputTokens: sum(usages.map((usage) => usage.inputTokens)),
+    outputTokens: sum(usages.map((usage) => usage.outputTokens)),
+    ...optional('cacheReadTokens'),
+    ...optional('cacheWriteTokens'),
+    ...optional('costUsd'),
   };
 }
 

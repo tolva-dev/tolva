@@ -1,9 +1,9 @@
 import { readReleaseMarker, releaseMarker } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import type { Forge } from '@tolva/forge';
 import { releaseCommand } from './index.ts';
 
@@ -22,6 +22,21 @@ async function releasedRepository() {
   repo.git('commit', '-qm', 'feat: export to CSV');
   repo.git('push', '-q', '--tags', 'origin', 'main');
   return { ...repo, merged: repo.git('rev-parse', 'HEAD') };
+}
+
+/** A released repository whose release candidate for 1.1.0 merged, its tag not yet pushed. */
+async function mergedCandidate() {
+  const repo = await releasedRepository();
+  await writeFiles(repo.root, {
+    'CHANGELOG.md': '# Changelog\n\n## 1.1.0 (2026-12-03)\n\n- Export\n',
+  });
+  repo.git('add', '.');
+  repo.git('commit', '-qm', 'chore(release): v1.1.0');
+  repo.git('push', '-q', 'origin', 'main');
+  const commit = repo.git('rev-parse', 'HEAD');
+  const body = `Release\n\n${releaseMarker({ version: '1.1.0', since: 'v1.0.0' })}`;
+  const candidate = pull(8, commit, { headRef: 'tolva/release/next', headRepo: 'o/r', body });
+  return { ...repo, commit, candidate };
 }
 
 async function runRelease(root: string, forge: Forge, args: string[] = []) {
@@ -84,16 +99,7 @@ describe('stage:release', () => {
   });
 
   it('tags a merged candidate and publishes its release with the changelog’s notes', async () => {
-    const { root, git } = await releasedRepository();
-    await writeFiles(root, {
-      'CHANGELOG.md': '# Changelog\n\n## 1.1.0 (2026-12-03)\n\n- Export\n',
-    });
-    git('add', '.');
-    git('commit', '-qm', 'chore(release): v1.1.0');
-    git('push', '-q', 'origin', 'main');
-    const commit = git('rev-parse', 'HEAD');
-    const body = `Release\n\n${releaseMarker({ version: '1.1.0', since: 'v1.0.0' })}`;
-    const candidate = pull(8, commit, { headRef: 'tolva/release/next', headRepo: 'o/r', body });
+    const { root, commit, candidate } = await mergedCandidate();
     const createRelease = vi.fn(async () => 'https://github.com/o/r/releases/tag/v1.1.0');
     const forge = fakeForge({ closedPullRequests: vi.fn(async () => [candidate]), createRelease });
     const { envelope } = await runRelease(root, forge);
@@ -128,5 +134,99 @@ describe('stage:release', () => {
     const { root } = await releasedRepository();
     const { code, errors } = await runRelease(root, fakeForge(), ['--version', 'v2']);
     expect([code === 0, errors]).toEqual([false, expect.stringContaining('--version must be')]);
+  });
+
+  it('plans the tag and release of a merged candidate on --dry-run', async () => {
+    const { root, candidate } = await mergedCandidate();
+    const createRelease = vi.fn(async () => 'https://github.com/o/r/releases/tag/v1.1.0');
+    const forge = fakeForge({ closedPullRequests: vi.fn(async () => [candidate]), createRelease });
+    const { envelope } = await runRelease(root, forge, ['--dry-run']);
+    expect(envelope.result).toMatchObject({
+      outcome: 'planned',
+      detail: 'would tag v1.1.0 and publish its release',
+      version: '1.1.0',
+    });
+    expect(createRelease).not.toHaveBeenCalled();
+  });
+
+  it('neither publishes nor proposes while the repository is held', async () => {
+    const hold = vi.fn(async () => 9);
+    const { root: merged, candidate } = await mergedCandidate();
+    const tagger = fakeForge({ closedPullRequests: vi.fn(async () => [candidate]), hold });
+    const publishing = await runRelease(merged, tagger);
+    expect(publishing.envelope.result).toMatchObject({
+      outcome: 'held',
+      detail: 'held by #9 (tolva:hold)',
+    });
+    expect(tagger.createRelease).not.toHaveBeenCalled();
+    const { root, merged: commit } = await releasedRepository();
+    const proposer = fakeForge({ closedPullRequests: vi.fn(async () => [pull(7, commit)]), hold });
+    const proposing = await runRelease(root, proposer);
+    console.log(JSON.stringify(proposing));
+    expect(proposing.envelope.result).toMatchObject({
+      outcome: 'held',
+      detail: 'held by #9 (tolva:hold)',
+    });
+  });
+
+  it('is idle when nothing merged since the last release', async () => {
+    const { root, git } = await repositoryWithRemote({ 'package.json': '{"version":"1.0.0"}\n' });
+    git('-c', 'tag.gpgSign=false', 'tag', 'v1.0.0');
+    git('push', '-q', '--tags', 'origin', 'main');
+    const { envelope } = await runRelease(root, fakeForge());
+    expect(envelope.result).toMatchObject({
+      outcome: 'idle',
+      detail: 'nothing merged since v1.0.0',
+    });
+  });
+
+  it('refuses to guess the next version after a tag that is not semver', async () => {
+    const { root, git } = await releasedRepository();
+    git('-c', 'tag.gpgSign=false', 'tag', 'v2');
+    git('push', '-q', '--tags', 'origin', 'main');
+    await writeFiles(root, { 'src/more.ts': 'export {};\n' });
+    git('add', '.');
+    git('commit', '-qm', 'feat: more');
+    git('push', '-q', 'origin', 'main');
+    const { envelope } = await runRelease(root, fakeForge());
+    expect(envelope.result).toMatchObject({
+      outcome: 'refused',
+      detail: 'the last release v2 is not a semver version; pass --version',
+    });
+  });
+
+  it('reports a release the forge failed to create as stale', async () => {
+    const createRelease = vi.fn(async () => {
+      throw new Error('forge said no');
+    });
+    const { root, candidate } = await mergedCandidate();
+    const forge = fakeForge({ closedPullRequests: vi.fn(async () => [candidate]), createRelease });
+    const { envelope } = await runRelease(root, forge);
+    expect(envelope.result).toMatchObject({ outcome: 'stale', detail: 'forge said no' });
+  });
+
+  it('holds the writes when a hold lands after the run started', async () => {
+    const lateHold = () => vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue(9);
+    const { root: merged, candidate } = await mergedCandidate();
+    const tagger = fakeForge({
+      closedPullRequests: vi.fn(async () => [candidate]),
+      hold: lateHold(),
+    });
+    const publishing = await runRelease(merged, tagger);
+    expect(publishing.envelope.result).toMatchObject({
+      outcome: 'held',
+      detail: 'held by #9 (tolva:hold)',
+    });
+    const { root, merged: commit } = await releasedRepository();
+    const proposer = fakeForge({
+      closedPullRequests: vi.fn(async () => [pull(7, commit)]),
+      hold: lateHold(),
+    });
+    const proposing = await runRelease(root, proposer);
+    expect(proposing.envelope.result).toMatchObject({
+      outcome: 'held',
+      detail: 'held by #9 (tolva:hold)',
+    });
+    expect(proposer.createPullRequest).not.toHaveBeenCalled();
   });
 });

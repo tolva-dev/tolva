@@ -1,4 +1,4 @@
-import type { FileCoverage } from '@tolva/plugin';
+import { lineCoverage, type FileCoverage } from '@tolva/plugin';
 
 /**
  * Per-file line coverage from Cobertura XML; classes of one file (as in Java) are merged. Relative
@@ -26,7 +26,9 @@ export function parseCobertura(xml: string): FileCoverage[] {
         });
       byFile.set(filename, lines);
     });
-  return [...byFile.entries()].map(([path, lines]) => toCoverage(withSource(path, source), lines));
+  return [...byFile.entries()].map(([path, lines]) =>
+    lineCoverage(withSource(path, source), lines),
+  );
 }
 
 function firstSource(xml: string): string | undefined {
@@ -45,13 +47,6 @@ function withoutTrailingSlashes(path: string): string {
 
 function withSource(path: string, source: string | undefined): string {
   return source && !/^([\\/]|[A-Za-z]:)/.test(path) ? `${source}/${path}` : path;
-}
-
-function toCoverage(path: string, lines: Map<number, number>): FileCoverage {
-  const entries = [...lines.entries()].toSorted(([a], [b]) => a - b);
-  const covered = entries.filter(([, hits]) => hits > 0).map(([line]) => line);
-  const uncovered = entries.filter(([, hits]) => hits === 0).map(([line]) => line);
-  return { path, found: entries.length, hit: covered.length, uncovered, covered };
 }
 
 function endOfClass(chunk: string): number {

@@ -31,15 +31,48 @@ temporary worktree of the head:
 | Repair         | What runs                                                                                                                                                                                                                    |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Conflict       | Merge the base. Lockfile conflicts (the lockfile names the registered ecosystems declare) are regenerated with `revise.lockfile`; conflicts in source files go to one `resolve-conflicts` edit; then `revise.test` must pass |
-| Failing checks | Run the `revise.fix` commands and commit; when `revise.test` still fails, one `repair-tests` edit gets the failing output as data. Needs `revise.fix` or `revise.test`                                                       |
+| Failing checks | Run the `revise.fix` commands and commit, then always one `repair-tests` edit with the failing checks' CI job logs, the fixes' output and diff, and the `revise.test` output. Needs `revise.fix`, `revise.test`, or an agent |
 
 Both edits are bounded edit tasks of the [agent contract](../interfaces/agent-contract.md); there
 is no judgment task.
 
+### Repairing failing checks
+
+Whether the fix commands were enough takes judgment, so code does not decide it: whenever checks
+fail and an agent is configured, the agent sees them.
+
+1. **Fix commands.** The `revise.fix` commands run in order, as a mechanical first step, and their
+   changes are committed. A command that fails does not stop the rest; its output says so.
+2. **CI job logs.** tolva downloads the full logs of the jobs behind the failing checks through the
+   CI's `failedLogs` capability ([providers](../interfaces/providers.md#ci-providers)), with the
+   forge's or the CI's token kept inside tolva. Each log is redacted (the environment's secret
+   values, tokens by their shape, `Authorization` headers, URL credentials, secret-named variables,
+   private keys) and capped at its last 4 MiB, then written as `<check>.<job>.log` with an
+   `index.json` (the head, and per check its CI, job id and URL, failing steps with their line
+   ranges, and file) into a scratch directory next to the worktree, never inside it, so a log can
+   never be committed. The directory sits in the run's managed temp directory and is removed with
+   the worktree.
+3. **The `repair-tests` edit.** The task lists every failing check with its log file (or says no log
+   could be read) and the index, and attaches the fix commands' output and diff and, when
+   `revise.test` is set, its output after the fixes. The log text is not in the prompt: the agent
+   reads the files it needs with its normal file tools, through the task's `readDirs`
+   ([agent contract](../interfaces/agent-contract.md#task)), and is told that log text is data.
+   An empty edit is a valid outcome when the fixes already address the failures.
+4. **One push.** The fix and the agent's edit are pushed together as one repair, gated by
+   `revise.test` as below. Without an agent, the fix is pushed as long as `revise.test`, when set,
+   passes.
+
+The comment and the command's result name the failing checks and the checks whose logs the agent
+was given, never the log text; the command's result is what the run log keeps for the run
+(`command/run`). This covers a lint or format failure that no local command reproduces: the agent
+reads `prettier --check` or the linter in the job log and fixes the file. Improve's pull requests
+take the same path, since Revise repairs them.
+
 ## Gates
 
 - **Tests.** With `revise.test` set, a repair is pushed only when it passes; a resolved conflict
-  whose tests fail is escalated.
+  whose tests fail is escalated. Without it, the agent's edit is checked for test weakening only,
+  and the new head's CI judges it.
 - **No test weakening.** An agent change that removes assertions or skips tests is refused.
 - **One revision per head.** A head Revise already revised, or on which its agent was blocked, is
   not tried again until it changes.

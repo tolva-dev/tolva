@@ -8,11 +8,11 @@ import {
   type RunEvent,
 } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { editReply, editingAgent } from '../../../runtime/edits/edits.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { editReply, editingAgent } from '@tolva/runtime/edits/edits.fixtures.ts';
 import { improveCommand } from './index.ts';
 
 const notes = { id: 'notes', run: async ({ fs }: ProviderContext) => fs.read('NOTES.md') };
@@ -247,6 +247,7 @@ describe('stage:improve with an agent', () => {
     expect(vi.mocked(forge.comment).mock.calls[0]).toEqual([
       8,
       expect.stringContaining('Notes are now required.'),
+      'pull',
     ]);
     expect(vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body).toContain(
       '- follow-up: Document the notes format',

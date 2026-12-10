@@ -1,12 +1,12 @@
 import type { Agent, AgentPrompt } from '@tolva/agents';
 import { describe, expect, it, vi } from 'vitest';
 import { noTools } from '@tolva/core';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { pickAgents, pickedRunnerIds } from '../../../runtime/agents.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { pickAgents, pickedRunnerIds } from '@tolva/runtime/agents.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
 import { findingAttachments, pullAttachments, refutePrompt, reviewPrompt } from './prompts.ts';
 import { refutable, runReview } from './review.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReply } from './review.fixtures.ts';
 

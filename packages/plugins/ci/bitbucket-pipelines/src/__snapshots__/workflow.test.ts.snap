@@ -1,0 +1,75 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`workflowTemplate > tests in the runtime image, then measures, verifies, and records with one tolva release 1`] = `
+"# tolva-test runs the tests with JUnit and coverage (demo) and keeps the reports;
+# tolva-measure runs tolva measure and uploads the reports and its bundle to Downloads, then
+# tolva-verify judges pull requests and tolva-record keeps the default branch, both from the
+# bundle. Copy these into bitbucket-pipelines.yml; the steps read the forge token from the
+# BITBUCKET_TOKEN repository variable.
+
+definitions:
+  steps:
+    - step: &tolva-test
+        name: tolva-test
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        on-fail:
+          strategy: ignore
+        script:
+          - corepack enable
+          # Test
+          - npm test
+          - list-licenses
+        after-script:
+          # Collect
+          - |
+            mkdir -p reports
+            cp out.xml reports/
+          - mkdir -p tolva-coverage && cp reports/coverage/lcov.info tolva-coverage/ || true
+          - mkdir -p tolva-tests && cp reports/junit.xml tolva-tests/ || true
+          - mkdir -p tolva-sbom && cp reports/licenses.json tolva-sbom/ || true
+        artifacts:
+          - tolva-coverage/**
+          - tolva-tests/**
+          - tolva-sbom/**
+    - step: &tolva-measure
+        name: tolva-measure
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        clone:
+          depth: full
+        script:
+          - npx --yes @tolva/cli@0.4.1 quality:measure --rev "$BITBUCKET_COMMIT" --ci --artifacts . --out tolva-measure
+          - apt-get update -qq && apt-get install -y -qq zip
+          - zip -qr "tolva-$BITBUCKET_COMMIT.zip" tolva-*/
+          - |
+            curl -sf -H "Authorization: Bearer $BITBUCKET_TOKEN" -F files=@"tolva-$BITBUCKET_COMMIT.zip" "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/downloads"
+        artifacts:
+          - tolva-measure/**
+    - step: &tolva-verify
+        name: tolva-verify
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        clone:
+          depth: full
+        script:
+          - npx --yes @tolva/cli@0.4.1 stage:verify --ci --bundle tolva-measure
+    - step: &tolva-record
+        name: tolva-record
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        clone:
+          depth: full
+        concurrency-group: tolva-history
+        script:
+          - npx --yes @tolva/cli@0.4.1 quality:record --bundle tolva-measure
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *tolva-test
+      - step: *tolva-measure
+      - step: *tolva-verify
+  branches:
+    main:
+      - step: *tolva-test
+      - step: *tolva-measure
+      - step: *tolva-record
+"
+`;

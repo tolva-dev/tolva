@@ -19,6 +19,14 @@ Commands are named `category:command`. Categories follow the [model](../../model
 
 `tolva <category>` lists the commands in a category; `tolva help` lists all of them by category.
 
+## Two binaries
+
+`tolva` (`@tolva/cli`) has every command. `tolva-ci` (`@tolva/ci`) has only the ones a CI job runs:
+`quality:measure`, `quality:check`, `quality:record`, `quality:sbom`, and `stage:verify`, with the
+same names, aliases, options, and output, since `@tolva/cli` runs them from `@tolva/ci`. It
+leaves out the daemon, the web UI, and the stages that edit code. The
+[CI contract](../ci-contract.md#the-ci-package) gives the package boundary and its budget.
+
 ## Aliases
 
 Commands people type often have a short alias:
@@ -43,12 +51,12 @@ Documentation, JSON schemas, logs, and error messages always use the full name.
 
 Every command declares the furthest it reaches. `tolva help` shows the scope next to each command.
 
-| Scope      | May change                                                                   | Commands                                                                                                                                                                                                                     |
-| ---------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read`     | Nothing                                                                      | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `quality:sbom`, `operate:log`, `operate:rates`, `operate:indicators`, `operate:features`, `operate:decisions` |
-| `worktree` | Local files: a working tree, or tolva's own caches and temp directories      | `quality:fix`, `operate:prune`                                                                                                                                                                                               |
-| `forge`    | Branches, pull requests, check runs, comments, labels, merges, the forge app | `repo:init`, `repo:ledger`, `repo:decisions`, `repo:triage`, `quality:record`, `feature:cases`, `feature:propose`, `feature:retire`, `feature:promote`, all `stage:*`, `operate:app`                                         |
-| `process`  | Runs other commands over time                                                | `operate:daemon`, `operate:serve`                                                                                                                                                                                            |
+| Scope      | May change                                                                   | Commands                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`     | Nothing                                                                      | `repo:status`, `repo:doctor`, `repo:modules`, `purpose:show`, `feature:list`, `feature:show`, `quality:check`, `quality:sbom`, `operate:log`, `operate:rates`, `operate:usage`, `operate:indicators`, `operate:features`, `operate:decisions` |
+| `worktree` | Local files: a working tree, or tolva's own caches and temp directories      | `quality:fix`, `operate:prune`                                                                                                                                                                                                                |
+| `forge`    | Branches, pull requests, check runs, comments, labels, merges, the forge app | `repo:init`, `repo:ledger`, `repo:decisions`, `repo:triage`, `quality:record`, `feature:cases`, `feature:propose`, `feature:retire`, `feature:promote`, all `stage:*`, `operate:app`                                                          |
+| `process`  | Runs other commands over time                                                | `operate:daemon`, `operate:serve`                                                                                                                                                                                                             |
 
 `read` and `worktree` commands are safe to run anywhere, including CI without write tokens.
 Changes to `.tolva/` that the owner must approve always go through a pull request.

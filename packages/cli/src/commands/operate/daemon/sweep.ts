@@ -12,7 +12,7 @@ import { decisionDeadline } from './deadline.ts';
 import { pausedUntil, type QuotaReader } from './quota.ts';
 import type { IdeaCounts, Swept } from './propose.ts';
 import { untriagedIdeas } from '../../repo/triage/ideas.ts';
-import { heldBy } from '../../../runtime/stage/hold.ts';
+import { heldBy } from '@tolva/runtime/stage/hold.ts';
 
 export interface SweptRepository extends Swept {
   policy: SchedulerPolicy;
@@ -107,9 +107,10 @@ async function sweepOne(
   const uncovered = await deps.readUncovered?.(path);
   const proposeClaims = (await deps.readProposeClaims?.(path)) ?? false;
   const release = await deps.readRelease?.(path, forge);
+  const base = await deps.readHead?.(path).catch(() => undefined);
   deps.log({ event: 'pass', repo: slug, pulls: pulls.map((pull) => pull.number) });
   const counts = { ideas, ...build, recordRuntime, uncovered, proposeClaims, release };
-  return { slug, path, pulls, policy, limits, held, deadline, quota, ...counts };
+  return { slug, path, base, pulls, policy, limits, held, deadline, quota, ...counts };
 }
 
 async function pruneRefs(

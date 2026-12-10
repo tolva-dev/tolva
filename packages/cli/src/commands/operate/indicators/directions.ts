@@ -1,8 +1,8 @@
 import type { Direction } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { revisionPolicy } from '../../../runtime/config/policy.ts';
-import { loadRegistry, ownerRegistry } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { revisionPolicy } from '@tolva/runtime/config/policy.ts';
+import { loadRegistry, ownerRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import { defaultBranchRef, repositoryRoot } from '../repository-root.ts';
 
 export type DirectionOf = (repo: string, indicator: string) => Direction;

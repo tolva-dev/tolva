@@ -6,11 +6,17 @@ Commands that run the others continuously and keep their record.
 
 Scope `process`. Runs the loops from [architecture.md](../../structure/architecture.md) over the repositories in
 the owner config, calling `stage:*` and `quality:*` commands with a global job limit.
+A `repositories` entry is an `owner/name`, cloned from the first forge that clones by slug (GitHub),
+or a remote URL a registered forge recognizes (`git@gitlab.com:group/sub/project.git`,
+`git@bitbucket.org:workspace/repo.git`), cloned as written, so a GitLab or Bitbucket repository is
+cloned from its own host; either is keyed by its path
+(`group/sub/project`) in the run log, the clones directory, and `operate:status`. A URL carrying a
+password is refused: git's credential helper holds credentials.
 
 ```
 tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,cases,promote,release]
                      [--jobs <n>]
-                     [--interval <s>] [--poll <s>] [--health <port>] [--once]
+                     [--interval <s>] [--poll <s>] [--webhook <[host:]port>] [--health <port>] [--once]
 tolva operate:daemon --drain
 ```
 
@@ -36,7 +42,10 @@ their facts and cost estimates from the run log, orders them with the
 nothing while the repository is at its WIP limit. The sweep runs every `--interval` seconds (default
 300). Between sweeps the daemon polls each repository's forge every `--poll` seconds (default 60;
 `0` turns polling off) for [event triggers](../../structure/scheduler.md#triggers), with conditional
-requests, and runs a pass over only the subjects they name. One item runs per subject at
+requests, and runs a pass over only the subjects they name. `--webhook <[host:]port>` also takes
+the forges' webhook deliveries there (127.0.0.1 unless a host is named; put a TLS proxy or tunnel in
+front), checked against each forge's configured secret, as the same
+[triggers](../../structure/scheduler.md#triggers). One item runs per subject at
 a time, and items of one subject keep the loop order (review, revise, land; record, learn, improve).
 Land runs serially per repository; agent calls are limited to two per machine and one per agent
 runner; `--jobs` (default 1) is the number of worktrees (revise, improve, learn, Build implementation, claim cases) in use at once and
@@ -118,27 +127,66 @@ prints. Owner actions in the UI call the same commands.
 tolva operate:serve [--port <n>] [--host <address>]   # default 7879 on 127.0.0.1
 ```
 
-`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
-`/api/operate:decisions`, `/api/operate:status`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff) take those
+`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:usage`, `/api/operate:indicators`,
+`/api/operate:features`, `/api/operate:decisions`, `/api/operate:status`, and [`/api/quality:tradeoff`](quality.md#qualitytradeoff) take those
 commands' options as query parameters and return their envelopes.
 
 ### Pages
 
 Every page is rendered on the server from the same envelopes, by invoking the commands with
 `--json`; it loads only `/assets/app.css` and `/assets/app.js` from the server and nothing from
-elsewhere, and reads without the script (which only switches the theme, answers decisions, and
-refreshes). `?repo=owner/name` picks the repository on every page; any other value is refused with
-a note.
+elsewhere, and reads without the script (which only switches the theme, remembers a collapsed
+sidebar, answers decisions, and refreshes). `?repo=owner/name` (or `group/sub/name`) picks the
+repository; any other value is refused with a note.
 
-| Path          | Shows                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`           | Without a repository, each repository the run log names with its newest command and open decisions. With one: status (`repo:status` in its clone: purpose, features, recorded commit), open work (open decisions, each pull request's latest command and verdict), aspects and trade-offs (`quality:tradeoff` in the clone when this build has it, else the aspects `repo:status` reports), and hotspots |
-| `/pull`       | `?repo&number`: the newest verdict per status on the newest judged head, its findings grouped by effect (block, decide, inform), the `tradeoff/result` table (deltas, offsets, requirements, intent), the `recipe/result` steps and evidence, the head's `claim/result`, `smoke/result`, and `differential/result` with links to their recordings, the open decision on it, and every command run        |
-| `/decisions`  | The [decisions waiting for the owner](#operatedecisions), one card each with a submit button per option of its topic, a labelled argument field when an option takes one, and an optional reason                                                                                                                                                                                                         |
-| `/indicators` | `?range=30\|90\|365\|all` (default 90 days): each indicator series charted as inline SVG with its high-water mark (dashed) and a marker on the last value and on every value judged `dip` (square), `near` (triangle), or `breach` (cross), the latest value, best, drawdown, and trend as text, and every point in a table                                                                              |
-| `/graph`      | The `graph/*` indicators over time; with `?measure=1` (the page's button) the import cycles, read from the signals of `quality:check architecture` run in the clone with nothing recorded, each drawn as a ring of its files and listed                                                                                                                                                                  |
-| `/queue`      | From `operate:status`, when this build has that command: the daemon's state, passes, and errors, each forge quota left, today's model budgets, and the items running, stuck past their deadline, waiting, and held back with why; then the `work/limited` events of the run log                                                                                                                          |
-| `/log`        | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                  |
+A left sidebar groups the pages by scope: **Overall** (every repository), **Repository** (the chosen
+one; its links carry `?repo`, and without one they cover every repository), and **tolva settings**
+(this machine). A checkbox toggles it without the script: on a wide screen it collapses the sidebar,
+and at phone width the sidebar is a drawer over the page. Each page starts with a head (scope,
+title, one line on what it shows), then its summary (status or totals), then the detail.
+
+The repository selector heads the Repository group and lists every repository the run log names,
+grouped under its owner (org, user, or group path), each with its open work (pull requests run on in
+the last 14 days with no recorded outcome), the decisions asked and not resolved since, and its
+latest verdict or else its latest command, all read from the run log without asking the forge.
+Without the script it is a list of links and a field that takes any `owner/name`; the script filters
+the list as you type, moves through it with the arrow keys, opens the one match on Enter, and closes
+it on Escape. A choice stays on the page of the Repository group, and opens the repository's
+overview from any other page.
+
+| Group          | Path                   | Shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Overall        | `/`                    | Without a repository: the totals (repositories, open pull requests, decisions waiting, last run), each repository with its open work, waiting decisions, latest verdict, and latest command, and the decisions waiting across them                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Overall        | `/queue`               | From `operate:status`, when this build has that command: counts of running, waiting, stuck, and held-back items, then each list with why; then the `work/limited` events of the run log                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Overall        | `/usage`               | `?range=30\|90` (default 30 days): [`operate:usage`](#operateusage) as totals (cost, calls, input, cached input, and output tokens, cost per merged improvement) for metered calls and calls and tokens for subscription calls, apart when both ran, the cost per day as bars while any call was metered, the subscription windows (utilization against the ceiling, reset, tolva's calls, tokens, and rise), and the top consumers by repository, stage, recipe, model, and subject (linked to its page)                                                                                                                                              |
+| Repository     | `/`                    | With a repository: status (`repo:status` in its clone: purpose, features, recorded commit), open work (open decisions, each pull request's latest command and verdict), the trade-off net and trend (`quality:tradeoff` in the clone), the aspects `repo:status` reports, and hotspots                                                                                                                                                                                                                                                                                                                                                                 |
+| Repository     | `/pulls`               | Every pull request and issue a command ran on, from the run log: open pull requests (no `pull/outcome` yet), issues, and settled pull requests, each with its state, newest verdict, newest command and outcome, runs, and last run                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Repository     | `/log`                 | The run log explorer: `repo`, `kind`, `subject`, `command`, `since`, and `limit` filters passed on to `operate:log`, each event with a one-line summary and its payload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Repository     | `/jobs`                | `?range=30\|7\|90` (default 30 days): job analytics from the `command/run` events (up to the newest 20000): runs, error share, median and p90 duration, runs per day with their errors, and per command the runs by outcome (ok, negative, error, waiting), error rate, and median and p90 duration; then [`operate:rates`](#operaterates) per repository, origin, and rule                                                                                                                                                                                                                                                                            |
+| Repository     | `/decisions`           | The [decisions waiting for the owner](#operatedecisions), one card each with a submit button per option of its topic, a labelled argument field when an option takes one, and an optional reason                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Repository     | `/indicators`          | `?range=30\|90\|365\|all` (default 90 days): each indicator series charted as inline SVG with its high-water mark (dashed) and a marker on the last value and on every value judged `dip` (square), `near` (triangle), or `breach` (cross), the latest value, best, drawdown, and trend as text, and every point in a table, grouped by category (tests and coverage, complexity, duplication, architecture, dependencies, security, docs and community, API and types, size, performance, CI and tooling, features, other) from the indicator id, each category collapsible with its breach, near, and worsening counts and open when any is non-zero |
+| Repository     | `/tradeoff`            | `quality:tradeoff` in the clone when this build has it, else the aspects `repo:status` reports: the net and its trend charted, each aspect's score, who paid for whom, and the last merges' nets                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Repository     | `/graph`               | The `graph/*` indicators over time; with `?measure=1` (the page's button) the import cycles, read from the signals of `quality:check architecture` run in the clone with nothing recorded, each drawn as a ring of its files and listed                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Repository     | `/settings/repository` | The repository's `.tolva/config.yml` on its clone's default branch (`origin/HEAD`), the config the daemon works under, read-only: each top-level setting as a card of dotted paths and values, and what is wrong with the file                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Repository     | `/pull`                | `?repo&number`: the newest verdict per status on the newest judged head, its findings grouped by effect (block, decide, inform), the `tradeoff/result` table (deltas, offsets, requirements, intent), the `recipe/result` steps and evidence, the head's `claim/result`, `smoke/result`, and `differential/result` with links to their recordings, the open decision on it, its model usage by stage, and every command run                                                                                                                                                                                                                            |
+| tolva settings | `/settings`            | The owner config as the server loaded it, read-only, with its path and what is wrong with it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| tolva settings | `/settings/agents`     | The agent order, the environment variables passed (names only), whether guidance is set, the subscription windows the agents report, and `agents.limits`, `agents.budget`, and the owner's `recipes`                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| tolva settings | `/settings/limits`     | From `operate:status`: each model budget's spend this period against its limit and the subscription windows; then the owner's `scheduler`, `agents.budget`, and `writes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| tolva settings | `/settings/storage`    | Each store on this machine (its path, size, and limit, as `repo:doctor` measures them), the total on disk, the last `storage/pruned`, and the owner's `storage` and `runLog`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| tolva settings | `/settings/daemon`     | From `operate:status`: the daemon's state, passes, last pass, heartbeat, errors, process, loops, and each forge credential's quota left                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+Config pages never show a secret: a field named like a token, secret, password, credential, private
+key, API key, or webhook shows a mask (a `...Path` or `...File` naming where one is kept does not),
+every URL is cut to its scheme and host, and a notifier channel shows only its `notifier` and
+`name`.
+
+Pull request and issue numbers, commits (heads, verdict heads, recorded commits, indicator
+points), and files (finding evidence at its line, recipe evidence, hotspots) carry a small `↗` link
+to the forge, after the in-app link, opening in a new tab with `rel="noopener noreferrer"`; the
+pull request page also says `Open on <forge>`. The URLs are filled from the forge's
+[`ForgeSite` templates](../providers.md) for the repository's remote (its daemon clone's origin,
+the working directory's, or its owner-config `repositories` entry) without asking the forge; a
+repository whose remote no registered forge recognizes gets no forge links.
 
 All text from the run log, the forge, and runs is escaped; outside links are kept only when they are
 `http` or `https`. Status words are always written out, colour only repeats them. Pages send a
@@ -192,7 +240,8 @@ serve:
 ## `operate:status`
 
 Scope `read`. What the daemon on this machine is doing: its loops, queue, running items, last pass,
-forge quotas, today's budgets, and the disk tolva uses.
+forge quotas, subscription windows against their ceilings, today's and this month's budgets, and
+the disk tolva uses.
 
 ```
 tolva operate:status
@@ -208,10 +257,15 @@ pid runs. The web UI reads the same envelope from `GET /api/operate:status`.
   `stopped`), `startedAt`, `heartbeatAt`, `loops`, `jobs`, `intervalMs`, `pollMs`, `passes`,
   `lastPassAt`, `errors`; `queue` (the current pass's items not started yet) and `running` and
   `stuck` items, each with `repo`, `kind`, `subject`, `version`, and for running and stuck ones
-  `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota`); and
+  `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota` and a
+  subscription window at its ceiling); and
   `quotas`, one per forge credential: `key`, `limit`, `remaining`, `resetAt`, `observedAt`.
-- `budgets`: today's model spend (`calls`, `costUsd`) against its limit (null without one): the
-  machine's `scheduler.budget` first, then each configured repository's `agents.budget.daily`.
+- `subscription`: each agent's plan windows against the owner's ceilings, as
+  [`operate:usage`](#operateusage) gives `rateLimits`.
+- `budgets`: model spend (`calls`, and `costUsd` of metered calls) against its limit (null without one), each row with
+  its `period`: `day` rows for the machine's `scheduler.budget` first, then each configured
+  repository's `agents.budget.daily`; then `month` rows for `scheduler.budget.monthly` and each
+  repository's `agents.budget.monthly`, where the owner set one.
 - `storage`: `stores`, one per store (`tools`, `releases`, `recordings`, `clones`, `runLog`,
   `temp`) with its `path`, `bytes`, and `maxBytes` (null without a size limit); and `lastPrune`,
   the latest `storage/pruned` event's `at`, `by`, and per-store `removed` and `bytes`, or null.
@@ -319,6 +373,43 @@ must run for a repository to have them.
 
 `result`: `since` and `rows`, busiest first, each with the repository, origin, rule (null outside
 Improve), the counts above, and the four rates.
+
+## `operate:usage`
+
+Scope `read`. What model calls used and cost, from the `agent/report` events of the run log
+([agent calls](../../structure/run-log.md#agent-calls)).
+
+```
+tolva operate:usage [--repo <owner/name>] [--since <date>] [--subject pull/<n>]   # default: the last 30 days
+```
+
+Each report counts as the budgets count it: its `usage.calls`, or one call without a count. Tokens
+are what the runner's CLI reported: input (cache reads and writes included), output, cache reads,
+and cache writes. Cost counts metered calls only (an API key or a cloud provider, where the runner
+reports a cost: Claude Code does, Codex does not); a call on a flat-rate subscription (a Claude
+Code or Codex login to a plan) counts its calls and tokens but no money, whatever list price the CLI
+quotes, and a report from before billing modes were recorded counts as metered. A
+report's recipe is the one its run's `work/classified` event named (`none` without one); its model
+is the report's `model`, else the model of its first agent report (`unknown` without one). The
+cost per merged improvement is what `stage:improve`'s calls cost in the window divided by the
+`pull/outcome` `merged` events of `improve` origin that happened in it (null without one).
+
+The subscription windows are each agent's plan windows as its latest report gave them (in the
+last eight days, whatever `--since` says): utilization, reset, whether the window still holds
+(`current`, false once it has reset), the owner's ceiling for it (`agents.limits.subscription`), and
+tolva's share: its calls and tokens in the window and how far utilization rose from its first
+report in the window to its last (other use of the plan in between counts too).
+
+`result`: `since`; `totals` (`calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`,
+`cacheWriteTokens`, `costUsd`); `billing`: the same totals for `metered` and `subscription` calls;
+`groups` by `day` (oldest first), `repo`, `stage`, `recipe`, `subject` (`owner/name pull/154`), and
+`model` (by cost, then calls), each row its `key` and the same totals; `improvements`: `merged`,
+`costUsd`, `perMerged` (metered cost only); and `rateLimits`, one per agent and window: `agent`,
+`plan`, `name` (`session`, `weekly`, ...), `usedPercent`, `resetsAt`, `observedAt`, `current`,
+`ceiling` (null without one), and `tolva` (`calls`, `inputTokens`, `outputTokens`, `risePercent`).
+The text output prints the totals (metered with their cost and subscription apart when both ran),
+the cost per merged improvement while any call was metered, the subscription windows, and the top
+ten rows of each group (the last ten days), with a cost column only while any call was metered.
 
 ## `operate:indicators`
 

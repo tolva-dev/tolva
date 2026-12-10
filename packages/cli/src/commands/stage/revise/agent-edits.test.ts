@@ -1,6 +1,6 @@
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { editReply, editingAgent, type EditStep } from '../../../runtime/edits/edits.fixtures.ts';
+import { editReply, editingAgent, type EditStep } from '@tolva/runtime/edits/edits.fixtures.ts';
 import { branch, repository, revise } from './revise.fixtures.ts';
 
 const config = 'revise:\n  test: "grep -q fixed a.txt"\n';
@@ -87,7 +87,7 @@ describe('stage:revise repair-tests', () => {
     expect(code).toBe(3);
     expect(out).toContain('blocked (the agent is blocked: repair-tests blocked');
     expect(agent.prompts).toHaveLength(1);
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
     const [comment] = comments(forge);
     expect(comment).toContain('- decision: Round per line or per order?');
     expect(comment).toContain(`<!-- tolva:revise-blocked ${head} -->`);
@@ -167,6 +167,6 @@ describe('stage:revise resolve-conflicts', () => {
     );
     expect(out).toContain('conflicts in a.txt need a person');
     expect(lazy.prompts[1]?.prompt).toContain('a.txt still has conflict markers');
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
   });
 });

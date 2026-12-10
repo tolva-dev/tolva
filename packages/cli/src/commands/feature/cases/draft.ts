@@ -1,6 +1,6 @@
 import { runTask, stopReason, type Agent, type AgentReport, type TaskOutcome } from '@tolva/agents';
 import { casesPath, checkDraftedCases, checkProposedClaims, type DraftedCase } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import { casesContent, type UncoveredFeature } from './coverage.ts';
 import { proposedOf, withProposals, type ProposedFeature, type Proposing } from './proposing.ts';
 import { casesTask, type CasesScope } from './task.ts';

@@ -1,6 +1,6 @@
 import { writeEffect, type IsTestFile } from '@tolva/core';
-import { git } from '../../../runtime/git/git.ts';
-import { throwFailure } from '../../../runtime/writer/writer.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import type { ImplementContext } from './implement-context.ts';
 import { idsOf, type Implementation, type ImplementRun } from './implement-run.ts';
 import type { PlannedIssue } from './planned-issue.ts';
@@ -40,7 +40,7 @@ export async function replan(
   over: OverBudget,
   run: ImplementRun,
 ): Promise<Implementation> {
-  const idea = await run.forge.issue(context.planned.idea);
+  const idea = await run.forge.issue(context.planned.idea, 'issue');
   const records = await run.writer.write(replanWrites(context.planned.issue, idea, over));
   throwFailure(records);
   const reason = `changed ${over.lines} lines of code, over its diff budget of ${over.budget}`;

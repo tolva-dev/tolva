@@ -1,8 +1,8 @@
 import type { Judged } from '@tolva/core';
-import { attentionSummary } from '../../../../runtime/report/attention.ts';
-import { commitUrl } from '../../../../runtime/report/links.ts';
-import { plural, severityBadges } from '../../../../runtime/report/markdown.ts';
-import { workTypeLine } from '../../../../runtime/report/work-type.ts';
+import { attentionSummary } from '@tolva/runtime/report/attention.ts';
+import { commitUrl } from '@tolva/runtime/report/links.ts';
+import { plural, severityBadges } from '@tolva/runtime/report/markdown.ts';
+import { workTypeLine } from '@tolva/runtime/report/work-type.ts';
 import type { ReviewReportInput } from './input.ts';
 
 const icons = {

@@ -1,6 +1,6 @@
 import type { EventDraft } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
+import type { DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
 import { deadlineOf, type Deadlines } from './deadlines.ts';
 import { startHeartbeat } from './heartbeat.ts';
 import { quotasOf, type QuotaReader } from './quota.ts';

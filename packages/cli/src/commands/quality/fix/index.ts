@@ -8,16 +8,16 @@ import {
   type Signal,
 } from '@tolva/core';
 import type { Forge, ForgeView } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { measure } from '../check/measure.ts';
-import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
+import { loadRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { commandRunner, type CommandRunner } from '@tolva/runtime/tools/commands.ts';
 import { applyPlan } from './apply-plan.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface FixView {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { landCommand } from './index.ts';
 import type { LandSnapshot } from './snapshot.ts';
 import { decideLandStep } from './steps.ts';
@@ -49,8 +49,8 @@ describe('stage:land', () => {
     expect(forge.ensureLabels).toHaveBeenCalledWith([
       expect.objectContaining({ name: 'tolva:merging' }),
     ]);
-    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:merging']);
-    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:merging');
+    expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:merging'], 'pull');
+    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:merging', 'pull');
   });
 
   it('never merges without a land rule, or for updates the rule does not cover', async () => {
@@ -83,7 +83,7 @@ describe('stage:land', () => {
     const human = { author: 'someone', headRef: 'feature' };
     const anyone = 'land:\n  - match: {}\n    action: merge\n';
     const conflict = await land({ mergeability: 'conflict', ...human }, { config: anyone });
-    expect(conflict.forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human']);
+    expect(conflict.forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
     expect(vi.mocked(conflict.forge.upsertComment).mock.calls[0]?.[2]).toContain(
       'conflicts with its base',
     );

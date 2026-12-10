@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { fakeSite } from '@tolva/runtime/forge/forge.fixtures.ts';
 import type { StatusView } from '../../../repo/status/index.ts';
 import type { OpenEntry } from '../../decisions/live.ts';
 import { cyclesBody, graphIndicators } from './graph-cycles.ts';
 import { aspectsSection, hotspotsSection, statusSection } from './overview-status.ts';
-import { openWorkSection, repositoriesSection } from './overview-work.ts';
+import { openWorkSection } from './overview-work.ts';
+import { repositoriesBody } from './overview-repos.ts';
 import { pullEvent, squashed } from './pull.fixtures.ts';
 import type { Read } from './read.ts';
 
@@ -50,7 +52,7 @@ describe('the overview status', () => {
   });
 });
 
-const decision = { repo: 'o/r', number: 7, topic: 'verdict' } as OpenEntry;
+const decision = { repo: 'o/r', number: 7, topic: 'verdict', where: 'issue/7' } as OpenEntry;
 
 describe('the overview work', () => {
   const events = [
@@ -62,6 +64,15 @@ describe('the overview work', () => {
     const out = page(openWorkSection('o/r', [decision], events));
     expect(out).toContain('1 decisions wait for you');
     expect(out).toContain('#7 verdict');
+    expect(out).toContain('<a href="/pull?repo=o%2Fr&amp;number=7">#7</a>');
+  });
+
+  it('links the decision and each pull request to the forge as well', () => {
+    const links = new Map([['o/r', fakeSite]]);
+    const out = page(openWorkSection('o/r', [decision], events, links));
+    expect(out).toContain('href="https://github.com/o/r/issues/7" target="_blank"');
+    expect(out).toContain('href="https://github.com/o/r/pull/7" target="_blank"');
+    expect(out).toContain('rel="noopener noreferrer"');
     expect(out).toContain('stage:review');
     expect(out).toContain('negative');
   });
@@ -72,11 +83,17 @@ describe('the overview work', () => {
     expect(out).toContain('Nothing has run on a pull request yet.');
   });
 
-  it('shows a card per repository with its last command', () => {
-    const out = page(repositoriesSection(events, [decision]));
+  it('totals the repositories, then lists each with its status and what waits', () => {
+    const entry = {
+      ...{ repo: 'o/r', owner: 'o', name: 'r', open: 2, decisions: 1 },
+      lastRun: { command: 'stage:review', code: 1, at: '2026-12-01T10:00:00.000Z' },
+      lastVerdict: { verdict: 'pass', at: '2026-12-01T09:00:00.000Z' },
+    };
+    const out = page(repositoriesBody([entry], [decision], new Date('2026-12-01T12:00:00Z')));
+    expect(out).toContain('<dt>Decisions waiting</dt><dd>1</dd>');
     expect(out).toContain('stage:review');
-    expect(out).toContain('1 decisions waiting');
-    expect(page(repositoriesSection([], []))).toContain('names no repository yet');
+    expect(out).toContain('2h ago');
+    expect(page(repositoriesBody([], [], new Date()))).toContain('names no repository yet');
   });
 });
 

@@ -1,11 +1,11 @@
-import { runTask, type TaskOutcome } from '@tolva/agents';
+import { runTask } from '@tolva/agents';
 import { renderReport, revisionOf, type RunEvent, type WorkType } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
-import type { JudgedType } from '../../../runtime/recipes/classify.ts';
-import { classifyTask } from '../../../runtime/recipes/classify-task.ts';
-import { judgmentEvents, type JudgmentVerdict } from '../../../runtime/stage/judgment-events.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
+import type { JudgedType } from '@tolva/runtime/recipes/classify.ts';
+import { classifyTask, verdictOf } from '@tolva/runtime/recipes/classify-task.ts';
+import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
 import type { ImplementRun } from './implement-run.ts';
 import { plannedText } from './planned-issue.ts';
 
@@ -39,13 +39,6 @@ export async function judgeType(
     run.ctx.events.record,
   );
   return verdict.ok && outcome.ok ? renderReport(outcome.report).result : undefined;
-}
-
-/** Pure: whether the call gave a usable type: a `done` report. */
-export function verdictOf(outcome: TaskOutcome<'classify-work'>): JudgmentVerdict {
-  if (!outcome.ok) return { ok: false, outcome: 'failed', reason: outcome.reason };
-  const { status } = outcome.report;
-  return status === 'done' ? { ok: true } : { ok: false, outcome: 'skipped', reason: status };
 }
 
 function judgedBefore(run: ImplementRun, issue: Issue): JudgedType | undefined {

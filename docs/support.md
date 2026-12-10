@@ -37,8 +37,8 @@ ecosystem.
   Shell is `.sh`, `.bash`, and `.zsh` files, or extensionless files whose first line is a shell
   shebang (`sh`, `bash`, `zsh`, `dash`, `ksh`; up to 200 files are read). It turns on `shell`;
   `complexity` and `vulnerabilities` do not count it as a language.
-- **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI images, and
-  Dockerfiles. Java LTS lines are judged by Eclipse Temurin's support dates, the vendor-neutral
+- **Runtime end of life**: version files, `.tool-versions`, setup actions, CircleCI, GitLab CI,
+  and Bitbucket Pipelines images, and Dockerfiles. Java LTS lines are judged by Eclipse Temurin's support dates, the vendor-neutral
   Adoptium build; other Java releases end when the next one ships. Elixir (`elixir-version`,
   `elixir` and `hexpm/elixir` images) and Erlang/OTP (`otp-version`, `erlang` images) are read from
   `.tool-versions`, setup-beam inputs, and images. Swift versions (`.swift-version`) are read but
@@ -206,42 +206,45 @@ progress, and the report says where the base's artifact indicators came from.
 | `tolva-metrics:duplicates` | tolva      | `tolva-tools`    | ✅     | the engine's duplicate blocks                                                                                   |
 | `tolva-metrics:graph`      | tolva      | `tolva-tools`    | ✅     | the engine's module graph                                                                                       |
 | `tolva-metrics:api`        | tolva      | `tolva-tools`    | ✅     | the engine's exported API, which Verify diffs between base and head                                             |
+| `tolva-metrics:behavior`   | tolva      | `tolva-tools`    | ✅     | the engine's entry points and test names, the gains Verify's trade-off compares between base and head           |
 | pinned local tools         | tolva      | `tolva-tools`    | ✅     | one per tool the modules require (see below), at its pinned version                                             |
 | `bench`                    | repository | `tolva-bench`    | ✅     | the repository's benchmark harness (`reports/bench.json`, the measure action's `bench` input, or `--artifacts`) |
 
 ## Tools and services
 
-| Kind                | Tool or service               | Status | How tolva uses it                                                                                      |
-| ------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
-| Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                               |
-| Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                        |
-| Forge               | GitLab                        | 🟡     | Merge requests, notes, statuses, approvals, merges; no check runs                                      |
-| Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                         |
-| Forge               | Bitbucket                     | ⬜     |                                                                                                        |
-| CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts                                                                 |
-| CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)        |
-| CI                  | GitLab CI                     | 🟡     | Merge request pipelines, artifacts (job archives); no workflow or config rules                         |
-| Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                       |
-| External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                       |
-| External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                       |
-| Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes                                                               |
-| Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications)) |
-| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)            |
-| Local command       | git                           | ✅     | Required                                                                                               |
-| Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                             |
-| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                      |
-| Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                |
-| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                         |
-| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine: the platform's npm package once released, the PATH, or WASI; see its design        |
-| Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)             |
-| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                   |
-| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                      |
-| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached                    |
-| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`                     |
-| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows              |
-| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                         |
-| Local analysis tool | Semgrep                       | ✅     | `patterns/*` with the repository's own rules, offline, with the rules' fixes; else SARIF               |
-| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` from the Python and Go ecosystems when CI publishes no SARIF of them |
+| Kind                | Tool or service               | Status | How tolva uses it                                                                                                                                                                       |
+| ------------------- | ----------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forge               | GitHub                        | ✅     | Pull requests, statuses, reviews, merges                                                                                                                                                |
+| Forge identity      | GitHub App, user token        | ✅     | Acts as the app where installed ([guide](guides/github-app.md))                                                                                                                         |
+| Forge               | GitLab                        | ✅     | Merge requests, notes, statuses, approvals, merges; webhooks (`--webhook`), a separate answer token, clones from its instance                                                           |
+| Forge identity      | GitLab access token           | ✅     | Personal, group, or project token; gitlab.com and self-managed                                                                                                                          |
+| Forge               | Bitbucket Cloud               | 🟡     | Pull requests, comments, statuses, approvals, merges; labels in descriptions; no branch update or head-pinned merge                                                                     |
+| Forge identity      | Bitbucket token               | 🟡     | Access token, or API token or app password with its account; bitbucket.org only                                                                                                         |
+| CI                  | GitHub Actions                | ✅     | Gate action, workflow rules, artifacts, failing job logs for Revise                                                                                                                     |
+| CI                  | CircleCI                      | ✅     | Gate job, generated config (`.circleci/tolva.yml`), config rules, artifacts (`store_artifacts`)                                                                                         |
+| CI                  | GitLab CI                     | ✅     | Gate jobs, generated pipeline (`.gitlab/ci/tolva.yml`), config rules, artifacts (job archives), failing job traces for Revise                                                           |
+| CI                  | Bitbucket Pipelines           | ✅     | Gate steps, generated config (`.bitbucket/tolva-pipelines.yml`), config rules, artifacts (Downloads archive)                                                                            |
+| Dependency updates  | Dependabot, Renovate          | ✅     | Origin for land rules, dependency review, revise                                                                                                                                        |
+| External review     | CodeRabbit                    | ✅     | `review.code: [coderabbit]` reads its review into `tolva/review`                                                                                                                        |
+| External review     | Copilot code review, Greptile | 🟡     | `review.code: [copilot, greptile]`; from public formats, unconfirmed on real PRs                                                                                                        |
+| Coding agent        | Claude Code, Codex            | ✅     | Review, refutation, repairs, agent fixes; usage per call (tokens, cache, model; cost from Claude Code only); billing mode, plan, and rate-limit windows per call; subscription ceilings |
+| Notifications       | Webhook (JSON, HMAC), Slack   | ✅     | `operate:daemon` tells the owner about decisions ([how](design/interfaces/decisions.md#notifications))                                                                                  |
+| Notifications       | Email, desktop                | ✅     | SMTP over TLS or STARTTLS, paced; a desktop toast (notify-send, osascript, PowerShell, WSL)                                                                                             |
+| Local command       | git                           | ✅     | Required                                                                                                                                                                                |
+| Local command       | npm                           | ✅     | Dependency review (`npm view`, `npm diff`)                                                                                                                                              |
+| Local command       | Test runners with coverage    | ✅     | Re-measure coverage after an agent adds tests ([which](#coverage-re-measurement))                                                                                                       |
+| Local command       | pnpm, npm, cargo              | ✅     | Lockfile dedupe, sync, and vulnerability update fixes; skipped when the tool is missing                                                                                                 |
+| Local command       | go, uv, composer              | ✅     | Lockfile sync and vulnerability update fixes; skipped when the tool is missing                                                                                                          |
+| Local analysis tool | tolva-metrics                 | ✅     | tolva's own engine: the platform's npm package once released, the PATH, or WASI; see its design                                                                                         |
+| Local analysis tool | lizard, jscpd, OSV-Scanner    | ✅     | Run by the tool runner at a pinned version (`complexity`, `duplicates`, `vulnerabilities`)                                                                                              |
+| Local analysis tool | knip                          | ✅     | `unused`, plugins off so no repository code runs; its configs and plugins are opt-in                                                                                                    |
+| Local analysis tool | cargo-machete                 | ✅     | `unused/dependency` for Cargo.toml; reads sources only, no opt-in                                                                                                                       |
+| Local analysis tool | gitleaks                      | ✅     | `secrets/gitleaks`, beyond the built-in token formats; redacted before it is cached                                                                                                     |
+| Local analysis tool | hadolint                      | ✅     | `container/hadolint` over every Dockerfile, with the repository's `.hadolint.yaml`                                                                                                      |
+| Local analysis tool | actionlint, zizmor            | ✅     | `workflows/actionlint`, `workflows/zizmor` (offline audits) over GitHub Actions workflows                                                                                               |
+| Local analysis tool | shellcheck                    | ✅     | `shell/shellcheck` over `.sh` and `.bash` scripts, with shellcheck's own fixes                                                                                                          |
+| Local analysis tool | Semgrep                       | ✅     | `patterns/*` with the repository's own rules, offline, with the rules' fixes; else SARIF                                                                                                |
+| Local analysis tool | ruff, golangci-lint           | ✅     | `lint/ruff`, `lint/golangci-lint` from the Python and Go ecosystems when CI publishes no SARIF of them                                                                                  |
 
 ### Coverage re-measurement
 
@@ -266,92 +269,97 @@ missing. Files the run leaves in the worktree that git would commit are removed 
 
 **Fix**: D deterministic (`tolva fix`, `tolva improve`), A agent with the rule's brief, R report only.
 
-| Module          | Rule                                         | Aspect                 | Fix  | Needs                                  |
-| --------------- | -------------------------------------------- | ---------------------- | ---- | -------------------------------------- |
-| repository      | `repository/missing-license`                 | maintainability        | R    |                                        |
-| repository      | `repository/missing-readme`                  | usability              | A    |                                        |
-| repository      | `repository/uncovered-ecosystem`             | security               | D    |                                        |
-| features        | `features/invalid-feature`                   | functional suitability | A    | `.tolva/features`                      |
-| features        | `features/unbacked-invariant`                | functional suitability | A    | `.tolva/features`                      |
-| actions         | `actions/unpinned-action`                    | security               | D    | GitHub Actions                         |
-| actions         | `actions/missing-permissions`                | security               | A    | GitHub Actions                         |
-| actions         | `actions/pull-request-target-checkout`       | security               | A    | GitHub Actions                         |
-| actions         | `actions/expression-injection`               | security               | A    | GitHub Actions                         |
-| actions         | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                         |
-| circleci        | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                               |
-| ci              | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                         |
-| ci              | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                         |
-| coverage        | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                       |
-| bench           | `bench/result:<benchmark>`                   | performance efficiency | R    | `tolva-bench`                          |
-| bench           | `bench/regression`                           | performance efficiency | R    | `tolva-bench` with a base              |
-| types           | `types/escapes`                              | maintainability        | A    | TypeScript or Python                   |
-| types           | `types/strict-off`                           | maintainability        | A    | TypeScript, JVM, C#, PHP, Swift, Dart  |
-| metrics         | `metrics/long-files`                         | maintainability        | A    |                                        |
-| metrics         | `metrics/code-lines`, `metrics/files`        | maintainability        | R    | tolva-metrics                          |
-| metrics         | `metrics/function-length-p90`                | maintainability        | R    | tolva-metrics                          |
-| metrics         | `metrics/halstead-volume-total`              | maintainability        | R    | tolva-metrics                          |
-| metrics         | `metrics/maintainability-avg`                | maintainability        | R    | tolva-metrics                          |
-| metrics         | `metrics/churn-files`                        | maintainability        | R    | tolva-metrics, git history             |
-| metrics         | `metrics/hotspot-top-score`                  | maintainability        | R    | tolva-metrics, git history             |
-| notes           | `notes/aging`                                | maintainability        | R, A | git history                            |
-| docs            | `docs/broken-link`                           | usability              | A    |                                        |
-| docs            | `docs/readme-sections`                       | usability              | A    |                                        |
-| docs            | `docs/comment-density`                       | maintainability        | R    | tolva-metrics                          |
-| docs            | `docs/doc-coverage`                          | usability              | R    | tolva-metrics                          |
-| runtime         | `runtime/end-of-life`                        | security               | A    |                                        |
-| container       | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                             |
-| container       | `container/root-user`                        | security               | A    | Dockerfile                             |
-| container       | `container/hadolint`                         | reliability            | A    | hadolint 2.15.1, Dockerfile            |
-| workflows       | `workflows/actionlint`                       | reliability            | A    | actionlint 1.7.12, GitHub Actions      |
-| workflows       | `workflows/zizmor`                           | security               | A    | zizmor 1.33.1, GitHub Actions          |
-| shell           | `shell/shellcheck`                           | reliability            | D, A | shellcheck 0.11.0, shell scripts       |
-| lint            | `lint/ruff`                                  | maintainability        | D, A | ruff 0.17.6, Python                    |
-| lint            | `lint/golangci-lint`                         | maintainability        | D, A | golangci-lint 2.15.0, Go               |
-| patterns        | `patterns/security`                          | security               | D, A | Semgrep 1.187.0, Semgrep rules         |
-| patterns        | `patterns/findings`                          | maintainability        | D, A | Semgrep 1.187.0, Semgrep rules         |
-| manifest        | `manifest/missing-license`                   | compatibility          | D    | package.json                           |
-| manifest        | `manifest/no-linter`                         | maintainability        | A    |                                        |
-| manifest        | `manifest/no-test-script`                    | reliability            | A    | package.json                           |
-| lockfile        | `lockfile/missing`                           | reliability            | D    | go, uv, Composer (others: R)           |
-| lockfile        | `lockfile/out-of-date`                       | reliability            | D    | go, uv, Composer (others: R)           |
-| lockfile        | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn, uv, Poetry: R) |
-| complexity      | `complexity/complex-function`                | maintainability        | A    | tolva-metrics or lizard                |
-| complexity      | `complexity/long-function`                   | maintainability        | A    | tolva-metrics or lizard                |
-| complexity      | `complexity/deep-nesting`                    | maintainability        | A    | tolva-metrics                          |
-| complexity      | `complexity/cyclomatic-total`                | maintainability        | R    | tolva-metrics                          |
-| complexity      | `complexity/cyclomatic-max`                  | maintainability        | R    | tolva-metrics                          |
-| complexity      | `complexity/cognitive-total`                 | maintainability        | R    | tolva-metrics                          |
-| complexity      | `complexity/nesting-max`                     | maintainability        | R    | tolva-metrics                          |
-| complexity      | `complexity/params-max`                      | maintainability        | R    | tolva-metrics                          |
-| duplicates      | `duplicates/block`                           | maintainability        | A    | tolva-metrics or jscpd                 |
-| duplicates      | `duplicates/lines`, `duplicates/ratio`       | maintainability        | R    | tolva-metrics                          |
-| architecture    | `architecture/dependency-cycle`              | maintainability        | A    | tolva-metrics                          |
-| architecture    | `graph/cycles`, `graph/max-fan-out`          | maintainability        | R    | tolva-metrics                          |
-| architecture    | `graph/avg-instability`                      | maintainability        | R    | tolva-metrics                          |
-| architecture    | `api/exported-count`                         | maintainability        | R    | tolva-metrics                          |
-| architecture    | `architecture/low-cohesion` (opt-in)         | maintainability        | A    | tolva-metrics                          |
-| architecture    | `classes/count`, `classes/wmc-max`           | maintainability        | R    | tolva-metrics                          |
-| architecture    | `classes/lcom4-max`, `classes/dit-max`       | maintainability        | R    | tolva-metrics                          |
-| smells          | `smells/swallowed-exception`                 | reliability            | A    | tolva-metrics                          |
-| smells          | `smells/flag-arguments`, `smells/god-file`   | maintainability        | A    | tolva-metrics                          |
-| smells          | `security/eval-call`                         | security               | A    | tolva-metrics                          |
-| smells          | `tests/focused`                              | reliability            | A    | tolva-metrics                          |
-| smells          | `tests/long-test`                            | maintainability        | A    | tolva-metrics                          |
-| smells          | `smells/empty-catch`, `smells/catch-all`     | reliability            | R    | tolva-metrics                          |
-| smells          | `smells/magic-numbers` and the other counts  | maintainability        | R    | tolva-metrics                          |
-| smells          | `security/dynamic-eval`, `dynamic-import`    | security               | R    | tolva-metrics                          |
-| smells          | `tests/no-assertion`, `tests/skipped`        | maintainability        | R    | tolva-metrics                          |
-| smells          | `tests/sleep`, `tests/conditional`           | maintainability        | R    | tolva-metrics                          |
-| unused          | `unused/file`, `unused/export`               | maintainability        | A    | knip                                   |
-| unused          | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)              |
-| unused          | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo                   |
-| tests           | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                          |
-| tests           | `tests/flaky`                                | reliability            | A    | `tolva-tests`                          |
-| sarif           | `sarif/security`                             | security               | A    | `tolva-findings`                       |
-| sarif           | `sarif/findings`                             | maintainability        | A    | `tolva-findings`                       |
-| secrets         | `secrets/committed`                          | security               | R    |                                        |
-| secrets         | `secrets/gitleaks`                           | security               | R    | gitleaks 8.30.1                        |
-| vulnerabilities | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile          |
+| Module              | Rule                                         | Aspect                 | Fix  | Needs                                  |
+| ------------------- | -------------------------------------------- | ---------------------- | ---- | -------------------------------------- |
+| repository          | `repository/missing-license`                 | maintainability        | R    |                                        |
+| repository          | `repository/missing-readme`                  | usability              | A    |                                        |
+| repository          | `repository/uncovered-ecosystem`             | security               | D    |                                        |
+| features            | `features/invalid-feature`                   | functional suitability | A    | `.tolva/features`                      |
+| features            | `features/unbacked-invariant`                | functional suitability | A    | `.tolva/features`                      |
+| actions             | `actions/unpinned-action`                    | security               | D    | GitHub Actions                         |
+| actions             | `actions/missing-permissions`                | security               | A    | GitHub Actions                         |
+| actions             | `actions/pull-request-target-checkout`       | security               | A    | GitHub Actions                         |
+| actions             | `actions/expression-injection`               | security               | A    | GitHub Actions                         |
+| actions             | `actions/missing-timeout`                    | reliability            | A    | GitHub Actions                         |
+| circleci            | `ci/circleci-legacy-config`                  | reliability            | A    | CircleCI                               |
+| gitlab-ci           | `ci/gitlab-unpinned-include`                 | security               | A    | GitLab CI                              |
+| gitlab-ci           | `ci/gitlab-only-except`                      | maintainability        | A    | GitLab CI                              |
+| bitbucket-pipelines | `ci/bitbucket-unpinned-image`                | security               | A    | Bitbucket Pipelines                    |
+| bitbucket-pipelines | `ci/bitbucket-unpinned-pipe`                 | security               | A    | Bitbucket Pipelines                    |
+| ci                  | `ci/deprecated-workflow-command`             | reliability            | D    | GitHub Actions                         |
+| ci                  | `ci/retired-runner`                          | reliability            | D    | GitHub Actions                         |
+| coverage            | `coverage/lines`                             | maintainability        | A    | `tolva-coverage`                       |
+| bench               | `bench/result:<benchmark>`                   | performance efficiency | R    | `tolva-bench`                          |
+| bench               | `bench/regression`                           | performance efficiency | A    | `tolva-bench` with a base              |
+| bench               | `bench/slow`                                 | performance efficiency | A    | `tolva-bench`, `modules.bench.targets` |
+| types               | `types/escapes`                              | maintainability        | A    | TypeScript or Python                   |
+| types               | `types/strict-off`                           | maintainability        | A    | TypeScript, JVM, C#, PHP, Swift, Dart  |
+| metrics             | `metrics/long-files`                         | maintainability        | A    |                                        |
+| metrics             | `metrics/code-lines`, `metrics/files`        | maintainability        | R    | tolva-metrics                          |
+| metrics             | `metrics/function-length-p90`                | maintainability        | R    | tolva-metrics                          |
+| metrics             | `metrics/halstead-volume-total`              | maintainability        | R    | tolva-metrics                          |
+| metrics             | `metrics/maintainability-avg`                | maintainability        | R    | tolva-metrics                          |
+| metrics             | `metrics/churn-files`                        | maintainability        | R    | tolva-metrics, git history             |
+| metrics             | `metrics/hotspot-top-score`                  | maintainability        | R    | tolva-metrics, git history             |
+| notes               | `notes/aging`                                | maintainability        | R, A | git history                            |
+| docs                | `docs/broken-link`                           | usability              | A    |                                        |
+| docs                | `docs/readme-sections`                       | usability              | A    |                                        |
+| docs                | `docs/comment-density`                       | maintainability        | R    | tolva-metrics                          |
+| docs                | `docs/doc-coverage`                          | usability              | R    | tolva-metrics                          |
+| runtime             | `runtime/end-of-life`                        | security               | A    |                                        |
+| container           | `container/unpinned-base-image`              | reliability            | A    | Dockerfile                             |
+| container           | `container/root-user`                        | security               | A    | Dockerfile                             |
+| container           | `container/hadolint`                         | reliability            | A    | hadolint 2.15.1, Dockerfile            |
+| workflows           | `workflows/actionlint`                       | reliability            | A    | actionlint 1.7.12, GitHub Actions      |
+| workflows           | `workflows/zizmor`                           | security               | A    | zizmor 1.33.1, GitHub Actions          |
+| shell               | `shell/shellcheck`                           | reliability            | D, A | shellcheck 0.11.0, shell scripts       |
+| lint                | `lint/ruff`                                  | maintainability        | D, A | ruff 0.17.6, Python                    |
+| lint                | `lint/golangci-lint`                         | maintainability        | D, A | golangci-lint 2.15.0, Go               |
+| patterns            | `patterns/security`                          | security               | D, A | Semgrep 1.187.0, Semgrep rules         |
+| patterns            | `patterns/findings`                          | maintainability        | D, A | Semgrep 1.187.0, Semgrep rules         |
+| manifest            | `manifest/missing-license`                   | compatibility          | D    | package.json                           |
+| manifest            | `manifest/no-linter`                         | maintainability        | A    |                                        |
+| manifest            | `manifest/no-test-script`                    | reliability            | A    | package.json                           |
+| lockfile            | `lockfile/missing`                           | reliability            | D    | go, uv, Composer (others: R)           |
+| lockfile            | `lockfile/out-of-date`                       | reliability            | D    | go, uv, Composer (others: R)           |
+| lockfile            | `lockfile/duplicate-versions`                | performance efficiency | D    | npm, pnpm, Cargo (yarn, uv, Poetry: R) |
+| complexity          | `complexity/complex-function`                | maintainability        | A    | tolva-metrics or lizard                |
+| complexity          | `complexity/long-function`                   | maintainability        | A    | tolva-metrics or lizard                |
+| complexity          | `complexity/deep-nesting`                    | maintainability        | A    | tolva-metrics                          |
+| complexity          | `complexity/cyclomatic-total`                | maintainability        | R    | tolva-metrics                          |
+| complexity          | `complexity/cyclomatic-max`                  | maintainability        | R    | tolva-metrics                          |
+| complexity          | `complexity/cognitive-total`                 | maintainability        | R    | tolva-metrics                          |
+| complexity          | `complexity/nesting-max`                     | maintainability        | R    | tolva-metrics                          |
+| complexity          | `complexity/params-max`                      | maintainability        | R    | tolva-metrics                          |
+| duplicates          | `duplicates/block`                           | maintainability        | A    | tolva-metrics or jscpd                 |
+| duplicates          | `duplicates/lines`, `duplicates/ratio`       | maintainability        | R    | tolva-metrics                          |
+| architecture        | `architecture/dependency-cycle`              | maintainability        | A    | tolva-metrics                          |
+| architecture        | `graph/cycles`, `graph/max-fan-out`          | maintainability        | R    | tolva-metrics                          |
+| architecture        | `graph/avg-instability`                      | maintainability        | R    | tolva-metrics                          |
+| architecture        | `api/exported-count`                         | maintainability        | R    | tolva-metrics                          |
+| architecture        | `architecture/low-cohesion` (opt-in)         | maintainability        | A    | tolva-metrics                          |
+| architecture        | `classes/count`, `classes/wmc-max`           | maintainability        | R    | tolva-metrics                          |
+| architecture        | `classes/lcom4-max`, `classes/dit-max`       | maintainability        | R    | tolva-metrics                          |
+| smells              | `smells/swallowed-exception`                 | reliability            | A    | tolva-metrics                          |
+| smells              | `smells/flag-arguments`, `smells/god-file`   | maintainability        | A    | tolva-metrics                          |
+| smells              | `security/eval-call`                         | security               | A    | tolva-metrics                          |
+| smells              | `tests/focused`                              | reliability            | A    | tolva-metrics                          |
+| smells              | `tests/long-test`                            | maintainability        | A    | tolva-metrics                          |
+| smells              | `smells/empty-catch`, `smells/catch-all`     | reliability            | R    | tolva-metrics                          |
+| smells              | `smells/magic-numbers` and the other counts  | maintainability        | R    | tolva-metrics                          |
+| smells              | `security/dynamic-eval`, `dynamic-import`    | security               | R    | tolva-metrics                          |
+| smells              | `tests/no-assertion`, `tests/skipped`        | maintainability        | R    | tolva-metrics                          |
+| smells              | `tests/sleep`, `tests/conditional`           | maintainability        | R    | tolva-metrics                          |
+| unused              | `unused/file`, `unused/export`               | maintainability        | A    | knip                                   |
+| unused              | `unused/dependency`, `unused/dev-dependency` | maintainability        | D    | knip; npm, pnpm (yarn: R)              |
+| unused              | `unused/dependency` (Cargo.toml)             | maintainability        | D    | cargo-machete; Cargo                   |
+| tests               | `tests/slow`                                 | performance efficiency | A    | `tolva-tests`                          |
+| tests               | `tests/flaky`                                | reliability            | A    | `tolva-tests`                          |
+| sarif               | `sarif/security`                             | security               | A    | `tolva-findings`                       |
+| sarif               | `sarif/findings`                             | maintainability        | A    | `tolva-findings`                       |
+| secrets             | `secrets/committed`                          | security               | R    |                                        |
+| secrets             | `secrets/gitleaks`                           | security               | R    | gitleaks 8.30.1                        |
+| vulnerabilities     | `vulnerabilities/vulnerable-dependency`      | security               | D, A | OSV-Scanner 2.7.1, a lockfile          |
 
 `vulnerabilities/vulnerable-dependency` updates a fixed version within the caret range of the locked
 one with the package manager's own command, which runs no repository code: pnpm and npm
@@ -477,7 +485,12 @@ charted. Their scale in the trade-off is 5% of the base value. Timings depend on
 they are judged only head against base measured beside it in one CI job: `bench/regression`
 counts the benchmarks worse than their base by more than `modules.bench.threshold` percent (10) and
 more than `modules.bench.noise` (2) standard deviations of the difference, and Verify raises each
-new one as a `bench/regression` finding, which asks for a decision.
+new one as a `bench/regression` finding, which asks for a decision. `bench/slow` counts the head
+benchmarks worse than their `modules.bench.targets` value. With `revise.bench` (a command printing a
+`tolva-bench` file) on the base branch, `stage:improve` fixes either rule's benchmark with the `perf`
+recipe: an agent climbs in rounds, each kept only when the benchmarks measured on one machine are
+faster than the round before beyond the noise, and the tests and the differential checks must stay
+the same.
 
 Other raw values come from lockfiles and sources rather than the engine, with the same rules:
 
@@ -529,15 +542,16 @@ unit, direction, the artifacts and tools it needs, and its threshold option.
 Verify also computes values per pull request that are judged on the change and not recorded as
 indicators:
 
-| Value                                                                      | Finding                                                                     | Limit                                                          |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Patch coverage                                                             | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown       |
-| Changed lines outside tests, documentation, generated files, and lockfiles | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none   |
-| Assertions and skips                                                       | `transition/tests-reduced`                                                  | Any net removal or new skip                                    |
-| Ignore entries                                                             | `transition/ignores-added`                                                  | Any added or widened entry                                     |
-| Runtime results                                                            | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                      |
-| Breaking changes to the public API (`api/breaking-changes`)                | `api/breaking-change`; `api/internal-change` and `api/added` inform         | Any removed, unexported, or incompatibly changed public export |
-| Benchmarks against the base measured on the same runner (`tolva-bench`)    | `bench/regression`                                                          | `modules.bench.threshold` (10%) and `.noise` (2 σ)             |
+| Value                                                                       | Finding                                                                     | Limit                                                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Patch coverage                                                              | `coverage/patch-below`                                                      | `verify.patchCoverage`; without it the result is unknown       |
+| Changed lines outside tests, documentation, generated files, and lockfiles  | `transition/over-budget`                                                    | `verify.budget.<origin>`: build 1000, improve 300, else none   |
+| Assertions and skips                                                        | `transition/tests-reduced`                                                  | Any net removal or new skip                                    |
+| Ignore entries                                                              | `transition/ignores-added`                                                  | Any added or widened entry                                     |
+| Runtime results                                                             | `runtime/smoke-failed`, `runtime/behavior-changed`, `features/claim-broken` | Any failure or difference                                      |
+| Breaking changes to the public API (`api/breaking-changes`)                 | `api/breaking-change`; `api/internal-change` and `api/added` inform         | Any removed, unexported, or incompatibly changed public export |
+| Benchmarks against the base measured on the same runner (`tolva-bench`)     | `bench/regression`                                                          | `modules.bench.threshold` (10%) and `.noise` (2 σ)             |
+| Entry points (CLI commands and flags, HTTP routes) and behavior tests added | `tradeoff/untested-capability` informs                                      | Entry points added without any behavior test                   |
 
 Not measured yet: distributions such as complexity per function, and a pull request's net change
 across indicators ([#355](https://github.com/tolva-dev/tolva/issues/355)).
@@ -549,17 +563,17 @@ the remaining smaller tasks are in [#125](https://github.com/tolva-dev/tolva/iss
 
 ### Stages and work types
 
-| Stage                                      | Status                                                                                                                                                                                                                                                                                                                     | Left                                                                                                       |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Verify](design/stages/verify/README.md)   | Static, transition, feature, patch coverage, runtime, and model checks on every pull request; [methods](#verify-methods)                                                                                                                                                                                                   | [#89](https://github.com/tolva-dev/tolva/issues/89)                                                        |
-| Review                                     | tolva's review with refutation and panels, dependency review for the registries in [Ecosystems](#ecosystems), and external reviewers                                                                                                                                                                                       | [#91](https://github.com/tolva-dev/tolva/issues/91), [#235](https://github.com/tolva-dev/tolva/issues/235) |
-| [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` and `resolve-conflicts` repairs                                                                                                                                                                                                                            |                                                                                                            |
-| [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                                                                                                                                                                      | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
-| [Improve](design/stages/improve/README.md) | Deterministic fixes and the `improve-fix` recipe, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                                                                                                                                                                           | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
-| Learn                                      | Ignore proposals for improvements closed unmerged or declined by the fix agent                                                                                                                                                                                                                                             |                                                                                                            |
-| [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                                                                                               | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
-| [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke and the API diff, breaking API changes making the release major, the `release` decision, and the tag and forge release | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
-| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, budgets, forge quota, stuck work, drain, notifications, the managed temp root and disk budgets (`operate:prune`), `operate:status`, `operate:serve`, and the container image          |                                                                                                            |
+| Stage                                      | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Left                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| [Verify](design/stages/verify/README.md)   | Static, transition, feature, patch coverage, runtime, and model checks on every pull request; [methods](#verify-methods)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | [#89](https://github.com/tolva-dev/tolva/issues/89)                                                        |
+| Review                                     | tolva's review with refutation and panels, dependency review for the registries in [Ecosystems](#ecosystems), and external reviewers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | [#91](https://github.com/tolva-dev/tolva/issues/91), [#235](https://github.com/tolva-dev/tolva/issues/235) |
+| [Revise](design/stages/revise.md)          | Bot rebases, pushed fixes and lockfiles, and the `repair-tests` (with the failing checks' CI job logs) and `resolve-conflicts` repairs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |                                                                                                            |
+| [Land](design/stages/land.md)              | Land rules, the merge train, and escalation; exit criteria wait for real repositories                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | [#125](https://github.com/tolva-dev/tolva/issues/125)                                                      |
+| [Improve](design/stages/improve/README.md) | Deterministic fixes, the `improve-fix` recipe, and the `perf` recipe for benchmarks, WIP limit, module budgets, cool-down, `improve.ignore`, and the behavior guard                                                                                                                                                                                                                                                                                                                                                                                                                                                            | [#84](https://github.com/tolva-dev/tolva/issues/84), [#337](https://github.com/tolva-dev/tolva/issues/337) |
+| Learn                                      | Ignore proposals for improvements closed unmerged or declined by the fix agent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |                                                                                                            |
+| [Build](design/stages/build/README.md)     | Idea triage, discussion rounds, spec approval, feature pull requests, planning, and implementation through the `implement`, `bugfix`, and `refactor` recipes                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | [#95](https://github.com/tolva-dev/tolva/issues/95), [#297](https://github.com/tolva-dev/tolva/issues/297) |
+| [Release](design/stages/release.md)        | First slice: the `release` loop and its thresholds, `stage:release` (version, linked notes, manifests for npm and Cargo, changelog, candidate), Verify against the last tag with the npm pack smoke and the API diff, breaking API changes making the release major, the `release` decision, and the tag and forge release                                                                                                                                                                                                                                                                                                     | [#322](https://github.com/tolva-dev/tolva/issues/322)                                                      |
+| [Daemon](design/structure/scheduler.md)    | Loops `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`, `promote`, and `release`; admission, daily and monthly model budgets, subscription utilization ceilings, forge quota (conditional reads, throttle retry, settled items left by idle sweeps), stuck work, drain, notifications, the managed temp root and disk budgets (`operate:prune`), `operate:status`, `operate:usage`, `operate:serve` (a sidebar grouped by scope; repository, job analytics, and masked read-only config pages; pull requests, issues, commits, and files linked to the forge), and the container image |                                                                                                            |
 
 The [work model](design/work/README.md) is built: [layered prompts](design/work/tasks.md#prompt-layers),
 [classification](design/work/classification.md) with a work type per work, deterministic first
@@ -568,6 +582,14 @@ does not classify), [attempts](design/work/attempts.md) (retry, best-of-N, and p
 [configuration](design/work/configuration.md) of guidance, agents, attempts, budgets, and diff limits
 per work type. The built-in work types are `feature-slice`, `signal-fix`, `bug-fix`, `refactor`,
 `dependency-update`, and `release` ([recipes](design/work/recipes.md#built-in-recipes)).
+
+[Packages](design/model/packages.md) below the root are opt-in (`packages` in `.tolva/config.yml`):
+detected from pnpm, npm, and yarn workspaces, Cargo workspaces, `go.work`, Gradle settings, and Maven
+modules, or declared by glob, with per-package module options and aspect weights. `quality:check`
+reports each package, `quality:record` records each package's values, and `stage:verify` reports the
+packages a change touches and their dependents. Package values come from signals in the package's
+files and from metrics that can be measured over a subset of files (line coverage, type escapes,
+and the size and complexity totals); the rest are under [Not yet](#not-yet).
 
 ### Verify methods
 
@@ -588,7 +610,7 @@ per work type. The built-in work types are `feature-slice`, `signal-fix`, `bug-f
 Runtime methods are selected by origin, Improve rule, and semver jump: smoke checks run for
 `dependency` changes and the `improve` changes of `unused` rules (read from the
 `tolva/improve/<rule>` branch), differential checks for the `improve` changes of refactoring rules
-(`complexity`, `duplicates`, `metrics`) and dependency majors (the largest jump the dependency update
+(`complexity`, `duplicates`, `metrics`, `bench`) and dependency majors (the largest jump the dependency update
 readers find in the diff, else the one the title names), and either for `human` and `build` only
 when `verify.runtime.<method>.origins` lists them, which also runs them for every change of a listed
 origin; claim cases run on every change
@@ -597,6 +619,11 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 
 ### Not yet
 
+- Packages ([#473](https://github.com/tolva-dev/tolva/issues/473)): package breaches in the verdict
+  and package areas for verdict and land rules, work (Improve, review, `check --package`) targeting
+  a package, independent package releases, owners and land rules per package, trade-off and run log
+  events per package, `within` for the remaining metrics (duplication, architecture, type coverage,
+  documentation), and the package level in the web UI.
 - Release: publish dry-runs, ecosystem API compatibility tools (beyond the engine's API diff), vulnerability and license gates on the candidate,
   upgrade notes for breaking changes, the publish workflow from `repo:init`, refreshing an open
   candidate, workspace manifests, and the install-from-registry smoke and regression watch after a
@@ -614,6 +641,9 @@ columns of [selection](design/stages/verify/selection.md) are not selected per c
 - Performing the `suppress`, `decision`, and `followup` intents; they are recorded only ([#125](https://github.com/tolva-dev/tolva/issues/125)).
 - Trust levels (L0–L2) as a policy setting, and trust level proposals from `operate:rates`; trust is
   set through land rules, verdict rules, and the intent policy ([#125](https://github.com/tolva-dev/tolva/issues/125)).
+- `@tolva/ci` on npm, and the CircleCI, GitLab CI, and Bitbucket Pipelines templates running
+  `npx @tolva/ci` (they run `@tolva/cli` until then); a `tolva-ci` bundle without the agent runners
+  and notifiers the built-in plugin list brings ([#479](https://github.com/tolva-dev/tolva/issues/479)).
 - Copilot code review and Greptile confirmed on real pull requests ([#91](https://github.com/tolva-dev/tolva/issues/91)).
 
 ## CI artifacts
@@ -670,3 +700,21 @@ Python; Node, Go, and Python images pinned by digest) and stores the reports und
 names, then `measure`, `verify`, and `record` run tolva from npm. Other ecosystems get the measure,
 verify, and record jobs and store their reports with the `store_artifacts` steps of the
 [CI contract](design/interfaces/ci-contract.md#where-tolva-reads-them).
+
+On GitLab CI, `init` writes `.gitlab/ci/tolva.yml` for `.gitlab-ci.yml` to include: a `tolva-test`
+job runs the recipe's commands in a Docker official image of its runtime (Node, Go, and Python,
+pinned by digest; the Go image gets `jq`), keeps the reports under the artifact names, and hands them
+to `tolva-measure` through `needs`; `tolva-verify` runs in merge request pipelines and
+`tolva-record` on the default branch in a `tolva-history` resource group, all with the forge token
+from the `GITLAB_TOKEN` CI/CD variable and `@tolva/cli` pinned to the version npm lists as latest
+when init ran; the record job pushes `tolva/history` with `-o ci.skip`, so it starts no pipeline.
+
+On Bitbucket Pipelines, `init` writes `.bitbucket/tolva-pipelines.yml`, whose step definitions and
+pipelines go into `bitbucket-pipelines.yml`, since Pipelines reads no other file: a `tolva-test`
+step runs the recipe's commands in the same Docker official images and keeps the reports under the
+artifact names as step artifacts, without failing the pipeline when the tests fail
+(`on-fail: ignore`), so `tolva-measure` still measures the commit; it uploads the reports and its
+bundle to the repository's Downloads as `tolva-<commit>.zip`, where tolva reads them back.
+`tolva-verify` runs in pull request pipelines and `tolva-record` on the default branch in a
+`tolva-history` concurrency group, all with the forge token from the `BITBUCKET_TOKEN` repository
+variable.

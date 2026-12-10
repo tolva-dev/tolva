@@ -2,10 +2,10 @@ import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { buildCommand } from './index.ts';
 
 const files = {
@@ -159,8 +159,10 @@ describe('stage:build', () => {
     const agentsFor = vi.fn();
     const { envelope } = await build(forge, agentReplying(), [], agentsFor);
     expect(envelope.result.ideas).toEqual([{ number: 5, outcome, by: 'owner', spec: 'ab12cd' }]);
-    expect(forge.addLabels).toHaveBeenCalledWith(5, change.add);
-    change.remove.forEach((label) => expect(forge.removeLabel).toHaveBeenCalledWith(5, label));
+    expect(forge.addLabels).toHaveBeenCalledWith(5, change.add, 'issue');
+    change.remove.forEach((label) =>
+      expect(forge.removeLabel).toHaveBeenCalledWith(5, label, 'issue'),
+    );
     const comment = vi.mocked(forge.comment).mock.calls[0]?.[1] ?? '';
     expect(comment).toContain(`\`@owner\` chose \`${verb}\``);
     expect(comment).toContain('Reason: looks right');

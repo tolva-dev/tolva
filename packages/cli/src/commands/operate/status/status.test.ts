@@ -1,14 +1,14 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import type { Command } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { writeDaemonStatus, type DaemonStatus } from '../../../runtime/daemon/status-file.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { ulid } from '../../../runtime/history/ulid.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { writeDaemonStatus, type DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { ulid } from '@tolva/runtime/history/ulid.ts';
 import { daemonStatusCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const now = new Date('2026-12-01T12:00:00.000Z');
 const storage = async () => ({
@@ -18,7 +18,7 @@ const storage = async () => ({
 const config = {
   '/home/user/.config/tolva/config.yml': [
     'repositories: [o/r]',
-    'scheduler: { budget: { calls: 50 } }',
+    'scheduler: { budget: { calls: 50, monthly: { costUsd: 300 } } }',
     'agents: { budget: { daily: { costUsd: 5 } } }',
   ].join('\n'),
 };
@@ -106,8 +106,24 @@ describe('operate:status', () => {
       { store: 'tools', path: '/c/tools', bytes: 2048, maxBytes: 1024 },
     ]);
     expect(result.budgets).toEqual([
-      { scope: 'machine', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: 50, costUsd: null } },
-      { scope: 'o/r', spent: { calls: 2, costUsd: 1.5 }, limit: { calls: null, costUsd: 5 } },
+      {
+        scope: 'machine',
+        period: 'day',
+        spent: { calls: 2, costUsd: 1.5 },
+        limit: { calls: 50, costUsd: null },
+      },
+      {
+        scope: 'o/r',
+        period: 'day',
+        spent: { calls: 2, costUsd: 1.5 },
+        limit: { calls: null, costUsd: 5 },
+      },
+      {
+        scope: 'machine',
+        period: 'month',
+        spent: { calls: 2, costUsd: 1.5 },
+        limit: { calls: null, costUsd: 300 },
+      },
     ]);
   });
 

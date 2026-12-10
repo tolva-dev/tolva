@@ -1,4 +1,12 @@
-import { holdLabel, slugOf, tokenOf, type Forge } from '@tolva/forge';
+import {
+  cachingFetch,
+  holdLabel,
+  retryingFetch,
+  sharedEtags,
+  slugOf,
+  tokenOf,
+  type Forge,
+} from '@tolva/forge';
 import { changesSince } from './changes.ts';
 import { checksFor, setStatus } from './checks.ts';
 import { client, downloader, gitlabCom, instanceClient, type GitLabOptions } from './client.ts';
@@ -63,7 +71,7 @@ export function gitlabForge(given: GitLabOptions): Forge {
     changedFiles: (number) => changedFiles(request, number),
     createReview: (number, input) =>
       createReview(request, number, input, (id) => `${web}/-/merge_requests/${number}#note_${id}`),
-    reviews: noted.comments,
+    reviews: (number) => noted.comments(number, 'pull'),
     submittedReviews: (number) => approvals(request, number),
     reviewComments: (number) => diffNotes(request, number),
     canWrite: (login) => canWrite(request, instance, login),
@@ -74,15 +82,20 @@ export function gitlabForge(given: GitLabOptions): Forge {
       url: `${web}.git`,
       username: 'oauth2',
       password: await tokenOf(options.token),
+      skipCiOptions: ['ci.skip'],
     }),
   };
 }
 
-/** The options with a fetch that keeps the quota every answer reports, and the quota reader. */
+/**
+ * The options with a fetch that keeps the quota every answer reports, waits out a short throttle,
+ * and asks reads it answered before conditionally; and the quota reader.
+ */
 function observed(options: GitLabOptions) {
-  const { quotas = sharedQuotas, now = () => new Date(), baseUrl = gitlabCom } = options;
-  const key = credentialKey(baseUrl, options.identity);
-  const fetch = quotaFetch(options.fetch ?? globalThis.fetch, quotas, key, now);
+  const { quotas = sharedQuotas, etags = sharedEtags, now = () => new Date() } = options;
+  const key = credentialKey(options.baseUrl ?? gitlabCom, options.identity);
+  const watched = quotaFetch(options.fetch ?? globalThis.fetch, quotas, key, now);
+  const fetch = cachingFetch(retryingFetch(watched), etags, key);
   return { options: { ...options, quotas, now, fetch }, quota: () => quotas.get(key) };
 }
 

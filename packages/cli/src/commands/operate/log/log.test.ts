@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { commandRun } from '../../../runtime/history/run-log.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { commandRun } from '@tolva/runtime/history/run-log.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { logCommand } from './index.ts';
 
 const verdict: RunEvent = {

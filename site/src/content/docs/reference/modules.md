@@ -45,8 +45,18 @@ Benchmarks from the tolva-bench CI artifact, head against base on the same runne
 
 | Rule | Summary | Aspect | Severity | Fixable |
 | --- | --- | --- | --- | --- |
-| `bench/regression` | Benchmarks worse than the base measured on the same runner, beyond the threshold and the noise. | performance-efficiency | medium | — |
+| `bench/regression` | Benchmarks worse than the base measured on the same runner, beyond the threshold and the noise. | performance-efficiency | medium | agent |
 | `bench/result` | Each benchmark of the tolva-bench CI artifact, one indicator per benchmark. | performance-efficiency | low | — |
+| `bench/slow` | Benchmarks worse than the target the module config sets for them. | performance-efficiency | medium | agent |
+
+## bitbucket-pipelines
+
+Bitbucket Pipelines images and pipes that can change under the pipeline.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `ci/bitbucket-unpinned-image` | Bitbucket Pipelines images named by a tag that can move, not by digest. | security | low | agent |
+| `ci/bitbucket-unpinned-pipe` | Bitbucket Pipelines pipes at a version that can move, which run with the step’s variables. | security | medium | agent |
 
 ## ci
 
@@ -139,6 +149,15 @@ Feature files under .tolva/features and the tests that back their claims.
 | --- | --- | --- | --- | --- |
 | `features/invalid-feature` | Feature files tolva cannot read: missing id, unknown status, or no claims. | functional-suitability | medium | agent |
 | `features/unbacked-invariant` | Invariant features that no test claims as evidence with @feature <id>. | functional-suitability | medium | agent |
+
+## gitlab-ci
+
+GitLab CI includes that can change under the pipeline, and jobs still on only/except.
+
+| Rule | Summary | Aspect | Severity | Fixable |
+| --- | --- | --- | --- | --- |
+| `ci/gitlab-only-except` | GitLab CI jobs that choose when to run with only or except instead of rules. | maintainability | low | agent |
+| `ci/gitlab-unpinned-include` | GitLab CI includes from other projects, URLs, or components that can change under the pipeline. | security | medium | agent |
 
 ## licenses
 

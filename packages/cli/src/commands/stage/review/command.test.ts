@@ -2,15 +2,11 @@ import type { RunEvent } from '@tolva/core';
 import type { Agent } from '@tolva/agents';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { pullClassifyStage } from '../verify/work-type/judge.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { pullClassifyStage } from '@tolva/ci/commands/stage/verify/work-type/judge.ts';
 import { reviewCommand } from './index.ts';
 import { refuteReply } from './refute.fixtures.ts';
 import { reviewReply } from './review.fixtures.ts';
@@ -375,6 +371,14 @@ describe('stage:review with external reviewers', () => {
       'failure',
     ]);
   });
+  it.each([
+    ['blocks findings when every changed file is in the rule area', 'src/**', 'fail'],
+    ['leaves findings to a decision when a file is outside the area', 'docs/**', 'needs-decision'],
+  ])('%s', async (_case, pattern, verdict) => {
+    const config = `review:\n  code: [coderabbit]\nareas:\n  scoped: ["${pattern}"]\nverdicts:\n  - match: { kind: review/finding, area: scoped }\n    effect: block\n`;
+    const { out } = await reviewWith('success', confirmed([]), config);
+    expect(JSON.parse(out).result.verdict).toBe(verdict);
+  });
 });
 
 describe('stage:review overrides', () => {
@@ -395,5 +399,17 @@ describe('stage:review overrides', () => {
     ]);
     const [, input] = vi.mocked(forge.createReview).mock.calls[0] ?? [];
     expect(input?.body).not.toContain('tolva:review patch=');
+  });
+});
+
+describe('stage:review usage', () => {
+  it.each(['abc', '0', '1.5'])('rejects %s as a pull request number', async (number) => {
+    const io = fakeIo({}, { cwd: '/work' });
+    const command = reviewCommand(
+      async () => fakeForge(),
+      () => ({ reviewer: agent(''), refuter: agent('') }),
+    );
+    expect(await run(['review', number], [command] as never, io)).not.toBe(0);
+    expect(io.err.join('\n')).toContain('usage: tolva stage:review <pull request number>');
   });
 });

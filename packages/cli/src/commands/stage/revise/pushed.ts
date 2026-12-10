@@ -8,15 +8,16 @@ import {
   type ForgeProvider,
 } from '@tolva/core';
 import { commitAuthor, slugOf, type PullRequestDetails } from '@tolva/forge';
-import { pickAgents } from '../../../runtime/agents.ts';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { editEvents } from '../../../runtime/edits/events.ts';
-import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
-import { taskBudgets } from '../../../runtime/limits/budget.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import type { WriteAccess } from '../../../runtime/writer/access.ts';
-import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
+import { pickAgents } from '@tolva/runtime/agents.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { editEvents } from '@tolva/runtime/edits/events.ts';
+import { ciFailedLogs } from '@tolva/runtime/forge/ci-logs.ts';
+import type { AnyEdit } from '@tolva/runtime/edits/outcome.ts';
+import { taskBudgets } from '@tolva/runtime/limits/budget.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import type { WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { throwFailure, type Written } from '@tolva/runtime/writer/writer.ts';
 import { pushRepair, type PushMode, type PushOutcome } from './push.ts';
 import { pushWrites } from './push-writes.ts';
 
@@ -34,10 +35,24 @@ export const defaultRepairAgent: RepairAgent = (ctx, runners, forges) => {
   }
 };
 
+/** Reads the redacted CI job logs of the failing checks on a head. */
+export type LogReader = typeof ciFailedLogs;
+
+/** What Revise needs besides the pull request: its agent, and the logs of the failing checks. */
+export interface RepairDeps {
+  repairAgent: RepairAgent;
+  readLogs: LogReader;
+  /** The names of the failing checks on the head. */
+  checks: readonly string[];
+}
+
 export interface Repaired {
   repair: string;
   reason: string;
   effects: Effect[];
+  checks?: readonly string[];
+  /** The checks whose CI job logs the agent was given. */
+  logs?: string[];
 }
 
 /** Prepares a repair locally, then pushes it with a lease on the head, reports it, and escalates conflicts. */
@@ -46,10 +61,12 @@ export async function applyPush(
   { view, writer }: WriteAccess,
   pull: PullRequestDetails,
   mode: PushMode,
-  repairAgent: RepairAgent,
+  { repairAgent, readLogs, checks }: RepairDeps,
 ): Promise<Repaired> {
   const settings = ctx.config.repo?.revise ?? {};
   const { agents, ecosystems, forges } = await loadRegistry(ctx);
+  const fixing = mode === 'fix' ? checks : [];
+  const logs = fixing.length > 0 ? await readLogs(ctx, view, pull.headSha, fixing) : [];
   const prepared = await pushRepair(ctx.cwd, pull, mode, {
     fix: settings.fix ?? [],
     lockfile: settings.lockfile,
@@ -61,11 +78,17 @@ export async function applyPush(
     repository: slugOf(view.repo),
     budgets: taskBudgets(ctx, { repo: slugOf(view.repo), work: 'revise' }),
     env: ctx.env,
+    checks: fixing,
+    logs,
   });
   if (prepared.edit) recordEdit(ctx, slugOf(view.repo), pull, prepared.edit.edit);
-  const records = await writer.write(pushWrites(pull, mode, prepared, intentRules(ctx.config)));
+  const records = await writer.write(
+    pushWrites(pull, mode, prepared, intentRules(ctx.config), fixing),
+  );
   throwFailure(records);
-  return { ...repairOf(prepared, records), effects: records.map(writeEffect) };
+  const read = prepared.logs ? { logs: prepared.logs } : {};
+  const effects = records.map(writeEffect);
+  return { ...repairOf(prepared, records), effects, checks: fixing, ...read };
 }
 
 function repairOf(prepared: PushOutcome, records: readonly Written[]) {

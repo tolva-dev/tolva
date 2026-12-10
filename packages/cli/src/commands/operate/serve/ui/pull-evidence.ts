@@ -1,4 +1,6 @@
+import { fileLink, unlinked } from './forge-links.ts';
 import { html, link, time, type Html } from './html.ts';
+import type { HeadLinks } from './pull-findings.ts';
 import { badge, empty, section, stats, table } from './parts.ts';
 import type { EventOf } from './pull-model.ts';
 
@@ -6,7 +8,10 @@ type Runtime = EventOf<'claim/result' | 'smoke/result' | 'differential/result'>;
 type Step = EventOf<'recipe/result'>['payload']['steps'][number];
 
 /** The recipe that made the pull request: each step's gate, the attempt kept, and its evidence. */
-export function recipeSection(event: EventOf<'recipe/result'> | undefined): Html {
+export function recipeSection(
+  event: EventOf<'recipe/result'> | undefined,
+  at: HeadLinks = unlinked,
+): Html {
   if (!event) return section('Recipe evidence', empty('No recipe ran for this pull request.'));
   const recipe = event.payload;
   return section('Recipe evidence', [
@@ -24,20 +29,20 @@ export function recipeSection(event: EventOf<'recipe/result'> | undefined): Html
         badge(step.status),
         step.agent ? `${step.agent}${step.attempt === undefined ? '' : ` #${step.attempt}`}` : '-',
         step.detail ?? '',
-        stepEvidence(step),
+        stepEvidence(step, at),
       ]),
       none: 'The recipe recorded no steps.',
     }),
   ]);
 }
 
-function stepEvidence(step: Step): Html {
+function stepEvidence(step: Step, { repo, links, head }: HeadLinks): Html {
   if (step.evidence.length === 0) return html`<span class="muted">-</span>`;
   return html`${step.evidence.map(
     (item) =>
       html`<div>
-        <strong>${item.kind}</strong>:
-        ${item.detail}${item.paths.length > 0 ? html` <code>${item.paths.join(', ')}</code>` : ''}
+        <strong>${item.kind}</strong>: ${item.detail}
+        ${item.paths.map((path, index) => html`${index > 0 ? ', ' : ''}${fileLink(links, repo, { ref: head, path })}`)}
       </div>`,
   )}`;
 }

@@ -1,6 +1,6 @@
 import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
-import { agentReport as contractReport } from '../agents/agent-report.ts';
+import { agentBilling, agentUsage, agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
 import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
@@ -86,14 +86,11 @@ const agentReport = z.object({
   agent: z.string(),
   outcome: z.enum(['ran', 'error', 'skipped', 'failed']),
   reason: z.string().optional(),
-  usage: z
-    .object({
-      calls: z.int().nonnegative().optional(),
-      inputTokens: z.int().nonnegative(),
-      outputTokens: z.int().nonnegative(),
-      costUsd: z.number().nonnegative().optional(),
-    })
-    .optional(),
+  /** The model that answered, when the runner reported it. */
+  model: z.string().optional(),
+  usage: agentUsage.extend({ calls: z.int().nonnegative().optional() }).optional(),
+  /** How the calls were billed, and the plan's rate-limit windows after the last one. */
+  billing: agentBilling.optional(),
   /** The task ids behind this outcome (`agent/task` `task.id`), failed calls included. */
   tasks: z.array(z.string()).optional(),
   /** The agent contract reports behind this outcome, in full: the call itself, then any follow-ups. */

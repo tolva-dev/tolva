@@ -1,7 +1,7 @@
-import { declinedDetail } from '../../../runtime/edits/notes.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { recipeResultOn } from '../../../runtime/recipes/evidence/collect.ts';
-import { plannedProposal } from '../../../runtime/writer/proposal.ts';
+import { declinedDetail } from '@tolva/runtime/edits/notes.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { recipeResultOn } from '@tolva/runtime/recipes/evidence/collect.ts';
+import { plannedProposal } from '@tolva/runtime/writer/proposal.ts';
 import { budgetOf, overBudget, replan } from './implement-budget.ts';
 import { classifyPlanned, type Classified } from './implement-classify.ts';
 import { implementContext, type ImplementContext } from './implement-context.ts';
@@ -26,7 +26,7 @@ export async function implementIssue(
       round: { ...idsOf(planned), outcome: 'planned' },
       effects: plannedProposal(implementBranch(planned.idea, planned.key)),
     };
-  const idea = await run.forge.issue(planned.idea);
+  const idea = await run.forge.issue(planned.idea, 'issue');
   const context = await implementContext((await run.model()).fs, planned, idea);
   const classified = await classifyPlanned(context, run);
   const signals = signalProbe(run.ctx, (await run.registry()).modules);

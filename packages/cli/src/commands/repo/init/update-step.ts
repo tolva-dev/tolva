@@ -1,8 +1,8 @@
 import type { Effect, FileSystem } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
-import type { WriteAccess } from '../../../runtime/writer/access.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
+import type { WriteAccess } from '@tolva/runtime/writer/access.ts';
 import { knowledgePath, type KnowledgeDraft, type KnowledgeFacts } from './knowledge.ts';
 import { updatedKnowledge, type KnowledgeRefresh } from './knowledge-update.ts';
 import { refreshedFiles } from './generated-update.ts';

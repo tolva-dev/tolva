@@ -1,6 +1,6 @@
-import { withCloneLock } from '../../../runtime/git/fetch.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { historyBranch } from '../../../runtime/history/history-store.ts';
+import { withCloneLock } from '@tolva/runtime/git/fetch.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { historyBranch } from '@tolva/runtime/history/history-store.ts';
 
 const pullRefs = ['refs/tolva/pull/', 'refs/tolva/revise/'];
 

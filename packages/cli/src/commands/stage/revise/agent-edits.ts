@@ -1,10 +1,11 @@
 import { runEdit, type Agent, type EditCheck } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
-import { editedFiles } from '../../../runtime/edits/files.ts';
-import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
-import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
-import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
+import { editedFiles } from '@tolva/runtime/edits/files.ts';
+import { blockedDetail, declinedDetail } from '@tolva/runtime/edits/notes.ts';
+import type { TaskBudgets } from '@tolva/runtime/limits/budget.ts';
+import type { AnyEdit } from '@tolva/runtime/edits/outcome.ts';
 import { leftoverMarkers, runTests, tampering } from './agent-repair.ts';
+import type { RepairInputs } from './repair-inputs.ts';
 import { conflictTask, repairTask } from './repair-tasks.ts';
 
 /** An edit call and the files it changed, for the comment and the run log. */
@@ -37,17 +38,25 @@ export interface AgentEdit {
 
 const testOutputTail = 8_000;
 
-/** Sends the failing test output as a `repair-tests` task; the tests and the weakening check decide. */
+/**
+ * Sends the failing checks as a `repair-tests` task; the weakening check and the tests, when
+ * `revise.test` is set, decide. An empty edit passes: the fixes may have been enough.
+ */
 export async function repairByAgent(
   path: string,
   agent: Agent,
-  { test, isTest, revision, budgets }: Repairing & { test: string; isTest: IsTestFile },
-  output: string,
+  {
+    test,
+    isTest,
+    revision,
+    budgets,
+  }: Repairing & { test?: string | undefined; isTest: IsTestFile },
+  inputs: RepairInputs,
 ): Promise<AgentEdit> {
-  const task = repairTask(output, revision, budgets?.('repair-tests'));
+  const task = repairTask(inputs, revision, budgets?.('repair-tests'));
   const edit = await runEdit(agent, task, {
     cwd: path,
-    check: () => testsPass(path, test, isTest),
+    check: () => (test ? testsPass(path, test, isTest) : notWeakened(path, isTest)),
   });
   return agentEdit(path, edit, (failed) => ({ outcome: 'unfixed', detail: failed.detail }));
 }
@@ -70,14 +79,15 @@ export async function resolveByAgent(
   }));
 }
 
-async function testsPass(path: string, test: string, isTest: IsTestFile): Promise<EditCheck<true>> {
+async function notWeakened(path: string, isTest: IsTestFile): Promise<EditCheck<true>> {
   const weakened = await tampering(path, isTest);
-  if (weakened)
-    return {
-      ok: false,
-      refused: true,
-      detail: `refused a change that weakens tests (${weakened})`,
-    };
+  if (!weakened) return { ok: true, value: true };
+  return { ok: false, refused: true, detail: `refused a change that weakens tests (${weakened})` };
+}
+
+async function testsPass(path: string, test: string, isTest: IsTestFile): Promise<EditCheck<true>> {
+  const kept = await notWeakened(path, isTest);
+  if (!kept.ok) return kept;
   const after = await runTests(path, test);
   if (after.ok) return { ok: true, value: true };
   const left = `Test output:\n${after.output.slice(-testOutputTail)}`;

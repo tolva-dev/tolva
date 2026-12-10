@@ -78,4 +78,34 @@ describe('repositoryProducers', () => {
   it('has nothing to collect without a recipe', async () => {
     expect(await producer('tests')?.reports?.({ ...input, ecosystems: [] })).toEqual([]);
   });
+
+  it('reads the SBOM path from the license listing of the recipe', async () => {
+    const listed = (path?: string): Ecosystem => ({
+      id: 'demo',
+      ciRecipes: [
+        {
+          ...(ecosystem.ciRecipes?.[0] as NonNullable<Ecosystem['ciRecipes']>[number]),
+          ...(path && { licenses: () => ({ steps: [], path }) }),
+        },
+      ],
+    });
+    const sbom = (given: Ecosystem) =>
+      producer('sbom')?.reports?.({ ...input, ecosystems: [given] });
+    expect(await sbom(listed('out/licenses.json'))).toEqual(['out/licenses.json']);
+    expect(await sbom(listed())).toEqual([]);
+  });
+
+  it('produces coverage locally with the first coverage command that applies', async () => {
+    const command = (id: string, applies: boolean) => ({
+      ...{ id, applies: async () => applies, commands: () => [] },
+    });
+    const covered: Ecosystem = {
+      id: 'demo',
+      coverage: [command('skipped', false), command('vitest', true), command('later', true)],
+    };
+    const local = (ecosystems: Ecosystem[]) =>
+      producer('coverage')?.local?.({ ...input, ecosystems });
+    expect((await local([{ id: 'bare' }, covered]))?.id).toBe('vitest');
+    expect(await local([{ id: 'bare' }])).toBeUndefined();
+  });
 });

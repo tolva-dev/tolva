@@ -1,4 +1,11 @@
-import type { Issue, IssueChanges, IssueDetails, IssueInput, IssueState } from '@tolva/forge';
+import type {
+  Issue,
+  IssueChanges,
+  IssueDetails,
+  IssueInput,
+  IssueState,
+  ThreadKind,
+} from '@tolva/forge';
 import type { Request } from './client.ts';
 import type { Subjects } from './subjects.ts';
 
@@ -27,8 +34,8 @@ export function issues(request: Request, subjects: Subjects) {
       seen(await request('POST', '/issues', fieldsOf(input))),
     updateIssue: async (number: number, changes: IssueChanges): Promise<Issue> =>
       seen(await request('PUT', `/issues/${number}`, fieldsOf(changes))),
-    issue: async (number: number): Promise<IssueDetails> => {
-      const kind = await subjects.kindOf(number);
+    issue: async (number: number, named?: ThreadKind): Promise<IssueDetails> => {
+      const kind = await subjects.kindOf(number, named);
       const found = await request<IssueResponse>('GET', `/${kind}/${number}`);
       return { ...toIssue(found), pull: kind === 'merge_requests' };
     },

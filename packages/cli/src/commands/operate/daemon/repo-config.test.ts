@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Config, OwnerConfig } from '../../../runtime/config/config.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
-import { recordRuntime, recordsRuntime } from './repo-config.ts';
+import type { Config, OwnerConfig } from '@tolva/runtime/config/config.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { proposeClaims, recordRuntime, recordsRuntime, releasePolicy } from './repo-config.ts';
 
 describe('recordsRuntime', () => {
   it.each<[string, Config['repo'], OwnerConfig | undefined, boolean]>([
@@ -42,5 +38,26 @@ describe('recordRuntime', () => {
     git('fetch', '-q', 'origin');
     expect(await recordRuntime(root, undefined)).toBe(true);
     expect(await recordRuntime(root, { runtime: { record: false } })).toBe(false);
+  });
+});
+
+describe('default-branch opt-ins', () => {
+  async function cloneWith(config?: string) {
+    const files = config === undefined ? {} : { '.tolva/config.yml': config };
+    const { root, git } = await repositoryWithRemote({ 'a.txt': 'a\n', ...files });
+    git('remote', 'set-head', 'origin', 'main');
+    return root;
+  }
+
+  it('reads the release policy and the claim proposals', async () => {
+    const root = await cloneWith('release:\n  changes: 1\nfeatures:\n  propose: true\n');
+    expect(await releasePolicy(root)).toMatchObject({ changes: 1 });
+    expect(await proposeClaims(root)).toBe(true);
+  });
+
+  it('opts in to neither without a config', async () => {
+    const root = await cloneWith();
+    expect(await releasePolicy(root)).toBeUndefined();
+    expect(await proposeClaims(root)).toBe(false);
   });
 });

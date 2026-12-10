@@ -1,10 +1,10 @@
 import { runTask } from '@tolva/agents';
 import { plannedLabel, renderWrite, type WriteOf } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { intentRules } from '../../../runtime/config/intents.ts';
-import { dailyBudgetLimit, taskBudget } from '../../../runtime/limits/budget.ts';
-import { recipeSettings } from '../../../runtime/recipes/settings.ts';
-import { judgmentEvents } from '../../../runtime/stage/judgment-events.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
+import { dailyBudgetLimit, taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { recipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import { judgmentEvents } from '@tolva/runtime/stage/judgment-events.ts';
 import type { Built } from './approved.ts';
 import { writeStep } from './approved.ts';
 import type { IdeaRun } from './idea.ts';
@@ -44,7 +44,7 @@ export async function draftPlan(
 async function callPlan(idea: Issue, spec: { draft: SpecDraft; spec: string }, run: IdeaRun) {
   const scope = { repo: run.repo, work: buildWork };
   const head = await run.head();
-  const comments = await run.forge.issueComments(idea.number);
+  const comments = await run.forge.issueComments(idea.number, 'issue');
   const revision = { draft: spec.draft, revision: spec.spec };
   const bounds = await planBounds(idea, run);
   const context = await planContext((await run.model()).fs, idea, revision, comments, bounds);

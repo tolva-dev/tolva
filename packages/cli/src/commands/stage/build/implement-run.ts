@@ -1,9 +1,9 @@
 import type { Agent } from '@tolva/agents';
-import type { AgentChoice } from '../../../runtime/agents.ts';
+import type { AgentChoice } from '@tolva/runtime/agents.ts';
 import type { Effect, IsTestFile } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { Registry } from '../../../runtime/registry.ts';
-import type { Writer } from '../../../runtime/writer/writer.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import type { Writer } from '@tolva/runtime/writer/writer.ts';
 import type { readModel } from './context.ts';
 import type { EditRun } from './implement-edit.ts';
 import type { PlannedIssue } from './planned-issue.ts';

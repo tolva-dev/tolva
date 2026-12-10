@@ -13,8 +13,8 @@ import {
   type EventDraft,
 } from '@tolva/core';
 import { slugOf, type ForgeView, type Issue } from '@tolva/forge';
-import { writersAmong } from '../../../runtime/stage/answers.ts';
-import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import { writersAmong } from '@tolva/runtime/stage/answers.ts';
+import { throwFailure, type Writer } from '@tolva/runtime/writer/writer.ts';
 import { ideaAnswerWrites, ideaOutcomes, type IdeaVerb } from './answer-writes.ts';
 
 export interface IdeaAnswer {
@@ -43,7 +43,9 @@ export async function applyIdeaAnswers(
   record: (event: EventDraft) => void,
 ): Promise<{ answers: IdeaAnswer[]; effects: Effect[] }> {
   const asking = ideas.filter((idea) => idea.state === 'open' && asksIdeaDecision(idea.labels));
-  const comments = await Promise.all(asking.map((idea) => forge.issueComments(idea.number)));
+  const comments = await Promise.all(
+    asking.map((idea) => forge.issueComments(idea.number, 'issue')),
+  );
   const writers = await writersAmong(forge, comments.flat());
   const now = new Date().toISOString();
   const repo = slugOf(forge.repo);

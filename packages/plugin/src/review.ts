@@ -68,6 +68,8 @@ export interface ReviewUsage {
   calls: number;
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
   costUsd: number;
 }
 
@@ -96,6 +98,8 @@ export interface AgentTaskRecord {
   files: { path: string; why: string }[];
   attachments: (TextDigest & { name: string })[];
   constraints: string[];
+  /** Directories outside the worktree the agent could read; absent when none. */
+  readDirs?: string[] | undefined;
   budget: { timeoutMs?: number | undefined; maxCostUsd?: number | undefined };
   rounds: number;
   session?: string | undefined;

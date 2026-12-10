@@ -50,7 +50,8 @@ project toolchain: one per subcommand of the tolva-metrics engine (`tolva-metric
 `tolva-metrics:history`, `tolva-metrics:duplicates`, `tolva-metrics:graph`) and one per pinned local
 tool (lizard, jscpd, knip, gitleaks, osv-scanner, …), derived from the tools the check modules
 require, so a module that adds a tool adds its producer; `tolva-metrics:api`, the exported API
-Verify diffs, is registered on its own since no module runs it. Their outputs go into the bundle's
+Verify diffs, and `tolva-metrics:behavior`, the entry points and test names of the trade-off's gains,
+are registered on their own since no module runs them. Their outputs go into the bundle's
 `tolva-tools` artifact. A plugin's producer with its own `run` (a benchmark harness, say) runs
 first, through the same recording tool runner.
 
@@ -264,6 +265,24 @@ daemon read bundles without changes.
   `CIRCLE_TOKEN`; `ci.circleci.project` overrides the project slug taken from `origin`
   (`gh/<owner>/<name>`). The token is only sent to CircleCI and never reaches an agent.
 
+### Logs of failing checks
+
+Besides artifacts, a CI may offer the logs of the jobs behind the failing checks on a commit
+(`CiProvider.failedLogs`, [providers](providers.md#ciprovider)). Only Revise reads them, to hand a
+failing pull request's job logs to its repair agent
+([revise](../stages/revise.md#repairing-failing-checks)). A log is untrusted data from outside
+tolva:
+
+- it is read with the forge's or the CI's credential inside tolva; no agent receives a token;
+- secrets are masked before it is written anywhere (`redactSecrets` in `@tolva/core`: the
+  environment's secret values, tokens by their shape, `Authorization` headers, URL credentials,
+  secret-named variables, private keys), and each log is capped at its last 4 MiB;
+- it is written to a scratch directory outside the worktree, in the run's managed temp directory,
+  and removed after the task, so it is never committed;
+- its text never goes into a prompt: the task names the files, which the agent reads as data.
+
+GitHub Actions and GitLab CI offer them; CircleCI and Bitbucket Pipelines do not yet.
+
 ## CI templates and actions
 
 `tolva repo:init` (and `--update`) writes three jobs, from the CI plugin's workflow (`CiWorkflow`) and
@@ -304,6 +323,59 @@ commit's CircleCI artifacts, persists the bundle to the workspace, and stores it
 attach the workspace and run `stage:verify --ci --bundle` and `quality:record --bundle`. The jobs
 run tolva with `npx @tolva/cli@<version>` and read `GH_TOKEN` and `CIRCLE_TOKEN` from the `tolva`
 context, which builds of pull requests from forks do not get.
+
+On GitLab CI init writes `.gitlab/ci/tolva.yml` for `.gitlab-ci.yml` to include, every image pinned
+by digest. `tolva-test` runs the recipe's commands in a Docker official image of its runtime and
+keeps the reports under the contract's names as job artifacts; `tolva-measure` runs in merge request
+pipelines and on the default branch, whether the tests passed or failed, takes those reports through
+`needs` (`--ci --artifacts .`), measures the merge request's head
+(`CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` in a merged results pipeline), and keeps the bundle as the
+`tolva-measure/` job artifact; `tolva-verify` (merge request pipelines) and `tolva-record` (the
+default branch, in the `tolva-history` resource group) run `stage:verify --ci --bundle` and
+`quality:record --bundle` from it. The base's bundle is read back from the default branch's
+pipeline through the forge's API. The jobs read `GITLAB_TOKEN` from the project's CI/CD variables,
+which pipelines of merge requests from forks do not get.
+
+On Bitbucket Pipelines init writes `.bitbucket/tolva-pipelines.yml`, whose step definitions and
+pipelines go into `bitbucket-pipelines.yml`, every image pinned by digest. `tolva-test` runs the
+recipe's commands in a Docker official image of its runtime and keeps the reports under the
+contract's names as step artifacts; a failure of its own does not stop the pipeline (`on-fail:
+strategy: ignore`). `tolva-measure` runs in pull request pipelines and on the default branch, reads
+those reports (`--ci --artifacts .`), measures `BITBUCKET_COMMIT`, keeps the bundle as the
+`tolva-measure/` step artifact, and uploads the reports and the bundle to the repository's Downloads
+as `tolva-<commit>.zip`, since Pipelines offers no API to read step artifacts; `tolva-verify` (pull
+request pipelines) and `tolva-record` (the default branch, in the `tolva-history` concurrency group)
+run `stage:verify --ci --bundle` and `quality:record --bundle` from it. The base's bundle is read
+back from the default branch commit's archive in Downloads. The steps read `BITBUCKET_TOKEN`, a
+repository access token, from a secured repository variable, which pipelines of pull requests from
+forks do not get.
+
+### The CI package
+
+The commands a CI job runs live in their own package, `@tolva/ci`, with its own binary,
+`tolva-ci`: `quality:measure`, `quality:check`, `stage:verify --ci`, `quality:record --bundle`, and
+`quality:sbom`. It holds the commands and their help, nothing else; the runtime (configuration, git,
+the forge, the tool runner, measurement bundles, the plugin registry) is `@tolva/runtime`, which
+both binaries bundle. `@tolva/cli` lists the same commands from `@tolva/ci`, so `tolva
+quality:measure` and `tolva-ci quality:measure` are one implementation with the same options.
+
+| Rule                                  | Enforced by                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing below imports `@tolva/cli`    | `no-restricted-imports` for `packages/ci` and `packages/runtime`; the runtime does not import `@tolva/ci` either                    |
+| No daemon, notify step, or agent edit | `no-restricted-imports` of `runtime/daemon`, `notify`, `edits`, and `rank` in `packages/ci`, and a test over the bundle's inputs    |
+| Size and startup                      | `pnpm --filter @tolva/ci budget` in CI, after the build: the bundle within 1.6 MB and the median `tolva-ci --version` within 800 ms |
+
+`stage:verify`'s agent judges (intent, runtime cases, the work type) stay optional parts of the gate,
+so the built-in plugin list, with its agent runners and notifiers, is still in the bundle; the
+judges run only when the owner configures them and an agent is on the `PATH`, as before.
+
+The actions in this repository (`actions/measure`, `verify`, `record`, and the root gate action)
+build and run `tolva-ci` from their checkout. The templates `repo:init` writes for CircleCI, GitLab
+CI, and Bitbucket Pipelines keep `npx @tolva/cli@<version>`: npm trusted publishing takes a package
+only once it exists, so the release publishes `@tolva/ci` from the first release after a maintainer
+publishes it once, and until then a template naming it would fail. The package name is one constant
+(`tolvaReferences` and `tolvaNpx` in `@tolva/plugin`), so the templates switch with one change once
+`@tolva/ci` is on npm ([#479](https://github.com/tolva-dev/tolva/issues/479)); the commands and their output are the same either way.
 
 ### The one-step gate action
 

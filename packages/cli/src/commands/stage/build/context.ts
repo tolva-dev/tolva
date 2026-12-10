@@ -1,6 +1,6 @@
 import { readDiscussion, type DecisionComment, type FileSystem } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 import { readTriageContext } from '../../repo/triage/context.ts';
 import { peopleSince } from './ideas.ts';
 

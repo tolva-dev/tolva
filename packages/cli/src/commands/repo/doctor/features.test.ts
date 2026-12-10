@@ -1,11 +1,11 @@
 import type { ToolRequirement, ToolSource } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { checksumChecks } from './checksum-checks.ts';
 import { doctorCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 /** The engine's pin, as the doctor asked about it. */
 let version = '';

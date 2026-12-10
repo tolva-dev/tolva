@@ -1,0 +1,75 @@
+# tolva-test runs the tests with JUnit and coverage (go) and keeps the reports;
+# tolva-measure runs tolva measure and uploads the reports and its bundle to Downloads, then
+# tolva-verify judges pull requests and tolva-record keeps the default branch, both from the
+# bundle. Copy these into bitbucket-pipelines.yml; the steps read the forge token from the
+# BITBUCKET_TOKEN repository variable.
+
+definitions:
+  steps:
+    - step: &tolva-test
+        name: tolva-test
+        image: golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+        on-fail:
+          strategy: ignore
+        script:
+          - apt-get update -qq && apt-get install -y -qq jq
+          # Test with JUnit and coverage
+          - mkdir -p reports && go run gotest.tools/gotestsum@latest --junitfile reports/junit.xml -- -coverprofile=reports/cover.out ./...
+          # Convert coverage to lcov
+          - go run github.com/jandelgado/gcov2lcov@latest -infile reports/cover.out -outfile reports/lcov.info
+          # License listing of the required modules, for the SBOM
+          - |
+            mkdir -p reports
+            go mod download -json > reports/go-modules.json
+            jq -r 'select(.Dir and (.Error | not)) | .Dir' reports/go-modules.json | while read -r dir; do
+              find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'unlicense*' \) -exec jq -Rs '{File: input_filename, Text: .}' {} \;
+            done > reports/go-license-files.json
+            jq -s '{modules: map(select(.Path)), licenseFiles: map(select(.File))}' reports/go-modules.json reports/go-license-files.json > reports/licenses.json
+        after-script:
+          - mkdir -p tolva-coverage && cp reports/lcov.info tolva-coverage/ || true
+          - mkdir -p tolva-tests && cp reports/junit.xml tolva-tests/ || true
+          - mkdir -p tolva-sbom && cp reports/licenses.json tolva-sbom/ || true
+        artifacts:
+          - tolva-coverage/**
+          - tolva-tests/**
+          - tolva-sbom/**
+    - step: &tolva-measure
+        name: tolva-measure
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        clone:
+          depth: full
+        script:
+          - npx --yes @tolva/cli@0.1.0 quality:measure --rev "$BITBUCKET_COMMIT" --ci --artifacts . --out tolva-measure
+          - apt-get update -qq && apt-get install -y -qq zip
+          - zip -qr "tolva-$BITBUCKET_COMMIT.zip" tolva-*/
+          - |
+            curl -sf -H "Authorization: Bearer $BITBUCKET_TOKEN" -F files=@"tolva-$BITBUCKET_COMMIT.zip" "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/downloads"
+        artifacts:
+          - tolva-measure/**
+    - step: &tolva-verify
+        name: tolva-verify
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        clone:
+          depth: full
+        script:
+          - npx --yes @tolva/cli@0.1.0 stage:verify --ci --bundle tolva-measure
+    - step: &tolva-record
+        name: tolva-record
+        image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+        clone:
+          depth: full
+        concurrency-group: tolva-history
+        script:
+          - npx --yes @tolva/cli@0.1.0 quality:record --bundle tolva-measure
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *tolva-test
+      - step: *tolva-measure
+      - step: *tolva-verify
+  branches:
+    main:
+      - step: *tolva-test
+      - step: *tolva-measure
+      - step: *tolva-record

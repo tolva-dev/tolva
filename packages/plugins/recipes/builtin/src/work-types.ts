@@ -18,6 +18,22 @@ export const workTypes: WorkType[] = [
     ],
   },
   {
+    id: 'perf-improve',
+    summary: 'A benchmark made faster without changing behavior, each step measured',
+    guidance: [
+      'This work makes code faster. Change only what the benchmark exercises and keep every output,',
+      'test, and public interface the same; a change that does not measure faster is thrown away.',
+    ].join('\n'),
+    rules: [
+      {
+        id: 'bench-rule',
+        summary: 'Improve fixes the findings of a bench rule',
+        priority: 5,
+        matches: (work) => work.origin === 'improve' && /^bench[/-]/.test(work.rule ?? ''),
+      },
+    ],
+  },
+  {
     id: 'bug-fix',
     summary: 'A reported bug: reproduced by a failing test first, then fixed',
     guidance: [

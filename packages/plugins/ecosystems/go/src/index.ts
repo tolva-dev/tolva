@@ -9,10 +9,12 @@ import { goModUpdates } from './updates.ts';
 import { goSum } from './go-sum.ts';
 import { lintRules } from './golangci-lint/index.ts';
 import { packageFiles } from './api-entries.ts';
+import { goWorkspace } from './workspace.ts';
 
 export const go: Ecosystem = {
   id: 'go',
   apiEntries: packageFiles,
+  workspacePackages: goWorkspace,
   commentMarkers: [{ ...cLikeComments, extensions: ['go'] }],
   sourceExtensions: ['go'],
   markers: [

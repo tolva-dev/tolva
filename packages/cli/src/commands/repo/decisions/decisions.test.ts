@@ -1,12 +1,13 @@
 import { outputOf, type Module, type ProviderContext, type RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { recordingTools, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { recordingTools, toyModule } from '@tolva/runtime/tools/tools.fixtures.ts';
 import { decisionsCommand } from './index.ts';
+import type { DecisionResult } from './steps.ts';
 
 const leaks = 'a\nb\nc\nd\ne\n';
 
@@ -70,7 +71,7 @@ describe('repo:decisions', () => {
     expect(forge.updateIssue).toHaveBeenCalledWith(4, {
       body: body.replace(/(<!-- tolva:decision [^>]*?) -->/, '$1 resolved=wait -->'),
     });
-    expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'));
+    expect(forge.comment).toHaveBeenCalledWith(4, expect.stringContaining('chose `wait`'), 'issue');
     expect(forge.updateIssue).toHaveBeenLastCalledWith(4, { state: 'closed' });
   });
 
@@ -139,3 +140,23 @@ const secrets: Module = {
     },
   ],
 };
+
+describe('repo:decisions text output', () => {
+  const render = (decisions: DecisionResult[]) =>
+    decisionsCommand().render?.({ base: 'main', decisions });
+
+  it('says when there is nothing to ask', () => {
+    expect(render([])).toBe('no decisions to ask on main');
+  });
+
+  it.each<[DecisionResult, string]>([
+    [{ id: 'd1', topic: 'breach', outcome: 'created', number: 4 }, 'created #4: breach d1'],
+    [{ id: 'd2', outcome: 'closed' }, 'closed: decision d2'],
+    [
+      { id: 'd3', topic: 'breach', outcome: 'settled', number: 5, applied: { verb: 'accept' } },
+      'settled #5: breach d3 (accept)',
+    ],
+  ])('describes %o as one line', (result, line) => {
+    expect(render([result])).toBe(line);
+  });
+});

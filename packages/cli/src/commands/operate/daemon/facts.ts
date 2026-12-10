@@ -6,7 +6,7 @@ import {
   type WorkItem,
 } from '@tolva/core';
 import { fromRepository, type OpenPullRequest } from '@tolva/forge';
-import { recordedRuntime } from '../../quality/record/runtime.ts';
+import { recordedRuntime } from '@tolva/ci/commands/quality/record/runtime.ts';
 import { recordsRuntime } from './args.ts';
 import { runKey, type RepoHistory } from './history.ts';
 import { commands } from './propose.ts';

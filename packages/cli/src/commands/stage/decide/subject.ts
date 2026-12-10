@@ -16,9 +16,9 @@ import {
   type WriteExpected,
 } from '@tolva/core';
 import type { ForgeView, IssueDetails } from '@tolva/forge';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { resolveAnswers, type DecisionState } from '../../../runtime/stage/answers.ts';
-import { readVerdict } from '../../../runtime/stage/overrides.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { resolveAnswers, type DecisionState } from '@tolva/runtime/stage/answers.ts';
+import { readVerdict } from '@tolva/runtime/stage/overrides.ts';
 
 /** The decision open on a pull request or issue: its topic, and how to read its answers. */
 export interface OpenDecision {
@@ -53,7 +53,7 @@ export async function openDecision(
 function specOn(forge: ForgeView, { number, body }: IssueDetails): OpenDecision {
   const subject = { kind: 'issue' as const, number };
   const read = async () => {
-    const comments = await forge.issueComments(number);
+    const comments = await forge.issueComments(number, 'issue');
     return resolveAnswers(forge, specTopic, specDecision(number, body, comments), comments);
   };
   return { topic: specTopic, subject, expected: {}, read };
@@ -65,7 +65,7 @@ function ideaOn(forge: ForgeView, { number, labels }: IssueDetails): OpenDecisio
     throw new CliError(`idea #${number} asks nothing now: it is not triaged, or already discussed`);
   const subject = { kind: 'issue' as const, number };
   const read = async () => {
-    const comments = await forge.issueComments(number);
+    const comments = await forge.issueComments(number, 'issue');
     return resolveAnswers(forge, ideaTopic, ideaDecision(number, comments), comments);
   };
   return { topic: ideaTopic, subject, expected: {}, read };
@@ -95,6 +95,7 @@ function askedBy(
     topic,
     subject: decision.subject,
     expected: {},
-    read: async () => resolveAnswers(forge, topic, decision, await forge.issueComments(number)),
+    read: async () =>
+      resolveAnswers(forge, topic, decision, await forge.issueComments(number, 'issue')),
   };
 }

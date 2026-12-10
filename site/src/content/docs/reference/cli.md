@@ -10,6 +10,8 @@ sidebar:
 
 Run a command as `tolva <category:command> [options]`, or through one of its aliases.
 
+The commands a CI job runs are also in `tolva-ci` (the `@tolva/ci` package), with the same options and output; each says so below.
+
 ## repo
 
 The repository as a whole.
@@ -153,6 +155,7 @@ Measure quality aspects, indicators, and signals.
 
 - Aliases: `check`
 - Scope: `read`
+- Also in: `tolva-ci`
 
 | Option | Short | Repeatable |
 | --- | --- | --- |
@@ -175,6 +178,7 @@ Run the producers and write the measurement bundle verify, check, and record rea
 
 - Aliases: `measure`
 - Scope: `read`
+- Also in: `tolva-ci`
 
 | Option | Short | Repeatable |
 | --- | --- | --- |
@@ -189,6 +193,7 @@ Record the indicator values of HEAD in the tolva/history branch.
 
 - Aliases: —
 - Scope: `forge`
+- Also in: `tolva-ci`
 
 | Option | Short | Repeatable |
 | --- | --- | --- |
@@ -203,6 +208,7 @@ Convert a package license listing into the tolva-sbom CycloneDX JSON.
 
 - Aliases: —
 - Scope: `read`
+- Also in: `tolva-ci`
 
 ### quality:tradeoff
 
@@ -263,6 +269,7 @@ Judge a pull request head and post the verdict and report.
 
 - Aliases: `verify`
 - Scope: `forge`
+- Also in: `tolva-ci`
 
 | Option | Short | Repeatable |
 | --- | --- | --- |
@@ -323,6 +330,7 @@ Review and land pull requests of the configured repositories continuously.
 | `--loops <loops>` | — | no |
 | `--jobs <jobs>` | — | no |
 | `--health <health>` | — | no |
+| `--webhook <webhook>` | — | no |
 | `--drain` | — | no |
 | `--timeout <timeout>` | — | no |
 
@@ -355,9 +363,22 @@ Merge, revert, override, and accept rates per repository, origin, and rule.
 | `--repo <repo>` | — | no |
 | `--since <since>` | — | no |
 
+### operate:usage
+
+Model calls, tokens, and metered cost per day, repository, stage, recipe, subject, and model, and the subscription windows.
+
+- Aliases: —
+- Scope: `read`
+
+| Option | Short | Repeatable |
+| --- | --- | --- |
+| `--repo <repo>` | — | no |
+| `--since <since>` | — | no |
+| `--subject <subject>` | — | no |
+
 ### operate:status
 
-The daemon's loops, queue, running items, last pass, forge quotas, budgets, and disk use.
+The daemon's loops, queue, running items, last pass, forge quotas, subscription windows, budgets, and disk use.
 
 - Aliases: —
 - Scope: `read`

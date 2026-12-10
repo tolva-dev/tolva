@@ -6,9 +6,9 @@ import {
 } from '@tolva/core';
 import type { Forge, IssueDetails } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { decideCommand } from './index.ts';
 import { openDecision } from './subject.ts';
 
@@ -25,7 +25,7 @@ describe('stage:decide', () => {
       ['decision/answered', { topic: 'verdict', verb: 'reject', author: 'owner', valid: true }],
       ['decision/resolved', { state: 'answered', chosen: ['reject'], by: 'person' }],
     ]);
-    expect(forge.comment).toHaveBeenCalledWith(5, '/tolva reject too big');
+    expect(forge.comment).toHaveBeenCalledWith(5, '/tolva reject too big', 'pull');
     expect(envelope.result).toMatchObject({
       topic: 'verdict',
       command: '/tolva reject too big',
@@ -113,7 +113,7 @@ describe('stage:decide', () => {
     const forge = issueForge({ labels }, comments);
     const { code, envelope } = await decide(forge, '9', 'discuss');
     expect(code).toBe(0);
-    expect(forge.comment).toHaveBeenCalledWith(9, '/tolva discuss');
+    expect(forge.comment).toHaveBeenCalledWith(9, '/tolva discuss', 'issue');
     expect(envelope.result).toMatchObject({
       topic: 'idea',
       resolution: { state: 'answered', answers: [{ verb: 'discuss', by: 'owner' }] },
@@ -131,7 +131,7 @@ describe('stage:decide', () => {
     const forge = issueForge({ labels, body }, comments);
     const { code, envelope } = await decide(forge, '9', 'approve');
     expect(code).toBe(0);
-    expect(forge.comment).toHaveBeenCalledWith(9, '/tolva approve');
+    expect(forge.comment).toHaveBeenCalledWith(9, '/tolva approve', 'issue');
     expect(envelope.result).toMatchObject({
       topic: 'spec',
       resolution: { state: 'answered', answers: [{ verb: 'approve', by: 'owner' }] },

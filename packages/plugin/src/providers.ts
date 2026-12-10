@@ -5,6 +5,8 @@ import type { Agent } from './agent.ts';
 import type { Forge, ForgeView } from './forge/forge.ts';
 import type { Credential as HostCredential } from './forge/identity.ts';
 import type { RepoRef } from './forge/repo.ts';
+import type { ForgeSite } from './forge/web.ts';
+import type { WebhookIntake } from './forge/webhook.ts';
 import type { ReviewOutcome } from './review.ts';
 
 /** A forge tolva talks to: which origin URLs it owns, whose credential it acts with, its client. */
@@ -17,12 +19,16 @@ export interface ForgeProvider<Repo = RepoRef, Credential = HostCredential, Clie
   /** The person's own credential, for answers to decisions; never an app identity. */
   personCredential?(repo: Repo, sources: CredentialSources): Promise<Credential>;
   open(repo: Repo, credential: Credential): Client;
+  /** How the forge shows the repository on the web, from its remote alone: no credential, no call. */
+  site?(repo: Repo): ForgeSite;
   /** Where the daemon clones an `owner/name` repository from. */
   cloneUrl?(slug: string): string;
   /** Registering tolva's app, for forges that act as an app when one is configured. */
   appSetup?: AppSetup;
   /** Prefixes of the variables its credentials are read from, which no agent environment carries. */
   credentialEnvPrefixes?: readonly string[];
+  /** The forge's webhooks, which the daemon takes with `--webhook` besides polling. */
+  webhook?: WebhookIntake;
 }
 
 /** What a forge reads its credential from; the host runs commands and reads files for it. */
@@ -54,6 +60,33 @@ export interface CiProvider {
   running?(context: CiArtifactContext): Promise<boolean>;
   /** What to add to the repository's own configuration to publish the artifacts, without a workflow. */
   artifactSetup?: CiArtifactSetup;
+  /**
+   * The full logs of this CI's jobs behind the failing checks on a commit, as the CI keeps them;
+   * the host redacts and caps them before anything reads them.
+   */
+  failedLogs?(context: CiLogContext): Promise<CiJobLog[]>;
+}
+
+/** What a CI reads the logs of a commit's failing checks with. */
+export interface CiLogContext extends CiArtifactContext {
+  /** The names of the failing checks on the commit. */
+  checks: readonly string[];
+}
+
+/** One failing job's log, named after the check it reports as. */
+export interface CiJobLog {
+  check: string;
+  /** The CI's id of the job. */
+  job: string;
+  url?: string;
+  /** The steps that failed, with their 1-based line range in `text` where the CI marks it. */
+  steps: CiLogStep[];
+  text: string;
+}
+
+export interface CiLogStep {
+  name: string;
+  lines?: { start: number; end: number };
 }
 
 export interface CiArtifactSetup {
@@ -100,11 +133,22 @@ export interface CiWorkflow {
   uses: string[];
   /** Pins known without a lookup, by reference. */
   pins: Record<string, string>;
+  /**
+   * The package a reference is published as, by reference: init pins it to the registry's latest
+   * version when the forge cannot resolve the reference's release (another forge hosts it).
+   */
+  packages?: Record<string, PublishedPackage>;
   /** How the workflow posts as the forge app: what else it uses, and the secrets it reads. */
   app?: { uses: string[]; secrets: WorkflowSecret[] };
   /** What the owner sets up in the CI before the workflow runs, as Markdown lines for init's body. */
   setup?: string[];
   render(input: WorkflowInput): string;
+}
+
+/** A package in a registry an ecosystem's `releaseHistories` reads, such as `npm`. */
+export interface PublishedPackage {
+  registry: string;
+  name: string;
 }
 
 export interface WorkflowSecret {

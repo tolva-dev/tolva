@@ -143,7 +143,7 @@ describe('gitlabForge', () => {
     });
   });
 
-  it('pushes over HTTPS as oauth2 with the same token, kept out of the URL', async () => {
+  it('pushes over HTTPS as oauth2 with the same token, kept out of the URL, and can skip CI', async () => {
     const forge = gitlabForge({
       repo,
       token: async () => 'fresh',
@@ -153,10 +153,13 @@ describe('gitlabForge', () => {
       url: 'https://gitlab.example.com/group/sub/proj.git',
       username: 'oauth2',
       password: 'fresh',
+      skipCiOptions: ['ci.skip'],
     });
     expect(forge.web.pull).toBe(
       'https://gitlab.example.com/group/sub/proj/-/merge_requests/{number}',
     );
+    expect(forge.web.issue).toBe('https://gitlab.example.com/group/sub/proj/-/issues/{number}');
+    expect(forge.web.run).toBe('https://gitlab.example.com/group/sub/proj/-/pipelines/{id}');
   });
 
   it('offers GETs under the project to CI plugins', async () => {
@@ -174,5 +177,18 @@ describe('gitlabForge', () => {
     const failure = forge.defaultBranch();
     await expect(failure).rejects.toThrow('GitLab GET  failed: 404 {"message":"404 Not Found"}');
     await expect(failure).rejects.not.toThrow('glpat-x');
+  });
+
+  it('replaces a merge request description', async () => {
+    const { fetch, forge } = open({ [`PUT ${api}/merge_requests/7`]: { body: mergeRequest } });
+    await forge.updateBody(7, 'New body');
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body as string)).toEqual({
+      description: 'New body',
+    });
+  });
+
+  it('reads the changes feed through the forge, surfacing a failed read', async () => {
+    const { forge } = open({});
+    await expect(forge.changes?.(undefined)).rejects.toThrow('404');
   });
 });

@@ -6,22 +6,22 @@ import {
   type Module,
 } from '@tolva/core';
 import { slugOf, type Forge, type ForgeView, type Issue } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { baseCommit } from '../../../runtime/git/fetch.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { readHistory } from '../../../runtime/history/history-store.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
-import { writersAmong } from '../../../runtime/stage/answers.ts';
-import { builtinModules, builtinPlugins } from '../../../runtime/builtins/index.ts';
-import { measure } from '../../quality/check/measure.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { readHistory } from '@tolva/runtime/history/history-store.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
+import { writersAmong } from '@tolva/runtime/stage/answers.ts';
+import { builtinModules, builtinPlugins } from '@tolva/runtime/builtins/index.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
-import { writeAccess } from '../../../runtime/writer/access.ts';
+import { writeAccess } from '@tolva/runtime/writer/access.ts';
 import { applyDecisionSteps } from './apply.ts';
 import { askedEvents } from './asked.ts';
 import { breachAsks } from './asks.ts';
@@ -98,7 +98,7 @@ async function asksOnBase(
 
 async function commentsOn(forge: ForgeView, issues: readonly Issue[]) {
   const open = issues.filter((issue) => issue.state === 'open');
-  const lists = await Promise.all(open.map((issue) => forge.issueComments(issue.number)));
+  const lists = await Promise.all(open.map((issue) => forge.issueComments(issue.number, 'issue')));
   return new Map<number, readonly DecisionComment[]>(
     open.map((issue, index) => [issue.number, lists[index] ?? []]),
   );

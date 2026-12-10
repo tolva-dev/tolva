@@ -14,9 +14,9 @@ import {
   doableTypes,
   typeSettings,
   type Doable,
-} from '../../../runtime/recipes/classify.ts';
-import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
-import { authorsWhoWrite } from '../../../runtime/stage/answers.ts';
+} from '@tolva/runtime/recipes/classify.ts';
+import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
+import { authorsWhoWrite } from '@tolva/runtime/stage/answers.ts';
 import { canBuild } from './implement-bindings.ts';
 import { judgeType, textVersion } from './implement-judge.ts';
 import type { ImplementContext } from './implement-context.ts';
@@ -75,7 +75,7 @@ export function profileOf(
 
 /** The latest `/tolva type <work-type>` answer on the issue, its decision events recorded. */
 async function overrideOn(issue: Issue, known: readonly string[], run: ImplementRun) {
-  const comments = await run.forge.issueComments(issue.number);
+  const comments = await run.forge.issueComments(issue.number, 'issue');
   const people = comments.filter((comment) => !isOwn(comment.body));
   const writers = await authorsWhoWrite(run.forge, people);
   const decision = workTypeDecision(issue.number);

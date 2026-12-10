@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Command } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { commandRun, indicatorValue } from '../../../runtime/history/run-log.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { commandRun, indicatorValue } from '@tolva/runtime/history/run-log.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { logCommand } from '../log/index.ts';
 import { ratesCommand } from '../rates/index.ts';
 import { indicatorsCommand } from '../indicators/index.ts';
@@ -12,43 +12,47 @@ import { openDecisionsCommand } from '../decisions/index.ts';
 import { daemonStatusCommand } from '../status/index.ts';
 import { serveCommand } from './index.ts';
 
+function serveCommands(): Command[] {
+  const log = openRunLog(':memory:');
+  log.append(
+    commandRun({
+      at: '2026-11-21T00:00:00.000Z',
+      repo: 'o/b',
+      pull: 2,
+      command: 'stage:review',
+      code: 1,
+    }),
+  );
+  log.append(
+    indicatorValue({
+      at: '2026-11-21T00:00:00.000Z',
+      repo: 'o/b',
+      commit: 'c1',
+      indicator: 'unused/export',
+      value: 3,
+    }),
+  );
+  return [
+    serveCommand,
+    logCommand(() => ({ ...log, close: () => undefined })),
+    ratesCommand(() => ({ ...log, close: () => undefined })),
+    indicatorsCommand(
+      () => ({ ...log, close: () => undefined }),
+      async () => [],
+    ),
+    featuresCommand(),
+    openDecisionsCommand(() => ({ ...log, close: () => undefined })),
+    daemonStatusCommand({
+      openLog: () => ({ ...log, close: () => undefined }),
+      alive: () => false,
+      now: () => new Date(),
+    }),
+  ] as Command[];
+}
+
 describe('operate:serve', () => {
   it('serves the page and the run log through the operate:log envelope until stopped', async () => {
-    const log = openRunLog(':memory:');
-    log.append(
-      commandRun({
-        at: '2026-11-21T00:00:00.000Z',
-        repo: 'o/b',
-        pull: 2,
-        command: 'stage:review',
-        code: 1,
-      }),
-    );
-    log.append(
-      indicatorValue({
-        at: '2026-11-21T00:00:00.000Z',
-        repo: 'o/b',
-        commit: 'c1',
-        indicator: 'unused/export',
-        value: 3,
-      }),
-    );
-    const commands = [
-      serveCommand,
-      logCommand(() => ({ ...log, close: () => undefined })),
-      ratesCommand(() => ({ ...log, close: () => undefined })),
-      indicatorsCommand(
-        () => ({ ...log, close: () => undefined }),
-        async () => [],
-      ),
-      featuresCommand(),
-      openDecisionsCommand(() => ({ ...log, close: () => undefined })),
-      daemonStatusCommand({
-        openLog: () => ({ ...log, close: () => undefined }),
-        alive: () => false,
-        now: () => new Date(),
-      }),
-    ] as Command[];
+    const commands = serveCommands();
     const io = fakeIo({}, { env: { TOLVA_DAEMON_STATUS: '/nonexistent/daemon.json' } });
     const serving = run(['operate:serve', '--port', '0'], commands, io);
     await expect.poll(() => io.out[0]).toMatch(/^Serving http:\/\/127\.0\.0\.1:\d+$/);
@@ -56,7 +60,7 @@ describe('operate:serve', () => {
     const home = await fetch(url);
     expect(home.headers.get('content-security-policy')).toContain("script-src 'self'");
     const html = await home.text();
-    expect(html).toContain('<title>Overview · tolva</title>');
+    expect(html).toContain('<title>Repositories · tolva</title>');
     expect(html).toContain('href="/?repo=o%2Fb">o/b</a>');
     expect(html).not.toMatch(/<script\b(?![^>]*\bsrc="\/assets\/app\.js")/i);
     expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1|www\.w3\.org)/);
@@ -67,7 +71,7 @@ describe('operate:serve', () => {
     expect(indicatorsPage).toContain('<code>unused/export</code>');
     expect(indicatorsPage).toContain('class="chart"');
     const queue = await (await fetch(`${url}/queue`)).text();
-    expect(queue).toContain('No daemon has run on this machine.');
+    expect(queue).toContain('No daemon has run on this machine;');
     const logPage = await (await fetch(`${url}/log?kind=indicator/value`)).text();
     expect(logPage).toContain('unused/export = 3');
     expect(await (await fetch(`${url}/decisions?repo=o/b`)).text()).toContain(

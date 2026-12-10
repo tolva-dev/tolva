@@ -15,11 +15,11 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | Key | Type | Description |
 | --- | --- | --- |
 | `plugins` | `string[]` | — |
-| `repositories` | `string[]` | — |
+| `repositories` | `string[]` | Repositories the daemon works on: `owner/name`, cloned from the first forge that clones by slug, or a remote URL a registered forge recognizes, cloned as written. |
 | `agents` | `object` | — |
 | `agents.order` | `string[]` | — |
 | `agents.env` | `string[]` | — |
-| `agents.budget` | `object` | Per call, per agent kind, and per repository and day, by kind of work. |
+| `agents.budget` | `object` | Per call, per agent kind, per repository and day by kind of work, and per month. |
 | `agents.budget.timeoutMs` | `number` | — |
 | `agents.budget.maxCostUsd` | `number` | — |
 | `agents.budget.kinds` | `map of object by 'review' \| 'dependency-review' \| 'refute' \| 'draft-model' \| 'fix-signals' \| 'repair-tests' \| 'resolve-conflicts' \| 'rank' \| 'triage-idea' \| 'build-round' \| 'draft-claim-cases' \| 'investigate-setup' \| 'judge-case' \| 'plan-spec' \| 'implement-plan' \| 'reproduce-bug' \| 'classify-work' \| 'judge-tradeoff' \| 'draft-release-notes'` | — |
@@ -33,6 +33,13 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `agents.budget.daily.kinds.<name>` | `object` | — |
 | `agents.budget.daily.kinds.<name>.calls` | `number` | — |
 | `agents.budget.daily.kinds.<name>.costUsd` | `number` | — |
+| `agents.budget.monthly` | `object` | Per repository and UTC calendar month; the daemon starts no model work past it. |
+| `agents.budget.monthly.calls` | `number` | — |
+| `agents.budget.monthly.costUsd` | `number` | — |
+| `agents.limits` | `object` | Limits on agent use beyond the USD budgets: subscription utilization ceilings. |
+| `agents.limits.subscription` | `object` | Percent of a flat-rate plan window (`session`: the 5-hour one, `weekly`, or another window an agent reports, such as `weekly-opus`) at or above which the daemon starts no agent work until the window resets. |
+| `agents.limits.subscription.session` | `number` | — |
+| `agents.limits.subscription.weekly` | `number` | — |
 | `agents.guidance` | `string` | Guidance appended to every agent task's instructions; it cannot change the contract. |
 | `recipes` | `map of object` | Per work type, as in the repository config; limits only lower the repository's. |
 | `recipes.<name>` | `object` | — |
@@ -41,8 +48,8 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `recipes.<name>.agents.<name>` | `object` | A runner id from `agents.order`, optionally with a model the runner passes on. |
 | `recipes.<name>.agents.<name>.agent` | `string` | — |
 | `recipes.<name>.agents.<name>.model` | `string` | — |
-| `recipes.<name>.attempts` | `map of { retry } \| { bestOf } \| { panel }` | — |
-| `recipes.<name>.attempts.<name>` | `{ retry } \| { bestOf } \| { panel }` | One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`. |
+| `recipes.<name>.attempts` | `map of { retry } \| { bestOf } \| { panel } \| { climb }` | — |
+| `recipes.<name>.attempts.<name>` | `{ retry } \| { bestOf } \| { panel } \| { climb }` | One attempt strategy per task kind, named by its key: `retry: 2`, `bestOf: 3`, `panel: [a, b]`, `climb: 3`. |
 | `recipes.<name>.budget` | `object` | What one work of the type may spend on model calls, over all its tasks and attempts. |
 | `recipes.<name>.budget.calls` | `number` | — |
 | `recipes.<name>.budget.costUsd` | `number` | — |
@@ -57,10 +64,13 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.label` | `string \| string[]` | — |
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
-| `scheduler` | `object` | The daemon's machine-wide limits: a daily model budget over every repository, the forge quota reserve, and the deadlines of running work. |
+| `scheduler` | `object` | The daemon's machine-wide limits: a daily and monthly model budget over every repository, the forge quota reserve, and the deadlines of running work. |
 | `scheduler.budget` | `object` | — |
 | `scheduler.budget.calls` | `number` | — |
 | `scheduler.budget.costUsd` | `number` | — |
+| `scheduler.budget.monthly` | `object` | — |
+| `scheduler.budget.monthly.calls` | `number` | — |
+| `scheduler.budget.monthly.costUsd` | `number` | — |
 | `scheduler.quota` | `object` | The share of each forge credential's rate limit kept for merge-ready, unblocking, and people-waiting work (default 0.1). |
 | `scheduler.quota.reserve` | `number` | — |
 | `scheduler.deadlines` | `map of number by 'verify' \| 'review' \| 'revise' \| 'update-base' \| 'regenerate' \| 'merge' \| 'escalate' \| 'decision' \| 'improve' \| 'learn' \| 'ledger' \| 'record' \| 'triage' \| 'build-round' \| 'build-implement' \| 'cases' \| 'promote' \| 'release'` | Minutes a work item of the kind may run before the daemon reports it stuck and stops waiting for it. |
@@ -103,5 +113,5 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `runtime.local` | `boolean` | — |
 | `runtime.record` | `boolean` | — |
 | `runtime.judgeCalls` | `number` | — |
-| `forges` | `map of any` | Settings per forge provider id, such as `forges.github.app` or `forges.gitlab` (`token`, `tokenPath`, `url`); each provider reads and checks its own. |
+| `forges` | `map of any` | Settings per forge provider id, such as `forges.github.app`, `forges.gitlab` (`token`, `tokenPath`, `url`, `answerToken`, `answerTokenPath`, `webhookSecret`, `webhookSecretPath`), or `forges.bitbucket` (`token`, `tokenPath`, `username`); each provider reads and checks its own. |
 | `github` | `any` | Deprecated: read as `forges.github` when that is absent; `repo:doctor` asks to move it. |

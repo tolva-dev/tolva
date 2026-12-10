@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { commands } from '../../../registry.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { commands } from '../../../registry.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { toolsOf } from '@tolva/core/testing';
 import { doctorCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 /** The tools the modules of every repository use: gitleaks (secrets), tolva-metrics (metrics). */
 const everywhere = toolsOf({ gitleaks: '', 'tolva-metrics': '' });
@@ -101,21 +101,21 @@ describe('repo:doctor', () => {
         id: 'tool',
         status: 'warning',
         detail:
-          'tolva-metrics 0.13.0 is not installed; architecture, smells skipped; optional: metrics, docs runs without it; complexity is skipped: it needs one of tolva-metrics 0.13.0, lizard 1.26.1; duplicates is skipped: it needs one of tolva-metrics 0.13.0, jscpd 5.4.3',
-        fix: 'Install tolva-metrics 0.13.0',
+          'tolva-metrics 0.15.0 is not installed; architecture, smells skipped; optional: metrics, docs runs without it; complexity is skipped: it needs one of tolva-metrics 0.15.0, lizard 1.26.1; duplicates is skipped: it needs one of tolva-metrics 0.15.0, jscpd 5.4.3',
+        fix: 'Install tolva-metrics 0.15.0',
       },
       {
         id: 'tool',
         status: 'warning',
         detail:
-          'lizard 1.26.1 is not installed; complexity is skipped: it needs one of tolva-metrics 0.13.0, lizard 1.26.1',
+          'lizard 1.26.1 is not installed; complexity is skipped: it needs one of tolva-metrics 0.15.0, lizard 1.26.1',
         fix: 'Install lizard 1.26.1',
       },
       {
         id: 'tool',
         status: 'warning',
         detail:
-          'jscpd 5.4.3 is not installed; duplicates is skipped: it needs one of tolva-metrics 0.13.0, jscpd 5.4.3',
+          'jscpd 5.4.3 is not installed; duplicates is skipped: it needs one of tolva-metrics 0.15.0, jscpd 5.4.3',
         fix: 'Install jscpd 5.4.3',
       },
       {

@@ -1,18 +1,17 @@
-import { execFile } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { promisify } from 'node:util';
 import type { Agent } from '@tolva/agents';
 import type { IsTestFile } from '@tolva/core';
 import type { GitAuthor, PullRequestDetails } from '@tolva/forge';
-import { fetchOrigin } from '../../../runtime/git/fetch.ts';
-import { botIdentity, git } from '../../../runtime/git/git.ts';
-import type { TaskBudgets } from '../../../runtime/limits/budget.ts';
-import { repairByAgent, resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
+import type { FailedLog } from '@tolva/runtime/forge/ci-logs.ts';
+import { fetchOrigin } from '@tolva/runtime/git/fetch.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import type { TaskBudgets } from '@tolva/runtime/limits/budget.ts';
+import { tempDir } from '@tolva/runtime/storage/temp.ts';
+import { resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
 import { runTests } from './agent-repair.ts';
-import { tempDir } from '../../../runtime/storage/temp.ts';
-
-const sh = promisify(execFile);
+import { runFixes } from './fix-repair.ts';
+import { commit, shell } from './worktree-git.ts';
 
 export type PushMode = 'fix' | 'merge';
 
@@ -32,12 +31,20 @@ export interface PushSettings {
   budgets?: TaskBudgets | undefined;
   /** The command's environment, which says whether the daemon fetched the clone this pass. */
   env?: Record<string, string | undefined>;
+  /** The names of the failing checks on the head. */
+  checks: readonly string[];
+  /** The failing checks' CI job logs, already redacted. */
+  logs: readonly FailedLog[];
 }
 
 /** The settings plus what the agent's tasks are about, and where their records are collected. */
-interface Preparing extends PushSettings {
+export interface Preparing extends PushSettings {
   revision: Revision;
   edits: EditRecord[];
+  /** A scratch directory outside the worktree, removed with it. */
+  scratch: string;
+  /** The checks whose logs the agent was given. */
+  read: string[];
 }
 
 export interface PushOutcome {
@@ -47,6 +54,8 @@ export interface PushOutcome {
   sha?: string;
   /** The agent's edit call, when one ran. */
   edit?: EditRecord;
+  /** The checks whose CI job logs the agent was given. */
+  logs?: string[];
 }
 
 /** Prepares the repair in a temporary worktree and leaves the commit for the writer to push. */
@@ -57,10 +66,12 @@ export async function pushRepair(
   settings: PushSettings,
 ): Promise<PushOutcome> {
   const revision = { repository: settings.repository, head: pull.headSha, base: pull.baseSha };
-  const preparing: Preparing = { ...settings, revision, edits: [] };
+  const scratch = await tempDir('revise-');
+  const preparing: Preparing = { ...settings, revision, edits: [], scratch, read: [] };
   const outcome = await prepare(root, pull, mode, preparing);
   const [edit] = preparing.edits;
-  return edit ? { ...outcome, edit } : outcome;
+  const logs = preparing.read.length > 0 ? { logs: preparing.read } : {};
+  return edit ? { ...outcome, edit, ...logs } : { ...outcome, ...logs };
 }
 
 async function prepare(
@@ -69,7 +80,7 @@ async function prepare(
   mode: PushMode,
   settings: Preparing,
 ) {
-  const path = join(await tempDir('revise-'), 'tree');
+  const path = join(settings.scratch, 'tree');
   const ref = `refs/tolva/revise/${pull.number}`;
   const refspecs = [`+refs/heads/${pull.headRef}:${ref}`, pull.baseRef];
   await fetchOrigin(root, refspecs, settings.env ? { env: settings.env } : {});
@@ -92,37 +103,6 @@ async function prepare(
     await git(root, ['worktree', 'remove', '--force', path]).catch(() => undefined);
     await rm(dirname(path), { recursive: true, force: true });
   }
-}
-
-async function runFixes(path: string, settings: Preparing): Promise<PushOutcome | undefined> {
-  const start = (await git(path, ['rev-parse', 'HEAD'])).trim();
-  for (const command of settings.fix) await shell(path, command);
-  await commitChanges(path, 'fix: apply tolva revise fixes', settings.author);
-  const failure = await repairTests(path, settings);
-  if (failure) return failure;
-  await commitChanges(path, 'fix: repair failing tests', settings.author);
-  if ((await git(path, ['rev-parse', 'HEAD'])).trim() === start) {
-    return { outcome: 'unchanged', detail: 'the fixes changed nothing' };
-  }
-  return undefined;
-}
-
-async function commitChanges(path: string, message: string, author: GitAuthor | undefined) {
-  if (!(await git(path, ['status', '--porcelain'])).trim()) return;
-  await git(path, ['add', '-A']);
-  await commit(path, author, ['-m', message]);
-}
-
-async function repairTests(path: string, settings: Preparing): Promise<PushOutcome | undefined> {
-  const { test, agent } = settings;
-  if (!test) return undefined;
-  const before = await runTests(path, test);
-  if (before.ok) return undefined;
-  if (!agent)
-    return { outcome: 'unfixed', detail: 'the tests still fail and no agent is available' };
-  const repaired = await repairByAgent(path, agent, { ...settings, test }, before.output);
-  settings.edits.push(repaired.record);
-  return repaired.failure;
 }
 
 async function mergeBase(
@@ -183,18 +163,4 @@ async function resolveConflicts(
   return (await runTests(path, settings.test)).ok
     ? undefined
     : ({ outcome: 'conflict', detail: 'the tests fail after resolving the conflicts' } as const);
-}
-
-function shell(path: string, command: string) {
-  return sh('sh', ['-c', command], { cwd: path, maxBuffer: 64 * 1024 * 1024 });
-}
-
-function commit(
-  path: string,
-  author: GitAuthor | undefined,
-  args: string[],
-  command: string[] = ['commit'],
-) {
-  const env = botIdentity(author);
-  return git(path, ['-c', 'commit.gpgsign=false', ...command, ...args], { env });
 }

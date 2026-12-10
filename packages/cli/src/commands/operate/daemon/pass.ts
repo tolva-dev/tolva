@@ -1,6 +1,6 @@
 import { order, type WorkItem } from '@tolva/core';
 import type { ChangeTrigger } from '@tolva/forge';
-import type { Release } from '../../../runtime/locks/subject.ts';
+import type { Release } from '@tolva/runtime/locks/subject.ts';
 import type { Admit } from './admit.ts';
 import { casesChecked } from './cases-due.ts';
 import { withFacts } from './facts.ts';
@@ -11,6 +11,7 @@ import { runQueue } from './queue.ts';
 import type { QueueWatch, Reservations } from './running.ts';
 import { commandTimes, scopeOf, triggerOf } from './scope.ts';
 import { runItem } from './run-item.ts';
+import type { Settled } from './settled.ts';
 import { sweep, type SweepDependencies, type SweptRepository } from './sweep.ts';
 
 export type { Loop } from './propose.ts';
@@ -33,9 +34,11 @@ export interface PassDependencies extends SweepDependencies {
   reserved?: Reservations;
   /** Holds a subject's lock (`holdSubject`) while its item runs; items run unlocked without it. */
   holdSubject?(key: string): Promise<Release>;
+  /** Pull request items a sweep can leave while their head and base stay put; none without it. */
+  settled?: Settled;
 }
 
-export interface Ran {
+interface Ran {
   code: number;
   output: string;
   /** The run id the command's events carry. */
@@ -93,12 +96,20 @@ function itemsOf(
   const proposed = propose(swept, deps.loops)
     .map((item) => withFacts(item, inputs))
     .filter((item) => worthRunning(item, swept) && !casesChecked(item, history.events));
-  if (!triggers) return proposed;
+  if (!triggers) return unsettled(proposed, swept, deps);
   const scope = scopeOf(triggers, swept.pulls, history);
   return proposed.flatMap((item) => {
     const trigger = triggerOf(item, scope);
     return trigger ? [{ ...item, source: { trigger } }] : [];
   });
+}
+
+/** A sweep's items without those settled on the head and base they would run on. */
+function unsettled(items: WorkItem[], swept: SweptRepository, deps: PassDependencies): WorkItem[] {
+  const kept = items.filter((item) => !deps.settled?.holds(item, swept.base));
+  const left = items.length - kept.length;
+  if (left > 0) deps.log({ event: 'settled', repo: swept.slug, items: left });
+  return kept;
 }
 
 function admissionOf(swept: SweptRepository | undefined) {

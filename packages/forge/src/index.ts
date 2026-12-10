@@ -1,9 +1,12 @@
+export * from './etags.ts';
 export * from './feed.ts';
 export * from './forge.ts';
 export * from './head-repository.ts';
 export * from './http.ts';
 export * from './identity.ts';
 export * from './repo.ts';
+export * from './retry.ts';
+export * from './secret.ts';
 export * from './state.ts';
 export * from './web.ts';
 export type {
@@ -49,4 +52,8 @@ export type {
   ReviewThreadComment,
   SubmittedReview,
   SubmittedReviewState,
+  ThreadKind,
+  WebhookEvent,
+  WebhookIntake,
+  WebhookRequest,
 } from '@tolva/plugin';

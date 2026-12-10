@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DaemonStatus, RunningItem } from '../../../runtime/daemon/status-file.ts';
-import { processAlive } from '../../../runtime/daemon/process.ts';
+import type { DaemonStatus, RunningItem } from '@tolva/runtime/daemon/status-file.ts';
+import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import { drainDaemon, type DrainDependencies } from './drain.ts';
 
 const stuckItem = {

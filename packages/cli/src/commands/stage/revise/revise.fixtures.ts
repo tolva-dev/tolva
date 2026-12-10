@@ -1,14 +1,11 @@
 import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
+import type { FailedLog } from '@tolva/runtime/forge/ci-logs.ts';
 import { vi } from 'vitest';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { reviseCommand } from './index.ts';
 
 export const branch = 'tolva/improve/x';
@@ -49,6 +46,7 @@ export async function revise(
     config?: string;
     argv?: string[];
     agent?: Agent;
+    logs?: FailedLog[];
   } = {},
 ) {
   const forge = fakeForge({
@@ -69,6 +67,7 @@ export async function revise(
       reviseCommand(
         async () => forge,
         () => options.agent,
+        async () => options.logs ?? [],
       ),
     ] as never,
     io,

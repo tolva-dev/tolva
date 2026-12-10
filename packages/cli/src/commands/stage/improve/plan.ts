@@ -6,16 +6,16 @@ import {
   type Module,
 } from '@tolva/core';
 import { repositoryPulls, type ForgeView } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { baseCommit } from '../../../runtime/git/fetch.ts';
-import { readHistory } from '../../../runtime/history/history-store.ts';
-import { loadPurpose } from '../../../runtime/config/purpose.ts';
-import { hotspotsOf } from '../../../runtime/tools/hotspots.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
-import { measure } from '../../quality/check/measure.ts';
-import { ciArtifacts } from '../../../runtime/forge/ci-artifacts.ts';
-import { agentRulesOf, onlyArtifacts } from './agent-rules.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { readHistory } from '@tolva/runtime/history/history-store.ts';
+import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
+import { hotspotsOf } from '@tolva/runtime/tools/hotspots.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
+import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
+import { ciArtifacts } from '@tolva/runtime/forge/ci-artifacts.ts';
+import { agentRulesOf, onlyArtifacts, remeasurableIn } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';
 import { coolingDown } from './declined.ts';
 import { withHotspots } from './hotspots.ts';
@@ -57,7 +57,7 @@ export async function planIn(
   const fs = nodeFileSystem(path);
   const purpose = await loadPurpose(fs);
   const weights = purpose?.weights ?? {};
-  const agentRules = agentRulesOf(options.agent ? modules : []);
+  const agentRules = agentRulesOf(options.agent ? modules : [], remeasurableIn(ctx.config));
   const tools = toolSource(ctx, path);
   const report = await measure(fs, {
     modules,

@@ -23,17 +23,39 @@ export const intent = z.union([
   z.object({ kind: z.literal('followup'), title: z.string(), body: z.string() }),
 ]);
 
+/** What a call used: tokens (cache reads and writes are part of the input) and cost. */
+export const agentUsage = z.object({
+  inputTokens: z.int().nonnegative(),
+  outputTokens: z.int().nonnegative(),
+  cacheReadTokens: z.int().nonnegative().optional(),
+  cacheWriteTokens: z.int().nonnegative().optional(),
+  costUsd: z.number().nonnegative().optional(),
+});
+
+/** How a call is billed, the plan when known, and the plan's rate-limit windows after the call. */
+export const agentBilling = z.object({
+  mode: z.enum(['subscription', 'metered']),
+  plan: z.string().optional(),
+  windows: z
+    .array(
+      z.object({
+        name: z.string(),
+        usedPercent: z.number().min(0),
+        resetsAt: z.string().optional(),
+        windowMinutes: z.number().positive().optional(),
+      }),
+    )
+    .optional(),
+});
+
 export const agentRun = z.object({
   agent: z.string(),
   model: z.string().optional(),
   session: z.string().optional(),
   rounds: z.int().nonnegative(),
   durationMs: z.number().nonnegative(),
-  usage: z.object({
-    inputTokens: z.int().nonnegative(),
-    outputTokens: z.int().nonnegative(),
-    costUsd: z.number().nonnegative().optional(),
-  }),
+  usage: agentUsage,
+  billing: agentBilling.optional(),
 });
 
 const pathWhy = z.object({ path: z.string(), why: z.string() });

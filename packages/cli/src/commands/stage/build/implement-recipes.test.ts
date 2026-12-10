@@ -1,11 +1,11 @@
 import type { RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { editingAgent, editReply, type EditStep } from '../../../runtime/edits/edits.fixtures.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { editingAgent, editReply, type EditStep } from '@tolva/runtime/edits/edits.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { approvedBody, items, untyped } from './build.fixtures.ts';
 import { buildCommand } from './index.ts';
 import { planDraft } from './plan-issues.ts';
@@ -145,8 +145,8 @@ describe('stage:build --implement by work type', () => {
     ]);
     expect(forge.createPullRequest).not.toHaveBeenCalled();
     expect(vi.mocked(forge.comment).mock.calls[0]?.[1]).toContain('over its diff budget of 2');
-    expect(forge.addLabels).toHaveBeenCalledWith(21, ['tolva:replan']);
-    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:planned');
+    expect(forge.addLabels).toHaveBeenCalledWith(21, ['tolva:replan'], 'issue');
+    expect(forge.removeLabel).toHaveBeenCalledWith(5, 'tolva:planned', 'issue');
   });
 
   it('holds the change to the lower diffLines of its work type’s settings', async () => {

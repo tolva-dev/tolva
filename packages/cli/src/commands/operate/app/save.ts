@@ -2,8 +2,8 @@ import { chmod, mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { AppSetup, RegisteredApp } from '@tolva/core';
 import { Document, isMap, parseDocument } from 'yaml';
-import { deprecatedForgeSections } from '../../../runtime/forge/settings.ts';
-import { writeFileAtomic } from '../../../runtime/storage/atomic.ts';
+import { deprecatedForgeSections } from '@tolva/runtime/forge/settings.ts';
+import { writeFileAtomic } from '@tolva/runtime/storage/atomic.ts';
 
 export interface Saved {
   privateKeyPath: string;

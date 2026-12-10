@@ -1,8 +1,8 @@
 import { testFiles } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
-import type { AgentsFor } from '../../../runtime/agents.ts';
-import { exitCodes, type CommandContext } from '../../../runtime/cli/command.ts';
-import { heldBy } from '../../../runtime/stage/hold.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import { exitCodes, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { heldBy } from '@tolva/runtime/stage/hold.ts';
 import { buildRun, ideaArgument } from './build-run.ts';
 import { buildImplementations } from './implement.ts';
 import type { ImplementRound } from './implement-run.ts';

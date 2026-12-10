@@ -8,12 +8,12 @@ import {
 } from '@tolva/core';
 import type { IssueDetails } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
 import { openDecisionsCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const head = 'h'.repeat(40);
 const ideaBody = `Idea\n\n${fingerprintMarker(
@@ -62,6 +62,31 @@ describe('operate:decisions', () => {
       { number: 9, live: 'unchecked', note: 'offline', choices: verbs('discuss', 'park', 'drop') },
     ]);
   });
+
+  it('marks a decision unchecked when reading its subject fails', async () => {
+    const forge = fakeForge({
+      issue: vi.fn(async () => Promise.reject(new Error('rate limited'))),
+    });
+    const { envelope } = await decisions([asked('idea', 'issue/9', null)], async () => forge);
+    expect(envelope.result.decisions).toMatchObject([
+      { number: 9, live: 'unchecked', note: 'rate limited' },
+    ]);
+  });
+
+  it('offers the asked options of a topic no plugin registers here', async () => {
+    const refuse = async () => Promise.reject(new Error('offline'));
+    const event = asked('train:release', 'issue/4', null, ['ship', 'skip']);
+    const { envelope } = await decisions([event], refuse);
+    expect(envelope.result.decisions).toMatchObject([
+      {
+        live: 'unchecked',
+        choices: [
+          { verb: 'ship', argument: false },
+          { verb: 'skip', argument: false },
+        ],
+      },
+    ]);
+  });
 });
 
 function verbs(...names: string[]) {
@@ -76,7 +101,12 @@ function issueOf(number: number): IssueDetails {
 
 let sequence = 0;
 
-function asked(topic: string, where: string, version: string | null): RunEvent {
+function asked(
+  topic: string,
+  where: string,
+  version: string | null,
+  options: string[] = [],
+): RunEvent {
   sequence += 1;
   const at = `2026-11-30T09:00:0${sequence % 10}.000Z`;
   const [kind, number] = where.split('/');
@@ -85,7 +115,7 @@ function asked(topic: string, where: string, version: string | null): RunEvent {
     subject: { kind: kind as 'pull' | 'issue', number: Number(number) },
     payload: {
       ...{ id: `${topic}-${where}`, topic, about: where, question: `${topic}?`, where },
-      ...{ options: [], default: { verb: 'wait' } },
+      ...{ options, default: { verb: 'wait' } },
     },
   };
 }

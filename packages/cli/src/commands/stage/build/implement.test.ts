@@ -2,11 +2,11 @@ import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
 import type { Issue, OpenPullRequest } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { editingAgent, editReply, type EditStep } from '../../../runtime/edits/edits.fixtures.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { editingAgent, editReply, type EditStep } from '@tolva/runtime/edits/edits.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { approvedBody, items } from './build.fixtures.ts';
 import { implementationsDue } from './implement-due.ts';
 import { buildCommand } from './index.ts';
@@ -185,6 +185,32 @@ describe('stage:build --implement', () => {
       { kind: 'pull-request', target: 'tolva/build/5-csv-writer', applied: false },
     ]);
     expect(agent.prompts).toHaveLength(0);
+  });
+
+  it("posts the agent's comment intents on the pull request it opened", async () => {
+    const forge = forgeWith([planned(21)]);
+    const intents = [{ kind: 'comment' as const, body: 'Delimiter is configurable later.' }];
+    const changes = [{ path: 'src/csv.ts', why: 'CSV' }];
+    const reply = implemented({ result: evidence, intents, changes });
+    const agent = editingAgent([{ ...writesCsv, reply }]);
+    const { result } = await implement(forge, agent);
+    expect(result.implemented).toMatchObject([{ issue: 21, outcome: 'opened', pull: 30 }]);
+    expect(vi.mocked(forge.comment).mock.calls).toEqual([
+      [30, expect.stringContaining('Delimiter is configurable later.'), 'pull'],
+    ]);
+  });
+
+  it('holds the pull request when a hold lands while the agent works', async () => {
+    const forge = forgeWith([planned(21)]);
+    const agent = editingAgent([writesCsv]);
+    vi.mocked(forge.hold).mockImplementation(async () =>
+      agent.prompts.length > 0 ? 7 : undefined,
+    );
+    const { result } = await implement(forge, agent);
+    expect(result.implemented).toMatchObject([
+      { issue: 21, outcome: 'held', reason: 'held by #7 (tolva:hold)' },
+    ]);
+    expect(forge.createPullRequest).not.toHaveBeenCalled();
   });
 
   it('stops while the repository is held', async () => {

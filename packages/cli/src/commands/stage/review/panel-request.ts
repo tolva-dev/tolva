@@ -1,7 +1,7 @@
 import type { Spent } from '@tolva/core';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { attemptBudget } from '../../../runtime/limits/budget.ts';
-import { overWorkBudget } from '../../../runtime/limits/work.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { attemptBudget } from '@tolva/runtime/limits/budget.ts';
+import { overWorkBudget } from '@tolva/runtime/limits/work.ts';
 import { reviewLimits, type ReviewRequest } from './kinds.ts';
 import { runPanelReview, type PanelReview } from './panel.ts';
 

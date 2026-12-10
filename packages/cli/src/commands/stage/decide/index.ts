@@ -13,14 +13,14 @@ import {
   type Command,
   type CommandContext,
   type ExitCode,
-} from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
-import { personForge } from '../../../runtime/forge/forge.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
+} from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { personForge } from '@tolva/runtime/forge/forge.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
 import type { ForgeFactory } from '../land/index.ts';
-import { writeAccess, type WriteAccess } from '../../../runtime/writer/access.ts';
-import { throwFailure, type Written } from '../../../runtime/writer/writer.ts';
+import { writeAccess, type WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { throwFailure, type Written } from '@tolva/runtime/writer/writer.ts';
 import { renderDecide } from './render.ts';
 import { openDecision, type OpenDecision } from './subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';

@@ -1,5 +1,5 @@
 import { workSubjectText, type WorkItem } from '@tolva/core';
-import { SubjectBusy, type Release } from '../../../runtime/locks/subject.ts';
+import { SubjectBusy, type Release } from '@tolva/runtime/locks/subject.ts';
 import { commandArgs } from './args.ts';
 import type { PassDependencies } from './pass.ts';
 import { commands, type Swept } from './propose.ts';
@@ -13,7 +13,7 @@ import { messageOf } from './sweep.ts';
  */
 export async function runItem(
   item: WorkItem,
-  repo: Pick<Swept, 'path' | 'recordRuntime'>,
+  repo: Pick<Swept, 'path' | 'recordRuntime' | 'base'>,
   deps: PassDependencies,
 ): Promise<void> {
   const pull = item.subject.kind === 'pull' ? { pull: item.subject.number } : {};
@@ -36,7 +36,7 @@ async function hold(item: WorkItem, deps: PassDependencies): Promise<Release> {
 
 async function runCommand(
   item: WorkItem,
-  repo: Pick<Swept, 'path' | 'recordRuntime'>,
+  repo: Pick<Swept, 'path' | 'recordRuntime' | 'base'>,
   deps: PassDependencies,
 ): Promise<void> {
   const command = commands[item.kind] ?? item.kind;
@@ -46,6 +46,7 @@ async function runCommand(
   const args = [...commandArgs(item, options), ...bundle];
   try {
     const { output, ...ran } = await deps.runCommand([command, ...args], repo.path);
+    deps.settled?.keep(item, repo.base, ran.code);
     deps.log({
       event: 'command',
       repo: item.repo,

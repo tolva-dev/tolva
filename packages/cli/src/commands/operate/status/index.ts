@@ -1,25 +1,30 @@
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
 import {
   daemonStatusPath,
   readDaemonStatus,
   type DaemonStatus,
-} from '../../../runtime/daemon/status-file.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { processAlive } from '../../../runtime/daemon/process.ts';
+} from '@tolva/runtime/daemon/status-file.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import {
   storageReport,
   type StorageReport,
   type UsageSources,
-} from '../../../runtime/storage/usage.ts';
+} from '@tolva/runtime/storage/usage.ts';
 import { budgetsToday, type BudgetRow } from './budgets.ts';
+import { subscriptionStatus } from './subscription.ts';
+import type { SubscriptionRow } from '@tolva/core';
 import { renderStatus } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import { repositorySlug } from '@tolva/runtime/forge/repositories.ts';
 
 export interface StatusView {
   /** What the daemon last wrote, with whether it still runs; null when none ever ran. */
   daemon: (DaemonStatus & { alive: boolean }) | null;
   /** Today's model spend: the machine first, then each configured repository. */
   budgets: BudgetRow[];
+  /** The subscription windows the agents last reported, against the owner's ceilings. */
+  subscription: SubscriptionRow[];
   /** Disk use per store and what the last prune removed. */
   storage: StorageReport;
 }
@@ -53,15 +58,18 @@ export function daemonStatusCommand(
       try {
         const budgets = budgetsToday({
           read: log.query,
-          repositories: ctx.config.owner?.repositories ?? [],
+          repositories: (ctx.config.owner?.repositories ?? []).map(repositorySlug),
           machine: ctx.config.owner?.scheduler?.budget,
           budget: ctx.config.owner?.agents?.budget,
           now,
         });
+        const ceilings = ctx.config.owner?.agents?.limits?.subscription;
+        const subscription = subscriptionStatus(log.query, now, ceilings);
         const daemon = status ? { ...status, alive: alive(status, now, dependencies) } : null;
         const sources = { env: ctx.env, home: ctx.home, owner: ctx.config.owner, read: log.query };
         const storage = await (dependencies.storage ?? storageReport)(sources);
-        return { result: { daemon, budgets, storage }, effects: [], exitCode: exitCodes.ok };
+        const result = { daemon, budgets, subscription, storage };
+        return { result, effects: [], exitCode: exitCodes.ok };
       } finally {
         log.close();
       }

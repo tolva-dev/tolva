@@ -13,10 +13,72 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Restore the eslint, prettier, and tsc caches of earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache
+          key: lint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js', '.prettierrc*', 'tsconfig*.json') }}-${{ github.run_id }}
+          restore-keys: lint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js', '.prettierrc*', 'tsconfig*.json') }}-
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Generated docs reference is up to date
+        run: pnpm --filter site gen && git diff --exit-code -- site/src/content/docs/reference
+      - run: pnpm --filter site build
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - name: Upload test results (CI contract)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tolva-tests
+          path: reports/junit.xml
+      - name: Upload coverage (CI contract)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tolva-coverage
+          path: coverage/lcov.info
+
+  # The required check: it passes only when lint, test, and rust passed, then measures tolva with
+  # their reports and the engine the rust job built.
+  check:
+    if: ${{ !cancelled() }}
+    needs: [lint, test, rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Lint, test, and rust passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "lint, test, rust: $RESULTS"
+          [ "$(echo "$RESULTS" | tr ' ' '\n' | sort -u)" = success ]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -27,13 +89,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - run: pnpm build
-      - name: Generated docs reference is up to date
-        run: pnpm --filter site gen && git diff --exit-code -- site/src/content/docs/reference
-      - run: pnpm --filter site build
+      - name: tolva-ci stays within its size and startup budget
+        run: pnpm --filter @tolva/ci budget
       - name: Smoke test the bundled CLI
         run: node packages/cli/dist/tolva.js repo:doctor
       - name: SBOM with licenses from the installed packages (CI contract)
@@ -46,22 +104,35 @@ jobs:
         with:
           name: tolva-sbom
           path: reports/sbom.cdx.json
-      - name: Install the toolchain rust-toolchain.toml pins
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Build tolva-metrics and put it on the PATH outside the checkout, so tolva measures itself with it
-        run: |
-          cargo build --locked --release -p tolva-metrics
-          install -D target/release/tolva-metrics "$RUNNER_TEMP/bin/tolva-metrics"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Keep the engine for the verify and record jobs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: The engine the rust job built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engine
-          path: target/release/tolva-metrics
-          retention-days: 1
+          path: ${{ runner.temp }}/bin
+      - name: Put tolva-metrics on the PATH outside the checkout, so tolva measures itself with it
+        run: |
+          chmod +x "$RUNNER_TEMP/bin/tolva-metrics"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Restore the tools and tool outputs tolva cached in earlier runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/tolva/tools
+            ~/.cache/tolva/releases
+          key: tolva-cache-${{ github.run_id }}
+          restore-keys: tolva-cache-
       - name: Install the pinned analysis tools and let tolva fetch the pinned packages
         run: scripts/ci-tools.sh
+      - name: Test results of the test job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tolva-tests
+          path: reports
+      - name: Coverage of the test job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tolva-coverage
+          path: coverage
       - name: Collect CI contract artifacts for tolva
         run: mkdir -p reports/artifacts/tolva-coverage && cp coverage/lcov.info reports/artifacts/tolva-coverage/
       - name: Check tolva with tolva (CI contract findings)
@@ -74,24 +145,12 @@ jobs:
           junit: reports/junit.xml
           sarif: reports/tolva.sarif
           sbom: reports/sbom.cdx.json
-      - name: Upload test results (CI contract)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tolva-tests
-          path: reports/junit.xml
       - name: Upload findings (CI contract)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tolva-findings
           path: reports/tolva.sarif
-      - name: Upload coverage (CI contract)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tolva-coverage
-          path: coverage/lcov.info
 
   rust:
     runs-on: ubuntu-latest
@@ -103,6 +162,14 @@ jobs:
       - name: Install the toolchain rust-toolchain.toml pins
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build tolva-metrics once, for the check, verify, and record jobs
+        run: cargo build --locked --release -p tolva-metrics
+      - name: Keep the engine for the check, verify, and record jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine
+          path: target/release/tolva-metrics
+          retention-days: 1
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
@@ -133,13 +200,13 @@ jobs:
           AR_wasm32_wasip1: llvm-ar
         run: cargo build --locked --release -p tolva-metrics --target wasm32-wasip1
       - name: The build measures the golden fixtures as expected, through tolva's WASI runner
-        run: node scripts/engine-golden.ts node --no-warnings "$PWD/packages/cli/src/runtime/tools/wasi-run.ts" "$PWD/target/wasm32-wasip1/release/tolva-metrics.wasm"
+        run: node scripts/engine-golden.ts node --no-warnings "$PWD/packages/runtime/src/tools/wasi-run.ts" "$PWD/target/wasm32-wasip1/release/tolva-metrics.wasm"
       - name: The crate's tests pass on WASI
         env:
           CC_wasm32_wasip1: clang
           AR_wasm32_wasip1: llvm-ar
         run: |
-          export CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-warnings $PWD/packages/cli/src/runtime/tools/wasi-run.ts --dir $PWD"
+          export CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-warnings $PWD/packages/runtime/src/tools/wasi-run.ts --dir $PWD"
           cargo test --locked --target wasm32-wasip1 -p tolva-metrics
 
   bench:

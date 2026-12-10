@@ -1,17 +1,13 @@
 import { join } from 'node:path';
 import { outputOf, parseImproveMarker, type Module, type ProviderContext } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { recordingTools, toy, toyModule } from '../../../runtime/tools/tools.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { recordingTools, toy, toyModule } from '@tolva/runtime/tools/tools.fixtures.ts';
 import { improveCommand } from './index.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 
 const files = {
   '.github/workflows/ci.yml':
@@ -220,6 +216,18 @@ describe('stage:improve', () => {
     await commitOnMain(root, { '.tolva/config.yml': config });
     git('switch', '-q', 'feature');
     expect(await outcome()).toBe('idle');
+  });
+
+  it('plans a deterministic fix with no agent on the PATH', async () => {
+    const { root } = await repositoryWithRemote(files);
+    const system = { ...fakeIo().system, commandExists: () => false };
+    const io = fakeIo({}, { cwd: root, system });
+    const command = improveCommand(builtinModules, async () => forgeWith());
+    await run(['improve', '--json', '--dry-run'], [command] as never, io);
+    expect(JSON.parse(io.out.join('\n')).result).toMatchObject({
+      outcome: 'planned',
+      rule: 'actions/unpinned-action',
+    });
   });
 
   it('refuses fixes that touch tests', async () => {

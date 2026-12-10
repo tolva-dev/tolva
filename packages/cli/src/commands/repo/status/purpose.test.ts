@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { commands } from '../../../registry.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { commands } from '../../../registry.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { statusCommand } from './index.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const purpose = `# Purpose
 
@@ -99,6 +99,18 @@ describe('repo:status', () => {
     expect((await output(['status'], broken, [empty] as never)).out).toContain(
       'Purpose: written, 3 issue(s)',
     );
+  });
+  it('counts the features by status', async () => {
+    const feature = (id: string, status: string) =>
+      `---\nid: ${id}\nstatus: ${status}\n---\n\n# ${id}\n\n## Claims\n\n- Works.\n`;
+    const root = await inRepo({
+      '.tolva/features/a.md': feature('a', 'goal'),
+      '.tolva/features/b.md': feature('b', 'goal'),
+      '.tolva/features/c.md': feature('c', 'invariant'),
+    });
+    const empty = statusCommand(builtinModules, async () => []);
+    const { out } = await output(['status'], root, [empty] as never);
+    expect(out).toContain('Features: 0 proposed, 2 goal, 1 invariant, 0 retired');
   });
 });
 

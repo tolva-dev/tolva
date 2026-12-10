@@ -5,11 +5,11 @@ import {
   pickAgents,
   type AgentPicker,
   type AgentsFor,
-} from '../../../runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { defaultPolicy } from '../../../runtime/config/policy.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+} from '@tolva/runtime/agents.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { buildApproved, type ApprovedRun, type Built } from './approved.ts';
 import { buildRun, ideaArgument } from './build-run.ts';
@@ -20,7 +20,7 @@ import { describeImplementation, implement } from './implement-command.ts';
 import type { ImplementRound } from './implement-run.ts';
 import { lazy } from './lazy.ts';
 import { buildPlan } from './plan-step.ts';
-import { repositoryWork, withSubjectLock } from '../../../runtime/locks/subject.ts';
+import { repositoryWork, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface BuildView {

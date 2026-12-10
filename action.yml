@@ -52,7 +52,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         REPORTS: ${{ steps.reports.outputs.dir }}
-      run: node "$GITHUB_ACTION_PATH/packages/cli/dist/tolva.js" stage:verify --ci --artifacts "$REPORTS"
+      run: node "$GITHUB_ACTION_PATH/packages/ci/dist/tolva-ci.js" stage:verify --ci --artifacts "$REPORTS"
     - name: Keep coverage for tolva
       if: ${{ github.event_name == 'push' && inputs.lcov != '' }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -81,7 +81,7 @@ runs:
         [ -e "$LICENSES" ] || { echo "tolva: $LICENSES not found, skipping tolva-sbom"; exit 0; }
         sbom="$RUNNER_TEMP/tolva-sbom/sbom.cdx.json"
         mkdir -p "$(dirname "$sbom")"
-        node "$GITHUB_ACTION_PATH/packages/cli/dist/tolva.js" quality:sbom "$LICENSES" > "$sbom"
+        node "$GITHUB_ACTION_PATH/packages/ci/dist/tolva-ci.js" quality:sbom "$LICENSES" > "$sbom"
         echo "path=$sbom" >> "$GITHUB_OUTPUT"
     - name: Keep the SBOM for tolva
       if: ${{ steps.sbom.outputs.path != '' }}

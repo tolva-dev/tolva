@@ -6,7 +6,7 @@ import {
   type DecisionComment,
 } from '@tolva/core';
 import { repositoryPulls, type ForgeView, type Issue } from '@tolva/forge';
-import { authorsWhoWrite } from '../../../runtime/stage/answers.ts';
+import { authorsWhoWrite } from '@tolva/runtime/stage/answers.ts';
 import { approvedIdeas, featureStep, stepDue } from './feature-step.ts';
 import { discussedIdeas, goalIdeas, roundDue } from './ideas.ts';
 
@@ -42,7 +42,7 @@ export async function discussionOf(
   forge: ForgeView,
   idea: Issue,
 ): Promise<{ comments: DecisionComment[]; writers: ReadonlySet<string> }> {
-  const comments = await forge.issueComments(idea.number);
+  const comments = await forge.issueComments(idea.number, 'issue');
   const people = comments.filter((comment) => !isOwn(comment.body));
   return { comments, writers: await authorsWhoWrite(forge, people) };
 }

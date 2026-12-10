@@ -144,7 +144,7 @@ jobs:
         if: ${{ matrix.key != 'darwin-x64' }}
         run: |
           if [ "$TARGET" = wasm32-wasip1 ]; then
-            set -- node --no-warnings "$PWD/packages/cli/src/runtime/tools/wasi-run.ts" "$PWD/$FILE"
+            set -- node --no-warnings "$PWD/packages/runtime/src/tools/wasi-run.ts" "$PWD/$FILE"
           else
             set -- "$PWD/$FILE"
           fi

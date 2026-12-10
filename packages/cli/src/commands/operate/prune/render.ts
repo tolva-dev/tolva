@@ -1,4 +1,4 @@
-import { bytesText } from '../../../runtime/storage/usage.ts';
+import { bytesText } from '@tolva/runtime/storage/usage.ts';
 import type { PruneView } from './index.ts';
 
 /** One line per store that lost something, then the total. */

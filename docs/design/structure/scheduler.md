@@ -134,7 +134,13 @@ scheduler:
 ```yaml
 # ~/.config/tolva/config.yml (owner)
 scheduler:
-  budget: { calls: 200, costUsd: 20 } # machine-wide per UTC day, over every repository
+  budget: # machine-wide, over every repository
+    calls: 200 # per UTC day
+    costUsd: 20
+    monthly: { costUsd: 300 } # per UTC calendar month
+agents:
+  limits:
+    subscription: { session: 80, weekly: 90 } # percent of a flat-rate plan's windows
 ```
 
 ## Concurrency and admission
@@ -165,7 +171,8 @@ and left for a later pass.
 | Open Build implementations | `build.wip` (default 1)                | Repository                | Repository policy                       |
 | Write rates                | [writes](writes.md#rate-limits)        | Repository and kind       | Owner config; policy may lower          |
 | Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind | Owner `agents.budget`; policy may lower |
-| Model calls and cost       | unlimited                              | Machine, per day          | Owner `scheduler.budget`                |
+| Model calls and cost       | unlimited                              | Machine, per day, month   | Owner `scheduler.budget`                |
+| Subscription utilization   | unlimited                              | Each plan window          | Owner `agents.limits.subscription`      |
 
 An agent item claims the first runner [agent selection](llm.md) would use, and a review every runner
 its panel may use (reviewer and refuter), so agent items mostly run one at a time. Worktrees are
@@ -173,18 +180,26 @@ used by `revise`, `improve`, `learn`, `build-implement`, and `cases`; forge-only
 `decision`, and `promote`.
 
 Admission checks, in order: the hold, the subject lock, the resource limits, the forge quota, the
-budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
+subscription ceilings, the budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
 
 - **Hold.** Read once per repository per pass; it stops the kinds that change code, branches, or
   history (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
   `build-implement`, `cases`, `promote`, `release`).
 - **Forge quota.** Every item calls the forge; an exhausted quota holds every item, and one inside
   the reserve holds every tier but the reserve tiers ([forge quota](#forge-quota)).
-- **Budgets.** For items that call a model: the machine-wide daily budget, then the repository's
-  and the kind's daily budgets, under the work its command's reports name as their `stage`: the
+- **Subscription ceilings.** For items that call a model: a flat-rate plan window an agent last
+  reported at or over the owner's ceiling for it (`agents.limits.subscription`, percent per window
+  name: `session` for the 5-hour window, `weekly`, ...) holds them, `limited` with the window as the
+  reason and its reset as `until`, until the window resets
+  ([agent calls](run-log.md#agent-calls)). Any agent's window holds every agent item.
+- **Budgets.** For items that call a model: the machine-wide daily budget, the machine-wide and
+  the repository's monthly budgets (`scheduler.budget.monthly`, `agents.budget.monthly`, counted
+  from this UTC month's reports, `monthly budget of $300 for the machine spent`), then the
+  repository's and the kind's daily budgets, under the work its command's reports name as their `stage`: the
   item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
   and `stage:build` count `agents.budget.daily.kinds.build`. A `cases` item and every
   `feature:cases` run report as `cases`, so `agents.budget.daily.kinds.cases` limits them.
+  USD counts metered calls only: a subscription call adds its calls but no cost.
   What remains today, summed from `agent/report` usage in the run log, is compared with the item's
   `cost`: an item is held back once the day's budget is spent, or when its estimate does not fit in
   what is left; without an estimate only the first applies. The per-call budget
@@ -338,7 +353,22 @@ they name and runs only the items whose subjects they name, each with the trigge
 The first poll takes a baseline, and the poll before each sweep only moves the cursors. The sweep
 recovers anything an event missed, so events only make passes sooner. `/tolva` comments are kept in
 memory for a week for `waiting`; a restart forgets them, which only delays the subject to its tier.
-Webhooks, when a public endpoint exists, feed the same queue.
+Webhooks, where a public endpoint exists, feed the same triggers: `--webhook <[host:]port>`
+(127.0.0.1 unless a host is named) takes the deliveries of every forge with a
+[`webhook`](../interfaces/providers.md) intake whose secret the owner configured, refusing to start
+when none is. A delivery no intake claims is 404, one without the secret 401 (checked before the
+body is read; bodies over 5 MiB are 413), and every verified one 202. Its triggers are kept for the
+repository when the daemon tracks it and end the wait between polls at once, so the pass over the
+subjects they name runs without asking the forges; polling and the sweep go on as before and
+recover any delivery that was lost, so `--poll 0` with webhooks is safe.
+
+While polls or webhooks feed triggers, a sweep leaves a pull request item that already ran to an
+answer (exit `ok` or `negative`) on the same head and the same default branch head
+(`operate/daemon/settled.ts`): a new head, finished checks, a comment, or a merge triggers it, so
+rerunning review, revise, and land on every idle sweep only spent forge calls. A `waiting: person`
+item always runs, a triggered pass never leaves one, and an answer older than an hour runs again as
+the sweep's fallback. The record is in memory, so a restart runs every item once. With `--poll 0`
+and no webhooks the sweep is the only source, and it runs every item.
 
 ## Land serialization
 
