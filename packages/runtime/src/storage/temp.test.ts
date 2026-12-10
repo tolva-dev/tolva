@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runDir, tempBase, tempDir } from './temp.ts';
+import { removeTempDirs, runDir, runOwnerFile, tempBase, tempDir } from './temp.ts';
 import { machine } from './storage.fixtures.ts';
 
 const saved = process.env.TOLVA_TMP;
@@ -31,6 +31,19 @@ describe('tempDir', () => {
     expect(existsSync(first ?? '')).toBe(true);
     await rm(runDir(process.env), { recursive: true, force: true });
     expect(existsSync(await tempDir('again-'))).toBe(true);
+  });
+});
+
+describe('removeTempDirs', () => {
+  it('removes the run directory and the empty base, and a later tempDir starts a new one', async () => {
+    const { env } = await machine();
+    process.env.TOLVA_TMP = env.TOLVA_TMP;
+    const made = await tempDir('scratch-');
+    removeTempDirs();
+    expect([existsSync(made), existsSync(env.TOLVA_TMP)]).toEqual([false, false]);
+    await tempDir('again-');
+    expect(existsSync(join(runDir(process.env), runOwnerFile))).toBe(true);
+    removeTempDirs();
   });
 });
 

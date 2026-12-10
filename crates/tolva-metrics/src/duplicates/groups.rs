@@ -2,7 +2,7 @@
 
 use super::matches::{Match, Place, matches};
 use super::report::{CloneGroup, FileDuplication, Location};
-use super::{Options, Source};
+use super::source::{Options, Source};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
