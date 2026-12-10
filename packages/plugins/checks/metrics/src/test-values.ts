@@ -54,7 +54,7 @@ function testValueRule({ id, summary, unit, of }: TestValueSpec): Rule {
 }
 
 /** Test and other files among the engine's non-generated ones; undefined where it did not run. */
-export function splitFiles(input: RuleInput): SplitFiles | undefined {
+function splitFiles(input: RuleInput): SplitFiles | undefined {
   const files = outputIfRan(input, codeMetrics)?.filter(
     (file) => !isGenerated(file.path, input.ecosystems),
   );

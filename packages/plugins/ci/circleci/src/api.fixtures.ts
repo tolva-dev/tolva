@@ -4,7 +4,7 @@ export const sha = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 const store = 'https://output.circle-artifacts.com/output/job/5d0b';
 
 /** Recorded CircleCI v2 responses for `gh/o/r`, trimmed to the fields tolva reads and a few more. */
-export const recorded: Record<string, unknown> = {
+const recorded: Record<string, unknown> = {
   [`${apiBase}/project/gh/o/r/pipeline`]: {
     next_page_token: 'page-2',
     items: [

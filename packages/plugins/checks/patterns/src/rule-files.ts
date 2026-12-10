@@ -2,7 +2,7 @@ import { objectOf, type FileSystem } from '@tolva/plugin';
 import { parse } from 'yaml';
 
 /** Where a repository keeps its own Semgrep rules, by Semgrep's convention. */
-export const ruleFilePatterns = ['.semgrep.{yml,yaml}', '.semgrep/**/*.{yml,yaml}'];
+const ruleFilePatterns = ['.semgrep.{yml,yaml}', '.semgrep/**/*.{yml,yaml}'];
 
 /** The repository's Semgrep rule files, in a stable order. */
 export async function ruleFiles(fs: FileSystem): Promise<string[]> {
