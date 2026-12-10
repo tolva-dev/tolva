@@ -104,42 +104,62 @@ export interface VerifyOutcome {
 const blocking = new Set(['medium', 'high']);
 
 export function decideVerify(input: VerifyInput): VerifyOutcome {
-  const { quality, checks, transition, review, features, patchCoverage, runtime, smoke } = input;
-  const { differential, release, api } = input;
-  const failing = checks.filter((check) => check.conclusion === 'failure');
-  const pending = checks.filter((check) => check.conclusion === 'pending');
-  const ciStatus = input.skipChecks
-    ? 'skipped'
-    : failing.length > 0
-      ? 'fail'
-      : pending.length > 0
-        ? 'pending'
-        : 'pass';
-  const ci = { status: ciStatus, failing, pending } as const;
-  const breaches = quality.aspects
-    .flatMap((aspect) => aspect.indicators)
-    .filter((indicator) => indicator.status === 'breach' && indicator.baseStatus !== 'breach')
-    .map((indicator) => ({ id: indicator.id, from: indicator.baseStatus, to: indicator.status }));
-  const introduced = newSignals(quality).length;
-  const indicators = {
-    status: introduced > 0 || breaches.length > 0 ? 'fail' : 'pass',
-    newSignals: introduced,
-    breaches,
-  } as const;
+  const { quality, checks, transition } = input;
+  const ci = ciOf(checks, input.skipChecks);
+  const indicators = indicatorsOf(quality);
   const moves = { status: transition.length > 0 ? 'fail' : 'pass', findings: transition } as const;
-  const reviewed = review && {
-    ...review,
-    verdict: review.findings.some((finding) => blocking.has(finding.severity))
-      ? ('fail' as const)
-      : ('pass' as const),
-  };
   const verdicts = input.verdicts ?? { context: { origin: 'human', areas: [] }, head: '' };
   const { judged, tradeoff } = judgeFindings(input, {
     ...verdicts,
     pending: ci.status === 'pending',
   });
   const verdict = judged.verdict;
-  const optional = {
+  const optional = optionalOf(input, tradeoff);
+  return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
+}
+
+function ciOf(checks: ExternalCheck[], skipChecks: boolean | undefined): VerifyOutcome['ci'] {
+  const failing = checks.filter((check) => check.conclusion === 'failure');
+  const pending = checks.filter((check) => check.conclusion === 'pending');
+  const status = skipChecks
+    ? 'skipped'
+    : failing.length > 0
+      ? 'fail'
+      : pending.length > 0
+        ? 'pending'
+        : 'pass';
+  return { status, failing, pending };
+}
+
+function indicatorsOf(quality: DiffReport): VerifyOutcome['indicators'] {
+  const breaches = quality.aspects
+    .flatMap((aspect) => aspect.indicators)
+    .filter((indicator) => indicator.status === 'breach' && indicator.baseStatus !== 'breach')
+    .map((indicator) => ({ id: indicator.id, from: indicator.baseStatus, to: indicator.status }));
+  const introduced = newSignals(quality).length;
+  return {
+    status: introduced > 0 || breaches.length > 0 ? 'fail' : 'pass',
+    newSignals: introduced,
+    breaches,
+  };
+}
+
+function reviewedOf(review: ReviewOutcome | undefined): VerifyOutcome['review'] {
+  return (
+    review && {
+      ...review,
+      verdict: review.findings.some((finding) => blocking.has(finding.severity))
+        ? ('fail' as const)
+        : ('pass' as const),
+    }
+  );
+}
+
+/** The outcomes that only appear when their check ran. */
+function optionalOf(input: VerifyInput, tradeoff: TradeoffOutcome | undefined) {
+  const { features, patchCoverage, runtime, smoke, differential, release, api } = input;
+  const reviewed = reviewedOf(input.review);
+  return {
     ...(reviewed && { review: reviewed }),
     ...(features && { features }),
     ...(patchCoverage && { patchCoverage }),
@@ -150,7 +170,6 @@ export function decideVerify(input: VerifyInput): VerifyOutcome {
     ...(api && { api }),
     ...(tradeoff && { tradeoff }),
   };
-  return { verdict, findings: judged.findings, ci, indicators, transition: moves, ...optional };
 }
 
 function judgeFindings(input: VerifyInput, options: Parameters<typeof judge>[1]) {

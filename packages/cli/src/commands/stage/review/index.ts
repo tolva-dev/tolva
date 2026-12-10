@@ -200,6 +200,32 @@ async function reviewHead(
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
   if (!reviews) return skip(noUpdateReason, noUpdateDetail(request.readers));
+  return judgedReview(ctx, access, reviews, { pull, files, origin, head, patchId, typed });
+}
+
+/** The verdict over every reviewer's outcome, with the overrides answered on this head. */
+async function judgedReview(
+  ctx: CommandContext,
+  access: WriteAccess,
+  reviews: CodeReviews,
+  {
+    pull,
+    files,
+    origin,
+    head,
+    patchId,
+    typed,
+  }: {
+    pull: PullRequestDetails;
+    files: DiffFile[];
+    origin: Origin;
+    head: string;
+    patchId: string;
+    typed: Awaited<ReturnType<typeof typeReview>>;
+  },
+): Promise<Reviewed> {
+  const { number } = pull;
+  const forge = access.view;
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
   const { overrides, events } = await readVerdictAnswers(forge, number, head);

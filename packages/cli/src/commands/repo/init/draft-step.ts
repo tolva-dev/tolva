@@ -20,6 +20,18 @@ export async function draftWith(
   return { agent: reviewer.name, draft };
 }
 
+/** The draft when it was asked for, its summary, and the drafted knowledge. */
+export async function draftStep(
+  context: CommandContext,
+  agentsFor: AgentsFor,
+  where: { root: string; base: string; repo: string },
+) {
+  const drafted = context.values.draft ? await draftWith(context, agentsFor, where) : undefined;
+  const draft = drafted && draftSummary(drafted);
+  const drafts = drafted?.draft.knowledge;
+  return { drafted, draft, drafts };
+}
+
 /** The draft as `repo:init` reports it: who drafted, what, and why it fell back to templates. */
 export function draftSummary({ agent, draft }: { agent: string; draft: Draft }) {
   return {

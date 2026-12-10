@@ -9,12 +9,12 @@ import { initBody } from './body.ts';
 import { initIdentity, originInstallUrl, type InstallUrlFor } from './identity.ts';
 import { renderInit, type InitResult } from './render.ts';
 import { originForge } from '@tolva/runtime/forge/forge.ts';
-import { suggestRuntime, withInvestigation } from './runtime-hints.ts';
+import { suggestRuntime } from './runtime-hints.ts';
 import { knowledgeFacts } from './knowledge-facts.ts';
 import { knowledgeFile } from './knowledge.ts';
 import { planned, proposedFiles } from './proposed-files.ts';
-import { investigateWith, investigationOf } from './investigate-step.ts';
-import { draftSummary, draftWith, withDraft } from './draft-step.ts';
+import { investigateStep } from './investigate-step.ts';
+import { draftStep, withDraft } from './draft-step.ts';
 import { appSecrets, artifactSetupOf, workflowFile, workflowSetupOf } from './workflow.ts';
 import { proposeInit } from './propose.ts';
 import { refreshable, stampGenerated, wholeFile } from './generated.ts';
@@ -93,18 +93,11 @@ async function init(
   const pick = boundAgents(agentsFor, agents, forges);
   const where = { root, base, repo: slugOf(forge.repo) };
   const declared = await suggestRuntime(fs, facts, ecosystems);
-  const investigated = context.values.investigate
-    ? await investigateWith(context, pick, declared, where)
-    : undefined;
-  const runtime = investigated ? withInvestigation(declared, investigated.found) : declared;
-  const investigation = investigated && investigationOf(investigated, runtime);
+  const { runtime, investigation } = await investigateStep(context, pick, declared, where);
   const known = await knowledgeFacts(fs, facts, runtime);
-  const drafted = context.values.draft ? await draftWith(context, pick, where) : undefined;
-  const draft = drafted && draftSummary(drafted);
-  const drafts = drafted?.draft.knowledge;
+  const { drafted, draft, drafts } = await draftStep(context, pick, where);
   const templates = await proposedFiles(fs, modules, { facts, ecosystems, runtime }, workflow);
   const written = drafted ? withDraft(templates, drafted.draft) : templates;
-  const whole = (file: FileChange) => wholeFile(file.path, workflow);
   if (context.values.update) {
     const generated = refreshable(written, workflow, Boolean(drafted?.draft.purpose));
     const updating = { repo: where.repo, fs, base, defaultBranch, runtime, knowledge: known };
@@ -116,10 +109,7 @@ async function init(
     });
     return done({ ...updated.result, ...(draft && { draft }) }, updated.effects);
   }
-  const candidates = [
-    ...written.map((file) => (whole(file) ? stampGenerated(file) : file)),
-    knowledgeFile(known, drafts),
-  ];
+  const candidates = [...stamped(written, workflow), knowledgeFile(known, drafts)];
   const files = await Promise.all(candidates.map(async (file) => planned(fs, file)));
   const changes = candidates.filter((_, index) => files[index]?.action === 'create');
   const tools = toolSource(context, root, base);
@@ -140,6 +130,11 @@ async function init(
   const proposal = { base, defaultBranch, branch, title, body, changes };
   const { pullRequest, effects } = await proposeInit(context, access, proposal);
   return done({ ...result, ...(pullRequest && { pullRequest }) }, effects);
+}
+
+/** The files with the generated stamp on those tolva writes whole. */
+function stamped(files: FileChange[], workflow: FileChange | undefined): FileChange[] {
+  return files.map((file) => (wholeFile(file.path, workflow) ? stampGenerated(file) : file));
 }
 
 function done(result: InitResult, effects: Effect[]) {
