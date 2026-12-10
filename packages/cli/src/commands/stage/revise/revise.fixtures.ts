@@ -3,7 +3,7 @@ import type { RunEvent } from '@tolva/core';
 import type { FailedLog } from '@tolva/runtime/forge/ci-logs.ts';
 import { vi } from 'vitest';
 import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
-import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
 import { run } from '@tolva/runtime/cli/run.ts';
 import { reviseCommand } from './index.ts';
@@ -15,12 +15,14 @@ export const settings = [
   '  lockfile: "echo regenerated > pnpm-lock.yaml"',
 ].join('\n');
 
+/** A repository whose base holds the policy, with the change's branch pushed and main maybe moved. */
 export async function repository(
   base: Record<string, string>,
   change: Record<string, string>,
   onMain?: Record<string, string>,
+  config = settings,
 ) {
-  const repo = await repositoryWithRemote(base);
+  const repo = await repositoryWithRemote({ '.tolva/config.yml': config, ...base });
   repo.git('switch', '-q', '-c', branch);
   await writeFiles(repo.root, change);
   repo.git('commit', '-qam', 'change');
@@ -43,7 +45,6 @@ export async function revise(
   options: {
     checks?: unknown[];
     comments?: string[];
-    config?: string;
     argv?: string[];
     agent?: Agent;
     logs?: FailedLog[];
@@ -58,7 +59,6 @@ export async function revise(
     ),
     comments: vi.fn(async () => options.comments ?? []),
   });
-  await commitOnMain(root, { '.tolva/config.yml': options.config ?? settings });
   const events: RunEvent[] = [];
   const io = fakeIo({}, { cwd: root, events: (event) => events.push(event) });
   const code = await run(

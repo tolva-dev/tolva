@@ -20,5 +20,13 @@ export const reviseConfig = z
         "A shell command whose output (such as an engine's timings) is attached to the perf recipe's agent task as data. Read from the default branch only.",
       ),
     attempts: z.number().int().positive().optional(),
+    refreshBehind: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe(
+        "Bring the base into tolva's own green pull requests (Build, Improve) once they are this many commits behind it, so Verify judges them against the current base. Off when unset.",
+      ),
   })
   .optional();
