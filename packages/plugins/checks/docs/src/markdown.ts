@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import type { FileSystem, Provider } from '@tolva/core';
 import { isGenerated } from '@tolva/plugin';
 
-export interface MarkdownLink {
+interface MarkdownLink {
   path: string;
   line: number;
   target: string;
