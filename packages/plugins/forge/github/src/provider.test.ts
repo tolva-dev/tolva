@@ -124,6 +124,7 @@ describe('githubProvider', () => {
     const provider = githubProvider({ access: vi.fn() });
     expect(provider.matches('git@github.com:o/r.git')).toEqual(repo);
     expect(provider.cloneUrl?.('o/r')).toBe('https://github.com/o/r.git');
+    expect(provider.site?.(repo).web.pull).toBe('https://github.com/o/r/pull/{number}');
     const identity = { kind: 'user', source: 'GH_TOKEN' } as const;
     const credential = { identity, token: async () => 't', description: 'user token' };
     expect(provider.open(repo, credential).identity).toEqual(identity);

@@ -1,5 +1,6 @@
 import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
+import type { FailedLog } from '@tolva/runtime/forge/ci-logs.ts';
 import { vi } from 'vitest';
 import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
@@ -45,6 +46,7 @@ export async function revise(
     config?: string;
     argv?: string[];
     agent?: Agent;
+    logs?: FailedLog[];
   } = {},
 ) {
   const forge = fakeForge({
@@ -65,6 +67,7 @@ export async function revise(
       reviseCommand(
         async () => forge,
         () => options.agent,
+        async () => options.logs ?? [],
       ),
     ] as never,
     io,

@@ -22,16 +22,15 @@ export const graphView: View = {
         title: 'Dependency graph',
         body: notice('Choose a repository to see its import graph.'),
       };
-    const history = await readCommand<IndicatorsResult>(request.ctx, [
-      'operate:indicators',
-      '--repo',
-      request.repo,
+    const [history, links] = await Promise.all([
+      readCommand<IndicatorsResult>(request.ctx, ['operate:indicators', '--repo', request.repo]),
+      request.forge,
     ]);
     const measured =
       request.query.get('measure') === '1' && request.fromHere ? await measure(request) : undefined;
     const body = html`${section(
       'Over time',
-      indicatorsBody(history, (series) => series.indicator.startsWith('graph/')),
+      indicatorsBody(history, (series) => series.indicator.startsWith('graph/'), undefined, links),
     )}
     ${section('Cycles', measured === undefined ? measureForm(request.repo) : measuredBody(measured), 'Files that import each other, measured on the clone’s working tree.')}`;
     return { title: 'Dependency graph', body };

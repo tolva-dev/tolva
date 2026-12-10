@@ -13,14 +13,21 @@ const snapshot = (overrides: Partial<ReviseSnapshot> = {}): ReviseSnapshot => ({
   blockedThisHead: false,
   attempts: 0,
   attemptLimit: 3,
-  failing: true,
+  failing: ['test'],
   configured: true,
+  agent: false,
   ...overrides,
 });
 
 describe('decideRevise', () => {
   it.each([
     ['fixes failing checks', snapshot(), 'revise', { push: 'fix' }],
+    [
+      'lets the agent fix failing checks without fix or test commands',
+      snapshot({ configured: false, agent: true }),
+      'revise',
+      { push: 'fix' },
+    ],
     [
       'merges a conflicting base',
       snapshot({ pull: pullDetails({ mergeability: 'conflict' }) }),
@@ -50,8 +57,11 @@ describe('decideRevise', () => {
   it.each([
     ['already revised this head', snapshot({ revisedThisHead: true })],
     ['the agent is blocked on this head', snapshot({ blockedThisHead: true, attempts: 3 })],
-    ['nothing to repair', snapshot({ failing: false })],
-    ['neither revise.fix nor revise.test is configured', snapshot({ configured: false })],
+    ['nothing to repair', snapshot({ failing: [] })],
+    [
+      'neither revise.fix, revise.test, nor a repair agent is configured',
+      snapshot({ configured: false }),
+    ],
     [
       'a rebase was already requested for this head',
       snapshot({

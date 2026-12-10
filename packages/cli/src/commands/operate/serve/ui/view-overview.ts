@@ -1,35 +1,47 @@
 import type { StatusView } from '../../../repo/status/index.ts';
 import type { DecisionsView } from '../../decisions/index.ts';
 import type { LogView } from '../../log/index.ts';
-import { html } from './html.ts';
+import { href, html, link } from './html.ts';
 import { aspectsSection, hotspotsSection, statusSection } from './overview-status.ts';
-import { tradeoffSection, type TradeoffView } from './overview-tradeoff.ts';
-import { openWorkSection, repositoriesSection } from './overview-work.ts';
+import { repositoriesBody } from './overview-repos.ts';
+import type { TradeoffView } from './overview-tradeoff.ts';
+import { openWorkSection } from './overview-work.ts';
 import { readCommand, readInClone, repoFlag, type Reader } from './read.ts';
+import { readCatalog } from './repo-catalog.ts';
+import { tradeoffSummary } from './tradeoff-summary.ts';
 import type { View } from './view.ts';
 
-/** Every repository at a glance, or one repository: status, aspects, hotspots, and open work. */
+/** Every repository at a glance, or one repository: status, open work, trade-off, and hotspots. */
 export const overviewView: View = {
   path: '/',
   label: 'Overview',
-  async render({ ctx, repo }) {
-    const [decisions, log] = await Promise.all([
+  async render({ ctx, repo, forge }) {
+    const [decisions, links] = await Promise.all([
       readCommand<DecisionsView>(ctx, ['operate:decisions', ...repoFlag(repo)]),
-      readEvents(ctx, repo),
+      forge,
     ]);
     const open = decisions.ok ? decisions.result.decisions : [];
-    if (!repo) return { title: 'Overview', body: repositoriesSection(log, open), refresh: 60 };
-    const [status, tradeoff] = await Promise.all([
+    if (!repo)
+      return {
+        title: 'Repositories',
+        lede: 'Every repository tolva works on from this machine, with what is open and what waits for you.',
+        body: repositoriesBody(await readCatalog(ctx), open, new Date(), links),
+        refresh: 60,
+      };
+    const [status, tradeoff, log] = await Promise.all([
       readInClone<StatusView>(ctx, repo, ['repo:status']),
       readInClone<TradeoffView>(ctx, repo, ['quality:tradeoff']),
+      readEvents(ctx, repo),
     ]);
-    const body = html`${statusSection(status)} ${openWorkSection(repo, open, log)}
-    ${tradeoffSection(tradeoff, aspectsSection(status), repo)} ${hotspotsSection(status)}`;
+    const at = { repo, links };
+    const body = html`${statusSection(status, at)} ${openWorkSection(repo, open, log, links)}
+      <p>${link(href('/pulls', { repo }), 'Every pull request and issue')}</p>
+      ${tradeoffSummary(tradeoff, repo)} ${aspectsSection(status)} ${hotspotsSection(status, at)}`;
     return { title: repo, body, refresh: 60 };
   },
 };
 
-async function readEvents(ctx: Reader, repo: string | undefined) {
+async function readEvents(ctx: Reader, repo: string) {
   const read = (kind: string) =>
     readCommand<LogView>(ctx, [
       'operate:log',

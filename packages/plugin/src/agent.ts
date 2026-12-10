@@ -1,4 +1,4 @@
-import type { JsonSchema } from './agent-contract.ts';
+import type { Billing, JsonSchema } from './agent-contract.ts';
 
 /** A registered agent runner's id, such as claude or codex. */
 export type AgentName = string;
@@ -16,6 +16,8 @@ export interface AgentPrompt {
   timeoutMs?: number;
   /** `write` lets the agent edit files in `cwd`; it never gets a shell. */
   mode?: 'read' | 'write';
+  /** Directories outside `cwd` the agent may read, such as the failing CI jobs' logs. */
+  readDirs?: readonly string[];
   /** Continue this session, so a follow-up prompt keeps the earlier context. */
   session?: string;
   /** Constrain the final reply to this JSON Schema; only sent to agents with `structuredOutput`. */
@@ -43,6 +45,8 @@ export interface AgentResult {
   session?: string;
   /** The model that answered, when the agent reports it. */
   model?: string;
+  /** How the call is billed, and the plan's rate-limit windows when it is a subscription. */
+  billing?: Billing;
 }
 
 /** What a runner can do beyond plain prompts, declared by its plugin. */

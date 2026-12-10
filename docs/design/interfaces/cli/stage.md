@@ -244,7 +244,8 @@ Exit codes: 0 for `pass` and `skipped`, 1 for `fail`, 3 for `waiting` and `needs
 
 Repairs a pull request tolva did not produce after it failed Verify, as [Revise](../../stages/revise.md)
 describes: where `revise.push` lets tolva push to the branch, deterministic repairs (`revise.fix`)
-and then an agent (`repair-tests` for failing tests, `resolve-conflicts` for source conflicts)
+and then an agent (`repair-tests` for failing checks, given their CI job logs, the fixes' output
+and diff, and the `revise.test` output; `resolve-conflicts` for source conflicts)
 within `revise.attempts`; elsewhere it asks the update bot that owns a conflicting pull request to
 rebase. Past the attempt limit it escalates. A `blocked` agent labels the pull request
 `tolva:needs-human` and comments with its blockers, which stops Revise on that head without counting
@@ -254,8 +255,9 @@ as an attempt; a `declined` one stops with its reason.
 tolva stage:revise <pr> [--dry-run]
 ```
 
-`result`: `{ number, head, repair, reason }`, `repair` being `none`, `push`, `comment` or `body` (a
-rebase request), or `escalate`. `effects`: the push and its comment, the rebase request, or the
+`result`: `{ number, head, repair, reason, checks?, logs? }`, `repair` being `none`, `push`,
+`comment` or `body` (a rebase request), or `escalate`; `checks` names the failing checks a fix was
+prepared for and `logs` the checks whose CI job logs the agent was given (never the log text). `effects`: the push and its comment, the rebase request, or the
 escalation's writes.
 
 Exit codes: 0 when there is nothing to repair; 3 after a repair (the new head waits for Verify),

@@ -68,7 +68,7 @@ describe('stage:revise pushed repairs', () => {
     const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'bad\n' });
     expect((await revise(root, head, {}, { checks: [] })).out).toContain('nothing to repair');
     expect((await revise(root, head, {}, { config: '' })).out).toContain(
-      'neither revise.fix nor revise.test is configured',
+      'neither revise.fix, revise.test, nor a repair agent is configured',
     );
     expect((await revise(root, head, {}, { argv: ['--dry-run'] })).out).toContain(
       'planned  push tolva/improve/x',

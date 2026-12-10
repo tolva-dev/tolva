@@ -39,7 +39,7 @@ payload schema ([`events`](../interfaces/providers.md#eventkindspec)); an unknow
 | `command/run`         | from the command                         | `command`, redacted `args`, `code`, `durationMs`, the output `envelope` (`result`, `effects`, `errors`) or raw text                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `signal/snapshot`     | repository or pull, SHA                  | `digest`, counts by rule, and `{ rule, fingerprint, severity }[]` when the digest changed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `agent/task`          | pull, issue, or repository, SHA          | `stage`, the [task](../interfaces/agent-contract.md#task) minus prompt and attachment text, digests per prompt layer, `outcome`, `checks`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `agent/report`        | pull, issue, or repository, SHA          | `stage`, `agent`, `model`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage` (`calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsd`), `tasks`, the full `reports`                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `agent/report`        | pull, issue, or repository, SHA          | `stage`, `agent`, `model`, `outcome` (`ran`, `error`, `skipped`, `failed`), `reason`, `usage` (`calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costUsd`), `billing` (`mode`: `subscription` or `metered`, `plan`, rate-limit `windows`), `tasks`, the full `reports`                                                                                                                                                                                                                                                                                                                    |
 | `finding`             | pull, head SHA                           | `status` and the judged [finding](../interfaces/verdicts.md#finding) with its `effect` and `because`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `verdict`             | pull, head SHA                           | `status` (`tolva/verify`, `tolva/review`), `origin` (verify), `verdict`, finding fingerprints per effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `decision/asked`      | the decision's subject                   | `id`, `topic`, `about`, `question`, `options`, `default`, `where` ([decisions](../interfaces/decisions.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -139,10 +139,14 @@ Every agent call is recorded, and budgeted, under a `stage`: the per-kind daily 
 scheduler's admission count usage by it. Its `agent/report` carries the `usage` the runner's CLI
 reported, summed over the call's rounds: input tokens (cache reads and writes included), output
 tokens, `cacheReadTokens` and `cacheWriteTokens` as parts of the input, and `costUsd` where the
-runner reports a cost (Claude Code's `--output-format json` gives `total_cost_usd`; Codex's
+runner reports a cost (Claude Code's `result` event gives `total_cost_usd`; Codex's
 `exec --json` gives tokens only), and the `model` that answered when the runner names it (Claude
-Code's main model by output, Codex the model the recipe asked for). [`operate:usage`](../interfaces/cli/operate.md#operateusage)
-sums them per day, repository, stage, recipe (from the run's `work/classified`), subject, and model.
+Code's main model by output, Codex the model the recipe asked for). It also carries the call's
+`billing` (also on each report's `run`): `subscription` for a flat-rate plan, with the plan and its
+rate-limit windows after the call, or `metered`; a report without one counts as metered.
+[`operate:usage`](../interfaces/cli/operate.md#operateusage) sums them per day, repository, stage,
+recipe (from the run's `work/classified`), subject, and model, pricing only metered calls, and
+reads each agent's latest windows from the reports.
 
 | Command                              | `stage`           | Task kinds                                           | Subject, version                |
 | ------------------------------------ | ----------------- | ---------------------------------------------------- | ------------------------------- |
@@ -175,17 +179,17 @@ pull request. Applied Improve `pull-open` writes carry the `number` they opened,
 
 ## Readers
 
-| Reader                                              | Reads                                                                         |
-| --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Trust levels](../overview/concepts.md#trust-level) | `operate:rates`: `pull/outcome`, Improve `pull-open`, `verdict`, `decision/*` |
-| [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides  |
-| `operate:usage` (the web UI's usage page)           | `agent/report` usage by day, repository, stage, recipe, subject, and model    |
-| Budgets and rate limits                             | Today's and this month's `agent/report` usage; `write` outcomes               |
-| Web UI and `operate:serve`                          | Latest `command/run` and `verdict` per pull request, open `decision/asked`    |
-| `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out     |
-| `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                 |
-| Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`    |
-| `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since |
+| Reader                                              | Reads                                                                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [Trust levels](../overview/concepts.md#trust-level) | `operate:rates`: `pull/outcome`, Improve `pull-open`, `verdict`, `decision/*`                                                          |
+| [Learning](../model/learning.md)                    | `decision/resolved` `by`, `agent/report` `declined` and `blocked`, overrides                                                           |
+| `operate:usage` (the web UI's usage page)           | `agent/report` usage by day, repository, stage, recipe, subject, and model                                                             |
+| Budgets and rate limits                             | Today's and this month's `agent/report` usage; the latest subscription windows; `write` outcomes                                       |
+| Web UI and `operate:serve`                          | Latest `command/run`, `verdict`, and `pull/outcome` per pull request or issue, open `decision/asked`, job analytics from `command/run` |
+| `operate:indicators` (the web UI's charts)          | Repository-level `indicator/value`, with `tolva/history` when checked out                                                              |
+| `operate:features` (the web UI's features table)    | Newest repository-level head `claim/result` per feature claim                                                                          |
+| Notifications                                       | `decision/*`, `write` (escalations, learn), `work/limited`, `notification`                                                             |
+| `operate:log`                                       | Any kind; filters `--kind`, `--subject pull/154`, plus today's repo and since                                                          |
 
 ## What stays in `tolva/history`
 

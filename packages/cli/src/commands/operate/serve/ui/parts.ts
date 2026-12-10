@@ -1,4 +1,5 @@
-import { html, type Html } from './html.ts';
+import { html, raw, type Html } from './html.ts';
+import { numericColumns } from './numeric.ts';
 
 type Cell = Html | string | number;
 
@@ -8,26 +9,33 @@ export interface TableOptions {
   rows: Cell[][];
   /** What the table says when it has no rows. */
   none: string;
+  /** Show the caption as the table's visible title, such as a table among several in a grid. */
+  titled?: boolean;
 }
 
-/** A captioned table that scrolls on its own at phone width, or a line saying it is empty. */
-export function table({ caption, head, rows, none }: TableOptions): Html {
+/**
+ * A captioned table that scrolls on its own at phone width, or a line saying it is empty. Columns
+ * holding only numbers align right.
+ */
+export function table({ caption, head, rows, none, titled }: TableOptions): Html {
   if (rows.length === 0) return empty(none);
+  const numeric = numericColumns(rows);
+  const align = (index: number) => (numeric[index] ? raw(' class="num"') : '');
   return html`<div class="table" role="region" aria-label="${caption}" tabindex="0">
     <table>
-      <caption class="sr-only">
+      <caption class="${titled ? 'title' : 'sr-only'}">
         ${caption}
       </caption>
       <thead>
         <tr>
-          ${head.map((name) => html`<th scope="col">${name}</th>`)}
+          ${head.map((name, index) => html`<th scope="col" ${align(index)}>${name}</th>`)}
         </tr>
       </thead>
       <tbody>
         ${rows.map(
           (row) =>
             html`<tr>
-              ${row.map((cell) => html`<td>${cell}</td>`)}
+              ${row.map((cell, index) => html`<td${align(index)}>${cell}</td>`)}
             </tr>`,
         )}
       </tbody>
@@ -63,6 +71,9 @@ const tones: Record<string, string> = {
   negative: 'bad',
   block: 'bad',
   breach: 'bad',
+  running: 'good',
+  stopped: 'bad',
+  over: 'bad',
   worse: 'bad',
   reverted: 'bad',
   critical: 'bad',
@@ -80,8 +91,11 @@ export function badge(word: string | null | undefined): Html {
 export function section(title: string, body: Html | Html[], intro?: string): Html {
   const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return html`<section aria-labelledby="${id}">
-    <h2 id="${id}">${title}</h2>
-    ${intro ? html`<p class="muted">${intro}</p>` : ''}${body}
+    <header class="section-head">
+      <h2 id="${id}">${title}</h2>
+      ${intro ? html`<p>${intro}</p>` : ''}
+    </header>
+    ${body}
   </section>`;
 }
 

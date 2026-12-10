@@ -12,6 +12,8 @@ import {
   type UsageSources,
 } from '@tolva/runtime/storage/usage.ts';
 import { budgetsToday, type BudgetRow } from './budgets.ts';
+import { subscriptionStatus } from './subscription.ts';
+import type { SubscriptionRow } from '@tolva/core';
 import { renderStatus } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 import { repositorySlug } from '@tolva/runtime/forge/repositories.ts';
@@ -21,6 +23,8 @@ export interface StatusView {
   daemon: (DaemonStatus & { alive: boolean }) | null;
   /** Today's model spend: the machine first, then each configured repository. */
   budgets: BudgetRow[];
+  /** The subscription windows the agents last reported, against the owner's ceilings. */
+  subscription: SubscriptionRow[];
   /** Disk use per store and what the last prune removed. */
   storage: StorageReport;
 }
@@ -59,10 +63,13 @@ export function daemonStatusCommand(
           budget: ctx.config.owner?.agents?.budget,
           now,
         });
+        const ceilings = ctx.config.owner?.agents?.limits?.subscription;
+        const subscription = subscriptionStatus(log.query, now, ceilings);
         const daemon = status ? { ...status, alive: alive(status, now, dependencies) } : null;
         const sources = { env: ctx.env, home: ctx.home, owner: ctx.config.owner, read: log.query };
         const storage = await (dependencies.storage ?? storageReport)(sources);
-        return { result: { daemon, budgets, storage }, effects: [], exitCode: exitCodes.ok };
+        const result = { daemon, budgets, subscription, storage };
+        return { result, effects: [], exitCode: exitCodes.ok };
       } finally {
         log.close();
       }

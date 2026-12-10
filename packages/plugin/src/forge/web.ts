@@ -1,6 +1,6 @@
 /**
  * Where a forge shows a repository on the web, as templates so reports stay plain data: the caller
- * fills in `{ref}`, `{path}`, `{sha}`, `{start}`, and `{end}`.
+ * fills in `{ref}`, `{path}`, `{sha}`, `{start}`, `{end}`, `{number}`, and `{id}`.
  */
 export interface RepoWeb {
   /** A file at a ref, such as `https://github.com/o/r/blob/{ref}/{path}`. */
@@ -13,6 +13,10 @@ export interface RepoWeb {
   lines: string;
   /** A pull request, such as `https://github.com/o/r/pull/{number}`. */
   pull?: string;
+  /** An issue, such as `https://github.com/o/r/issues/{number}`. */
+  issue?: string;
+  /** A CI run, such as `https://github.com/o/r/actions/runs/{id}`. */
+  run?: string;
 }
 
 /** What the forge accepts, for writers that have to fit. */

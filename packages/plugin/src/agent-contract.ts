@@ -76,6 +76,8 @@ export interface AgentTask {
     attachments: { name: string; text: string }[];
   };
   constraints: string[];
+  /** Directories outside the worktree the agent may read, such as the failing CI jobs' logs. */
+  readDirs?: string[] | undefined;
   budget: { timeoutMs?: number | undefined; maxCostUsd?: number | undefined };
   rounds: number;
   session?: string | undefined;
@@ -119,6 +121,31 @@ export interface AgentRun {
     cacheWriteTokens?: number | undefined;
     costUsd?: number | undefined;
   };
+  billing?: Billing | undefined;
+}
+
+/**
+ * How a call is paid for: `subscription` for a flat-rate plan the CLI is logged in to, `metered`
+ * for an API key or a cloud provider billed per token.
+ */
+export type BillingMode = 'subscription' | 'metered';
+
+/** One rate-limit window of a plan as the CLI last reported it. */
+export interface RateWindow {
+  /** `session` (the 5-hour window), `weekly`, or another window the CLI names, such as `weekly-opus`. */
+  name: string;
+  /** How much of the window is used, 0 to 100. */
+  usedPercent: number;
+  /** When the window resets, as an ISO time. */
+  resetsAt?: string | undefined;
+  windowMinutes?: number | undefined;
+}
+
+/** The billing mode of a call, the plan when the CLI says, and the plan's windows after it. */
+export interface Billing {
+  mode: BillingMode;
+  plan?: string | undefined;
+  windows?: RateWindow[] | undefined;
 }
 
 export type JsonSchema = Record<string, unknown>;

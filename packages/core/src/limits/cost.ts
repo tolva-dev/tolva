@@ -1,3 +1,4 @@
+import { meteredCostUsd } from '../usage/billing.ts';
 import type { EventQuery } from '../events/query.ts';
 import type { RunEvent } from '../events/run-event.ts';
 import type { Spent } from './spent.ts';
@@ -63,9 +64,9 @@ function perRun(stage: string, events: readonly RunEvent[]): Spent[] {
 
 function spentBy(reports: readonly Report[]): Spent {
   return reports.reduce(
-    (total, { payload: { usage } }) => ({
-      calls: total.calls + (usage?.calls ?? 1),
-      costUsd: total.costUsd + (usage?.costUsd ?? 0),
+    (total, { payload }) => ({
+      calls: total.calls + (payload.usage?.calls ?? 1),
+      costUsd: total.costUsd + meteredCostUsd(payload),
     }),
     { calls: 0, costUsd: 0 },
   );
