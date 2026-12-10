@@ -10,7 +10,7 @@ pub use found::Found;
 
 use super::scan::Scan;
 use super::tables::Markers;
-use crate::tree::{children, traverse};
+use crate::tree::{children, descendants, traverse};
 use std::ops::Range;
 use tree_sitter::Node;
 
@@ -28,7 +28,7 @@ pub fn cases(root: Node, scan: &Scan) -> Vec<Found> {
 
 /// The bytes of modules marked `#[cfg(test)]`.
 pub fn modules(root: Node, scan: &Scan) -> Vec<Range<usize>> {
-    traverse(root, |node| children(*node))
+    descendants(root)
         .filter(|node| node.is_named() && scan.table.tests.modules.contains(&node.kind()))
         .filter(|node| {
             markers::markers(*node, scan, Markers::Attributes)

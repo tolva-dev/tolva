@@ -15,6 +15,28 @@ where
     })
 }
 
+/// Every node from `root` down, in pre-order, walked with one cursor: the nodes `traverse` with
+/// `children` gives, in another order, without allocating per node.
+pub fn descendants(root: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    let mut cursor = root.walk();
+    let mut done = false;
+    std::iter::from_fn(move || {
+        if done {
+            return None;
+        }
+        let node = cursor.node();
+        if !cursor.goto_first_child() {
+            while !cursor.goto_next_sibling() {
+                if !cursor.goto_parent() {
+                    done = true;
+                    break;
+                }
+            }
+        }
+        Some(node)
+    })
+}
+
 pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
     // Leaves are most of a tree; skip allocating a cursor for them.
     if node.child_count() == 0 {
