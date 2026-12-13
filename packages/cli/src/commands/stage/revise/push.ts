@@ -13,7 +13,8 @@ import { runTests } from './agent-repair.ts';
 import { runFixes } from './fix-repair.ts';
 import { commit, shell } from './worktree-git.ts';
 
-export type PushMode = 'fix' | 'merge';
+/** `update` merges the base into a branch that is behind it; `merge` into one that conflicts. */
+export type PushMode = 'fix' | 'merge' | 'update';
 
 export interface PushSettings {
   fix: string[];
@@ -91,19 +92,23 @@ async function prepare(
       return { outcome: 'moved', detail: 'the branch moved' } satisfies PushOutcome;
     }
     const prepared =
-      mode === 'merge'
-        ? await mergeBase(path, { ref: pull.baseRef, sha: baseHead }, settings)
-        : await runFixes(path, settings);
+      mode === 'fix'
+        ? await runFixes(path, settings)
+        : await mergeBase(path, { ref: pull.baseRef, sha: baseHead }, settings);
     if (prepared) return prepared;
     const sha = (await git(path, ['rev-parse', 'HEAD'])).trim();
-    const detail =
-      mode === 'merge' ? 'merged the base and resolved its conflicts' : 'applied fixes';
-    return { outcome: 'ready', detail, sha } satisfies PushOutcome;
+    return { outcome: 'ready', detail: readyDetail[mode], sha } satisfies PushOutcome;
   } finally {
     await git(root, ['worktree', 'remove', '--force', path]).catch(() => undefined);
     await rm(dirname(path), { recursive: true, force: true });
   }
 }
+
+const readyDetail: Record<PushMode, string> = {
+  fix: 'applied fixes',
+  merge: 'merged the base and resolved its conflicts',
+  update: 'merged the base so the checks run against it',
+};
 
 async function mergeBase(
   path: string,

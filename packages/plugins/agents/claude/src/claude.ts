@@ -45,7 +45,7 @@ export function claudeAgent(
 }
 
 /** Claude Code's flags for the mode; each readable directory outside `cwd` is added with `--add-dir`. */
-export function claudeArgs(mode: 'read' | 'write', readDirs: readonly string[] = []): string[] {
+function claudeArgs(mode: 'read' | 'write', readDirs: readonly string[] = []): string[] {
   const tools = mode === 'write' ? [...readTools, ...writeTools] : readTools;
   const denied = mode === 'write' ? ['Bash'] : ['Bash', ...writeTools];
   const added = readDirs.flatMap((dir) => ['--add-dir', dir]);

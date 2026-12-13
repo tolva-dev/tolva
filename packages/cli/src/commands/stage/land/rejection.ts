@@ -27,8 +27,14 @@ export async function readRejection(
   const pushable = mayPush(ctx.config.repo?.revise ?? {}, origin, pull, forge.repo);
   if (failing.length === 0 || !pushable) return { reason, revising: false };
   const comments = await forge.comments(pull.number, 'pull');
-  const blocked = comments.some((comment) => comment.includes(reviseBlockedMarker(pull.headSha)));
+  const blocked = comments.some((comment) => blockedOn(comment, pull.headSha));
   return { reason, revising: !blocked && reviseFirst(failing, reviseAttempts(comments)) };
+}
+
+/** The agent was blocked on this head, on whichever base Revise keyed its marker by. */
+function blockedOn(comment: string, head: string): boolean {
+  const marker = reviseBlockedMarker(head);
+  return comment.includes(marker) || comment.includes(`${marker.slice(0, -' -->'.length)} base=`);
 }
 
 /** Close the rejected change, or wait while Revise has its one try at the failing checks. */

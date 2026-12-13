@@ -23,7 +23,7 @@ export const jscpdTool: ToolRequirement = {
   ],
 };
 
-export const reportFile = 'jscpd-report.json';
+const reportFile = 'jscpd-report.json';
 
 /** Every clone jscpd finds in the commit, where tolva-metrics cannot run. */
 export const jscpd: Provider<Clone[]> = {

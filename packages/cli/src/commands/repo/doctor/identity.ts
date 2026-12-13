@@ -11,7 +11,7 @@ import { ownerRegistry } from '@tolva/runtime/plugins.ts';
 import type { Registry } from '@tolva/runtime/registry.ts';
 import type { Check } from './index.ts';
 
-export interface IdentityReport {
+interface IdentityReport {
   check: Check;
   identity?: Identity;
 }

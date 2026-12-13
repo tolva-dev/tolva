@@ -16,6 +16,10 @@ where
 }
 
 pub fn children(node: Node<'_>) -> Vec<Node<'_>> {
+    // Leaves are most of a tree; skip allocating a cursor for them.
+    if node.child_count() == 0 {
+        return Vec::new();
+    }
     node.children(&mut node.walk()).collect()
 }
 

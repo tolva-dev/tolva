@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { improveMarker, reviseMarker, type RunEvent } from '@tolva/core';
+import { improveMarker, reviseBlockedMarker, reviseMarker, type RunEvent } from '@tolva/core';
 import type { Gate } from '@tolva/forge';
 import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
@@ -58,6 +58,12 @@ describe('stage:land closes what Verify rejected', () => {
     expect(first.forge.closePullRequest).not.toHaveBeenCalled();
     const tried = await land(improve, failing, [`fixed ${reviseMarker('h0')}`]);
     expect(tried.forge.closePullRequest).toHaveBeenCalledWith(5);
+  });
+
+  it('closes once the agent is blocked on the head, whatever base it was keyed by', async () => {
+    const failing: Gate[] = [rejected, { name: 'build', conclusion: 'failure' }];
+    const { forge } = await land(improve, failing, [reviseBlockedMarker('h'.repeat(40), 'b1')]);
+    expect(forge.closePullRequest).toHaveBeenCalledWith(5);
   });
 
   it('never closes a person’s pull request, whatever the status says', async () => {
