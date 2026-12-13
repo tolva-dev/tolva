@@ -37,7 +37,7 @@ export async function rubygemsUpstream(
 }
 
 /** The packaged files of a `.gem`: the `data.tar.gz` inside its outer tar. */
-export function gemFiles(gem: Uint8Array): Map<string, Uint8Array> {
+function gemFiles(gem: Uint8Array): Map<string, Uint8Array> {
   const data = untar(gem).get('data.tar.gz');
   if (!data) throw new Error('no data.tar.gz in the gem');
   return untarGz(data);

@@ -4,7 +4,7 @@ import type { Fetch } from './client.ts';
 
 export type { AppSettings } from './app-api.ts';
 
-export interface Installation {
+interface Installation {
   id: number;
   token: string;
   bot: GitAuthor;

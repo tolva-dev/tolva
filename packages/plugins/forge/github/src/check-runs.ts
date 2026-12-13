@@ -25,7 +25,7 @@ export async function setCheckRun(
 }
 
 /** The fields a create and an update share; a pending run stays in progress. */
-export function runBody({ name, conclusion, title, summary, annotations }: CheckRunInput) {
+function runBody({ name, conclusion, title, summary, annotations }: CheckRunInput) {
   const state =
     conclusion === 'pending' ? { status: 'in_progress' } : { status: 'completed', conclusion };
   return { name, ...state, output: { title, summary, annotations: annotations.map(toGitHub) } };
