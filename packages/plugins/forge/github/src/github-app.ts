@@ -18,7 +18,7 @@ interface InstallationRecord {
 }
 
 /** The app's slug, and its installation on the repository unless it is not installed there. */
-export interface AppAccess {
+interface AppAccess {
   slug: string;
   installation?: Installation;
 }
