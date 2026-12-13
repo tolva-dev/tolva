@@ -62,98 +62,20 @@ export async function gatherChange(
   const baseline = await releaseBase(root, candidate, base);
   const compared = baseline.commit;
   const isTest = testFiles(registry.ecosystems);
-  const artifacts = await headArtifacts(ctx, forge, head);
-  const bundles = await changeBundles(ctx, forge, compared);
-  const measured = await measureChange(
-    root,
-    { head, base: compared, origin, artifacts, ...bundles },
-    modules,
-    ctx,
-    isTest,
-  );
+  const context = { pull, modules, registry, agents, origin, isTest };
+  const outcomes = await measureOutcomes(ctx, forge, { head, base, compared }, context);
+  const { bundles, measured, api, diff, files, quality, patch } = outcomes;
   const { features } = measured;
-  const api = await apiOutcome(
+  const classified = await classifiedChange(
     ctx,
-    { base: compared, head },
-    {
-      ...{ modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
-      bundles,
-    },
+    forge,
+    { number, ...revisions, compared },
+    { ...context, files },
   );
-  const gains = await gainsOutcome(
-    ctx,
-    { base: compared, head },
-    { modules, ecosystems: registry.ecosystems, bundles },
-  );
-  const diff = await git(root, ['diff', '--no-color', base, head]);
-  const files = parseUnifiedDiff(diff);
-  const quality = scopedToChange(
-    measured.quality,
-    files.map((file) => file.path),
-  );
-  const threshold = ctx.config.repo?.verify?.patchCoverage;
-  const patch = await patchOutcome(
-    files,
-    { artifacts, formats: registry.reports },
-    measured.headFs,
-    threshold,
-  );
-  const readers = updateReaders(registry);
-  const change = await selectionChange(origin, pull, {
-    files,
-    revisions: { root, base, head },
-    readers,
-  });
-  const skipChecks = ctx.values.ci === true;
-  const typed = await classifyPull({
-    ...{ ctx, forge, registry, pull, head },
-    profile: pullProfile(pull, change, files, isTest),
-    ...(!skipChecks && { agentsFor: agents }),
-  });
-  const runtime = await verifyRuntime(
-    ctx,
-    { policy: baseHead, head, base: compared },
-    change,
-    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
-    { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
-  );
-  const checks = skipChecks
-    ? []
-    : await settledChecks(forge, head, secondsOption(ctx.values.wait, '--wait', 0));
-  const attributes = await gitOrUndefined(root, ['show', `${baseHead}:.gitattributes`]);
-  const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
-  const lockfiles = lockfileNames(registry.ecosystems);
-  const outside = outsideBudget(attributes, lockfiles, isTest);
-  const transition = [
-    ...transitionFindings(files, budget, isTest, outside),
-    ...(await ignoreFindings(root, { base, head }, files, {
-      modules,
-      ...(ctx.config.repo?.modules && { config: ctx.config.repo.modules }),
-    })),
-  ];
-  const configured = ctx.config.repo?.areas;
-  const summary = summarizeChange(
-    files,
-    { generated: generatedPaths(attributes, lockfiles), outside, test: isTest },
-    budget,
-    configured,
-  );
-  const areas = configured
-    ? areasOf(
-        files.map((file) => file.path),
-        configured,
-      )
-    : [];
-  const tradeoff = tradeoffInput({
-    policy: ctx.config.repo?.verify?.tradeoff,
-    weights: measured.baseWeights,
-    workType: typed?.classification.workType,
-    rule: change.improveRule,
-    claimed: origin === 'improve' ? parseImproveMarker(pull.body) : undefined,
-    summary,
-    patch,
-    api,
-    gains: withClaims(gains, features),
+  const { skipChecks, typed, runtime, checks } = classified;
+  const { transition, summary, areas, tradeoff } = await changeFindings(ctx, revisions, context, {
+    outcomes,
+    classified,
   });
   const answers = await readVerdictAnswers(forge, number, head);
   const release = await releaseCheck(
@@ -199,6 +121,153 @@ export async function gatherChange(
       ...runtime.outcomes,
     },
   };
+}
+
+type Pull = Awaited<ReturnType<ForgeView['pullRequest']>>;
+
+interface GatherContext {
+  pull: Pull;
+  modules: Module[];
+  registry: Awaited<ReturnType<typeof loadRegistry>>;
+  agents: ReturnType<typeof boundAgents>;
+  origin: ReturnType<typeof originOf>;
+  isTest: ReturnType<typeof testFiles>;
+}
+
+type Revisions = Awaited<ReturnType<typeof fetchRevisions>>;
+
+type Files = ReturnType<typeof parseUnifiedDiff>;
+
+/** Measures the change against the compared base: quality, API, gains, the diff, patch coverage. */
+async function measureOutcomes(
+  ctx: CommandContext,
+  forge: ForgeView,
+  { head, base, compared }: { head: string; base: string; compared: string },
+  { modules, registry, origin, isTest }: GatherContext,
+) {
+  const root = ctx.cwd;
+  const artifacts = await headArtifacts(ctx, forge, head);
+  const bundles = await changeBundles(ctx, forge, compared);
+  const measured = await measureChange(
+    root,
+    { head, base: compared, origin, artifacts, ...bundles },
+    modules,
+    ctx,
+    isTest,
+  );
+  const api = await apiOutcome(
+    ctx,
+    { base: compared, head },
+    {
+      ...{ modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
+      bundles,
+    },
+  );
+  const gains = await gainsOutcome(
+    ctx,
+    { base: compared, head },
+    { modules, ecosystems: registry.ecosystems, bundles },
+  );
+  const diff = await git(root, ['diff', '--no-color', base, head]);
+  const files = parseUnifiedDiff(diff);
+  const quality = scopedToChange(
+    measured.quality,
+    files.map((file) => file.path),
+  );
+  const threshold = ctx.config.repo?.verify?.patchCoverage;
+  const patch = await patchOutcome(
+    files,
+    { artifacts, formats: registry.reports },
+    measured.headFs,
+    threshold,
+  );
+  return { bundles, measured, api, gains, diff, files, quality, patch };
+}
+
+/** Classifies the pull request, runs its runtime cases, and waits for the other checks. */
+async function classifiedChange(
+  ctx: CommandContext,
+  forge: ForgeView,
+  { number, head, base, baseHead, compared }: Revisions & { number: number; compared: string },
+  { pull, registry, agents, origin, isTest, files }: GatherContext & { files: Files },
+) {
+  const root = ctx.cwd;
+  const readers = updateReaders(registry);
+  const change = await selectionChange(origin, pull, {
+    files,
+    revisions: { root, base, head },
+    readers,
+  });
+  const skipChecks = ctx.values.ci === true;
+  const typed = await classifyPull({
+    ...{ ctx, forge, registry, pull, head },
+    profile: pullProfile(pull, change, files, isTest),
+    ...(!skipChecks && { agentsFor: agents }),
+  });
+  const runtime = await verifyRuntime(
+    ctx,
+    { policy: baseHead, head, base: compared },
+    change,
+    caseJudge(ctx, { repo: slugOf(forge.repo), pull: number, head }, agents, typed?.settings),
+    { repo: slugOf(forge.repo), subject: `pull/${number}`, version: head },
+  );
+  const checks = skipChecks
+    ? []
+    : await settledChecks(forge, head, secondsOption(ctx.values.wait, '--wait', 0));
+  return { change, skipChecks, typed, runtime, checks };
+}
+
+/** The change's transition findings, its summary, the areas it touches, and its tradeoff input. */
+async function changeFindings(
+  ctx: CommandContext,
+  { head, base, baseHead }: Revisions,
+  { pull, modules, registry, origin, isTest }: GatherContext,
+  {
+    outcomes: { measured, api, gains, files, patch },
+    classified: { change, typed },
+  }: {
+    outcomes: Awaited<ReturnType<typeof measureOutcomes>>;
+    classified: Awaited<ReturnType<typeof classifiedChange>>;
+  },
+) {
+  const root = ctx.cwd;
+  const { features } = measured;
+  const attributes = await gitOrUndefined(root, ['show', `${baseHead}:.gitattributes`]);
+  const budget = budgetFor(origin, ctx.config.repo?.verify?.budget);
+  const lockfiles = lockfileNames(registry.ecosystems);
+  const outside = outsideBudget(attributes, lockfiles, isTest);
+  const transition = [
+    ...transitionFindings(files, budget, isTest, outside),
+    ...(await ignoreFindings(root, { base, head }, files, {
+      modules,
+      ...(ctx.config.repo?.modules && { config: ctx.config.repo.modules }),
+    })),
+  ];
+  const configured = ctx.config.repo?.areas;
+  const summary = summarizeChange(
+    files,
+    { generated: generatedPaths(attributes, lockfiles), outside, test: isTest },
+    budget,
+    configured,
+  );
+  const areas = configured
+    ? areasOf(
+        files.map((file) => file.path),
+        configured,
+      )
+    : [];
+  const tradeoff = tradeoffInput({
+    policy: ctx.config.repo?.verify?.tradeoff,
+    weights: measured.baseWeights,
+    workType: typed?.classification.workType,
+    rule: change.improveRule,
+    claimed: origin === 'improve' ? parseImproveMarker(pull.body) : undefined,
+    summary,
+    patch,
+    api,
+    gains: withClaims(gains, features),
+  });
+  return { transition, summary, areas, tradeoff };
 }
 
 const pollSeconds = 15;

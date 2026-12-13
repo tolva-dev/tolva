@@ -156,137 +156,215 @@ async function daemon(
   const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
   const lock = await dependencies.lock?.(ctx.env, ctx.home);
   try {
-    const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
-    const print = (event: Record<string, unknown>) =>
-      ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
-    const record = guardedSink(
-      (event) => runLog.append(event),
-      (message) => print({ event: 'error', message }),
-    );
-    const health = healthState();
-    const passEnv = { ...ctx.env, [passFetchedVariable]: '1' };
-    const hold = dependencies.holdSubject;
-    const owner = ctx.config.owner;
-    const deps = {
-      repositories: [...sources.keys()],
-      loops,
-      jobs,
-      dryRun: ctx.dryRun,
-      agentRunners: pickedRunnerIds(ctx, registry.agents),
-      clone: (slug: string) => dependencies.clone(root, slug, sources.get(slug) ?? slug),
-      ...(dependencies.pruneRefs && { pruneRefs: dependencies.pruneRefs }),
-      forgeFor: async (path: string) =>
-        observed.tracked(path, await dependencies.forgeFor(path, ctx.env)),
-      readPolicy: schedulerPolicy,
-      readLimits: repoLimits,
-      ...(loops.includes('record') && {
-        readRecordRuntime: (path: string) => recordRuntime(path, ctx.config.owner),
-      }),
-      decisions: loops.includes('decisions'),
-      triage: loops.includes('triage'),
-      build: loops.includes('build'),
-      ...(loops.includes('cases') && {
-        readUncovered: uncoveredCount,
-        readProposeClaims: proposeClaims,
-      }),
-      ...(loops.includes('release') && {
-        readRelease: async (path: string, forge: Forge) =>
-          releaseWork(path, forge, {
-            policy: await releasePolicy(path),
-            ecosystems: registry.ecosystems,
-          }),
-      }),
-      readHead: cloneHead,
-      topics: registry.topics,
-      read: runLog.query,
-      runCommand: (argv: string[], cwd: string) =>
-        timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query, env: passEnv })),
-      log: (event: Record<string, unknown>) => {
-        logEvent(print, record, event);
-        if (event.event === 'error') observed.tracker.update({ errors: (health.errors += 1) });
-      },
-      stopping: stop.stopping,
-      ...(hold && { holdSubject: (key: string) => hold(key, ctx.env) }),
-    };
-    const observed = observeDaemon({
-      settings: { pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
-      deadlines: owner?.scheduler?.deadlines,
-      stopping: stop.stopping,
-      write: (status) => dependencies.writeStatus(daemonStatusPath(ctx.env, ctx.home), status),
-      record: eventRecorder(record).record,
-      log: deps.log,
+    return await serveDaemon(ctx, dependencies, {
+      ...{ loops, jobs, interval, poll, port, stop, root },
+      ...{ registry, sources, webhooks, channels },
     });
-    const server =
-      port > 0 ? await startHealth(port, health, interval, observed.tracker.snapshot) : undefined;
-    const admit = observed.tracker.admitting(
-      createAdmit(
-        {
-          read: runLog.query,
-          budget: owner?.agents?.budget,
-          writes: owner?.writes?.limits,
-          machine: owner?.scheduler?.budget,
-          quotaReserve: owner?.scheduler?.quota?.reserve,
-          subscription: owner?.agents?.limits?.subscription,
-          now: () => new Date(),
-        },
-        { record: eventRecorder(record).record, log: deps.log },
-      ),
-    );
-    const retained = { prune: (before: string) => runLog.prune(before) };
-    const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
-    const storage = storageSweep({
-      ...{ env: ctx.env, home: ctx.home, owner },
-      ...{ record: eventRecorder(record).record, log: deps.log },
-    });
-    const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log, wake: stop.nudge });
-    const hooks = await listenForWebhooks(webhooks, watch.receive, deps.log);
-    const passDeps = {
-      ...{ ...deps, admit, comments: watch.comments },
-      ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
-      ...((poll > 0 || webhooks) && { settled: settledItems() }),
-    };
-    const notified = daemonNotify({
-      config: ctx.config.owner?.notifications,
-      channels,
-      ...{ read: runLog.query, record: eventRecorder(record).record, log: deps.log },
-      ...{ dryRun: ctx.dryRun, fetch: dependencies.fetch ?? fetch },
-    });
-    const passes = await runLoop({
-      once: Boolean(ctx.values.once),
-      intervalMs: interval,
-      pollMs: poll,
-      stopping: stop.stopping,
-      wait: stop.wait,
-      watch,
-      sweep: async () => {
-        const pruned = prune();
-        if (pruned) deps.log(pruned);
-        await storage();
-        const swept = await notified(runPass(passDeps));
-        releaseWhenIdle(observed.tracker.snapshot());
-        return swept;
-      },
-      triggered: (triggered) => notified(runPass(passDeps, triggered)),
-      passed: (count) => {
-        const lastPassAt = new Date().toISOString();
-        Object.assign(health, { passes: count, lastPassAt, stopping: stop.stopping() });
-        observed.tracker.update({ passes: count, lastPassAt });
-      },
-    });
-    await observed.heartbeat.stop({ state: 'stopped' });
-    const stuck = observed.tracker.snapshot().stuck;
-    if (stuck.length > 0) {
-      deps.log({ event: 'stopped', stuck });
-      dependencies.abandon?.();
-    }
-    stop.dispose();
-    server?.close();
-    hooks?.close();
-    runLog.close();
-    return { passes, ...(stuck.length > 0 && { stuck }) };
   } finally {
     await lock?.release();
   }
+}
+
+interface DaemonSetup {
+  loops: ReturnType<typeof parseLoops>;
+  jobs: number;
+  interval: number;
+  poll: number;
+  port: number;
+  stop: ReturnType<typeof stopSignal>;
+  root: string;
+  registry: Awaited<ReturnType<typeof ownerRegistry>>;
+  sources: Map<string, string>;
+  webhooks: Awaited<ReturnType<typeof webhookIntakes>>;
+  channels: ReturnType<typeof channelsOf>;
+}
+
+type RunLog = ReturnType<RunLogOpener>;
+type Print = (event: Record<string, unknown>) => void;
+type Observed = ReturnType<typeof observeDaemon>;
+
+/** Runs the passes under the daemon lock, then stops what the daemon started. */
+async function serveDaemon(
+  ctx: CommandContext,
+  dependencies: DaemonDependencies,
+  setup: DaemonSetup,
+): Promise<DaemonResult> {
+  const { loops, jobs, interval, poll, port, stop, registry, webhooks, channels } = setup;
+  const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
+  const { print, record } = runLogSinks(ctx, runLog);
+  const health = healthState();
+  const owner = ctx.config.owner;
+  const deps = passDependencies(ctx, dependencies, {
+    ...{ setup, runLog, record, print, health },
+    observing: () => observed,
+  });
+  const observed = observeDaemon({
+    settings: { pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
+    deadlines: owner?.scheduler?.deadlines,
+    stopping: stop.stopping,
+    write: (status) => dependencies.writeStatus(daemonStatusPath(ctx.env, ctx.home), status),
+    record: eventRecorder(record).record,
+    log: deps.log,
+  });
+  const server =
+    port > 0 ? await startHealth(port, health, interval, observed.tracker.snapshot) : undefined;
+  const admit = observed.tracker.admitting(daemonAdmit(ctx, runLog, record, deps.log));
+  const retained = { prune: (before: string) => runLog.prune(before) };
+  const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
+  const storage = storageSweep({
+    ...{ env: ctx.env, home: ctx.home, owner },
+    ...{ record: eventRecorder(record).record, log: deps.log },
+  });
+  const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log, wake: stop.nudge });
+  const hooks = await listenForWebhooks(webhooks, watch.receive, deps.log);
+  const passDeps = {
+    ...{ ...deps, admit, comments: watch.comments },
+    ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
+    ...((poll > 0 || webhooks) && { settled: settledItems() }),
+  };
+  const notified = daemonNotify({
+    config: ctx.config.owner?.notifications,
+    channels,
+    ...{ read: runLog.query, record: eventRecorder(record).record, log: deps.log },
+    ...{ dryRun: ctx.dryRun, fetch: dependencies.fetch ?? fetch },
+  });
+  const passes = await runLoop({
+    once: Boolean(ctx.values.once),
+    intervalMs: interval,
+    pollMs: poll,
+    stopping: stop.stopping,
+    wait: stop.wait,
+    watch,
+    sweep: async () => {
+      const pruned = prune();
+      if (pruned) deps.log(pruned);
+      await storage();
+      const swept = await notified(runPass(passDeps));
+      releaseWhenIdle(observed.tracker.snapshot());
+      return swept;
+    },
+    triggered: (triggered) => notified(runPass(passDeps, triggered)),
+    passed: (count) => {
+      const lastPassAt = new Date().toISOString();
+      Object.assign(health, { passes: count, lastPassAt, stopping: stop.stopping() });
+      observed.tracker.update({ passes: count, lastPassAt });
+    },
+  });
+  const stuck = await stopDaemon(dependencies, observed, deps.log, { stop, server, hooks, runLog });
+  return { passes, ...(stuck.length > 0 && { stuck }) };
+}
+
+/** Prints each event as a JSON line, and records events to the run log, printing what fails. */
+function runLogSinks(ctx: CommandContext, runLog: RunLog): { print: Print; record: EventSink } {
+  const print: Print = (event) =>
+    ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
+  const record = guardedSink(
+    (event) => runLog.append(event),
+    (message) => print({ event: 'error', message }),
+  );
+  return { print, record };
+}
+
+/** Stops the heartbeat and what the daemon started; items still stuck are left to `abandon`. */
+async function stopDaemon(
+  dependencies: DaemonDependencies,
+  observed: Observed,
+  log: Print,
+  started: {
+    stop: DaemonSetup['stop'];
+    server: Awaited<ReturnType<typeof startHealth>> | undefined;
+    hooks: Awaited<ReturnType<typeof listenForWebhooks>>;
+    runLog: RunLog;
+  },
+) {
+  await observed.heartbeat.stop({ state: 'stopped' });
+  const stuck = observed.tracker.snapshot().stuck;
+  if (stuck.length > 0) {
+    log({ event: 'stopped', stuck });
+    dependencies.abandon?.();
+  }
+  started.stop.dispose();
+  started.server?.close();
+  started.hooks?.close();
+  started.runLog.close();
+  return stuck;
+}
+
+/** What each pass reads and runs with; `observing` reaches the observer, built after these. */
+function passDependencies(
+  ctx: CommandContext,
+  dependencies: DaemonDependencies,
+  run: {
+    setup: DaemonSetup;
+    runLog: RunLog;
+    record: EventSink;
+    print: Print;
+    health: ReturnType<typeof healthState>;
+    observing: () => Observed;
+  },
+) {
+  const { setup, runLog, record, print, health, observing } = run;
+  const { loops, jobs, stop, root, registry, sources } = setup;
+  const passEnv = { ...ctx.env, [passFetchedVariable]: '1' };
+  const hold = dependencies.holdSubject;
+  return {
+    repositories: [...sources.keys()],
+    loops,
+    jobs,
+    dryRun: ctx.dryRun,
+    agentRunners: pickedRunnerIds(ctx, registry.agents),
+    clone: (slug: string) => dependencies.clone(root, slug, sources.get(slug) ?? slug),
+    ...(dependencies.pruneRefs && { pruneRefs: dependencies.pruneRefs }),
+    forgeFor: async (path: string) =>
+      observing().tracked(path, await dependencies.forgeFor(path, ctx.env)),
+    readPolicy: schedulerPolicy,
+    readLimits: repoLimits,
+    ...(loops.includes('record') && {
+      readRecordRuntime: (path: string) => recordRuntime(path, ctx.config.owner),
+    }),
+    decisions: loops.includes('decisions'),
+    triage: loops.includes('triage'),
+    build: loops.includes('build'),
+    ...(loops.includes('cases') && {
+      readUncovered: uncoveredCount,
+      readProposeClaims: proposeClaims,
+    }),
+    ...(loops.includes('release') && {
+      readRelease: async (path: string, forge: Forge) =>
+        releaseWork(path, forge, {
+          policy: await releasePolicy(path),
+          ecosystems: registry.ecosystems,
+        }),
+    }),
+    readHead: cloneHead,
+    topics: registry.topics,
+    read: runLog.query,
+    runCommand: (argv: string[], cwd: string) =>
+      timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query, env: passEnv })),
+    log: (event: Record<string, unknown>) => {
+      logEvent(print, record, event);
+      if (event.event === 'error') observing().tracker.update({ errors: (health.errors += 1) });
+    },
+    stopping: stop.stopping,
+    ...(hold && { holdSubject: (key: string) => hold(key, ctx.env) }),
+  };
+}
+
+/** Admits work within the owner's agent, write, machine, and quota budgets. */
+function daemonAdmit(ctx: CommandContext, runLog: RunLog, record: EventSink, log: Print) {
+  const owner = ctx.config.owner;
+  return createAdmit(
+    {
+      read: runLog.query,
+      budget: owner?.agents?.budget,
+      writes: owner?.writes?.limits,
+      machine: owner?.scheduler?.budget,
+      quotaReserve: owner?.scheduler?.quota?.reserve,
+      subscription: owner?.agents?.limits?.subscription,
+      now: () => new Date(),
+    },
+    { record: eventRecorder(record).record, log },
+  );
 }
 
 /** Plugin revisions materialized for the pass are released once no item still runs. */
