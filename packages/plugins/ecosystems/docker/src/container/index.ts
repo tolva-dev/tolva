@@ -4,10 +4,9 @@ import { hadolint } from './hadolint.ts';
 import { hadolintIgnores } from './hadolint-ignores.ts';
 import { hadolintFinding } from './hadolint-rule.ts';
 
-export { hadolint, hadolintTool, parseHadolintJson } from './hadolint.ts';
-export { hadolintFinding } from './hadolint-rule.ts';
+export { parseHadolintJson } from './hadolint.ts';
 
-export const unpinnedBaseImage: Rule = {
+const unpinnedBaseImage: Rule = {
   id: 'container/unpinned-base-image',
   summary: 'Dockerfile base images without a version tag or digest, or on latest',
   aspect: 'reliability',
