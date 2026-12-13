@@ -23,8 +23,7 @@ pub struct Marks {
 
 pub fn found(node: Node, name: String, body: Option<Node>, marks: &Marks, scan: &Scan) -> Found {
     let lines = rows(node);
-    let inside: Vec<Node> =
-        body.map_or_default(|body| descendants(body).collect());
+    let inside: Vec<Node> = body.map_or_default(|body| descendants(body).collect());
     let tests = &scan.table.tests;
     let calls = |patterns: &[&str]| {
         inside
