@@ -4,7 +4,7 @@ import { hotspotsOf } from '@tolva/runtime/tools/hotspots.ts';
 import { toolSource } from '@tolva/runtime/tools/local.ts';
 
 /** How many hotspots `repo:status` lists. */
-export const shownHotspots = 5;
+const shownHotspots = 5;
 
 export type HotspotReader = (context: CommandContext, modules: Module[]) => Promise<Hotspot[]>;
 

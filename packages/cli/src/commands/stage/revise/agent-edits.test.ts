@@ -11,9 +11,9 @@ const fixes = (fields = {}): EditStep => ({
   reply: repair('done', fields),
 });
 
-const broken = () => repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'broken\n' });
+const broken = () => repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'broken\n' }, undefined, config);
 const conflicting = () =>
-  repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'branch\n' }, { 'a.txt': 'main\n' });
+  repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'branch\n' }, { 'a.txt': 'main\n' }, config);
 
 const reports = (events: RunEvent[]) =>
   events.filter((event) => event.kind === 'agent/report').map((event) => event.payload);
@@ -25,7 +25,7 @@ describe('stage:revise repair-tests', () => {
     const { root, head, git } = await broken();
     const changes = [{ path: 'b.txt', why: 'not touched' }];
     const agent = editingAgent([fixes({ changes })]);
-    const { out, forge, events } = await revise(root, head, {}, { config, agent });
+    const { out, forge, events } = await revise(root, head, {}, { agent });
     expect(out).toContain('push (applied fixes)');
     expect(agent.prompts[0]).toMatchObject({ mode: 'write', schema: { type: 'object' } });
     expect(agent.prompts[0]?.prompt).toContain(`Head: ${head}`);
@@ -45,7 +45,7 @@ describe('stage:revise repair-tests', () => {
   it('asks again in the same session when the tests still fail, then gives up', async () => {
     const { root, head } = await broken();
     const agent = editingAgent([{ reply: repair() }]);
-    const { out, events } = await revise(root, head, {}, { config, agent });
+    const { out, events } = await revise(root, head, {}, { agent });
     expect(out).toContain('unfixed (the tests still fail after the agent’s change)');
     expect(agent.prompts[1]).toMatchObject({ session: 's-1' });
     expect(agent.prompts[1]?.prompt).toContain('Test output:');
@@ -55,7 +55,7 @@ describe('stage:revise repair-tests', () => {
   it('keeps a partial repair that passes after asking again', async () => {
     const { root, head } = await broken();
     const agent = editingAgent([{ reply: repair('partial') }, fixes()]);
-    const { out, events } = await revise(root, head, {}, { config, agent });
+    const { out, events } = await revise(root, head, {}, { agent });
     expect(out).toContain('push (applied fixes)');
     expect(agent.prompts[1]?.prompt).toContain('left to do');
     expect(reports(events).map((report) => report.reports?.[0]?.status)).toEqual([
@@ -71,31 +71,34 @@ describe('stage:revise repair-tests', () => {
     const other = await repository(
       { 'a.txt': 'ok\n', 'a.test.ts': 'expect(a).toBe(1);\n' },
       { 'a.txt': 'broken\n' },
+      undefined,
+      config,
     );
-    const refused = await revise(other.root, other.head, {}, { config, agent: weakening });
+    const refused = await revise(other.root, other.head, {}, { agent: weakening });
     expect(refused.out).toContain('refused a change that weakens tests');
     expect(weakening.prompts).toHaveLength(1);
     const { root, head } = await broken();
-    expect((await revise(root, head, {}, { config })).out).toContain('no agent is available');
+    expect((await revise(root, head, {}, {})).out).toContain('no agent is available');
   });
 
   it('hands a blocked repair to a person without pushing or spending an attempt', async () => {
-    const { root, head } = await broken();
+    const { root, head, git } = await broken();
+    const base = git('rev-parse', 'origin/main');
     const blockers = [{ kind: 'decision', detail: 'Round per line or per order?' }];
     const agent = editingAgent([{ reply: repair('blocked', { blockers }) }]);
-    const { code, out, forge, events } = await revise(root, head, {}, { config, agent });
+    const { code, out, forge, events } = await revise(root, head, {}, { agent });
     expect(code).toBe(3);
     expect(out).toContain('blocked (the agent is blocked: repair-tests blocked');
     expect(agent.prompts).toHaveLength(1);
     expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');
     const [comment] = comments(forge);
     expect(comment).toContain('- decision: Round per line or per order?');
-    expect(comment).toContain(`<!-- tolva:revise-blocked ${head} -->`);
-    expect(comment).not.toContain(`<!-- tolva:revise ${head} -->`);
+    expect(comment).toContain(`<!-- tolva:revise-blocked ${head} base=${base} -->`);
+    expect(comment).not.toContain(`<!-- tolva:revise ${head}`);
     expect(reports(events)).toMatchObject([
       { reports: [{ status: 'blocked', blockers }], checks: 'not-run' },
     ]);
-    const again = await revise(root, head, {}, { config, agent, comments: [comment ?? ''] });
+    const again = await revise(root, head, {}, { agent, comments: [comment ?? ''] });
     expect(again.out).toContain('the agent is blocked on this head');
   });
 
@@ -106,7 +109,7 @@ describe('stage:revise repair-tests', () => {
       root,
       head,
       {},
-      { config, agent: editingAgent([{ reply }]) },
+      { agent: editingAgent([{ reply }]) },
     );
     expect(out).toContain('declined (the agent declined: The test asserts a bug.)');
     expect(forge.addLabels).not.toHaveBeenCalled();
@@ -123,7 +126,7 @@ describe('stage:revise repair-tests', () => {
       { kind: 'decision', question: 'Keep the fixture?', options: ['yes', 'no'] },
     ];
     const agent = editingAgent([fixes({ intents })]);
-    const { forge, events } = await revise(root, head, {}, { config, agent });
+    const { forge, events } = await revise(root, head, {}, { agent });
     const [attempt, intent] = comments(forge);
     expect(attempt).toContain('- decision: Keep the fixture? (yes / no)');
     expect(attempt).not.toContain('noise');
@@ -145,7 +148,7 @@ describe('stage:revise resolve-conflicts', () => {
       root,
       head,
       { mergeability: 'conflict' },
-      { config, agent: resolve },
+      { agent: resolve },
     );
     expect(out).toContain('merged the base and resolved its conflicts');
     expect(resolve.prompts[0]?.prompt).toContain('a.txt: has conflicts');
@@ -159,12 +162,7 @@ describe('stage:revise resolve-conflicts', () => {
   it('asks again while markers remain, then escalates', async () => {
     const { root, head } = await conflicting();
     const lazy = editingAgent([{ reply: editReply('resolve-conflicts') }]);
-    const { out, forge } = await revise(
-      root,
-      head,
-      { mergeability: 'conflict' },
-      { config, agent: lazy },
-    );
+    const { out, forge } = await revise(root, head, { mergeability: 'conflict' }, { agent: lazy });
     expect(out).toContain('conflicts in a.txt need a person');
     expect(lazy.prompts[1]?.prompt).toContain('a.txt still has conflict markers');
     expect(forge.addLabels).toHaveBeenCalledWith(5, ['tolva:needs-human'], 'pull');

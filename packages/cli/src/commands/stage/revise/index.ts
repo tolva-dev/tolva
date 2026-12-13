@@ -31,6 +31,8 @@ export interface ReviseResult {
   checks?: readonly string[];
   /** The checks whose CI job logs the agent was given; never the log text. */
   logs?: string[];
+  /** How many base commits the head lacked when Revise brought the base in. */
+  behind?: number;
 }
 
 export type ForgeFactory = (
@@ -86,15 +88,15 @@ async function revise(context: CommandContext, forgeFor: ForgeFactory, deps: Dep
 async function applyRevise(
   ctx: CommandContext,
   access: WriteAccess,
-  { pull, failing }: ReviseSnapshot,
+  { pull, failing, base, behind }: ReviseSnapshot,
   action: Action,
   deps: Deps,
 ): Promise<Repaired> {
   const mode = action.payload?.push;
-  if (mode === 'fix' || mode === 'merge')
+  if (mode === 'fix' || mode === 'merge' || mode === 'update')
     return ctx.dryRun
       ? plannedPush(pull, action)
-      : applyPush(ctx, access, pull, mode, { ...deps, checks: failing });
+      : applyPush(ctx, access, pull, mode, { ...deps, checks: failing, base, behind });
   const kind = action.kind === 'escalate' ? 'escalate' : (action.payload?.repair ?? 'comment');
   const records = await access.writer.write(repairWrites(pull, action));
   throwFailure(records);

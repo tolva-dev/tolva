@@ -46,10 +46,15 @@ const comments = (forge: Awaited<ReturnType<typeof revise>>['forge']) =>
 
 describe('stage:revise with the failing CI job logs', () => {
   it('repairs a lint failure from the job log alone, with no fix or test command', async () => {
-    const { root, head, git } = await repository({ 'a.ts': 'ok\n' }, { 'a.ts': 'bad  \n' });
+    const { root, head, git } = await repository(
+      { 'a.ts': 'ok\n' },
+      { 'a.ts': 'bad  \n' },
+      undefined,
+      '',
+    );
     const agent = readingAgent([{ files: { 'a.ts': 'bad\n' }, reply: editReply('repair-tests') }]);
     const checks = [{ name: 'check', conclusion: 'failure' }];
-    const { out, forge } = await revise(root, head, {}, { config: '', agent, logs, checks });
+    const { out, forge } = await revise(root, head, {}, { agent, logs, checks });
     expect(out).toContain('push (applied fixes)');
     git('fetch', '-q', 'origin');
     expect(git('show', `origin/${branch}:a.ts`)).toBe('bad');
@@ -85,12 +90,13 @@ describe('stage:revise with the failing CI job logs', () => {
   });
 
   it('gives the agent the CI logs together with the failing test output', async () => {
-    const { root, head } = await repository({ 'a.txt': 'ok\n' }, { 'a.txt': 'broken\n' });
+    const config = 'revise:\n  test: "grep -q fixed a.txt || (echo still broken; exit 1)"\n';
+    const broken = { 'a.txt': 'broken\n' };
+    const { root, head } = await repository({ 'a.txt': 'ok\n' }, broken, undefined, config);
     const agent = readingAgent([
       { files: { 'a.txt': 'fixed\n' }, reply: editReply('repair-tests') },
     ]);
-    const config = 'revise:\n  test: "grep -q fixed a.txt || (echo still broken; exit 1)"\n';
-    const { out } = await revise(root, head, {}, { config, agent, logs });
+    const { out } = await revise(root, head, {}, { agent, logs });
     expect(out).toContain('push (applied fixes)');
     const prompt = agent.prompts[0]?.prompt ?? '';
     expect(prompt).toContain('Test output (failing):\nstill broken');
@@ -99,16 +105,18 @@ describe('stage:revise with the failing CI job logs', () => {
   });
 
   it('keeps going when a fix command fails, and hands its exit code and output to the agent', async () => {
+    const fix = 'echo "[error] ci.yml: SyntaxError: Implicit map keys" >&2; exit 2';
+    const config = `revise:\n  fix: [${JSON.stringify(fix)}]\n`;
     const { root, head, git } = await repository(
       { 'ci.yml': 'steps:\n  - name: ok\n' },
       { 'ci.yml': 'steps:\n  - name:The tag\n' },
+      undefined,
+      config,
     );
-    const fix = 'echo "[error] ci.yml: SyntaxError: Implicit map keys" >&2; exit 2';
-    const config = `revise:\n  fix: [${JSON.stringify(fix)}]\n`;
     const agent = readingAgent([
       { files: { 'ci.yml': 'steps:\n  - name: The tag\n' }, reply: editReply('repair-tests') },
     ]);
-    const { code, out } = await revise(root, head, {}, { config, agent, logs });
+    const { code, out } = await revise(root, head, {}, { agent, logs });
     expect(code).toBe(3);
     expect(out).toContain('push (applied fixes)');
     const prompt = agent.prompts[0]?.prompt ?? '';

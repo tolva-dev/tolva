@@ -44,6 +44,10 @@ export interface RepairDeps {
   readLogs: LogReader;
   /** The names of the failing checks on the head. */
   checks: readonly string[];
+  /** The base commit the snapshot saw, which the comment's marker names. */
+  base?: string;
+  /** How many base commits the head lacked. */
+  behind?: number;
 }
 
 export interface Repaired {
@@ -53,6 +57,8 @@ export interface Repaired {
   checks?: readonly string[];
   /** The checks whose CI job logs the agent was given. */
   logs?: string[];
+  /** How many base commits the head lacked when Revise brought the base in. */
+  behind?: number;
 }
 
 /** Prepares a repair locally, then pushes it with a lease on the head, reports it, and escalates conflicts. */
@@ -61,11 +67,12 @@ export async function applyPush(
   { view, writer }: WriteAccess,
   pull: PullRequestDetails,
   mode: PushMode,
-  { repairAgent, readLogs, checks }: RepairDeps,
+  { repairAgent, readLogs, checks, base, behind }: RepairDeps,
 ): Promise<Repaired> {
   const settings = ctx.config.repo?.revise ?? {};
   const { agents, ecosystems, forges } = await loadRegistry(ctx);
   const fixing = mode === 'fix' ? checks : [];
+  const failing = mode === 'merge' ? [] : checks;
   const logs = fixing.length > 0 ? await readLogs(ctx, view, pull.headSha, fixing) : [];
   const prepared = await pushRepair(ctx.cwd, pull, mode, {
     fix: settings.fix ?? [],
@@ -82,13 +89,15 @@ export async function applyPush(
     logs,
   });
   if (prepared.edit) recordEdit(ctx, slugOf(view.repo), pull, prepared.edit.edit);
+  const context = { checks: failing, ...(base && { base }), ...(behind && { behind }) };
   const records = await writer.write(
-    pushWrites(pull, mode, prepared, intentRules(ctx.config), fixing),
+    pushWrites(pull, mode, prepared, intentRules(ctx.config), context),
   );
   throwFailure(records);
   const read = prepared.logs ? { logs: prepared.logs } : {};
+  const updated = mode === 'update' && behind ? { behind } : {};
   const effects = records.map(writeEffect);
-  return { ...repairOf(prepared, records), effects, checks: fixing, ...read };
+  return { ...repairOf(prepared, records), effects, checks: failing, ...read, ...updated };
 }
 
 function repairOf(prepared: PushOutcome, records: readonly Written[]) {

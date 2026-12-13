@@ -97,11 +97,22 @@ export async function detectedProviders<K extends 'artifacts' | 'failedLogs' = '
   capability: K = 'artifacts' as K,
 ): Promise<Reading<K>[]> {
   const fs = nodeFileSystem(ctx.cwd);
-  // Loaded on use: the plugin registry pulls every built-in module, which CLI startup must not.
-  const { loadRegistry } = await import('../plugins.ts');
-  const readers = (await loadRegistry(ctx)).ci.filter(
+  const readers = (await ciProviders(ctx)).filter(
     (provider): provider is Reading<K> => !!provider[capability],
   );
   const detected = await Promise.all(readers.map((provider) => provider.detect(fs)));
   return readers.filter((_, index) => detected[index]);
+}
+
+/** The CI providers of the built-ins and the configured plugins, in load order. */
+async function ciProviders(ctx: ArtifactContext): Promise<CiProvider[]> {
+  const configured = [...(ctx.config.owner?.plugins ?? []), ...(ctx.config.repo?.plugins ?? [])];
+  // Loaded on use: the plugin registry pulls every built-in module, which CLI startup must not,
+  // and which only configured plugins need; the built-in CI plugins alone are light.
+  if (configured.length === 0) {
+    const { ciPlugins } = await import('../builtins/ci.ts');
+    return ciPlugins.flatMap((plugin) => plugin.ci ?? []);
+  }
+  const { loadRegistry } = await import('../plugins.ts');
+  return (await loadRegistry(ctx)).ci;
 }
