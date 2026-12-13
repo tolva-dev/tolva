@@ -57,7 +57,7 @@ export const golangciLint: Provider<AnchoredFinding<LintFinding>[]> = {
 };
 
 /** One issue of `golangci-lint run --output.json.path=stdout`. */
-export interface GolangciIssue {
+interface GolangciIssue {
   linter: string;
   path: string;
   line: number;
@@ -67,7 +67,7 @@ export interface GolangciIssue {
 }
 
 /** The issues of golangci-lint's JSON report; a type-check failure or a run error throws. */
-export function parseGolangciJson(text: string): GolangciIssue[] {
+function parseGolangciJson(text: string): GolangciIssue[] {
   const { Issues: issues = [], Report: report } = JSON.parse(text) as GolangciReport;
   const failed = report?.Error ?? issues.find((issue) => issue.FromLinter === 'typecheck')?.Text;
   if (failed) throw new Error(`golangci-lint could not load the packages: ${failed}`);
