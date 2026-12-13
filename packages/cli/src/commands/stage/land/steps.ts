@@ -1,6 +1,7 @@
 import { progressChange, type Action, type LandDecision, type Step } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 import { progressFor } from './progress.ts';
+import { rejectionStep } from './rejection.ts';
 import type { LandSnapshot } from './snapshot.ts';
 
 export type LandState =
@@ -16,11 +17,12 @@ export type LandState =
   | 'deciding'
   | 'held'
   | 'merged'
+  | 'rejected'
   | 'closed';
 
 export interface LandStep {
   state: LandState;
-  action?: 'update' | 'merge' | 'escalate';
+  action?: 'update' | 'merge' | 'escalate' | 'close';
   reason: string;
 }
 
@@ -76,7 +78,7 @@ export function nextStep(
   };
 }
 
-const kinds = { update: 'update-base', merge: 'merge', escalate: 'escalate' } as const;
+const kinds = { update: 'update-base', merge: 'merge' } as const;
 
 /**
  * Pure: the step for a snapshot as at most one reconcile action, expecting the head, base, and
@@ -86,17 +88,19 @@ const kinds = { update: 'update-base', merge: 'merge', escalate: 'escalate' } as
 export function decideLandStep(snapshot: LandSnapshot): Step {
   const step = stepOf(snapshot);
   const progress = progressFor(step, snapshot) ?? '';
+  const rejection = step.action === 'close' ? { rejection: snapshot.rejection?.reason ?? '' } : {};
   const of = (kind: Action['kind'], expected: Action['expected']): Step => ({
     action: {
       kind,
       subject: `#${snapshot.pull.number}`,
       expected,
       reason: step.reason,
-      payload: { progress },
+      payload: { progress, ...rejection },
     },
   });
   const { head, base, labels } = snapshot;
-  if (step.action === 'escalate') return of('escalate', { head, labels });
+  if (step.action === 'escalate' || step.action === 'close')
+    return of(step.action, { head, labels });
   if (step.action) return of(kinds[step.action], { head, base, labels });
   if (!progressChange(labels, progress || undefined))
     return { action: undefined, reason: step.reason };
@@ -106,6 +110,8 @@ export function decideLandStep(snapshot: LandSnapshot): Step {
 export function stepOf(snapshot: LandSnapshot): LandStep {
   const decision = { action: snapshot.allowed ? 'merge' : 'comment', rule: snapshot.rule } as const;
   const step = nextStep(snapshot.pull, snapshot.verified, decision, snapshot.repairable);
+  const finished = step.state === 'merged' || step.state === 'closed';
+  if (snapshot.rejection && !finished) return rejectionStep(snapshot.rejection);
   if (snapshot.waiting && step.state !== 'draft' && step.state !== 'manual')
     return { state: snapshot.waiting.state, reason: snapshot.waiting.reason };
   if (step.action === 'update' && snapshot.ahead !== undefined)

@@ -239,9 +239,13 @@ verify:
 
 Each indicator a requirement names is met, not met, or not checked: an indicator neither revision
 measured, or the base did not, and `improves: rule` on a pull request that names no Improve rule,
-are not checked and raise nothing. Every indicator not met raises one
+are not checked and raise nothing. Every `notWorse` indicator not met raises one
 `tradeoff/requirement-unmet` finding ([verdicts](../../interfaces/verdicts.md#kinds)), `decide` by
-default, with the indicator as its subject and the move in its message. Its fingerprint is its kind,
+default, and every `improves` indicator not met (unchanged or worse) one `tradeoff/no-effect`
+finding, `reject` for an Improve pull request and `decide` otherwise
+([reject](../../interfaces/verdicts.md#reject)), each with the indicator as its subject and the move
+in its message. An Improve pull request also raises `tradeoff/no-effect` (subject: the rule) when
+every signal its marker claims to fix is still on the head. Its fingerprint is its kind,
 the work type, the check, and the indicator, so it stays the same across heads and a
 `/tolva accept <fingerprint>` reads the same on the next push. No offsetting rule lowers it: the
 check `tradeoff` is built into `never`.
