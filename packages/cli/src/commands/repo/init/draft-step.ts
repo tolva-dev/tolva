@@ -7,7 +7,7 @@ import { draftModel, type Draft } from './draft.ts';
 import { draftEvents } from './draft-event.ts';
 
 /** Drafts the purpose and features in a worktree of the default branch and records the call. */
-export async function draftWith(
+async function draftWith(
   context: CommandContext,
   agentsFor: AgentsFor,
   { root, base, repo }: { root: string; base: string; repo: string },
@@ -33,7 +33,7 @@ export async function draftStep(
 }
 
 /** The draft as `repo:init` reports it: who drafted, what, and why it fell back to templates. */
-export function draftSummary({ agent, draft }: { agent: string; draft: Draft }) {
+function draftSummary({ agent, draft }: { agent: string; draft: Draft }) {
   return {
     agent,
     features: draft.features.length,

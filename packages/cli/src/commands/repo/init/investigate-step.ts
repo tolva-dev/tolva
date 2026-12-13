@@ -16,7 +16,7 @@ interface Where {
 }
 
 /** Runs the investigation in a worktree of the default branch and records its task and report. */
-export async function investigateWith(
+async function investigateWith(
   context: CommandContext,
   agentsFor: AgentsFor,
   declared: RuntimeSuggestion,
@@ -48,7 +48,7 @@ export async function investigateStep(
 }
 
 /** The investigation as `repo:init` reports it: what it added, dropped, and why it stopped. */
-export function investigationOf(
+function investigationOf(
   { agent, error, stopped, found }: InvestigateCall,
   runtime: RuntimeSuggestion,
 ): InitInvestigation {
