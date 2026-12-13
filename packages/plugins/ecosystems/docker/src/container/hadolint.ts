@@ -14,7 +14,7 @@ import { dockerfilePattern } from './dockerfiles.ts';
  * hadolint at a pinned version (a release binary; there is no npm or PyPI package). It parses
  * Dockerfiles and runs nothing from them; `--no-fail` leaves a non-zero exit for real failures.
  */
-export const hadolintTool: ToolRequirement = {
+const hadolintTool: ToolRequirement = {
   name: 'hadolint',
   version: '2.15.1',
   releases: { registry: 'github', name: 'hadolint/hadolint' },
