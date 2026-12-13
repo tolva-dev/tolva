@@ -16,7 +16,7 @@ export const composerUpdates: DependencyUpdateReader = {
 };
 
 /** Best-effort namespace guesses for `vendor/package`: `use Vendor\`, `use Package\`, `Vendor\Package\`. */
-export function namespaceReferences(name: string): string[] {
+function namespaceReferences(name: string): string[] {
   const [vendor = '', project = ''] = name.split('/').map(studly);
   return [...new Set([`use ${vendor}\\`, `use ${project}\\`, `${vendor}\\${project}\\`])];
 }
