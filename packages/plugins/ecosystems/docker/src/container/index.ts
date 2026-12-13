@@ -31,7 +31,7 @@ const unpinnedBaseImage: Rule = {
     ),
 };
 
-export const rootUser: Rule = {
+const rootUser: Rule = {
   id: 'container/root-user',
   summary: 'Container images whose final stage runs as root',
   aspect: 'security',
