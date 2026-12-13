@@ -1,6 +1,6 @@
 import type { Provider } from '@tolva/plugin';
 
-export interface Stage {
+interface Stage {
   image: string;
   alias: string | undefined;
   line: number;
