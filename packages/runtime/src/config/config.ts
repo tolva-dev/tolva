@@ -64,7 +64,7 @@ const verdictRules = z
           area: oneOrMany,
         })
         .partial(),
-      effect: z.enum(['block', 'decide', 'inform']),
+      effect: z.enum(['reject', 'block', 'decide', 'inform']),
     }),
   )
   .optional();

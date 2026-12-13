@@ -140,6 +140,16 @@ proposes ignore entries for its fingerprints (those the agent asked to suppress,
 with the agent's reason, in the same pull request as the lessons of closed improvements. Nothing is
 ignored until the owner merges it; a blocked candidate only cools down.
 
+### Pull requests with no effect
+
+An Improve pull request that leaves its rule's indicator unchanged or worse, or every signal it
+claims on the head, has no value: `tolva/verify` [rejects](../../interfaces/verdicts.md#reject) it
+instead of asking the owner, and [Land closes it](../land.md#rejected-changes) with a comment giving
+the indicator before and after. Land records the same `improve/declined` event, with outcome
+`rejected`, the pull request, and Verify's reason, so the candidate cools down like a declined one
+and `stage:learn` says why in its lesson for the closed improvement. When another check failed as
+well (the change did not build or its tests failed), Revise gets one try at it first.
+
 ### Behavior guard
 
 A change is not Improve, and is filed as a Build idea instead, when it:

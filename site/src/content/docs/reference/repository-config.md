@@ -22,7 +22,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verdicts[].match.subject` | `string \| string[]` | — |
 | `verdicts[].match.origin` | `string \| string[]` | — |
 | `verdicts[].match.area` | `string \| string[]` | — |
-| `verdicts[].effect` | `'block' \| 'decide' \| 'inform'` *required* | — |
+| `verdicts[].effect` | `'reject' \| 'block' \| 'decide' \| 'inform'` *required* | — |
 | `intents` | `object` | How far model intents are trusted per kind; lowers the default, never raises it. |
 | `intents.comment` | `'perform' \| 'record' \| 'drop'` | — |
 | `intents.suppress` | `'perform' \| 'record' \| 'drop'` | — |

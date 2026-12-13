@@ -6,6 +6,7 @@ export type ActionKind =
   | 'update-base'
   | 'regenerate'
   | 'merge'
+  | 'close'
   | 'revise'
   | 'label'
   | 'comment'
