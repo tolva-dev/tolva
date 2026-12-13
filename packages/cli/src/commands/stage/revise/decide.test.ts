@@ -17,6 +17,8 @@ const snapshot = (overrides: Partial<ReviseSnapshot> = {}): ReviseSnapshot => ({
   attempts: 0,
   attemptLimit: 3,
   failing: ['test'],
+  rejected: false,
+  repairable: ['test'],
   configured: true,
   agent: false,
   ...overrides,
@@ -38,6 +40,12 @@ describe('decideRevise', () => {
       { push: 'merge' },
     ],
     ['escalates at the attempt limit', snapshot({ attempts: 3 }), 'escalate', undefined],
+    [
+      'takes its one try at a rejected head whose other checks failed',
+      snapshot({ rejected: true, failing: ['tolva/verify', 'test'] }),
+      'revise',
+      { push: 'fix' },
+    ],
     [
       'brings the base into its failing pull request behind the base first',
       snapshot({ behind: 4, revisedThisHead: true, blockedThisHead: true, attempts: 3 }),
@@ -69,6 +77,12 @@ describe('decideRevise', () => {
       { push: 'update' },
     ],
     [
+      'brings the base into a rejected head behind it whose other checks failed first',
+      snapshot({ rejected: true, failing: ['tolva/verify', 'test'], behind: 4 }),
+      'revise',
+      { push: 'update' },
+    ],
+    [
       'asks the owning bot to rebase',
       snapshot({
         pushable: false,
@@ -93,6 +107,28 @@ describe('decideRevise', () => {
     ['nothing to repair', snapshot({ failing: [] })],
     ['nothing to repair', snapshot({ failing: [], behind: 30 })],
     ['nothing to repair', snapshot({ failing: [], behind: 29, refreshBehind: 30 })],
+    [
+      'tolva/verify rejected this head; Land closes it',
+      snapshot({ rejected: true, failing: ['tolva/verify'], repairable: [] }),
+    ],
+    [
+      'tolva/verify rejected this head; Land closes it',
+      snapshot({ rejected: true, failing: ['tolva/verify', 'test'], attempts: 1 }),
+    ],
+    [
+      'tolva/verify rejected this head; Land closes it',
+      snapshot({ rejected: true, failing: ['tolva/verify'], repairable: [], behind: 4 }),
+    ],
+    [
+      'tolva/verify rejected this head; Land closes it',
+      snapshot({
+        rejected: true,
+        failing: ['tolva/verify'],
+        repairable: [],
+        behind: 30,
+        refreshBehind: 30,
+      }),
+    ],
     [
       'neither revise.fix, revise.test, nor a repair agent is configured',
       snapshot({ configured: false }),
