@@ -2,7 +2,7 @@ import { MissingCredentialError } from '@tolva/forge';
 
 export type RunCommand = (command: string, args: string[]) => Promise<string>;
 
-export type TokenSource = 'GH_TOKEN' | 'GITHUB_TOKEN' | 'gh auth token';
+type TokenSource = 'GH_TOKEN' | 'GITHUB_TOKEN' | 'gh auth token';
 
 export interface UserToken {
   token: string;

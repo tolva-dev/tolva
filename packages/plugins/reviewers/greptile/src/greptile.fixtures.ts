@@ -8,7 +8,7 @@ import type { IssueComment, ReviewThreadComment, SubmittedReview } from '@tolva/
  */
 
 export const head = 'c0ffee1'.padEnd(40, 'd');
-export const author = 'greptile-apps[bot]';
+const author = 'greptile-apps[bot]';
 
 const summaryBody = (sha: string) =>
   [
