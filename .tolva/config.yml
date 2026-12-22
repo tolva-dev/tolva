@@ -38,6 +38,11 @@ land:
 # How many Improve pull requests may be open at once.
 improve:
   wip: 6
+  ignore:
+    - rule: coverage/lines
+      fingerprint: 68b817edf0aec7c7
+      reason: "improvement closed unmerged: #490 (tolva/verify rejected it:
+        `coverage/lines` before 98.9 %, after 98.9 %)"
 
 # Each workspace package is measured, recorded, and verified on its own beside the repository.
 packages:
@@ -48,7 +53,8 @@ packages:
 revise:
   fix:
     - pnpm install --frozen-lockfile --prefer-offline --silent && pnpm format
-  test: pnpm install --frozen-lockfile --prefer-offline --silent && pnpm lint && pnpm typecheck && pnpm test
+  test: pnpm install --frozen-lockfile --prefer-offline --silent && pnpm lint &&
+    pnpm typecheck && pnpm test
   # The perf recipe benchmarks the base and every round of a change with this command.
   bench: scripts/bench-revise.sh
   profile: scripts/profile-engine.sh timings
