@@ -15,6 +15,38 @@ where
     })
 }
 
+/// The nodes `traverse` with `children` gives, in the same order, reusing one cursor and one
+/// stack: `descend` says whether to go below a visited node, `keep` whether to visit a child.
+pub fn walk<'t>(
+    root: Node<'t>,
+    mut descend: impl FnMut(Node<'t>) -> bool,
+    mut keep: impl FnMut(Node<'t>) -> bool,
+) -> impl Iterator<Item = Node<'t>> {
+    let mut cursor = root.walk();
+    let mut stack = vec![root];
+    std::iter::from_fn(move || {
+        let node = stack.pop()?;
+        if node.child_count() > 0 && descend(node) {
+            cursor.reset(node);
+            let mut more = cursor.goto_first_child();
+            while more {
+                let child = cursor.node();
+                if keep(child) {
+                    stack.push(child);
+                }
+                more = cursor.goto_next_sibling();
+            }
+        }
+        Some(node)
+    })
+}
+
+/// Every node from `root` down, in the order `walk` gives them: collected once, it serves every
+/// pass over a whole file.
+pub fn all(root: Node<'_>) -> Vec<Node<'_>> {
+    walk(root, |_| true, |_| true).collect()
+}
+
 /// Every node from `root` down, in pre-order, walked with one cursor: the nodes `traverse` with
 /// `children` gives, in another order, without allocating per node.
 pub fn descendants(root: Node<'_>) -> impl Iterator<Item = Node<'_>> {

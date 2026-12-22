@@ -3,8 +3,7 @@
 use crate::language::Role;
 use crate::languages::Compiled;
 use crate::lines::{Leaf, leaf_kind};
-use crate::tree::children;
-use tree_sitter::Node;
+use tree_sitter::{Node, TreeCursor};
 
 /// Where a node sits relative to the conditional above it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -24,23 +23,48 @@ pub struct Frame<'t> {
 }
 
 impl<'t> Frame<'t> {
-    pub fn below(&self, function: Node, language: &Compiled) -> Vec<Frame<'t>> {
+    /// Pushes the frames of this node's children, moving the caller's `cursor` over them.
+    pub fn push_below(
+        &self,
+        function: Node<'t>,
+        language: &Compiled,
+        cursor: &mut TreeCursor<'t>,
+        stack: &mut Vec<Frame<'t>>,
+    ) {
         let role = language.role(self.node);
-        let stop = (role == Some(Role::Function) && self.node != function)
+        let stop = self.node.child_count() == 0
+            || (role == Some(Role::Function) && self.node != function)
             || matches!(leaf_kind(self.node, language), Some(Leaf::Comment));
         if stop {
-            return Vec::new();
+            return;
         }
         let nesting = self.nesting + u32::from(self.nests(role));
-        let alternatives = alternatives(self.node, role, language);
-        children(self.node)
-            .into_iter()
-            .map(|child| Frame {
+        // The `if` an `else` clause holds alone is in `else` position.
+        let wrapped = match role {
+            Some(Role::Else) => wrapped_if(self.node, language).map(|child| child.id()),
+            _ => None,
+        };
+        cursor.reset(self.node);
+        let mut more = cursor.goto_first_child();
+        while more {
+            let child = cursor.node();
+            // So is a conditional's `alternative` field.
+            let in_else = match role {
+                Some(Role::If) => cursor.field_name() == Some("alternative"),
+                _ => wrapped == Some(child.id()),
+            };
+            let position = if in_else {
+                else_position(language.role(child))
+            } else {
+                Position::Normal
+            };
+            stack.push(Frame {
                 node: child,
                 nesting,
-                position: position_of(child, language.role(child), &alternatives),
-            })
-            .collect()
+                position,
+            });
+            more = cursor.goto_next_sibling();
+        }
     }
 
     fn nests(&self, role: Option<Role>) -> bool {
@@ -94,26 +118,8 @@ impl<'t> Frame<'t> {
     }
 }
 
-/// The nodes in `else` position below a conditional: its `alternative` field, or the `if` an
-/// `else` clause holds alone.
-fn alternatives(node: Node, role: Option<Role>, language: &Compiled) -> Vec<usize> {
-    match role {
-        Some(Role::If) => node
-            .children_by_field_name("alternative", &mut node.walk())
-            .map(|child| child.id())
-            .collect(),
-        Some(Role::Else) => wrapped_if(node, language)
-            .map(|child| child.id())
-            .into_iter()
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn position_of(child: Node, role: Option<Role>, alternatives: &[usize]) -> Position {
-    if !alternatives.contains(&child.id()) {
-        return Position::Normal;
-    }
+/// The position of a node in `else` position, by its role.
+fn else_position(role: Option<Role>) -> Position {
     match role {
         Some(Role::If) => Position::ElseIf,
         Some(Role::Else | Role::ElseIf) => Position::Normal,

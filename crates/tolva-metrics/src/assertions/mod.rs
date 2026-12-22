@@ -6,16 +6,17 @@
 
 mod tables;
 
-use crate::tree::{children, text, traverse};
+use crate::tree::{children, text};
 use tables::{Assertions, table};
 use tree_sitter::Node;
 
-/// The assertions in the syntax tree of `source`, in the language with the id `language`.
-pub fn count(root: Node, source: &[u8], language: &str) -> usize {
+/// The assertions among `nodes` of the syntax tree of `source`, in the language with the id
+/// `language`.
+pub fn count<'t>(nodes: impl Iterator<Item = Node<'t>>, source: &[u8], language: &str) -> usize {
     let Some(table) = table(language) else {
         return 0;
     };
-    traverse(root, |node| children(*node))
+    nodes
         .filter(|node| is_assertion(*node, source, table))
         .count()
 }

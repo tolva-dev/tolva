@@ -58,11 +58,15 @@ pub fn analyze_source(path: &str, source: &[u8]) -> Option<FileMetrics> {
     let tree = language.parse(source)?;
     let root = tree.root_node();
     let map = time(Phase::Lines, || LineMap::of(root, source, language));
-    let functions = sorted_functions(root, source, language, &map);
+    // One walk of the tree for every pass that reads all of it.
+    let nodes = tree::all(root);
+    let functions = sorted_functions(root, nodes.iter().copied(), source, language, &map);
     let (code, comment) = (map.code_lines(), map.comment_lines());
-    let found = time(Phase::Smells, || smells::find(root, source, language));
+    let found = time(Phase::Smells, || {
+        smells::find(root, &nodes, source, language)
+    });
     let assertions = time(Phase::Assertions, || {
-        assertions::count(root, source, language.language.id)
+        assertions::count(nodes.iter().copied(), source, language.language.id)
     });
     Some(FileMetrics {
         path: path.to_string(),
@@ -87,14 +91,15 @@ pub(crate) fn read_source(path: &Path) -> Option<Vec<u8>> {
 }
 
 /// Every function of the tree, ordered by start line, then end line, then name.
-pub(crate) fn sorted_functions(
-    root: Node,
+pub(crate) fn sorted_functions<'t>(
+    root: Node<'t>,
+    nodes: impl Iterator<Item = Node<'t>>,
     source: &[u8],
     language: &Compiled,
     map: &LineMap,
 ) -> Vec<FunctionMetrics> {
     time(Phase::Functions, || {
-        let mut functions = functions::functions(root, source, language, map);
+        let mut functions = functions::functions(root, nodes, source, language, map);
         functions.sort_by(|a, b| (a.start, a.end, &a.name).cmp(&(b.start, b.end, &b.name)));
         functions
     })

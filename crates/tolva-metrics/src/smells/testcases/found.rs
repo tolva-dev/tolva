@@ -54,9 +54,11 @@ pub fn found(node: Node, name: String, body: Option<Node>, marks: &Marks, scan: 
             start: lines.start() + 1,
             end: lines.end() + 1,
             assertions: marks.asserting
-                + body.map_or(0, |body| {
-                    crate::assertions::count(body, scan.source, scan.language.language.id)
-                }),
+                + crate::assertions::count(
+                    inside.iter().copied(),
+                    scan.source,
+                    scan.language.language.id,
+                ),
             skipped: marks.skipped || calls(tests.skips) + words > 0,
             focused: marks.focused,
             sleeps: calls(tests.sleeps),

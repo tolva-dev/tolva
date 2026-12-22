@@ -4,7 +4,7 @@ use crate::language::Role;
 use crate::languages::Compiled;
 use crate::lines::is_comment;
 use crate::report::{Halstead, round};
-use crate::tree::{children, text, traverse};
+use crate::tree::{text, walk};
 use std::collections::HashSet;
 use tree_sitter::Node;
 
@@ -14,7 +14,7 @@ const CLOSING: &[&str] = &[")", "]", "}", "end"];
 /// The Halstead measures of `function`, nested functions excluded.
 pub fn halstead(function: Node, source: &[u8], language: &Compiled) -> Halstead {
     let mut counts = Counts::default();
-    traverse(function, |node| expand(*node, function, language))
+    walk(function, |node| descends(node, function, language), |_| true)
         .filter_map(|node| classify(node, language).map(|kind| (kind, text(node, source))))
         .for_each(|(kind, token)| counts.add(kind, token));
     counts.measures()
@@ -68,13 +68,12 @@ impl<'s> Counts<'s> {
     }
 }
 
-/// The children to visit: none below comments, strings, and nested functions.
-fn expand<'t>(node: Node<'t>, function: Node, language: &Compiled) -> Vec<Node<'t>> {
+/// Whether to visit a node's children: none below comments, strings, and nested functions.
+fn descends<'t>(node: Node<'t>, function: Node<'t>, language: &Compiled) -> bool {
     let role = language.role(node);
-    let stop = is_comment(node, language)
+    !(is_comment(node, language)
         || matches!(role, Some(Role::String | Role::Operand | Role::Operator))
-        || (role == Some(Role::Function) && node != function);
-    if stop { Vec::new() } else { children(node) }
+        || (role == Some(Role::Function) && node != function))
 }
 
 /// A string literal and a named leaf are operands, other leaves operators, unless the table says

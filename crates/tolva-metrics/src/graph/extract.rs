@@ -61,7 +61,8 @@ pub fn parse_source(path: &str, source: &[u8]) -> Option<Parsed> {
 /// What the parsed file `root` imports, exports, and declares.
 pub fn of_tree(path: &str, language: &'static Compiled, root: Node, source: &[u8]) -> Parsed {
     let map = time(Phase::Lines, || LineMap::of(root, source, language));
-    let functions = crate::sorted_functions(root, source, language, &map);
+    let nodes = crate::tree::walk(root, |_| true, |_| true);
+    let functions = crate::sorted_functions(root, nodes, source, language, &map);
     time(Phase::Imports, || {
         parsed(path, language, root, source, &functions)
     })

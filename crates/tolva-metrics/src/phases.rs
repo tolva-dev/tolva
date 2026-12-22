@@ -35,19 +35,24 @@ impl Parsed {
     /// Measures every function; how many there are.
     pub fn functions(&self) -> usize {
         let map = self.map();
-        crate::sorted_functions(self.tree.root_node(), &self.source, self.language, &map).len()
+        let root = self.tree.root_node();
+        let nodes = crate::tree::all(root).into_iter();
+        crate::sorted_functions(root, nodes, &self.source, self.language, &map).len()
     }
 
     /// Finds the smells and test cases; how many there are.
     pub fn smells(&self) -> usize {
-        let found = crate::smells::find(self.tree.root_node(), &self.source, self.language);
+        let root = self.tree.root_node();
+        let nodes = crate::tree::all(root);
+        let found = crate::smells::find(root, &nodes, &self.source, self.language);
         found.smells.len() + found.tests.len()
     }
 
     /// Counts the assertions.
     pub fn assertions(&self) -> usize {
         let id = self.language.language.id;
-        crate::assertions::count(self.tree.root_node(), &self.source, id)
+        let nodes = crate::tree::all(self.tree.root_node()).into_iter();
+        crate::assertions::count(nodes, &self.source, id)
     }
 
     /// Tokenizes for duplicate detection; the number of tokens.

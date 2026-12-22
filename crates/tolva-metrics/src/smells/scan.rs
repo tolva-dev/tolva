@@ -56,13 +56,12 @@ impl Scan<'_> {
 
     /// The nearest named function around `node`, else the nearest anonymous one.
     pub fn enclosing<'t>(&self, node: Node<'t>) -> Option<Node<'t>> {
-        let functions: Vec<Node> = std::iter::successors(node.parent(), Node::parent)
-            .filter(|each| self.is_function(*each))
-            .collect();
-        functions
-            .iter()
-            .find(|each| self.name_of(**each) != ANONYMOUS)
-            .or(functions.first())
-            .copied()
+        let mut functions = std::iter::successors(node.parent(), Node::parent)
+            .filter(|each| self.is_function(*each));
+        let nearest = functions.next()?;
+        std::iter::once(nearest)
+            .chain(functions)
+            .find(|each| self.name_of(*each) != ANONYMOUS)
+            .or(Some(nearest))
     }
 }

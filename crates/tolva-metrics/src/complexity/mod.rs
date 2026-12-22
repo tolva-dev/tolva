@@ -5,7 +5,7 @@ mod frame;
 use crate::language::Role;
 use crate::languages::Compiled;
 use crate::lines::{Leaf, LineMap, continuation_rows, leaf_kind};
-use crate::tree::{mark_rows, rows, traverse};
+use crate::tree::{mark_rows, rows};
 use frame::{Frame, Position};
 use tree_sitter::Node;
 
@@ -29,16 +29,21 @@ impl Measure {
         };
         let mut code_rows = vec![false; rows(function).count()];
         code_rows[0] = true;
-        let initial = Self {
+        let mut measure = Self {
             cyclomatic: 1,
             cognitive: 0,
             nesting: 0,
             code_rows,
         };
         let first = function.start_position().row;
-        traverse(root, |frame| frame.below(function, language)).fold(initial, |measure, frame| {
-            measure.add(&frame, first, language, map)
-        })
+        // One cursor and one stack for the whole walk, rather than new ones per node.
+        let mut cursor = function.walk();
+        let mut stack = vec![root];
+        while let Some(frame) = stack.pop() {
+            frame.push_below(function, language, &mut cursor, &mut stack);
+            measure = measure.add(&frame, first, language, map);
+        }
+        measure
     }
 
     /// Lines of code: its first row and the rows whose first token is its own; comments, blank

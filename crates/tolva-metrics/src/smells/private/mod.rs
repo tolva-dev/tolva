@@ -7,7 +7,7 @@ mod rules;
 use crate::docs::Exported;
 use crate::smells::report::Smell;
 use crate::smells::scan::Scan;
-use crate::tree::{descendants, text};
+use crate::tree::text;
 use rules::rule;
 use std::collections::HashMap;
 use tree_sitter::Node;
@@ -26,39 +26,45 @@ const HOOKS: &[&str] = &[
     "readResolve",
 ];
 
-pub fn smells(root: Node, nodes: &[Node], scan: &Scan) -> Vec<Smell> {
+pub fn smells(root: Node, all: &[Node], nodes: &[Node], scan: &Scan) -> Vec<Smell> {
     let Some(is_private) = rule(scan.language.language.id) else {
         return Vec::new();
     };
-    if declares_module_files(root) {
+    if scan.language.language.id == "rust" && declares_module_files(all) {
         return Vec::new();
     }
     let exported = Exported::of(root, scan.source, scan.language);
-    let references = references(root, scan.source);
-    nodes
+    let mut candidates = nodes
         .iter()
         .filter(|node| scan.is_function(**node))
         .filter(|node| is_private(**node, scan, &exported))
-        .filter(|node| {
-            name_node(**node).is_some_and(|name| {
-                let name = text(name, scan.source);
-                !HOOKS.contains(&name) && references.get(name).copied().unwrap_or(0) <= 1
-            })
+        .filter_map(|node| {
+            let name = text(name_node(*node)?, scan.source);
+            (!HOOKS.contains(&name)).then_some((*node, name))
         })
-        .map(|node| scan.smell_of("unused-private", *node, None))
+        .peekable();
+    // Counting references reads the whole file; skip it when no function could be reported.
+    if candidates.peek().is_none() {
+        return Vec::new();
+    }
+    let references = references(all, scan.source);
+    candidates
+        .filter(|(_, name)| references.get(name).copied().unwrap_or(0) <= 1)
+        .map(|(node, _)| scan.smell_of("unused-private", node, None))
         .collect()
 }
 
 /// Whether the file declares Rust modules in files of their own (`mod a;`), which may call its
 /// private functions through `super::`.
-fn declares_module_files(root: Node) -> bool {
-    descendants(root)
+fn declares_module_files(all: &[Node]) -> bool {
+    all.iter()
         .any(|node| node.kind() == "mod_item" && node.child_by_field_name("body").is_none())
 }
 
 /// How often each name is written in the file: identifiers, symbols, and identifier-like strings.
-fn references<'s>(root: Node, source: &'s [u8]) -> HashMap<&'s str, usize> {
-    descendants(root)
+fn references<'s>(all: &[Node], source: &'s [u8]) -> HashMap<&'s str, usize> {
+    all.iter()
+        .copied()
         .filter(|node| node.is_named() && node.child_count() == 0)
         .filter(|node| {
             let kind = node.kind();

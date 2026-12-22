@@ -7,14 +7,15 @@ use crate::language::Role;
 use crate::languages::Compiled;
 use crate::lines::LineMap;
 use crate::report::{FunctionMetrics, round};
-use crate::tree::{children, rows, text, traverse};
+use crate::tree::{rows, text};
 use tree_sitter::Node;
 
 const ANONYMOUS: &str = "(anonymous)";
 
 /// Every function in the tree, nested ones included, in no particular order.
-pub fn functions(
-    root: Node,
+pub fn functions<'t>(
+    root: Node<'t>,
+    nodes: impl Iterator<Item = Node<'t>>,
     source: &[u8],
     language: &Compiled,
     map: &LineMap,
@@ -25,7 +26,7 @@ pub fn functions(
         map,
         exported: Exported::of(root, source, language),
     };
-    traverse(root, |node| children(*node))
+    nodes
         .filter(|node| is_function(*node, language))
         .map(|node| file.metrics(node))
         .collect()
@@ -111,6 +112,10 @@ fn field_text<'s>(node: Node, field: &str, source: &'s [u8]) -> Option<&'s str> 
 }
 
 fn enclosing<'t>(node: Node<'t>, kinds: &[&str]) -> Option<Node<'t>> {
+    // Most languages qualify by no kind; skip climbing the tree for them.
+    if kinds.is_empty() {
+        return None;
+    }
     std::iter::successors(node.parent(), Node::parent).find(|each| kinds.contains(&each.kind()))
 }
 
