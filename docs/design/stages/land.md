@@ -25,14 +25,14 @@ verified ─► queued ─► updating ─► merging ─► merged
 None. Land runs no work type, no recipe, and no agent task, edit or judgment. Every step is
 deterministic:
 
-| Step              | Notes                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| Assess            | Land rule, required verdicts present on the head, mergeability, base freshness         |
-| Update            | Bring the base in, which makes a new head for Verify                                   |
-| Resolve conflicts | Conflicts go to Revise, which asks an update bot to rebase, or to a person             |
-| Merge             | Merge commit, never squash; only the verified head; one merge per repository at a time |
-| Escalate          | Label, what was tried, and the decision the owner must make                            |
-| Close             | tolva's own change `tolva/verify` rejected: a comment saying why, then close unmerged  |
+| Step              | Notes                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Assess            | Land rule, required verdicts present on the head, mergeability, base freshness                                           |
+| Update            | Bring the base in, which makes a new head for Verify                                                                     |
+| Resolve conflicts | Conflicts go to Revise, which asks an update bot to rebase, or to a person                                               |
+| Merge             | Merge commit, never squash; only the verified head; one merge per repository at a time                                   |
+| Escalate          | Label, what was tried, and the decision the owner must make                                                              |
+| Close             | tolva's own change `tolva/verify` rejected, or one its `owned` policy settles: a comment saying why, then close unmerged |
 
 ## Gates
 
@@ -43,7 +43,8 @@ deterministic:
   ([change](../overview/concepts.md#change)).
 - **Verdicts on the exact head.** `tolva/verify` passed on the current head, and `tolva/review` has
   not failed and needs no decision. Land reads verdicts, it does not make them: `needs-decision`
-  waits for the owner's answer on that head, `fail` goes back to its producer, and `reject` on
+  waits for the owner's answer on that head (for tolva's own change, only as long as its
+  [`owned` policy](#owned-decisions) allows), `fail` goes back to its producer, and `reject` on
   tolva's own change closes it (below) ([verdicts](../interfaces/verdicts.md)).
 - **Mergeability.** A clean merge on the current base; a base that moved is brought in first, and
   the new head is verified again.
@@ -73,10 +74,56 @@ it whatever the land rules say, since no rule would ever merge it:
 A person's pull request is never closed, whatever its status says: for it the same finding is a
 decision. A person can still answer `/tolva accept` on the head before Land's next pass closes it.
 
+## Owned decisions
+
+tolva's own change (origin `improve` or `build`) that waits on `needs a decision` is not left to a
+person: the owner did not write it, and an open question on it only holds a WIP slot and its
+signals. Land settles it by the base branch's `owned` policy, whatever the land rules say, in this
+order:
+
+1. **Verify again on the current base** (`owned.reverify`, default on). When the head lacks commits
+   of its base (read in the clone, as [Revise](revise.md#bringing-the-base-in-first) does, or the
+   forge reports it behind), the decision was asked under an older policy and older verify code:
+   Verify runs from the base branch's workflow, policy, and, in tolva's own repository, its code,
+   so a base that moved is exactly what makes a verdict stale. Land brings the base in
+   (`updating`), and the new head is verified again, so later policies such as
+   [reject](../interfaces/verdicts.md#reject) apply to it. A conflicting head is Revise's.
+2. **Split a change over the diff budget** (`owned.split`, default on, Improve only). When
+   `tolva/verify` names `transition/over-budget` among the findings it asks about, Land closes the
+   change with outcome `oversized`, and Improve proposes the same fix again with half the signals,
+   without the cool-down ([oversized](improve/README.md#oversized-and-undecided-pull-requests)).
+3. **Close on the recorded judge's no** (`owned.judge`, default off). When Verify recorded a
+   [`judge-tradeoff`](verify/tradeoff.md#intent-check) answer for the head that says the intent does
+   not justify the trade-off, Land closes the change (`unjustified`) with the judge's reason. The
+   judge never accepts a change: a model's claim is at most `decide`, and only a person's
+   `/tolva accept` can turn a decision into a merge. It is off by default because the answer exists
+   only where Verify ran the judge (outside CI, with `verify.tradeoff.judge` or a recipe agent, at a
+   model call per neutral head), and a model's no would then throw away work without a person.
+   Reading the recorded answer costs nothing more.
+4. **Close a decision left open** (`owned.decideAfter`, hours, default 24, `null` waits for a
+   person). When the decision was asked longer ago than that (the time the forge reports for the
+   verdict's status), Land closes the change with outcome `undecided`.
+
+Each close leaves a comment naming the head and the reason, removes the progress label, and, for
+an Improve change, records the `improve/declined` event with that outcome and the pull request:
+Improve cools its signals down (except an oversized split) and `stage:learn` says why in its
+lesson. `tolva/verify` names the findings it asks about in its status title
+(`tolva: needs a decision: transition/over-budget: 491 changed lines exceed the budget of 300`), so
+Land reads them without the report. A person can still answer `/tolva accept` before Land's next
+pass. A person's or a dependency update's pull request waits for a person as before.
+
+```yaml
+owned:
+  decideAfter: 48 # hours; null waits for a person
+  split: true
+  reverify: true
+  judge: false
+```
+
 ## Output
 
 A merge, a base update that sends the new head back to Verify, an escalation, or the close of a
-rejected change.
+rejected change or of tolva's own change its `owned` policy settled (`settled`).
 
 ### Labels
 

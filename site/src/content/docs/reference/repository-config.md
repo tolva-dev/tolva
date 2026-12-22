@@ -122,6 +122,11 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.label` | `string \| string[]` | — |
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
+| `owned` | `object` | How Land settles tolva's own pull requests (Build, Improve) that wait for a decision. Read from the default branch only. |
+| `owned.reverify` | `boolean` | Bring the base into an own pull request whose decision was asked on an older base, so the current policy and verify code judge it again (default true). |
+| `owned.split` | `boolean` | Close an own pull request over the diff budget so Improve proposes it again with fewer signals, without the cool-down (default true). |
+| `owned.decideAfter` | `number \| null` | Hours a decision on an own pull request may stay open before Land closes it, records why for Learn, and Improve cools its signals down (default 24; `null` waits for a person). |
+| `owned.judge` | `boolean` | Close an own pull request when the `judge-tradeoff` answer Verify recorded for its head says its intent does not justify the trade-off (default false). The judge never accepts a change. |
 | `areas` | `map of string[]` | — |
 | `packages` | `object` | Packages below the root, measured and recorded one by one beside the repository; none without this key. |
 | `packages.detect` | `boolean` | Read the workspaces the ecosystems declare (pnpm, npm, yarn, Cargo, go.work, Gradle, Maven); true by default. |

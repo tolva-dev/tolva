@@ -12,6 +12,8 @@ export interface Gate {
   title?: string;
   /** A commit status's description, such as "tolva: needs a decision". */
   description?: string;
+  /** When the gate was last set, as an ISO time, where the forge reports it. */
+  at?: string;
 }
 
 /** How much a finding weighs, for an annotation on a check run. */

@@ -7,6 +7,8 @@ interface StatusResponse {
   target_url: string | null;
   description: string | null;
   allow_failure?: boolean;
+  created_at?: string | null;
+  finished_at?: string | null;
 }
 
 /**
@@ -47,10 +49,12 @@ export function conclusionOf(status: string, allowFailure = false): GateState {
 }
 
 function statusGate(status: StatusResponse): Gate {
+  const at = status.finished_at ?? status.created_at;
   return {
     name: status.name,
     conclusion: conclusionOf(status.status, status.allow_failure),
     ...(status.target_url && { url: status.target_url }),
     ...(status.description && { description: status.description }),
+    ...(at && { at }),
   };
 }

@@ -14,6 +14,7 @@ import {
 } from '@tolva/runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { declinedSince, type Declined } from '../improve/declined.ts';
+import { splitting } from '../improve/split.ts';
 import {
   lastLesson,
   learnBranch,
@@ -81,18 +82,27 @@ function lessonsOf(ctx: CommandContext, forge: ForgeView, closed: ClosedPull[]):
   const ignore = ctx.config.repo?.improve?.ignore ?? [];
   const since = new Date(lastLesson(closed)).toISOString();
   const declined = declinedSince(ctx.events.query, slugOf(forge.repo), since);
-  const pulled = lessonsFrom(closed, ignore, rejectedReasons(declined));
+  const splits = new Set(declined.filter(splitting).flatMap(({ pull }) => pull ?? []));
+  const unsplit = closed.filter((pull) => !splits.has(pull.number));
+  const pulled = lessonsFrom(unsplit, ignore, closedReasons(declined));
   return [...pulled, ...lessonsFromDeclines(declined, [...ignore, ...pulled])];
 }
 
-/** Why Verify rejected each improvement Land closed, by pull request number. */
-function rejectedReasons(declined: readonly Declined[]): Map<number, string> {
+/** Why Land closed each improvement it closed by policy, by pull request number. */
+function closedReasons(declined: readonly Declined[]): Map<number, string> {
   return new Map(
-    declined.flatMap(({ outcome, pull, reason }) =>
-      outcome === 'rejected' && pull !== undefined ? [[pull, reason] as const] : [],
-    ),
+    declined.flatMap(({ outcome, pull, reason }) => {
+      const why = closedBy[outcome];
+      return pull !== undefined && why ? [[pull, why(reason)] as const] : [];
+    }),
   );
 }
+
+const closedBy: Partial<Record<Declined['outcome'], (reason: string) => string>> = {
+  rejected: (reason) => `tolva/verify rejected it: ${reason}`,
+  undecided: (reason) => `closed undecided: ${reason}`,
+  unjustified: (reason) => `closed: ${reason}`,
+};
 
 /** The commit adding the entries to the config on the default branch, as the forge's identity. */
 async function proposalOf(
