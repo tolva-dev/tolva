@@ -2,7 +2,7 @@ import { lintRules as lintRulesOf } from '@tolva/plugin';
 import { ruff } from './ruff.ts';
 import { ruffIgnores } from './ruff-ignores.ts';
 
-export { parseRuffJson, ruff, ruffTool } from './ruff.ts';
+export { ruffTool } from './ruff.ts';
 
 /** ruff joins the `lint` module as `lint/ruff`, reading the repository's ignores. */
 export const lintRules = lintRulesOf({

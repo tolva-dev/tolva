@@ -31,7 +31,7 @@ import { githubSite } from './site.ts';
 import { cloneUrl } from './remote.ts';
 import { credentialKey, observingFetch, quotaOf, sharedQuotas } from './quota.ts';
 
-export type { Fetch, GitHubOptions, Token } from './client.ts';
+export type { Fetch, GitHubOptions } from './client.ts';
 
 export function githubForge(given: GitHubOptions): Forge {
   const { options, quota } = observed(given);
