@@ -1,11 +1,11 @@
-import type { Links } from '../../../../runtime/report/links.ts';
+import type { Links } from '@tolva/runtime/report/links.ts';
 import {
   more,
   plural,
   severityBadges,
   table,
   type Section,
-} from '../../../../runtime/report/markdown.ts';
+} from '@tolva/runtime/report/markdown.ts';
 import { findingLines } from './comment.ts';
 import type { ReviewReportInput } from './input.ts';
 import { answer, externalPlaced, placed, where, type Placed } from './placed.ts';

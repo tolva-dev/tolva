@@ -23,10 +23,18 @@ export type WriteOf<K extends WriteKind> = Extract<Write, { kind: K }>;
 /** Plain content per kind; text is rendered by the writer, never pre-rendered. */
 export interface WritePayloads {
   /**
-   * `head` binds the comment to a head with the revise marker; `blocked` binds it with the blocked
-   * marker instead, which stops Revise on that head without counting as an attempt.
+   * `head` binds the comment to a head with the revise marker, and to `base` when given; `blocked`
+   * binds it with the blocked marker instead, which stops Revise on that head without counting as
+   * an attempt, and `update` with the marker of a base brought in, which is no attempt either.
    */
-  comment: { body: string; head?: string; verbatim?: boolean; blocked?: boolean };
+  comment: {
+    body: string;
+    head?: string;
+    base?: string;
+    verbatim?: boolean;
+    blocked?: boolean;
+    update?: boolean;
+  };
   /** One comment per pull request and marker name, updated in place. */
   'summary-comment': { marker: string; body: string };
   /** A person's `/tolva …` line; it carries no tolva marker. */
@@ -93,6 +101,8 @@ export interface WritePayloads {
   push: { branch: string; commit: string; skipCi?: boolean };
   'update-branch': Record<string, never>;
   merge: { sha: string; title: string };
+  /** Closes the pull request unmerged, as tolva does with a change Verify rejected. */
+  'pull-close': Record<string, never>;
   /** Tags `sha` and publishes the forge release with the notes; a tag already released is kept. */
   release: { tag: string; sha: string; title: string; body: string };
 }
@@ -144,6 +154,7 @@ export const stoppedWhileHeld: readonly WriteKind[] = [
   'push',
   'update-branch',
   'merge',
+  'pull-close',
   'release',
 ];
 

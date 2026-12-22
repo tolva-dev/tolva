@@ -1,6 +1,7 @@
 import type { Aspect } from '../model/aspect.ts';
 import type { Weight } from '../model/indicator.ts';
 import type { DiffReport } from '../signals/diff.ts';
+import type { GainsOutcome } from './gains.ts';
 import { tradeoffDeltas, type ChangeValue, type TradeoffDelta } from './tradeoff-deltas.ts';
 import {
   effectOffsets,
@@ -16,6 +17,7 @@ import {
   requirementFindings,
   type RequirementOutcome,
 } from './tradeoff-requirements.ts';
+import { claimFindings, type ClaimedFix } from './tradeoff-claims.ts';
 import { sizeScoring, type SizeScoring } from './tradeoff-sizing.ts';
 import { judge, type Finding, type Judged, type Judgment } from './verdicts.ts';
 
@@ -25,7 +27,13 @@ export * from './tradeoff-policy.ts';
 export * from './tradeoff-normalize-policy.ts';
 export * from './tradeoff-requirement-policy.ts';
 export type { RelativeMove, SizeScoring } from './tradeoff-sizing.ts';
-export { requirementKind, ruleSlug, type RequirementOutcome } from './tradeoff-requirements.ts';
+export {
+  noEffectKind,
+  requirementKind,
+  ruleSlug,
+  type RequirementOutcome,
+} from './tradeoff-requirements.ts';
+export type { ClaimedFix } from './tradeoff-claims.ts';
 
 export interface TradeoffInput {
   /** `verify.tradeoff` of the base branch's config. */
@@ -35,8 +43,12 @@ export interface TradeoffInput {
   workType?: string | undefined;
   /** The Improve rule the pull request fixes, as its branch names it. */
   rule?: string | undefined;
+  /** The signals an Improve pull request's marker says it fixes. */
+  claimed?: ClaimedFix | undefined;
   /** Values of the change itself: product lines against the budget, patch coverage. */
   change: ChangeValue[];
+  /** Entry points, behavior tests, and claims the change adds or removes. */
+  gains?: GainsOutcome;
 }
 
 export interface TradeoffOutcome {
@@ -47,6 +59,8 @@ export interface TradeoffOutcome {
   /** Whether size-like indicators were scored against the change's growth, and the absolute net. */
   sizing?: SizeScoring;
   change: ChangeValue[];
+  /** Entry points, behavior tests, and claims the change adds or removes, beside the deltas. */
+  gains?: GainsOutcome;
   offsets: OffsetOutcome[];
   /** The work type's requirements, each indicator met or not. */
   requirements: RequirementOutcome[];
@@ -78,7 +92,11 @@ export function judgeTradeoff(
   const { deltas, sizing } = scoredDeltas(quality, input, options.context.origin);
   const { net, netClass, band } = netOf(deltas, policy);
   const requirements = evaluateRequirements(policy.require, { deltas, workType, rule });
-  const findings = [...checked, ...requirementFindings(requirements)];
+  const findings = [
+    ...checked,
+    ...requirementFindings(requirements),
+    ...claimFindings(quality, input.claimed),
+  ];
   const offsets = evaluateOffsets(policy, { deltas, net: netClass, workType: input.workType });
   const withOffsets = { ...options, offsets: effectOffsets(offsets, findings, policy, deltas) };
   const unanswered = judge(findings, { ...withOffsets, overrides: [] }).findings;
@@ -88,6 +106,7 @@ export function judgeTradeoff(
     judgment: judge(findings, withOffsets),
     tradeoff: {
       ...{ net, class: netClass, band, deltas, sizing, change: input.change, offsets },
+      ...(input.gains && { gains: input.gains }),
       requirements,
       lowered: unanswered.flatMap(loweredOf),
       ...decision,
@@ -97,8 +116,8 @@ export function judgeTradeoff(
 
 /** The deltas, size-like ones relative to the change for work that adds capability. */
 function scoredDeltas(quality: DiffReport, input: TradeoffInput, origin: string) {
-  const { policy, workType } = input;
-  const sizing = sizeScoring(policy, { workType, origin }, quality);
+  const { policy, workType, gains } = input;
+  const sizing = sizeScoring(policy, { workType, origin, gains }, quality);
   const deltas = tradeoffDeltas(quality, input.weights, policy, sizing.growth);
   if (!sizing.relative) return { deltas, sizing };
   const absolute = deltas.reduce(

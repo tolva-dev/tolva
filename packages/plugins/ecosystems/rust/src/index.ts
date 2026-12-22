@@ -12,10 +12,12 @@ import { unusedRules } from './unused.ts';
 import { cratesReleases } from './releases.ts';
 import { rustRelease } from './release.ts';
 import { crateEntries } from './api-entries.ts';
+import { cargoWorkspace } from './workspace.ts';
 
 export const rust: Ecosystem = {
   id: 'rust',
   apiEntries: crateEntries,
+  workspacePackages: cargoWorkspace,
   commentMarkers: [{ ...cLikeComments, extensions: ['rs'] }],
   sourceExtensions: ['rs'],
   markers: [

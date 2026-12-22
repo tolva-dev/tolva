@@ -5,11 +5,11 @@ import {
   type ToolRequirement,
   type ToolSource,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import type { EmbeddedChecksums } from '../../../runtime/tools/checksums.ts';
-import { embeddedChecksums } from '../../../runtime/tools/embedded-checksums.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import type { EmbeddedChecksums } from '@tolva/runtime/tools/checksums.ts';
+import { embeddedChecksums } from '@tolva/runtime/tools/embedded-checksums.ts';
 import { consequences } from './consequences.ts';
 import type { Check } from './index.ts';
 import { checksumChecks } from './checksum-checks.ts';

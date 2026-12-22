@@ -1,4 +1,4 @@
-import type { ModelFinding, ReviewOutcome } from '@tolva/core';
+import { openCommentsOutcome, type ModelFinding, type ReviewOutcome } from '@tolva/core';
 import type { Forge, ReviewThreadComment } from '@tolva/forge';
 
 const checkName = 'CodeRabbit';
@@ -24,16 +24,7 @@ export async function coderabbitReview(
     const error = `CodeRabbit did not review this head (${run.title ?? run.conclusion})`;
     return { status: 'error', ...names, findings: [], error };
   }
-  const current = (await forge.reviewComments(number)).filter(
-    (c) => c.author === author && c.line !== null && !c.resolved,
-  );
-  const findings = current.flatMap(findingOf);
-  return {
-    status: 'ran',
-    ...names,
-    findings,
-    summary: `CodeRabbit left ${findings.length} open comment(s).`,
-  };
+  return openCommentsOutcome(forge, number, author, findingOf, names);
 }
 
 export function findingOf(comment: ReviewThreadComment): ModelFinding[] {

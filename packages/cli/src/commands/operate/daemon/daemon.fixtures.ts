@@ -26,7 +26,17 @@ export function commandRun(
 /** A review `agent/report` on a pull request whose report gave this risk level. */
 export function reviewReport(number: number, at: string, level: string): RunEvent {
   sequence += 1;
-  const report = { task: { id: 't', kind: 'review' }, result: { risk: { level, riskiest: [] } } };
+  const run = {
+    agent: 'claude',
+    rounds: 1,
+    durationMs: 1,
+    usage: { inputTokens: 1, outputTokens: 1 },
+  };
+  const report = {
+    task: { id: 't', kind: 'review' },
+    run,
+    result: { risk: { level, riskiest: [] } },
+  };
   return {
     id: `a${sequence}`,
     run: `r${sequence}`,

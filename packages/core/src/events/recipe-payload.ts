@@ -14,6 +14,20 @@ const step = z.object({
   evidence: z.array(evidence),
 });
 
+/** One run of a benchmark: the summary of its samples. */
+const sampled = z.object({ value: z.number(), samples: z.number(), stddev: z.number() });
+
+/** One benchmark of the work's head against its base, measured on one machine by the recipe. */
+const benchmark = z.object({
+  name: z.string(),
+  unit: z.string(),
+  better: z.enum(['lower', 'higher']),
+  base: sampled,
+  head: sampled,
+  worse: z.number(),
+  outcome: z.enum(['regressed', 'improved', 'unchanged']),
+});
+
 /**
  * The recipe behind a pull request tolva opened, recorded on the pull request at the commit it
  * opened: every step's gate and evidence, how each step's attempts were chosen, the test command
@@ -27,6 +41,9 @@ export const recipeResultPayload = z.object({
   calls: z.string(),
   steps: z.array(step),
   attempts: z.array(attemptResultPayload.omit({ stage: true, findings: true })),
+  /** The benchmarks a perf recipe measured on the base and the head, with their samples. */
+  bench: z.array(benchmark).optional(),
 });
 
 export type RecipeResult = z.infer<typeof recipeResultPayload>;
+export type RecipeBenchmark = z.infer<typeof benchmark>;

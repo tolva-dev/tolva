@@ -1,5 +1,5 @@
 import { redactArgs, repositorySubject } from '@tolva/core';
-import { envelopeCommit, eventRecorder, type EventSink } from '../../../runtime/history/events.ts';
+import { envelopeCommit, eventRecorder, type EventSink } from '@tolva/runtime/history/events.ts';
 
 /** The `command/run` event of a command the daemon ran, under the run id its own events carry. */
 export function recordCommand(sink: EventSink, event: Record<string, unknown>): void {

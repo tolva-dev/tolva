@@ -1,7 +1,7 @@
 import type { WorkflowSecret } from '@tolva/core';
 import type { Identity } from '@tolva/forge';
-import { originOf } from '../../../runtime/forge/forge.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import { originOf } from '@tolva/runtime/forge/forge.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 
 /** Who tolva will act as on the repository, and what the owner has left to do for it. */
 export type InitIdentity =

@@ -1,9 +1,9 @@
 import type { EditCheck, RunProcess } from '@tolva/agents';
 import type { IsTestFile, Module } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { SignalProbe } from '../../../runtime/recipes/attempts/signals.ts';
-import { withDependencies } from '../../../runtime/git/dependencies.ts';
-import { git } from '../../../runtime/git/git.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { SignalProbe } from '@tolva/runtime/recipes/attempts/signals.ts';
+import { withDependencies } from '@tolva/runtime/git/dependencies.ts';
+import { git } from '@tolva/runtime/git/git.ts';
 import { signalsIn } from '../../quality/fix/index.ts';
 import { tampering } from '../revise/agent-repair.ts';
 import { failingTests, settle, testsOf, type Checked, type Fixed } from './fix-outcome.ts';

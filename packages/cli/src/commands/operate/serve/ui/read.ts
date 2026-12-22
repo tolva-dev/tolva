@@ -1,4 +1,4 @@
-import type { CommandContext } from '../../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { repositoryRoot } from '../../repository-root.ts';
 
 /** What a page read from one command: its result, or why there is none. */

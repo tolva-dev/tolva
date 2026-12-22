@@ -2,7 +2,7 @@ import { outputOf, signalOf, type ModuleRules, type Rule } from '@tolva/plugin';
 import { missingManifestLicense } from './manifest-license.ts';
 import { packageManifests, type PackageManifest } from './manifests.ts';
 
-export const noTestScript: Rule = {
+const noTestScript: Rule = {
   id: 'manifest/no-test-script',
   summary: 'JavaScript repositories where no package.json has a working test script',
   aspect: 'reliability',

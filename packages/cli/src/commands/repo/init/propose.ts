@@ -1,10 +1,10 @@
 import type { Effect } from '@tolva/core';
 import { commitAuthor, type PullRequest } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { commitFiles, type FileChange } from '../../../runtime/git/git-commit.ts';
-import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
-import type { WriteAccess } from '../../../runtime/writer/access.ts';
-import { commitEffect, openProposal, plannedProposal } from '../../../runtime/writer/proposal.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { commitFiles, type FileChange } from '@tolva/runtime/git/git-commit.ts';
+import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
+import type { WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { commitEffect, openProposal, plannedProposal } from '@tolva/runtime/writer/proposal.ts';
 
 export interface InitProposal {
   /** The default branch commit the files were planned against. */

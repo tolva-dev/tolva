@@ -1,6 +1,6 @@
 import { workItem, writeEvent, type EventDraft, type RunEvent, type WorkKind } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { memoryReader } from '../../../runtime/history/events.ts';
+import { memoryReader } from '@tolva/runtime/history/events.ts';
 import { admission, type AdmissionSources, type RepoAdmission } from './admission.ts';
 import { createAdmit } from './admit.ts';
 
@@ -109,6 +109,27 @@ describe('admission', () => {
       'daily budget of 2 calls for the machine spent',
     ],
     [
+      "an agent item once the machine's monthly budget is spent",
+      'review',
+      { machine: { calls: 50, monthly: { costUsd: 1 } } },
+      {},
+      'monthly budget of $1 for the machine spent',
+    ],
+    [
+      "an agent item once the repository's monthly budget is spent",
+      'review',
+      { budget: { monthly: { calls: 10 } } },
+      { budget: { monthly: { calls: 2 } } },
+      'monthly budget of 2 calls for the repository spent',
+    ],
+    [
+      'a forge-only item whatever the monthly budget',
+      'merge',
+      { budget: { monthly: { costUsd: 0 } } },
+      {},
+      undefined,
+    ],
+    [
       'a forge-only item whatever the machine budget',
       'merge',
       { machine: { calls: 0 } },
@@ -135,6 +156,17 @@ describe('admission', () => {
   ])('%s', (_, cost, reason) => {
     const owner = { budget: { daily: { calls: 3 } }, machine: { costUsd: 3 } };
     expect(admission(item('review', cost), {}, sources([report], owner))).toBe(reason);
+  });
+
+  it("counts the month's earlier days in the monthly budget, not in the daily one", () => {
+    const earlier = { ...report, at: '2026-11-02T09:00:00.000Z' };
+    const owner = { budget: { daily: { calls: 3 }, monthly: { calls: 3 } } };
+    expect(admission(item('review', { agentCalls: 1 }), {}, sources([earlier], owner))).toBe(
+      undefined,
+    );
+    expect(
+      admission(item('review', { agentCalls: 1 }), {}, sources([earlier, report], owner)),
+    ).toBe('monthly budget of 3 calls for the repository spent');
   });
 });
 

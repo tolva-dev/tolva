@@ -10,6 +10,16 @@ export interface BenchLimits {
 
 export const defaultBenchLimits: BenchLimits = { threshold: 10, noise: 2 };
 
+/** The limits from a `bench` module config, each its default unless a positive number. */
+export function benchLimitsOf(config: unknown): BenchLimits {
+  const section = config as Record<string, unknown> | undefined;
+  const option = (key: keyof BenchLimits) => {
+    const value = section?.[key];
+    return typeof value === 'number' && value > 0 ? value : defaultBenchLimits[key];
+  };
+  return { threshold: option('threshold'), noise: option('noise') };
+}
+
 /**
  * One benchmark of the head against the base benchmark of the same name and unit. `worse` is in
  * percent of the base, positive when the head is worse whichever way is better; `outcome` is
@@ -38,6 +48,12 @@ export function compareBenchmarks(
     const before = bases.get(each.name);
     return before?.unit === each.unit ? [compared(each, before, limits)] : [];
   });
+}
+
+/** Pure: how one comparison reads, such as `engine/metrics 812 → 650 ms (-20%)`. */
+export function comparisonText({ name, unit, base, head, worse }: BenchComparison): string {
+  const sign = worse > 0 ? '+' : '';
+  return `${name} ${base.value} → ${head.value} ${unit} (${sign}${worse}%)`;
 }
 
 function compared(head: Benchmark, base: Benchmark, limits: BenchLimits): BenchComparison {

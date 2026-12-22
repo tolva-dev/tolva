@@ -6,8 +6,6 @@ export interface SourceFile {
   lines: string[];
 }
 
-const generatedDirs = new Set(['dist', 'build', 'out', 'vendor', 'coverage', 'target', '.next']);
-
 /**
  * Source files written by people, by the extensions the ecosystems declare: no declaration files,
  * bundles, or build output.
@@ -30,24 +28,33 @@ export function sourcePattern(ecosystems: readonly Ecosystem[]): string | undefi
   return extensions.length === 1 ? `**/*.${extensions[0]}` : `**/*.{${extensions.join(',')}}`;
 }
 
+/** In a `test`, `tests`, `spec`, or `__tests__` directory, or named `*.test.*`, `*_spec.*`, and so on. */
 export function isTestFile(path: string): boolean {
-  const name = path.split('/').at(-1) ?? '';
-  const inTestDir = path
-    .split('/')
-    .some((part) => ['test', 'tests', 'spec', '__tests__'].includes(part));
-  return (
-    inTestDir || ['.test.', '.spec.', '_test.', '_spec.'].some((marker) => name.includes(marker))
-  );
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return testDir.test(path) || testMarkers.some((marker) => name.includes(marker));
 }
 
 /** Build output, vendored code, bundles, and the files the ecosystems' tools generate. */
 export function isGenerated(path: string, ecosystems: readonly Ecosystem[]): boolean {
-  const parts = path.split('/');
-  const name = parts.at(-1) ?? '';
-  const suffixes = ecosystems.flatMap((ecosystem) => ecosystem.generatedSuffixes ?? []);
+  const name = path.slice(path.lastIndexOf('/') + 1);
   return (
-    parts.some((part) => generatedDirs.has(part)) ||
-    suffixes.some((suffix) => name.endsWith(suffix)) ||
-    name.includes('.min.')
+    generatedDir.test(path) ||
+    minified.test(name) ||
+    generatedSuffixes(ecosystems).some((suffix) => name.endsWith(suffix))
   );
+}
+
+// Called for every file by many rules, so each check is one precompiled pattern.
+const testDir = /(^|\/)(test|tests|spec|__tests__)(\/|$)/;
+const testMarkers = ['.test.', '.spec.', '_test.', '_spec.'];
+const generatedDir = /(^|\/)(dist|build|out|vendor|coverage|target|\.next)(\/|$)/;
+const minified = /\.min\./;
+const suffixesOf = new WeakMap<readonly Ecosystem[], string[]>();
+
+function generatedSuffixes(ecosystems: readonly Ecosystem[]): string[] {
+  const known = suffixesOf.get(ecosystems);
+  if (known) return known;
+  const suffixes = ecosystems.flatMap((ecosystem) => ecosystem.generatedSuffixes ?? []);
+  suffixesOf.set(ecosystems, suffixes);
+  return suffixes;
 }

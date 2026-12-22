@@ -2,9 +2,9 @@ import { parsePurpose, runCheck, type Module, type RepoFacts } from '@tolva/core
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { purposeTemplate } from './templates.ts';
-import { memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
-import { entryOf } from '../../../runtime/registry.ts';
+import { memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
+import { entryOf } from '@tolva/runtime/registry.ts';
 import { renderWorkflow, type WorkflowInputs } from './workflow.ts';
 
 const { ecosystems } = builtins;

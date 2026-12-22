@@ -1,12 +1,12 @@
 import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { AgentChoice } from '../../../runtime/agents.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import type { RecipeSettings } from '../../../runtime/recipes/settings.ts';
+import type { AgentChoice } from '@tolva/runtime/agents.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import type { RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import { reviewCommand } from './index.ts';
 import { reviewReply } from './review.fixtures.ts';
 import { callsModel, panelOf, typedAgents } from './typed.ts';

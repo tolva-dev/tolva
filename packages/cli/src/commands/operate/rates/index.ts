@@ -1,12 +1,12 @@
 import { counterRows, rateKinds, ratesOf, type RateRow, type RunEvent } from '@tolva/core';
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
 import {
   openDefaultRunLog,
   type RunLog,
   type RunLogOpener,
-} from '../../../runtime/history/run-log.ts';
+} from '@tolva/runtime/history/run-log.ts';
 import { renderRates } from './render.ts';
+import { windowStart } from '../window.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface RatesView {
@@ -26,7 +26,7 @@ export function ratesCommand(
     ...commandSpecs['operate:rates'],
     run: async (ctx) => {
       const repo = typeof ctx.values.repo === 'string' ? ctx.values.repo : undefined;
-      const since = sinceOf(ctx.values.since, now());
+      const since = windowStart(ctx.values.since, now(), windowDays);
       const log = openLog(ctx.env, ctx.home);
       try {
         const rows = ratesOf(eventsOf(log, repo, since), since);
@@ -52,11 +52,4 @@ function eventsOf(log: RunLog, repo: string | undefined, since: string): RunEven
       limit: counterRows,
     }),
   );
-}
-
-function sinceOf(value: unknown, now: Date): string {
-  if (typeof value !== 'string')
-    return new Date(now.getTime() - windowDays * 86_400_000).toISOString();
-  if (Number.isNaN(Date.parse(value))) throw new CliError(`--since is not a date: ${value}`);
-  return new Date(value).toISOString();
 }

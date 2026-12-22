@@ -1,7 +1,7 @@
 import { detectFacts, type PackageManagerCommands } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import type { Check } from './index.ts';
 
 /** One check per package manager of the repository whose fixes run a command: is its tool installed. */

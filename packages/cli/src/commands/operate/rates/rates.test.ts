@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '@tolva/core';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { ulid } from '../../../runtime/history/ulid.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { ulid } from '@tolva/runtime/history/ulid.ts';
 import { ratesCommand } from './index.ts';
 
 const event = (at: string, repo: string, number: number, payload: object): RunEvent =>

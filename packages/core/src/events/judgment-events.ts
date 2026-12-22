@@ -1,4 +1,5 @@
 import type { Origin } from '../flow/change.ts';
+import { gainCounts } from '../judgment/gains.ts';
 import type { TradeoffDelta, TradeoffOutcome } from '../judgment/tradeoff.ts';
 import type { Judged } from '../judgment/verdicts.ts';
 import type { EventPayload } from './event-payloads.ts';
@@ -64,6 +65,7 @@ export function tradeoffEvent(scope: JudgmentScope, tradeoff: TradeoffOutcome): 
     payload: {
       ...{ status: scope.status, net, class: tradeoff.class, band, deltas, change, offsets },
       ...(sizing && { sizing }),
+      ...(tradeoff.gains?.status === 'measured' && { gains: gainCounts(tradeoff.gains) }),
       ...{ requirements, lowered },
       ...(decision && { decision: decision.findings }),
       ...(intent && { intent }),

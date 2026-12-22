@@ -25,18 +25,18 @@ work      ─1:N─ child work   (decomposition, a DAG)
 work      ─1:N─ task         (one recipe step: reproduce / implement / verify / review …)
 task      ─N:1─ task kind    (agent tasks only; a deterministic step has none)
 task kind ─1:1─ system prompt = contract layer + kind layer, plus work-type, repository, owner layers
-task      ─1:N─ attempt      (retry, best-of-N, panel member)
+task      ─1:N─ attempt      (retry, best-of-N, climb round, panel member)
 ```
 
-| Term       | What it is                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------- |
-| Work       | One thing worth doing on one subject: a planned issue, a rule's findings, a pull request |
-| Work type  | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`, …         |
-| Recipe     | The ordered steps that do a work type                                                    |
-| Child work | Work a parent splits into, each with its own type and recipe: a spec's planned issues    |
-| Task       | One step of a recipe as it runs on one work: an agent call or a deterministic step       |
-| Task kind  | What an agent task is: its mode, result schema, kind prompt layer, and allowed intents   |
-| Attempt    | One try of a task: the single run, a retry, one of best-of-N, one panel member           |
+| Term       | What it is                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| Work       | One thing worth doing on one subject: a planned issue, a rule's findings, a pull request    |
+| Work type  | What kind of work it is: `feature-slice`, `signal-fix`, `bug-fix`, `refactor`, …            |
+| Recipe     | The ordered steps that do a work type                                                       |
+| Child work | Work a parent splits into, each with its own type and recipe: a spec's planned issues       |
+| Task       | One step of a recipe as it runs on one work: an agent call or a deterministic step          |
+| Task kind  | What an agent task is: its mode, result schema, kind prompt layer, and allowed intents      |
+| Attempt    | One try of a task: the single run, a retry, one of best-of-N, a climb round, a panel member |
 
 A work type maps to exactly one recipe; one recipe may do several work types. A work is not a
 [work item](../structure/scheduler.md#work-item): a work item is the scheduler's proposal to run a

@@ -7,7 +7,7 @@ import {
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
 import { releaseFacts } from '../../stage/release/facts.ts';
-import { isReleaseBranch } from '../../stage/release/branch.ts';
+import { isReleaseBranch } from '@tolva/runtime/stage/release-branch.ts';
 import { releaseHistory } from '../../stage/release/history.ts';
 import { pendingRelease } from '../../stage/release/publish.ts';
 

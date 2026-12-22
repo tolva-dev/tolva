@@ -1,5 +1,5 @@
 import { builtInTopics, type Topic } from '@tolva/core';
-import { builtins } from '../../../packages/cli/src/runtime/builtins/index.ts';
+import { builtins } from '../../../packages/runtime/src/builtins/index.ts';
 import { code, orDash, sentence, table, type Page } from './markdown.ts';
 
 const answeredBy = {

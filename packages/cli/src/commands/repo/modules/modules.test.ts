@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fakeIo, memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeIo, memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { modulesCommand } from './index.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 
 const files = { 'Gemfile.lock': '', '.circleci/config.yml': 'version: 2.1\n' };
 const commands = [modulesCommand(builtinModules, () => memoryFs(files))];

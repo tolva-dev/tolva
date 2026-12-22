@@ -1,4 +1,4 @@
-import { reportArtifacts, type FileCoverage, type ReportFormat } from '@tolva/plugin';
+import { lineCoverage, reportArtifacts, type FileCoverage, type ReportFormat } from '@tolva/plugin';
 
 /** `go test -coverprofile` output, read as line coverage of the coverage artifact. */
 export const goCoverProfile: ReportFormat<FileCoverage> = {
@@ -26,7 +26,7 @@ export function parseCoverProfile(text: string): FileCoverage[] {
       );
       byFile.set(block.file, lines);
     });
-  return [...byFile.entries()].map(([path, lines]) => toCoverage(path, lines));
+  return [...byFile.entries()].map(([path, lines]) => lineCoverage(path, lines));
 }
 
 interface Block {
@@ -53,11 +53,4 @@ function blockOf(line: string): Block | undefined {
 
 function linesOf({ start, end }: Block): number[] {
   return Array.from({ length: Math.max(end - start + 1, 0) }, (_, index) => start + index);
-}
-
-function toCoverage(path: string, lines: Map<number, number>): FileCoverage {
-  const entries = [...lines.entries()].toSorted(([a], [b]) => a - b);
-  const covered = entries.filter(([, hits]) => hits > 0).map(([line]) => line);
-  const uncovered = entries.filter(([, hits]) => hits === 0).map(([line]) => line);
-  return { path, found: entries.length, hit: covered.length, uncovered, covered };
 }

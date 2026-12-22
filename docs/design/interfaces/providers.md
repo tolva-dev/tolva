@@ -20,6 +20,7 @@ interface ForgeProvider {
   credential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>;
   personCredential?(repo: RepoRef, sources: CredentialSources): Promise<Credential>; // never an app
   open(repo: RepoRef, credential: Credential): Forge; // the Forge, normalized below
+  site?(repo: RepoRef): ForgeSite; // its web templates from the remote alone, no credential
   cloneUrl?(slug: string): string; // where the daemon clones a bare `owner/name` from
   appSetup?: AppSetup; // operate:app: registering tolva's app, for forges with apps
   credentialEnvPrefixes?: string[]; // 'GH_', 'GITHUB_': variables no agent environment carries
@@ -78,6 +79,8 @@ interface RepoWeb {
   line: string; // '#L{start}'
   lines: string; // '#L{start}-L{end}'
   pull?: string; // 'https://github.com/o/r/pull/{number}', which release notes link to
+  issue?: string; // 'https://github.com/o/r/issues/{number}'
+  run?: string; // 'https://github.com/o/r/actions/runs/{id}', a CI run
 }
 ```
 
@@ -93,12 +96,18 @@ splits into commit statuses and check runs; `setStatus` takes a `GateState`. The
 summary, annotations) and is present only when the credential's `checkRuns` says the identity may
 post them; without it the writer posts a commit status. Readers treat a status's `description` and a
 check run's `title` alike (`gateNote`), so Land, the merge train, and the review and revise
-snapshots read `tolva/verify` and `tolva/review` from either. A `Credential` carries
+snapshots read `tolva/verify` and `tolva/review` from either. The optional
+`closePullRequest(number)` closes a pull request unmerged, as Land does with tolva's own change
+Verify rejected: GitHub sets its state to `closed`, GitLab sends the merge request `state_event:
+close`, and Bitbucket declines the pull request; without it the `pull-close` write fails. A `Credential` carries
 the normalized `Identity`, a token function, a description, and any problem the owner should fix;
 `repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
 `web` templates and fit their comments into `limits.commentChars`, naming the forge when sections are
 left out. The templates are plain data, so the verify result carries them as `forge`.
+The optional `ForgeProvider.site(repo)` returns the same `ForgeSite` from the matched remote alone,
+with no credential and no call, so the web UI links pull requests (merge requests on GitLab),
+issues, commits, and files to the forge. GitHub, GitLab, and Bitbucket provide it.
 The optional `ensureLabels(labels)` creates the labels a repository does not have yet, with their
 color and description, and leaves the ones it has; GitHub creates each and ignores `422` (already
 exists). `PullRequestDetails.state` is `open`, `closed`, or `merged` (open when absent).
@@ -125,6 +134,14 @@ first call, without a cursor, only takes a baseline. GitHub implements it with c
 (ETags, so an unchanged read costs no rate limit) on the open pull list sorted by `updated_at`, the
 combined status and check suites of each non-draft head, the comments since the last look, and the
 default branch. A forge without it leaves the daemon to its periodic sweep.
+Every GET the GitHub and GitLab forges make outside the feed goes through `cachingFetch` from
+`@tolva/forge`: an answer with an ETag is kept per credential, accept header, and URL (the
+process-wide `sharedEtags`, 1000 answers, none over 1 MB or not JSON), the same read is asked again
+with `If-None-Match`, and a 304 is served from the kept body, so repeated reads within a command and
+across the daemon's passes cost no rate limit. `retryingFetch` waits out a throttle once (429, or
+403 with `Retry-After` or an exhausted limit) when the wait is at most a minute, else fails as
+before. GitHub's REST client follows `Link: rel="next"` for a full-page (`per_page=100`) list, up to
+ten pages and only on the API's own host.
 The optional `quota()` returns the `ForgeQuota` the forge's last answer reported for its credential:
 `limit`, `remaining`, `resetAt`, when it was observed, and an opaque `key` naming the credential, so
 every forge opened with the same credential in one process shares it. It reads nothing itself; the
@@ -254,6 +271,19 @@ interface CiProvider {
   artifacts?(context: CiArtifactContext): ArtifactSource; // the CI contract artifacts of a commit
   running?(context: CiArtifactContext): Promise<boolean>; // a run of the commit is unfinished
   artifactSetup?: { path: string; snippet: string }; // init: storing them without a tolva workflow
+  failedLogs?(context: CiLogContext): Promise<CiJobLog[]>; // the full logs of failing checks' jobs
+}
+
+interface CiLogContext extends CiArtifactContext {
+  checks: readonly string[]; // the names of the failing checks on the commit
+}
+
+interface CiJobLog {
+  check: string; // the check the job reports as
+  job: string; // the CI's job id
+  url?: string;
+  steps: { name: string; lines?: { start: number; end: number } }[]; // failing steps, 1-based lines
+  text: string; // the full log, as the CI keeps it; the host redacts and caps it
 }
 
 interface CiArtifactContext {
@@ -356,6 +386,20 @@ it never appears in errors and agents never receive it. `init` shows `artifactSe
 request body when the detected CI has no workflow, and the workflow's `setup` when it has one. The
 [CI contract](ci-contract.md) stays the same: artifact names and formats do not depend on the CI.
 
+Revise reads the logs of the failing checks on a head through `failedLogs`
+([revise](../stages/revise.md#repairing-failing-checks)): a provider returns each failing job's full
+log with the check it reports as and its failing steps, and the host (`ciFailedLogs` in
+`@tolva/runtime`) masks secrets, keeps at most ten logs of 4 MiB each, and writes them to files the
+agent reads; a provider that fails gives none. `github-actions` reads the commit's completed workflow
+runs through the forge's `api`, takes the newest failing job named after each failing check
+(`/actions/runs/<run>/jobs?filter=latest`, whose failed steps it names), and downloads its log
+(`/actions/jobs/<job>/logs`); the first failing step's range runs from the `##[group]Run` line of
+the step holding the first `##[error]` to the line before the next step. `gitlab-ci` reads the
+newest finished pipelines' failed jobs named after the failing checks (every job reports as a commit
+status of its name) and their traces (`/jobs/<job>/trace`); the failing step is the section started
+last before `ERROR: Job failed`. `circleci` and `bitbucket-pipelines` have no `failedLogs` yet: a
+failing check there is listed to the agent by name, without a log.
+
 ### AgentRunner
 
 ```ts
@@ -370,6 +414,28 @@ interface AgentRunner {
 `options.model` is the model a recipe chose for a task kind (`recipes.<workType>.agents`,
 [recipe configuration](../work/configuration.md)); a runner passes it to its command
 (`claude --model`, `codex exec --model`) and uses the command's default without it.
+
+An `AgentResult` carries the `usage` its command reported, normalized at the plugin boundary:
+`inputTokens` (every input token, the cached ones included), `outputTokens`, `cacheReadTokens` and
+`cacheWriteTokens` (parts of the input), and `costUsd` when the command reports a cost, plus the
+`model` that answered. `claude` reads them from the `result` event of `--output-format stream-json` (`usage`, `total_cost_usd`,
+the main model of `modelUsage`); `codex` from the `turn.completed` event of `exec --json` (no cost,
+and the model the recipe asked for). Each plugin keeps a recorded output of its command as a test
+fixture (`src/recorded/`).
+
+It also carries the call's `billing`, normalized the same way: `mode` (`subscription` for a
+flat-rate plan the CLI is logged in to, `metered` for an API key or a cloud provider), the `plan`
+when the CLI names it, and the plan's rate-limit `windows` after the call (`name`: `session` for the
+5-hour window, `weekly`, or another the CLI names; `usedPercent`; `resetsAt`; `windowMinutes`).
+`claude` runs with `--output-format stream-json --verbose` and reads the mode from the `init`
+event's `apiKeySource` (`none` for a claude.ai login) and the providers of `modelUsage` (Bedrock and
+Vertex are metered), the windows from its `rate_limit_event`s (`unifiedWindows`, utilization 0 to
+1), and the plan once per runner from `claude auth status --json`, keeping only
+`subscriptionType`. `codex exec --json` reports no rate limits, so `codex` reads the last
+`token_count` of the thread's session rollout under `$CODEX_HOME/sessions` (else `~/.codex`):
+`rate_limits.plan_type` for a ChatGPT login (none for an API key), and `primary` and `secondary`
+`used_percent`, `window_minutes`, and `resets_at`. A runner that cannot tell leaves `billing` out,
+and the call counts as metered.
 
 Built in: `claude` and `codex`, in `packages/plugins/agents/`. The `Agent` contract (`Agent`,
 `AgentPrompt`, `AgentResult`) is published in `@tolva/plugin`; `@tolva/agents` keeps the runtime
@@ -474,6 +540,7 @@ interface Ecosystem {
   runtimeHints?: RuntimeHinter[]; // setup, smoke, start, and health commands `repo:init` suggests
   release?: ReleaseSupport; // the version in its manifests, and a pack → install → load smoke
   apiEntries?(fs): Promise<string[]>; // where the public API starts: package exports, lib.rs, __init__.py
+  workspacePackages?(fs): Promise<WorkspacePackage[]>; // its workspace's members: name, path, internal dependencies
 }
 
 interface ReleaseSupport {
@@ -904,33 +971,33 @@ Built-ins are plugins. The cli builds one registry per command from the default 
 `plugins:` from the owner config, then from the repository's `.tolva/config.yml`, then the
 repository's own `rules:`; the built-ins go through the same merge as any other plugin.
 
-| Built-in plugin                        | Entries                                                            |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `@tolva/plugin-checks-*`               | one language-neutral module each, under `packages/plugins/checks/` |
-| `@tolva/plugin-forge-github`           | forge `github`                                                     |
-| `@tolva/plugin-forge-gitlab`           | forge `gitlab`                                                     |
-| `@tolva/plugin-forge-bitbucket`        | forge `bitbucket`                                                  |
-| `@tolva/plugin-agents-claude`          | agent `claude`                                                     |
-| `@tolva/plugin-agents-codex`           | agent `codex`                                                      |
-| `@tolva/plugin-reviewers-coderabbit`   | reviewer `coderabbit`                                              |
-| `@tolva/plugin-reviewers-copilot`      | reviewer `copilot`                                                 |
-| `@tolva/plugin-reviewers-greptile`     | reviewer `greptile`                                                |
-| `@tolva/plugin-bots-dependabot`        | update bot `dependabot`                                            |
-| `@tolva/plugin-bots-renovate`          | update bot `renovate`                                              |
-| `@tolva/plugin-reports-*`              | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`  |
-| `@tolva/plugin-notifiers-webhook`      | notifier `webhook`                                                 |
-| `@tolva/plugin-notifiers-slack`        | notifier `slack`                                                   |
-| `@tolva/plugin-notifiers-email`        | notifier `email` (SMTP over TLS or STARTTLS)                       |
-| `@tolva/plugin-notifiers-desktop`      | notifier `desktop` (notify-send, osascript, PowerShell toast)      |
-| `@tolva/plugin-ci-github-actions`      | CI `github-actions` (artifacts); modules `actions` and `ci`        |
-| `@tolva/plugin-ci-circleci`            | CI `circleci` (artifacts); module `circleci`                       |
-| `@tolva/plugin-ci-gitlab-ci`           | CI `gitlab-ci` (event, artifacts)                                  |
-| `@tolva/plugin-ci-bitbucket-pipelines` | CI `bitbucket-pipelines` (event, artifacts)                        |
-| `@tolva/plugin-ecosystems-*`           | one ecosystem each, under `packages/plugins/ecosystems/`           |
-| `@tolva/plugin-recipes-builtin`        | work types, task kinds, recipes ([recipes](recipes.md))            |
+| Built-in plugin                        | Entries                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `@tolva/plugin-checks-*`               | one language-neutral module each, under `packages/plugins/checks/`       |
+| `@tolva/plugin-forge-github`           | forge `github`                                                           |
+| `@tolva/plugin-forge-gitlab`           | forge `gitlab`                                                           |
+| `@tolva/plugin-forge-bitbucket`        | forge `bitbucket`                                                        |
+| `@tolva/plugin-agents-claude`          | agent `claude`                                                           |
+| `@tolva/plugin-agents-codex`           | agent `codex`                                                            |
+| `@tolva/plugin-reviewers-coderabbit`   | reviewer `coderabbit`                                                    |
+| `@tolva/plugin-reviewers-copilot`      | reviewer `copilot`                                                       |
+| `@tolva/plugin-reviewers-greptile`     | reviewer `greptile`                                                      |
+| `@tolva/plugin-bots-dependabot`        | update bot `dependabot`                                                  |
+| `@tolva/plugin-bots-renovate`          | update bot `renovate`                                                    |
+| `@tolva/plugin-reports-*`              | report formats `lcov`, `cobertura`, `junit`, `sarif`, `cyclonedx`        |
+| `@tolva/plugin-notifiers-webhook`      | notifier `webhook`                                                       |
+| `@tolva/plugin-notifiers-slack`        | notifier `slack`                                                         |
+| `@tolva/plugin-notifiers-email`        | notifier `email` (SMTP over TLS or STARTTLS)                             |
+| `@tolva/plugin-notifiers-desktop`      | notifier `desktop` (notify-send, osascript, PowerShell toast)            |
+| `@tolva/plugin-ci-github-actions`      | CI `github-actions` (artifacts, failed logs); modules `actions` and `ci` |
+| `@tolva/plugin-ci-circleci`            | CI `circleci` (artifacts); module `circleci`                             |
+| `@tolva/plugin-ci-gitlab-ci`           | CI `gitlab-ci` (event, artifacts, failed logs)                           |
+| `@tolva/plugin-ci-bitbucket-pipelines` | CI `bitbucket-pipelines` (event, artifacts)                              |
+| `@tolva/plugin-ecosystems-*`           | one ecosystem each, under `packages/plugins/ecosystems/`                 |
+| `@tolva/plugin-recipes-builtin`        | work types, task kinds, recipes ([recipes](recipes.md))                  |
 
 Nothing outside `packages/plugins/` imports a plugin except the cli's built-in list in
-`cli/src/runtime/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
+`runtime/src/builtins/` (`no-restricted-imports` in `eslint.config.js`): concrete parts are
 reached through the registry.
 
 - **Collisions.** Two entries with one id in one category are an error naming both plugins, as for

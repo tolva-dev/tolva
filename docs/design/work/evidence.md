@@ -22,7 +22,9 @@ inside the work: whoever wrote a change never grades it, so every gate is code.
 When a recipe has run, its result is a `recipe/result` event ([run log](../structure/run-log.md#kinds)):
 every step's status, detail, agent, attempt kept, and evidence (never the edit itself), each step's
 attempts, the test command its gates ran (`revise.test`), and the subject its agent calls are
-recorded on.
+recorded on. A `perf` recipe also records `bench`: each benchmark of the head against the base as
+its `bench` gate measured them on one machine, each side's value, samples, and standard deviation,
+the change in percent, and whether it is faster, slower, or unchanged beyond the noise.
 
 | Run                  | Recorded on                                                  | At                                 |
 | -------------------- | ------------------------------------------------------------ | ---------------------------------- |
@@ -41,6 +43,7 @@ has:
 - one table row per step: gate, agent, attempt kept, and evidence with its paths;
 - one line per step that ran attempts: the strategy, each attempt's agent, gate, new signals, and
   diff lines, the one kept, and those the budget skipped;
+- a `perf` recipe's benchmarks: base and head with their samples, the change, and the outcome;
 - the test command, and the `tolva operate:log` command that lists the recorded attempts.
 
 A single edit that passed its checks (`implement`, `improve-fix` with one attempt) adds nothing.
@@ -66,5 +69,6 @@ section, with paths linked into the commit tolva opened ([report](../stages/veri
     share 600 seconds; a run still going then fails, and none starts after it. A head that already
     has a result is not run again.
   - **Stale marking.** When the gates cannot run again (no opt-in, `--ci`, no `revise.test`, the
-    recipe no longer registered or its agent steps not recorded, or a failure), the section is marked
+    recipe no longer registered or its agent steps not recorded, a recipe that benchmarks, whose
+    runs take longer than the re-run's bound, or a failure), the section is marked
     stale (`info`), names both commits, and says why the gates were not run again.

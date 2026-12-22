@@ -1,6 +1,6 @@
 import { readFeatures, type FileSystem } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { readClaimCases } from '../verify/runtime/cases.ts';
+import { readClaimCases } from '@tolva/ci/commands/stage/verify/runtime/cases.ts';
 import { namedFiles } from './context.ts';
 import type { PlanContext } from './plan-context.ts';
 import { plannedText, type PlannedIssue } from './planned-issue.ts';

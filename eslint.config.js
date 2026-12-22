@@ -6,10 +6,7 @@ import { forgeWriteMethods } from './packages/forge/src/forge.ts';
 
 // Temporary directories go under the managed temp root, which is removed on exit and swept when
 // a run crashed; only its helper (and the agents package's fallback) touch the system's.
-const tempHelpers = [
-  'packages/cli/src/runtime/storage/temp.ts',
-  'packages/agents/src/temp-file.ts',
-];
+const tempHelpers = ['packages/runtime/src/storage/temp.ts', 'packages/agents/src/temp-file.ts'];
 const tempMessage = 'Make temporary directories with tempDir() from runtime/storage/temp.ts.';
 const tempSelectors = [
   "ImportDeclaration[source.value=/^(node:)?os$/] ImportSpecifier[imported.name='tmpdir']",
@@ -17,6 +14,34 @@ const tempSelectors = [
   'MemberExpression[property.name=/^(tmpdir|mkdtemp|mkdtempSync)$/]',
 ].map((selector) => ({ selector, message: tempMessage }));
 const testFiles = ['**/*.test.ts', '**/*.fixtures.ts'];
+
+const pluginImports = {
+  group: ['@tolva/plugin-*', '**/packages/plugins/**', '**/../plugins/**'],
+  message:
+    'Only packages/plugins and the runtime built-ins may import a plugin; load it through the registry.',
+};
+const cliImports = {
+  group: ['@tolva/cli', '@tolva/cli/*', '**/cli/src/**'],
+  message: '@tolva/cli sits on top: the runtime and the CI package never import it.',
+};
+const ciImports = {
+  group: ['@tolva/ci', '@tolva/ci/*', '**/ci/src/**'],
+  message: 'The runtime sits below the CI package and never imports it.',
+};
+const ciBoundary = {
+  group: [
+    '@tolva/runtime/daemon/*',
+    '@tolva/runtime/notify/*',
+    '@tolva/runtime/edits/*',
+    '@tolva/runtime/rank/*',
+  ],
+  message: 'tolva-ci runs no daemon, notify step, or agent edit; that part belongs to @tolva/cli.',
+};
+
+/** `no-restricted-imports` with the plugin rule and the given patterns. */
+function restrictedImports(...patterns) {
+  return { 'no-restricted-imports': ['error', { patterns: [pluginImports, ...patterns] }] };
+}
 
 export default defineConfig(
   {
@@ -36,22 +61,20 @@ export default defineConfig(
   { languageOptions: { globals: globals.node } },
   {
     // Concrete plugins are loaded through the registry, never imported (docs/design/interfaces/providers.md);
-    // the cli's built-in list is the one place that names them.
-    ignores: ['packages/plugins/**', 'packages/cli/src/runtime/builtins/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@tolva/plugin-*', '**/packages/plugins/**', '**/../plugins/**'],
-              message:
-                'Only packages/plugins and the cli built-ins may import a plugin; load it through the registry.',
-            },
-          ],
-        },
-      ],
-    },
+    // the runtime's built-in list is the one place that names them.
+    ignores: ['packages/plugins/**', 'packages/runtime/src/builtins/**'],
+    rules: restrictedImports(),
+  },
+  {
+    // The runtime sits below both binaries (docs/design/structure/layout.md).
+    files: ['packages/runtime/src/**/*.ts'],
+    ignores: ['packages/runtime/src/builtins/**'],
+    rules: restrictedImports(cliImports, ciImports),
+  },
+  {
+    // tolva-ci runs in CI jobs: no CLI commands, daemon, notify step, or agent edits (#415).
+    files: ['packages/ci/src/**/*.ts'],
+    rules: restrictedImports(cliImports, ciBoundary),
   },
   {
     files: ['packages/**/*.ts'],
@@ -60,8 +83,8 @@ export default defineConfig(
   },
   {
     // Only the writer holds the forge's write methods and pushes (docs/design/structure/writes.md).
-    files: ['packages/cli/src/**/*.ts'],
-    ignores: ['packages/cli/src/runtime/writer/**', ...tempHelpers, ...testFiles],
+    files: ['packages/{cli,ci,runtime}/src/**/*.ts'],
+    ignores: ['packages/runtime/src/writer/**', ...tempHelpers, ...testFiles],
     rules: {
       'no-restricted-syntax': [
         'error',

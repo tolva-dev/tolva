@@ -46,12 +46,12 @@ export const ruff: Provider<AnchoredFinding<LintFinding>[]> = {
 };
 
 /** A ruff finding with its safe fix in rows and columns, before the fix is read against the file. */
-export interface RuffFinding extends LineFinding {
+interface RuffFinding extends LineFinding {
   fix?: RowColumnEdit[];
 }
 
 /** The findings of `ruff check --output-format json` in files (not notebook cells), with safe fixes. */
-export function parseRuffJson(text: string): RuffFinding[] {
+function parseRuffJson(text: string): RuffFinding[] {
   const records = JSON.parse(text) as RuffRecord[];
   return records
     .filter((record) => record.cell === null && record.code !== null)

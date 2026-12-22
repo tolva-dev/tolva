@@ -1,8 +1,8 @@
 import type { Agent } from '@tolva/agents';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
 import { orderedIdeas } from './order.ts';
 
 function idea(number: number, body = ''): Issue {

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Config, OwnerConfig } from '../../../runtime/config/config.ts';
-import {
-  commitOnMain,
-  repositoryWithRemote,
-  writeFiles,
-} from '../../../runtime/git/git.fixtures.ts';
+import type { Config, OwnerConfig } from '@tolva/runtime/config/config.ts';
+import { commitOnMain, repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { proposeClaims, recordRuntime, recordsRuntime, releasePolicy } from './repo-config.ts';
 
 describe('recordsRuntime', () => {

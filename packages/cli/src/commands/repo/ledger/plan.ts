@@ -1,6 +1,6 @@
 import { readFingerprint, reportOnlyRules, type CheckReport, type Module } from '@tolva/core';
 import type { ForgeView, Issue } from '@tolva/forge';
-import { planIssues, type IssueStep } from '../../../runtime/issues/issues.ts';
+import { planIssues, type IssueStep } from '@tolva/runtime/issues/issues.ts';
 import { pendingPlans, type PendingPlan } from '../../stage/build/plan-pending.ts';
 import { planDraft, ruleDraft, ruleFingerprint, type PlannedWork } from './body.ts';
 
@@ -33,7 +33,7 @@ export async function plannedWork(forge: ForgeView): Promise<PlannedWork[]> {
 }
 
 /** Pure: one ledger entry per Build plan, listing the items not opened as issues yet. */
-export function pendingWork({ idea, items }: PendingPlan): PlannedWork {
+function pendingWork({ idea, items }: PendingPlan): PlannedWork {
   const lines = items.map((item) => `- \`${item.key}\`: ${item.title}`);
   return {
     id: `build/${idea.number}`,

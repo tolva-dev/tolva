@@ -1,0 +1,247 @@
+[
+  {
+    "complete": true,
+    "file": {
+      "language": "javascript",
+      "path": "command.name.test.js",
+      "tests": [
+        {
+          "line": 5,
+          "name": "when construct with name then name is set"
+        },
+        {
+          "line": 10,
+          "name": "when set program name and parse then name is as assigned"
+        },
+        {
+          "line": 17,
+          "name": "when program name not set and parse with script argument then plain name is found from script name"
+        },
+        {
+          "line": 25,
+          "name": "when command name not set and no script argument in parse then name is program"
+        },
+        {
+          "line": 31,
+          "name": "when add command then command is named"
+        },
+        {
+          "line": 37,
+          "name": "when set program name then name appears in help"
+        },
+        {
+          "line": 44,
+          "name": "when pass path to nameFromFilename then name is plain name"
+        },
+        {
+          "line": 50,
+          "name": "when pass __filename to nameFromFilename then name is plain name of this file"
+        }
+      ]
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 37,
+          "name": "GET /"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 41,
+          "name": "GET /users"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 42,
+          "name": "ANY /user/:id/:op?"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 43,
+          "name": "GET /user/:id"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 44,
+          "name": "GET /user/:id/view"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 45,
+          "name": "GET /user/:id/edit"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 46,
+          "name": "PUT /user/:id/edit"
+        },
+        {
+          "framework": "express",
+          "kind": "route",
+          "line": 50,
+          "name": "GET /posts"
+        }
+      ],
+      "language": "javascript",
+      "path": "express.js"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "fastify",
+          "kind": "route",
+          "line": 24,
+          "name": "GET /"
+        }
+      ],
+      "language": "javascript",
+      "path": "fastify.js"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "commander",
+          "kind": "command",
+          "line": 12,
+          "name": "brew"
+        },
+        {
+          "framework": "commander",
+          "kind": "command",
+          "line": 13,
+          "name": "tea"
+        },
+        {
+          "framework": "commander",
+          "kind": "command",
+          "line": 16,
+          "name": "coffee"
+        },
+        {
+          "framework": "commander",
+          "kind": "command",
+          "line": 23,
+          "name": "heat"
+        },
+        {
+          "framework": "commander",
+          "kind": "command",
+          "line": 24,
+          "name": "jug"
+        },
+        {
+          "framework": "commander",
+          "kind": "command",
+          "line": 27,
+          "name": "pot"
+        }
+      ],
+      "language": "javascript",
+      "path": "nested-commands.js"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "commander",
+          "kind": "flag",
+          "line": 11,
+          "name": "--debug"
+        },
+        {
+          "framework": "commander",
+          "kind": "flag",
+          "line": 12,
+          "name": "--small"
+        },
+        {
+          "framework": "commander",
+          "kind": "flag",
+          "line": 13,
+          "name": "--pizza-type"
+        }
+      ],
+      "language": "javascript",
+      "path": "options-common.js"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "yargs",
+          "kind": "command",
+          "line": 5,
+          "name": "install"
+        },
+        {
+          "framework": "yargs",
+          "kind": "command",
+          "line": 6,
+          "name": "publish"
+        },
+        {
+          "framework": "yargs",
+          "kind": "flag",
+          "line": 7,
+          "name": "-f"
+        },
+        {
+          "framework": "yargs",
+          "kind": "flag",
+          "line": 14,
+          "name": "-h"
+        }
+      ],
+      "language": "javascript",
+      "path": "yargs-complex.js"
+    }
+  },
+  {
+    "complete": true,
+    "file": {
+      "entries": [
+        {
+          "framework": "yargs",
+          "kind": "command",
+          "line": 3,
+          "name": "math"
+        },
+        {
+          "framework": "yargs",
+          "kind": "command",
+          "line": 8,
+          "name": "add"
+        },
+        {
+          "framework": "yargs",
+          "kind": "command",
+          "line": 28,
+          "name": "sum"
+        }
+      ],
+      "language": "javascript",
+      "path": "yargs-nested.js"
+    }
+  }
+]

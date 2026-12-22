@@ -1,5 +1,6 @@
 import { eventKinds, type RunEvent } from '@tolva/core';
 import type { LogView } from '../../log/index.ts';
+import { noLinks, subjectLink, type ForgeLinks } from './forge-links.ts';
 import { href, html, link, raw, time, type Html } from './html.ts';
 import { notice, table } from './parts.ts';
 import { readCommand, type Read } from './read.ts';
@@ -15,11 +16,14 @@ const defaultLimit = '100';
 export const logView: View = {
   path: '/log',
   label: 'Run log',
-  async render({ ctx, query }) {
+  async render({ ctx, query, forge }) {
     const values = filterValues(query);
     const flags = logFilters.flatMap((name) => (values[name] ? [`--${name}`, values[name]] : []));
-    const read = await readCommand<LogView>(ctx, ['operate:log', ...flags]);
-    return { title: 'Run log', body: html`${filterForm(values)}${logBody(read, values)}` };
+    const [read, links] = await Promise.all([
+      readCommand<LogView>(ctx, ['operate:log', ...flags]),
+      forge,
+    ]);
+    return { title: 'Run log', body: html`${filterForm(values)}${logBody(read, values, links)}` };
   },
 };
 
@@ -57,7 +61,11 @@ function filterForm(values: Record<string, string>): Html {
   </form>`;
 }
 
-export function logBody(read: Read<LogView>, values: Record<string, string>): Html {
+export function logBody(
+  read: Read<LogView>,
+  values: Record<string, string>,
+  links = noLinks,
+): Html {
   if (!read.ok) return notice(`Could not read the run log: ${read.error}`);
   const { events } = read.result;
   const more =
@@ -70,20 +78,18 @@ export function logBody(read: Read<LogView>, values: Record<string, string>): Ht
     ${table({
       caption: 'Run log events',
       head: ['At', 'Repository', 'Subject', 'Kind', 'What', 'Payload'],
-      rows: events.map(eventRow),
+      rows: events.map((event) => eventRow(event, links)),
       none: 'Nothing recorded matches these filters.',
     })}${more}`;
 }
 
-function eventRow(event: RunEvent): Html[] {
+function eventRow(event: RunEvent, links: ForgeLinks): Html[] {
   const { subject } = event;
   const subjectText = 'number' in subject ? `${subject.kind}/${subject.number}` : subject.kind;
   return [
     time(event.at),
     link(href('/', { repo: event.repo }), event.repo),
-    subject.kind === 'pull'
-      ? link(href('/pull', { repo: event.repo, number: subject.number }), subjectText)
-      : html`${subjectText}`,
+    subjectLink(links, event.repo, subject, subjectText),
     html`<code>${event.kind}</code>`,
     html`${summaryOf(event)}`,
     html`<details>

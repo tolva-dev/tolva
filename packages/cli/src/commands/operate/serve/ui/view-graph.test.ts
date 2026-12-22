@@ -1,12 +1,15 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Config } from '../../../../runtime/config/config.ts';
-import { temporaryDirectory } from '../../../../runtime/temporary.fixtures.ts';
+import type { Config } from '@tolva/runtime/config/config.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
+import { noLinks } from './forge-links.ts';
 import { squashed } from './pull.fixtures.ts';
 import type { Reader } from './read.ts';
 import type { PageRequest } from './view.ts';
 import { graphView } from './view-graph.ts';
+
+const forge = Promise.resolve(noLinks);
 
 const report = {
   modules: [],
@@ -43,7 +46,14 @@ function reader(home: string, answers: Answers, calls: string[][] = []): Reader 
 
 function request(ctx: Reader, query: string, fromHere = true): PageRequest {
   const params = new URLSearchParams(query);
-  return { ctx, query: params, repo: params.get('repo') ?? undefined, actions: false, fromHere };
+  return {
+    ctx,
+    query: params,
+    repo: params.get('repo') ?? undefined,
+    actions: false,
+    fromHere,
+    forge,
+  };
 }
 
 async function home(withClone: boolean): Promise<string> {

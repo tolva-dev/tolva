@@ -1,11 +1,6 @@
 import type { CheckedFinding, ModelFinding, ReviewOutcome } from '@tolva/core';
-import type { Links } from '../../../../runtime/report/links.ts';
-import {
-  capped,
-  plural,
-  severityBadges,
-  type Section,
-} from '../../../../runtime/report/markdown.ts';
+import type { Links } from '@tolva/runtime/report/links.ts';
+import { capped, plural, severityBadges, type Section } from '@tolva/runtime/report/markdown.ts';
 import type { ReviewReportInput } from './input.ts';
 import { reviewerName, where } from './placed.ts';
 

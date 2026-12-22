@@ -4,7 +4,7 @@ import type {
   LimitedItem,
   RunningItem,
   StatusItem,
-} from '../../../runtime/daemon/status-file.ts';
+} from '@tolva/runtime/daemon/status-file.ts';
 import type { RepoAdmission } from './admission.ts';
 import type { ForgeQuota } from '@tolva/forge';
 import type { Admit } from './admit.ts';

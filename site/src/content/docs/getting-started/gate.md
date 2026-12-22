@@ -67,6 +67,12 @@ Verify and record read it instead of measuring again, so their jobs need no anal
 the default branch has a recorded bundle, verify measures the pull request's base in its own job,
 with whatever tools that job installs.
 
+The actions build and run `tolva-ci`, the `@tolva/ci` package: only the commands a CI job runs
+(`quality:measure`, `quality:check`, `stage:verify`, `quality:record`, `quality:sbom`), with the
+same options and output as `tolva`, and without the daemon, the web UI, or the stages that edit
+code. The CircleCI, GitLab CI, and Bitbucket Pipelines configs init writes run the same commands
+with `npx @tolva/cli` until `@tolva/ci` is published to npm.
+
 Pull requests from forks get the report in the job summary when the token cannot write. To post as
 your GitHub App, pass its token in the verify action's `token` ([identity](identity.md#in-the-gate-workflow)).
 

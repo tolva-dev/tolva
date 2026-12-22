@@ -24,7 +24,8 @@ as you move between them, and a theme switch (dark by default, light on request)
 - **Pull request** (`/pull?repo=…&number=…`, linked from every pull request number): the verdict,
   findings grouped into blocking, needing your decision, and for information, the trade-off table,
   the recipe's steps and evidence, feature claims, smoke and differential checks with links to their
-  recordings, the decision waiting on it, and every command run.
+  recordings, the decision waiting on it, the model calls, tokens, and cost recorded on it, and
+  every command run.
 - **Decisions**: each decision waiting for you with a button per answer (`accept` and `reject` for a
   verdict, `discuss`, `park`, and `drop` for an idea), an argument field where an answer takes one,
   and an optional reason.
@@ -33,9 +34,15 @@ as you move between them, and a theme switch (dark by default, light on request)
   every value in a table.
 - **Graph**: the import graph's indicators over time, and on request its import cycles, measured on
   the daemon's clone without recording anything.
-- **Queue**: once the daemon reports its status, whether it runs, the forge quota left, today's
-  model budgets, and the work running, stuck, waiting, and held back and why; and the work held
-  back recently.
+- **Queue**: once the daemon reports its status, whether it runs, the forge quota left, each
+  flat-rate plan window against your ceiling with its reset, the model budgets (today's, and this
+  month's where one is set; cost of metered calls), and the work running, stuck, waiting, and
+  held back and why; and the work held back recently.
+- **Usage**: what model calls cost or used over the last 30 or 90 days: metered calls with tokens,
+  cache reads, the cost per day, and the cost per merged improvement; subscription calls with calls
+  and tokens and each plan window's utilization, reset, and tolva's share; both apart in a mixed
+  setup; and the top consumers by repository, stage, recipe, subject, and model
+  ([`operate:usage`](agents-and-budgets.md#seeing-the-spend)).
 - **Run log**: every event, filtered by repository, kind, subject, command, and date, each with a
   one-line summary and its full payload.
 
@@ -70,7 +77,7 @@ The page then asks for the token instead of carrying it. Bind elsewhere only on 
 
 ## The API
 
-`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:indicators`, `/api/operate:features`,
+`GET /api/operate:log`, `/api/operate:rates`, `/api/operate:usage`, `/api/operate:indicators`, `/api/operate:features`,
 `/api/operate:decisions`, and `/api/quality:tradeoff` take those commands' options as query parameters and return the same JSON
 envelopes the CLI prints with `--json`. The commands are in the
 [CLI reference](../reference/cli.md#operate).

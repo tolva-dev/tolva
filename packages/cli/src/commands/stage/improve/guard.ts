@@ -1,6 +1,6 @@
 import type { DifferentialOutcome, DifferentialResult } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { verifyDifferential } from '../verify/runtime/differential.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { verifyDifferential } from '@tolva/ci/commands/stage/verify/runtime/differential.ts';
 import { ruleSlug } from './select.ts';
 
 export type Guarded =

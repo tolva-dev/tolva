@@ -5,10 +5,10 @@ import {
   type Module,
   type RepoFacts,
 } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { loadRegistry, resolveModules } from '../../../runtime/plugins.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { loadRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface ModuleView {

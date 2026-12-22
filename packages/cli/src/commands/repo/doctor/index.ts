@@ -1,15 +1,15 @@
 import type { Identity } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { loadPurpose, purposePath } from '@tolva/runtime/config/purpose.ts';
 import { originProbe, type IdentityProbe } from './identity.ts';
 import { checkFixTools } from './tools.ts';
 import { checkModuleTools } from './module-tools.ts';
 import { checkRecipes } from './recipes.ts';
 import { checkRegistryLookups } from './registries.ts';
 import { checkStorage } from './storage.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
-import { legacyForgeSections } from '../../../runtime/forge/settings.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
+import { legacyForgeSections } from '@tolva/runtime/forge/settings.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface Check {

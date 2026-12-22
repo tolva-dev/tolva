@@ -7,9 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0 && prettier --check --cache .",
     "format": "eslint . --fix && prettier --write .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc -p .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "pnpm -r --filter '!site' build",
@@ -21,9 +21,9 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "5.1.2"
   }
 }

@@ -1,5 +1,5 @@
 import type { Ecosystem, TypeEscapeSpec } from '@tolva/core';
-import { isTestFile, type SourceFile } from '@tolva/plugin';
+import { isTestFile, memoizeWeak, type SourceFile } from '@tolva/plugin';
 
 /** One non-test file in a language with escapes: its escaping lines and its code lines. */
 export interface ScannedFile {
@@ -20,7 +20,9 @@ export function escapeSpecs(ecosystems: readonly Ecosystem[]): TypeEscapeSpec[] 
 }
 
 /** Every non-test file whose extension one of the ecosystems' escape specs reads. */
-export function scanFiles(files: SourceFile[], ecosystems: readonly Ecosystem[]): ScannedFile[] {
+export const scanFiles = memoizeWeak(scanEach);
+
+function scanEach(files: SourceFile[], ecosystems: readonly Ecosystem[]): ScannedFile[] {
   const specs = escapeSpecs(ecosystems);
   return files
     .filter((file) => !isTestFile(file.path))

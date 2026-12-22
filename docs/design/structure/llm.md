@@ -81,11 +81,22 @@ agents:
     maxCostUsd: 2 # per call; none by default
     kinds: { review: { timeoutMs: 600000 } } # per task kind, over the general budget
     daily: { calls: 200, costUsd: 20, kinds: { review: { costUsd: 5 } } } # per repository and day
+    monthly: { costUsd: 300 } # per repository and UTC calendar month; the daemon admits no more
+  limits:
+    subscription: { session: 80, weekly: 90 } # owner only: percent of a flat-rate plan's windows
 ```
+
+USD budgets count metered calls (an API key or a cloud provider): a call on a flat-rate plan (a
+Claude Code or Codex login) costs nothing per call, so the daily and monthly budgets count its calls
+but no cost. Such plans limit use by rate-limit windows instead, which the runners report after
+each call ([providers](../interfaces/providers.md)); `agents.limits.subscription` stops the daemon
+from starting agent work while a window is at or over its ceiling, until the window resets
+([admission](scheduler.md#concurrency-and-admission)). The per-call `maxCostUsd` and the per-work
+budgets still read the cost the CLI quotes, its list price on a plan, as a bound on effort.
 
 A repository's `.tolva/config.yml` takes the same `agents.budget` and may only lower each value;
 the deprecated `review.budgetMinutes` lowers the review timeout. Callers build every task's budget
-with one helper, `taskBudget(ctx, kind, { repo, work })` (`packages/cli/src/runtime/limits/`), which
+with one helper, `taskBudget(ctx, kind, { repo, work })` (`packages/runtime/src/limits/`), which
 also caps `maxCostUsd` at what the day's budgets have left. `runTask` enforces it on its clock:
 
 | Budget       | When                           | Outcome                                                                          |
@@ -93,9 +104,13 @@ also caps `maxCostUsd` at what the day's budgets have left. `runTask` enforces i
 | `timeoutMs`  | Each round                     | The runner gets only the time left; a reply at or past it fails the call         |
 | `maxCostUsd` | After a round, before the next | No further round starts; a reply that fits is kept, one that needs another fails |
 | Daily        | Before a call, and admission   | The call is skipped (`review` reports `skipped` with the reason) or `limited`    |
+| Monthly      | Admission                      | The daemon starts no more model work for the repository this month (`limited`)   |
 
 Daily budgets are counted from today's (UTC) `agent/report` events of the repository: in total and
-for the kind of work the event's `stage` names. Without a run log (a plain CLI run) a command only
+for the kind of work the event's `stage` names; the monthly budget from this UTC calendar month's,
+in total. The monthly budget, and the machine-wide `scheduler.budget.monthly`
+([scheduler](scheduler.md#concurrency-and-admission)), are daemon budgets: a command a person runs
+is held only by the daily ones. Without a run log (a plain CLI run) a command only
 sees the events it recorded itself. An edit call (`runEdit`) asks a partial reply again only under
 what its budget has left after the earlier replies; a review's refutations share the review's
 timeout as one deadline. Some work also caps its calls per run, such as `stage:verify`'s

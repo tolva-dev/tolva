@@ -1,5 +1,5 @@
 import type { ReviewOutcome, ReviewUsage } from '@tolva/core';
-import { version } from '../../../../runtime/cli/version.ts';
+import { version } from '@tolva/runtime/cli/version.ts';
 import type { ReviewReportInput } from './input.ts';
 
 /** Which tolva and which agents reviewed the head, what it cost, and how to review it again. */

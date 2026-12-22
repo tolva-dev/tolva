@@ -10,7 +10,7 @@ import type {
   WorkflowSecret,
 } from '@tolva/core';
 import type { ForgeView } from '@tolva/forge';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import { pinActions } from './pins.ts';
 import { publishedVersion } from './published.ts';
 

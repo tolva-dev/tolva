@@ -1,11 +1,11 @@
 import type { AgentTask } from '@tolva/agents';
 import type { Agent } from '@tolva/agents';
 import type { IsTestFile, Recipe } from '@tolva/core';
-import type { EditScope } from '../../../runtime/edits/events.ts';
-import { bindAgent, type BoundAgent } from '../../../runtime/recipes/agent.ts';
-import { reproduceTask } from '../../../runtime/recipes/reproduce-task.ts';
-import type { Attempt, RecipeRun } from '../../../runtime/recipes/run.ts';
-import { withWorkType, type RecipeSettings } from '../../../runtime/recipes/settings.ts';
+import type { EditScope } from '@tolva/runtime/edits/events.ts';
+import { bindAgent, type BoundAgent } from '@tolva/runtime/recipes/agent.ts';
+import { reproduceTask } from '@tolva/runtime/recipes/reproduce-task.ts';
+import type { Attempt, RecipeRun } from '@tolva/runtime/recipes/run.ts';
+import { withWorkType, type RecipeSettings } from '@tolva/runtime/recipes/settings.ts';
 import { checkImplementation, checkReproduction } from './implement-checks.ts';
 import type { ImplementContext } from './implement-context.ts';
 import { plannedText } from './planned-issue.ts';

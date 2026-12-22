@@ -25,6 +25,8 @@ export function gitlabSite(baseUrl: string, repo: RepoRef): ForgeSite {
       line: '#L{start}',
       lines: '#L{start}-{end}',
       pull: `${base}/-/merge_requests/{number}`,
+      issue: `${base}/-/issues/{number}`,
+      run: `${base}/-/pipelines/{id}`,
     },
     limits: { commentChars },
   };

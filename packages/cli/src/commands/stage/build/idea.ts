@@ -1,7 +1,7 @@
 import { continues, writeEffect, type Effect } from '@tolva/core';
 import type { ForgeView, Issue } from '@tolva/forge';
-import type { Registry } from '../../../runtime/registry.ts';
-import { throwFailure } from '../../../runtime/writer/writer.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
+import { throwFailure } from '@tolva/runtime/writer/writer.ts';
 import { specAnswerWrites, specOutcomes, type SpecVerb } from './answer-writes.ts';
 import { specAnswers, type SpecAnswers } from './answers.ts';
 import { roundContext, type readModel } from './context.ts';

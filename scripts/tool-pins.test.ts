@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { releasesOf, type ToolRequirement } from '../packages/plugin/src/index.ts';
-import { builtinPlugins } from '../packages/cli/src/runtime/builtins/index.ts';
-import { isExact } from '../packages/cli/src/runtime/tools/resolve.ts';
+import { builtinPlugins } from '../packages/runtime/src/builtins/index.ts';
+import { isExact } from '../packages/runtime/src/tools/resolve.ts';
 import {
   builtStatus,
   exitCodeOf,

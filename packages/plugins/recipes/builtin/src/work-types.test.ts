@@ -23,6 +23,21 @@ describe('built-in classification rules', () => {
       ['signal-fix'],
     ],
     [
+      'Improve on a bench rule',
+      { origin: 'improve', rule: 'bench/regression', labels: [], files: [] },
+      ['signal-fix', 'perf-improve'],
+    ],
+    [
+      'Improve on a bench rule named by its branch slug',
+      { origin: 'improve', rule: 'bench-slow', labels: [], files: [] },
+      ['signal-fix', 'perf-improve'],
+    ],
+    [
+      'Improve on a rule that only starts like bench',
+      { origin: 'improve', rule: 'benchmarks', labels: [], files: [] },
+      ['signal-fix'],
+    ],
+    [
       'a dependency update, labeled or not',
       {
         origin: 'dependency',

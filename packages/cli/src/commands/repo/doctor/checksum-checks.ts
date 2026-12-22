@@ -1,5 +1,5 @@
 import { toolLabel, type ToolRequirement } from '@tolva/core';
-import { embedsVersion, type EmbeddedChecksums } from '../../../runtime/tools/checksums.ts';
+import { embedsVersion, type EmbeddedChecksums } from '@tolva/runtime/tools/checksums.ts';
 import type { Check } from './index.ts';
 
 /**

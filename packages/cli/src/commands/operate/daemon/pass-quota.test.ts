@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { runPass, type PassDependencies } from './pass.ts';
 
 const now = new Date('2026-12-01T00:00:00Z');

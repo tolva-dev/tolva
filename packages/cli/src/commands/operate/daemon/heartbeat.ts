@@ -1,4 +1,4 @@
-import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
+import type { DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
 import type { StatusTracker } from './status.ts';
 
 export interface Heartbeat {

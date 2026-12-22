@@ -189,6 +189,8 @@ describe('bitbucketForge', () => {
       password: 'fresh',
     });
     expect(forge.web.pull).toBe('https://bitbucket.org/team/app/pull-requests/{number}');
+    expect(forge.web.issue).toBe('https://bitbucket.org/team/app/issues/{number}');
+    expect(forge.web.run).toBe('https://bitbucket.org/team/app/pipelines/results/{id}');
   });
 
   it.each([

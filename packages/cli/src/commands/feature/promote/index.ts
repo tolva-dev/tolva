@@ -1,8 +1,8 @@
 import { defaultPromoteAfter, type Effect, type FeatureFile } from '@tolva/core';
 import { repositoryPulls, slugOf, type Forge } from '@tolva/forge';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
 import { featureBase, openFeaturePull, type FeatureBase } from '../pull.ts';
 import { promotedFeature, promotionStep, type PromotionInputs } from './plan.ts';

@@ -30,12 +30,19 @@ What tolva asks for. Built entirely by code.
     "attachments": [{ "name": "test-output", "text": "…" }], // diffs, test output, release notes
   },
   "constraints": ["no-test-weakening", "no-shell", "keep-behavior"],
+  "readDirs": ["/tmp/tolva-1000/run-…/revise-…/ci-logs"], // optional: readable outside the worktree
   "budget": { "timeoutMs": 600000, "maxCostUsd": 1.5 },
   "rounds": 2, // replies allowed, including corrections
   "session": "c-41…", // optional: continue an earlier call
   "guidance": { "workType": "…", "repository": "…", "owner": "…" }, // optional, adds only
 }
 ```
+
+`readDirs` names directories outside the worktree the agent may read with its file tools, such as
+the failing CI job logs Revise writes ([revise](../stages/revise.md#repairing-failing-checks)): the
+user prompt lists them, and the runner makes them readable (Claude Code `--add-dir`; Codex reads
+every file in both sandboxes, so it needs no flag, and `--add-dir` would make the directory
+writable). The run log keeps them in `agent/task`. No shell or other tool comes with them.
 
 Code finds the work and gathers the context deterministically; a task never asks a model what to do
 or where to look ([LLM boundaries](../structure/llm.md#before-a-call)).
@@ -98,7 +105,19 @@ What comes back. The model writes the first group of fields; the runner adds the
     "session": "c-41…",
     "rounds": 1,
     "durationMs": 48211,
-    "usage": { "inputTokens": 21034, "outputTokens": 1880, "costUsd": 0.21 },
+    "usage": {
+      "inputTokens": 21034,
+      "outputTokens": 1880,
+      "cacheReadTokens": 18200,
+      "cacheWriteTokens": 1400,
+      "costUsd": 0.21,
+    },
+    // When the runner can tell: a flat-rate plan with its windows after the call, or "metered"
+    "billing": {
+      "mode": "subscription",
+      "plan": "max",
+      "windows": [{ "name": "weekly", "usedPercent": 26, "resetsAt": "2026-12-11T10:00:00.000Z" }],
+    },
   },
 }
 ```
@@ -195,7 +214,7 @@ How code uses each result beyond the status rules above:
   with the errors (never more replies than the task's `rounds`); after that the call fails.
 - **One entry point.** `runTask(agent, task, { cwd })` in `@tolva/agents` builds the prompt from the
   task, sends it, validates the reply, and returns either the report with `run` filled (agent,
-  model when the runner reports it, session, rounds, duration, summed usage) or `failed` with the
+  model when the runner reports it, session, rounds, duration, summed usage, the latest billing) or `failed` with the
   reason and the same `run`. `buildTask(kind, fields)` fills the envelope, the mode from the kind,
   and empty defaults.
 - **Status steers, checks decide.** No field in a report makes a change pass, merge, or skip a

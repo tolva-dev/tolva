@@ -17,6 +17,8 @@ const featureAtDensity = (cyclomatic = 8500): Spec[] => [
   { id: 'complexity/cyclomatic-max', base: 20, head: 20, unit: 'cyclomatic', informational: true },
 ];
 
+const noGains = { status: 'measured' as const, added: [], removed: [] };
+
 describe('size-like indicators of work that adds capability', () => {
   it('does not judge a big feature worse for its size alone, and keeps the absolute net', () => {
     const { tradeoff } = run(featureAtDensity(), {}, { workType: 'feature-slice' });
@@ -38,7 +40,8 @@ describe('size-like indicators of work that adds capability', () => {
   it.each([
     ['a refactor', { workType: 'refactor' }, 'improve', false, 'work type `refactor`'],
     ['a signal fix', { workType: 'signal-fix' }, 'improve', false, 'work type `signal-fix`'],
-    ['an untyped human pull request', {}, 'human', true, 'an untyped human pull request'],
+    ['an untyped human pull request', {}, 'human', true, 'gains were not measured'],
+    ['an untyped human pull request without gains', { gains: noGains }, 'human', false, 'adds no'],
     ['an untyped Build pull request', {}, 'build', true, 'an untyped build pull request'],
     ['an untyped Improve pull request', {}, 'improve', false, 'an untyped improve pull request'],
   ] as const)('scores %s by the right view', (_, extra, origin, relative, reason) => {

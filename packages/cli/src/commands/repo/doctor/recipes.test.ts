@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Config } from '../../../runtime/config/config.ts';
+import type { Config } from '@tolva/runtime/config/config.ts';
 import { recipeWarnings } from './recipes.ts';
 
 const known = {

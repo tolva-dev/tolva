@@ -1,8 +1,8 @@
 import { decisionFingerprint, type Asker, type DecisionMark, type Topic } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { issueBody } from '../../../runtime/issues/issues.ts';
+import { memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { issueBody } from '@tolva/runtime/issues/issues.ts';
 import type { Ask } from './asks.ts';
 import { decisionDraft, decisionLabel } from './body.ts';
 import { planDecisions } from './plan.ts';

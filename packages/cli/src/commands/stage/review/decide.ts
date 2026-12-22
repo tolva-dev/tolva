@@ -1,6 +1,6 @@
 import type { Step, Observed } from '@tolva/core';
 import type { ForgeView, PullRequestDetails } from '@tolva/forge';
-import { heldBy } from '../../../runtime/stage/hold.ts';
+import { heldBy } from '@tolva/runtime/stage/hold.ts';
 
 export const alreadyReviewed = 'this head is already reviewed';
 

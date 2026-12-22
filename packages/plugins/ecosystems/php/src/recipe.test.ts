@@ -1,5 +1,5 @@
-import { matchesGlob } from 'node:path';
-import type { FileSystem, RepoFacts } from '@tolva/plugin';
+import type { RepoFacts } from '@tolva/plugin';
+import { memoryFs } from '@tolva/plugin/testing';
 import { describe, expect, it } from 'vitest';
 import { phpunitRecipe } from './recipe.ts';
 
@@ -10,13 +10,6 @@ const facts: RepoFacts = {
   ci: [],
 };
 const composer = { 'composer.json': '{"require-dev": {"phpunit/phpunit": "^11"}}' };
-
-function memoryFs(files: Record<string, string>): FileSystem {
-  return {
-    read: async (path) => files[path],
-    glob: async (pattern) => Object.keys(files).filter((path) => matchesGlob(path, pattern)),
-  };
-}
 
 async function render(files: Record<string, string>) {
   const fs = memoryFs(files);

@@ -1,9 +1,9 @@
 import type { Agent } from '@tolva/agents';
 import type { Purpose, Signal } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
 import { rankedCandidates } from './rank.ts';
 import type { Candidate } from './select.ts';
 

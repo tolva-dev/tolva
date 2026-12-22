@@ -3,10 +3,10 @@ import { claimCasesSchema, type RunEvent } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { parse } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { featureCasesCommand } from './index.ts';
 
 const claim = 'Cancelling an unknown id exits non-zero.';

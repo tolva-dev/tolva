@@ -7,8 +7,8 @@ import {
   type AgentRun,
 } from '@tolva/agents';
 import { renderReport, type AgentCall, type ModelFinding } from '@tolva/core';
-import { withinDeadline, type TaskBudgets } from '../../../runtime/limits/budget.ts';
-import { withWorkType } from '../../../runtime/recipes/settings.ts';
+import { withinDeadline, type TaskBudgets } from '@tolva/runtime/limits/budget.ts';
+import { withWorkType } from '@tolva/runtime/recipes/settings.ts';
 import { findingAttachments, refutePrompt, type PullContext } from './prompts.ts';
 
 export interface RefuteInput {

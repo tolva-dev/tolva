@@ -1,7 +1,7 @@
 import { aspects, countTolerance, type Purpose } from '@tolva/core';
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
-import { nodeFileSystem } from '../../../runtime/git/filesystem.ts';
-import { loadPurpose, purposePath } from '../../../runtime/config/purpose.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
+import { nodeFileSystem } from '@tolva/runtime/git/filesystem.ts';
+import { loadPurpose, purposePath } from '@tolva/runtime/config/purpose.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 
 export interface PurposeView {

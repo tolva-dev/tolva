@@ -1,16 +1,9 @@
-import { matchesGlob } from 'node:path';
-import { runCheck, type FileSystem, type Signal } from '@tolva/core';
+import { runCheck, type Signal } from '@tolva/core';
+import { memoryFs } from '@tolva/plugin/testing';
 import { describe, expect, it } from 'vitest';
 import { gitlabCiModule } from './index.ts';
 
 const noFacts = { languages: [], packageManagers: [], testRunners: [] };
-
-function memoryFs(files: Record<string, string>): FileSystem {
-  return {
-    read: async (path) => files[path],
-    glob: async (pattern) => Object.keys(files).filter((path) => matchesGlob(path, pattern)),
-  };
-}
 
 async function signalsOf(config: string, ci = ['gitlab-ci']) {
   const report = await runCheck({

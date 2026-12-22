@@ -1,7 +1,7 @@
 import { releaseMarker } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { releaseWork } from './release-due.ts';
 
 async function clone() {

@@ -1,15 +1,15 @@
 import { readFile, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { processAlive } from '../../../runtime/daemon/process.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { worktreeOwnerFile } from '../../../runtime/git/worktree.ts';
-import { runPrefix, tempBase } from '../../../runtime/storage/temp.ts';
+import { processAlive } from '@tolva/runtime/daemon/process.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { worktreeOwnerFile } from '@tolva/runtime/git/worktree.ts';
+import { runPrefix, tempBase } from '@tolva/runtime/storage/temp.ts';
 import {
   ownerAlive,
   parseOwner,
   startTimeOf,
   type ProcessOwner,
-} from '../../../runtime/locks/owner.ts';
+} from '@tolva/runtime/locks/owner.ts';
 
 /** One entry of `git worktree list --porcelain`. */
 interface Listed {

@@ -1,8 +1,8 @@
 import type { Agent } from '@tolva/agents';
 import { rankEnabled, rankMax, ranked, type RankCandidate } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { rankFact } from '../../../runtime/rank/rank.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { rankFact } from '@tolva/runtime/rank/rank.ts';
 
 /** How much of an idea's body a `rank` candidate carries. */
 const excerptLimit = 300;

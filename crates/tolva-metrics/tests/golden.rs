@@ -1,6 +1,10 @@
-//! Golden tests: every fixture directory measures exactly as its `expected.json` says.
-//! Regenerate with `BLESS=1 cargo test --test golden` and review the diff by hand.
+//! Golden tests: every fixture directory measures exactly as its `expected.json` says, from a copy
+//! under real names (`copied`). Regenerate with `BLESS=1 cargo test --test golden` and review the
+//! diff by hand.
 
+mod copied;
+
+use copied::Copied;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -13,10 +17,11 @@ macro_rules! golden {
 golden!(javascript, typescript, tsx, python, go, rust, java, ruby);
 
 fn check(language: &str) {
-    let root = fixtures().join(language);
-    let report = tolva_metrics::analyze(&root, &tolva_metrics::discover(&root, &[]));
+    let copy = Copied::of(&fixtures().join(language), &format!("golden-{language}"));
+    let root = copy.path();
+    let report = tolva_metrics::analyze(root, &tolva_metrics::discover(root, &[]));
     let actual = serde_json::to_value(&report).expect("serializable report");
-    let expected = root.join("expected.json");
+    let expected = fixtures().join(language).join("expected.json");
     if std::env::var_os("BLESS").is_some() {
         let text = serde_json::to_string_pretty(&actual).expect("serializable report");
         std::fs::write(&expected, text + "\n").expect("writable expected.json");

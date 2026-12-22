@@ -29,7 +29,8 @@ export async function running({ sha, forge }: CiArtifactContext): Promise<boolea
   return (await runsOf(forge, sha)).some((run) => run.status !== 'completed');
 }
 
-async function runsOf(api: ForgeApi, sha: string): Promise<Run[]> {
+/** The commit's workflow runs, newest first. */
+export async function runsOf(api: ForgeApi, sha: string): Promise<Run[]> {
   const path = `/actions/runs?head_sha=${sha}&per_page=20`;
   return (await api.json<{ workflow_runs: Run[] }>(path)).workflow_runs;
 }

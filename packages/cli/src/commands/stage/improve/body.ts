@@ -1,5 +1,5 @@
 import { reportArtifacts, type RecipeResult } from '@tolva/core';
-import { evidenceBlock } from '../../../runtime/recipes/evidence/render.ts';
+import { evidenceBlock } from '@tolva/runtime/recipes/evidence/render.ts';
 import type { Measurement } from './fix-outcome.ts';
 import type { Candidate } from './select.ts';
 
@@ -51,7 +51,8 @@ export function afterValue(
 ): number | string {
   const measurement = fixed.measurement;
   if (measurement?.status === 'unmeasured') return 'not re-measured';
-  if (measurement?.value !== undefined) return measurement.value;
+  if (measurement?.status === 'measured' && measurement.value !== undefined)
+    return measurement.value;
   return candidate.value - fixed.resolved.length;
 }
 
@@ -69,6 +70,8 @@ export function withMeasurement(
 }
 
 function measurementLine(measurement: Measurement): string {
+  if (measurement.status === 'benchmarked')
+    return `**Measurement**: benchmarked on one machine with \`${measurement.command}\`, every round against the one before; the recipe evidence has the samples.`;
   if (measurement.status === 'measured')
     return `**Measurement**: re-measured in the fix worktree with \`${measurement.command}\`, which ran the tests.`;
   const what =

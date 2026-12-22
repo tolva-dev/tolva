@@ -1,7 +1,7 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { Config } from '../../../runtime/config/config.ts';
-import { loadRegistry } from '../../../runtime/plugins.ts';
-import type { Registry } from '../../../runtime/registry.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { Config } from '@tolva/runtime/config/config.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
+import type { Registry } from '@tolva/runtime/registry.ts';
 import type { Check } from './index.ts';
 
 type Known = Pick<Registry, 'workTypes' | 'taskKinds'>;

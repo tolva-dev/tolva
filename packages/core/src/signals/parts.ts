@@ -26,11 +26,17 @@ export function partDeltas(
 
 /** The report without the indicators' part breakdowns, as output and recorded. */
 export function withoutParts<T extends CheckReport>(report: T): T {
-  const aspects = report.aspects.map((aspect) => ({
+  const packages = report.packages && {
+    packages: report.packages.map((pkg) => ({ ...pkg, aspects: aspectsWithout(pkg.aspects) })),
+  };
+  return { ...report, aspects: aspectsWithout(report.aspects), ...packages };
+}
+
+function aspectsWithout<T extends { indicators: { parts?: unknown }[] }>(aspects: T[]): T[] {
+  return aspects.map((aspect) => ({
     ...aspect,
     indicators: aspect.indicators.map(withoutBreakdown),
   }));
-  return { ...report, aspects };
 }
 
 function withoutBreakdown<T extends { parts?: unknown }>(indicator: T): Omit<T, 'parts'> {

@@ -52,6 +52,12 @@ function keyed(specs: CommentMarkers[], keys: (spec: CommentMarkers) => string[]
 const keywords = 'TODO|FIXME|XXX|HACK';
 const leadingNote = new RegExp(`^@?(${keywords})\\b(?:\\([^)]*\\))?[\\s:-]*(.*)$`);
 const taggedNote = new RegExp(`\\b(${keywords})(?:\\([^)]*\\))?:\\s*(.*)$`);
+const anyKeyword = new RegExp(keywords);
+
+/** Whether the text names a note keyword at all; text that does not holds no note. */
+export function mayHoldNote(text: string): boolean {
+  return anyKeyword.test(text);
+}
 
 /** The TODO-style note in a line's comment: the keyword opens the comment or is followed by a colon. */
 export function noteIn(line: string, markers: Markers): Note | undefined {

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import type { DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
 import { daemonCommand } from './index.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 describe('operate:daemon', () => {
   it('needs repositories in the owner configuration and known loops', async () => {
@@ -225,13 +225,13 @@ describe('operate:daemon passes', () => {
 describe('ensureClone', () => {
   it('clones once, then fetches and resets to the remote default branch', async () => {
     const { ensureClone } = await import('./clone.ts');
-    const { repositoryWithRemote } = await import('../../../runtime/git/git.fixtures.ts');
+    const { repositoryWithRemote } = await import('@tolva/runtime/git/git.fixtures.ts');
     const { join } = await import('node:path');
     const { remote, root: work, git } = await repositoryWithRemote({ 'a.txt': 'one' });
     const root = await temporaryDirectory('tolva-clones-');
     const path = await ensureClone(root, 'o/r', remote);
     expect(path).toBe(join(root, 'o/r'));
-    const { writeFiles } = await import('../../../runtime/git/git.fixtures.ts');
+    const { writeFiles } = await import('@tolva/runtime/git/git.fixtures.ts');
     await writeFiles(work, { 'a.txt': 'two' });
     git('commit', '-qam', 'two');
     git('push', '-q', 'origin', 'main');
@@ -242,13 +242,13 @@ describe('ensureClone', () => {
 
   it('removes worktrees a killed run left behind', async () => {
     const { ensureClone } = await import('./clone.ts');
-    const { repositoryWithRemote, gitIn } = await import('../../../runtime/git/git.fixtures.ts');
+    const { repositoryWithRemote, gitIn } = await import('@tolva/runtime/git/git.fixtures.ts');
     const { join } = await import('node:path');
     const { remote } = await repositoryWithRemote({ 'a.txt': 'one' });
     const root = await temporaryDirectory('tolva-clones-');
     const path = await ensureClone(root, 'o/r', remote);
     const { mkdir } = await import('node:fs/promises');
-    const { runDir } = await import('../../../runtime/storage/temp.ts');
+    const { runDir } = await import('@tolva/runtime/storage/temp.ts');
     vi.stubEnv('TOLVA_TMP', await temporaryDirectory('tolva-base-'));
     const run = runDir(process.env, 4_000_000);
     await mkdir(join(run, 'review-x'), { recursive: true });

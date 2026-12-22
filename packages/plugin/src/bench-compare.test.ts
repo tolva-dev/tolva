@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Benchmark } from './bench.ts';
-import { compareBenchmarks } from './bench-compare.ts';
+import { benchLimitsOf, compareBenchmarks, comparisonText } from './bench-compare.ts';
 
 function benchmark(value: number, extra: Partial<Benchmark> = {}): Benchmark {
   return { name: 'a', unit: 'ms', samples: 10, stddev: 1, better: 'lower', value, ...extra };
@@ -28,5 +28,25 @@ describe('compareBenchmarks', () => {
     expect(compareBenchmarks([benchmark(120)], [benchmark(100)], limits)[0]?.outcome).toBe(
       'unchanged',
     );
+  });
+});
+
+describe('benchLimitsOf', () => {
+  it.each([
+    ['no config', undefined, { threshold: 10, noise: 2 }],
+    ['both set', { threshold: 5, noise: 3 }, { threshold: 5, noise: 3 }],
+    ['non-positive or not numbers', { threshold: 0, noise: 'x' }, { threshold: 10, noise: 2 }],
+  ])('reads %s', (_, config, expected) => {
+    expect(benchLimitsOf(config)).toEqual(expected);
+  });
+});
+
+describe('comparisonText', () => {
+  it.each([
+    [80, 'a 100 → 80 ms (-20%)'],
+    [120, 'a 100 → 120 ms (+20%)'],
+  ])('reads %s', (head, text) => {
+    const [found] = compareBenchmarks([benchmark(head)], [benchmark(100)]);
+    expect(found && comparisonText(found)).toBe(text);
   });
 });

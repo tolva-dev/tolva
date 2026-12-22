@@ -8,7 +8,7 @@ import {
 } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
 import { describe, expect, it } from 'vitest';
-import { issueBody } from '../../../runtime/issues/issues.ts';
+import { issueBody } from '@tolva/runtime/issues/issues.ts';
 import type { Ask } from './asks.ts';
 import { decisionDraft, decisionLabel } from './body.ts';
 import { planDecisions, type DecisionInputs } from './plan.ts';

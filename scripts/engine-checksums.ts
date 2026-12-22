@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { assetName, crateVersion, enginePackages } from './engine-packages.ts';
 
 /** Where a release build of `@tolva/cli` reads the checksums of the engine packages from. */
-export const checksumsModule = 'packages/cli/src/runtime/tools/embedded-checksums.ts';
+export const checksumsModule = 'packages/runtime/src/tools/embedded-checksums.ts';
 
 /**
  * The SHA-256 of every engine package at `version`, by package name, from the `SHA256SUMS` of the

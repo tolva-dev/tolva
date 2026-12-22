@@ -1,10 +1,10 @@
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { startTimeOf } from '../../../runtime/locks/owner.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { startTimeOf } from '@tolva/runtime/locks/owner.ts';
 import { removeStaleWorktrees, staleWorktrees } from './worktrees.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const listing = [
   'worktree /cache/o/r\nHEAD abc\nbranch refs/heads/main',

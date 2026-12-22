@@ -38,13 +38,17 @@ export function agentReportEvents(
 function reportPayload(outcome: ReviewOutcome, rules: IntentRules) {
   const { reviewer, status, usage, error, reason, reports = [], calls = [] } = outcome;
   const why = error ?? reason;
+  const model = reports.find((report) => report.run.model !== undefined)?.run.model;
+  const billing = reports.findLast((report) => report.run.billing !== undefined)?.run.billing;
   const dropped = reports.flatMap((report) => droppedIntents(report, rules));
   return {
     stage: 'review',
     agent: reviewer,
     outcome: status,
     ...(why !== undefined && { reason: why }),
+    ...(model !== undefined && { model }),
     ...(usage && { usage }),
+    ...(billing !== undefined && { billing }),
     ...(calls.length > 0 && { tasks: taskIds(calls) }),
     ...(reports.length > 0 && { reports }),
     ...(dropped.length > 0 && { dropped }),

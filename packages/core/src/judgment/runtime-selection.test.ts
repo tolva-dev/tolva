@@ -63,14 +63,14 @@ describe('unselectedReason', () => {
 
   it('says which origins the method runs for and how to add one', () => {
     expect(unselectedReason('differential', { origin: 'human' }, undefined)).toBe(
-      'differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `human` to `verify.runtime.differential.origins` to run them here',
+      'differential checks run for improve (complexity, duplicates, metrics, bench rules) and dependency (major updates) changes; add `human` to `verify.runtime.differential.origins` to run them here',
     );
   });
 
   it('says how to run differential checks for every dependency update', () => {
     const change = { origin: 'dependency' as const, dependencyJump: 'minor' as const };
     expect(unselectedReason('differential', change, ['a'])).toBe(
-      'differential checks run for improve (complexity, duplicates, metrics rules) and dependency (major updates) changes; add `dependency` to `verify.runtime.differential.origins` to run them for every dependency change',
+      'differential checks run for improve (complexity, duplicates, metrics, bench rules) and dependency (major updates) changes; add `dependency` to `verify.runtime.differential.origins` to run them for every dependency change',
     );
   });
 

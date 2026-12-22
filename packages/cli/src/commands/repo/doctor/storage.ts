@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { openRunLog, runLogPath } from '../../../runtime/history/run-log.ts';
-import { lastPruneText, usageText } from '../../../runtime/storage/render.ts';
-import { overLimit, storageReport, type StorageReport } from '../../../runtime/storage/usage.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { openRunLog, runLogPath } from '@tolva/runtime/history/run-log.ts';
+import { lastPruneText, usageText } from '@tolva/runtime/storage/render.ts';
+import { overLimit, storageReport, type StorageReport } from '@tolva/runtime/storage/usage.ts';
 import type { Check } from './index.ts';
 
 /** Disk use per store, a warning for each over its limit, and what the last prune removed. */

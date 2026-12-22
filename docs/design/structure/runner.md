@@ -1,7 +1,7 @@
 # Runner
 
 The code that runs the [work model](../work/README.md). The runner is in
-`packages/cli/src/runtime/recipes/`; the stages that call it bind its agent steps.
+`packages/runtime/src/recipes/`; the stages that call it bind its agent steps.
 
 ## Code map
 
@@ -15,10 +15,13 @@ The code that runs the [work model](../work/README.md). The runner is in
 | `classify-task.ts`      | `classifyTask(work, candidates, revision)`: the bounded `classify-work` task                                                |
 | `reproduce-task.ts`     | `reproduceTask`: the `reproduce-bug` task of the `bugfix` recipe's `reproduce` step                                         |
 | `probes.ts`             | `worktreeProbes(path, { base, test, isTest })`: the step context of a work's worktree                                       |
+| `bench.ts`              | `benchMeter(root, setup)`: `revise.bench` in any tree, the base once, `revise.profile` once, and the step context's `bench` |
 | `settings.ts`           | `recipeSettings(ctx, workType)`: a work type's [configuration](../work/configuration.md); `withWorkType`; `configuresTypes` |
 | `attempts/strategy.ts`  | `singleAttempt`, the default; the budget check shared by every strategy of several attempts                                 |
 | `attempts/retry.ts`     | `retry`: again while the step fails; the last attempt is the record                                                         |
 | `attempts/best-of.ts`   | `bestOf`: attempts one after another, measured and kept with `pickAttempt`                                                  |
+| `attempts/climb.ts`     | `climb`: rounds while each passes, the last passing one the record                                                          |
+| `attempts/climb-run.ts` | `climbIn`: each round in a fresh worktree of the work so far, a passing round adopted before the next                       |
 | `attempts/choose.ts`    | `editAttempt`: an edit step's strategy from its task kind's setting (`retry: N` is N more tries)                            |
 | `attempts/edit-run.ts`  | `editAttempts`: the attempt hook Build and Improve pass to `runRecipe`, with each attempt's `cwd`                           |
 | `attempts/worktrees.ts` | `attemptTrees(path, base)`: one detached worktree per attempt; `adopt`; `productDiffLines`                                  |
@@ -26,6 +29,7 @@ The code that runs the [work model](../work/README.md). The runner is in
 | `attempts/record.ts`    | `stampAttempt`: the attempt index on `agent/task` and `agent/report`; `attemptResultEvent`                                  |
 | `evidence/collect.ts`   | `collectAttempts`, `recipeResultOf`, `recipeResultEvent`, `recipeResultOn` ([evidence](../work/evidence.md))                |
 | `evidence/render.ts`    | `showsEvidence`, `evidenceBlock`, `evidenceLines`                                                                           |
+| `evidence/bench.ts`     | `recordedBench`, `benchTable`: a perf recipe's benchmarks as recorded and as the before and after table                     |
 
 Elsewhere:
 
@@ -34,10 +38,11 @@ Elsewhere:
 | `packages/core/src/flow/attempts.ts`                   | `pickAttempt`, `compareAttempts`: the selection order of best-of-N                                         |
 | `packages/core/src/judgment/panel.ts`                  | `panelVerdict`, `mergeFindings`: a panel's combine rule                                                    |
 | `packages/core/src/outbound/work-type-marker.ts`       | The work-type marker the writer renders into a Build pull request                                          |
-| `packages/cli/src/runtime/limits/work.ts`              | `workSpend`, `withinWork`, `overWorkBudget`: one work's budget over its steps and attempts                 |
+| `packages/runtime/src/limits/work.ts`                  | `workSpend`, `withinWork`, `overWorkBudget`: one work's budget over its steps and attempts                 |
 | `packages/cli/src/commands/stage/build/implement-*.ts` | Build: classification (`implement-classify.ts`), bindings of `implement-plan` and `reproduce-bug`, the run |
 | `packages/cli/src/commands/stage/improve/agent-fix.ts` | Improve: the `improve-fix` recipe, chosen by id                                                            |
-| `packages/cli/src/commands/stage/verify/work-type/`    | Verify and Review: a pull request's profile, override, plan, judgment, and record                          |
+| `packages/cli/src/commands/stage/improve/perf-*.ts`    | Improve: the `perf` recipe of `perf-improve` (`work-type.ts` types a candidate), its bench judge and task  |
+| `packages/ci/src/commands/stage/verify/work-type/`     | Verify and Review: a pull request's profile, override, plan, judgment, and record                          |
 | `packages/cli/src/commands/stage/review/panel*.ts`     | Review: the panel's reviews, refutation rounds, and budget                                                 |
 | `packages/plugins/recipes/builtin/`                    | The built-in work types, task kinds, recipes, and gates                                                    |
 

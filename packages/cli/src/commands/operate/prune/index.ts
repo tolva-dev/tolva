@@ -1,10 +1,10 @@
 import type { EventDraft } from '@tolva/core';
-import { exitCodes, type Command } from '../../../runtime/cli/command.ts';
-import { eventRecorder } from '../../../runtime/history/events.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { pinnedTools } from '../../../runtime/storage/pinned.ts';
-import { prunedEvent, pruneStorage, type StorePruned } from '../../../runtime/storage/prune.ts';
+import { exitCodes, type Command } from '@tolva/runtime/cli/command.ts';
+import { eventRecorder } from '@tolva/runtime/history/events.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { pinnedTools } from '@tolva/runtime/storage/pinned.ts';
+import { prunedEvent, pruneStorage, type StorePruned } from '@tolva/runtime/storage/prune.ts';
 import { renderPrune } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 

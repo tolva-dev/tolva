@@ -20,7 +20,7 @@ const attempt = z.object({
 export const attemptResultPayload = z.object({
   stage: z.string(),
   step: z.string(),
-  strategy: z.enum(['retry', 'best-of', 'panel']),
+  strategy: z.enum(['retry', 'best-of', 'panel', 'climb']),
   attempts: z.array(attempt),
   chosen: z.int().nonnegative().optional(),
   skipped: z.object({ attempts: z.int().positive(), reason: z.string() }).optional(),

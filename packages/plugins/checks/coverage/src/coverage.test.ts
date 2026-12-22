@@ -24,6 +24,21 @@ async function signalsOf(files: FileCoverage[]) {
 }
 
 describe('coverage module', () => {
+  it('measures line coverage within a package', () => {
+    const files = [
+      { path: 'a/x.ts', found: 4, hit: 3, uncovered: [4], covered: [1, 2, 3] },
+      { path: 'b/y.ts', found: 2, hit: 0, uncovered: [1, 2], covered: [] },
+    ];
+    const input = {
+      outputs: new Map([['lcov-coverage', files]]),
+      facts: noFacts,
+      ecosystems: [],
+      config: undefined,
+    };
+    expect(lineCoverage.metric?.within?.(input, (path) => path.startsWith('a/'))).toBe(75);
+    expect(lineCoverage.metric?.within?.(input, (path) => path.startsWith('c/'))).toBeUndefined();
+  });
+
   it('reports line coverage as a metric and files with gaps as signals', async () => {
     const report = await runCheck({
       modules: [coverage],

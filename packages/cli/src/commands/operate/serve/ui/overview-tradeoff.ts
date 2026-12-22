@@ -1,6 +1,7 @@
 import type { TradeoffView } from '../../../quality/tradeoff/index.ts';
 import { chartSvg } from '../charts.ts';
-import { href, html, link, raw, type Html } from './html.ts';
+import { noLinks, subjectLink, type ForgeLinks } from './forge-links.ts';
+import { html, raw, type Html } from './html.ts';
 import { badge, section, table } from './parts.ts';
 import type { Read } from './read.ts';
 
@@ -14,7 +15,12 @@ const netChart = { width: 480, height: 80 };
  * which aspects paid for which, and the last merges' nets. Without `quality:tradeoff` in this
  * build, `fallback` (the aspects `repo:status` reports) stands in.
  */
-export function tradeoffSection(read: Read<TradeoffView>, fallback: Html, repo: string): Html {
+export function tradeoffSection(
+  read: Read<TradeoffView>,
+  fallback: Html,
+  repo: string,
+  links = noLinks,
+): Html {
   if (!read.ok) return fallback;
   const t = read.result;
   if (t.commits === 0)
@@ -37,7 +43,7 @@ export function tradeoffSection(read: Read<TradeoffView>, fallback: Html, repo: 
           <ul>
             ${t.payers.map(payer)}
           </ul>`,
-    mergeTable(t, repo),
+    mergeTable(t, repo, links),
   ]);
 }
 
@@ -72,14 +78,14 @@ function payer(p: TradeoffView['payers'][number]): Html {
   </li>`;
 }
 
-function mergeTable(t: TradeoffView, repo: string): Html {
+function mergeTable(t: TradeoffView, repo: string, links: ForgeLinks): Html {
   if (t.merges.length === 0) return html``;
   return html`<h3>Last merges</h3>
     ${table({
       caption: 'Last merges',
       head: ['Merge', 'Net', 'Class', 'Per aspect', 'Merged'],
       rows: t.merges.map((m) => [
-        link(href('/pull', { repo, number: m.pull }), `#${m.pull}`),
+        subjectLink(links, repo, { kind: 'pull', number: m.pull }, `#${m.pull}`),
         signed(m.net),
         badge(m.class),
         Object.entries(m.aspects)

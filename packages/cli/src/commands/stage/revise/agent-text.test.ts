@@ -8,9 +8,9 @@ import {
   hostile,
   hostileShort,
   postedTexts,
-} from '../../../runtime/edits/edits.fixtures.ts';
-import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
-import { pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
+} from '@tolva/runtime/edits/edits.fixtures.ts';
+import { blockedDetail, declinedDetail } from '@tolva/runtime/edits/notes.ts';
+import { pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import type { PushOutcome } from './push.ts';
 import { pushWrites } from './push-writes.ts';
 

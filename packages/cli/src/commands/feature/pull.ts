@@ -1,14 +1,14 @@
 import { readFeatureFiles, writeEffect, type Effect, type FeatureFile } from '@tolva/core';
 import { commitAuthor, type Forge, type PullRequest } from '@tolva/forge';
-import type { CommandContext } from '../../runtime/cli/command.ts';
-import { CliError } from '../../runtime/cli/errors.ts';
-import { defaultPolicy } from '../../runtime/config/policy.ts';
-import { commitFiles, type FileChange } from '../../runtime/git/git-commit.ts';
-import { gitFileSystem } from '../../runtime/git/git-filesystem.ts';
-import { baseCommit } from '../../runtime/git/fetch.ts';
-import { remoteBranch } from '../../runtime/git/remote-branch.ts';
-import { writeAccess, type WriteAccess } from '../../runtime/writer/access.ts';
-import { plannedProposal, proposalWrites, proposedBy } from '../../runtime/writer/proposal.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
+import { defaultPolicy } from '@tolva/runtime/config/policy.ts';
+import { commitFiles, type FileChange } from '@tolva/runtime/git/git-commit.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
+import { baseCommit } from '@tolva/runtime/git/fetch.ts';
+import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
+import { writeAccess, type WriteAccess } from '@tolva/runtime/writer/access.ts';
+import { plannedProposal, proposalWrites, proposedBy } from '@tolva/runtime/writer/proposal.ts';
 
 /** A feature command's view of the default branch: its name, commit, and feature files. */
 export interface FeatureBase {

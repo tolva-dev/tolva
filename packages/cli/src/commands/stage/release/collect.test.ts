@@ -1,6 +1,6 @@
 import { judgmentEvents, matchesQuery, type EventDraft, type RunEvent } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { breakingPulls, mergedPulls } from './collect.ts';
 
 const closed = (number: number, mergeCommit?: string, headRef = `topic-${number}`) => ({

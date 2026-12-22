@@ -2,16 +2,16 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CommandOutcome } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { system } from '../../../runtime/cli/system.ts';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
-import { commandRunner, type CommandRunner } from '../../../runtime/tools/commands.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { system } from '@tolva/runtime/cli/system.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
+import { commandRunner, type CommandRunner } from '@tolva/runtime/tools/commands.ts';
 import { fixCommand } from './index.ts';
 import { dedupedPnpmLock, duplicatedPnpmProject } from './pnpm.fixtures.ts';
-import { temporaryDirectory } from '../../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 interface Result {
   rule: string;

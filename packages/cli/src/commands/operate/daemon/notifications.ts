@@ -1,9 +1,9 @@
 import type { EventDraft, EventReader } from '@tolva/core';
-import type { NotificationsConfig } from '../../../runtime/config/notifications.ts';
-import type { Channel } from '../../../runtime/notify/channels.ts';
+import type { NotificationsConfig } from '@tolva/runtime/config/notifications.ts';
+import type { Channel } from '@tolva/runtime/notify/channels.ts';
 
-export { channelsOf } from '../../../runtime/notify/channels.ts';
-import { createNotify } from '../../../runtime/notify/notify.ts';
+export { channelsOf } from '@tolva/runtime/notify/channels.ts';
+import { createNotify } from '@tolva/runtime/notify/notify.ts';
 
 export interface DaemonNotifySources {
   config: NotificationsConfig;

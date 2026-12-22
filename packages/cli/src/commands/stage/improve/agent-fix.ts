@@ -1,24 +1,24 @@
 import type { Agent, EditOutcome } from '@tolva/agents';
 import { repositorySubject, type IntentRules, type RecipeResult } from '@tolva/core';
-import { git } from '../../../runtime/git/git.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
-import { builtins } from '../../../runtime/builtins/index.ts';
-import { bindAgent, stepEdit } from '../../../runtime/recipes/agent.ts';
-import { runRecipe, type Attempt } from '../../../runtime/recipes/run.ts';
-import { editAttempts } from '../../../runtime/recipes/attempts/edit-run.ts';
-import { collectAttempts, recipeResultOf } from '../../../runtime/recipes/evidence/collect.ts';
-import { withinWork, workSpend } from '../../../runtime/limits/work.ts';
-import { recipeOf } from '../../../runtime/recipes/select.ts';
-import { recipeSettings, withWorkType } from '../../../runtime/recipes/settings.ts';
-import { blockedDetail, declinedDetail } from '../../../runtime/edits/notes.ts';
-import { screenedIntents } from '../../../runtime/edits/outcome.ts';
-import { intentRules } from '../../../runtime/config/intents.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
+import { builtins } from '@tolva/runtime/builtins/index.ts';
+import { bindAgent, stepEdit } from '@tolva/runtime/recipes/agent.ts';
+import { runRecipe, type Attempt } from '@tolva/runtime/recipes/run.ts';
+import { editAttempts } from '@tolva/runtime/recipes/attempts/edit-run.ts';
+import { collectAttempts, recipeResultOf } from '@tolva/runtime/recipes/evidence/collect.ts';
+import { withinWork, workSpend } from '@tolva/runtime/limits/work.ts';
+import { recipeOf } from '@tolva/runtime/recipes/select.ts';
+import { recipeSettings, withWorkType } from '@tolva/runtime/recipes/settings.ts';
+import { blockedDetail, declinedDetail } from '@tolva/runtime/edits/notes.ts';
+import { screenedIntents } from '@tolva/runtime/edits/outcome.ts';
+import { intentRules } from '@tolva/runtime/config/intents.ts';
 import { checkFix, signalProbe, type CheckContext, type Fixed } from './fix-checks.ts';
 import type { Measurement } from './fix-outcome.ts';
 import { fixTask } from './fix-task.ts';
 import type { Candidate } from './select.ts';
 
-type FixEdit = EditOutcome<'fix-signals', Fixed>;
+export type FixEdit = EditOutcome<'fix-signals', Fixed>;
 
 interface Suppress {
   fingerprint: string;
@@ -110,7 +110,8 @@ function withEvidence(fixed: FixOutcome, evidence: RecipeResult): FixOutcome {
   return { ...fixed, evidence };
 }
 
-function fixOutcome(edit: FixEdit, rules: IntentRules): FixOutcome {
+/** The outcome of a `fix-signals` edit: its checked value, or why it opened nothing. */
+export function fixOutcome(edit: FixEdit, rules: IntentRules): FixOutcome {
   if (edit.status === 'passed') return { ok: true, ...edit.value, edit };
   if (edit.status === 'rejected')
     return { ok: false, outcome: edit.refused ? 'refused' : 'unfixed', detail: edit.detail };

@@ -144,10 +144,10 @@ that made Improve refuse a fix, is filed as a Build idea with the input, both ou
 Claim cases run on every change. Smoke and differential checks run by default only for changes that
 must not alter behavior:
 
-| Check        | Improve changes                                     | Dependency updates |
-| ------------ | --------------------------------------------------- | ------------------ |
-| Smoke        | `unused` rules                                      | Every update       |
-| Differential | Refactorings: `complexity`, `duplicates`, `metrics` | Majors only        |
+| Check        | Improve changes                                              | Dependency updates |
+| ------------ | ------------------------------------------------------------ | ------------------ |
+| Smoke        | `unused` rules                                               | Every update       |
+| Differential | Refactorings: `complexity`, `duplicates`, `metrics`, `bench` | Majors only        |
 
 To run a check for every change of some origins, give the origins with the checks:
 

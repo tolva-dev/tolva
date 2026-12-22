@@ -2,10 +2,10 @@ import type { Agent } from '@tolva/agents';
 import { parseFeature } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { describe, expect, it, vi } from 'vitest';
-import { run } from '../../../runtime/cli/run.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { fakeForge, pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { fakeForge, pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import { featureCasesCommand } from './index.ts';
 import { proposesClaims, withProposals } from './proposing.ts';
 

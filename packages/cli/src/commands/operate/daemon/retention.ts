@@ -1,5 +1,5 @@
-import { defaultRetentionDays, type Pruned } from '../../../runtime/history/run-log-retention.ts';
-import type { RunLog } from '../../../runtime/history/run-log.ts';
+import { defaultRetentionDays, type Pruned } from '@tolva/runtime/history/run-log-retention.ts';
+import type { RunLog } from '@tolva/runtime/history/run-log.ts';
 
 const day = 86_400_000;
 

@@ -6,7 +6,7 @@ import {
   type ClaimProposal,
   type FeatureFile,
 } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import { casesContent } from './coverage.ts';
 
 /** What proposing claims needs: the default branch's features, and the open proposals' coverage. */

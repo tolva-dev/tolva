@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { EventDraft } from '@tolva/core';
-import { file, machine, now } from '../../../runtime/storage/storage.fixtures.ts';
+import { file, machine, now } from '@tolva/runtime/storage/storage.fixtures.ts';
 import { storagePruneIntervalMs, storageSweep } from './storage.ts';
 
 describe('storageSweep', () => {

@@ -1,10 +1,16 @@
-import { processFailure, type AgentResult, type ProcessOutput } from '@tolva/agents';
+import { processFailure, type AgentResult, type ProcessOutput, type Usage } from '@tolva/agents';
 
 interface CodexEvent {
   type?: string;
   thread_id?: string;
   item?: { type?: string; text?: string };
-  usage?: { input_tokens?: number; output_tokens?: number };
+  usage?: {
+    /** Every input token; `cached_input_tokens` are part of it. */
+    input_tokens?: number;
+    cached_input_tokens?: number;
+    cache_write_input_tokens?: number;
+    output_tokens?: number;
+  };
 }
 
 export function parseCodex(output: ProcessOutput): AgentResult {
@@ -17,10 +23,7 @@ export function parseCodex(output: ProcessOutput): AgentResult {
   const turn = events.find((e) => e.type === 'turn.completed');
   const message = messages.at(-1)?.item?.text ?? '';
   const session = events.find((e) => e.type === 'thread.started')?.thread_id;
-  const usage = turn?.usage && {
-    inputTokens: turn.usage.input_tokens ?? 0,
-    outputTokens: turn.usage.output_tokens ?? 0,
-  };
+  const usage = turn?.usage && usageOf(turn.usage);
   return {
     agent: 'codex',
     ok: turn !== undefined,
@@ -28,6 +31,15 @@ export function parseCodex(output: ProcessOutput): AgentResult {
     ...(!turn && { error: 'turn did not complete' }),
     ...(usage && { usage }),
     ...(session && { session }),
+  };
+}
+
+function usageOf(usage: NonNullable<CodexEvent['usage']>): Usage {
+  return {
+    inputTokens: usage.input_tokens ?? 0,
+    outputTokens: usage.output_tokens ?? 0,
+    cacheReadTokens: usage.cached_input_tokens ?? 0,
+    cacheWriteTokens: usage.cache_write_input_tokens ?? 0,
   };
 }
 

@@ -1,7 +1,7 @@
 import type { Agent, AgentReport } from '@tolva/agents';
 import type { AgentCall, ModelFinding, ReviewOutcome, ReviewUsage, Spent } from '@tolva/core';
 import { candidatesOf, type Asked } from './review.ts';
-import { usageOf } from './usage.ts';
+import { sumUsage, usageOf } from './usage.ts';
 
 /** One member's review, in panel order; `skipped` when the budget stopped it. */
 export type PanelReviewed = { member: number; asked: Asked } | { member: number; skipped: string };
@@ -62,18 +62,6 @@ export function spentOf(usages: readonly ReviewUsage[]): Spent {
 
 export function plus(a: Spent, b: Spent): Spent {
   return { calls: a.calls + b.calls, costUsd: a.costUsd + b.costUsd };
-}
-
-export function sumUsage(usages: readonly ReviewUsage[]): ReviewUsage {
-  return usages.reduce<ReviewUsage>(
-    (total, usage) => ({
-      calls: total.calls + usage.calls,
-      inputTokens: total.inputTokens + usage.inputTokens,
-      outputTokens: total.outputTokens + usage.outputTokens,
-      costUsd: total.costUsd + usage.costUsd,
-    }),
-    { calls: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
-  );
 }
 
 export function namesOf(panel: readonly Agent[], members: readonly number[]): string {

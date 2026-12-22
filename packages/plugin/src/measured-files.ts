@@ -23,6 +23,8 @@ export function rawValueRule(spec: RawValueSpec): Rule {
   const { id, summary, unit, aspect = 'maintainability', direction = 'down', of, parts } = spec;
   const value = overFiles(of);
   const breakdown = parts && { parts: overFiles(parts) };
+  const within = (input: RuleInput, inside: (path: string) => boolean) =>
+    overFiles((files) => of(files.filter((file) => inside(file.path))))(input);
   const kind = spec.kind && { kind: spec.kind };
   return {
     id,
@@ -31,7 +33,7 @@ export function rawValueRule(spec: RawValueSpec): Rule {
     severity: 'low',
     uses: [codeMetrics.id],
     detect: () => [],
-    metric: { direction, unit, value, informational: true, ...kind, ...breakdown },
+    metric: { direction, unit, value, within, informational: true, ...kind, ...breakdown },
   };
 }
 
@@ -44,7 +46,24 @@ function overFiles<T>(read: (files: MeasuredFile[]) => T) {
 
 /** The engine's non-test, non-generated files; undefined where it did not run. */
 export function measuredProductFiles(input: RuleInput): MeasuredFile[] | undefined {
-  return outputIfRan(input, codeMetrics)?.filter(
-    (file) => !isTestFile(file.path) && !isGenerated(file.path, input.ecosystems),
+  const files = outputIfRan(input, codeMetrics);
+  return files && productFilesOf(files, input.ecosystems);
+}
+
+// Every raw value rule reads the same filtered list, so it is filtered once per output.
+const productFiles = new WeakMap<
+  MeasuredFile[],
+  WeakMap<RuleInput['ecosystems'], MeasuredFile[]>
+>();
+
+function productFilesOf(files: MeasuredFile[], ecosystems: RuleInput['ecosystems']) {
+  const byEcosystems = productFiles.get(files) ?? new WeakMap();
+  productFiles.set(files, byEcosystems);
+  const known = byEcosystems.get(ecosystems);
+  if (known) return known;
+  const kept = files.filter(
+    (file) => !isTestFile(file.path) && !isGenerated(file.path, ecosystems),
   );
+  byEcosystems.set(ecosystems, kept);
+  return kept;
 }

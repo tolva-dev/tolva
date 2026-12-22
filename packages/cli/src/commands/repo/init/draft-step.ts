@@ -1,13 +1,13 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { AgentsFor } from '../../../runtime/agents.ts';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
 import { draftModel, type Draft } from './draft.ts';
 import { draftEvents } from './draft-event.ts';
 
 /** Drafts the purpose and features in a worktree of the default branch and records the call. */
-export async function draftWith(
+async function draftWith(
   context: CommandContext,
   agentsFor: AgentsFor,
   { root, base, repo }: { root: string; base: string; repo: string },
@@ -20,8 +20,20 @@ export async function draftWith(
   return { agent: reviewer.name, draft };
 }
 
+/** The draft when it was asked for, its summary, and the drafted knowledge. */
+export async function draftStep(
+  context: CommandContext,
+  agentsFor: AgentsFor,
+  where: { root: string; base: string; repo: string },
+) {
+  const drafted = context.values.draft ? await draftWith(context, agentsFor, where) : undefined;
+  const draft = drafted && draftSummary(drafted);
+  const drafts = drafted?.draft.knowledge;
+  return { drafted, draft, drafts };
+}
+
 /** The draft as `repo:init` reports it: who drafted, what, and why it fell back to templates. */
-export function draftSummary({ agent, draft }: { agent: string; draft: Draft }) {
+function draftSummary({ agent, draft }: { agent: string; draft: Draft }) {
   return {
     agent,
     features: draft.features.length,

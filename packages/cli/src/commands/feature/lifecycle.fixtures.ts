@@ -1,10 +1,10 @@
-import type { Command } from '../../runtime/cli/command.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
 import type { Forge } from '@tolva/forge';
 import { vi } from 'vitest';
-import { fakeIo } from '../../runtime/cli/io.fixtures.ts';
-import { run } from '../../runtime/cli/run.ts';
-import { fakeForge } from '../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 
 /** A feature file's text with the status and claims given. */
 export function featureText(id: string, status: string, claims: readonly string[]): string {

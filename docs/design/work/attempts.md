@@ -12,8 +12,9 @@ configured for its task kind, a step runs once in the work's worktree. Every `ag
 | `retry`  | edit     | Runs the step again while it fails, `retry: N` more times at most; the last attempt is the record  |
 | `bestOf` | edit     | Runs `bestOf: N` attempts one after another, each in its own worktree, and keeps one in code       |
 | `panel`  | judgment | Several agents review; the findings are merged and refuted by the members that did not report them |
+| `climb`  | edit     | Runs up to `climb: N` rounds, each from the last kept one, and stops at the first round that fails |
 
-Build and Improve apply `retry` and `bestOf` to their edit steps; a `panel` configured for an edit
+Build and Improve apply `retry`, `bestOf`, and `climb` to their edit steps; a `panel` configured for an edit
 kind leaves the step at one attempt. Review applies the `panel` of the `review` kind, else of the
 `refute` kind, of the [pull request's work type](classification.md#pull-requests).
 
@@ -44,6 +45,19 @@ kind leaves the step at one attempt. Review applies the `panel` of the `review` 
 - **Selection order.** The kept attempt is the first by: a passing gate, then the fewest new
   signals, with a missing count after every measured one, then the smallest product diff, then the
   earliest. A retry keeps its last attempt.
+
+## Climbing
+
+A climb hill-climbs one edit step: every round works in a fresh worktree holding the work as the
+last kept round left it, and a passing round becomes the work's before the next one starts, so
+rounds build on each other. The step's gate is what "better" means: for the `perf` recipe, faster
+than the round before beyond the noise. The climb stops at the first round that fails (its gain is
+under the threshold), at `N` rounds, or when the budget has no room for another round as costly as
+the costliest so far. The last passing round is the step's record and `attempt/result` names it as
+`chosen`; with none, the failing first round is, and nothing is kept. Improve's `perf-improve`
+work always climbs: `recipes.perf-improve.attempts.fix-signals: { climb: N }` sets the rounds
+(3 when unset), and another strategy there is ignored, since a round's baseline is the round
+before.
 
 ## Panels
 

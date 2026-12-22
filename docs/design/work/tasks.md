@@ -34,7 +34,7 @@ The runner runs edit steps; judgment tasks are calls a stage makes itself, outsi
 | `investigate-setup`   | judgment | `repo:init --investigate`: setup and smoke commands                                                                               |
 | `implement-plan`      | edit     | Build: the `implement` step, the `bugfix` recipe's `fix`, and the `refactor` step                                                 |
 | `reproduce-bug`       | edit     | Build: the `bugfix` recipe's `reproduce` step                                                                                     |
-| `fix-signals`         | edit     | Improve: the `improve-fix` recipe's `fix` step                                                                                    |
+| `fix-signals`         | edit     | Improve: the `improve-fix` recipe's `fix` step, and each round of the `perf` recipe's `climb` step                                |
 | `repair-tests`        | edit     | Revise: failing tests on an external pull request                                                                                 |
 | `resolve-conflicts`   | edit     | Revise: merge conflicts with the base                                                                                             |
 

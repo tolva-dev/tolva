@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { temporaryDirectory } from '../../runtime/temporary.fixtures.ts';
+import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 /** A cache directory holding an empty daemon clone of `repo`, and its path. */
 export async function daemonClone(repo: string) {

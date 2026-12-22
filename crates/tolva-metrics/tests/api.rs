@@ -42,11 +42,43 @@ fn leaves_out_files_without_signatures_and_unsupported_languages() {
 fn keeps_what_it_read_of_a_file_with_syntax_errors_but_marks_it_incomplete() {
     let read = tolva_metrics::api::api_source(
         "a.ts",
-        b"export function f() {}\nexport type * from './b';\n",
+        b"export function f() {}\nexport function g(a: number {}\n",
     )
     .expect("TypeScript");
     assert!(!read.complete);
     assert_eq!(read.file.map(|file| file.path), Some("a.ts".to_string()));
+}
+
+#[test]
+fn reads_typescript_type_only_glob_reexports_as_complete() {
+    let incomplete: Vec<&str> = [
+        "export type * from './b';\n",
+        "export type * as b from './b';\n",
+        "export function f() {}\nexport type * from './b';\n",
+    ]
+    .into_iter()
+    .filter(|source| !complete(source))
+    .collect();
+    assert!(incomplete.is_empty(), "read as incomplete: {incomplete:?}");
+}
+
+#[test]
+fn still_marks_other_errors_next_to_a_type_only_glob_reexport_incomplete() {
+    let accepted: Vec<&str> = [
+        "export type * from './b';\nexport function g(a: number {}\n",
+        "export type { from './b';\n",
+        "export type from './b';\n",
+    ]
+    .into_iter()
+    .filter(|source| complete(source))
+    .collect();
+    assert!(accepted.is_empty(), "read as complete: {accepted:?}");
+}
+
+fn complete(source: &str) -> bool {
+    tolva_metrics::api::api_source("a.ts", source.as_bytes())
+        .expect("TypeScript")
+        .complete
 }
 
 fn report(language: &str) -> tolva_metrics::api::ApiReport {

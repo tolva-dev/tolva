@@ -1,6 +1,6 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { registryLookupsOff } from '../../../runtime/tools/local.ts';
-import { releaseBudgetMs, releaseCacheDir } from '../../../runtime/tools/releases.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { registryLookupsOff } from '@tolva/runtime/tools/local.ts';
+import { releaseBudgetMs, releaseCacheDir } from '@tolva/runtime/tools/releases.ts';
 import type { Check } from './index.ts';
 
 /** Whether `deps/libyear` may ask package registries for release dates, and within what bounds. */

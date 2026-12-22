@@ -8,10 +8,10 @@ import {
   hostile,
   hostileShort,
   postedTexts,
-} from '../../../runtime/edits/edits.fixtures.ts';
-import { commentWrites } from '../../../runtime/edits/intents.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { proposalWrites } from '../../../runtime/writer/proposal.ts';
+} from '@tolva/runtime/edits/edits.fixtures.ts';
+import { commentWrites } from '@tolva/runtime/edits/intents.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { proposalWrites } from '@tolva/runtime/writer/proposal.ts';
 import { agentNotes } from './intents.ts';
 
 const fields: Partial<AgentReply> = {

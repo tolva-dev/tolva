@@ -3,7 +3,7 @@
 use super::scan::Scan;
 use crate::assertions::{glob, is_plain};
 use crate::language::Role;
-use crate::tree::{children, text, traverse};
+use crate::tree::{children, descendants, text};
 use tree_sitter::Node;
 
 impl Scan<'_> {
@@ -53,8 +53,7 @@ impl Scan<'_> {
     /// A string literal without interpolations.
     pub fn is_literal(&self, node: Node) -> bool {
         self.language.role(node) == Some(Role::String)
-            && traverse(node, |each| children(*each))
-                .all(|each| self.language.role(each) != Some(Role::Interpolation))
+            && descendants(node).all(|each| self.language.role(each) != Some(Role::Interpolation))
     }
 
     /// The text of a literal string without its quotes.

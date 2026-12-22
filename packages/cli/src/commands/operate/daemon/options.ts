@@ -1,4 +1,4 @@
-import { CliError } from '../../../runtime/cli/errors.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 import type { Loop } from './pass.ts';
 
 const knownLoops: Loop[] = [

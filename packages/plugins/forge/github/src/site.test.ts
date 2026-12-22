@@ -11,6 +11,8 @@ describe('githubSite', () => {
         line: '#L{start}',
         lines: '#L{start}-L{end}',
         pull: 'https://github.com/o/r/pull/{number}',
+        issue: 'https://github.com/o/r/issues/{number}',
+        run: 'https://github.com/o/r/actions/runs/{id}',
       },
       limits: { commentChars: 65_536, annotations: 50 },
     });

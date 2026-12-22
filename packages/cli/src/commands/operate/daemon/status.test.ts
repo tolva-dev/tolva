@@ -1,6 +1,6 @@
 import { workItem, type WorkItem } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { DaemonStatus } from '../../../runtime/daemon/status-file.ts';
+import type { DaemonStatus } from '@tolva/runtime/daemon/status-file.ts';
 import { startHeartbeat } from './heartbeat.ts';
 import { statusTracker } from './status.ts';
 

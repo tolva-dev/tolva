@@ -1,10 +1,10 @@
-import { knowledgePath, maxGuidanceFile } from '../../../runtime/config/guidance.ts';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import { knowledgePath, maxGuidanceFile } from '@tolva/runtime/config/guidance.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import { factsLines, type KnowledgeFacts } from './knowledge-facts.ts';
 
 export type { KnowledgeFacts } from './knowledge-facts.ts';
 
-export { knowledgePath } from '../../../runtime/config/guidance.ts';
+export { knowledgePath } from '@tolva/runtime/config/guidance.ts';
 
 /** What agents read of the file; the template stays well under it to leave room for the owner. */
 export const knowledgeLimit = maxGuidanceFile;

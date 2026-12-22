@@ -37,19 +37,21 @@ interface StepContext {
   changed(): Promise<string[]>; // the work's files against the base
   isTest(path: string): boolean;
   tests(at: 'base' | 'head', overlay?: string[]): Promise<TestRun>; // { ran, ok, output }
+  bench?(at: 'base' | 'head'): Promise<BenchProbe>; // { ran, ok, benchmarks, output, limits }
 }
 ```
 
-| Type                 | Rules                                                                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WorkType`           | `id` is unique; `guidance` is the first part of the work-type prompt layer; exactly one recipe names it                                         |
-| `ClassificationRule` | `id` is unique among all work types' rules and recorded with a classification; `priority` is 0 when omitted; a rule that throws matches nothing |
-| `WorkProfile`        | What code knows before any model reads the work; `files` are the files it changes, or names when it has changed none                            |
-| `TaskKind`           | `result` is the JSON Schema of the report's `result`; `prompt` is the kind layer; `intents` are those its reports may propose                   |
-| `Recipe`             | `workTypes` it does; `steps` run in order                                                                                                       |
-| `AgentStep`          | Names a task kind; the stage binds the agent, the task its prompt function builds, and the checks                                               |
-| `DeterministicStep`  | Code that decides; it sees earlier steps and probes, and never calls a model                                                                    |
-| `StepContext`        | `tests` reports `ran: false` when the repository configures no test command; `overlay` copies files from the work over the base                 |
+| Type                 | Rules                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WorkType`           | `id` is unique; `guidance` is the first part of the work-type prompt layer; exactly one recipe names it                                                                                       |
+| `ClassificationRule` | `id` is unique among all work types' rules and recorded with a classification; `priority` is 0 when omitted; a rule that throws matches nothing                                               |
+| `WorkProfile`        | What code knows before any model reads the work; `files` are the files it changes, or names when it has changed none                                                                          |
+| `TaskKind`           | `result` is the JSON Schema of the report's `result`; `prompt` is the kind layer; `intents` are those its reports may propose                                                                 |
+| `Recipe`             | `workTypes` it does; `steps` run in order                                                                                                                                                     |
+| `AgentStep`          | Names a task kind; the stage binds the agent, the task its prompt function builds, and the checks                                                                                             |
+| `DeterministicStep`  | Code that decides; it sees earlier steps and probes, and never calls a model                                                                                                                  |
+| `StepContext`        | `tests` reports `ran: false` when the repository configures no test command; `overlay` copies files from the work over the base                                                               |
+| `BenchProbe`         | The head benchmarks of the `tolva-bench` file `revise.bench` printed, with the `bench` module's limits; `ran: false` without a bench command; `bench` is absent where the stage measures none |
 
 - **Agent steps** hold no prompt. An agent step's evidence comes from the checked value the binding
   returns, never from model-written fields.
@@ -65,11 +67,11 @@ interface StepContext {
 
 ## Examples
 
-**Built-ins.** `@tolva/plugin-recipes-builtin` (`packages/plugins/recipes/builtin/`) registers five
+**Built-ins.** `@tolva/plugin-recipes-builtin` (`packages/plugins/recipes/builtin/`) registers its
 work types, one task kind per agent contract kind, and the recipes `implement`, `improve-fix`,
-`bugfix`, `refactor`, and `dependency-update` ([built-in recipes](../work/recipes.md#built-in-recipes)).
-Its `red-green` and `differential` gates (`gates.ts`) are deterministic steps that read the step
-context only.
+`perf`, `bugfix`, `refactor`, `dependency-update`, and `release` ([built-in recipes](../work/recipes.md#built-in-recipes)).
+Its `red-green` and `differential` gates (`gates.ts`) and the `perf` recipe's `profile` and
+`bench` gates (`bench-gates.ts`) are deterministic steps that read the step context only.
 
 **A plugin.** [`examples/plugins/recipe`](../../../examples/plugins/recipe/index.ts) adds a
 `docs-only:docs-fix` work type, whose rule matches a work that names or changes only documentation

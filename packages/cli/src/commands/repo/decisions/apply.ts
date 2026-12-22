@@ -1,5 +1,5 @@
 import { writeEffect, type Effect } from '@tolva/core';
-import { throwFailure, type Writer, type Written } from '../../../runtime/writer/writer.ts';
+import { throwFailure, type Writer, type Written } from '@tolva/runtime/writer/writer.ts';
 import type { DecisionResult, DecisionStep } from './steps.ts';
 
 export interface AppliedDecisions {

@@ -1,8 +1,8 @@
 import { pendingDecisions, type RunEvent } from '@tolva/core';
-import { exitCodes, type Command, type CommandContext } from '../../../runtime/cli/command.ts';
-import { originForge } from '../../../runtime/forge/forge.ts';
-import { openDefaultRunLog, type RunLogOpener } from '../../../runtime/history/run-log.ts';
-import { ownerRegistry } from '../../../runtime/plugins.ts';
+import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import { originForge } from '@tolva/runtime/forge/forge.ts';
+import { openDefaultRunLog, type RunLogOpener } from '@tolva/runtime/history/run-log.ts';
+import { ownerRegistry } from '@tolva/runtime/plugins.ts';
 import { liveDecisions, type OpenEntry, type ViewFactory } from './live.ts';
 import { renderDecisions } from './render.ts';
 import { commandSpecs } from '../../../command-specs.ts';

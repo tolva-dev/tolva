@@ -25,7 +25,7 @@ export interface AspectPayment {
 }
 
 /** The most indicator moves shown. */
-export const shownMovers = 5;
+const shownMovers = 5;
 
 /** The indicators that moved the score most over the window, largest first. */
 export function indicatorMoves(

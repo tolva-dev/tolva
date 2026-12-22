@@ -13,8 +13,8 @@ import {
   type EventDraft,
 } from '@tolva/core';
 import { slugOf, type ForgeView, type Issue } from '@tolva/forge';
-import { writersAmong } from '../../../runtime/stage/answers.ts';
-import { throwFailure, type Writer } from '../../../runtime/writer/writer.ts';
+import { writersAmong } from '@tolva/runtime/stage/answers.ts';
+import { throwFailure, type Writer } from '@tolva/runtime/writer/writer.ts';
 import { ideaAnswerWrites, ideaOutcomes, type IdeaVerb } from './answer-writes.ts';
 
 export interface IdeaAnswer {
@@ -57,7 +57,7 @@ export async function applyIdeaAnswers(
 }
 
 /** Pure: the answer chosen on one idea, with its run log events; none while it is open. */
-export function chosenOn(
+function chosenOn(
   idea: Issue,
   comments: readonly DecisionComment[],
   { writers, now, repo }: { writers: ReadonlySet<string>; now: string; repo: string },

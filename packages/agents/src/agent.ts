@@ -4,5 +4,7 @@ export type {
   AgentName,
   AgentPrompt,
   AgentResult,
+  Billing,
+  RateWindow,
   Usage,
 } from '@tolva/plugin';

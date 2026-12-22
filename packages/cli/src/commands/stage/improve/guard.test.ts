@@ -1,9 +1,9 @@
 import { outputOf, type DifferentialOutcome, type Module, type ProviderContext } from '@tolva/core';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
 import { guarded } from './guard.ts';
 import { improveCommand } from './index.ts';
 
@@ -117,7 +117,7 @@ describe('stage:improve behavior guard', () => {
     expect(result.outcome).toBe('opened');
     const body = vi.mocked(forge.createPullRequest).mock.calls[0]?.[0].body;
     expect(body).toContain(
-      'differential checks skipped: differential checks run for improve (complexity, duplicates, metrics rules)',
+      'differential checks skipped: differential checks run for improve (complexity, duplicates, metrics, bench rules)',
     );
   });
 });

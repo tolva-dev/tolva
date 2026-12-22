@@ -1,8 +1,9 @@
+import { meteredCostUsd } from '../usage/billing.ts';
 import type { EventQuery } from '../events/query.ts';
 import type { RunEvent } from '../events/run-event.ts';
 import type { DailyBudget, DailyBudgets } from './budget.ts';
 
-/** What model calls cost, summed from `agent/report` events. */
+/** What model calls cost, summed from `agent/report` events; USD counts metered calls only. */
 export interface Spent {
   calls: number;
   costUsd: number;
@@ -59,9 +60,9 @@ export function overDailyBudget(
   );
 }
 
-/** The scope whose daily budget a limit reason says is spent (`the machine`), or undefined. */
+/** The scope whose daily or monthly budget a limit reason says is spent (`the machine`), or undefined. */
 export function spentScope(reason: string): string | undefined {
-  return /^daily budget of \S+(?: calls)? for (.+) spent$/.exec(reason)?.[1];
+  return /^(?:daily|monthly) budget of \S+(?: calls)? for (.+) spent$/.exec(reason)?.[1];
 }
 
 /** Why the owner's machine-wide daily budget stops more calls, counted like the others. */
@@ -84,27 +85,29 @@ type Report = Extract<RunEvent, { kind: 'agent/report' }>['payload'];
 
 function sum(reports: readonly Report[]): Spent {
   return reports.reduce(
-    (total, { usage }) => ({
-      calls: total.calls + (usage?.calls ?? 1),
-      costUsd: total.costUsd + (usage?.costUsd ?? 0),
+    (total, report) => ({
+      calls: total.calls + (report.usage?.calls ?? 1),
+      costUsd: total.costUsd + meteredCostUsd(report),
     }),
     { calls: 0, costUsd: 0 },
   );
 }
 
-function overBudget(
+/** Why the budget of one window stops more calls, or undefined while some of it remains. */
+export function overBudget(
   spent: Spent,
   budget: DailyBudget,
   scope: string,
   cost: Spent = { calls: 0, costUsd: 0 },
+  window: 'daily' | 'monthly' = 'daily',
 ): string | undefined {
   if (budget.calls !== undefined && spent.calls >= budget.calls)
-    return `daily budget of ${budget.calls} calls for ${scope} spent`;
+    return `${window} budget of ${budget.calls} calls for ${scope} spent`;
   if (budget.costUsd !== undefined && spent.costUsd >= budget.costUsd)
-    return `daily budget of $${budget.costUsd} for ${scope} spent`;
+    return `${window} budget of $${budget.costUsd} for ${scope} spent`;
   if (budget.calls !== undefined && spent.calls + cost.calls > budget.calls)
-    return `estimated ${cost.calls} calls exceed what is left of the daily budget for ${scope}`;
+    return `estimated ${cost.calls} calls exceed what is left of the ${window} budget for ${scope}`;
   if (budget.costUsd !== undefined && spent.costUsd + cost.costUsd > budget.costUsd)
-    return `estimated $${cost.costUsd} exceeds what is left of the daily budget for ${scope}`;
+    return `estimated $${cost.costUsd} exceeds what is left of the ${window} budget for ${scope}`;
   return undefined;
 }

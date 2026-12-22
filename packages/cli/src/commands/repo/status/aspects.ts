@@ -3,7 +3,7 @@ import {
   type RepositoryTradeoff,
   type RepositoryTradeoffInput,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { renderAspects } from '../../quality/tradeoff/render.ts';
 
 /** The repository trade-off without its points and movers, which `quality:tradeoff` shows. */

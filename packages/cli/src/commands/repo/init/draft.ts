@@ -7,7 +7,7 @@ import {
   type TaskOutcome,
 } from '@tolva/agents';
 import { agentText, parseFeature, parsePurpose } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import { draftTask } from './draft-task.ts';
 import type { KnowledgeDraft } from './knowledge.ts';
 import { clip } from './knowledge-facts.ts';

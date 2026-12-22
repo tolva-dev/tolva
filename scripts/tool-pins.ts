@@ -109,7 +109,7 @@ export async function builtStatus(tool: ToolRequirement, crate: string): Promise
 }
 
 if (import.meta.main) {
-  const { builtinPlugins } = await import('../packages/cli/src/runtime/builtins/index.ts');
+  const { builtinPlugins } = await import('../packages/runtime/src/builtins/index.ts');
   const plugins = builtinPlugins();
   const statuses = await pinStatuses(toolPins(plugins), releaseRegistries(plugins), {
     env: process.env,

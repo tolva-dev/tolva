@@ -7,7 +7,7 @@ import type {
   UpstreamSummary,
   UpstreamTools,
 } from '@tolva/core';
-import { gitOrUndefined } from '../../../../runtime/git/git.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
 
 const run = promisify(execFile);
 const maxDiff = 120_000;

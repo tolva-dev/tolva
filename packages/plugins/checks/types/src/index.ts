@@ -26,6 +26,10 @@ export const typeEscapes: Rule = {
     direction: 'down',
     unit: 'escapes',
     value: (input) => escapesIn(input).reduce((sum, file) => sum + file.count, 0),
+    within: (input, inside) =>
+      escapesIn(input)
+        .filter((file) => inside(file.path))
+        .reduce((sum, file) => sum + file.count, 0),
   },
   detect: (input) =>
     escapesIn(input)

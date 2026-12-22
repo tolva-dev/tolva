@@ -1,7 +1,7 @@
 import type { Effect } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import { applyIssueSteps, planIssues } from '../../../runtime/issues/issues.ts';
-import type { Writer } from '../../../runtime/writer/writer.ts';
+import { applyIssueSteps, planIssues } from '@tolva/runtime/issues/issues.ts';
+import type { Writer } from '@tolva/runtime/writer/writer.ts';
 import { planDraft, plannedIssues } from './plan-issues.ts';
 import { planRevision, type PlanItem } from './plan-summary.ts';
 

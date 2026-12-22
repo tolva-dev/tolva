@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
+import { pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { pushRepair, type PushMode, type PushSettings } from './push.ts';
 import { branch, repository } from './revise.fixtures.ts';
 
 const settings = (fix: string[]): PushSettings => ({
   ...{ fix, lockfile: undefined, lockfiles: [], test: undefined, agent: undefined },
-  ...{ isTest: () => false, repository: 'o/r' },
+  ...{ isTest: () => false, repository: 'o/r', checks: ['test'], logs: [] },
 });
 
 async function repair(mode: PushMode, fix: string[], moved = false) {

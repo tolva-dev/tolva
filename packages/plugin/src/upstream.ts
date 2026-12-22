@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { UpstreamFinding, UpstreamTools } from './dependency-updates.ts';
+import type { DependencyUpdate, UpstreamFinding, UpstreamTools } from './dependency-updates.ts';
 import { changedPaths, treeDiff, type FileTree } from './tree-diff.ts';
 
 /** The JSON body of a GET through the host's fetch. */
@@ -9,6 +9,30 @@ export async function fetchJson<T>(
   headers?: Record<string, string>,
 ): Promise<T> {
   return JSON.parse(new TextDecoder().decode(await tools.fetch(url, headers))) as T;
+}
+
+/**
+ * Notes on an update from the registry metadata of both versions, looked up together with
+ * `versionOf`; a lookup that fails resolves to undefined, and `notes` says what that means.
+ */
+export async function registryNotes<T>(
+  { name, from, to }: DependencyUpdate,
+  tools: UpstreamTools,
+  versionOf: (name: string, version: string, tools: UpstreamTools) => Promise<T | undefined>,
+  notes: (before?: T, after?: T) => string[],
+): Promise<string[]> {
+  const [before, after] = await Promise.all(
+    [from, to].map((version) => versionOf(name, version, tools)),
+  );
+  return notes(before, after);
+}
+
+/** The URLs of both versions' published archives, as `url` names them. */
+export function archiveUrls(
+  { name, from, to }: DependencyUpdate,
+  url: (name: string, version: string) => string,
+): { from: string; to: string } {
+  return { from: url(name, from), to: url(name, to) };
 }
 
 export interface PublishedDiff {

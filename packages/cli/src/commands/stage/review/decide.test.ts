@@ -1,6 +1,6 @@
 import { holdGate } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { pullDetails } from '../../../runtime/forge/forge.fixtures.ts';
+import { pullDetails } from '@tolva/runtime/forge/forge.fixtures.ts';
 import { alreadyReviewed, decideReview, type ReviewSnapshot } from './decide.ts';
 
 const snapshot = (overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot => ({

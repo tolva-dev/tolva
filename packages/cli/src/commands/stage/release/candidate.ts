@@ -1,10 +1,10 @@
 import { releaseNotes, withChangelog, type ReleaseProse } from '@tolva/core';
 import { commitAuthor, type ForgeView } from '@tolva/forge';
-import { commitFiles } from '../../../runtime/git/git-commit.ts';
-import { gitOrUndefined } from '../../../runtime/git/git.ts';
-import { remoteBranch } from '../../../runtime/git/remote-branch.ts';
-import type { Proposal } from '../../../runtime/writer/proposal.ts';
-import { releaseBranch } from './branch.ts';
+import { commitFiles } from '@tolva/runtime/git/git-commit.ts';
+import { gitOrUndefined } from '@tolva/runtime/git/git.ts';
+import { remoteBranch } from '@tolva/runtime/git/remote-branch.ts';
+import type { Proposal } from '@tolva/runtime/writer/proposal.ts';
+import { releaseBranch } from '@tolva/runtime/stage/release-branch.ts';
 import { bumpedManifests } from './manifests.ts';
 import type { CandidatePlan } from './plan.ts';
 
@@ -49,7 +49,7 @@ export async function candidateProposal(
 }
 
 /** The pull request body: the version and why, the notes, and how the release goes out. */
-export function candidateBody(plan: CandidatePlan, notes: string): string {
+function candidateBody(plan: CandidatePlan, notes: string): string {
   const why = plan.reasons.length > 0 ? `: ${plan.reasons.join(', ')}` : '';
   const since = plan.since ? ` since \`${plan.since}\`` : '';
   return [

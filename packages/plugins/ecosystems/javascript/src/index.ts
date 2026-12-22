@@ -18,10 +18,12 @@ import { npmDeclared, pnpmDeclared } from './declared.ts';
 import { npmReleaseHistory } from './release-history.ts';
 import { yarnDeclared } from './yarn-declared.ts';
 import { packageEntries } from './api-entries.ts';
+import { javascriptWorkspace } from './workspace.ts';
 
 export const javascript: Ecosystem = {
   id: 'javascript',
   apiEntries: packageEntries,
+  workspacePackages: javascriptWorkspace,
   commentMarkers: [
     { ...cLikeComments, extensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'] },
     { inline: ['<!--', '//', '/*'], leading: ['*'], extensions: ['vue', 'svelte'] },

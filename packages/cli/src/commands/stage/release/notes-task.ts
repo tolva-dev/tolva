@@ -3,7 +3,7 @@ import type { ReleaseEntry } from '@tolva/core';
 import { stringify } from 'yaml';
 
 /** The most of one pull request's body the task carries; the rest is cut. */
-export const notesBodyLimit = 1_000;
+const notesBodyLimit = 1_000;
 
 export interface NotesInput {
   version: string;

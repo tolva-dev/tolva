@@ -46,7 +46,7 @@ export const semgrep: Provider<AnchoredFinding<PatternFinding>[]> = {
 };
 
 /** A Semgrep match with the byte range a fix replaces, before its edit is read from the file. */
-export interface SemgrepMatch extends PatternFinding {
+interface SemgrepMatch extends PatternFinding {
   fix?: { start: number; end: number; text: string };
 }
 

@@ -6,7 +6,8 @@ what Land does next, so a finding means the same thing wherever it comes from.
 
 ```
 checks ──► findings ──► effect(finding, policy, origin) ──► verdict
- CI, features,   normalized      block | decide | inform         pass | needs-decision | fail
+ CI, features,   normalized      reject | block | decide |       pass | needs-decision | fail |
+                                 inform                          reject
  indicators,     observations    first matching rule wins,       (pending while checks run)
  signals,                        then trade-off offsets,
                                  then overrides for this head
@@ -33,34 +34,36 @@ Checks only produce findings; none of them decides pass or fail.
 
 ### Kinds
 
-| Check        | Kind                          | When                                                                                                                                                                               | Default effect                                                                    |
-| ------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `ci`         | `ci/failed`                   | A CI check failed on the head                                                                                                                                                      | `block`                                                                           |
-| `features`   | `features/claim-broken`       | A claim case of an `invariant` feature fails on the head                                                                                                                           | `block`                                                                           |
-| `features`   | `features/claim-progress`     | A claim case of a `goal` feature changed between base, head                                                                                                                        | `inform`                                                                          |
-| `features`   | `features/evidence-lost`      | Tests backing an `invariant` feature were removed                                                                                                                                  | `block`                                                                           |
-| `features`   | `features/change-needs-owner` | A change not by a person adds, removes, or edits a feature                                                                                                                         | `decide`                                                                          |
-| `features`   | `features/change`             | A person changes a feature                                                                                                                                                         | `inform`                                                                          |
-| `runtime`    | `runtime/smoke-failed`        | A smoke check fails on the head                                                                                                                                                    | `block` if it passed on the base (`high`), else `inform`                          |
-| `runtime`    | `runtime/behavior-changed`    | A differential check's output differs between base and head                                                                                                                        | `decide` for `improve` and `dependency`, else `inform`                            |
-| `indicators` | `indicators/breach`           | The change takes an indicator past its tolerance or trend                                                                                                                          | `block`                                                                           |
-| `indicators` | `indicators/drawdown`         | A dip within tolerance                                                                                                                                                             | `inform`                                                                          |
-| `signals`    | `signals/new`                 | A signal the base did not have                                                                                                                                                     | `inform`                                                                          |
-| `coverage`   | `coverage/patch-below`        | Patch coverage under `verify.patchCoverage`                                                                                                                                        | `block`                                                                           |
-| `transition` | `transition/over-budget`      | Product code changed exceeds the budget for its origin                                                                                                                             | `decide`                                                                          |
-| `transition` | `transition/tests-reduced`    | Assertions removed or tests skipped                                                                                                                                                | `inform`                                                                          |
-| `transition` | `transition/ignores-added`    | A tool's ignore file gains or widens an ignore                                                                                                                                     | `decide`                                                                          |
-| `tradeoff`   | `tradeoff/requirement-unmet`  | The change misses a [requirement](../stages/verify/tradeoff.md#requirements-per-work-type) of its work type                                                                        | `decide`                                                                          |
-| `release`    | `release/approval`            | Every [release candidate](../stages/release.md#strict-verification): the owner approves its version                                                                                | `decide`                                                                          |
-| `release`    | `release/pack-failed`         | The candidate's built package did not pack, install, or load                                                                                                                       | `block`                                                                           |
-| `release`    | `release/tag-missing`         | The candidate's last release tag could not be resolved, so it was compared with the merge base                                                                                     | `decide`                                                                          |
-| `api`        | `api/breaking-change`         | An export of the public API was removed or renamed (a dropped named re-export too), is no longer exported, or its signature breaks callers ([API](../stages/verify/static.md#api)) | `decide`; `block` on a release candidate without a breaking version bump (`high`) |
-| `api`        | `api/internal-change`         | A breaking change to an export outside the public API                                                                                                                              | `inform`                                                                          |
-| `api`        | `api/added`                   | A file exports new functions or methods                                                                                                                                            | `inform`                                                                          |
-| `bench`      | `bench/regression`            | A benchmark of `tolva-bench` is worse than its base beyond the threshold and the noise                                                                                             | `decide`                                                                          |
-| `review`     | `review/finding`              | A confirmed model or external review finding                                                                                                                                       | by severity: `high` → `decide`, else `inform`                                     |
-| `review`     | `review/disputed`             | A finding a review panel split on ([attempts](../work/attempts.md))                                                                                                                | by severity: `high` → `decide`, else `inform`                                     |
-| `review`     | `review/unavailable`          | The reviewer failed, was rate limited, blocked, or declined                                                                                                                        | `decide`                                                                          |
+| Check        | Kind                           | When                                                                                                                                                                               | Default effect                                                                    |
+| ------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `ci`         | `ci/failed`                    | A CI check failed on the head                                                                                                                                                      | `block`                                                                           |
+| `features`   | `features/claim-broken`        | A claim case of an `invariant` feature fails on the head                                                                                                                           | `block`                                                                           |
+| `features`   | `features/claim-progress`      | A claim case of a `goal` feature changed between base, head                                                                                                                        | `inform`                                                                          |
+| `features`   | `features/evidence-lost`       | Tests backing an `invariant` feature were removed                                                                                                                                  | `block`                                                                           |
+| `features`   | `features/change-needs-owner`  | A change not by a person adds, removes, or edits a feature                                                                                                                         | `decide`                                                                          |
+| `features`   | `features/change`              | A person changes a feature                                                                                                                                                         | `inform`                                                                          |
+| `runtime`    | `runtime/smoke-failed`         | A smoke check fails on the head                                                                                                                                                    | `block` if it passed on the base (`high`), else `inform`                          |
+| `runtime`    | `runtime/behavior-changed`     | A differential check's output differs between base and head                                                                                                                        | `decide` for `improve` and `dependency`, else `inform`                            |
+| `indicators` | `indicators/breach`            | The change takes an indicator past its tolerance or trend                                                                                                                          | `block`                                                                           |
+| `indicators` | `indicators/drawdown`          | A dip within tolerance                                                                                                                                                             | `inform`                                                                          |
+| `signals`    | `signals/new`                  | A signal the base did not have                                                                                                                                                     | `inform`                                                                          |
+| `coverage`   | `coverage/patch-below`         | Patch coverage under `verify.patchCoverage`                                                                                                                                        | `block`                                                                           |
+| `transition` | `transition/over-budget`       | Product code changed exceeds the budget for its origin                                                                                                                             | `decide`                                                                          |
+| `transition` | `transition/tests-reduced`     | Assertions removed or tests skipped                                                                                                                                                | `inform`                                                                          |
+| `transition` | `transition/ignores-added`     | A tool's ignore file gains or widens an ignore                                                                                                                                     | `decide`                                                                          |
+| `tradeoff`   | `tradeoff/requirement-unmet`   | The change misses a `notWorse` [requirement](../stages/verify/tradeoff.md#requirements-per-work-type) of its work type                                                             | `decide`                                                                          |
+| `tradeoff`   | `tradeoff/no-effect`           | The change misses an `improves` requirement (its indicator unchanged or worse), or every signal an Improve marker claims is still on the head                                      | `reject` for `improve`, else `decide`                                             |
+| `tradeoff`   | `tradeoff/untested-capability` | The change adds CLI commands, flags, or HTTP routes without adding any behavior test ([gains](../stages/verify/tradeoff.md#gains))                                                 | `inform`                                                                          |
+| `release`    | `release/approval`             | Every [release candidate](../stages/release.md#strict-verification): the owner approves its version                                                                                | `decide`                                                                          |
+| `release`    | `release/pack-failed`          | The candidate's built package did not pack, install, or load                                                                                                                       | `block`                                                                           |
+| `release`    | `release/tag-missing`          | The candidate's last release tag could not be resolved, so it was compared with the merge base                                                                                     | `decide`                                                                          |
+| `api`        | `api/breaking-change`          | An export of the public API was removed or renamed (a dropped named re-export too), is no longer exported, or its signature breaks callers ([API](../stages/verify/static.md#api)) | `decide`; `block` on a release candidate without a breaking version bump (`high`) |
+| `api`        | `api/internal-change`          | A breaking change to an export outside the public API                                                                                                                              | `inform`                                                                          |
+| `api`        | `api/added`                    | A file exports new functions or methods                                                                                                                                            | `inform`                                                                          |
+| `bench`      | `bench/regression`             | A benchmark of `tolva-bench` is worse than its base beyond the threshold and the noise                                                                                             | `decide`                                                                          |
+| `review`     | `review/finding`               | A confirmed model or external review finding                                                                                                                                       | by severity: `high` → `decide`, else `inform`                                     |
+| `review`     | `review/disputed`              | A finding a review panel split on ([attempts](../work/attempts.md))                                                                                                                | by severity: `high` → `decide`, else `inform`                                     |
+| `review`     | `review/unavailable`           | The reviewer failed, was rate limited, blocked, or declined                                                                                                                        | `decide`                                                                          |
 
 The diff budget bounds how much product code a person has to review in a change tolva or a Build
 agent made: 300 changed lines for `improve`, 1,000 for `build`, and no limit for people and
@@ -80,6 +83,7 @@ set; blocking on each one would turn every tolerance into zero.
 
 | Effect   | Means                                               |
 | -------- | --------------------------------------------------- |
+| `reject` | tolva's own change does not do what it claims       |
 | `block`  | The pull request cannot land as it is               |
 | `decide` | A person has to say yes or no; tolva will not guess |
 | `inform` | Shown in the report; does not change the verdict    |
@@ -119,6 +123,7 @@ whatever `verify.tradeoff.never` lists are never offset. Overrides apply after o
 
 | Verdict          | When                                            | Status posted                 |
 | ---------------- | ----------------------------------------------- | ----------------------------- |
+| `reject`         | At least one `reject` finding                   | `failure`, "reject: why"      |
 | `fail`           | At least one `block` finding                    | `failure`                     |
 | `needs-decision` | No `block`, at least one `decide`               | `pending`, "needs a decision" |
 | `pending`        | A check is still running and nothing blocks yet | `pending`                     |
@@ -126,6 +131,22 @@ whatever `verify.tradeoff.never` lists are never offset. Overrides apply after o
 
 `needs-decision` is not a failure: Land waits on it, and the report puts the question first
 ([report](../stages/verify/report.md)).
+
+### Reject
+
+A signal-fix that leaves its target indicator unchanged or worse, or leaves every signal it claims
+to fix on the head, has no value when tolva made it: it is not a judgment call for the owner. Its
+`tradeoff/no-effect` finding is `reject` for origin `improve`, and any `reject` finding makes the
+verdict `reject`, over any `block`. `tolva/verify` posts it as `failure` titled
+`tolva: reject: <why>`, where why is each rejecting indicator before and after
+(`` `coverage/lines` before 99.2 %, after 99.2 % ``) or the finding's message.
+[Land](../stages/land.md#rejected-changes) closes the pull request with that reason, records the
+outcome, and Improve cools its signals down. Revise gets one try first only when another check
+failed too, as when the change did not build; a change that built and had no effect is closed at
+once. Offsets never lower a `reject`, and a model finding without evidence is at most `decide`, as
+for `block`. A person can still `/tolva accept` the head before Land closes it. For a person's
+pull request (and `build`) the same finding stays `decide`, and Land never closes a person's pull
+request, whatever its status says.
 
 ## Overrides
 
@@ -146,12 +167,12 @@ and for trust levels ([learning](../model/learning.md)).
 
 ## Where it applies
 
-| Consumer        | Findings from                                                | Uses the verdict to                                           |
-| --------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `stage:verify`  | CI, features, indicators, signals, coverage, transition, API | Post `tolva/verify` and the report                            |
-| `stage:review`  | Model and external reviewers                                 | Post `tolva/review` and the review                            |
-| `stage:land`    | Both statuses and their findings                             | Merge on `pass`, wait on `needs-decision`, escalate on `fail` |
-| `quality:check` | Signals and indicators                                       | `--fail-on` as a shortcut for effect rules                    |
+| Consumer        | Findings from                                                | Uses the verdict to                                                                                 |
+| --------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `stage:verify`  | CI, features, indicators, signals, coverage, transition, API | Post `tolva/verify` and the report                                                                  |
+| `stage:review`  | Model and external reviewers                                 | Post `tolva/review` and the review                                                                  |
+| `stage:land`    | Both statuses and their findings                             | Merge on `pass`, wait on `needs-decision`, escalate on `fail`, close tolva's own change on `reject` |
+| `quality:check` | Signals and indicators                                       | `--fail-on` as a shortcut for effect rules                                                          |
 
 Plugins add checks that emit findings with their own kinds; the defaults for a new kind are
 `inform` until a rule says otherwise.

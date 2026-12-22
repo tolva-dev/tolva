@@ -87,6 +87,8 @@ export interface HistoryEntry {
   commit: string;
   recordedAt: string;
   values: Record<string, number>;
+  /** Each package's values by package name, in a repository with packages. */
+  packages?: Record<string, Record<string, number>>;
   failedTests?: string[];
 }
 
@@ -245,6 +247,11 @@ export interface Metric {
    * deltas between two revisions; never judged.
    */
   parts?(input: RuleInput): Record<string, number> | undefined;
+  /**
+   * The value over the files `inside` accepts, such as one package's, for per-package indicators;
+   * a metric without it is measured for the whole repository only.
+   */
+  within?(input: RuleInput, inside: (path: string) => boolean): number | undefined;
   /**
    * One indicator per item instead of the rule's own, such as one per benchmark of a CI artifact:
    * each is `<rule id>:<key>` in the rule's aspect, with its own unit and direction where it gives

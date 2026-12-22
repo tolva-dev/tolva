@@ -1,8 +1,8 @@
 import type { IntentRules } from '@tolva/core';
-import { commentWrites } from '../../../runtime/edits/intents.ts';
-import { editNotes } from '../../../runtime/edits/notes.ts';
-import type { AnyEdit } from '../../../runtime/edits/outcome.ts';
-import type { Writer } from '../../../runtime/writer/writer.ts';
+import { commentWrites } from '@tolva/runtime/edits/intents.ts';
+import { editNotes } from '@tolva/runtime/edits/notes.ts';
+import type { AnyEdit } from '@tolva/runtime/edits/outcome.ts';
+import type { Writer } from '@tolva/runtime/writer/writer.ts';
 import { changedFiles } from './fix-checks.ts';
 
 /** The agent's notes for the pull request body; the writer renders the body as `pull-open`. */

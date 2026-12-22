@@ -1,6 +1,6 @@
 import type { Agent } from '@tolva/agents';
 import type { EventDraft, IntentRules, ReviewOutcome } from '@tolva/core';
-import { attemptStamped } from '../../../runtime/recipes/attempts/record.ts';
+import { attemptStamped } from '@tolva/runtime/recipes/attempts/record.ts';
 import { agentReportEvents, type ReviewScope } from './events.ts';
 import type { PanelRefutation } from './panel-refute.ts';
 import { askedOf } from './panel-reviews.ts';

@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Command } from '../../../runtime/cli/command.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { file, machine, now } from '../../../runtime/storage/storage.fixtures.ts';
+import type { Command } from '@tolva/runtime/cli/command.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { file, machine, now } from '@tolva/runtime/storage/storage.fixtures.ts';
 import { pruneCommand } from './index.ts';
 
 async function pruneWith(args: string[]) {

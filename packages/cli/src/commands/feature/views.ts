@@ -7,8 +7,8 @@ import {
   type FeatureEvidence,
   type FileSystem,
 } from '@tolva/core';
-import type { CommandContext } from '../../runtime/cli/command.ts';
-import { loadRegistry } from '../../runtime/plugins.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { loadRegistry } from '@tolva/runtime/plugins.ts';
 
 export interface FeatureView extends Feature {
   evidence: FeatureEvidence[];

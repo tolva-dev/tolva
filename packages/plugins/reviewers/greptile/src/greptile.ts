@@ -1,4 +1,4 @@
-import type { ReviewOutcome } from '@tolva/core';
+import { openCommentsOutcome, type ReviewOutcome } from '@tolva/core';
 import type { Forge, Gate } from '@tolva/forge';
 import { findingOf } from './findings.ts';
 
@@ -20,16 +20,7 @@ export async function greptileReview(
   if (gate?.conclusion === 'pending') return 'waiting';
   if (gate && !['success', 'failure'].includes(gate.conclusion)) return skipped(gate);
   if (!gate && !(await summarized(forge, number, head))) return 'waiting';
-  const current = (await forge.reviewComments(number)).filter(
-    (c) => c.author === author && c.line !== null && !c.resolved,
-  );
-  const findings = current.flatMap(findingOf);
-  return {
-    status: 'ran',
-    ...names,
-    findings,
-    summary: `Greptile left ${findings.length} open comment(s).`,
-  };
+  return openCommentsOutcome(forge, number, author, findingOf, names);
 }
 
 function skipped(gate: Gate): ReviewOutcome {

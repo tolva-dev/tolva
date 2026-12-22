@@ -61,6 +61,7 @@
         "additionalProperties": false
       },
       "constraints": { "type": "array", "items": { "type": "string" } },
+      "readDirs": { "type": "array", "items": { "type": "string" } },
       "budget": {
         "type": "object",
         "properties": {
@@ -2373,9 +2374,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -2564,9 +2594,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -2696,9 +2755,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -2914,9 +3002,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3046,9 +3163,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3175,9 +3321,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3318,9 +3493,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3458,9 +3662,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3600,9 +3833,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3774,9 +4036,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -3957,9 +4248,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4102,9 +4422,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4235,9 +4584,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4416,9 +4794,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4560,9 +4967,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4701,9 +5137,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4830,9 +5295,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -4962,9 +5456,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },
@@ -5105,9 +5628,38 @@
               "properties": {
                 "inputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "outputTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheReadTokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "cacheWriteTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "costUsd": { "type": "number", "minimum": 0 }
               },
               "required": ["inputTokens", "outputTokens"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string", "enum": ["subscription", "metered"] },
+                "plan": { "type": "string" },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "usedPercent": { "type": "number", "minimum": 0 },
+                      "resetsAt": { "type": "string" },
+                      "windowMinutes": { "type": "number", "exclusiveMinimum": 0 }
+                    },
+                    "required": ["name", "usedPercent"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["mode"],
               "additionalProperties": false
             }
           },

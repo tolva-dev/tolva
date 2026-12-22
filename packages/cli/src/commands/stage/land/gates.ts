@@ -1,6 +1,6 @@
 import { areasOf, decideLand, updateTypeOf, type LandRule, type UpdateBot } from '@tolva/core';
 import { gateNote, type ForgeView, type Gate, type PullRequestDetails } from '@tolva/forge';
-import { originOf } from '../verify/origin.ts';
+import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 
 /** What a land rule is matched against, besides the pull request itself. */
 export interface LandRules {

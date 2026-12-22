@@ -1,5 +1,5 @@
 import type { Ecosystem, FileSystem, Module, RepoFacts } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import type { PlannedFile } from './body.ts';
 import { runtimeLines, type RuntimeSuggestion } from './runtime-hints.ts';
 import { configTemplate, purposeTemplate } from './templates.ts';

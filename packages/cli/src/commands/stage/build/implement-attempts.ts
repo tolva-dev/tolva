@@ -1,6 +1,6 @@
 import { revisionOf, type EventReader, type RunEvent } from '@tolva/core';
 import type { Issue } from '@tolva/forge';
-import type { BudgetContext } from '../../../runtime/limits/budget.ts';
+import type { BudgetContext } from '@tolva/runtime/limits/budget.ts';
 
 /** The kind of work implementation calls count against, as their `agent/report` names it. */
 export const implementWork = 'build-implement';

@@ -29,8 +29,9 @@ export function removeReporting(dir: string): string | undefined {
   const left = readdirSync(dir)
     .flatMap((entry) => entriesOf(dir, entry))
     .sort();
+  const message = left.length > 0 ? leftoverMessage(dir, left) : undefined;
   rmSync(dir, { recursive: true, force: true });
-  return left.length > 0 ? leftoverMessage(dir, left) : undefined;
+  return message;
 }
 
 function entriesOf(dir: string, entry: string): string[] {
@@ -46,8 +47,23 @@ function emptyTree(path: string): boolean {
   return readdirSync(path).every((inner) => emptyTree(join(path, inner)));
 }
 
+/** The files under a path, relative to it; a file itself has none. */
+function filesUnder(path: string): string[] {
+  if (!statSync(path).isDirectory()) return [];
+  return readdirSync(path, { recursive: true, encoding: 'utf8' })
+    .filter((inner) => !statSync(join(path, inner)).isDirectory())
+    .sort();
+}
+
+function describeEntry(dir: string, entry: string): string[] {
+  const files = filesUnder(join(dir, entry));
+  const shown = files.slice(0, 5).map((file) => `    ${file}`);
+  const more = files.length > shown.length ? [`    … and ${files.length - shown.length} more`] : [];
+  return [`  ${entry}`, ...shown, ...more];
+}
+
 function leftoverMessage(dir: string, left: string[]): string {
-  const shown = left.slice(0, 20).map((entry) => `  ${entry}`);
+  const shown = left.slice(0, 20).flatMap((entry) => describeEntry(dir, entry));
   const more = left.length > shown.length ? [`  … and ${left.length - shown.length} more`] : [];
   return [`tests left ${left.length} entries in ${dir}:`, ...shown, ...more].join('\n');
 }

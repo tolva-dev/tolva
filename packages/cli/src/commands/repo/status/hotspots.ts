@@ -1,10 +1,10 @@
 import type { Hotspot, Module } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { hotspotsOf } from '../../../runtime/tools/hotspots.ts';
-import { toolSource } from '../../../runtime/tools/local.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { hotspotsOf } from '@tolva/runtime/tools/hotspots.ts';
+import { toolSource } from '@tolva/runtime/tools/local.ts';
 
 /** How many hotspots `repo:status` lists. */
-export const shownHotspots = 5;
+const shownHotspots = 5;
 
 export type HotspotReader = (context: CommandContext, modules: Module[]) => Promise<Hotspot[]>;
 

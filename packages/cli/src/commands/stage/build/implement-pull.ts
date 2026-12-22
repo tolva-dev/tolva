@@ -1,6 +1,6 @@
 import type { AgentReport } from '@tolva/agents';
 import type { Classification, RecipeResult } from '@tolva/core';
-import { evidenceBlock } from '../../../runtime/recipes/evidence/render.ts';
+import { evidenceBlock } from '@tolva/runtime/recipes/evidence/render.ts';
 import type { Issue } from '@tolva/forge';
 import { sameClaim, type ImplementContext } from './implement-context.ts';
 

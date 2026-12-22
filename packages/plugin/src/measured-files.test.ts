@@ -31,4 +31,12 @@ describe('rawValueRule', () => {
     expect(rule.metric?.value(input(new Map()))).toBeUndefined();
     expect(rule.detect(input(new Map()))).toEqual([]);
   });
+
+  it('measures the files a scope accepts, for a package', () => {
+    const rule = rawValueRule({ id: 'x/y', summary: 's', unit: 'n', of: (files) => files.length });
+    const files = [file('a/x.ts'), file('a/y.ts'), file('b/z.ts')];
+    const measured = input(new Map([[codeMetrics.id, files]]));
+    expect(rule.metric?.within?.(measured, (path) => path.startsWith('a/'))).toBe(2);
+    expect(rule.metric?.within?.(input(new Map()), () => true)).toBeUndefined();
+  });
 });

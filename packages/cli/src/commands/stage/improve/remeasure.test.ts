@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import type { ProcessInput, ProcessOutput } from '@tolva/agents';
 import type { CoverageCommand, RepoFacts } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { repositoryWithRemote, writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { repositoryWithRemote, writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { measureWith } from './remeasure.ts';
 
 const facts: RepoFacts = { languages: [], packageManagers: [], testRunners: [], ci: [] };

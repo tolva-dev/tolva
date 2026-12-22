@@ -1,29 +1,30 @@
-import { html, raw, href, type Html } from './html.ts';
+import { html, type Html } from './html.ts';
+import { groupOf, type Scope } from './nav.ts';
+import type { RepoEntry } from './repo-catalog.ts';
+import { brand, sidebar } from './sidebar.ts';
 
 export interface LayoutOptions {
   title: string;
+  lede?: string | undefined;
   path: string;
+  scope: Scope;
   repo: string | undefined;
   body: Html;
-  /** The sections the navigation lists. */
-  nav: { path: string; label: string }[];
   actions: boolean;
   /** The action token, carried only by the page a loopback server serves. */
   token: string | undefined;
   /** Seconds between refreshes; none for a page that should hold still. */
-  refresh?: number;
+  refresh?: number | undefined;
   /** Where the repository field leads: the same page, or the overview for a page about one item. */
-  repoAction?: string;
+  repoAction?: string | undefined;
+  /** The repositories the selector lists. */
+  repos: RepoEntry[];
+  now: Date;
 }
 
-/** The mark on dark (sodium strokes, ice dot) or light (ink strokes, sodium dot), by theme. */
-const mark = raw(
-  '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="mark-line" d="M12 16 H52 L37 34 V46 H27 V34 Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path class="mark-line" d="M19 24 H45" stroke-width="3" stroke-linecap="round"/><circle class="mark-dot" cx="32" cy="54" r="3.2"/></svg>',
-);
-
-/** Every page: the header with the mark, sections, repository field, and theme switch. */
+/** Every page: the sidebar grouped by scope beside the content, headed by where the page sits. */
 export function layout(options: LayoutOptions): string {
-  const { title, body, actions, token, refresh } = options;
+  const { title, actions, refresh, token } = options;
   return `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -38,47 +39,42 @@ ${token === undefined ? '' : html`<meta name="tolva-token" content="${token}" />
 </head>
 <body data-actions="${actions}"${refresh ? ` data-refresh="${refresh}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
-${header(options).html}
+<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Show or hide the menu" aria-controls="sidebar">
+<div class="shell">
+${sidebar(options).html}
+<label class="scrim" for="nav-toggle" aria-hidden="true"></label>
+<div class="content">
+${bar(options).html}
 <main id="main" tabindex="-1">
-<h1>${html`${title}`.html}</h1>
-${body.html}
+${pageHead(options).html}
+<div class="page-body">${options.body.html}</div>
 </main>
-<footer>Served by <code>tolva operate:serve</code> from this machine's run log and clones. Answers post as you, the same as <code>tolva decide</code>.</footer>
+<footer>Served by <code>tolva operate:serve</code> from this machine's run log, clones, and config. Answers post as you, the same as <code>tolva decide</code>.</footer>
+</div>
+</div>
 </body>
 </html>
 `;
 }
 
-function header({ path, repo, nav, actions, token, repoAction }: LayoutOptions): Html {
-  return html`<header class="top">
-    <a class="brand" href="${href('/', { repo })}">${mark}<span class="wordmark">tolva</span></a>
-    <nav aria-label="Sections">
-      <ul>
-        ${nav.map((item) => navItem(item, path, repo))}
-      </ul>
-    </nav>
-    <form class="repo" method="get" action="${repoAction ?? path}" role="search">
-      <label for="repo">Repository</label>
-      <input
-        id="repo"
-        name="repo"
-        value="${repo ?? ''}"
-        placeholder="owner/name"
-        autocomplete="off"
-        size="18"
-      />
-      <button type="submit">Show</button>
-      ${actions && token === undefined ? html`<label for="token">Action token</label><input id="token" type="password" autocomplete="off" size="12" />` : ''}
-    </form>
-    <button type="button" class="theme" id="theme" aria-pressed="false" hidden>Light theme</button>
+function bar({ scope, repo, title }: LayoutOptions): Html {
+  const where = scope === 'repository' && repo && repo !== title ? html`<span>${repo}</span>` : '';
+  return html`<header class="bar">
+    <label class="nav-button" for="nav-toggle" title="Menu"
+      ><span></span><span></span><span></span><span class="sr-only">Menu</span></label
+    >
+    ${brand(repo)}
+    <p class="crumbs">
+      <span>${groupOf(scope).label}</span>${where}<span class="here">${title}</span>
+    </p>
   </header>`;
 }
 
-function navItem(
-  item: { path: string; label: string },
-  path: string,
-  repo: string | undefined,
-): Html {
-  const current = item.path === path ? raw(' aria-current="page"') : '';
-  return html`<li><a href="${href(item.path, { repo })}" ${current}>${item.label}</a></li>`;
+function pageHead({ scope, repo, title, lede }: LayoutOptions): Html {
+  const kicker = repo && title !== repo ? repo : title === repo ? 'Repository' : 'All repositories';
+  return html`<header class="page-head">
+    ${scope === 'repository' ? html`<p class="kicker">${kicker}</p>` : ''}
+    <h1>${title}</h1>
+    ${lede ? html`<p class="lede">${lede}</p>` : ''}
+  </header>`;
 }

@@ -6,7 +6,7 @@ import {
   type FeatureFile,
   type FeatureStatus,
 } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 import type { SpecDraft } from './spec-draft.ts';
 
 /** One feature the spec touches: new, or existing with the claims it gains. */

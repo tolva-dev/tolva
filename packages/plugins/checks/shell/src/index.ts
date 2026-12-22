@@ -1,4 +1,5 @@
 import {
+  lineFindingSpec,
   outputOf,
   signalOf,
   type AnchoredFinding,
@@ -37,11 +38,8 @@ export const shell: Module = {
 function findingSignal(finding: AnchoredFinding<ShellFinding>) {
   const fix = fixOf(finding);
   const signal = signalOf(shellcheckFinding, 'shell', {
-    target: { kind: 'file', id: finding.path },
-    location: { path: finding.path, startLine: finding.line },
-    message: `${finding.code}: ${finding.message}`,
+    ...lineFindingSpec(finding),
     value: { code: finding.code, ...(fix && { fix }) },
-    key: [finding.path, finding.code, finding.anchor],
     fixable: fix ? 'deterministic' : 'agent',
   });
   return { ...signal, severity: finding.severity };

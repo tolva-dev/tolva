@@ -41,6 +41,7 @@ stage / reconcile apply / intent ──► Write[] ──► render ──► ho
 | `push`               | branch, commit                         | Remote branch at the expected SHA, or absent if new | No-op when equal     | Stopped    |
 | `update-branch`      | number                                 | Head and base                                       | No-op                | Stopped    |
 | `merge`              | number, sha, title                     | Head equals the verified SHA; required checks green | Fails: closed        | Stopped    |
+| `pull-close`         | number                                 | Head and labels                                     | Fails: closed        | Stopped    |
 | `release`            | tag, sha, title, body                  | None: the forge keeps a tag's existing release      | Unchanged release    | Stopped    |
 
 Commits stay local work in a temporary worktree; the write is the push. `check-run` succeeds
@@ -247,7 +248,7 @@ A [notification](../interfaces/decisions.md#notifications) leaves the machine to
 write: it goes to the owner's own channels (a webhook, Slack), never to the forge, carries no
 marker, and changes nothing a reconcile reads. So it skips the writer: no identity, hold, rate
 limit, or compare-and-set applies, and it adds no `write` event. The daemon's notify step
-(`cli/src/runtime/notify/`) records a `notification` event per item and channel directly, with
+(`runtime/src/notify/`) records a `notification` event per item and channel directly, with
 `sent` or `failed`, and those events are its dedupe and its retry count. On `--dry-run` it logs
 the message and neither sends nor records.
 
@@ -282,6 +283,7 @@ the forge does not.
 | Reconcile `merge`   | `merge`, with the action's expected head                                                                   |
 | `update-base`       | `update-branch`                                                                                            |
 | `escalate`          | `label` (`tolva:needs-human`, progress label removed) then `summary-comment`                               |
+| Land `close`        | progress `label` removed, then `summary-comment` (why, the indicator before and after) and `pull-close`    |
 | Land `label`        | `label`: the [progress label](reconcile.md#progress-labels) swap, labels expected                          |
 | Land step           | Its progress `label` first when the labels do not show it, then the step's writes                          |
 | `revise`            | `push` (lease on the head) then `comment`, or `comment` / `pull-body` for text repairs                     |
@@ -302,7 +304,7 @@ state, and `as: tolva`.
 ## Enforcement
 
 The `Write` type and the pure steps (render, limit check, staleness) live in core
-(`packages/core/src/writes/`); the writer lives in the CLI (`packages/cli/src/runtime/writer/`), where
+(`packages/core/src/writes/`); the writer lives in the CLI (`packages/runtime/src/writer/`), where
 the forge, git, and the run log are. Commands receive a read-only forge view; only the writer holds
 the write methods, so a direct call fails to type-check. A command opens its forges, hands them to
 `writeAccess`, and keeps only the returned `view` (a `ForgeView`, with the write methods and

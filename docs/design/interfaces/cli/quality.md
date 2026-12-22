@@ -84,11 +84,16 @@ With `--diff` the base is measured here, so the bundle is only a cache for the h
   rules, or opt-ins to its own check ([Trust](../modules.md#trust)).
 - Without history, the current value is the high-water mark and the drawdown is zero.
 - Indicator history is read from the `tolva/history` branch; `quality:record` writes it.
+- With [packages](../../model/packages.md) configured, `packages` lists each package with its name,
+  path, `dependsOn`, and aspects measured over its files against its own history; with `--diff`,
+  each is compared with the same package at the base and carries its own `resolved`. Without the
+  `packages` key the field is absent.
 
 ### Formats
 
 - **table**: one block per aspect, one line per indicator, and the first five signals under each
-  indicator; `--json` has all of them.
+  indicator; `--json` has all of them. With packages, one line per package with its signals and
+  how many indicators are not ok, and under it the first five indicators not ok or moved.
 - **sarif**: signals only, with `partialFingerprints` from the fingerprint and module, aspect, and
   indicator status in `properties`, for GitHub code scanning and inline annotations.
 
@@ -145,7 +150,9 @@ tolva quality:record [--local] [--artifacts <dir>] [--bundle <dir>] [--runtime] 
 `--bundle <dir>` records from a bundle of `HEAD` (refusing one of another commit) instead of
 measuring: the CI record job and the daemon pass it.
 
-`result`: the commit, whether it was recorded, the recorded values, and with `--runtime`
+`result`: the commit, whether it was recorded, the recorded values, with
+[packages](../../model/packages.md) the number of packages whose values the line holds (`packages`),
+and with `--runtime`
 `runtime`: `recorded` or `already-recorded`. `effects`:
 `record-history` and `push`.
 

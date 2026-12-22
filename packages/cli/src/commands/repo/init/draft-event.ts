@@ -1,6 +1,6 @@
 import { callOf, type TaskOutcome } from '@tolva/agents';
 import { agentTaskEvents, type EventDraft } from '@tolva/core';
-import { callUsage } from '../../../runtime/stage/judgment-events.ts';
+import { callUsage } from '@tolva/runtime/stage/judgment-events.ts';
 
 /** A drafting call: its outcome, and why nothing from it was used when nothing was. */
 export interface DraftCall {

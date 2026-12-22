@@ -1,11 +1,12 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
+import { commandSpecs as ciSpecs } from '../../../packages/ci/src/command-specs.ts';
 import { commands } from '../../../packages/cli/src/registry.ts';
 import {
   categories,
   type Category,
   type Command,
-} from '../../../packages/cli/src/runtime/cli/command.ts';
-import { globalOptionHelp } from '../../../packages/cli/src/runtime/cli/help.ts';
+} from '../../../packages/runtime/src/cli/command.ts';
+import { globalOptionHelp } from '../../../packages/runtime/src/cli/help.ts';
 import { code, orDash, sentence, table, type Page } from './markdown.ts';
 
 export function commandsPage(): Page {
@@ -16,6 +17,8 @@ export function commandsPage(): Page {
     order: 1,
     body: [
       'Run a command as `tolva <category:command> [options]`, or through one of its aliases.',
+      '',
+      'The commands a CI job runs are also in `tolva-ci` (the `@tolva/ci` package), with the same options and output; each says so below.',
       '',
       ...(Object.keys(categories) as Category[]).flatMap(categorySection),
       '## Global options',
@@ -52,6 +55,7 @@ function commandSection(command: Command): string[] {
     '',
     `- Aliases: ${orDash(aliases)}`,
     `- Scope: ${code(command.scope)}`,
+    ...(Object.hasOwn(ciSpecs, command.name) ? ['- Also in: `tolva-ci`'] : []),
     '',
     ...optionsTable(command.options),
   ];

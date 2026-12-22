@@ -1,11 +1,11 @@
 import type { Agent } from '@tolva/agents';
 import type { RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
-import { fakeForge } from '../../../runtime/forge/forge.fixtures.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { builtinModules } from '../../../runtime/builtins/index.ts';
+import { fakeForge } from '@tolva/runtime/forge/forge.fixtures.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { builtinModules } from '@tolva/runtime/builtins/index.ts';
 import { initBody } from './body.ts';
 import { initCommand } from './index.ts';
 import { investigateSetup } from './investigate.ts';

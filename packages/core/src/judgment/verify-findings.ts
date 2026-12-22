@@ -1,5 +1,6 @@
 import { apiFindings } from './api-findings.ts';
 import { differentialFindings } from './differential-findings.ts';
+import { gainsFindings } from './gains-findings.ts';
 import { newSignals } from '../signals/diff.ts';
 import { fingerprint } from '../signals/fingerprint.ts';
 import { reviewFindingFingerprint, transitionFingerprint } from './finding-fingerprints.ts';
@@ -34,6 +35,7 @@ export function verifyFindings(input: VerifyInput): Finding[] {
     ...differentialFindings(input.differential),
     ...releaseFindings(input.release),
     ...apiFindings(input.api, input.release),
+    ...gainsFindings(input.tradeoff?.gains),
     ...reviewFindings(input),
   ];
 }

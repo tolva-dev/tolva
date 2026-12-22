@@ -1,6 +1,6 @@
 import type { DiffFile, Judged, Override, ReviewOutcome } from '@tolva/core';
-import type { Links } from '../../../../runtime/report/links.ts';
-import type { TypedPull } from '../../../../runtime/report/work-type.ts';
+import type { Links } from '@tolva/runtime/report/links.ts';
+import type { TypedPull } from '@tolva/runtime/report/work-type.ts';
 
 export type ReviewVerdict = 'pass' | 'fail' | 'skipped' | 'waiting' | 'needs-decision';
 

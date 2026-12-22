@@ -4,7 +4,7 @@ import {
   type ModelFinding,
   type ReviewOutcome,
 } from '@tolva/core';
-import { at, type Links } from '../../../../runtime/report/links.ts';
+import { at, type Links } from '@tolva/runtime/report/links.ts';
 import type { ReviewReportInput } from './input.ts';
 
 /** A confirmed finding, with where it is posted and how the verdict judged it. */

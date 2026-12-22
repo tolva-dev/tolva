@@ -1,9 +1,9 @@
 import { mkdir, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { withCloneLock } from '../../../runtime/git/fetch.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { recordOwner } from '../../../runtime/locks/owner.ts';
-import { cloneOwnerFile, clonesPath } from '../../../runtime/storage/stores.ts';
+import { withCloneLock } from '@tolva/runtime/git/fetch.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { recordOwner } from '@tolva/runtime/locks/owner.ts';
+import { cloneOwnerFile, clonesPath } from '@tolva/runtime/storage/stores.ts';
 import { removeStaleWorktrees } from './worktrees.ts';
 
 export const cloneRoot = clonesPath;

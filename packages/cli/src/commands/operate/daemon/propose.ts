@@ -28,6 +28,8 @@ export interface Swept {
   slug: string;
   path: string;
   pulls: OpenPullRequest[];
+  /** The default branch commit the refreshed clone is at, when the sweep read it. */
+  base?: string | undefined;
   ideas?: IdeaCounts | undefined;
   /** Ideas in Build discussion due a round: never discussed, or a person wrote since the last. */
   discussions?: number | undefined;
@@ -44,7 +46,7 @@ export interface Swept {
 }
 
 /** The kind each loop proposes; Land's command then decides between update, merge, and escalate. */
-export const loopKinds: Readonly<Record<Loop, WorkKind>> = {
+const loopKinds: Readonly<Record<Loop, WorkKind>> = {
   record: 'record',
   review: 'review',
   revise: 'revise',

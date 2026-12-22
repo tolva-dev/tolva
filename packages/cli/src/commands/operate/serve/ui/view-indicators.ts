@@ -1,16 +1,15 @@
 import type { IndicatorSeries } from '../../indicators/series.ts';
-import { chartSvg } from '../charts.ts';
-import { html, raw, short, time, type Html } from './html.ts';
-import { badge, empty, notice, stats, table } from './parts.ts';
+import { noLinks, type ForgeLinks } from './forge-links.ts';
+import { html, raw, type Html } from './html.ts';
+import { seriesCard } from './indicator-card.ts';
+import { categorizedCards } from './indicator-groups.ts';
+import { empty, notice } from './parts.ts';
 import { readCommand, repoFlag, type Read } from './read.ts';
 import type { View } from './view.ts';
 
 export interface IndicatorsResult {
   series: IndicatorSeries[];
 }
-
-/** The size a series card draws its chart at; it scales to the card's width. */
-const cardChart = { width: 320, height: 96 };
 
 /** The ranges the filter offers, in days; `all` reads everything recorded. */
 const ranges = ['30', '90', '365', 'all'];
@@ -19,14 +18,14 @@ const ranges = ['30', '90', '365', 'all'];
 export const indicatorsView: View = {
   path: '/indicators',
   label: 'Indicators',
-  async render({ ctx, repo, query }) {
+  async render({ ctx, repo, query, forge }) {
     const range = ranges.includes(query.get('range') ?? '') ? (query.get('range') as string) : '90';
     const since = sinceFor(range, new Date());
     const argv = ['operate:indicators', ...repoFlag(repo), ...(since ? ['--since', since] : [])];
-    const read = await readCommand<IndicatorsResult>(ctx, argv);
+    const [read, links] = await Promise.all([readCommand<IndicatorsResult>(ctx, argv), forge]);
     return {
       title: 'Indicators',
-      body: html`${rangeForm(repo, range)}${indicatorsBody(read)}`,
+      body: html`${rangeForm(repo, range)}${indicatorsBody(read, () => true, categorizedCards, links)}`,
       refresh: 300,
     };
   },
@@ -61,59 +60,16 @@ function rangeForm(repo: string | undefined, range: string): Html {
 export function indicatorsBody(
   read: Read<IndicatorsResult>,
   filter: (series: IndicatorSeries) => boolean = () => true,
+  cards: (series: IndicatorSeries[], links: ForgeLinks) => Html = plainCards,
+  links = noLinks,
 ): Html {
   if (!read.ok) return notice(`Could not read the indicators: ${read.error}`);
   const series = read.result.series.filter(filter);
   return series.length === 0
     ? empty('No indicator values recorded in this range.')
-    : html`<div class="cards">${series.map(seriesCard)}</div>`;
+    : cards(series, links);
 }
 
-/** One series: its chart with the range and span as text, its numbers, and every point. */
-function seriesCard(series: IndicatorSeries): Html {
-  const values = series.points.map((point) => point.value);
-  return html`<article class="card">
-    <h3><code>${series.indicator}</code></h3>
-    <p class="muted">
-      ${series.repo} · ${series.direction === 'up' ? 'higher is better' : 'lower is better'}
-    </p>
-    ${stats([
-      ['Latest', rounded(series.latest)],
-      ['Best', rounded(series.best)],
-      ['Drawdown', rounded(series.drawdown)],
-      ['Trend', badge(series.trend?.heading ?? 'flat')],
-    ])}
-    <figure>
-      ${raw(chartSvg(series, cardChart.width, cardChart.height))}
-      <figcaption>
-        <span>${series.points[0]?.at.slice(0, 10) ?? ''}</span
-        ><span>${values.length ? `${Math.min(...values)} to ${Math.max(...values)}` : ''}</span
-        ><span>${series.points.at(-1)?.at.slice(0, 10) ?? ''}</span>
-      </figcaption>
-    </figure>
-    <details>
-      <summary>${series.points.length} values</summary>
-      ${pointsTable(series)}
-    </details>
-  </article>`;
-}
-
-function pointsTable(series: IndicatorSeries): Html {
-  return table({
-    caption: `${series.indicator} values`,
-    head: ['At', 'Commit', 'Value', 'Status'],
-    rows: [...series.points]
-      .reverse()
-      .map((point) => [
-        time(point.at),
-        html`<code>${short(point.commit)}</code>`,
-        String(point.value),
-        point.status ? badge(point.status) : html`<span class="muted">not judged</span>`,
-      ]),
-    none: 'No values.',
-  });
-}
-
-function rounded(value: number): number {
-  return Math.round(value * 1000) / 1000;
+function plainCards(series: IndicatorSeries[], links: ForgeLinks): Html {
+  return html`<div class="cards">${series.map((each) => seriesCard(each, links))}</div>`;
 }

@@ -7,9 +7,9 @@ import {
   type Purpose,
   type RankCandidate,
 } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { git } from '../../../runtime/git/git.ts';
-import { rankFact } from '../../../runtime/rank/rank.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { git } from '@tolva/runtime/git/git.ts';
+import { rankFact } from '@tolva/runtime/rank/rank.ts';
 import { pressureOf, type Candidate } from './select.ts';
 
 export interface ImproveRank {

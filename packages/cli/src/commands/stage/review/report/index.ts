@@ -1,6 +1,6 @@
 import type { ReviewComment } from '@tolva/forge';
-import { fitted } from '../../../../runtime/report/limit.ts';
-import { details, type Section } from '../../../../runtime/report/markdown.ts';
+import { fitted } from '@tolva/runtime/report/limit.ts';
+import { details, type Section } from '@tolva/runtime/report/markdown.ts';
 import { commentBody } from './comment.ts';
 import { externalSections } from './external.ts';
 import { elsewhere, findingTable, risk } from './findings.ts';

@@ -1,4 +1,6 @@
 import type { AgentMode, IntentKind, JsonSchema } from './agent-contract.ts';
+import type { Benchmark } from './bench.ts';
+import type { BenchLimits } from './bench-compare.ts';
 
 export type * from './work-types.ts';
 
@@ -90,6 +92,8 @@ export interface StepContext {
   isTest(path: string): boolean;
   /** The repository's tests at the base, with `overlay` copied from the work over it, or at the head. */
   tests(at: 'base' | 'head', overlay?: readonly string[]): Promise<TestRun>;
+  /** The repository's benchmarks at the base or the head; absent when the stage measures none. */
+  bench?(at: 'base' | 'head'): Promise<BenchProbe>;
 }
 
 /** A test run; `ran` is false when the repository configures no test command. */
@@ -97,4 +101,17 @@ export interface TestRun {
   ran: boolean;
   ok: boolean;
   output: string;
+}
+
+/**
+ * A benchmark run of the repository's bench command (`revise.bench`): the head benchmarks of the
+ * `tolva-bench` file it printed. `ran` is false when no bench command is configured.
+ */
+export interface BenchProbe {
+  ran: boolean;
+  ok: boolean;
+  benchmarks: readonly Benchmark[];
+  output: string;
+  /** How far a benchmark must move to count as changed: the `bench` module's limits. */
+  limits: BenchLimits;
 }

@@ -1,5 +1,5 @@
 import type { Ecosystem, FileSystem, VersionBump } from '@tolva/core';
-import type { FileChange } from '../../../runtime/git/git-commit.ts';
+import type { FileChange } from '@tolva/runtime/git/git-commit.ts';
 
 /** The manifests the ecosystems know that declare a version, with their text at the base. */
 export async function versionedManifests(fs: FileSystem, ecosystems: readonly Ecosystem[]) {

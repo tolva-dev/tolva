@@ -1,4 +1,4 @@
-import { gitFileSystem } from '../../../runtime/git/git-filesystem.ts';
+import { gitFileSystem } from '@tolva/runtime/git/git-filesystem.ts';
 import { uncoveredFeatures } from '../../feature/cases/coverage.ts';
 import { isCasesBranch } from '../../feature/cases/proposed.ts';
 import type { RunEvent, WorkItem } from '@tolva/core';

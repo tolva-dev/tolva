@@ -1,5 +1,5 @@
 import type { Asker, AskInput, CheckReport, DecisionAsk } from '@tolva/core';
-import { CliError, messageOf } from '../../../runtime/cli/errors.ts';
+import { CliError, messageOf } from '@tolva/runtime/cli/errors.ts';
 import type { Ask } from './asks.ts';
 
 /** The decisions every registered asker wants on the measured base, in load order. */

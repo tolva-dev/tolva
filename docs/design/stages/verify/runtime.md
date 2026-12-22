@@ -236,12 +236,12 @@ must not alter behavior; people and Build change behavior on purpose and leave t
 method lists them. The defaults narrow both origins further, by the Improve rule the branch
 (`tolva/improve/<rule>`) names and by the semver jump of a dependency update:
 
-| Method       | Improve changes                                               | Dependency updates |
-| ------------ | ------------------------------------------------------------- | ------------------ |
-| Smoke        | `unused` rules, such as `tolva/improve/unused-file`           | every update       |
-| Differential | refactorings: `complexity`, `duplicates`, and `metrics` rules | majors only        |
+| Method       | Improve changes                                                        | Dependency updates |
+| ------------ | ---------------------------------------------------------------------- | ------------------ |
+| Smoke        | `unused` rules, such as `tolva/improve/unused-file`                    | every update       |
+| Differential | refactorings: `complexity`, `duplicates`, `metrics`, and `bench` rules | majors only        |
 
-Refactorings restructure code that must keep behaving the same, which is what comparing the base's
+Refactorings (and `bench` fixes, which make code faster) restructure code that must keep behaving the same, which is what comparing the base's
 and the head's outputs shows; other Improve rules delete code (`unused`), fix configuration or
 workflows, or change behavior on purpose (security findings, vulnerable versions), and are left to
 smoke checks and review. A dependency update's jump is the largest among the updates the
@@ -264,7 +264,7 @@ verify:
 ```
 
 An unselected method is listed in the report as skipped, with what it runs for and how to opt in: a
-minor update reads "differential checks run for improve (complexity, duplicates, metrics rules) and
+minor update reads "differential checks run for improve (complexity, duplicates, metrics, bench rules) and
 dependency (major updates) changes; add `dependency` to `verify.runtime.differential.origins` to
 run them for every dependency change". `quality:record --runtime` has no origin and runs every
 smoke check.

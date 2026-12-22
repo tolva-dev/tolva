@@ -1,5 +1,5 @@
 import type { SuggestedSmokeCheck } from '@tolva/core';
-import { messageOf } from '../../../runtime/cli/errors.ts';
+import { messageOf } from '@tolva/runtime/cli/errors.ts';
 import {
   commentedRuntime,
   enabledRuntime,

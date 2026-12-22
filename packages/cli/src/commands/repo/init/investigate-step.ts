@@ -1,10 +1,10 @@
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import type { AgentsFor } from '../../../runtime/agents.ts';
-import { withWorktree } from '../../../runtime/git/worktree.ts';
-import { taskBudget } from '../../../runtime/limits/budget.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import type { AgentsFor } from '@tolva/runtime/agents.ts';
+import { withWorktree } from '@tolva/runtime/git/worktree.ts';
+import { taskBudget } from '@tolva/runtime/limits/budget.ts';
 import { draftEvents } from './draft-event.ts';
 import { investigateSetup, type Investigation } from './investigate.ts';
-import type { RuntimeSuggestion } from './runtime-hints.ts';
+import { withInvestigation, type RuntimeSuggestion } from './runtime-hints.ts';
 import type { InitInvestigation } from './render.ts';
 
 type InvestigateCall = Investigation & { agent: string };
@@ -16,7 +16,7 @@ interface Where {
 }
 
 /** Runs the investigation in a worktree of the default branch and records its task and report. */
-export async function investigateWith(
+async function investigateWith(
   context: CommandContext,
   agentsFor: AgentsFor,
   declared: RuntimeSuggestion,
@@ -32,8 +32,23 @@ export async function investigateWith(
   return { agent: reviewer.name, ...found };
 }
 
+/** The runtime, with what the investigation found when it was asked for, and its report. */
+export async function investigateStep(
+  context: CommandContext,
+  agentsFor: AgentsFor,
+  declared: RuntimeSuggestion,
+  where: Where,
+) {
+  const investigated = context.values.investigate
+    ? await investigateWith(context, agentsFor, declared, where)
+    : undefined;
+  const runtime = investigated ? withInvestigation(declared, investigated.found) : declared;
+  const investigation = investigated && investigationOf(investigated, runtime);
+  return { runtime, investigation };
+}
+
 /** The investigation as `repo:init` reports it: what it added, dropped, and why it stopped. */
-export function investigationOf(
+function investigationOf(
   { agent, error, stopped, found }: InvestigateCall,
   runtime: RuntimeSuggestion,
 ): InitInvestigation {

@@ -1,6 +1,10 @@
+import { forgeSites } from './forge-sites.ts';
+import { noLinks, type ForgeLinks } from './ui/forge-links.ts';
 import { layout } from './ui/layout.ts';
+import { scopeOf } from './ui/nav.ts';
 import { notice } from './ui/parts.ts';
 import type { Reader } from './ui/read.ts';
+import { readCatalog } from './ui/repo-catalog.ts';
 import { decisionsView } from './ui/view-decisions.ts';
 import { graphView } from './ui/view-graph.ts';
 import { indicatorsView } from './ui/view-indicators.ts';
@@ -8,17 +12,27 @@ import { logView } from './ui/view-log.ts';
 import { overviewView } from './ui/view-overview.ts';
 import { pullView } from './ui/view-pull.ts';
 import { queueView } from './ui/view-queue.ts';
+import { usageView } from './ui/view-usage.ts';
+import { jobsView } from './ui/view-jobs.ts';
+import { pullsView } from './ui/view-pulls.ts';
+import { tradeoffView } from './ui/view-tradeoff.ts';
+import { settingsViews } from './ui/view-settings.ts';
 import { repoOf, type View } from './ui/view.ts';
 
-/** The sections of the web UI, in navigation order. */
+/** The pages of the web UI; the sidebar groups them by scope (ui/nav.ts). */
 const views: View[] = [
   overviewView,
+  queueView,
+  usageView,
+  pullsView,
+  logView,
+  jobsView,
   decisionsView,
   indicatorsView,
+  tradeoffView,
   graphView,
-  queueView,
-  logView,
   pullView,
+  ...settingsViews,
 ];
 
 export interface PageOptions {
@@ -43,10 +57,20 @@ export async function page({
   if (!view) return undefined;
   const repo = repoOf(url.searchParams);
   const named = url.searchParams.get('repo')?.trim();
-  const body =
+  const catalog = readCatalog(ctx);
+  const forge = catalog.then((entries) => linksOf(ctx, [...entries.map((e) => e.repo), repo]));
+  const [body, repos] = await Promise.all([
     named && !repo
       ? { title: view.label, body: notice(`Not a repository: ${named}; use owner/name.`) }
-      : await view.render({ ctx, query: url.searchParams, repo, actions, fromHere });
-  const nav = views.filter((each) => !each.hidden).map(({ path, label }) => ({ path, label }));
-  return layout({ ...body, path: view.path, repo, nav, actions, token });
+      : view.render({ ctx, query: url.searchParams, repo, actions, fromHere, forge }),
+    catalog,
+  ]);
+  const scope = scopeOf(view.path, repo, view.scope ?? 'repository');
+  return layout({ ...body, path: view.path, scope, repo, actions, token, repos, now: new Date() });
+}
+
+/** The forge links of the repositories a page may show; none when the remotes cannot be read. */
+function linksOf(ctx: Reader, repos: (string | undefined)[]): Promise<ForgeLinks> {
+  const named = repos.filter((repo): repo is string => repo !== undefined);
+  return forgeSites(ctx, named).catch(() => noLinks);
 }

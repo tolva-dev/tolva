@@ -2,6 +2,7 @@ import type { CiProvider, Ecosystem, Module, Plugin } from '@tolva/core';
 import { artifacts } from './artifacts.ts';
 import { gitlabCiConfig } from './config.ts';
 import { gitlabUnpinnedInclude } from './includes.ts';
+import { failedLogs } from './logs.ts';
 import { gitlabOnlyExcept } from './only-except.ts';
 import { configPath, detect, event } from './run.ts';
 import { workflowPath } from './setup.ts';
@@ -21,6 +22,7 @@ export const gitlabCi: CiProvider = {
   event,
   workflow,
   artifacts,
+  failedLogs,
 };
 
 /** The configuration as a place that pins runtimes, in job images. */

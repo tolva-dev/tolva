@@ -13,7 +13,8 @@ export interface Fixed {
 
 export type Measurement =
   | { status: 'measured'; command: string; value?: number }
-  | { status: 'unmeasured'; artifact: string; reason: string };
+  | { status: 'unmeasured'; artifact: string; reason: string }
+  | { status: 'benchmarked'; command: string };
 
 export type Checked = EditCheck<Omit<Fixed, 'files'>>;
 
@@ -39,7 +40,7 @@ export async function testsOf(path: string, test: string | undefined) {
   return { ...(await runTests(path, test)), ran: true };
 }
 
-export function failingTests(output: string): Checked {
+export function failingTests(output: string): Extract<Checked, { ok: false }> {
   const left = `Test output:\n${output.slice(-testOutputTail)}`;
   return { ok: false, detail: 'the tests fail after the agent’s change', left };
 }

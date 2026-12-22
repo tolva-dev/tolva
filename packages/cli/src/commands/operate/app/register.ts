@@ -1,6 +1,6 @@
 import type { AppSetup, RegisteredApp } from '@tolva/core';
-import type { CommandContext } from '../../../runtime/cli/command.ts';
-import { CliError } from '../../../runtime/cli/errors.ts';
+import type { CommandContext } from '@tolva/runtime/cli/command.ts';
+import { CliError } from '@tolva/runtime/cli/errors.ts';
 import { startRegistration } from './flow.ts';
 
 export type Registered = RegisteredApp;

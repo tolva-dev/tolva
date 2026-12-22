@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { categories, type Command } from './runtime/cli/command.ts';
-import type { LazyCommand } from './runtime/cli/lazy.ts';
+import { categories, type Command } from '@tolva/runtime/cli/command.ts';
+import type { LazyCommand } from '@tolva/runtime/cli/lazy.ts';
 import { commands } from './registry.ts';
 
 describe('registry', () => {

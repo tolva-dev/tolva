@@ -1,0 +1,44 @@
+{
+  "name": "@tolva/ci",
+  "version": "0.0.2",
+  "description": "The commands a CI job runs: measure, check, verify, record, and sbom, without the daemon, the web UI, or the stages that edit code",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tolva-dev/tolva.git",
+    "directory": "packages/ci"
+  },
+  "type": "module",
+  "bin": {
+    "tolva-ci": "dist/tolva-ci.js"
+  },
+  "exports": {
+    "./*": "./src/*"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.ts",
+    "budget": "node budget.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@tolva/agents": "workspace:*",
+    "@tolva/core": "workspace:*",
+    "@tolva/forge": "workspace:*",
+    "@tolva/runtime": "workspace:*",
+    "esbuild": "^0.28.2",
+    "yaml": "^2.9.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json"
+    }
+  }
+}

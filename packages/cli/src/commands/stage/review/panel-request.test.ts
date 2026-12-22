@@ -1,7 +1,7 @@
 import type { Agent } from '@tolva/agents';
 import { describe, expect, it } from 'vitest';
-import type { AgentChoice, PickedAgents } from '../../../runtime/agents.ts';
-import { repositoryWithRemote } from '../../../runtime/git/git.fixtures.ts';
+import type { AgentChoice, PickedAgents } from '@tolva/runtime/agents.ts';
+import { repositoryWithRemote } from '@tolva/runtime/git/git.fixtures.ts';
 import type { ReviewRequest } from './kinds.ts';
 import { panelCodeReview } from './panel-request.ts';
 import { reviewReply } from './review.fixtures.ts';

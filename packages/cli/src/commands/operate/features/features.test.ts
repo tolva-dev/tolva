@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { FeatureView } from '../../feature/views.ts';
-import { fakeIo, memoryFs } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { claimResult } from '../../../runtime/history/run-log.fixtures.ts';
+import { fakeIo, memoryFs } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { claimResult } from '@tolva/runtime/history/run-log.fixtures.ts';
 import { daemonClone } from '../repository-root.fixtures.ts';
 import { featuresByStatus } from './groups.ts';
 import { featuresCommand } from './index.ts';

@@ -1,5 +1,5 @@
-import { fitted, type CommentLimit } from '../../../../runtime/report/limit.ts';
-import { severityBadges } from '../../../../runtime/report/markdown.ts';
+import { fitted, type CommentLimit } from '@tolva/runtime/report/limit.ts';
+import { severityBadges } from '@tolva/runtime/report/markdown.ts';
 import { answer, type Placed } from './placed.ts';
 
 /** A line comment: badge and title, reasoning, the fix as a suggestion, the reproduction collapsed. */

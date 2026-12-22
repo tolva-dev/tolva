@@ -1,4 +1,4 @@
-import { git, gitOrUndefined } from '../../../runtime/git/git.ts';
+import { git, gitOrUndefined } from '@tolva/runtime/git/git.ts';
 
 /** The default branch since its last release tag, as git tells it. */
 export interface ReleaseHistory {

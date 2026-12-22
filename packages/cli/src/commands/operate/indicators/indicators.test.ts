@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@tolva/core';
-import { fakeIo } from '../../../runtime/cli/io.fixtures.ts';
-import { run } from '../../../runtime/cli/run.ts';
-import { openRunLog } from '../../../runtime/history/run-log.ts';
-import { indicatorValue } from '../../../runtime/history/run-log.fixtures.ts';
-import { writeFiles } from '../../../runtime/git/git.fixtures.ts';
+import { fakeIo } from '@tolva/runtime/cli/io.fixtures.ts';
+import { run } from '@tolva/runtime/cli/run.ts';
+import { openRunLog } from '@tolva/runtime/history/run-log.ts';
+import { indicatorValue } from '@tolva/runtime/history/run-log.fixtures.ts';
+import { writeFiles } from '@tolva/runtime/git/git.fixtures.ts';
 import { daemonClone } from '../repository-root.fixtures.ts';
 import { indicatorsCommand } from './index.ts';
 
