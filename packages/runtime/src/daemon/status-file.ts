@@ -41,7 +41,16 @@ export interface DaemonStatus {
   stuck: RunningItem[];
   limited: LimitedItem[];
   quotas: ForgeQuota[];
+  /** The service manager that restarts the daemon when it fails; null when none does. */
+  supervisor?: Supervisor | null;
+  /** The commit or version a self-update drains for, while it does. */
+  updating?: string;
 }
+
+/** The user service managers `operate:daemon --install-service` writes a unit for. */
+export const supervisors = ['systemd', 'launchd'] as const;
+
+export type Supervisor = (typeof supervisors)[number];
 
 /** `$TOLVA_DAEMON_STATUS`, else `daemon.json` beside the run log's default place. */
 export function daemonStatusPath(env: Record<string, string | undefined>, home: string): string {

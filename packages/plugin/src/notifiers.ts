@@ -1,5 +1,5 @@
-/** Why tolva tells the owner: something only a person can answer or unblock. */
-export const notificationReasons = ['decision', 'escalation', 'budget', 'learn'] as const;
+/** Why tolva tells the owner: something only a person can answer or unblock, or a daemon that died. */
+export const notificationReasons = ['decision', 'escalation', 'budget', 'learn', 'daemon'] as const;
 
 export type NotificationReason = (typeof notificationReasons)[number];
 

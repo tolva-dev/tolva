@@ -23,4 +23,13 @@ describe('stopSignal', () => {
     expect(await wait(60_000)).toBe(true);
     expect(await wait(1)).toBe(true);
   });
+
+  it('drains on stop as on a signal, and names only a signal that asked', async () => {
+    const { wait, stop, stopping, signal: received } = signal();
+    const waited = wait(60_000);
+    stop();
+    expect(await waited).toBe(false);
+    expect(stopping()).toBe(true);
+    expect(received()).toBeUndefined();
+  });
 });

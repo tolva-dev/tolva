@@ -7,6 +7,8 @@ interface CheckRun {
   conclusion: string | null;
   html_url: string;
   output?: { title?: string | null };
+  started_at?: string | null;
+  completed_at?: string | null;
 }
 
 interface Status {
@@ -14,6 +16,7 @@ interface Status {
   state: string;
   target_url: string | null;
   description?: string | null;
+  updated_at?: string;
 }
 
 /** Check runs and commit statuses on a head, both as gates. */
@@ -27,12 +30,14 @@ export async function checksFor(request: Request, sha: string): Promise<Gate[]> 
     conclusion: runConclusion(run),
     url: run.html_url,
     ...(run.output?.title && { title: run.output.title }),
+    ...atOf(run.completed_at ?? run.started_at),
   }));
   const fromStatuses = combined.statuses.map((status) => ({
     name: status.context,
     conclusion: statusConclusion(status.state),
     ...(status.target_url && { url: status.target_url }),
     ...(status.description && { description: status.description }),
+    ...atOf(status.updated_at),
   }));
   return [...fromRuns, ...fromStatuses];
 }
@@ -52,4 +57,8 @@ function runConclusion(run: CheckRun): GateState {
 
 function statusConclusion(state: string): GateState {
   return state === 'success' ? 'success' : state === 'pending' ? 'pending' : 'failure';
+}
+
+function atOf(time: string | null | undefined): { at?: string } {
+  return time ? { at: time } : {};
 }

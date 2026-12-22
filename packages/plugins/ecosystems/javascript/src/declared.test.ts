@@ -82,4 +82,13 @@ describe('npm release history', () => {
     expect(npmReleaseHistory.url('@scope/a')).toBe('https://registry.npmjs.org/@scope%2Fa');
     expect(() => npmReleaseHistory.read({})).toThrow('no time');
   });
+
+  it('installs one version of a package for the user', () => {
+    expect(npmReleaseHistory.install?.('@tolva/cli', '1.2.0')).toEqual([
+      'npm',
+      'install',
+      '--global',
+      '@tolva/cli@1.2.0',
+    ]);
+  });
 });

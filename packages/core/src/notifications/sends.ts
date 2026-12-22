@@ -58,6 +58,7 @@ const headlines: Record<NotificationReason, string> = {
   escalation: 'needs a person',
   budget: 'model budget spent',
   learn: 'a learned suppression waits for review',
+  daemon: 'daemon stopped',
 };
 
 function sendOf(items: PendingItem[], digest: boolean): Send {
