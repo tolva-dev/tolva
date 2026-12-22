@@ -201,6 +201,9 @@ export const commandSpecs = {
       webhook: { type: 'string' },
       drain: { type: 'boolean' },
       timeout: { type: 'string' },
+      'self-update': { type: 'boolean' },
+      'install-service': { type: 'boolean' },
+      'env-file': { type: 'string' },
     },
   },
   'operate:log': {

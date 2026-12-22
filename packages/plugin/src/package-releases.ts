@@ -17,6 +17,11 @@ export interface ReleaseHistorySource {
   headers?: Record<string, string>;
   /** The releases in that document; throws on a document of another shape. */
   read(body: unknown): PackageReleases;
+  /**
+   * The command that installs one version of a command-line package for the user, replacing the
+   * one installed: what `operate:daemon --self-update` runs when tolva came from this registry.
+   */
+  install?(name: string, version: string): string[];
 }
 
 /**

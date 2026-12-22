@@ -33,6 +33,7 @@ const kinds: EventKind[] = [
   'write',
   'work/limited',
   'notification',
+  'daemon/exit',
 ];
 
 /**

@@ -154,10 +154,25 @@ describe('operate:status', () => {
     await run(['operate:status'], [command as Command], io);
     const text = io.out.join('\n');
     expect(text).toContain('Daemon 42 running');
+    expect(text).toContain('No supervisor restarts it');
     expect(text).toContain('review o/r#1 since');
     expect(text).toContain('improve o/r: quota');
     expect(text).toContain('github:user:gh 100/5000');
     expect(text).toContain('machine 0/50 calls, $0.00');
     expect(text).toContain('Disk:\n  tools 2.0 KB of 1.0 KB (over the limit)\n  last prune: none');
+  });
+
+  it('names the supervisor and the update a daemon drains for', async () => {
+    const path = join(await temporaryDirectory('status-test-'), 'daemon.json');
+    await writeDaemonStatus(path, { ...status, supervisor: 'systemd', updating: 'abc123' });
+    const command = daemonStatusCommand({
+      openLog: () => openRunLog(':memory:'),
+      alive: () => true,
+      now: () => now,
+      storage,
+    });
+    const io = fakeIo(config, { env: { TOLVA_DAEMON_STATUS: path } });
+    await run(['operate:status'], [command as Command], io);
+    expect(io.out.join('\n')).toContain('Supervised by systemd; draining to update to abc123');
   });
 });

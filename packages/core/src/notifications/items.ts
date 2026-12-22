@@ -17,7 +17,8 @@ export interface PendingItem {
 
 /**
  * What waits for a person in these run log events, oldest first, one per key: decisions asked and
- * not resolved since, `tolva:needs-human` escalations, learn pull requests, and spent budgets.
+ * not resolved since, `tolva:needs-human` escalations, learn pull requests, spent budgets, and a
+ * daemon that failed or died.
  */
 export function notificationItems(events: readonly RunEvent[]): PendingItem[] {
   const resolved = resolvedAt(events);
@@ -53,7 +54,20 @@ const readers: { [K in EventKind]?: Reader<K> } = {
     };
     return [{ item, subject: repositorySubject, version: null }];
   },
+  'daemon/exit': (event) => {
+    const { reason, pid, message } = event.payload;
+    if (reason !== 'error' && reason !== 'crashed') return [];
+    const text = reason === 'error' ? `the daemon failed: ${message ?? 'unknown error'}` : crashed;
+    const item = {
+      ...base(event, `daemon/${pid}/${event.at}`, 'daemon'),
+      subject: 'repository',
+      text,
+    };
+    return [{ item, subject: repositorySubject, version: null }];
+  },
 };
+
+const crashed = 'the daemon died without stopping (killed, out of memory, or the machine stopped)';
 
 function itemsOf(event: RunEvent): PendingItem[] {
   const read = readers[event.kind] as ((event: RunEvent) => PendingItem[]) | undefined;

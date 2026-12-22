@@ -46,8 +46,8 @@ describe('operate:daemon with a stuck item', () => {
     );
     expect(code).toBe(0);
     const lines = io.out.slice(0, -1).map((line) => JSON.parse(line));
-    expect(lines.map((line) => line.event)).toEqual(['pass', 'stuck', 'stopped']);
-    expect(lines[2].stuck).toMatchObject([{ kind: 'merge', subject: { number: 7 } }]);
+    expect(lines.map((line) => line.event)).toEqual(['pass', 'stuck', 'exit', 'stopped']);
+    expect(lines[3].stuck).toMatchObject([{ kind: 'merge', subject: { number: 7 } }]);
     expect(io.out.at(-1)).toBe('Stopped after 1 pass(es); stuck: merge o/r#7');
     expect(log.query({ kind: 'work/stuck' })).toMatchObject([{ payload: { kind: 'merge' } }]);
     expect(statuses.at(-1)).toMatchObject({ state: 'stopped', stuck: [{ kind: 'merge' }] });

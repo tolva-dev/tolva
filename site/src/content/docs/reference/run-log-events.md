@@ -81,6 +81,20 @@ Version 1.
 | `durationMs` | `number` | no |
 | `envelope` | `any` | yes |
 
+## daemon/exit
+
+Version 1.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `reason` | `'signal' \| 'once' \| 'update' \| 'error' \| 'crashed'` | yes |
+| `pid` | `number` | yes |
+| `startedAt` | `string` | no |
+| `signal` | `string` | no |
+| `message` | `string` | no |
+| `passes` | `number` | no |
+| `update` | `object` | no |
+
 ## decision/answered
 
 Version 1.
@@ -177,7 +191,7 @@ Version 1.
 | Field | Type | Required |
 | --- | --- | --- |
 | `key` | `string` | yes |
-| `reason` | `'decision' \| 'escalation' \| 'budget' \| 'learn'` | yes |
+| `reason` | `'decision' \| 'escalation' \| 'budget' \| 'learn' \| 'daemon'` | yes |
 | `channel` | `string` | yes |
 | `notifier` | `string` | yes |
 | `outcome` | `'sent' \| 'failed'` | yes |

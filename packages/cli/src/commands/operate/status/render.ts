@@ -12,6 +12,7 @@ export function renderStatus({ daemon, budgets, subscription, storage }: StatusV
     ? [
         `Daemon ${daemon.pid} ${daemon.alive ? daemon.state : 'not running'} since ${daemon.startedAt}, heartbeat ${daemon.heartbeatAt}`,
         `Loops ${daemon.loops.join(', ')}; ${daemon.passes} pass(es), last ${daemon.lastPassAt ?? 'none'}; ${daemon.errors} error(s)`,
+        supervisorText(daemon),
         ...section(
           'Running',
           daemon.running.map((each) => `${itemText(each)} since ${each.startedAt}`),
@@ -32,6 +33,11 @@ export function renderStatus({ daemon, budgets, subscription, storage }: StatusV
   const windows = section('Subscription windows', subscription.map(windowText));
   const money = section('Budgets (USD of metered calls)', budgets.map(budgetText));
   return [...lines, ...windows, ...money, ...disk].join('\n');
+}
+
+function supervisorText({ supervisor, updating }: NonNullable<StatusView['daemon']>): string {
+  const by = supervisor ? `Supervised by ${supervisor}` : 'No supervisor restarts it';
+  return updating ? `${by}; draining to update to ${updating}` : by;
 }
 
 function section(title: string, rows: string[]): string[] {

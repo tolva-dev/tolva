@@ -333,6 +333,9 @@ Review and land pull requests of the configured repositories continuously.
 | `--webhook <webhook>` | — | no |
 | `--drain` | — | no |
 | `--timeout <timeout>` | — | no |
+| `--self-update` | — | no |
+| `--install-service` | — | no |
+| `--env-file <env-file>` | — | no |
 
 ### operate:log
 

@@ -108,6 +108,7 @@ Each command's own options are listed under its heading in the category document
 | 1    | A negative result: a failed verdict, or a `--fail-on` filter matched |
 | 2    | An error prevented the command from finishing                        |
 | 3    | Waiting: a decision from the owner or another process is needed      |
+| 75   | `operate:daemon` drained to restart on new code, for its supervisor  |
 
 ## Configuration layers
 

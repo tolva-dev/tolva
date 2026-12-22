@@ -517,7 +517,9 @@ interface Ecosystem {
     // declared dependencies it does not lock, by name; `lockfile/out-of-date` reports them
     unlocked?(text: string, fs: FileSystem): string[] | Promise<string[]>;
   }[];
-  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI
+  releaseHistories?: ReleaseHistorySource[]; // registry documents that date locked packages (libyear): npm, crates.io, PyPI;
+  // `install(name, version)` gives the command that installs a CLI package for the user (npm:
+  // `npm install --global`), which `operate:daemon --self-update` runs when tolva came from there
   linters?: {
     language: string;
     covers?: string[];
