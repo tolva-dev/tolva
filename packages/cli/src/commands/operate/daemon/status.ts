@@ -11,7 +11,10 @@ import type { Admit } from './admit.ts';
 import type { QueueWatch, Running } from './running.ts';
 
 /** What stays fixed for the daemon's life. */
-export type StatusSettings = Pick<DaemonStatus, 'pid' | 'loops' | 'jobs' | 'intervalMs' | 'pollMs'>;
+export type StatusSettings = Pick<
+  DaemonStatus,
+  'pid' | 'loops' | 'jobs' | 'intervalMs' | 'pollMs' | 'supervisor'
+>;
 
 /** The daemon's live status: what runs, waits, and is held back, and what the last pass did. */
 export interface StatusTracker {

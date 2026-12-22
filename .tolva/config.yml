@@ -52,3 +52,11 @@ revise:
   # The perf recipe benchmarks the base and every round of a change with this command.
   bench: scripts/bench-revise.sh
   profile: scripts/profile-engine.sh timings
+
+# A daemon running from a checkout of tolva with --self-update rebuilds what the new commit needs.
+daemon:
+  rebuild:
+    - when: [pnpm-lock.yaml, package.json, '**/package.json', pnpm-workspace.yaml]
+      run: pnpm install --frozen-lockfile --prefer-offline --silent
+    - when: ['crates/**', Cargo.lock, Cargo.toml, rust-toolchain.toml]
+      run: cargo install --locked --quiet --path crates/tolva-metrics

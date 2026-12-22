@@ -152,6 +152,7 @@ thing that waits for a person:
 | `escalation` | an applied `label` write adding `tolva:needs-human` (Land, Revise)      | subject and head                    |
 | `learn`      | an applied `pull-open` write of `stage:learn` (a suppression to review) | pull request                        |
 | `budget`     | `work/limited` because a daily budget is spent                          | UTC day and scope (machine or repo) |
+| `daemon`     | `daemon/exit` with reason `error` or `crashed` (the daemon died)        | that daemon's pid and exit time     |
 
 A decision resolved after it was asked is not sent. Each send is recorded as a `notification` event
 per item and channel ([run log](../structure/run-log.md#kinds)), which is what dedupes: an item goes

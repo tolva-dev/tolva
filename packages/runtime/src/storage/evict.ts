@@ -6,9 +6,13 @@ export interface Budget {
   maxAgeMs?: number | undefined;
 }
 
+/** The share of its size limit a store is pruned down to once over it, so it stays under a while. */
+export const lowWater = 0.9;
+
 /**
  * Pure: the entries to remove so a store keeps to its budget: those older than its age limit,
- * then the least recently written until what is left fits its size limit.
+ * then, once what is left is over its size limit, the least recently written until it fits
+ * `lowWater` of that limit.
  */
 export function evictions(entries: readonly Entry[], budget: Budget, now: number): Entry[] {
   const expired = entries.filter((entry) => expiredAt(entry, budget, now));
@@ -21,11 +25,13 @@ function expiredAt(entry: Entry, { maxAgeMs }: Budget, now: number): boolean {
 }
 
 function overBudget(entries: readonly Entry[], maxBytes: number | undefined): Entry[] {
-  if (maxBytes === undefined) return [];
+  const total = entries.reduce((sum, entry) => sum + entry.bytes, 0);
+  if (maxBytes === undefined || total <= maxBytes) return [];
+  const target = Math.floor(maxBytes * lowWater);
   const newestFirst = entries.toSorted((a, b) => b.mtimeMs - a.mtimeMs);
   const totals = newestFirst.reduce<number[]>(
     (sums, entry) => [...sums, (sums.at(-1) ?? 0) + entry.bytes],
     [],
   );
-  return newestFirst.filter((_, index) => (totals[index] ?? 0) > maxBytes);
+  return newestFirst.filter((_, index) => (totals[index] ?? 0) > target);
 }

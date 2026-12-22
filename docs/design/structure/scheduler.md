@@ -303,14 +303,17 @@ tolva cleans up after itself instead of relying on the operating system (`runtim
   (tests and fixtures excepted).
 - **Disk budgets.** The owner config's `storage` gives the tool cache, the release-date cache, and
   the recordings a size and an age limit (defaults 1024 MB and 30 days, 64 MB and 30 days, 4096 MB
-  and `runLog.retentionDays`). Pruning removes entries not written within the age limit, then the
-  least recently written until the store fits its size (a tool cache hit counts as a write). Clones
+  and `runLog.retentionDays`). Pruning removes entries not written within the age limit, then, once
+  a store is over its size, the least recently written until it is at 90% of it (a tool cache hit
+  counts as a write), so the store stays under its limit until the next prune instead of at it. Clones
   of repositories no longer in `repositories` are removed unless `storage.clones.keepUnlisted`, and
   never while `repositories` is empty, nor while another live daemon uses the clone (its
   `.git/tolva-owner.json` names that daemon's pid and start time). The run log's payloads shrink by `runLog.retentionDays`
   ([retention](run-log.md#retention-and-privacy)); its size is reported with the other stores.
 - **When.** The daemon sweeps stale run directories before every sweep, and enforces every budget on
-  its first sweep and then hourly; `operate:prune` does the same at once, or lists it with
+  its first sweep and then hourly; a timer runs the same step every 15 minutes between sweeps, so a
+  pass that runs for hours holds no prune back, and one step runs at a time. `operate:prune` does
+  the same at once, or lists it with
   `--dry-run`. What a prune removed is logged as a `storage` line and recorded as a
   `storage/pruned` event (repository `*`); `operate:status` and `repo:doctor` show each store's
   disk use against its limit and that last prune.
@@ -330,8 +333,27 @@ their deadlines, so the wait is bounded. It then writes the status `stopped`, wi
 that have not settled, logs them in a `stopped` line, and exits, ending those items with the process
 rather than hanging on them. A second signal ends it at once. `operate:daemon --drain` sends the
 running daemon (the pid in the status file) SIGTERM and waits until it has exited, at most
-`--timeout` seconds (default three hours), then reports the stuck items from the status file; it is
-what a self-update runs before replacing the code.
+`--timeout` seconds (default three hours), then reports the stuck items from the status file.
+
+**Self-update** (`--self-update`, opt-in) drains the same way, from inside: before a sweep, at most
+every 15 minutes, the daemon looks for newer code of its own (the default branch of the checkout it
+runs from, when that checkout is of a configured repository and has no local changes or commits;
+or a later release of the installed package), and when it finds some it starts no item, lets the
+running ones settle, moves the code (fast-forward, then the new commit's `daemon.rebuild` steps
+for what changed; or the registry's install command), and starts again on it: exit code 75 for a
+supervisor, or a detached successor without one. A failed step moves the checkout back and the
+daemon restarts on the old code without trying that target again.
+
+**Supervision.** `operate:daemon --install-service` writes a systemd user unit (Linux, WSL) or a
+launchd agent (macOS) that restarts the daemon when it exits other than cleanly, with the PATH and
+tolva's location variables in the unit and secrets only in the owner's environment file. The
+status names the `supervisor` (from `TOLVA_SUPERVISOR`, which the unit sets, or systemd's
+`INVOCATION_ID`).
+
+**Exit.** Every daemon records `daemon/exit` with its reason as it ends (`signal`, `once`,
+`update`, `error`); an error nothing caught is recorded, notified, and exits 1. A daemon that died
+without saying so (a kill, out of memory) is recorded as `crashed` by the next one at start, from
+the status file it left. `error` and `crashed` notify the owner.
 
 ## Triggers
 

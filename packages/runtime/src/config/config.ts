@@ -13,6 +13,7 @@ import {
   workKinds,
 } from '@tolva/core';
 import { z } from 'zod';
+import { daemonConfig } from './daemon.ts';
 import type { RepositoryGuidance } from './guidance.ts';
 import { agentLimits, budgetConfig, machineBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
@@ -193,6 +194,7 @@ export const repoConfig = z.strictObject({
     .optional()
     .describe('`repo:triage`: how many untriaged ideas one run asks the model about.'),
   revise: reviseConfig,
+  daemon: daemonConfig,
   scheduler: z
     .strictObject({
       tiers: z.array(z.enum(tierNames)).optional(),

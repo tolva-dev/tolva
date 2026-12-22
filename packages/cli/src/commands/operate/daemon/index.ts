@@ -1,14 +1,17 @@
-import { workSubjectText } from '@tolva/core';
 import type { Forge } from '@tolva/forge';
 import { pickedRunnerIds } from '@tolva/runtime/agents.ts';
-import { exitCodes, type Command, type CommandContext } from '@tolva/runtime/cli/command.ts';
+import {
+  exitCodes,
+  type Command,
+  type CommandContext,
+  type ExitCode,
+} from '@tolva/runtime/cli/command.ts';
 import { CliError } from '@tolva/runtime/cli/errors.ts';
 import {
   daemonStatusPath,
   readDaemonStatus,
   writeDaemonStatus,
   type DaemonStatus,
-  type RunningItem,
 } from '@tolva/runtime/daemon/status-file.ts';
 import { originForge } from '@tolva/runtime/forge/forge.ts';
 import { repositorySource } from '@tolva/runtime/forge/repositories.ts';
@@ -30,8 +33,6 @@ import { healthState, startHealth } from './health.ts';
 import { channelsOf, daemonNotify } from './notifications.ts';
 import { runLoop } from './loop.ts';
 import { runPass } from './pass.ts';
-import { defaultDrainTimeoutMs, drainDaemon, type Drained } from './drain.ts';
-import { processAlive } from '@tolva/runtime/daemon/process.ts';
 import { observeDaemon } from './observe.ts';
 import { parseLoops, parsePositive, parseSeconds } from './options.ts';
 import { retention } from './retention.ts';
@@ -47,21 +48,23 @@ import {
 } from './repo-config.ts';
 import { releaseWork } from './release-due.ts';
 import { stopSignal } from '@tolva/runtime/cli/stop.ts';
-import { storageSweep } from './storage.ts';
+import { storageSweep, storageTimer } from './storage.ts';
 import { commandSpecs } from '../../../command-specs.ts';
+import { drainCommand } from './drain-command.ts';
+import { startLifecycle, type LifecycleDependencies } from './lifecycle-start.ts';
+import { renderDaemon, updateOf, type DaemonResult } from './result.ts';
+import { serviceCommand } from './service/command.ts';
+import { supervisorOf } from './service/supervisor.ts';
+import { execText } from './update/exec.ts';
+import { findUpdateFor } from './update/find.ts';
+import { relaunch } from './update/relaunch.ts';
 
-export interface DaemonResult {
-  passes: number;
-  /** With `--drain`: the daemon asked to drain, how long it took, and what it left stuck. */
-  drained?: Drained;
-  /** Items reported stuck that had not settled when the daemon stopped; it exits without them. */
-  stuck?: RunningItem[];
-}
+export type { DaemonResult } from './result.ts';
 
 const defaultInterval = 300;
 const defaultPoll = 60;
 
-export interface DaemonDependencies {
+export interface DaemonDependencies extends LifecycleDependencies {
   clone(root: string, slug: string, url: string): Promise<string>;
   /** Takes the daemon lock, so only one daemon runs; none is taken without it. */
   lock?(env: Record<string, string | undefined>, home: string): Promise<HeldLock>;
@@ -88,6 +91,14 @@ const defaults: DaemonDependencies = {
   openLog: openDefaultRunLog,
   writeStatus: writeDaemonStatus,
   abandon: () => setTimeout(() => process.exit(), 5000).unref(),
+  findUpdate: (ctx, registry) =>
+    findUpdateFor({
+      ...{ script: process.argv[1] ?? '', env: ctx.env, home: ctx.home, exec: execText },
+      repositories: ctx.config.owner?.repositories ?? [],
+      registries: registry.ecosystems.flatMap((ecosystem) => ecosystem.releaseHistories ?? []),
+    }),
+  relaunch: (plan) => relaunch(plan),
+  fatal: process,
 };
 
 export const daemonCommand: Command<DaemonResult> = daemonCommandWith(defaults);
@@ -96,44 +107,26 @@ export function daemonCommandWith(dependencies: DaemonDependencies): Command<Dae
   return {
     ...commandSpecs['operate:daemon'],
     run: async (ctx) => {
-      const result = ctx.values.drain ? await drain(ctx) : await daemon(ctx, dependencies);
+      if (ctx.values['install-service'])
+        return {
+          result: { passes: 0, service: await serviceCommand(ctx) },
+          effects: [],
+          exitCode: exitCodes.ok,
+        };
+      const result = ctx.values.drain ? await drainCommand(ctx) : await daemon(ctx, dependencies);
       const timedOut = result.drained?.exited === false;
-      return { result, effects: [], exitCode: timedOut ? exitCodes.negative : exitCodes.ok };
+      const exitCode = result.update ? restarted(ctx, dependencies) : exitCodes.ok;
+      return { result, effects: [], exitCode: timedOut ? exitCodes.negative : exitCode };
     },
     render: renderDaemon,
   };
 }
 
-function renderDaemon({ passes, drained, stuck = [] }: DaemonResult): string {
-  const left = (items: RunningItem[]) =>
-    items.length === 0 ? '' : `; stuck: ${items.map(itemText).join(', ')}`;
-  if (!drained) return `Stopped after ${passes} pass(es)${left(stuck)}`;
-  if (drained.pid === null) return 'No daemon is running';
-  const seconds = Math.round(drained.waitedMs / 1000);
-  const how = drained.exited ? 'Drained daemon' : 'Gave up waiting for daemon';
-  return `${how} ${drained.pid} after ${seconds}s${left(drained.stuck)}`;
-}
-
-function itemText(item: RunningItem): string {
-  return `${item.kind} ${workSubjectText(item.repo, item.subject)}`;
-}
-
-async function drain(ctx: CommandContext): Promise<DaemonResult> {
-  const path = daemonStatusPath(ctx.env, ctx.home);
-  const stop = stopSignal();
-  const timeout = parseSeconds('timeout', ctx.values.timeout, defaultDrainTimeoutMs / 1000);
-  const drained = await drainDaemon(
-    {
-      read: () => readDaemonStatus(path),
-      signal: (pid) => process.kill(pid, 'SIGTERM'),
-      alive: (pid) => !stop.stopping() && processAlive(pid),
-      wait: stop.wait,
-      now: Date.now,
-    },
-    timeout * 1000,
-  );
-  stop.dispose();
-  return { passes: 0, drained };
+/** Starts the daemon that follows a self-update: the same invocation, on the new code. */
+function restarted(ctx: CommandContext, dependencies: DaemonDependencies): ExitCode {
+  const args = [...process.execArgv, ...process.argv.slice(1)];
+  const plan = { supervisor: supervisorOf(ctx.env), execPath: process.execPath, args };
+  return dependencies.relaunch?.({ ...plan, cwd: process.cwd(), env: process.env }) ?? exitCodes.ok;
 }
 
 async function daemon(
@@ -155,6 +148,7 @@ async function daemon(
   const webhooks = await webhookIntakes(ctx, registry.forges);
   const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
   const lock = await dependencies.lock?.(ctx.env, ctx.home);
+  const previous = await readDaemonStatus(daemonStatusPath(ctx.env, ctx.home));
   try {
     const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
     const print = (event: Record<string, unknown>) =>
@@ -209,7 +203,10 @@ async function daemon(
       ...(hold && { holdSubject: (key: string) => hold(key, ctx.env) }),
     };
     const observed = observeDaemon({
-      settings: { pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
+      settings: {
+        ...{ pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
+        supervisor: supervisorOf(ctx.env),
+      },
       deadlines: owner?.scheduler?.deadlines,
       stopping: stop.stopping,
       write: (status) => dependencies.writeStatus(daemonStatusPath(ctx.env, ctx.home), status),
@@ -251,6 +248,11 @@ async function daemon(
       ...{ read: runLog.query, record: eventRecorder(record).record, log: deps.log },
       ...{ dryRun: ctx.dryRun, fetch: dependencies.fetch ?? fetch },
     });
+    const lifecycle = await startLifecycle(ctx, registry, dependencies, {
+      ...{ previous, read: runLog.query, record: eventRecorder(record).record, log: deps.log },
+      ...{ stop, tracker: observed.tracker, notify: () => notified(Promise.resolve()) },
+    });
+    const stopStorage = storageTimer(storage);
     const passes = await runLoop({
       once: Boolean(ctx.values.once),
       intervalMs: interval,
@@ -259,6 +261,7 @@ async function daemon(
       wait: stop.wait,
       watch,
       sweep: async () => {
+        await lifecycle.check();
         const pruned = prune();
         if (pruned) deps.log(pruned);
         await storage();
@@ -272,7 +275,11 @@ async function daemon(
         Object.assign(health, { passes: count, lastPassAt, stopping: stop.stopping() });
         observed.tracker.update({ passes: count, lastPassAt });
       },
+    }).finally(() => {
+      stopStorage();
+      lifecycle.dispose();
     });
+    const exit = await lifecycle.finish();
     await observed.heartbeat.stop({ state: 'stopped' });
     const stuck = observed.tracker.snapshot().stuck;
     if (stuck.length > 0) {
@@ -283,7 +290,11 @@ async function daemon(
     server?.close();
     hooks?.close();
     runLog.close();
-    return { passes, ...(stuck.length > 0 && { stuck }) };
+    return {
+      passes,
+      ...(stuck.length > 0 && { stuck }),
+      ...updateOf(exit),
+    };
   } finally {
     await lock?.release();
   }
