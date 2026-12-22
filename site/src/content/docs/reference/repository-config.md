@@ -122,7 +122,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.label` | `string \| string[]` | — |
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
-| `owned` | `object` | How Land settles tolva's own pull requests (Build, Improve) that wait for a decision. Read from the default branch only. |
+| `owned` | `object` | How Land settles tolva's own pull requests (Build, Improve) that wait for a decision. Read from the pull request's base branch. |
 | `owned.reverify` | `boolean` | Bring the base into an own pull request whose decision was asked on an older base, so the current policy and verify code judge it again (default true). |
 | `owned.split` | `boolean` | Close an own pull request over the diff budget so Improve proposes it again with fewer signals, without the cool-down (default true). |
 | `owned.decideAfter` | `number \| null` | Hours a decision on an own pull request may stay open before Land closes it, records why for Learn, and Improve cools its signals down (default 24; `null` waits for a person). |
