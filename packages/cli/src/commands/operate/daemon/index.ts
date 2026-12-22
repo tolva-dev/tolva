@@ -133,6 +133,20 @@ async function daemon(
   ctx: CommandContext,
   dependencies: DaemonDependencies,
 ): Promise<DaemonResult> {
+  const setup = await prepare(ctx);
+  const lock = await dependencies.lock?.(ctx.env, ctx.home);
+  const previous = await readDaemonStatus(daemonStatusPath(ctx.env, ctx.home));
+  try {
+    const session = openSession(ctx, dependencies, setup);
+    const services = await startServices(ctx, dependencies, setup, session);
+    return await serve(ctx, dependencies, { setup, session, services, previous });
+  } finally {
+    await lock?.release();
+  }
+}
+
+/** The options and configuration, all read before the daemon lock is taken. */
+async function prepare(ctx: CommandContext) {
   const repositories = ctx.config.owner?.repositories ?? [];
   if (repositories.length === 0)
     throw new CliError('no repositories in the owner configuration (~/.config/tolva/config.yml)');
@@ -147,157 +161,194 @@ async function daemon(
   const sources = cloneSources(repositories, registry.forges);
   const webhooks = await webhookIntakes(ctx, registry.forges);
   const channels = channelsOf(ctx.config.owner?.notifications, registry.notifiers);
-  const lock = await dependencies.lock?.(ctx.env, ctx.home);
-  const previous = await readDaemonStatus(daemonStatusPath(ctx.env, ctx.home));
-  try {
-    const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
-    const print = (event: Record<string, unknown>) =>
-      ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
-    const record = guardedSink(
-      (event) => runLog.append(event),
-      (message) => print({ event: 'error', message }),
-    );
-    const health = healthState();
-    const passEnv = { ...ctx.env, [passFetchedVariable]: '1' };
-    const hold = dependencies.holdSubject;
-    const owner = ctx.config.owner;
-    const deps = {
-      repositories: [...sources.keys()],
-      loops,
-      jobs,
-      dryRun: ctx.dryRun,
-      agentRunners: pickedRunnerIds(ctx, registry.agents),
-      clone: (slug: string) => dependencies.clone(root, slug, sources.get(slug) ?? slug),
-      ...(dependencies.pruneRefs && { pruneRefs: dependencies.pruneRefs }),
-      forgeFor: async (path: string) =>
-        observed.tracked(path, await dependencies.forgeFor(path, ctx.env)),
-      readPolicy: schedulerPolicy,
-      readLimits: repoLimits,
-      ...(loops.includes('record') && {
-        readRecordRuntime: (path: string) => recordRuntime(path, ctx.config.owner),
-      }),
-      decisions: loops.includes('decisions'),
-      triage: loops.includes('triage'),
-      build: loops.includes('build'),
-      ...(loops.includes('cases') && {
-        readUncovered: uncoveredCount,
-        readProposeClaims: proposeClaims,
-      }),
-      ...(loops.includes('release') && {
-        readRelease: async (path: string, forge: Forge) =>
-          releaseWork(path, forge, {
-            policy: await releasePolicy(path),
-            ecosystems: registry.ecosystems,
-          }),
-      }),
-      readHead: cloneHead,
-      topics: registry.topics,
-      read: runLog.query,
-      runCommand: (argv: string[], cwd: string) =>
-        timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query, env: passEnv })),
-      log: (event: Record<string, unknown>) => {
-        logEvent(print, record, event);
-        if (event.event === 'error') observed.tracker.update({ errors: (health.errors += 1) });
+  return {
+    ...{ loops, jobs, interval, poll, stop, root, port },
+    ...{ registry, sources, webhooks, channels },
+  };
+}
+
+type Setup = Awaited<ReturnType<typeof prepare>>;
+
+/** Opens the run log and starts observing; what every pass of this daemon works with. */
+function openSession(ctx: CommandContext, dependencies: DaemonDependencies, setup: Setup) {
+  const { loops, jobs, interval, poll, stop, root, registry, sources } = setup;
+  const runLog = dependencies.openLog(ctx.env, ctx.home, registry.events);
+  const print = (event: Record<string, unknown>) =>
+    ctx.print(JSON.stringify({ at: new Date().toISOString(), ...event }));
+  const record = guardedSink(
+    (event) => runLog.append(event),
+    (message) => print({ event: 'error', message }),
+  );
+  const health = healthState();
+  const passEnv = { ...ctx.env, [passFetchedVariable]: '1' };
+  const hold = dependencies.holdSubject;
+  const deps = {
+    repositories: [...sources.keys()],
+    loops,
+    jobs,
+    dryRun: ctx.dryRun,
+    agentRunners: pickedRunnerIds(ctx, registry.agents),
+    clone: (slug: string) => dependencies.clone(root, slug, sources.get(slug) ?? slug),
+    ...(dependencies.pruneRefs && { pruneRefs: dependencies.pruneRefs }),
+    forgeFor: async (path: string) =>
+      observed.tracked(path, await dependencies.forgeFor(path, ctx.env)),
+    readPolicy: schedulerPolicy,
+    readLimits: repoLimits,
+    ...(loops.includes('record') && {
+      readRecordRuntime: (path: string) => recordRuntime(path, ctx.config.owner),
+    }),
+    decisions: loops.includes('decisions'),
+    triage: loops.includes('triage'),
+    build: loops.includes('build'),
+    ...(loops.includes('cases') && {
+      readUncovered: uncoveredCount,
+      readProposeClaims: proposeClaims,
+    }),
+    ...(loops.includes('release') && {
+      readRelease: async (path: string, forge: Forge) =>
+        releaseWork(path, forge, {
+          policy: await releasePolicy(path),
+          ecosystems: registry.ecosystems,
+        }),
+    }),
+    readHead: cloneHead,
+    topics: registry.topics,
+    read: runLog.query,
+    runCommand: (argv: string[], cwd: string) =>
+      timed(() => ctx.invoke(argv, cwd, { events: record, history: runLog.query, env: passEnv })),
+    log: (event: Record<string, unknown>) => {
+      logEvent(print, record, event);
+      if (event.event === 'error') observed.tracker.update({ errors: (health.errors += 1) });
+    },
+    stopping: stop.stopping,
+    ...(hold && { holdSubject: (key: string) => hold(key, ctx.env) }),
+  };
+  const observed = observeDaemon({
+    settings: {
+      ...{ pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
+      supervisor: supervisorOf(ctx.env),
+    },
+    deadlines: ctx.config.owner?.scheduler?.deadlines,
+    stopping: stop.stopping,
+    write: (status) => dependencies.writeStatus(daemonStatusPath(ctx.env, ctx.home), status),
+    record: eventRecorder(record).record,
+    log: deps.log,
+  });
+  return { runLog, record, health, deps, observed };
+}
+
+type Session = ReturnType<typeof openSession>;
+
+/** The servers, admission, upkeep, watch, and notifications the loop runs with. */
+async function startServices(
+  ctx: CommandContext,
+  dependencies: DaemonDependencies,
+  setup: Setup,
+  { runLog, record, health, deps, observed }: Session,
+) {
+  const { interval, poll, stop, port, webhooks, channels } = setup;
+  const owner = ctx.config.owner;
+  const server =
+    port > 0 ? await startHealth(port, health, interval, observed.tracker.snapshot) : undefined;
+  const admit = observed.tracker.admitting(
+    createAdmit(
+      {
+        read: runLog.query,
+        budget: owner?.agents?.budget,
+        writes: owner?.writes?.limits,
+        machine: owner?.scheduler?.budget,
+        quotaReserve: owner?.scheduler?.quota?.reserve,
+        subscription: owner?.agents?.limits?.subscription,
+        now: () => new Date(),
       },
-      stopping: stop.stopping,
-      ...(hold && { holdSubject: (key: string) => hold(key, ctx.env) }),
-    };
-    const observed = observeDaemon({
-      settings: {
-        ...{ pid: process.pid, loops, jobs, intervalMs: interval, pollMs: poll },
-        supervisor: supervisorOf(ctx.env),
-      },
-      deadlines: owner?.scheduler?.deadlines,
-      stopping: stop.stopping,
-      write: (status) => dependencies.writeStatus(daemonStatusPath(ctx.env, ctx.home), status),
-      record: eventRecorder(record).record,
-      log: deps.log,
-    });
-    const server =
-      port > 0 ? await startHealth(port, health, interval, observed.tracker.snapshot) : undefined;
-    const admit = observed.tracker.admitting(
-      createAdmit(
-        {
-          read: runLog.query,
-          budget: owner?.agents?.budget,
-          writes: owner?.writes?.limits,
-          machine: owner?.scheduler?.budget,
-          quotaReserve: owner?.scheduler?.quota?.reserve,
-          subscription: owner?.agents?.limits?.subscription,
-          now: () => new Date(),
-        },
-        { record: eventRecorder(record).record, log: deps.log },
-      ),
-    );
-    const retained = { prune: (before: string) => runLog.prune(before) };
-    const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
-    const storage = storageSweep({
-      ...{ env: ctx.env, home: ctx.home, owner },
-      ...{ record: eventRecorder(record).record, log: deps.log },
-    });
-    const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log, wake: stop.nudge });
-    const hooks = await listenForWebhooks(webhooks, watch.receive, deps.log);
-    const passDeps = {
-      ...{ ...deps, admit, comments: watch.comments },
-      ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
-      ...((poll > 0 || webhooks) && { settled: settledItems() }),
-    };
-    const notified = daemonNotify({
-      config: ctx.config.owner?.notifications,
-      channels,
-      ...{ read: runLog.query, record: eventRecorder(record).record, log: deps.log },
-      ...{ dryRun: ctx.dryRun, fetch: dependencies.fetch ?? fetch },
-    });
-    const lifecycle = await startLifecycle(ctx, registry, dependencies, {
-      ...{ previous, read: runLog.query, record: eventRecorder(record).record, log: deps.log },
-      ...{ stop, tracker: observed.tracker, notify: () => notified(Promise.resolve()) },
-    });
-    const stopStorage = storageTimer(storage);
-    const passes = await runLoop({
-      once: Boolean(ctx.values.once),
-      intervalMs: interval,
-      pollMs: poll,
-      stopping: stop.stopping,
-      wait: stop.wait,
-      watch,
-      sweep: async () => {
-        await lifecycle.check();
-        const pruned = prune();
-        if (pruned) deps.log(pruned);
-        await storage();
-        const swept = await notified(runPass(passDeps));
-        releaseWhenIdle(observed.tracker.snapshot());
-        return swept;
-      },
-      triggered: (triggered) => notified(runPass(passDeps, triggered)),
-      passed: (count) => {
-        const lastPassAt = new Date().toISOString();
-        Object.assign(health, { passes: count, lastPassAt, stopping: stop.stopping() });
-        observed.tracker.update({ passes: count, lastPassAt });
-      },
-    }).finally(() => {
-      stopStorage();
-      lifecycle.dispose();
-    });
-    const exit = await lifecycle.finish();
-    await observed.heartbeat.stop({ state: 'stopped' });
-    const stuck = observed.tracker.snapshot().stuck;
-    if (stuck.length > 0) {
-      deps.log({ event: 'stopped', stuck });
-      dependencies.abandon?.();
-    }
-    stop.dispose();
-    server?.close();
-    hooks?.close();
-    runLog.close();
-    return {
-      passes,
-      ...(stuck.length > 0 && { stuck }),
-      ...updateOf(exit),
-    };
-  } finally {
-    await lock?.release();
+      { record: eventRecorder(record).record, log: deps.log },
+    ),
+  );
+  const retained = { prune: (before: string) => runLog.prune(before) };
+  const prune = retention(retained, ctx.config.owner?.runLog?.retentionDays);
+  const storage = storageSweep({
+    ...{ env: ctx.env, home: ctx.home, owner },
+    ...{ record: eventRecorder(record).record, log: deps.log },
+  });
+  const watch = createWatch({ forgeFor: deps.forgeFor, log: deps.log, wake: stop.nudge });
+  const hooks = await listenForWebhooks(webhooks, watch.receive, deps.log);
+  const passDeps = {
+    ...{ ...deps, admit, comments: watch.comments },
+    ...{ queueWatch: observed.queueWatch, reserved: observed.reserved },
+    ...((poll > 0 || webhooks) && { settled: settledItems() }),
+  };
+  const notified = daemonNotify({
+    config: ctx.config.owner?.notifications,
+    channels,
+    ...{ read: runLog.query, record: eventRecorder(record).record, log: deps.log },
+    ...{ dryRun: ctx.dryRun, fetch: dependencies.fetch ?? fetch },
+  });
+  return { server, prune, storage, watch, hooks, passDeps, notified };
+}
+
+interface Started {
+  setup: Setup;
+  session: Session;
+  services: Awaited<ReturnType<typeof startServices>>;
+  previous: DaemonStatus | undefined;
+}
+
+/** Runs passes until the daemon stops, then shuts down what it started. */
+async function serve(
+  ctx: CommandContext,
+  dependencies: DaemonDependencies,
+  { setup, session, services, previous }: Started,
+): Promise<DaemonResult> {
+  const { interval, poll, stop, registry } = setup;
+  const { runLog, record, health, deps, observed } = session;
+  const { server, prune, storage, watch, hooks, passDeps, notified } = services;
+  const lifecycle = await startLifecycle(ctx, registry, dependencies, {
+    ...{ previous, read: runLog.query, record: eventRecorder(record).record, log: deps.log },
+    ...{ stop, tracker: observed.tracker, notify: () => notified(Promise.resolve()) },
+  });
+  const stopStorage = storageTimer(storage);
+  const passes = await runLoop({
+    once: Boolean(ctx.values.once),
+    intervalMs: interval,
+    pollMs: poll,
+    stopping: stop.stopping,
+    wait: stop.wait,
+    watch,
+    sweep: async () => {
+      await lifecycle.check();
+      const pruned = prune();
+      if (pruned) deps.log(pruned);
+      await storage();
+      const swept = await notified(runPass(passDeps));
+      releaseWhenIdle(observed.tracker.snapshot());
+      return swept;
+    },
+    triggered: (triggered) => notified(runPass(passDeps, triggered)),
+    passed: (count) => {
+      const lastPassAt = new Date().toISOString();
+      Object.assign(health, { passes: count, lastPassAt, stopping: stop.stopping() });
+      observed.tracker.update({ passes: count, lastPassAt });
+    },
+  }).finally(() => {
+    stopStorage();
+    lifecycle.dispose();
+  });
+  const exit = await lifecycle.finish();
+  await observed.heartbeat.stop({ state: 'stopped' });
+  const stuck = observed.tracker.snapshot().stuck;
+  if (stuck.length > 0) {
+    deps.log({ event: 'stopped', stuck });
+    dependencies.abandon?.();
   }
+  stop.dispose();
+  server?.close();
+  hooks?.close();
+  runLog.close();
+  return {
+    passes,
+    ...(stuck.length > 0 && { stuck }),
+    ...updateOf(exit),
+  };
 }
 
 /** Plugin revisions materialized for the pass are released once no item still runs. */
