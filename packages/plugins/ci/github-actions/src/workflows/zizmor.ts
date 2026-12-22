@@ -17,7 +17,7 @@ export type AnchoredZizmorFinding = ZizmorFinding & { anchor: string };
  * token; it reads the workflows, actions, and a `zizmor.yml` the repository may have, and runs
  * nothing from them.
  */
-export const zizmorTool: ToolRequirement = {
+const zizmorTool: ToolRequirement = {
   name: 'zizmor',
   version: '1.33.1',
   launcher: 'uvx',

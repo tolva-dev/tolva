@@ -1,13 +1,17 @@
 import type { Step } from '@tolva/core';
+import { reviseFirst } from '../rejection.ts';
 import { repairFor } from './repairs.ts';
 import type { ReviseSnapshot } from './snapshot.ts';
 
 /**
  * Pure: at most one repair for a pull request, expecting the head it saw. tolva's own pull request
- * behind its base gets the base first, before any agent repair, so its checks run on current code.
+ * behind its base gets the base first, before any agent repair, so its checks run on current code;
+ * a head Verify rejected for no effect is left for Land to close, with no base brought in.
  */
 export function decideRevise(snapshot: ReviseSnapshot): Step {
   if (!snapshot.pushable) return askBot(snapshot);
+  if (closing(snapshot))
+    return { action: undefined, reason: 'tolva/verify rejected this head; Land closes it' };
   const update = updateReason(snapshot);
   if (update) return push(snapshot, 'update', update);
   if (snapshot.blockedThisHead)
@@ -23,6 +27,11 @@ export function decideRevise(snapshot: ReviseSnapshot): Step {
       reason: 'neither revise.fix, revise.test, nor a repair agent is configured',
     };
   return push(snapshot, mode, `would ${mode}`);
+}
+
+/** Land closes a rejected head unless Revise gets its one try, so the base is not brought in. */
+function closing(snapshot: ReviseSnapshot): boolean {
+  return snapshot.rejected && !reviseFirst(snapshot.repairable, snapshot.attempts);
 }
 
 /** Why tolva's own pull request should take its base now, if it should. */

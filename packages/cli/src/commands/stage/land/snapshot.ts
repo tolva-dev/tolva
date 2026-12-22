@@ -11,6 +11,7 @@ import {
   type LandRules,
   type Waiting,
 } from './gates.ts';
+import { readRejection, type Rejection } from './rejection.ts';
 import { aheadInTrain } from './train.ts';
 
 /** Facts about one pull request that Land decides on; policy comes from the base branch. */
@@ -21,6 +22,8 @@ export interface LandSnapshot extends Observed {
   verifying: boolean;
   /** Why Land must wait despite verification: a decision or an unfinished or failed review. */
   waiting?: Waiting;
+  /** `tolva/verify` rejected tolva's own change on the head: Land closes it. */
+  rejection?: Rejection;
   allowed: boolean;
   rule: number | null;
   repairable: boolean;
@@ -51,6 +54,7 @@ export async function readLand(
   const train = { land, policy: ctx.config.repo?.scheduler ?? {}, now: new Date() };
   const updating = allowed && verified && !waiting && !pull.draft && pull.mergeability === 'behind';
   const ahead = updating ? await aheadInTrain(forge, pull, train) : undefined;
+  const rejection = await readRejection(ctx, forge, pull, checks, decision.origin);
   return {
     pull,
     verified,
@@ -62,6 +66,7 @@ export async function readLand(
     base: pull.baseSha,
     labels: pull.labels,
     ...(waiting && { waiting }),
+    ...(rejection && { rejection }),
     ...(ahead !== undefined && { ahead }),
     ...(held && { held }),
   };

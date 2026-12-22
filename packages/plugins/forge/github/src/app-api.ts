@@ -6,7 +6,7 @@ export interface AppSettings {
   privateKey: string;
 }
 
-export type AppApi = <T>(method: string, path: string, token: string) => Promise<T | undefined>;
+type AppApi = <T>(method: string, path: string, token: string) => Promise<T | undefined>;
 
 export interface AppContext {
   api: AppApi;

@@ -1,11 +1,17 @@
-import { reviseAttemptPrefix, type Observed, type RebaseRequest } from '@tolva/core';
-import { fromRepository, type ForgeView, type PullRequestDetails } from '@tolva/forge';
+import type { Observed, RebaseRequest } from '@tolva/core';
+import {
+  fromRepository,
+  type ForgeView,
+  type PullRequestDetails,
+  type RepoRef,
+} from '@tolva/forge';
 import type { CommandContext } from '@tolva/runtime/cli/command.ts';
 import { heldBy } from '@tolva/runtime/stage/hold.ts';
 import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 import type { RepairAgent } from './pushed.ts';
 import { rebaseRequest } from './repairs.ts';
+import { rejectedBy, repairableFailures, reviseAttempts } from '../rejection.ts';
 import { baseDistance, type BaseDistance } from './behind.ts';
 import { headMarks, type HeadMarks } from './marks.ts';
 
@@ -34,6 +40,10 @@ export interface ReviseSnapshot extends Observed, HeadMarks {
   attemptLimit: number;
   /** The names of the failed checks on the head, `tolva/review` aside. */
   failing: string[];
+  /** `tolva/verify` rejected tolva's own change on this head; Land closes it. */
+  rejected: boolean;
+  /** The failed checks besides tolva's own verdicts, which a rejected head may still repair. */
+  repairable: string[];
   /** `revise.fix` or `revise.test` is set. */
   configured: boolean;
   /** An agent can repair the failing checks. */
@@ -58,8 +68,7 @@ export async function readRevise(
     forge.checks(pull.headSha),
   ]);
   const origin = originOf(pull, bots, forge.repo);
-  const pushable =
-    (settings.push ?? defaultPush).includes(origin) && fromRepository(pull, forge.repo);
+  const pushable = mayPush(settings, origin, pull, forge.repo);
   const owned = pushable && ownOrigins.includes(origin);
   const { base, behind } = await distanceOf(ctx, pull, owned);
   return {
@@ -72,16 +81,28 @@ export async function readRevise(
     behind,
     ...headMarks([pull.body, ...comments], pull.headSha, pushable ? base : undefined),
     ...(settings.refreshBehind && { refreshBehind: settings.refreshBehind }),
-    attempts: comments.filter((comment) => comment.includes(reviseAttemptPrefix)).length,
+    attempts: reviseAttempts(comments),
     attemptLimit: settings.attempts ?? defaultAttempts,
     failing: checks
       .filter((check) => check.name !== 'tolva/review' && check.conclusion === 'failure')
       .map((check) => check.name),
+    rejected: rejectedBy(checks, origin) !== undefined,
+    repairable: repairableFailures(checks),
     configured: Boolean(settings.fix?.length || settings.test),
     agent: repairAgent(ctx, agents, forges) !== undefined,
     ...(rebase && { rebase }),
     ...(held && { held }),
   };
+}
+
+/** Whether Revise may push to the pull request: its origin is in `revise.push`, its branch here. */
+export function mayPush(
+  settings: { push?: readonly string[] | undefined },
+  origin: string,
+  pull: PullRequestDetails,
+  repo: RepoRef,
+): boolean {
+  return (settings.push ?? defaultPush).includes(origin) && fromRepository(pull, repo);
 }
 
 /** Only tolva's own pull requests are measured against the base: the others are never updated. */

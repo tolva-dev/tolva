@@ -32,6 +32,7 @@ export function fakeForge(overrides: Partial<Forge> = {}): Forge {
     upsertComment: vi.fn(async () => 'https://github.com/o/r/pull/1#issuecomment-1'),
     updateBranch: vi.fn(async () => undefined),
     merge: vi.fn(async () => ({ merged: true, sha: 'm'.repeat(40), message: 'merged' })),
+    closePullRequest: vi.fn(async () => undefined),
     addLabels: vi.fn(async () => undefined),
     removeLabel: vi.fn(async () => undefined),
     ensureLabels: vi.fn(async () => undefined),

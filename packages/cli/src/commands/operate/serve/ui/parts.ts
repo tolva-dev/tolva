@@ -70,6 +70,7 @@ const tones: Record<string, string> = {
   error: 'bad',
   negative: 'bad',
   block: 'bad',
+  reject: 'bad',
   breach: 'bad',
   running: 'good',
   stopped: 'bad',

@@ -96,7 +96,10 @@ splits into commit statuses and check runs; `setStatus` takes a `GateState`. The
 summary, annotations) and is present only when the credential's `checkRuns` says the identity may
 post them; without it the writer posts a commit status. Readers treat a status's `description` and a
 check run's `title` alike (`gateNote`), so Land, the merge train, and the review and revise
-snapshots read `tolva/verify` and `tolva/review` from either. A `Credential` carries
+snapshots read `tolva/verify` and `tolva/review` from either. The optional
+`closePullRequest(number)` closes a pull request unmerged, as Land does with tolva's own change
+Verify rejected: GitHub sets its state to `closed`, GitLab sends the merge request `state_event:
+close`, and Bitbucket declines the pull request; without it the `pull-close` write fails. A `Credential` carries
 the normalized `Identity`, a token function, a description, and any problem the owner should fix;
 `repo:doctor` prints those, and a `MissingCredentialError` says what stops working without one.
 A `Forge` extends `ForgeSite`: the verify and review reports link blobs and commits through its
