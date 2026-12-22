@@ -1,4 +1,4 @@
-import { chmod, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { concurrently } from '../locks/processes.fixtures.ts';
@@ -26,6 +26,12 @@ async function racedFetches(locked: boolean) {
   await writeFile(slow, '#!/bin/sh\nsleep 0.4\nexec git-upload-pack "$@"\n');
   await chmod(slow, 0o755);
   git('config', 'remote.origin.uploadpack', slow);
+  // Holds each fetch's ref locks long enough that unserialized fetches always overlap.
+  const hooks = join(root, '..', 'hooks');
+  await mkdir(hooks);
+  const hook = '#!/bin/sh\ncat >/dev/null\nif [ "$1" = prepared ]; then sleep 0.4; fi\n';
+  await writeFile(join(hooks, 'reference-transaction'), hook, { mode: 0o755 });
+  git('config', 'core.hooksPath', hooks);
   const gateDir = join(root, '..', 'gate');
   const gate = await startGate(gateDir, processes);
   const module = new URL('./fetch.fixtures.ts', import.meta.url);
