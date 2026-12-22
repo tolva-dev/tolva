@@ -121,16 +121,30 @@ whatever `verify.tradeoff.never` lists are never offset. Overrides apply after o
 
 ## Verdict
 
-| Verdict          | When                                            | Status posted                 |
-| ---------------- | ----------------------------------------------- | ----------------------------- |
-| `reject`         | At least one `reject` finding                   | `failure`, "reject: why"      |
-| `fail`           | At least one `block` finding                    | `failure`                     |
-| `needs-decision` | No `block`, at least one `decide`               | `pending`, "needs a decision" |
-| `pending`        | A check is still running and nothing blocks yet | `pending`                     |
-| `pass`           | Only `inform` findings, or none                 | `success`                     |
+| Verdict          | When                                            | Status posted                            |
+| ---------------- | ----------------------------------------------- | ---------------------------------------- |
+| `reject`         | At least one `reject` finding                   | `failure`, "reject: why"                 |
+| `fail`           | At least one `block` finding                    | `failure`                                |
+| `needs-decision` | No `block`, at least one `decide`               | `pending`, "needs a decision: kind: why" |
+| `pending`        | A check is still running and nothing blocks yet | `pending`                                |
+| `pass`           | Only `inform` findings, or none                 | `success`                                |
 
 `needs-decision` is not a failure: Land waits on it, and the report puts the question first
-([report](../stages/verify/report.md)).
+([report](../stages/verify/report.md)). Its status title names each deciding finding's kind and
+message (`tolva: needs a decision: transition/over-budget: 491 changed lines exceed the budget of
+300`), so Land can tell what is asked without the report.
+
+### Owned decisions
+
+For tolva's own change (origin `improve` or `build`) the owner is not asked to decide forever: Land
+settles it by the base branch's [`owned` policy](../stages/land.md#owned-decisions). A decision
+asked on an older base is verified again on the current one, so a later policy (such as reject)
+applies; an Improve change over the diff budget is closed and proposed again in smaller parts; one
+the recorded `judge-tradeoff` answer found unjustified is closed when `owned.judge` is on; and a
+decision still open after `owned.decideAfter` (24 hours by default) is closed with the reason,
+recorded for Learn, and cooled down. Nothing here accepts a change: only a person's
+`/tolva accept` turns a decision into a merge. A person's pull request and a dependency update are
+unchanged.
 
 ### Reject
 
@@ -167,12 +181,12 @@ and for trust levels ([learning](../model/learning.md)).
 
 ## Where it applies
 
-| Consumer        | Findings from                                                | Uses the verdict to                                                                                 |
-| --------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `stage:verify`  | CI, features, indicators, signals, coverage, transition, API | Post `tolva/verify` and the report                                                                  |
-| `stage:review`  | Model and external reviewers                                 | Post `tolva/review` and the review                                                                  |
-| `stage:land`    | Both statuses and their findings                             | Merge on `pass`, wait on `needs-decision`, escalate on `fail`, close tolva's own change on `reject` |
-| `quality:check` | Signals and indicators                                       | `--fail-on` as a shortcut for effect rules                                                          |
+| Consumer        | Findings from                                                | Uses the verdict to                                                                                                                |
+| --------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `stage:verify`  | CI, features, indicators, signals, coverage, transition, API | Post `tolva/verify` and the report                                                                                                 |
+| `stage:review`  | Model and external reviewers                                 | Post `tolva/review` and the review                                                                                                 |
+| `stage:land`    | Both statuses and their findings                             | Merge on `pass`, wait on `needs-decision` (settle tolva's own by policy), escalate on `fail`, close tolva's own change on `reject` |
+| `quality:check` | Signals and indicators                                       | `--fail-on` as a shortcut for effect rules                                                                                         |
 
 Plugins add checks that emit findings with their own kinds; the defaults for a new kind are
 `inform` until a rule says otherwise.

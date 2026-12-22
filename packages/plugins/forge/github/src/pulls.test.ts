@@ -95,7 +95,10 @@ describe('pull requests and checks', () => {
         {
           check_runs: [
             { name: 'ci', status: 'completed', conclusion: 'success', html_url: 'a' },
-            { name: 'lint', status: 'in_progress', conclusion: null, html_url: 'b' },
+            {
+              ...{ name: 'lint', status: 'in_progress', conclusion: null, html_url: 'b' },
+              started_at: '2026-12-06T01:00:00Z',
+            },
             { name: 'e2e', status: 'completed', conclusion: 'timed_out', html_url: 'c' },
             { name: 'docs', status: 'completed', conclusion: 'skipped', html_url: 'd' },
             {
@@ -118,6 +121,7 @@ describe('pull requests and checks', () => {
               state: 'success',
               target_url: 'f',
               description: 'tolva: needs a decision',
+              updated_at: '2026-12-13T02:00:00Z',
             },
             { context: 'legacy', state: 'pending', target_url: null },
             { context: 'broken', state: 'error', target_url: null },
@@ -138,6 +142,9 @@ describe('pull requests and checks', () => {
     ]);
     expect(checks.find((c) => c.name === 'info')?.title).toBe('Review rate limited');
     expect(checks.find((c) => c.name === 'circleci')?.description).toBe('tolva: needs a decision');
+    expect(checks.find((c) => c.name === 'lint')?.at).toBe('2026-12-06T01:00:00Z');
+    expect(checks.find((c) => c.name === 'circleci')?.at).toBe('2026-12-13T02:00:00Z');
+    expect(checks.find((c) => c.name === 'ci')?.at).toBeUndefined();
   });
 
   it('sets a commit status with a truncated description', async () => {

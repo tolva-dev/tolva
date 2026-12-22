@@ -136,6 +136,13 @@ const cases: Array<[string, unknown, string]> = [
   ['release/verified', { version: '1.0.0', pack: [] }, 'verified 1.0.0: no package smoke'],
   ['release/published', { tag: 'v1', commit: 'abcdef123' }, 'released v1 at abcdef1'],
   ['storage/pruned', pruned, 'daemon removed 2 from tools'],
+  ['daemon/exit', { reason: 'signal', pid: 4, signal: 'SIGTERM' }, 'daemon 4 SIGTERM'],
+  ['daemon/exit', { reason: 'error', pid: 4, message: 'boom' }, 'daemon 4 error: boom'],
+  [
+    'daemon/exit',
+    { reason: 'update', pid: 4, update: { from: '1.0.0', to: '1.1.0', outcome: 'applied' } },
+    'daemon 4 update 1.0.0 -> 1.1.0 applied',
+  ],
   ['plugin/unknown', {}, ''],
 ];
 

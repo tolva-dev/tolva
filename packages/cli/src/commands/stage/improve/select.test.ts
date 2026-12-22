@@ -47,7 +47,7 @@ describe('choose', () => {
     const closedAt = '2026-10-01T00:00:00Z';
     const pulls = {
       open: [branchFor('a/open')],
-      closed: [{ headRef: branchFor('a/old'), merged: false, closedAt }],
+      closed: [{ number: 1, headRef: branchFor('a/old'), merged: false, closedAt }],
     };
     expect(
       choose([candidate('a/open'), candidate('a/old')], pulls, settings, now).candidate?.rule,

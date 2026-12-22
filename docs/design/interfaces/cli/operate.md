@@ -17,7 +17,9 @@ password is refused: git's credential helper holds credentials.
 tolva operate:daemon [--loops record,review,revise,land,learn,improve,decisions,triage,build,cases,promote,release]
                      [--jobs <n>]
                      [--interval <s>] [--poll <s>] [--webhook <[host:]port>] [--health <port>] [--once]
+                     [--self-update]
 tolva operate:daemon --drain
+tolva operate:daemon --install-service [--env-file <path>] [--dry-run] [daemon options]
 ```
 
 Loops are `record`, `review`, `revise`, `land`, `learn`, `improve`, `decisions`, `triage`, `build`,
@@ -95,11 +97,62 @@ tolva operate:daemon --drain [--timeout <s>]   # default 10800
 `--drain` does this to the daemon already running on the machine: it sends SIGTERM to the pid in the
 status file and waits until that process has exited or `--timeout` passes (`result.drained`: the
 `pid`, null when none was running, `waitedMs`, `exited`, and `stuck`, the stuck items the daemon left,
-plus the running ones when the wait timed out; exit code 1 on a timeout). A self-update runs `tolva operate:daemon --drain`, replaces the code, and starts the daemon again; under
-systemd, `systemctl --user stop` sends the same SIGTERM, and `TimeoutStopSec` bounds the wait. On start and then once a day it prunes the run log to counts past
+plus the running ones when the wait timed out; exit code 1 on a timeout). Under systemd,
+`systemctl --user stop` sends the same SIGTERM, and `TimeoutStopSec` bounds the wait.
+
+`--self-update` (opt-in) keeps the daemon on current code. Before a sweep, at most every 15
+minutes, it looks for newer code of its own: run from a git checkout whose `origin` is one of the
+configured repositories (tolva on tolva), it fetches and compares HEAD with the default branch;
+run from an installed package, it asks the registries the ecosystems name for a later stable
+release (through the release cache, so within a day). A checkout with local changes or commits of
+its own is left alone, logged once as an `update` line with `skipped`. When there is newer code
+the daemon logs an `update` line, shows `updating` in its status, and drains as on SIGTERM: never
+mid-run. Once drained it moves the checkout to the new commit (a fast-forward, or a detached
+checkout moved) and runs the new commit's `daemon.rebuild` steps whose globs match a changed path
+(tolva's own: `pnpm install` for manifests and the lockfile, `cargo install` of the engine for
+`crates/`), or installs the release with the registry's install command (npm: `npm install
+--global`). It then starts again on the new code: under a supervisor it exits with code 75 for the
+supervisor to restart it; without one it starts its successor, detached, on the same output, and
+exits. A step that fails moves the checkout back, reruns the steps, and the daemon restarts on the
+old code; that commit or version is not tried again (the `daemon/exit` event records it as
+`failed`). `--once` never updates. The steps run the repository's own commands from its default branch, as the daemon is about
+to run that commit's code anyway; `--self-update` is the owner's opt-in to both.
+
+```yaml
+# .tolva/config.yml of the repository the daemon runs from
+daemon:
+  rebuild:
+    - when: [pnpm-lock.yaml, '**/package.json']
+      run: pnpm install --frozen-lockfile
+    - when: ['crates/**', Cargo.lock]
+      run: cargo install --locked --path crates/tolva-metrics
+```
+
+`--install-service` writes a user service that runs this invocation of the daemon (its options,
+the Node.js binary and script it was started with, and its working directory) and restarts it when
+it fails: a systemd user unit (`~/.config/systemd/user/tolva.service`, `Restart=on-failure`) on
+Linux and WSL, a launchd agent (`~/Library/LaunchAgents/dev.tolva.daemon.plist`, `KeepAlive` on an
+unclean exit) on macOS. The unit carries the PATH and tolva's own location variables
+(`XDG_*_HOME`, `TOLVA_CONFIG`, `TOLVA_TMP`, `TOLVA_DAEMON_STATUS`) and never a secret: tokens go
+in the owner's environment file (`--env-file`, default `~/.config/tolva/env`, `KEY=value` lines),
+which systemd reads as `EnvironmentFile` and launchd through `sh` before the daemon starts. tolva
+never writes that file; it says to create it, or to `chmod 600` one others can read. It prints the
+commands that enable the service (`systemctl --user enable --now tolva.service`,
+`loginctl enable-linger`, or `launchctl bootstrap`), after `--drain` when a daemon already runs,
+and runs none of them; `--dry-run` shows the unit and writes nothing.
+
+Every daemon records a `daemon/exit` event and an `exit` line as it ends, with the reason:
+`signal` (and which), `once`, `update`, or `error` for an error nothing caught, after which it
+notifies and exits 1. A daemon that died without one (killed, the out-of-memory killer, a Node.js
+heap abort, a machine that stopped: these look alike) is found by the next daemon at start, from
+the status it left, and recorded as `crashed` with its last heartbeat. `error` and `crashed` go to
+the owner's notification channels ([notifications](../decisions.md#notifications)).
+
+On start and then once a day it prunes the run log to counts past
 `runLog.retentionDays` (owner config, default 90; [retention](../../structure/run-log.md#retention-and-privacy)).
 Before every sweep it removes the temp run directories of processes that are gone, and on its first
-sweep and then hourly it keeps every store to the owner's `storage` budgets as
+sweep and then hourly, also between sweeps when a pass runs long, it keeps every store to the
+owner's `storage` budgets as
 [`operate:prune`](#operateprune) does, logging a `storage` line and recording `storage/pruned`
 when something went ([storage](../../structure/scheduler.md#storage)).
 
@@ -256,7 +309,8 @@ pid runs. The web UI reads the same envelope from `GET /api/operate:status`.
 - `daemon`: null when no daemon has run here, else `pid`, `alive`, `state` (`running`, `draining`,
   `stopped`), `startedAt`, `heartbeatAt`, `loops`, `jobs`, `intervalMs`, `pollMs`, `passes`,
   `lastPassAt`, `errors`; `queue` (the current pass's items not started yet) and `running` and
-  `stuck` items, each with `repo`, `kind`, `subject`, `version`, and for running and stuck ones
+  `stuck` items, `supervisor` (`systemd`, `launchd`, or null when nothing restarts it) and, while a
+  self-update drains, `updating` (the commit or version); each item with `repo`, `kind`, `subject`, `version`, and for running and stuck ones
   `startedAt` and `deadlineAt`; `limited` items with their `reason` (and `until` for `quota` and a
   subscription window at its ceiling); and
   `quotas`, one per forge credential: `key`, `limit`, `remaining`, `resetAt`, `observedAt`.
@@ -280,7 +334,8 @@ tolva operate:prune [--dry-run] [--json]
 ```
 
 It removes tool cache and release cache entries and recordings older than their store's
-`maxAgeDays`, then the least recently written ones until the store fits `maxSizeMb`; the clones of
+`maxAgeDays`, then, once a store is over `maxSizeMb`, the least recently written ones until it is
+at 90% of it, so it stays under the limit between prunes; the clones of
 repositories no longer in `repositories` (unless `storage.clones.keepUnlisted`, and never with no
 repositories configured); and temp run directories whose process is gone or that were untouched
 for `storage.temp.maxAgeHours`. `--dry-run` lists what would go and removes nothing. When it

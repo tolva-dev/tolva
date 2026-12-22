@@ -29,7 +29,9 @@ function declined(
 
 describe('lessonsFrom', () => {
   it('says why Verify rejected an improvement Land closed', () => {
-    const rejected = new Map([[1, '`coverage/lines` before 99.2 %, after 99.2 %']]);
+    const rejected = new Map([
+      [1, 'tolva/verify rejected it: `coverage/lines` before 99.2 %, after 99.2 %'],
+    ]);
     expect(lessonsFrom([declined(1, 'a/one', ['f1'])], [], rejected)).toEqual([
       {
         rule: 'a/one',
@@ -167,6 +169,33 @@ describe('stage:learn', () => {
       planned,
     );
     expect(planned.out.join('\n')).toContain('planned: would open a pull request\n`f1` of `a/one`');
+  });
+
+  it('learns nothing from an improvement closed to be split, and why one stayed undecided', async () => {
+    const event = (pull: number, outcome: 'oversized' | 'undecided', fingerprints: string[]) => ({
+      ...{ id: `${pull}`, run: 'r', at: '2026-11-20T00:00:00.000Z', v: 1, repo: 'o/r' },
+      ...{ subject: { kind: 'repository' }, version: 'c1', kind: 'improve/declined' },
+      payload: { rule: `a/${pull}`, fingerprints, outcome, reason: 'why', pull },
+    });
+    const events = [event(533, 'oversized', ['f1', 'f2']), event(490, 'undecided', ['f3'])];
+    const history = (query: EventQuery) =>
+      (events as RunEvent[]).filter((e) => matchesQuery(e, query));
+    const closed = [declined(533, 'a/533', ['f1', 'f2']), declined(490, 'a/490', ['f3'])];
+    const io = fakeIo({}, { history });
+    await run(
+      ['stage:learn', '--json', '--dry-run'],
+      [
+        learnCommand(async () => fakeForge({ closedPullRequests: vi.fn(async () => closed) })),
+      ] as never,
+      io,
+    );
+    expect(JSON.parse(io.out.join('\n')).result.entries).toEqual([
+      {
+        rule: 'a/490',
+        fingerprint: 'f3',
+        reason: 'improvement closed unmerged: #490 (closed undecided: why)',
+      },
+    ]);
   });
 
   it('learns nothing from fork pull requests named like improvements or a learn branch', async () => {

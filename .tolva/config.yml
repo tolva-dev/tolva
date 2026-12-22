@@ -34,10 +34,20 @@ modules:
 land:
   - match: { origin: improve }
     action: merge
+  # Dependency bumps that pass Verify (with its dependency review) merge on their own; majors still
+  # wait for a person.
+  - match: { origin: dependency, update: [patch, minor] }
+    action: merge
 
 # How many Improve pull requests may be open at once.
 improve:
   wip: 6
+  # Up to two open pull requests per module, so one stuck change does not stop a module's work.
+  budgets:
+    coverage: 2
+    complexity: 2
+    duplicates: 2
+    unused: 2
 
 # Each workspace package is measured, recorded, and verified on its own beside the repository.
 packages:
@@ -52,3 +62,11 @@ revise:
   # The perf recipe benchmarks the base and every round of a change with this command.
   bench: scripts/bench-revise.sh
   profile: scripts/profile-engine.sh timings
+
+# A daemon running from a checkout of tolva with --self-update rebuilds what the new commit needs.
+daemon:
+  rebuild:
+    - when: [pnpm-lock.yaml, package.json, '**/package.json', pnpm-workspace.yaml]
+      run: pnpm install --frozen-lockfile --prefer-offline --silent
+    - when: ['crates/**', Cargo.lock, Cargo.toml, rust-toolchain.toml]
+      run: cargo install --locked --quiet --path crates/tolva-metrics

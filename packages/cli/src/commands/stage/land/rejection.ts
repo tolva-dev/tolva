@@ -45,5 +45,11 @@ export function rejectionStep({ reason, revising }: Rejection): LandStep {
       reason: 'tolva/verify rejected this head; Revise gets one try at the failing checks first',
     };
   const why = reason ? `: ${reason}` : '';
-  return { state: 'rejected', action: 'close', reason: `tolva/verify rejected this head${why}` };
+  const close = { outcome: 'rejected' as const, reason };
+  return {
+    state: 'rejected',
+    action: 'close',
+    reason: `tolva/verify rejected this head${why}`,
+    close,
+  };
 }

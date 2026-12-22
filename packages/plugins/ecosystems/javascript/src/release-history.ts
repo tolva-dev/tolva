@@ -17,4 +17,5 @@ export const npmReleaseHistory: ReleaseHistorySource = {
     ) as Record<string, string>;
     return { ...(typeof latest === 'string' && { latest }), dates };
   },
+  install: (name, version) => ['npm', 'install', '--global', `${name}@${version}`],
 };

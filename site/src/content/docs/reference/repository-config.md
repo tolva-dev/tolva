@@ -122,6 +122,11 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `land[].match.label` | `string \| string[]` | — |
 | `land[].match.area` | `string \| string[]` | — |
 | `land[].action` | `'merge' \| 'comment'` *required* | — |
+| `owned` | `object` | How Land settles tolva's own pull requests (Build, Improve) that wait for a decision. Read from the pull request's base branch. |
+| `owned.reverify` | `boolean` | Bring the base into an own pull request whose decision was asked on an older base, so the current policy and verify code judge it again (default true). |
+| `owned.split` | `boolean` | Close an own pull request over the diff budget so Improve proposes it again with fewer signals, without the cool-down (default true). |
+| `owned.decideAfter` | `number \| null` | Hours a decision on an own pull request may stay open before Land closes it, records why for Learn, and Improve cools its signals down (default 24; `null` waits for a person). |
+| `owned.judge` | `boolean` | Close an own pull request when the `judge-tradeoff` answer Verify recorded for its head says its intent does not justify the trade-off (default false). The judge never accepts a change. |
 | `areas` | `map of string[]` | — |
 | `packages` | `object` | Packages below the root, measured and recorded one by one beside the repository; none without this key. |
 | `packages.detect` | `boolean` | Read the workspaces the ecosystems declare (pnpm, npm, yarn, Cargo, go.work, Gradle, Maven); true by default. |
@@ -168,6 +173,10 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `revise.profile` | `string` | A shell command whose output (such as an engine's timings) is attached to the perf recipe's agent task as data. Read from the default branch only. |
 | `revise.attempts` | `number` | — |
 | `revise.refreshBehind` | `number` | Bring the base into tolva's own green pull requests (Build, Improve) once they are this many commits behind it, so Verify judges them against the current base. Off when unset. |
+| `daemon` | `object` | — |
+| `daemon.rebuild` | `object[]` | Steps `operate:daemon --self-update` runs, in order, in its own checkout of this repository once it moved to a new default-branch commit, each when a changed path matches one of its globs; read from that commit only. |
+| `daemon.rebuild[].when` | `string[]` *required* | Globs of changed paths, relative to the repository root, that call for this step. |
+| `daemon.rebuild[].run` | `string` *required* | A shell command run at the repository root. |
 | `scheduler` | `object` | — |
 | `scheduler.tiers` | `('merge-ready' \| 'unblocking' \| 'people-waiting' \| 'decisions-defaulting' \| 'revise' \| 'verify-review' \| 'improve' \| 'ledger')[]` | — |
 | `scheduler.defaultingWindowHours` | `number` | — |

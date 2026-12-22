@@ -9,7 +9,7 @@ import { readLand, type LandSnapshot } from './snapshot.ts';
 import { decideLandStep, stepOf, type LandStep } from './steps.ts';
 import { writeAccess } from '@tolva/runtime/writer/access.ts';
 import { landWrites } from './writes.ts';
-import { rejectedEvents } from './close.ts';
+import { closedBy, closedEvents } from './close.ts';
 import { throwFailure, type Writer } from '@tolva/runtime/writer/writer.ts';
 import { pullSubject, withSubjectLock } from '@tolva/runtime/locks/subject.ts';
 import { commandSpecs } from '../../../command-specs.ts';
@@ -69,8 +69,7 @@ function recorded(
   { pull, action, applied }: { pull: PullRequestDetails; action: Action; applied: Applied },
 ): Applied {
   if (!applied.closed) return applied;
-  const reason = action.payload?.rejection ?? '';
-  rejectedEvents(repo, pull, reason).forEach(ctx.events.record);
+  closedEvents(repo, pull, closedBy(action)).forEach(ctx.events.record);
   return applied;
 }
 
