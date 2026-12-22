@@ -13,7 +13,8 @@ export function renderPackages(report: AnyReport): string {
 }
 
 function renderPackage(pkg: AnyPackage): string[] {
-  const indicators = pkg.aspects.flatMap((aspect) => aspect.indicators);
+  const aspects: readonly { indicators: readonly AnyIndicator[] }[] = pkg.aspects;
+  const indicators = aspects.flatMap((aspect) => aspect.indicators);
   const notable = indicators.filter(isNotable);
   const more = notable.length - shownIndicators;
   return [

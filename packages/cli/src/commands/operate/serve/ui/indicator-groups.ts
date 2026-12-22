@@ -1,4 +1,5 @@
 import type { IndicatorSeries } from '../../indicators/series.ts';
+import { noLinks, type ForgeLinks } from './forge-links.ts';
 import { html, raw, type Html } from './html.ts';
 import { seriesCard } from './indicator-card.ts';
 import { byCategory, type CategoryGroup } from './indicator-categories.ts';
@@ -7,7 +8,7 @@ import { byCategory, type CategoryGroup } from './indicator-categories.ts';
  * The series under their categories: an index with each category's counts, then one collapsible
  * section per category, open when any of its indicators is breached, near, dipping, or worsening.
  */
-export function categorizedCards(series: IndicatorSeries[]): Html {
+export function categorizedCards(series: IndicatorSeries[], links: ForgeLinks = noLinks): Html {
   const groups = byCategory(series);
   return html`<nav class="category-index" aria-label="Indicator categories">
       <ul>
@@ -22,10 +23,10 @@ export function categorizedCards(series: IndicatorSeries[]): Html {
         )}
       </ul>
     </nav>
-    ${groups.map(categorySection)}`;
+    ${groups.map((group) => categorySection(group, links))}`;
 }
 
-function categorySection(group: CategoryGroup): Html {
+function categorySection(group: CategoryGroup, links: ForgeLinks): Html {
   const { category, series } = group;
   const open = group.breaches + group.warnings + group.worse > 0;
   return html`<details class="category" id="category-${category.id}" ${open ? raw(' open') : ''}>
@@ -36,7 +37,7 @@ function categorySection(group: CategoryGroup): Html {
       >
       ${counts(group)}
     </summary>
-    <div class="cards">${series.map(seriesCard)}</div>
+    <div class="cards">${series.map((each) => seriesCard(each, links))}</div>
   </details>`;
 }
 

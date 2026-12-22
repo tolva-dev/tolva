@@ -50,7 +50,8 @@ project toolchain: one per subcommand of the tolva-metrics engine (`tolva-metric
 `tolva-metrics:history`, `tolva-metrics:duplicates`, `tolva-metrics:graph`) and one per pinned local
 tool (lizard, jscpd, knip, gitleaks, osv-scanner, …), derived from the tools the check modules
 require, so a module that adds a tool adds its producer; `tolva-metrics:api`, the exported API
-Verify diffs, is registered on its own since no module runs it. Their outputs go into the bundle's
+Verify diffs, and `tolva-metrics:behavior`, the entry points and test names of the trade-off's gains,
+are registered on their own since no module runs them. Their outputs go into the bundle's
 `tolva-tools` artifact. A plugin's producer with its own `run` (a benchmark harness, say) runs
 first, through the same recording tool runner.
 
@@ -263,6 +264,24 @@ daemon read bundles without changes.
   A private project needs a CircleCI API token, `ci.circleci.token` in the owner config or
   `CIRCLE_TOKEN`; `ci.circleci.project` overrides the project slug taken from `origin`
   (`gh/<owner>/<name>`). The token is only sent to CircleCI and never reaches an agent.
+
+### Logs of failing checks
+
+Besides artifacts, a CI may offer the logs of the jobs behind the failing checks on a commit
+(`CiProvider.failedLogs`, [providers](providers.md#ciprovider)). Only Revise reads them, to hand a
+failing pull request's job logs to its repair agent
+([revise](../stages/revise.md#repairing-failing-checks)). A log is untrusted data from outside
+tolva:
+
+- it is read with the forge's or the CI's credential inside tolva; no agent receives a token;
+- secrets are masked before it is written anywhere (`redactSecrets` in `@tolva/core`: the
+  environment's secret values, tokens by their shape, `Authorization` headers, URL credentials,
+  secret-named variables, private keys), and each log is capped at its last 4 MiB;
+- it is written to a scratch directory outside the worktree, in the run's managed temp directory,
+  and removed after the task, so it is never committed;
+- its text never goes into a prompt: the task names the files, which the agent reads as data.
+
+GitHub Actions and GitLab CI offer them; CircleCI and Bitbucket Pipelines do not yet.
 
 ## CI templates and actions
 

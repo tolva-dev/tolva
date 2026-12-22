@@ -3,6 +3,7 @@ import type { ForgeProvider } from '@tolva/plugin';
 import { bitbucketForge } from './bitbucket.ts';
 import { bitbucketCredential, type BitbucketCredential } from './identity.ts';
 import { parseRemote } from './remote.ts';
+import { bitbucketSite } from './site.ts';
 
 /** The `bitbucket` forge: Bitbucket Cloud remotes on bitbucket.org, a token, and the REST API 2.0. */
 export function bitbucketProvider(): ForgeProvider<RepoRef, Credential, Forge> {
@@ -20,6 +21,7 @@ export function bitbucketProvider(): ForgeProvider<RepoRef, Credential, Forge> {
         ...(username !== undefined && { username }),
       });
     },
+    site: bitbucketSite,
     credentialEnvPrefixes: ['BITBUCKET_'],
   };
 }

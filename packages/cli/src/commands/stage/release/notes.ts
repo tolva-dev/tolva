@@ -9,7 +9,7 @@ import { draftEvents } from '../../repo/init/draft-event.ts';
 import { notesTask, type NotesInput } from './notes-task.ts';
 
 /** The stage `draft-release-notes` calls are recorded and budgeted under. */
-export const notesWork = 'release';
+const notesWork = 'release';
 
 export interface NotesSources {
   repo: string;

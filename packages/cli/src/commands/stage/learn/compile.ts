@@ -17,8 +17,15 @@ export interface IgnoreEntry {
   reason?: string | undefined;
 }
 
-/** Turns improvements closed unmerged since the last learn pull request into ignore entries. */
-export function lessonsFrom(closed: ClosedPull[], ignore: IgnoreEntry[]): IgnoreEntry[] {
+/**
+ * Turns improvements closed unmerged since the last learn pull request into ignore entries; one
+ * Land closed because Verify rejected it says why (`rejected`, by pull request number).
+ */
+export function lessonsFrom(
+  closed: ClosedPull[],
+  ignore: IgnoreEntry[],
+  rejected: ReadonlyMap<number, string> = new Map(),
+): IgnoreEntry[] {
   const since = lastLesson(closed);
   const declined = closed.flatMap((pull) => {
     const marker =
@@ -33,6 +40,7 @@ export function lessonsFrom(closed: ClosedPull[], ignore: IgnoreEntry[]): Ignore
       lessonFor(
         rule,
         declined.filter((pull) => pull.rule === rule),
+        rejected,
       ),
     )
     .filter((entry) => !known(entry, ignore));
@@ -51,8 +59,9 @@ export function lastLesson(closed: ClosedPull[]): number {
 function lessonFor(
   rule: string,
   pulls: { number: number; fingerprints: string[] }[],
+  rejected: ReadonlyMap<number, string>,
 ): IgnoreEntry[] {
-  const numbers = pulls.map((pull) => `#${pull.number}`).join(', ');
+  const numbers = pulls.map((pull) => withWhy(pull.number, rejected)).join(', ');
   if (pulls.length > 1) return [{ rule, reason: `improvements closed unmerged: ${numbers}` }];
   const fingerprints = [...new Set(pulls.flatMap((pull) => pull.fingerprints))];
   return fingerprints.map((fingerprint) => ({
@@ -60,6 +69,11 @@ function lessonFor(
     fingerprint,
     reason: `improvement closed unmerged: ${numbers}`,
   }));
+}
+
+function withWhy(number: number, rejected: ReadonlyMap<number, string>): string {
+  const why = rejected.get(number);
+  return why === undefined ? `#${number}` : `#${number} (tolva/verify rejected it: ${why})`;
 }
 
 export function known(entry: IgnoreEntry, ignore: IgnoreEntry[]): boolean {

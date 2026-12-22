@@ -23,6 +23,7 @@ export function firstPrompt(agent: Agent, task: AgentTask, cwd: string): FirstPr
     cwd,
     ...split(agent, systemPrompt(layers), taskPrompt(task)),
     mode: task.mode === 'edit' ? 'write' : 'read',
+    ...(task.readDirs?.length && { readDirs: task.readDirs }),
     ...(task.session && { session: task.session }),
     ...(native && { schema }),
   };

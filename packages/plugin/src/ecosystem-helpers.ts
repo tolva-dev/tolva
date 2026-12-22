@@ -1,5 +1,6 @@
 import type { FileSystem } from './contract.ts';
 import type { CommentMarkers } from './ecosystem-checks.ts';
+import type { Locked } from './ecosystem.ts';
 
 /** Numeric parts of a version, as `['3', '12', '1']` for `v3.12.1`. */
 export function versionParts(version: string): string[] {
@@ -61,6 +62,12 @@ export async function filesMention(
 ): Promise<boolean> {
   const texts = await Promise.all(paths.map((path) => fs.read(path)));
   return texts.some((text) => text?.includes(word));
+}
+
+/** Locked packages without repeats of a name and version, sorted by them; the last repeat stays. */
+export function uniqueLocked(entries: Locked[]): Locked[] {
+  const byKey = new Map(entries.map((entry) => [`${entry.name} ${entry.version}`, entry]));
+  return [...byKey.keys()].toSorted().flatMap((key) => byKey.get(key) ?? []);
 }
 
 /** Comments of C-like languages: `//` and `/*`, and `*` opening a line inside a block comment. */

@@ -1,16 +1,17 @@
 import type { OpenEntry } from '../../decisions/live.ts';
-import { href, html, link, time, type Html } from './html.ts';
+import { noLinks, subjectLink, type ForgeLinks } from './forge-links.ts';
+import { html, time, type Html } from './html.ts';
 import { badge } from './parts.ts';
 
 /**
  * One decision with a submit button per answer, an argument field when an answer takes one, and a
  * reason. The buttons start disabled; the page script enables them where answers can be posted.
  */
-export function decisionCard(decision: OpenEntry, index: number): Html {
+export function decisionCard(decision: OpenEntry, index: number, links = noLinks): Html {
   const id = `d${index}`;
   return html`<article class="card decision" aria-labelledby="${id}-q">
     <p class="muted">
-      ${where(decision)} · ${badge(decision.topic)}
+      ${where(decision, links)} · ${badge(decision.topic)}
       ${decision.live === 'open' ? '' : badge('unchecked')}
     </p>
     <h3 id="${id}-q">${decision.question}</h3>
@@ -35,11 +36,10 @@ export function decisionCard(decision: OpenEntry, index: number): Html {
   </article>`;
 }
 
-function where(decision: OpenEntry): Html {
+function where(decision: OpenEntry, links: ForgeLinks): Html {
+  const kind = decision.where.startsWith('pull/') ? 'pull' : 'issue';
   const text = `${decision.repo}#${decision.number}`;
-  return decision.where.startsWith('pull/')
-    ? link(href('/pull', { repo: decision.repo, number: decision.number }), text)
-    : html`<span>${text}</span>`;
+  return subjectLink(links, decision.repo, { kind, number: decision.number }, text);
 }
 
 function fields(decision: OpenEntry, id: string): Html {

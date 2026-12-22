@@ -32,6 +32,22 @@ export const agentUsage = z.object({
   costUsd: z.number().nonnegative().optional(),
 });
 
+/** How a call is billed, the plan when known, and the plan's rate-limit windows after the call. */
+export const agentBilling = z.object({
+  mode: z.enum(['subscription', 'metered']),
+  plan: z.string().optional(),
+  windows: z
+    .array(
+      z.object({
+        name: z.string(),
+        usedPercent: z.number().min(0),
+        resetsAt: z.string().optional(),
+        windowMinutes: z.number().positive().optional(),
+      }),
+    )
+    .optional(),
+});
+
 export const agentRun = z.object({
   agent: z.string(),
   model: z.string().optional(),
@@ -39,6 +55,7 @@ export const agentRun = z.object({
   rounds: z.int().nonnegative(),
   durationMs: z.number().nonnegative(),
   usage: agentUsage,
+  billing: agentBilling.optional(),
 });
 
 const pathWhy = z.object({ path: z.string(), why: z.string() });

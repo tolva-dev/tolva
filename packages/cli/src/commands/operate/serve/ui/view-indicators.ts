@@ -1,4 +1,5 @@
 import type { IndicatorSeries } from '../../indicators/series.ts';
+import { noLinks, type ForgeLinks } from './forge-links.ts';
 import { html, raw, type Html } from './html.ts';
 import { seriesCard } from './indicator-card.ts';
 import { categorizedCards } from './indicator-groups.ts';
@@ -17,14 +18,14 @@ const ranges = ['30', '90', '365', 'all'];
 export const indicatorsView: View = {
   path: '/indicators',
   label: 'Indicators',
-  async render({ ctx, repo, query }) {
+  async render({ ctx, repo, query, forge }) {
     const range = ranges.includes(query.get('range') ?? '') ? (query.get('range') as string) : '90';
     const since = sinceFor(range, new Date());
     const argv = ['operate:indicators', ...repoFlag(repo), ...(since ? ['--since', since] : [])];
-    const read = await readCommand<IndicatorsResult>(ctx, argv);
+    const [read, links] = await Promise.all([readCommand<IndicatorsResult>(ctx, argv), forge]);
     return {
       title: 'Indicators',
-      body: html`${rangeForm(repo, range)}${indicatorsBody(read, () => true, categorizedCards)}`,
+      body: html`${rangeForm(repo, range)}${indicatorsBody(read, () => true, categorizedCards, links)}`,
       refresh: 300,
     };
   },
@@ -59,13 +60,16 @@ function rangeForm(repo: string | undefined, range: string): Html {
 export function indicatorsBody(
   read: Read<IndicatorsResult>,
   filter: (series: IndicatorSeries) => boolean = () => true,
-  cards: (series: IndicatorSeries[]) => Html = plainCards,
+  cards: (series: IndicatorSeries[], links: ForgeLinks) => Html = plainCards,
+  links = noLinks,
 ): Html {
   if (!read.ok) return notice(`Could not read the indicators: ${read.error}`);
   const series = read.result.series.filter(filter);
-  return series.length === 0 ? empty('No indicator values recorded in this range.') : cards(series);
+  return series.length === 0
+    ? empty('No indicator values recorded in this range.')
+    : cards(series, links);
 }
 
-function plainCards(series: IndicatorSeries[]): Html {
-  return html`<div class="cards">${series.map(seriesCard)}</div>`;
+function plainCards(series: IndicatorSeries[], links: ForgeLinks): Html {
+  return html`<div class="cards">${series.map((each) => seriesCard(each, links))}</div>`;
 }

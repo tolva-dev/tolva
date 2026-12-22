@@ -89,11 +89,12 @@ async function ecosystemEntries(
 }
 
 /** The tools at a revision, answered first by its bundle; without one, no bundle at all. */
-function toolsAt(ctx: CommandContext, revision: string, bundle?: BundledTools): ToolSource {
+export function toolsAt(ctx: CommandContext, revision: string, bundle?: BundledTools): ToolSource {
   return toolSource(ctx, ctx.cwd, revision, bundle ?? noBundle);
 }
 
-function readsEngine(modules: readonly Module[]): boolean {
+/** Whether an active module reads tolva-metrics, so its subcommands may run. */
+export function readsEngine(modules: readonly Module[]): boolean {
   return modules
     .flatMap((module) => [module.requires, ...module.providers.map((each) => each.requires)])
     .some((requires) => requires?.tools?.some((tool) => tool.name === apiSurfaceTool.name));

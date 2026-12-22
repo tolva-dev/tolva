@@ -6,7 +6,7 @@ import { crateLine } from './cargo-manifest.ts';
  * 0.10.1 --locked`). It searches sources for each crate in `[dependencies]` and runs nothing from
  * the repository; without `--with-metadata` it does not call cargo either.
  */
-export const cargoMacheteTool: ToolRequirement = {
+const cargoMacheteTool: ToolRequirement = {
   name: 'cargo-machete',
   version: '0.10.1',
   releases: { registry: 'crates', name: 'cargo-machete' },

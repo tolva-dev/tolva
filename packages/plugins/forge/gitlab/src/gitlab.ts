@@ -65,6 +65,9 @@ export function gitlabForge(given: GitLabOptions): Forge {
     api: { forge: 'gitlab', json: (path) => request('GET', path), bytes: downloader(options) },
     updateBranch: (number, expectedHead) => updateBranch(request, number, expectedHead),
     merge: (number, sha, title) => mergeRequest(request, number, sha, title),
+    closePullRequest: async (number) => {
+      await request('PUT', `/merge_requests/${number}`, { state_event: 'close' });
+    },
     updateBody: async (number, body) => {
       await request('PUT', `/merge_requests/${number}`, { description: body });
     },

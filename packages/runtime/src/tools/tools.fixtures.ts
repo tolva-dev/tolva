@@ -1,13 +1,8 @@
-import {
-  outputOf,
-  toolLabel,
-  type Module,
-  type Provider,
-  type Signal,
-  type ToolRequirement,
-  type ToolSource,
-} from '@tolva/core';
+import { outputOf, toolLabel, type Module, type Signal, type ToolSource } from '@tolva/core';
+import { toy, toyLines as lines } from '@tolva/core/testing';
 import type { System } from '../cli/command.ts';
+
+export { toy };
 
 /** One tool source a command asked the system for, and the tools run through it. */
 export interface ToolCall {
@@ -36,18 +31,6 @@ function printing(stdout: string, runs: string[]): ToolSource {
     },
   };
 }
-
-export const toy: ToolRequirement = {
-  name: 'toy',
-  version: '1.2.3',
-  launcher: 'binary',
-  run: ['{root}'],
-};
-
-const lines: Provider<string[]> = {
-  id: 'toy',
-  run: async ({ tools }) => (await tools.run(toy)).stdout.split('\n').filter(Boolean),
-};
 
 /** A module that needs the `toy` tool: one low signal per line it prints. */
 export const toyModule: Module = {

@@ -67,6 +67,12 @@ describe('requirementFindings', () => {
       subject: 'complexity/cognitive-total',
       message: expect.stringContaining('A refactor must not worsen `complexity/cognitive-total`'),
     });
+    const missed = requirementFindings(
+      evaluateRequirements([{ workType: 'signal-fix', improves: 'graph/cycles' }], {
+        ...{ deltas, workType: 'signal-fix' },
+      }),
+    );
+    expect(missed).toMatchObject([{ kind: 'tradeoff/no-effect', subject: 'graph/cycles' }]);
     const later = [delta('complexity/cognitive-total', 90, 120)];
     const [again] = requirementFindings(
       evaluateRequirements(undefined, { deltas: later, workType: 'refactor' }),

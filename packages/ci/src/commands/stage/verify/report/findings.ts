@@ -5,11 +5,15 @@ import { capped, plural, severityBadges } from '@tolva/runtime/report/markdown.t
 
 const maxAttention = 25;
 const maxInformation = 50;
-const titles = { block: 'Blocks the merge', decide: 'Needs a decision' } as const;
+const titles = {
+  reject: 'Closes the pull request',
+  block: 'Blocks the merge',
+  decide: 'Needs a decision',
+} as const;
 
-/** What blocks and what needs a decision, never collapsed, each with the command that accepts it. */
+/** What rejects, what blocks, and what needs a decision, never collapsed, each with the command that accepts it. */
 export function attention(input: ReportInput): string[] {
-  return (['block', 'decide'] as const).flatMap((effect) => {
+  return (['reject', 'block', 'decide'] as const).flatMap((effect) => {
     const findings = ofEffect(input, effect);
     if (findings.length === 0) return [];
     const lines = capped(findings, maxAttention, (each) => line(input, each, true), 'findings');

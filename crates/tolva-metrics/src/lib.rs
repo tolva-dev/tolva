@@ -6,6 +6,7 @@
 
 pub mod api;
 mod assertions;
+pub mod behavior;
 mod collect;
 mod complexity;
 mod docs;

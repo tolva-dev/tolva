@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { runCheck } from './check.ts';
 import { memoryFs } from '../contracts/fs.fixtures.ts';
-import { outputOf, type Module, type Provider, type Rule } from '../contracts/module.ts';
-import type { ToolRequirement, ToolSource } from '../contracts/plugin.ts';
+import { outputOf, type Module, type Rule } from '../contracts/module.ts';
+import type { ToolSource } from '../contracts/plugin.ts';
+import { toy, toyLines as lines } from '../testing.fixtures.ts';
 
 const facts = { languages: [], packageManagers: [], testRunners: [], ci: [] };
 const fs = memoryFs({});
-const toy: ToolRequirement = { name: 'toy', version: '1.2.3', launcher: 'binary', run: ['{root}'] };
-
-const lines: Provider<string[]> = {
-  id: 'toy',
-  run: async ({ tools }) => (await tools.run(toy)).stdout.split('\n').filter(Boolean),
-};
 
 const rule: Rule = {
   id: 'toy/line',

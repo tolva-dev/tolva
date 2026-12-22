@@ -30,7 +30,7 @@ export interface TradeoffDelta {
 }
 
 /** The most changed parts a delta shows. */
-export const shownParts = 5;
+const shownParts = 5;
 
 /** A value of the change itself, shown beside the deltas but not scored: its finding is weighed. */
 export interface ChangeValue {

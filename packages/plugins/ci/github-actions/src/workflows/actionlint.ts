@@ -15,7 +15,7 @@ import { workflowGlob } from '../workflows.ts';
  * shellcheck and pyflakes integrations are turned off, so the output does not depend on what else
  * the machine has installed.
  */
-export const actionlintTool: ToolRequirement = {
+const actionlintTool: ToolRequirement = {
   name: 'actionlint',
   version: '1.7.12',
   releases: { registry: 'github', name: 'rhysd/actionlint' },

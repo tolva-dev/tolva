@@ -21,6 +21,14 @@ export interface FileCoverage {
   covered: number[];
 }
 
+/** The coverage of one file from its hit counts by line; lines with no hits are uncovered. */
+export function lineCoverage(path: string, lines: Map<number, number>): FileCoverage {
+  const entries = [...lines.entries()].toSorted(([a], [b]) => a - b);
+  const covered = entries.filter(([, hits]) => hits > 0).map(([line]) => line);
+  const uncovered = entries.filter(([, hits]) => hits === 0).map(([line]) => line);
+  return { path, found: entries.length, hit: covered.length, uncovered, covered };
+}
+
 export interface TestCase {
   name: string;
   classname: string;

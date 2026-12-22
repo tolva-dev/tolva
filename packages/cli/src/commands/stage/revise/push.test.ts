@@ -5,7 +5,7 @@ import { branch, repository } from './revise.fixtures.ts';
 
 const settings = (fix: string[]): PushSettings => ({
   ...{ fix, lockfile: undefined, lockfiles: [], test: undefined, agent: undefined },
-  ...{ isTest: () => false, repository: 'o/r' },
+  ...{ isTest: () => false, repository: 'o/r', checks: ['test'], logs: [] },
 });
 
 async function repair(mode: PushMode, fix: string[], moved = false) {

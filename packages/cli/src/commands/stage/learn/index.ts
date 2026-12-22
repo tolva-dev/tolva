@@ -13,7 +13,7 @@ import {
   type Proposal,
 } from '@tolva/runtime/writer/proposal.ts';
 import type { ForgeFactory } from '../../quality/fix/index.ts';
-import { declinedSince } from '../improve/declined.ts';
+import { declinedSince, type Declined } from '../improve/declined.ts';
 import {
   lastLesson,
   learnBranch,
@@ -79,10 +79,19 @@ async function learn(context: CommandContext, forgeFor: ForgeFactory) {
 /** The lessons of improvements closed unmerged, then of those the fix agent declined. */
 function lessonsOf(ctx: CommandContext, forge: ForgeView, closed: ClosedPull[]): IgnoreEntry[] {
   const ignore = ctx.config.repo?.improve?.ignore ?? [];
-  const pulled = lessonsFrom(closed, ignore);
   const since = new Date(lastLesson(closed)).toISOString();
   const declined = declinedSince(ctx.events.query, slugOf(forge.repo), since);
+  const pulled = lessonsFrom(closed, ignore, rejectedReasons(declined));
   return [...pulled, ...lessonsFromDeclines(declined, [...ignore, ...pulled])];
+}
+
+/** Why Verify rejected each improvement Land closed, by pull request number. */
+function rejectedReasons(declined: readonly Declined[]): Map<number, string> {
+  return new Map(
+    declined.flatMap(({ outcome, pull, reason }) =>
+      outcome === 'rejected' && pull !== undefined ? [[pull, reason] as const] : [],
+    ),
+  );
 }
 
 /** The commit adding the entries to the config on the default branch, as the forge's identity. */

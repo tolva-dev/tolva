@@ -138,6 +138,9 @@ scheduler:
     calls: 200 # per UTC day
     costUsd: 20
     monthly: { costUsd: 300 } # per UTC calendar month
+agents:
+  limits:
+    subscription: { session: 80, weekly: 90 } # percent of a flat-rate plan's windows
 ```
 
 ## Concurrency and admission
@@ -169,6 +172,7 @@ and left for a later pass.
 | Write rates                | [writes](writes.md#rate-limits)        | Repository and kind       | Owner config; policy may lower          |
 | Model cost and time        | [budget](llm.md#budgets) per call, day | Call, repository and kind | Owner `agents.budget`; policy may lower |
 | Model calls and cost       | unlimited                              | Machine, per day, month   | Owner `scheduler.budget`                |
+| Subscription utilization   | unlimited                              | Each plan window          | Owner `agents.limits.subscription`      |
 
 An agent item claims the first runner [agent selection](llm.md) would use, and a review every runner
 its panel may use (reviewer and refuter), so agent items mostly run one at a time. Worktrees are
@@ -176,13 +180,18 @@ used by `revise`, `improve`, `learn`, `build-implement`, and `cases`; forge-only
 `decision`, and `promote`.
 
 Admission checks, in order: the hold, the subject lock, the resource limits, the forge quota, the
-budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
+subscription ceilings, the budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
 
 - **Hold.** Read once per repository per pass; it stops the kinds that change code, branches, or
   history (`revise`, `update-base`, `regenerate`, `merge`, `improve`, `learn`, `build-round`,
   `build-implement`, `cases`, `promote`, `release`).
 - **Forge quota.** Every item calls the forge; an exhausted quota holds every item, and one inside
   the reserve holds every tier but the reserve tiers ([forge quota](#forge-quota)).
+- **Subscription ceilings.** For items that call a model: a flat-rate plan window an agent last
+  reported at or over the owner's ceiling for it (`agents.limits.subscription`, percent per window
+  name: `session` for the 5-hour window, `weekly`, ...) holds them, `limited` with the window as the
+  reason and its reset as `until`, until the window resets
+  ([agent calls](run-log.md#agent-calls)). Any agent's window holds every agent item.
 - **Budgets.** For items that call a model: the machine-wide daily budget, the machine-wide and
   the repository's monthly budgets (`scheduler.budget.monthly`, `agents.budget.monthly`, counted
   from this UTC month's reports, `monthly budget of $300 for the machine spent`), then the
@@ -190,6 +199,7 @@ budgets, and the write rate counters (`commands/operate/daemon/admission.ts`):
   item's kind, except `build-round`, whose rounds and plans report as `build`, so both admission
   and `stage:build` count `agents.budget.daily.kinds.build`. A `cases` item and every
   `feature:cases` run report as `cases`, so `agents.budget.daily.kinds.cases` limits them.
+  USD counts metered calls only: a subscription call adds its calls but no cost.
   What remains today, summed from `agent/report` usage in the run log, is compared with the item's
   `cost`: an item is held back once the day's budget is spent, or when its estimate does not fit in
   what is left; without an estimate only the first applies. The per-call budget

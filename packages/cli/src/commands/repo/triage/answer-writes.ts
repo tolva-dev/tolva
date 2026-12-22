@@ -23,7 +23,7 @@ export function ideaAnswerWrites(idea: Issue, verb: IdeaVerb, answer: Answer): W
 }
 
 /** Pure: what tolva says on the idea when it applies an owner's answer. */
-export function ideaAnswerComment(verb: IdeaVerb, { by, reason }: Answer): string {
+function ideaAnswerComment(verb: IdeaVerb, { by, reason }: Answer): string {
   return [`@${by} chose \`${verb}\`: ${said[verb]}`, ...(reason ? [`Reason: ${reason}`] : [])].join(
     '\n\n',
   );

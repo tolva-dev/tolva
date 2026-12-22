@@ -1,13 +1,13 @@
 import { featureStatuses, type FeatureStatus, type RuntimeResult } from '@tolva/core';
 import type { FeatureView } from '../../feature/views.ts';
 
-export interface ClaimRow {
+interface ClaimRow {
   text: string;
   /** The newest default-branch result of the claim's cases; null while none is recorded. */
   result: RuntimeResult | null;
 }
 
-export interface FeatureRow {
+interface FeatureRow {
   id: string;
   title: string;
   path: string;

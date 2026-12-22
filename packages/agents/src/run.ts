@@ -1,10 +1,11 @@
 import type { AgentRun } from '@tolva/plugin';
 import type { AgentName, AgentResult } from './agent.ts';
 
-/** What the runner adds to a report: who answered, in which session, how often, and what it cost. */
+/** What the runner adds to a report: who answered, in which session, how often, what it cost, and how it was billed. */
 export function runOf(agent: AgentName, results: AgentResult[], durationMs: number): AgentRun {
   const model = results.findLast((result) => result.model)?.model;
   const session = results.findLast((result) => result.session)?.session;
+  const billing = results.findLast((result) => result.billing)?.billing;
   return {
     agent,
     ...(model && { model }),
@@ -12,6 +13,7 @@ export function runOf(agent: AgentName, results: AgentResult[], durationMs: numb
     rounds: results.length,
     durationMs,
     usage: usageOf(results),
+    ...(billing && { billing }),
   };
 }
 

@@ -24,6 +24,8 @@ export const agentTaskRecord = z.object({
   files: z.array(z.object({ path: z.string(), why: z.string() })),
   attachments: z.array(text.extend({ name: z.string() })),
   constraints: z.array(z.string()),
+  /** Directories outside the worktree the agent could read; absent when none. */
+  readDirs: z.array(z.string()).optional(),
   budget: z.object({ timeoutMs: z.number().optional(), maxCostUsd: z.number().optional() }),
   rounds: z.int().positive(),
   session: z.string().optional(),
@@ -75,6 +77,7 @@ export function taskRecord(task: AgentTask, layers: readonly PromptLayer[] = [])
     files: context.files,
     attachments: context.attachments.map(({ name, text }) => ({ name, ...digestOf(text) })),
     constraints: task.constraints,
+    ...(task.readDirs?.length && { readDirs: task.readDirs }),
     budget: task.budget,
     rounds: task.rounds,
     ...(task.session !== undefined && { session: task.session }),

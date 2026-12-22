@@ -22,7 +22,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verdicts[].match.subject` | `string \| string[]` | — |
 | `verdicts[].match.origin` | `string \| string[]` | — |
 | `verdicts[].match.area` | `string \| string[]` | — |
-| `verdicts[].effect` | `'block' \| 'decide' \| 'inform'` *required* | — |
+| `verdicts[].effect` | `'reject' \| 'block' \| 'decide' \| 'inform'` *required* | — |
 | `intents` | `object` | How far model intents are trusted per kind; lowers the default, never raises it. |
 | `intents.comment` | `'perform' \| 'record' \| 'drop'` | — |
 | `intents.suppress` | `'perform' \| 'record' \| 'drop'` | — |
@@ -73,7 +73,8 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `verify.tradeoff.require[].slack` | `number` | How many of its scales a `notWorse` indicator may get worse by; 0 by default. |
 | `verify.tradeoff.normalize` | `object` | Score size-like indicators of work that adds capability against the growth of the code, not by their absolute delta. |
 | `verify.tradeoff.normalize.workTypes` | `string[]` | The work types whose size-like indicators are scored against the change; `[feature-slice]` by default, `[]` for none. |
-| `verify.tradeoff.normalize.origins` | `string[]` | The origins whose pull requests no work type was given to are scored the same way; `[human, build]` by default. |
+| `verify.tradeoff.normalize.origins` | `string[]` | The origins whose pull requests no work type was given to are scored against the growth their measured gains explain; `[human, build]` by default. |
+| `verify.tradeoff.normalize.linesPerGain` | `number` | Lines of code each measured gain (entry point, behavior test, or promoted claim) explains for a pull request without a work type; 50 by default. |
 | `verify.tradeoff.normalize.indicators` | `string[]` | Indicator ids or groups scored against the change; the indicators whose metric is `kind: size` by default, `[]` for none. |
 | `verify.tradeoff.judge` | `boolean` | Ask a bounded `judge-tradeoff` call whether the intent justifies a neutral trade-off; off by default. |
 | `agents` | `object` | — |
@@ -166,6 +167,7 @@ Every key is optional unless its type says *required*. `<name>` stands for any k
 | `revise.bench` | `string` | A shell command that runs the benchmarks and prints a tolva-bench file; the perf recipe runs it on the base and on every change. Read from the default branch only. |
 | `revise.profile` | `string` | A shell command whose output (such as an engine's timings) is attached to the perf recipe's agent task as data. Read from the default branch only. |
 | `revise.attempts` | `number` | — |
+| `revise.refreshBehind` | `number` | Bring the base into tolva's own green pull requests (Build, Improve) once they are this many commits behind it, so Verify judges them against the current base. Off when unset. |
 | `scheduler` | `object` | — |
 | `scheduler.tiers` | `('merge-ready' \| 'unblocking' \| 'people-waiting' \| 'decisions-defaulting' \| 'revise' \| 'verify-review' \| 'improve' \| 'ledger')[]` | — |
 | `scheduler.defaultingWindowHours` | `number` | — |

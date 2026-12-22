@@ -55,12 +55,13 @@ function reportPayload<K extends AgentKind>(
   };
 }
 
-/** What a call's `agent/report` carries of its run: its model, usage, task, and report. */
+/** What a call's `agent/report` carries of its run: its model, usage, billing, task, and report. */
 export function callUsage<K extends AgentKind>(outcome: TaskOutcome<K>) {
   const run = outcome.ok ? outcome.report.run : outcome.run;
   return {
     ...(run.model !== undefined && { model: run.model }),
     usage: { calls: run.rounds, ...run.usage },
+    ...(run.billing !== undefined && { billing: run.billing }),
     tasks: [outcome.task.id],
     ...(outcome.ok && { reports: [outcome.report] }),
   };

@@ -1,7 +1,7 @@
 import type { Severity } from '@tolva/plugin';
 
-export type FindingEffect = 'block' | 'decide' | 'inform';
-export type Verdict = 'pass' | 'needs-decision' | 'pending' | 'fail';
+export type FindingEffect = 'reject' | 'block' | 'decide' | 'inform';
+export type Verdict = 'pass' | 'needs-decision' | 'pending' | 'fail' | 'reject';
 
 /** One observation of a check, normalized so every check speaks the same language. */
 export interface Finding {
@@ -85,6 +85,8 @@ export const defaultEffects: readonly EffectRule[] = [
   { match: { kind: 'transition/over-budget' }, effect: 'decide' },
   { match: { kind: 'transition/ignores-added' }, effect: 'decide' },
   { match: { kind: 'tradeoff/requirement-unmet' }, effect: 'decide' },
+  { match: { kind: 'tradeoff/no-effect', origin: 'improve' }, effect: 'reject' },
+  { match: { kind: 'tradeoff/no-effect' }, effect: 'decide' },
   { match: { kind: 'release/approval' }, effect: 'decide' },
   { match: { kind: 'release/pack-failed' }, effect: 'block' },
   { match: { kind: 'release/tag-missing' }, effect: 'decide' },
@@ -107,7 +109,8 @@ export function effectOf(
 
 /**
  * Gives every finding its effect (rules, then the evidence cap, then overrides for this head) and
- * derives the verdict: any block fails, any decide needs a decision, running checks keep it pending.
+ * derives the verdict: any reject closes the change, any block fails, any decide needs a decision,
+ * running checks keep it pending.
  */
 export function judge(
   findings: readonly Finding[],
@@ -126,28 +129,33 @@ export function judge(
     const ruled = capped(finding, effectOf(finding, options.rules ?? [], options.context));
     return withOverrides(offset(ruled, offsets, options.context), overrides);
   });
-  const rejected = overrides.find((override) => override.action === 'reject');
-  const effects = judged.map((finding) => finding.effect);
-  const verdict: Verdict =
-    rejected || effects.includes('block')
-      ? 'fail'
-      : effects.includes('decide')
-        ? 'needs-decision'
-        : options.pending
-          ? 'pending'
-          : 'pass';
+  const rejected = overrides.some((override) => override.action === 'reject');
+  const verdict = verdictOf(
+    judged.map((finding) => finding.effect),
+    rejected,
+    options.pending,
+  );
   return { verdict, findings: judged };
+}
+
+function verdictOf(effects: FindingEffect[], rejected: boolean, pending?: boolean): Verdict {
+  if (effects.includes('reject')) return 'reject';
+  if (rejected || effects.includes('block')) return 'fail';
+  if (effects.includes('decide')) return 'needs-decision';
+  return pending ? 'pending' : 'pass';
 }
 
 function capped(finding: Finding, effect: FindingEffect): Judged {
   const evidenced = Boolean(finding.evidence?.path ?? finding.evidence?.url);
-  if (effect === 'block' && finding.source === 'model' && !evidenced)
-    return { ...finding, effect: 'decide', because: 'no evidence to block on' };
+  if (ranks[effect] >= ranks.block && finding.source === 'model' && !evidenced)
+    return { ...finding, effect: 'decide', because: `no evidence to ${effect} on` };
   return { ...finding, effect };
 }
 
-const ranks: Record<FindingEffect, number> = { inform: 0, decide: 1, block: 2 };
+const ranks: Record<FindingEffect, number> = { inform: 0, decide: 1, block: 2, reject: 3 };
+/** A reject is never offset: a change that does not do what it claims has nothing to trade. */
 const lower: Record<FindingEffect, FindingEffect> = {
+  reject: 'reject',
   block: 'decide',
   decide: 'inform',
   inform: 'inform',
@@ -160,7 +168,8 @@ function offset(
 ): Judged {
   const found = offsets.find((each) => matches(each, finding, context));
   const effect = found && (found.effect ?? lower[finding.effect]);
-  if (!found || !effect || ranks[effect] >= ranks[finding.effect]) return finding;
+  if (!found || !effect || finding.effect === 'reject' || ranks[effect] >= ranks[finding.effect])
+    return finding;
   return { ...finding, effect, because: `${finding.effect} → ${effect} by ${found.because}` };
 }
 

@@ -1,7 +1,11 @@
 import { subjectText } from '../decisions/decisions.ts';
 import type { RunEvent } from '../events/run-event.ts';
+import { billingModeOf, meteredCostUsd, type BillingMode } from './billing.ts';
 
-/** What model calls used: calls, tokens (cache reads and writes are part of the input), and cost. */
+/**
+ * What model calls used: calls, tokens (cache reads and writes are part of the input), and the
+ * cost of the metered ones; a subscription call costs nothing per call.
+ */
 export interface UsageTotals {
   calls: number;
   inputTokens: number;
@@ -23,6 +27,7 @@ export interface UsageRecord extends UsageTotals {
   agent: string;
   /** The model that answered, `unknown` when the runner did not say. */
   model: string;
+  billing: BillingMode;
 }
 
 /** The event kinds a usage summary reads. */
@@ -56,6 +61,8 @@ function recordOf(event: Report, recipe: string): UsageRecord {
     ...{ at: event.at, repo: event.repo, subject: subjectText(event.subject) },
     ...{ stage, recipe, agent, model: modelOf(event.payload) },
     ...totalsOf(usage),
+    costUsd: meteredCostUsd(event.payload),
+    billing: billingModeOf(event.payload),
   };
 }
 

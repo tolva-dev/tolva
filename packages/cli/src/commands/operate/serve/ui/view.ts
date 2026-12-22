@@ -1,4 +1,6 @@
+import type { ForgeLinks } from './forge-links.ts';
 import type { Html } from './html.ts';
+import type { Scope } from './nav.ts';
 import type { Reader } from './read.ts';
 
 /** What a page is rendered from: the commands it may invoke and the request's query. */
@@ -11,10 +13,14 @@ export interface PageRequest {
   actions: boolean;
   /** Whether the request came from this server's own pages (or a tool), not another site. */
   fromHere: boolean;
+  /** Each repository's forge links, built from its remote with no forge call. */
+  forge: Promise<ForgeLinks>;
 }
 
 interface PageBody {
   title: string;
+  /** One line under the title saying what the page shows. */
+  lede?: string;
   body: Html;
   refresh?: number;
   repoAction?: string;
@@ -24,8 +30,8 @@ interface PageBody {
 export interface View {
   path: string;
   label: string;
-  /** Left out of the navigation, such as the page of one pull request. */
-  hidden?: boolean;
+  /** The scope of a page the navigation does not list. */
+  scope?: Scope;
   render(request: PageRequest): Promise<PageBody>;
 }
 

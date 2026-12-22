@@ -75,6 +75,7 @@ const effectKinds: Partial<Record<WriteKind, string>> = {
   'discussion-summary': 'edit-issue',
   'pull-body': 'body',
   'pull-open': 'pull-request',
+  'pull-close': 'close-pull-request',
 };
 
 function targetOf({ write, number: created }: WriteRecord): string {

@@ -14,6 +14,7 @@ import {
   type Origin,
   type Override,
   type ReviewOutcome,
+  type Verdict,
   type Write,
   writeEffect,
 } from '@tolva/core';
@@ -200,6 +201,32 @@ async function reviewHead(
   if (reviews === 'waiting')
     return done({ number, head, verdict: 'waiting', reason: 'waiting for external reviewers' }, []);
   if (!reviews) return skip(noUpdateReason, noUpdateDetail(request.readers));
+  return judgedReview(ctx, access, reviews, { pull, files, origin, head, patchId, typed });
+}
+
+/** The verdict over every reviewer's outcome, with the overrides answered on this head. */
+async function judgedReview(
+  ctx: CommandContext,
+  access: WriteAccess,
+  reviews: CodeReviews,
+  {
+    pull,
+    files,
+    origin,
+    head,
+    patchId,
+    typed,
+  }: {
+    pull: PullRequestDetails;
+    files: DiffFile[];
+    origin: Origin;
+    head: string;
+    patchId: string;
+    typed: Awaited<ReturnType<typeof typeReview>>;
+  },
+): Promise<Reviewed> {
+  const { number } = pull;
+  const forge = access.view;
   const all = [...(reviews.own ? [reviews.own] : []), ...reviews.external];
   const error = all.find((outcome) => outcome.error)?.error;
   const { overrides, events } = await readVerdictAnswers(forge, number, head);
@@ -210,7 +237,7 @@ async function reviewHead(
   const result = {
     number,
     head,
-    verdict: judged.verdict === 'pending' ? ('waiting' as const) : judged.verdict,
+    verdict: reviewVerdict(judged.verdict),
     patchId,
     ...(overrides.length > 0 && { overrides }),
     ...(typed && { typed: { classification: typed.classification, recipe: typed.recipe } }),
@@ -219,6 +246,12 @@ async function reviewHead(
     ...(error && { reason: error }),
   };
   return finish(ctx, access, result, files, judged.findings);
+}
+
+/** Only Verify closes a change: a reject among review findings fails the review. */
+function reviewVerdict(verdict: Verdict) {
+  if (verdict === 'pending') return 'waiting' as const;
+  return verdict === 'reject' ? ('fail' as const) : verdict;
 }
 
 async function reviewsFor(

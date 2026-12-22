@@ -1,7 +1,7 @@
 # Metrics engine
 
 `tolva-metrics` measures size, complexity, and documentation of source files, finds blocks
-repeated across them, builds the import graph between them, reads their API signatures, and reads
+repeated across them, builds the import graph between them, reads their API signatures and entry points, and reads
 hotspots from the git history, with tree-sitter and gitoxide, in one Rust crate at `crates/tolva-metrics`
 ([#354](https://github.com/tolva-dev/tolva/issues/354)). It replaces the local tools whose only job is
 parsing and counting (lizard and jscpd), so these metrics run everywhere without Python, a network
@@ -336,6 +336,55 @@ on valid code, and to recover around, are tolerated: the `type` of TypeScript's
 an error node while it reads the glob and the source, so such a file is measured and the
 statement is a re-export like `export * from`.
 
+## Behavior
+
+`tolva-metrics behavior` (0.15.0) reads what a file lets the outside call, and the names of its test
+cases, so tolva can tell what a change adds when it compares two revisions: the gains of the
+[trade-off](../stages/verify/tradeoff.md#gains) ([#483](https://github.com/tolva-dev/tolva/issues/483)).
+Each language has one tree-sitter query in `src/behavior/tables/`, read by `src/behavior/`. A pattern
+belongs to a family, `cli` or `http`, and its entries count only in a file that imports one of the
+family's modules, the first one imported naming the `framework`; so `client.get('/users', config)`
+of an axios file is no route, and a file that receives a parser without importing `argparse` declares
+no flag the engine sees.
+
+| Language                    | Commands                                                                                                                                                                     | Flags                                                                                                                                                                | Routes                                                                                                                                           | Modules                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| JavaScript, TypeScript, TSX | `x.command('serve [port]')`, `new Command('name')`                                                                                                                           | `x.option('-f, --force')`, `x.requiredOption(…)`, `new Option(…)`; yargs' bare `option('verbose')`                                                                   | `x.get('/path', handler)` and `post`, `put`, `patch`, `delete`, `options`, `head`, `all`, with a path and a handler                              | commander, yargs; express, fastify, hono, koa-router |
+| Python                      | `@x.command()` and `@x.group()` (the name given, else the function's with `_` as `-`), `subparsers.add_parser('name')`                                                       | `add_argument('-f', '--force')`, `@click.option(…)`, `typer.Option(…, '--force')`; positional ones left out                                                          | `@x.get('/path')` and the other methods, `@x.route('/path', methods=[…])` (`GET` without), `@x.api_route(…)`                                     | click, typer, argparse; fastapi, flask               |
+| Go                          | `&cobra.Command{Use: "serve [flags]"}`, `flag.NewFlagSet("name", …)`                                                                                                         | `cmd.Flags().StringVarP(&v, "name", …)` and every defining method of `Flags()`, `PersistentFlags()`; `flag.String("name", …)` as `-name`, `pflag.String` as `--name` | `x.HandleFunc("/path", h)`, `Handle`, chi's `Get` …, gin's `GET` …, `Any`, `Method("GET", "/path", h)`; Go 1.22's `"GET /path"` names its method | cobra, pflag, flag; chi, gin, echo, net/http         |
+| Rust                        | variants of an enum deriving clap's `Subcommand` in kebab case (`#[command(name = "…")]` renames; `flatten`, `skip`, `external_subcommand` left out), `Command::new("name")` | fields of a struct deriving `Parser` or `Args` (or of a `Subcommand` variant) with `long` (`--field-name`, or `long = "…"`) or only `short`; `.long("name")`         | `.route("/path", get(list).post(create))` (axum, and actix-web's `web::get()`), `#[get("/path")]` and the other methods                          | clap; axum, actix-web, rocket                        |
+
+A route is `METHOD /path`, one per method (`ANY` where none is named: `app.all`, `HandleFunc`
+without a Go 1.22 method), the path as written, so a route mounted under a prefix (`r.Route`,
+`app.use('/api', router)`, `.nest`) reads without it. A path not starting with `/` (`*`, a URL) is no
+route. Flags are the long form when written, else the short one. Java and Ruby have no query yet.
+
+Each file also lists its **`tests`**, the test cases the [smells](#test-cases) read, by `name` and
+first `line`; tolva keeps the tests of every file and the entry points of product files only, as a
+test's routes are fixtures. Files are read in parallel and sorted by path, entries by line, then
+kind and name. Unreadable files and files with syntax errors are listed in **`unmeasured`**, as
+`api` lists them, and tolva compares nothing in them.
+
+The report has a `schema` of its own. `tests/behavior.rs` checks every file of `tests/behavior/<language>`
+against its directory's `expected.json`: real code from the projects and commits each file's first
+line names (express, fastify, commander, yargs, hono, FastAPI, Flask, click, typer, CPython's
+`json.tool`, cobra-cli, gofmt, chi, gin, `golang/example`, clap, axum, actix-web), the JavaScript
+and TypeScript stored as `<name>.fixture`, beside cases that must not count.
+
+```json
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "src/main.rs",
+      "language": "rust",
+      "entries": [{ "line": 27, "kind": "command", "name": "behavior", "framework": "clap" }],
+      "tests": [{ "name": "parses_flags", "line": 240 }]
+    }
+  ]
+}
+```
+
 ## History
 
 `tolva-metrics history` reads the git history with [gitoxide](https://github.com/GitoxideLabs/gitoxide)
@@ -380,6 +429,7 @@ tolva-metrics duplicates [--root DIR] [--min-tokens 50] [--min-lines 5] [--abstr
                          [--abstract-literals] [--pretty] [--timings] [PATH...]
 tolva-metrics graph [--root DIR] [--pretty] [--timings] [PATH...]
 tolva-metrics api [--root DIR] [--pretty] [--timings] [PATH...]
+tolva-metrics behavior [--root DIR] [--pretty] [--timings] [PATH...]
 tolva-metrics history [--root REPO] [--rev HEAD] [--since 180] [--min-coupling 3]
                       [--max-changeset 30] [--pretty] [--timings]
 ```
@@ -1103,3 +1153,6 @@ grammars are MIT.
    [API surface](#api-surface)): signatures per file in 0.11.0, the base ↔ head API diff, the
    `api/breaking-change` and `api/added` findings, `api/breaking-changes` in the trade-off, and
    breaking changes making a release major.
+10. **Behavior** (first slice, [#483](https://github.com/tolva-dev/tolva/issues/483),
+    [Behavior](#behavior)): CLI commands and flags, HTTP routes, and test names per file in 0.15.0,
+    the gains of the trade-off, and `tradeoff/untested-capability`.

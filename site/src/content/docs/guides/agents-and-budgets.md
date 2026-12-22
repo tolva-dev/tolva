@@ -1,6 +1,6 @@
 ---
 title: Agents, models, and budgets
-description: Pick the agent and model per task, run attempts, cap what model calls may spend per call, per day, per month, and per work, and see what they cost.
+description: Pick the agent and model per task, run attempts, cap what model calls may spend per call, per day, per month, and per work, keep a flat-rate plan's rate limits in reserve, and see what calls cost or use.
 sidebar:
   order: 5
 ---
@@ -101,11 +101,39 @@ the machine spent`), retried on a later pass, and the daemon can [notify you](no
 when a daily or monthly budget is spent. `operate:status` shows today's spend against each daily
 budget and this month's against each monthly one.
 
+## Flat-rate plans
+
+When Claude Code is logged in to a Claude plan (Pro, Max) or Codex to a ChatGPT plan (Plus, Pro),
+calls cost nothing each: the plan limits use by rate-limit windows instead, such as a 5-hour
+session window and a weekly one. tolva tells the two apart per call from what each CLI reports
+(Claude Code's login type and its rate-limit events, Codex's plan and `rate_limits`), and records
+the billing mode, the plan, and the windows after the call on every `agent/report`.
+
+- **Metered calls** (an API key, Bedrock, Vertex) are priced in USD, and the USD budgets above
+  count them.
+- **Subscription calls** count their calls and tokens, never money, whatever list price the CLI
+  quotes. The `calls` budgets still count them.
+
+To keep part of a plan for yourself, set a ceiling per window in the owner config:
+
+```yaml
+# ~/.config/tolva/config.yml
+agents:
+  limits:
+    subscription: { session: 80, weekly: 90 } # percent; also any other window an agent reports, such as weekly-opus
+```
+
+While a window an agent last reported is at or over its ceiling, the daemon starts no agent work
+(`limited`, with the window's reset as `until`) and resumes once the window resets; work that calls
+no model, such as landing, goes on. `operate:status` and the web UI's **Queue** page show each
+window's utilization against its ceiling and when it resets.
+
 ## Seeing the spend
 
-Every agent call records its agent, model, input and output tokens, cache reads and writes, and
-cost in the run log, as the runner's CLI reports them: Claude Code reports tokens and cost, Codex
-reports tokens only, so its calls count no cost.
+Every agent call records its agent, model, input and output tokens, cache reads and writes,
+billing mode, and cost in the run log, as the runner's CLI reports them: Claude Code reports tokens
+and cost, Codex reports tokens only, so its calls count no cost; a subscription call counts no cost
+either way.
 
 ```sh
 tolva operate:usage                          # the last 30 days
@@ -115,7 +143,10 @@ tolva operate:log --kind agent/report --since 2026-12-01   # every call with its
 ```
 
 `operate:usage` sums calls, tokens, and cost, groups them by day, repository, stage, recipe,
-subject, and model, and divides what Improve spent by the improvements merged in the window. The
-[web UI](web-ui.md)'s **Usage** page shows the same numbers with the cost per day, and a pull
+subject, and model, and divides what Improve spent on metered calls by the improvements merged in
+the window. With subscription calls it shows them apart from metered ones, in calls and tokens, and
+lists each plan window: its utilization and reset, your ceiling, and tolva's share (its calls and
+tokens in the window and how far utilization rose while it ran; your own use in between counts
+too). The [web UI](web-ui.md)'s **Usage** page shows the same numbers with the cost per day, and a pull
 request's page shows the usage recorded on it. Each pull request tolva reviewed also shows the
 agents, calls, tokens, and cost in the review's footer. All keys are in the [owner configuration reference](../reference/owner-config.md).

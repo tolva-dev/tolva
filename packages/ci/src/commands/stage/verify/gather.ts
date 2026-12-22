@@ -1,8 +1,10 @@
 import {
   areasOf,
+  withClaims,
   generatedPaths,
   lockfileNames,
   outsideBudget,
+  parseImproveMarker,
   parseUnifiedDiff,
   scopedToChange,
   testFiles,
@@ -20,6 +22,7 @@ import { fetchOrigin } from '@tolva/runtime/git/fetch.ts';
 import { readVerdictAnswers } from '@tolva/runtime/stage/overrides.ts';
 import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { apiOutcome } from './api.ts';
+import { gainsOutcome } from './gains.ts';
 import { summarizeChange } from './change-summary.ts';
 import { ignoreFindings } from './ignores.ts';
 import { measureChange } from './measure-change.ts';
@@ -76,6 +79,11 @@ export async function gatherChange(
       ...{ modules, ecosystems: registry.ecosystems, entries: ctx.config.repo?.api?.entries },
       bundles,
     },
+  );
+  const gains = await gainsOutcome(
+    ctx,
+    { base: compared, head },
+    { modules, ecosystems: registry.ecosystems, bundles },
   );
   const diff = await git(root, ['diff', '--no-color', base, head]);
   const files = parseUnifiedDiff(diff);
@@ -141,9 +149,11 @@ export async function gatherChange(
     weights: measured.baseWeights,
     workType: typed?.classification.workType,
     rule: change.improveRule,
+    claimed: origin === 'improve' ? parseImproveMarker(pull.body) : undefined,
     summary,
     patch,
     api,
+    gains: withClaims(gains, features),
   });
   const answers = await readVerdictAnswers(forge, number, head);
   const release = await releaseCheck(

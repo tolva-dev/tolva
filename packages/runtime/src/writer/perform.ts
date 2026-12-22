@@ -132,6 +132,12 @@ const performers: Performers = {
     await forge.updateBranch(number, write.expected.head ?? '');
     return applied();
   },
+  'pull-close': async ({ forge, number }) => {
+    if (!forge.closePullRequest)
+      return { outcome: 'failed', reason: 'the forge cannot close pull requests' };
+    await forge.closePullRequest(number);
+    return applied();
+  },
   merge: async ({ forge, write: { payload }, number }) => {
     const merged = await forge.merge(number, payload.sha, payload.title);
     if (!merged.merged) return { outcome: 'failed', reason: merged.message };

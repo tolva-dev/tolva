@@ -1,7 +1,7 @@
 import { lintRules as lintRulesOf } from '@tolva/plugin';
 import { golangciLint } from './golangci-lint.ts';
 
-export { failureOf, golangciLint, golangciLintTool, parseGolangciJson } from './golangci-lint.ts';
+export { failureOf, golangciLintTool } from './golangci-lint.ts';
 
 /** golangci-lint joins the `lint` module as `lint/golangci-lint`, without the repository's config. */
 export const lintRules = lintRulesOf({

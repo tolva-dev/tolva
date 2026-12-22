@@ -226,6 +226,7 @@ async function daemon(
           writes: owner?.writes?.limits,
           machine: owner?.scheduler?.budget,
           quotaReserve: owner?.scheduler?.quota?.reserve,
+          subscription: owner?.agents?.limits?.subscription,
           now: () => new Date(),
         },
         { record: eventRecorder(record).record, log: deps.log },

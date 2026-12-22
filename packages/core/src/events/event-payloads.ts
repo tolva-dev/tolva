@@ -1,6 +1,6 @@
 import { agentKindNames } from '@tolva/plugin';
 import { z } from 'zod';
-import { agentUsage, agentReport as contractReport } from '../agents/agent-report.ts';
+import { agentBilling, agentUsage, agentReport as contractReport } from '../agents/agent-report.ts';
 import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
 import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
@@ -23,7 +23,7 @@ import { storagePrunedPayload } from './storage-payload.ts';
 import { tradeoffResultPayload } from './tradeoff-payload.ts';
 import { writePayload } from './write-payload.ts';
 
-const effect = z.enum(['block', 'decide', 'inform']);
+const effect = z.enum(['reject', 'block', 'decide', 'inform']);
 
 const commandRun = z.object({
   command: z.string(),
@@ -55,7 +55,7 @@ const verdict = z.object({
   status: z.string(),
   /** Who sent the pull request: `build`, `improve`, `dependency`, or `human`. */
   origin: z.enum(origins).optional(),
-  verdict: z.enum(['pass', 'fail', 'pending', 'needs-decision', 'skipped', 'waiting']),
+  verdict: z.enum(['pass', 'fail', 'reject', 'pending', 'needs-decision', 'skipped', 'waiting']),
   /** Finding fingerprints per effect. */
   findings: z.partialRecord(effect, z.array(z.string())),
 });
@@ -89,6 +89,8 @@ const agentReport = z.object({
   /** The model that answered, when the runner reported it. */
   model: z.string().optional(),
   usage: agentUsage.extend({ calls: z.int().nonnegative().optional() }).optional(),
+  /** How the calls were billed, and the plan's rate-limit windows after the last one. */
+  billing: agentBilling.optional(),
   /** The task ids behind this outcome (`agent/task` `task.id`), failed calls included. */
   tasks: z.array(z.string()).optional(),
   /** The agent contract reports behind this outcome, in full: the call itself, then any follow-ups. */

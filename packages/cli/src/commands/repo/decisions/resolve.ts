@@ -4,7 +4,8 @@ import type { Ask } from './asks.ts';
 import { resolutionComment } from './body.ts';
 import { effectWrites, type Chosen } from './effects.ts';
 import type { DecisionInputs, Tracked } from './plan.ts';
-import { refreshWrites, resolutionWrites, versionOf, type DecisionStep } from './steps.ts';
+import type { DecisionStep } from './steps.ts';
+import { refreshWrites, resolutionWrites, versionOf } from './writes.ts';
 
 /** Options whose effect is holding tolva; every other option closes the issue. */
 const holdingOptions = new Set(['breach:hold']);

@@ -20,6 +20,7 @@ import { recordMeasurement, repositoryScope } from '@tolva/runtime/history/measu
 import { loadPurpose } from '@tolva/runtime/config/purpose.ts';
 import { bundleIdentity, cachedBaseReport } from './base-cache.ts';
 import { measure } from './measure.ts';
+import type { AnyIndicator } from './indicator-line.ts';
 import { renderReport } from './render.ts';
 import { toSarif } from './sarif.ts';
 import { ownerRegistry, resolveModules } from '@tolva/runtime/plugins.ts';
@@ -115,7 +116,8 @@ function parseOptions({ values }: CommandContext) {
 }
 
 function failed(report: CheckReport | DiffReport, threshold: string): boolean {
-  const indicators = report.aspects.flatMap((aspect) => aspect.indicators);
+  const aspects: readonly { indicators: readonly AnyIndicator[] }[] = report.aspects;
+  const indicators = aspects.flatMap((aspect) => aspect.indicators);
   if (threshold === 'any') return indicators.some((indicator) => indicator.value > 0);
   if (threshold === 'breach') return indicators.some((indicator) => indicator.status === 'breach');
   if (threshold === 'new') return 'base' in report && newSignals(report).length > 0;

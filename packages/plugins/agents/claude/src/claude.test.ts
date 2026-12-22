@@ -103,6 +103,17 @@ describe('claude', () => {
     ).toEqual(['Bash']);
   });
 
+  it('adds each readable directory outside the worktree', async () => {
+    const run = vi.fn<RunProcess>(async () => success);
+    await claudeAgent(run).run({ cwd: '/w', prompt: 'p', mode: 'write', readDirs: ['/t/logs'] });
+    const args = run.mock.calls[0]?.[0].args ?? [];
+    expect(args.slice(args.indexOf('--add-dir'), args.indexOf('--add-dir') + 2)).toEqual([
+      '--add-dir',
+      '/t/logs',
+    ]);
+    expect(args).not.toContain('Bash(*)');
+  });
+
   it('resumes a session and reports the session it ran in', async () => {
     const run = vi.fn<RunProcess>(async () =>
       output(JSON.stringify({ subtype: 'success', result: 'ok', session_id: 'c-1' })),

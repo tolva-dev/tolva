@@ -32,6 +32,13 @@ describe('removeReporting', () => {
     expect(removeReporting(dir)).toMatch(/left 1 entries[^]*worker-2\/stray\.txt$/);
   });
 
+  it('names the files a leftover directory holds', () => {
+    const dir = runDir([]);
+    mkdirSync(join(dir, 'worker-1', 'tolva-1000', 'run-1'), { recursive: true });
+    writeFileSync(join(dir, 'worker-1', 'tolva-1000', 'run-1', 'owner.json'), '');
+    expect(removeReporting(dir)).toMatch(/worker-1\/tolva-1000\n {4}run-1\/owner\.json$/);
+  });
+
   it('lists the first twenty entries and counts the rest', () => {
     const dir = runDir(Array.from({ length: 23 }, (_, i) => `f${String(i).padStart(2, '0')}`));
     expect(removeReporting(dir)).toMatch(/f19\n {2}… and 3 more$/);

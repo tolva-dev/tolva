@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const effect = z.enum(['block', 'decide', 'inform']);
+const effect = z.enum(['reject', 'block', 'decide', 'inform']);
 
 /** One indicator base → head: its scale, the base branch's weight, and its share of the net. */
 const delta = z.object({
@@ -73,7 +73,18 @@ export const tradeoffResultPayload = z.object({
       reason: z.string(),
       growth: z.number().optional(),
       absoluteNet: z.number().optional(),
+      explained: z.object({ lines: z.number(), of: z.number(), gains: z.number() }).optional(),
     })
+    .optional(),
+  /** Entry points, behavior tests, and claims added and removed, per kind that moved. */
+  gains: z
+    .array(
+      z.object({
+        kind: z.enum(['command', 'flag', 'route', 'test', 'claim']),
+        added: z.int().nonnegative(),
+        removed: z.int().nonnegative(),
+      }),
+    )
     .optional(),
   change: z.array(
     z.object({

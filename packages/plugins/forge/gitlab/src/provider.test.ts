@@ -25,6 +25,13 @@ describe('gitlabProvider', () => {
     expect(configured.web.commit).toBe('https://code.example.com:8443/team/app/-/commit/{sha}');
   });
 
+  it('links a project at its remote instance with no credential', () => {
+    const repo = provider.matches('git@code.example.com:team/app.git');
+    expect(repo && provider.site?.(repo).web.issue).toBe(
+      'https://code.example.com/team/app/-/issues/{number}',
+    );
+  });
+
   it('keeps GitLab variables out of agent environments', () => {
     expect(provider.credentialEnvPrefixes).toContain('GITLAB_');
   });

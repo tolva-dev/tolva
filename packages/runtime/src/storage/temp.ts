@@ -61,22 +61,28 @@ export function runDir(env: Env = process.env, pid: number = process.pid): strin
 export function installCleanup(): void {
   if (installed) return;
   installed = true;
-  process.once('exit', removeRunDirs);
+  process.once('exit', removeTempDirs);
   signals.forEach((signal) => process.on(signal, onSignal));
+}
+
+/**
+ * Removes the run directories, then each base too once no other process has anything there; a
+ * later `tempDir` starts a new run directory. Exit and signals call it, and so does a host that
+ * outlives its work and ends without either, such as a test worker the runner kills.
+ */
+export function removeTempDirs(): void {
+  made.forEach((run) => rmSync(run, { recursive: true, force: true }));
+  made.forEach((run) => removeIfEmpty(dirname(run)));
+  bases.forEach(removeIfEmpty);
+  made.clear();
+  bases.clear();
 }
 
 function onSignal(signal: NodeJS.Signals): void {
   if (process.listenerCount(signal) > 1) return;
-  removeRunDirs();
+  removeTempDirs();
   signals.forEach((each) => process.off(each, onSignal));
   process.kill(process.pid, signal);
-}
-
-/** Removes the run directories, then each base too once no other process has anything there. */
-function removeRunDirs(): void {
-  made.forEach((run) => rmSync(run, { recursive: true, force: true }));
-  made.forEach((run) => removeIfEmpty(dirname(run)));
-  bases.forEach(removeIfEmpty);
 }
 
 function removeIfEmpty(dir: string): void {

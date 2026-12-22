@@ -1,6 +1,7 @@
 import { quotaReason, workSubjectText, type EventDraft, type WorkItem } from '@tolva/core';
 import { eventSubject } from './stuck.ts';
 import { admission, type AdmissionSources, type RepoAdmission } from './admission.ts';
+import { subscriptionUntil } from './subscription.ts';
 
 /** Admits an item or says why not; the daemon keeps one across passes. */
 export type Admit = (item: WorkItem, repo: RepoAdmission) => string | undefined;
@@ -22,7 +23,7 @@ export function createAdmit(sources: AdmissionSources, outputs: AdmitOutputs): A
     if (reason === undefined) last.delete(key);
     else if (last.get(key) !== reason) {
       last.set(key, reason);
-      report(item, reason, untilOf(reason, repo), outputs);
+      report(item, reason, untilOf(item, reason, repo, sources), outputs);
     }
     return reason;
   };
@@ -46,7 +47,13 @@ function report(
   });
 }
 
-/** When a quota limit lifts: the reset of the quota that set it. */
-function untilOf(reason: string, repo: RepoAdmission): string | undefined {
-  return reason === quotaReason ? repo.quota?.resetAt : undefined;
+/** When a quota or subscription limit lifts: the reset of the quota or window that set it. */
+function untilOf(
+  item: WorkItem,
+  reason: string,
+  repo: RepoAdmission,
+  sources: AdmissionSources,
+): string | undefined {
+  if (reason === quotaReason) return repo.quota?.resetAt;
+  return subscriptionUntil(item, reason, sources);
 }

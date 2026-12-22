@@ -1,6 +1,10 @@
 import {
   counterRows,
   parseSubject,
+  rateLimitQuery,
+  rateLimitWindows,
+  subscriptionRows,
+  type SubscriptionRow,
   usageKinds,
   usageSummary,
   type RunEvent,
@@ -20,6 +24,8 @@ import { windowStart } from '../window.ts';
 export interface UsageView extends UsageSummary {
   /** The start of the window, as an ISO time. */
   since: string;
+  /** The subscription windows the agents last reported, against the owner's ceilings. */
+  rateLimits: SubscriptionRow[];
 }
 
 interface UsageFilter {
@@ -38,11 +44,18 @@ export function usageCommand(
   return {
     ...commandSpecs['operate:usage'],
     run: async (ctx) => {
-      const filter = filterOf(ctx.values, now());
+      const at = now();
+      const filter = filterOf(ctx.values, at);
       const log = openLog(ctx.env, ctx.home);
       try {
         const summary = usageSummary(eventsOf(log, filter), filter.since);
-        return { result: { since: filter.since, ...summary }, effects: [], exitCode: exitCodes.ok };
+        const windows = rateLimitWindows(log.query(rateLimitQuery(at)), at);
+        const rateLimits = subscriptionRows(
+          windows,
+          ctx.config.owner?.agents?.limits?.subscription,
+        );
+        const result = { since: filter.since, ...summary, rateLimits };
+        return { result, effects: [], exitCode: exitCodes.ok };
       } finally {
         log.close();
       }

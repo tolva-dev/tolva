@@ -16,6 +16,8 @@ export function githubSite(repo: RepoRef): ForgeSite {
       line: '#L{start}',
       lines: '#L{start}-L{end}',
       pull: `${base}/pull/{number}`,
+      issue: `${base}/issues/{number}`,
+      run: `${base}/actions/runs/{id}`,
     },
     limits: { commentChars, annotations },
   };

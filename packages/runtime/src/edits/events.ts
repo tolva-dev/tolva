@@ -22,10 +22,11 @@ export function editEvents(scope: EditScope, edit: AnyEdit): EventDraft[] {
   const tasks = agentTaskEvents(scope, editCalls(edit));
   const replies = edit.rounds.map((round) => draft(scope, reportPayload(scope, round)));
   if (edit.status !== 'failed') return [...tasks, ...replies];
-  const { agent, usage, model } = edit.run;
+  const { agent, usage, model, billing } = edit.run;
   const failed = {
     ...{ stage: scope.stage, agent, outcome: 'failed' as const, reason: edit.detail },
     ...(model !== undefined && { model }),
+    ...(billing !== undefined && { billing }),
   };
   return [...tasks, ...replies, draft(scope, { ...failed, tasks: [edit.task.id], usage })];
 }
@@ -39,6 +40,7 @@ function reportPayload({ stage, rules }: EditScope, round: EditRound<AgentKind>)
     ...(detail !== undefined && { reason: detail }),
     ...(report.run.model !== undefined && { model: report.run.model }),
     usage: report.run.usage,
+    ...(report.run.billing !== undefined && { billing: report.run.billing }),
     tasks: [task.id],
     reports: [report],
     dropped: screenIntents(report.task.kind, report.intents, rules).dropped,

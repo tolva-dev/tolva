@@ -27,6 +27,23 @@ export const budgetConfig = callBudget
   .optional()
   .describe('Per call, per agent kind, per repository and day by kind of work, and per month.');
 
+const percent = z.number().min(0).max(100);
+
+/** `agents.limits` in the owner config: the subscription utilization ceilings, per window. */
+export const agentLimits = z
+  .strictObject({
+    subscription: z
+      .strictObject({ session: percent, weekly: percent })
+      .partial()
+      .catchall(percent)
+      .describe(
+        'Percent of a flat-rate plan window (`session`: the 5-hour one, `weekly`, or another window an agent reports, such as `weekly-opus`) at or above which the daemon starts no agent work until the window resets.',
+      ),
+  })
+  .partial()
+  .optional()
+  .describe('Limits on agent use beyond the USD budgets: subscription utilization ceilings.');
+
 /** `scheduler.budget`: machine-wide per UTC day, and per calendar month as `monthly`. */
 export const machineBudget = dailyBudget.extend({ monthly: dailyBudget.optional() });
 

@@ -6,7 +6,7 @@ import { openDecision, type OpenDecision } from '../../stage/decide/subject.ts';
 import { repositoryRoot } from '../repository-root.ts';
 
 /** An option the owner can answer with, as `stage:decide <number> <verb> [argument] [reason…]`. */
-export interface Choice {
+interface Choice {
   verb: string;
   /** Whether the first word after the verb is the option's argument. */
   argument: boolean;

@@ -8,6 +8,10 @@ use tree_sitter::Node;
 
 pub fn call_case(node: Node, scan: &Scan) -> Option<Found> {
     let tests = &scan.table.tests;
+    // No callee matches an empty table, so skip reading one.
+    if tests.cases.is_empty() {
+        return None;
+    }
     let callee = scan
         .is_call(node)
         .then(|| scan.base_callee(node))

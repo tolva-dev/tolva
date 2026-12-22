@@ -3,8 +3,8 @@ import { actionlint } from './actionlint.ts';
 import { actionlintIgnores, zizmorIgnores } from './ignores.ts';
 import { zizmor, type AnchoredZizmorFinding } from './zizmor.ts';
 
-export { actionlint, actionlintTool, parseActionlintJson } from './actionlint.ts';
-export { parseZizmorJson, zizmor, zizmorTool, type ZizmorFinding } from './zizmor.ts';
+export { parseActionlintJson } from './actionlint.ts';
+export { parseZizmorJson } from './zizmor.ts';
 
 const brief =
   'Fix each workflow finding the way the tool describes, keeping what the workflow does. Do not add ignore comments or tool configuration; when a finding is a false positive, leave it and say why in the pull request.';
@@ -14,7 +14,7 @@ const coveredAudits = new Set(['unpinned-uses', 'template-injection']);
 /** actionlint's untrusted-input check, which `actions/expression-injection` already reports. */
 const untrustedInput = /is potentially untrusted/;
 
-export const actionlintError: Rule = {
+const actionlintError: Rule = {
   id: 'workflows/actionlint',
   summary: 'Workflow errors actionlint finds: syntax, types of expressions, runner labels',
   aspect: 'reliability',
@@ -36,7 +36,7 @@ export const actionlintError: Rule = {
       ),
 };
 
-export const zizmorFinding: Rule = {
+const zizmorFinding: Rule = {
   id: 'workflows/zizmor',
   summary: 'Workflow security findings of zizmor, at the severity zizmor gives them',
   aspect: 'security',

@@ -3,9 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Config } from '@tolva/runtime/config/config.ts';
 import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
+import { noLinks } from './forge-links.ts';
 import { squashed } from './pull.fixtures.ts';
 import type { Reader } from './read.ts';
 import { overviewView } from './view-overview.ts';
+
+const forge = Promise.resolve(noLinks);
 
 const config: Config = { owner: undefined, repo: undefined, issues: [] };
 
@@ -42,7 +45,14 @@ async function reader(withClone: boolean, calls: string[] = []): Promise<Reader>
 }
 
 const render = async (ctx: Reader, repo?: string) =>
-  overviewView.render({ ctx, query: new URLSearchParams(), repo, actions: false, fromHere: true });
+  overviewView.render({
+    ctx,
+    query: new URLSearchParams(),
+    repo,
+    actions: false,
+    fromHere: true,
+    forge,
+  });
 
 describe('the overview page', () => {
   it('shows one repository from its clone: status, trade-offs, and hotspots', async () => {
@@ -65,7 +75,7 @@ describe('the overview page', () => {
 
   it('lists the repositories when none is chosen', async () => {
     const page = await render(await reader(false));
-    expect(page.title).toBe('Overview');
+    expect(page.title).toBe('Repositories');
     expect(squashed(page.body.html)).toContain('names no repository yet');
   });
 });

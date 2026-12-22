@@ -1,8 +1,9 @@
+import { meteredCostUsd } from '../usage/billing.ts';
 import type { EventQuery } from '../events/query.ts';
 import type { RunEvent } from '../events/run-event.ts';
 import type { DailyBudget, DailyBudgets } from './budget.ts';
 
-/** What model calls cost, summed from `agent/report` events. */
+/** What model calls cost, summed from `agent/report` events; USD counts metered calls only. */
 export interface Spent {
   calls: number;
   costUsd: number;
@@ -84,9 +85,9 @@ type Report = Extract<RunEvent, { kind: 'agent/report' }>['payload'];
 
 function sum(reports: readonly Report[]): Spent {
   return reports.reduce(
-    (total, { usage }) => ({
-      calls: total.calls + (usage?.calls ?? 1),
-      costUsd: total.costUsd + (usage?.costUsd ?? 0),
+    (total, report) => ({
+      calls: total.calls + (report.usage?.calls ?? 1),
+      costUsd: total.costUsd + meteredCostUsd(report),
     }),
     { calls: 0, costUsd: 0 },
   );

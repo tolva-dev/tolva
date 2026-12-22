@@ -1,4 +1,4 @@
-import type { DeclaredPackages, Locked } from '@tolva/plugin';
+import { uniqueLocked, type DeclaredPackages, type Locked } from '@tolva/plugin';
 import { edgeMarkers, uvEnvironment, type EdgeMarkers } from './environments.ts';
 import { normalizedName, packageTables, stringField, type PackageTable } from './toml-lines.ts';
 
@@ -29,7 +29,7 @@ export function uvDeclared(text: string): DeclaredPackages {
         ? [{ name, version }]
         : locked.filter((each) => normalizedName(each.name) === normalizedName(name)),
     );
-  return { direct: unique(direct), workspace: [...workspace].toSorted() };
+  return { direct: uniqueLocked(direct), workspace: [...workspace].toSorted() };
 }
 
 function nameOf({ head }: PackageTable): string | undefined {
@@ -62,9 +62,4 @@ function dependenciesOf({ head, subtables }: PackageTable): { name: string; vers
   return [...text.matchAll(/\{\s*name\s*=\s*"([^"]+)"(?:\s*,\s*version\s*=\s*"([^"]+)")?/g)].map(
     ([, name = '', version]) => ({ name, ...(version && { version }) }),
   );
-}
-
-function unique(entries: Locked[]): Locked[] {
-  const byKey = new Map(entries.map((entry) => [`${entry.name} ${entry.version}`, entry]));
-  return [...byKey.keys()].toSorted().flatMap((key) => byKey.get(key) ?? []);
 }

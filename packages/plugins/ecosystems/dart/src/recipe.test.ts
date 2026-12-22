@@ -1,5 +1,5 @@
-import { matchesGlob } from 'node:path';
-import type { CiRecipe, FileSystem, RepoFacts } from '@tolva/plugin';
+import type { CiRecipe, RepoFacts } from '@tolva/plugin';
+import { memoryFs } from '@tolva/plugin/testing';
 import { describe, expect, it } from 'vitest';
 import { dartRecipe, flutterRecipe } from './recipe.ts';
 
@@ -13,13 +13,6 @@ const dartPackage = { 'pubspec.yaml': 'name: x\ndev_dependencies:\n  test: ^1.25
 const flutterApp = {
   'pubspec.yaml': 'name: x\ndependencies:\n  flutter:\n    sdk: flutter\n',
 };
-
-function memoryFs(files: Record<string, string>): FileSystem {
-  return {
-    read: async (path) => files[path],
-    glob: async (pattern) => Object.keys(files).filter((path) => matchesGlob(path, pattern)),
-  };
-}
 
 async function render(recipe: CiRecipe, files: Record<string, string>) {
   const fs = memoryFs(files);
