@@ -1,5 +1,6 @@
 import {
   acceptedDifferences,
+  decidedTitle,
   decideVerify,
   findingAnnotations,
   rejectNote,
@@ -190,8 +191,12 @@ function publishWrites(result: VerifyResult): Write[] {
   ];
 }
 
-/** A rejected head's title says why, so Land can close it without reading the report. */
+/**
+ * A rejected head's title says why, and one that needs a decision which findings ask it, so Land
+ * can close or settle tolva's own change without reading the report.
+ */
 function titleOf({ verdict, findings, tradeoff }: VerifyOutcome): string {
+  if (verdict === 'needs-decision') return decidedTitle(findings);
   if (verdict !== 'reject') return descriptions[verdict];
   return rejectedTitle(rejectNote(findings, tradeoff?.deltas ?? []));
 }

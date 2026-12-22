@@ -359,7 +359,7 @@ describe('stage:verify patch coverage and policy', () => {
       head,
       'tolva/verify',
       'pending',
-      'tolva: needs a decision',
+      expect.stringMatching(/^tolva: needs a decision: signals\/new: /),
     );
   });
 

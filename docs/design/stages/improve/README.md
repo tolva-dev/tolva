@@ -150,6 +150,22 @@ the indicator before and after. Land records the same `improve/declined` event, 
 and `stage:learn` says why in its lesson for the closed improvement. When another check failed as
 well (the change did not build or its tests failed), Revise gets one try at it first.
 
+### Oversized and undecided pull requests
+
+Land [settles](../land.md#owned-decisions) an Improve pull request that waits for a decision
+instead of leaving it to the owner. One over the [diff budget](../../interfaces/verdicts.md) is
+closed with outcome `oversized`: the fix was sound but too large to review as one change. Improve
+splits it rather than cooling it down: while the newest `improve/declined` event of the rule within
+`improve.cooldownDays` is `oversized` with more than one fingerprint, the closed pull request does
+not hold the rule's branch back, its fingerprints are not dropped, and the rule's candidate takes at
+most half as many signals (the first ones, in the order they are grouped). A split that is still
+over the budget is halved again; one signal over the budget cannot be split and cools down like any
+other close. `stage:learn` learns nothing from a split close.
+
+A decision nobody answered within `owned.decideAfter`, or one the recorded judge found unjustified,
+is closed with outcome `undecided` or `unjustified`: its signals cool down, and `stage:learn` gives
+the reason in its lesson.
+
 ### Behavior guard
 
 A change is not Improve, and is filed as a Build idea instead, when it:

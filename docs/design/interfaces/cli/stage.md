@@ -274,9 +274,11 @@ tolva land <pr> [--dry-run]
 
 `result`: the pull request `number`, `head`, the land `rule` that allows it (or `null`), and `step`:
 its `state` (`draft`, `manual`, `unverified`, `pending`, `queued`, `updating`, `conflict`,
-`blocked`, `merging`, `deciding`, `held`, `merged`, `rejected`, or `closed`), the `action` it takes
-(`update`, `merge`, `escalate`, which labels the pull request `tolva:needs-human`, or `close`, for
-tolva's own change `tolva/verify` [rejected](../../stages/land.md#rejected-changes)), and the
+`blocked`, `merging`, `deciding`, `held`, `merged`, `rejected`, `settled`, or `closed`), the
+`action` it takes (`update`, `merge`, `escalate`, which labels the pull request
+`tolva:needs-human`, or `close`, for tolva's own change `tolva/verify`
+[rejected](../../stages/land.md#rejected-changes) or its `owned` policy
+[settled](../../stages/land.md#owned-decisions)), and the
 `reason`;
 `merged` or `error` once a merge was tried. `effects`: base updates, regenerated files, the merge, labels.
 Each state between passes shows as one progress label (`tolva:queued`, `tolva:updating`,
