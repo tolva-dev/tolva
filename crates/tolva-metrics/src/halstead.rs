@@ -14,9 +14,13 @@ const CLOSING: &[&str] = &[")", "]", "}", "end"];
 /// The Halstead measures of `function`, nested functions excluded.
 pub fn halstead(function: Node, source: &[u8], language: &Compiled) -> Halstead {
     let mut counts = Counts::default();
-    walk(function, |node| descends(node, function, language), |_| true)
-        .filter_map(|node| classify(node, language).map(|kind| (kind, text(node, source))))
-        .for_each(|(kind, token)| counts.add(kind, token));
+    walk(
+        function,
+        |node| descends(node, function, language),
+        |_| true,
+    )
+    .filter_map(|node| classify(node, language).map(|kind| (kind, text(node, source))))
+    .for_each(|(kind, token)| counts.add(kind, token));
     counts.measures()
 }
 

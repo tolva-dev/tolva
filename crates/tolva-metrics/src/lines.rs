@@ -22,13 +22,9 @@ impl LineMap {
             comment: vec![false; count],
             first: vec![usize::MAX; count],
         };
-        walk(
-            root,
-            |node| leaf_kind(node, language).is_none(),
-            |_| true,
-        )
-        .filter_map(|node| leaf_kind(node, language).map(|kind| (node, kind)))
-        .for_each(|(node, kind)| map.mark(node, kind));
+        walk(root, |node| leaf_kind(node, language).is_none(), |_| true)
+            .filter_map(|node| leaf_kind(node, language).map(|kind| (node, kind)))
+            .for_each(|(node, kind)| map.mark(node, kind));
         map
     }
 
