@@ -7,6 +7,7 @@ import {
 } from '@tolva/core';
 import type { FixOutcome } from './agent-fix.ts';
 import type { Candidate } from './select.ts';
+import { splitting } from './split.ts';
 
 export type Declined = EventPayload<'improve/declined'>;
 
@@ -42,11 +43,16 @@ export function declinedSince(query: EventReader, repo: string, since: string): 
   return query({ repo, kind: 'improve/declined', since }).flatMap(payloadOf);
 }
 
-/** The fingerprints of the candidates declined or blocked within the cool-down. */
-export function coolingDown(query: EventReader, repo: string, since: string): Cooling[] {
-  return declinedSince(query, repo, since).flatMap(({ rule, fingerprints }) =>
-    fingerprints.map((fingerprint) => ({ rule, fingerprint })),
-  );
+/**
+ * The fingerprints of the candidates declined, blocked, or closed within the cool-down, except an
+ * oversized one Improve splits instead.
+ */
+export function coolingDown(declined: readonly Declined[]): Cooling[] {
+  return declined
+    .filter((each) => !splitting(each))
+    .flatMap(({ rule, fingerprints }) =>
+      fingerprints.map((fingerprint) => ({ rule, fingerprint })),
+    );
 }
 
 function payloadOf(event: RunEvent): Declined[] {

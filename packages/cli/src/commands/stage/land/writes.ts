@@ -10,7 +10,7 @@ import {
 } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
 import { pullWrite } from '@tolva/runtime/writer/build.ts';
-import { closeComment } from './close.ts';
+import { closeComment, closedBy } from './close.ts';
 
 /**
  * The writes an action becomes: first the label change that leaves only its progress label (and
@@ -46,7 +46,7 @@ function stepWrites(pull: PullRequestDetails, action: Action, write: Build, labe
     return [
       write('summary-comment', {
         marker: 'land',
-        body: closeComment(pull, action.payload?.rejection ?? ''),
+        body: closeComment(pull, closedBy(action)),
       }),
       write('pull-close', {}),
     ];

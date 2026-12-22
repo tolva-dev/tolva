@@ -11,6 +11,7 @@ import {
   type LandRules,
   type Waiting,
 } from './gates.ts';
+import { readOwned, type OwnedDecision } from './owned.ts';
 import { readRejection, type Rejection } from './rejection.ts';
 import { aheadInTrain } from './train.ts';
 
@@ -24,6 +25,8 @@ export interface LandSnapshot extends Observed {
   waiting?: Waiting;
   /** `tolva/verify` rejected tolva's own change on the head: Land closes it. */
   rejection?: Rejection;
+  /** tolva's own change waits for a decision: Land settles it by the `owned` policy. */
+  owned?: OwnedDecision;
   allowed: boolean;
   rule: number | null;
   repairable: boolean;
@@ -55,6 +58,9 @@ export async function readLand(
   const updating = allowed && verified && !waiting && !pull.draft && pull.mergeability === 'behind';
   const ahead = updating ? await aheadInTrain(forge, pull, train) : undefined;
   const rejection = await readRejection(ctx, forge, pull, checks, decision.origin);
+  const owned = rejection
+    ? undefined
+    : await readOwned(ctx, forge, pull, { checks, origin: decision.origin });
   return {
     pull,
     verified,
@@ -67,6 +73,7 @@ export async function readLand(
     labels: pull.labels,
     ...(waiting && { waiting }),
     ...(rejection && { rejection }),
+    ...(owned && { owned }),
     ...(ahead !== undefined && { ahead }),
     ...(held && { held }),
   };

@@ -10,6 +10,7 @@ interface StatusResponse {
   state: StatusState;
   url: string | null;
   description: string | null;
+  updated_on?: string | null;
 }
 
 /** Bitbucket keys a commit status by at most this many characters. */
@@ -58,5 +59,6 @@ function statusGate(status: StatusResponse): Gate {
     conclusion: conclusionOf(status.state),
     ...(status.url && { url: status.url }),
     ...(status.description && { description: status.description }),
+    ...(status.updated_on && { at: status.updated_on }),
   };
 }
