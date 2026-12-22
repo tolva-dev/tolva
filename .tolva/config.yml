@@ -34,10 +34,20 @@ modules:
 land:
   - match: { origin: improve }
     action: merge
+  # Dependency bumps that pass Verify (with its dependency review) merge on their own; majors still
+  # wait for a person.
+  - match: { origin: dependency, update: [patch, minor] }
+    action: merge
 
 # How many Improve pull requests may be open at once.
 improve:
   wip: 6
+  # Up to two open pull requests per module, so one stuck change does not stop a module's work.
+  budgets:
+    coverage: 2
+    complexity: 2
+    duplicates: 2
+    unused: 2
 
 # Each workspace package is measured, recorded, and verified on its own beside the repository.
 packages:

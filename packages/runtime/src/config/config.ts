@@ -18,6 +18,7 @@ import type { RepositoryGuidance } from './guidance.ts';
 import { agentLimits, budgetConfig, machineBudget, writesConfig } from './limits.ts';
 import { notificationsConfig } from './notifications.ts';
 import { ownerRecipesConfig, repoRecipesConfig } from './recipes.ts';
+import { ownedConfig } from './owned.ts';
 import { reviseConfig } from './revise.ts';
 import { storageConfig } from './storage.ts';
 
@@ -140,6 +141,7 @@ export const repoConfig = z.strictObject({
     })
     .optional(),
   land: landRules,
+  owned: ownedConfig,
   areas: z.record(z.string(), z.array(z.string())).optional(),
   packages: packagesConfigSchema.optional(),
   improve: z

@@ -1,5 +1,6 @@
 import { progressChange, type Action, type LandDecision, type Step } from '@tolva/core';
 import type { PullRequestDetails } from '@tolva/forge';
+import { ownedStep, type CloseOutcome } from './owned-step.ts';
 import { progressFor } from './progress.ts';
 import { rejectionStep } from './rejection.ts';
 import type { LandSnapshot } from './snapshot.ts';
@@ -18,12 +19,15 @@ export type LandState =
   | 'held'
   | 'merged'
   | 'rejected'
+  | 'settled'
   | 'closed';
 
 export interface LandStep {
   state: LandState;
   action?: 'update' | 'merge' | 'escalate' | 'close';
   reason: string;
+  /** Why a `close` closes tolva's own change, for its comment and its `improve/declined` event. */
+  close?: { outcome: CloseOutcome; reason: string };
 }
 
 export function nextStep(
@@ -85,10 +89,10 @@ const kinds = { update: 'update-base', merge: 'merge' } as const;
  * labels it saw. `payload.progress` is the progress label the pull request should carry ('' for
  * none); a step with nothing to do becomes a `label` action when the labels do not show it yet.
  */
-export function decideLandStep(snapshot: LandSnapshot): Step {
-  const step = stepOf(snapshot);
+export function decideLandStep(snapshot: LandSnapshot, now = new Date()): Step {
+  const step = stepOf(snapshot, now);
   const progress = progressFor(step, snapshot) ?? '';
-  const rejection = step.action === 'close' ? { rejection: snapshot.rejection?.reason ?? '' } : {};
+  const rejection = step.close ? { close: step.close.outcome, rejection: step.close.reason } : {};
   const of = (kind: Action['kind'], expected: Action['expected']): Step => ({
     action: {
       kind,
@@ -107,11 +111,14 @@ export function decideLandStep(snapshot: LandSnapshot): Step {
   return of('label', { labels });
 }
 
-export function stepOf(snapshot: LandSnapshot): LandStep {
+export function stepOf(snapshot: LandSnapshot, now = new Date()): LandStep {
   const decision = { action: snapshot.allowed ? 'merge' : 'comment', rule: snapshot.rule } as const;
   const step = nextStep(snapshot.pull, snapshot.verified, decision, snapshot.repairable);
   const finished = step.state === 'merged' || step.state === 'closed';
   if (snapshot.rejection && !finished) return rejectionStep(snapshot.rejection);
+  const settling = !finished && step.state !== 'draft' && snapshot.owned;
+  const owned = settling ? ownedStep(settling, now) : undefined;
+  if (owned) return owned;
   if (snapshot.waiting && step.state !== 'draft' && step.state !== 'manual')
     return { state: snapshot.waiting.state, reason: snapshot.waiting.reason };
   if (step.action === 'update' && snapshot.ahead !== undefined)

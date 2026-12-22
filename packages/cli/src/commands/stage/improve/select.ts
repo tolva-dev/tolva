@@ -27,7 +27,7 @@ export interface Candidate {
 
 export interface PullState {
   open: string[];
-  closed: { headRef: string; merged: boolean; closedAt: string }[];
+  closed: { number: number; headRef: string; merged: boolean; closedAt: string }[];
 }
 
 export interface ImproveSettings {

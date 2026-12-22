@@ -80,6 +80,7 @@ export * from './judgment/runtime-selection.ts';
 export * from './judgment/selection.ts';
 export * from './judgment/smoke-findings.ts';
 export * from './judgment/tradeoff.ts';
+export * from './judgment/decision-note.ts';
 export * from './judgment/rejection.ts';
 export * from './judgment/transition.ts';
 export * from './judgment/verdicts.ts';

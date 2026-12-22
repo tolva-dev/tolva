@@ -167,7 +167,7 @@ Version 1.
 | --- | --- | --- |
 | `rule` | `string` | yes |
 | `fingerprints` | `string[]` | yes |
-| `outcome` | `'declined' \| 'blocked' \| 'rejected'` | yes |
+| `outcome` | `'declined' \| 'blocked' \| 'rejected' \| 'oversized' \| 'undecided' \| 'unjustified'` | yes |
 | `reason` | `string` | yes |
 | `pull` | `number` | no |
 | `suppress` | `object[]` | no |

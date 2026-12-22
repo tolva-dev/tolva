@@ -17,7 +17,8 @@ import { measure } from '@tolva/ci/commands/quality/check/measure.ts';
 import { ciArtifacts } from '@tolva/runtime/forge/ci-artifacts.ts';
 import { agentRulesOf, onlyArtifacts, remeasurableIn } from './agent-rules.ts';
 import type { Agent } from '@tolva/agents';
-import { coolingDown } from './declined.ts';
+import { coolingDown, declinedSince } from './declined.ts';
+import { splitCandidates, splitsOf, withoutSplit } from './split.ts';
 import { withHotspots } from './hotspots.ts';
 import { rankedCandidates } from './rank.ts';
 import {
@@ -74,15 +75,23 @@ export async function planIn(
     budgets: ctx.config.repo?.improve?.budgets ?? {},
   };
   const now = new Date();
-  const ignore = [
-    ...(ctx.config.repo?.improve?.ignore ?? []),
-    ...coolingDown(ctx.events.query, options.repo, cooldownStart(now, settings.cooldownDays)),
-  ];
+  const declined = declinedSince(
+    ctx.events.query,
+    options.repo,
+    cooldownStart(now, settings.cooldownDays),
+  );
+  const splits = splitsOf(declined);
+  const ignore = [...(ctx.config.repo?.improve?.ignore ?? []), ...coolingDown(declined)];
+  const grouped = candidatesOf(
+    withoutIgnored(report, ignore),
+    agentRules.briefs,
+    agentRules.policies,
+  );
   const candidates = withHotspots(
-    candidatesOf(withoutIgnored(report, ignore), agentRules.briefs, agentRules.policies),
+    splitCandidates(grouped, splits),
     await hotspotsOf(modules, tools),
   );
-  const chosen = eligibleOf(candidates, inputs.pulls, settings, now);
+  const chosen = eligibleOf(candidates, withoutSplit(inputs.pulls, splits), settings, now);
   if ('reason' in chosen) return chosen;
   const rank = { ctx, agent: options.agent, repo: options.repo, path, purpose };
   const [candidate] = await rankedCandidates(chosen.eligible, rank);
