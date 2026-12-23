@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const origins = ['build', 'improve', 'dependency', 'human'] as const;
+export const origins = ['build', 'improve', 'learn', 'dependency', 'human'] as const;
 
 export const change = z.object({
   repo: z.string(),

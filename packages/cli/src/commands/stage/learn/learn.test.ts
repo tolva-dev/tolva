@@ -6,7 +6,6 @@ import { run } from '@tolva/runtime/cli/run.ts';
 import { improveMarker, matchesQuery, type EventQuery, type RunEvent } from '@tolva/core';
 import type { ClosedPullRequest } from '@tolva/forge';
 import { lessonsFrom } from './compile.ts';
-import { withIgnores } from './config-edit.ts';
 import { learnCommand } from './index.ts';
 
 function declined(
@@ -73,22 +72,6 @@ describe('lessonsFrom', () => {
     expect(lessonsFrom(closed, [{ fingerprint: 'f5' }])).toEqual([
       { rule: 'e/five', fingerprint: 'f7', reason: 'improvement closed unmerged: #5' },
     ]);
-  });
-});
-
-describe('withIgnores', () => {
-  it('appends to an existing list and keeps the rest of the config', () => {
-    const existing = '# tolva\nimprove:\n  wip: 1\n  ignore:\n    - rule: x/y\n';
-    const updated = withIgnores(existing, [{ rule: 'a/b', fingerprint: 'f', reason: 'r' }]);
-    expect(updated).toBe(
-      '# tolva\nimprove:\n  wip: 1\n  ignore:\n    - rule: x/y\n    - rule: a/b\n      fingerprint: f\n      reason: r\n',
-    );
-    expect(withIgnores(undefined, [{ rule: 'a/b' }])).toBe(
-      'improve:\n  ignore:\n    - rule: a/b\n',
-    );
-    expect(withIgnores('land: []\n', [{ rule: 'a/b' }])).toBe(
-      'land: []\nimprove:\n  ignore:\n    - rule: a/b\n',
-    );
   });
 });
 

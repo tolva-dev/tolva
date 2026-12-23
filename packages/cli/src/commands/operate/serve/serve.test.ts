@@ -24,6 +24,16 @@ function serveCommands(): Command[] {
     }),
   );
   log.append(
+    commandRun({
+      at: '2026-11-22T00:00:00.000Z',
+      repo: 'o/b',
+      pull: 3,
+      command: 'stage:land',
+      code: 3,
+      envelope: { result: { head: 'h3', step: { state: 'manual', reason: 'no land rule' } } },
+    }),
+  );
+  log.append(
     indicatorValue({
       at: '2026-11-21T00:00:00.000Z',
       repo: 'o/b',
@@ -74,9 +84,9 @@ describe('operate:serve', () => {
     expect(queue).toContain('No daemon has run on this machine;');
     const logPage = await (await fetch(`${url}/log?kind=indicator/value`)).text();
     expect(logPage).toContain('unused/export = 3');
-    expect(await (await fetch(`${url}/decisions?repo=o/b`)).text()).toContain(
-      'Nothing is waiting for you.',
-    );
+    const inbox = await (await fetch(`${url}/decisions?repo=o/b`)).text();
+    expect(inbox).toContain('Nothing is waiting for you.');
+    expect(inbox).toContain('No land rule lets tolva merge it (1)');
     expect(await (await fetch(`${url}/?repo=bad`)).text()).toContain('Not a repository: bad');
     expect((await fetch(`${url}/assets/app.js`)).headers.get('content-type')).toContain(
       'javascript',

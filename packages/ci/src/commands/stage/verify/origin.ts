@@ -11,12 +11,13 @@ const budgets: Record<Origin, number | null> = {
   human: null,
   build: 1000,
   improve: 300,
+  learn: 300,
   dependency: null,
 };
 
 /**
  * Pull requests a registered update bot owns are dependency updates; tolva's own branches are its
- * origins: `tolva/improve/` is Improve, and Build's `tolva/build/`, the feature pull requests of
+ * origins: `tolva/improve/` is Improve, Learn's `tolva/learn/` is `learn`, and Build's `tolva/build/`, the feature pull requests of
  * `tolva/features/`, the claim cases proposals of `tolva/claim-cases` (which may propose goal
  * claims), and a release candidate from `tolva/release/` are `build`, so a change tolva opened
  * never passes as a person's. A branch name is read only when the head lives in `repo` itself: a
@@ -38,11 +39,13 @@ export function improveRuleOf(origin: Origin, headRef: string): string | undefin
 
 function branchOrigin(headRef: string): Origin {
   if (headRef.startsWith(improveBranch)) return 'improve';
+  if (headRef.startsWith(learnBranch)) return 'learn';
   if (buildBranches.some((prefix) => headRef.startsWith(prefix))) return 'build';
   return 'human';
 }
 
 const improveBranch = 'tolva/improve/';
+const learnBranch = 'tolva/learn/';
 const buildBranches = ['tolva/build/', 'tolva/features/', 'tolva/claim-cases', 'tolva/release/'];
 
 export function budgetFor(

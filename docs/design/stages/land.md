@@ -54,7 +54,7 @@ deterministic:
 ## Rejected changes
 
 When `tolva/verify` [rejects](../interfaces/verdicts.md#reject) the head of tolva's own change
-(origin `improve` or `build`), as with a signal-fix that left its indicator unchanged, Land closes
+(origin `improve`, `build`, or `learn`), as with a signal-fix that left its indicator unchanged, Land closes
 it whatever the land rules say, since no rule would ever merge it:
 
 1. **Revise first, once, when it may help.** When another check failed on the head as well (the
@@ -76,7 +76,7 @@ decision. A person can still answer `/tolva accept` on the head before Land's ne
 
 ## Owned decisions
 
-tolva's own change (origin `improve` or `build`) that waits on `needs a decision` is not left to a
+tolva's own change (origin `improve`, `build`, or `learn`) that waits on `needs a decision` is not left to a
 person: the owner did not write it, and an open question on it only holds a WIP slot and its
 signals. Land settles it by the base branch's `owned` policy, whatever the land rules say, in this
 order:

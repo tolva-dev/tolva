@@ -5,17 +5,21 @@ import { html, type Html } from './html.ts';
 import { empty, notice } from './parts.ts';
 import { readCommand, repoFlag, type Read } from './read.ts';
 import type { View } from './view.ts';
+import { readWaitingPulls, waitingSection } from './waiting-section.ts';
 
 /** The decisions waiting for the owner, each answerable from its card. */
 export const decisionsView: View = {
   path: '/decisions',
   label: 'Decisions',
   async render({ ctx, repo, actions, forge }) {
-    const read = await readCommand<DecisionsView>(ctx, ['operate:decisions', ...repoFlag(repo)]);
-    const links = await forge;
+    const [read, waiting, links] = await Promise.all([
+      readCommand<DecisionsView>(ctx, ['operate:decisions', ...repoFlag(repo)]),
+      readWaitingPulls(ctx, repo),
+      forge,
+    ]);
     return {
       title: 'Decisions waiting for you',
-      body: decisionsBody(read, { actions }, links),
+      body: html`${decisionsBody(read, { actions }, links)} ${waitingSection(waiting, repo, links)}`,
       refresh: 300,
     };
   },

@@ -29,6 +29,8 @@ export interface LandSnapshot extends Observed {
   owned?: OwnedDecision;
   allowed: boolean;
   rule: number | null;
+  /** Who sent the pull request, as Verify names it. */
+  origin?: string;
   repairable: boolean;
   /** The pull request ahead of this one in the merge train, when this one would be updated. */
   ahead?: number;
@@ -67,6 +69,7 @@ export async function readLand(
     verifying: isVerifying(checks),
     allowed,
     rule: decision.rule,
+    origin: decision.origin,
     repairable: decision.origin === 'dependency',
     head: pull.headSha,
     base: pull.baseSha,

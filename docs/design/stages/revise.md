@@ -15,7 +15,7 @@ failed, or when tolva's own pull request is behind its base (below).
 ## Push policy
 
 tolva pushes only to a branch in the repository itself whose origin `revise.push` lists (`human`,
-`build`, `improve`; default `build` and `improve`). A fork's branch is never pushed to, and its
+`build`, `improve`, `learn`; default `build`, `improve`, and `learn`: tolva's own). A fork's branch is never pushed to, and its
 origin is `human` whatever it is named ([change](../overview/concepts.md#change)). For every other pull request, Revise pushes
 nothing:
 
@@ -28,10 +28,10 @@ nothing:
 Revise runs no work type and no recipe. On a branch it may push to, it prepares one commit in a
 temporary worktree of the head:
 
-| Repair         | What runs                                                                                                                                                                                                                    |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Conflict       | Merge the base. Lockfile conflicts (the lockfile names the registered ecosystems declare) are regenerated with `revise.lockfile`; conflicts in source files go to one `resolve-conflicts` edit; then `revise.test` must pass |
-| Failing checks | Run the `revise.fix` commands and commit, then always one `repair-tests` edit with the failing checks' CI job logs, the fixes' output and diff, and the `revise.test` output. Needs `revise.fix`, `revise.test`, or an agent |
+| Repair         | What runs                                                                                                                                                                                                                                                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conflict       | Merge the base. A conflicted `.tolva/config.yml` whose head only added `improve.ignore` entries (Learn's change) is made again on the new base (below); lockfile conflicts (the lockfile names the registered ecosystems declare) are regenerated with `revise.lockfile`; conflicts in source files go to one `resolve-conflicts` edit; then `revise.test` must pass |
+| Failing checks | Run the `revise.fix` commands and commit, then always one `repair-tests` edit with the failing checks' CI job logs, the fixes' output and diff, and the `revise.test` output. Needs `revise.fix`, `revise.test`, or an agent                                                                                                                                         |
 
 | Base update | Merge the base into tolva's own branch that is behind it (below); no command and no agent; a conflict takes the Conflict path |
 
@@ -40,7 +40,7 @@ is no judgment task.
 
 ### Bringing the base in first
 
-A check that fails on tolva's own pull request (origin `build` or `improve`) often fails for a
+A check that fails on tolva's own pull request (origin `build`, `improve`, or `learn`) often fails for a
 reason the base already fixed: a flaky test, a date that expired, a broken tool pin. Repairing it
 with an agent would redo that fix, or find nothing to change and stop there. So when such a pull
 request has a failing check and its head is behind its base, Revise first merges the base into the
@@ -65,6 +65,16 @@ current base. It is off by default because every refresh reruns CI and Verify on
 spends CI time and model budget on a change that has not changed, while Land already brings the
 base in right before merging wherever the forge requires an up-to-date branch. Turn it on where
 the base moves fast and a stale verdict is a risk.
+
+### Learn's config change on a new base
+
+Learn's pull request changes one thing: it appends entries to `improve.ignore` in
+`.tolva/config.yml`. When the base changed the same file, a textual merge conflicts, or keeps
+whatever the old base had around the entries. Revise does not merge that text: it reads the merge
+base's, the head's, and the new base's config, and when the head's differs from the merge base's
+only by entries added to `improve.ignore`, it appends those entries (less any the new base has
+already) to the new base's file as it is, with every other line untouched. A head that changed
+anything else in the file is a conflict for a person, as before. No agent runs.
 
 ### Repairing failing checks
 

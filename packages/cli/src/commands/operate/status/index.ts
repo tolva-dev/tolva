@@ -15,6 +15,8 @@ import { budgetsToday, type BudgetRow } from './budgets.ts';
 import { subscriptionStatus } from './subscription.ts';
 import type { SubscriptionRow } from '@tolva/core';
 import { renderStatus } from './render.ts';
+import { readWaiting } from '../waiting/read.ts';
+import type { WaitingPull } from '../waiting/waiting.ts';
 import { commandSpecs } from '../../../command-specs.ts';
 import { repositorySlug } from '@tolva/runtime/forge/repositories.ts';
 
@@ -27,6 +29,8 @@ export interface StatusView {
   subscription: SubscriptionRow[];
   /** Disk use per store and what the last prune removed. */
   storage: StorageReport;
+  /** The open pull requests that need a person, from the newest stage results in the run log. */
+  waiting: WaitingPull[];
 }
 
 export interface StatusDependencies {
@@ -68,7 +72,8 @@ export function daemonStatusCommand(
         const daemon = status ? { ...status, alive: alive(status, now, dependencies) } : null;
         const sources = { env: ctx.env, home: ctx.home, owner: ctx.config.owner, read: log.query };
         const storage = await (dependencies.storage ?? storageReport)(sources);
-        const result = { daemon, budgets, subscription, storage };
+        const waiting = readWaiting(log.query, now);
+        const result = { daemon, budgets, subscription, storage, waiting };
         return { result, effects: [], exitCode: exitCodes.ok };
       } finally {
         log.close();
