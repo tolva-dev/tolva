@@ -71,6 +71,30 @@ describe('notificationItems', () => {
     expect(keys([runEvent('work/limited', { kind: 'review', reason })])).toEqual(expected);
   });
 
+  it.each([
+    [
+      'an error',
+      { reason: 'error', pid: 9, message: 'boom' },
+      ['daemon/9/2026-11-30T09:00:00.000Z'],
+    ],
+    ['a crash', { reason: 'crashed', pid: 9 }, ['daemon/9/2026-11-30T09:00:00.000Z']],
+    ['a drain', { reason: 'signal', pid: 9, signal: 'SIGTERM' }, []],
+    ['an update', { reason: 'update', pid: 9 }, []],
+  ])('reads a daemon exit on %s', (_name, payload, expected) => {
+    expect(keys([runEvent('daemon/exit', payload, { repo: '*' })])).toEqual(expected);
+  });
+
+  it('says what failed the daemon', () => {
+    const [pending] = notificationItems([
+      runEvent('daemon/exit', { reason: 'error', pid: 9, message: 'boom' }, { repo: '*' }),
+    ]);
+    expect(pending?.item).toMatchObject({
+      reason: 'daemon',
+      repo: '*',
+      text: 'the daemon failed: boom',
+    });
+  });
+
   it('keeps one item per key, oldest first', () => {
     const later = asked('b', { at: '2026-11-30T12:00:00.000Z' });
     const first = asked('a', { at: '2026-11-30T08:00:00.000Z' });

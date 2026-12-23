@@ -72,7 +72,8 @@ export interface System {
   tools(context: CommandContext, root: string, revision?: string): ToolSource;
 }
 
-export const exitCodes = { ok: 0, negative: 1, error: 2, waiting: 3 } as const;
+/** `restart`: `operate:daemon` drained to run on new code, for its supervisor to start it again. */
+export const exitCodes = { ok: 0, negative: 1, error: 2, waiting: 3, restart: 75 } as const;
 export type ExitCode = (typeof exitCodes)[keyof typeof exitCodes];
 
 export function categoryOf(command: Command): Category {

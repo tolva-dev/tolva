@@ -1,9 +1,9 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { EventDraft } from '@tolva/core';
 import { file, machine, now } from '@tolva/runtime/storage/storage.fixtures.ts';
-import { storagePruneIntervalMs, storageSweep } from './storage.ts';
+import { storagePruneIntervalMs, storageSweep, storageTimer, storageTimerMs } from './storage.ts';
 
 describe('storageSweep', () => {
   it('enforces every budget hourly and sweeps stale run directories every time', async () => {
@@ -46,5 +46,46 @@ describe('storageSweep', () => {
     });
     await sweep();
     expect(logged).toEqual([{ event: 'error', message: 'storage: pruning failed: disk gone' }]);
+  });
+
+  it('runs one step at a time, a call meanwhile waiting for the running one', async () => {
+    let calls = 0;
+    let finish: () => void = () => undefined;
+    const sweep = storageSweep({
+      ...{ env: {}, home: '/nowhere', owner: undefined },
+      ...{ record: () => undefined, log: () => undefined },
+      prune: () => {
+        calls += 1;
+        return new Promise((resolve) => (finish = () => resolve([])));
+      },
+    });
+    const first = sweep();
+    const second = sweep();
+    finish();
+    await Promise.all([first, second]);
+    expect(calls).toBe(1);
+  });
+});
+
+describe('storageTimer', () => {
+  it('runs the step on its own interval, unreferenced, until stopped', () => {
+    const runs: (() => void)[] = [];
+    const handle = { unref: vi.fn() };
+    const cleared: unknown[] = [];
+    const timers = {
+      setInterval: (run: () => void, ms: number) => {
+        expect(ms).toBe(storageTimerMs);
+        runs.push(run);
+        return handle;
+      },
+      clearInterval: (each: unknown) => cleared.push(each),
+    };
+    const step = vi.fn(async () => undefined);
+    const stop = storageTimer(step, timers);
+    runs.forEach((run) => run());
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(handle.unref).toHaveBeenCalled();
+    stop();
+    expect(cleared).toEqual([handle]);
   });
 });

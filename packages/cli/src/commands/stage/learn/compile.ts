@@ -19,12 +19,12 @@ export interface IgnoreEntry {
 
 /**
  * Turns improvements closed unmerged since the last learn pull request into ignore entries; one
- * Land closed because Verify rejected it says why (`rejected`, by pull request number).
+ * Land closed by policy says why (`closedBy`, by pull request number).
  */
 export function lessonsFrom(
   closed: ClosedPull[],
   ignore: IgnoreEntry[],
-  rejected: ReadonlyMap<number, string> = new Map(),
+  closedBy: ReadonlyMap<number, string> = new Map(),
 ): IgnoreEntry[] {
   const since = lastLesson(closed);
   const declined = closed.flatMap((pull) => {
@@ -40,7 +40,7 @@ export function lessonsFrom(
       lessonFor(
         rule,
         declined.filter((pull) => pull.rule === rule),
-        rejected,
+        closedBy,
       ),
     )
     .filter((entry) => !known(entry, ignore));
@@ -73,7 +73,7 @@ function lessonFor(
 
 function withWhy(number: number, rejected: ReadonlyMap<number, string>): string {
   const why = rejected.get(number);
-  return why === undefined ? `#${number}` : `#${number} (tolva/verify rejected it: ${why})`;
+  return why === undefined ? `#${number}` : `#${number} (${why})`;
 }
 
 export function known(entry: IgnoreEntry, ignore: IgnoreEntry[]): boolean {

@@ -5,6 +5,7 @@ import { agentCall } from '../agents/task-record.ts';
 import { origins } from '../flow/change.ts';
 import { attemptIndex, attemptResultPayload } from './attempt-payload.ts';
 import { improveDeclinedPayload } from './improve-payload.ts';
+import { daemonExitPayload } from './daemon-payload.ts';
 import { decisionAsked, indicatorValue, signalSnapshot } from './observation-payloads.ts';
 import { notificationPayload } from './notification-payload.ts';
 import { pullOutcomePayload } from './outcome-payload.ts';
@@ -169,6 +170,7 @@ export const eventPayloads = {
   'release/verified': releaseVerifiedPayload,
   'release/published': releasePublishedPayload,
   'storage/pruned': storagePrunedPayload,
+  'daemon/exit': daemonExitPayload,
 } as const;
 
 export type EventKind = keyof typeof eventPayloads;
@@ -205,4 +207,5 @@ export const eventVersions: Record<EventKind, number> = {
   'release/verified': 1,
   'release/published': 1,
   'storage/pruned': 1,
+  'daemon/exit': 1,
 };

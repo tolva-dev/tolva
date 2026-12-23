@@ -66,6 +66,8 @@ const details: { [K in EventKind]: (payload: EventPayload<K>) => string } = {
   'release/published': ({ tag, commit }) => `released ${tag} at ${commit.slice(0, 7)}`,
   'storage/pruned': ({ by, stores }) =>
     `${by} removed ${stores.map((each) => `${each.removed} from ${each.store}`).join(', ')}`,
+  'daemon/exit': ({ pid, reason, signal, message, update }) =>
+    `daemon ${pid} ${signal ?? reason}${update ? ` ${update.from.slice(0, 12)} -> ${update.to.slice(0, 12)} ${update.outcome}` : ''}${message ? `: ${message}` : ''}`,
 };
 
 function revertedBy(by: EventPayload<'pull/outcome'>['by']): string {

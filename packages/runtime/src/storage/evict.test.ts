@@ -13,8 +13,10 @@ describe('evictions', () => {
   it.each<[string, Budget, string[]]>([
     ['nothing without limits', {}, []],
     ['entries older than the age limit', { maxAgeMs: 1_000 }, ['d']],
-    ['the least recently written over the size limit', { maxBytes: 70 }, ['c', 'd']],
-    ['expired ones first, then by size', { maxAgeMs: 25, maxBytes: 40 }, ['c', 'd', 'b']],
+    ['nothing while within the size limit', { maxBytes: 100 }, []],
+    ['the least recently written over the size limit', { maxBytes: 80 }, ['c', 'd']],
+    ['down to 90% of the size limit', { maxBytes: 70 }, ['b', 'c', 'd']],
+    ['expired ones first, then by size', { maxAgeMs: 25, maxBytes: 45 }, ['c', 'd', 'b']],
     ['an entry larger than the whole budget', { maxBytes: 30 }, ['a', 'b', 'c', 'd']],
   ])('removes %s', (_, budget, expected) => {
     expect(

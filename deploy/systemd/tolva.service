@@ -1,4 +1,5 @@
-# User unit for the tolva daemon.
+# User unit for the tolva daemon. `tolva operate:daemon --install-service` writes one like it for
+# this machine (its PATH, the node binary and script, the options given); this is the generic form.
 # Install: cp deploy/systemd/tolva.service ~/.config/systemd/user/ && systemctl --user enable --now tolva
 # Put GITHUB_TOKEN=... in ~/.config/tolva/env (mode 600); agents use their own logins.
 [Unit]
@@ -15,7 +16,7 @@ RestartSec=30
 # SIGTERM drains: running work finishes (or passes its deadline), nothing new starts, then the
 # daemon exits. `tolva operate:daemon --drain` does the same from a shell, e.g. before an update.
 KillSignal=SIGTERM
-TimeoutStopSec=20min
+TimeoutStopSec=3h
 
 [Install]
 WantedBy=default.target

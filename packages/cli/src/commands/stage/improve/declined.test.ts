@@ -1,7 +1,7 @@
 import { matchesQuery, type EventQuery, type RunEvent } from '@tolva/core';
 import { describe, expect, it } from 'vitest';
 import type { FixOutcome } from './agent-fix.ts';
-import { coolingDown, declinedEvents, type Declined } from './declined.ts';
+import { coolingDown, declinedEvents, declinedSince, type Declined } from './declined.ts';
 import type { Candidate } from './select.ts';
 
 const candidate = {
@@ -67,10 +67,17 @@ describe('coolingDown', () => {
   const query = (q: EventQuery) => events.filter((each) => matchesQuery(each, q));
 
   it('lists the fingerprints declined or blocked since the cool-down began', () => {
-    expect(coolingDown(query, 'o/r', '2026-11-10T00:00:00.000Z')).toEqual([
+    expect(coolingDown(declinedSince(query, 'o/r', '2026-11-10T00:00:00.000Z'))).toEqual([
       { rule: 'c/d', fingerprint: 'f1' },
       { rule: 'c/d', fingerprint: 'f2' },
     ]);
-    expect(coolingDown(query, 'other/repo', '2026-11-10T00:00:00.000Z')).toEqual([]);
+    expect(coolingDown(declinedSince(query, 'other/repo', '2026-11-10T00:00:00.000Z'))).toEqual([]);
+  });
+
+  it('cools an oversized close down only once it cannot be split further', () => {
+    const oversized = (fingerprints: string[]) =>
+      ({ rule: 'c/d', fingerprints, outcome: 'oversized', reason: 'r', pull: 533 }) as Declined;
+    expect(coolingDown([oversized(['f1', 'f2'])])).toEqual([]);
+    expect(coolingDown([oversized(['f1'])])).toEqual([{ rule: 'c/d', fingerprint: 'f1' }]);
   });
 });

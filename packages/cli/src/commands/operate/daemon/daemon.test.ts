@@ -92,10 +92,14 @@ describe('operate:daemon passes', () => {
     ).toBe(0);
     expect(clone).toHaveBeenCalledWith('/cache/tolva/clones', 'o/r', 'https://github.com/o/r.git');
     const lines = io.out.slice(0, -1).map((line) => JSON.parse(line));
-    expect(lines.map((line) => line.event)).toEqual(['pass', 'command']);
+    expect(lines.map((line) => line.event)).toEqual(['pass', 'command', 'exit']);
     expect(lines[1]).toMatchObject({ pull: 7, command: 'stage:land', code: 2 });
+    expect(lines[2]).toMatchObject({ reason: 'once', pid: process.pid, passes: 1 });
     expect(io.out.at(-1)).toBe('Stopped after 1 pass(es)');
-    expect(log.query({})).toMatchObject([
+    expect(log.query({ kind: 'daemon/exit' })).toMatchObject([
+      { repo: '*', payload: { reason: 'once', pid: process.pid } },
+    ]);
+    expect(log.query({ kind: 'command/run' })).toMatchObject([
       {
         repo: 'o/r',
         subject: { kind: 'pull', number: 7 },
@@ -142,7 +146,7 @@ describe('operate:daemon passes', () => {
     });
     const io = fakeIo(config);
     await run(['operate:daemon', '--once', '--loops', 'land'], [command as Command, land], io);
-    const [commandRun, verdict] = log.query({});
+    const [commandRun, verdict] = log.query({}).filter((event) => event.kind !== 'daemon/exit');
     expect(commandRun).toMatchObject({ kind: 'command/run', payload: { code: 0 } });
     expect(commandRun?.payload).toHaveProperty('durationMs');
     expect(verdict).toMatchObject({ kind: 'verdict', version: 'a' });
