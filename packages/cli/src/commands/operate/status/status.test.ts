@@ -8,6 +8,7 @@ import { writeDaemonStatus, type DaemonStatus } from '@tolva/runtime/daemon/stat
 import { openRunLog } from '@tolva/runtime/history/run-log.ts';
 import { ulid } from '@tolva/runtime/history/ulid.ts';
 import { daemonStatusCommand } from './index.ts';
+import { renderStatus } from './render.ts';
 import { temporaryDirectory } from '@tolva/runtime/temporary.fixtures.ts';
 
 const now = new Date('2026-12-01T12:00:00.000Z');
@@ -80,11 +81,11 @@ const status: DaemonStatus = {
   ],
 };
 
-async function statusOf(written: DaemonStatus | undefined, alive = true) {
+async function statusOf(written: DaemonStatus | undefined, alive = true, events: RunEvent[] = []) {
   const path = join(await temporaryDirectory('status-test-'), 'daemon.json');
   if (written) await writeDaemonStatus(path, written);
   const log = openRunLog(':memory:');
-  log.append(report);
+  [report, ...events].forEach(log.append);
   const command = daemonStatusCommand({
     openLog: () => log,
     alive: () => alive,
@@ -138,6 +139,34 @@ describe('operate:status', () => {
   it('says when no daemon ever ran', async () => {
     const { result } = await statusOf(undefined);
     expect(result.daemon).toBeNull();
+  });
+
+  it('lists the pull requests waiting for a person, with what to do', async () => {
+    const landed: RunEvent = {
+      ...report,
+      id: ulid(now.getTime() - 30_000),
+      subject: { kind: 'pull', number: 546 },
+      kind: 'command/run',
+      payload: {
+        ...{ command: 'stage:land', args: ['546'], code: 3 },
+        envelope: {
+          result: {
+            head: 'h',
+            origin: 'learn',
+            step: { state: 'manual', reason: 'no land rule allows tolva to merge this change' },
+          },
+        },
+      },
+    } as RunEvent;
+    const { result } = await statusOf(undefined, true, [landed]);
+    expect(result.waiting).toEqual([
+      expect.objectContaining({ repo: 'o/r', number: 546, reason: 'manual', head: 'h' }),
+    ]);
+    const text = renderStatus(result);
+    expect(text).toContain('Waiting for you (1):\n  No land rule lets tolva merge it:\n');
+    expect(text).toContain(
+      '    o/r#546 since 2026-12-01T11:59:00.000Z: no land rule allows tolva to merge this change\n      review and merge it',
+    );
   });
 
   it('renders the status as text', async () => {

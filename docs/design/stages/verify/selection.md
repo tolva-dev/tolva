@@ -9,7 +9,7 @@ Collected deterministically from the diff and metadata:
 
 | Fact              | Examples                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------- |
-| Origin            | build, improve, dependency, human                                                  |
+| Origin            | build, improve, learn, dependency, human                                           |
 | Size              | Lines and files changed                                                            |
 | Areas             | Paths matched to areas in `.tolva/config.yml`: UI, API, data, infrastructure, docs |
 | Contracts touched | Public API, schemas, migrations, configuration defaults                            |

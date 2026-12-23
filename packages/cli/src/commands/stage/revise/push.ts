@@ -11,6 +11,7 @@ import { tempDir } from '@tolva/runtime/storage/temp.ts';
 import { resolveByAgent, type EditRecord, type Revision } from './agent-edits.ts';
 import { runTests } from './agent-repair.ts';
 import { runFixes } from './fix-repair.ts';
+import { regenerateConfigs } from './regenerate-config.ts';
 import { commit, shell } from './worktree-git.ts';
 
 /** `update` merges the base into a branch that is behind it; `merge` into one that conflicts. */
@@ -144,14 +145,16 @@ async function resolveConflicts(
   settings: Preparing,
 ): Promise<PushOutcome | undefined> {
   const isLock = (file: string) => settings.lockfiles.includes(file.split('/').at(-1) ?? file);
-  const locks = conflicted.filter(isLock);
-  const sources = conflicted.filter((file) => !isLock(file));
+  const regenerated = await regenerateConfigs(path, conflicted);
+  const left = conflicted.filter((file) => !regenerated.includes(file));
+  const locks = left.filter(isLock);
+  const sources = left.filter((file) => !isLock(file));
   const unresolvable =
     (locks.length > 0 && !settings.lockfile) || (sources.length > 0 && !settings.agent);
   if (conflicted.length === 0 || unresolvable) {
     return {
       outcome: 'conflict',
-      detail: `conflicts in ${conflicted.join(', ') || 'the merge'} need a person`,
+      detail: `conflicts in ${left.join(', ') || 'the merge'} need a person`,
     } as const;
   }
   if (sources.length > 0 && settings.agent) {

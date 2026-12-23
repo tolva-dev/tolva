@@ -105,8 +105,13 @@ Compiles improvement pull requests closed without merging, since the last learn 
 declined twice. It adds the fingerprints of the candidates Improve's fix agent `declined` since then
 (the `improve/declined` events of the run log), each with the agent's reason: those it asked to
 suppress, else every one it was given ([declined candidates](../../stages/improve/README.md#declined-candidates)).
-It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`,
-keeping the file's comments, and waits while that pull request is open.
+It proposes them on `tolva/learn/improve` as a pull request to `.tolva/config.yml`, and waits
+while that pull request is open. The entries are inserted as text at the end of `improve.ignore`
+(or of `improve`), so every other line, comment, and line break of the file stays as it was; only a
+file it cannot insert into (such as a flow-style `improve: {…}`) is written again, with no line
+folded. The pull request has origin `learn`: tolva's own, so Revise brings the base in and resolves
+its conflicts ([Learn's config change](../../stages/revise.md#learns-config-change-on-a-new-base)),
+and Land settles a decision on it by the `owned` policy; a land rule must still allow the merge.
 
 ```
 tolva stage:learn [--dry-run]

@@ -54,7 +54,7 @@ const finding = z.object({ status: z.string(), finding: judgedFinding });
 
 const verdict = z.object({
   status: z.string(),
-  /** Who sent the pull request: `build`, `improve`, `dependency`, or `human`. */
+  /** Who sent the pull request: `build`, `improve`, `learn`, `dependency`, or `human`. */
   origin: z.enum(origins).optional(),
   verdict: z.enum(['pass', 'fail', 'reject', 'pending', 'needs-decision', 'skipped', 'waiting']),
   /** Finding fingerprints per effect. */

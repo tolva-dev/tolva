@@ -5,9 +5,11 @@ import { storageLines } from '@tolva/runtime/storage/render.ts';
 import { windowText } from '../usage/windows.ts';
 import type { BudgetRow } from './budgets.ts';
 import type { StatusView } from './index.ts';
+import { waitingLines } from '../waiting/render.ts';
 
-/** The daemon's state, then what runs, is stuck, waits, and is held back, then quotas, subscription windows, budgets, and disk. */
-export function renderStatus({ daemon, budgets, subscription, storage }: StatusView): string {
+/** The daemon's state, then what runs, is stuck, waits, and is held back, then quotas, subscription windows, budgets, disk, and the pull requests waiting for a person. */
+export function renderStatus(view: StatusView): string {
+  const { daemon, budgets, subscription, storage, waiting } = view;
   const lines = daemon
     ? [
         `Daemon ${daemon.pid} ${daemon.alive ? daemon.state : 'not running'} since ${daemon.startedAt}, heartbeat ${daemon.heartbeatAt}`,
@@ -32,7 +34,7 @@ export function renderStatus({ daemon, budgets, subscription, storage }: StatusV
   const disk = section('Disk', storageLines(storage));
   const windows = section('Subscription windows', subscription.map(windowText));
   const money = section('Budgets (USD of metered calls)', budgets.map(budgetText));
-  return [...lines, ...windows, ...money, ...disk].join('\n');
+  return [...lines, ...windows, ...money, ...disk, ...waitingLines(waiting)].join('\n');
 }
 
 function supervisorText({ supervisor, updating }: NonNullable<StatusView['daemon']>): string {

@@ -34,7 +34,7 @@ describe('subscription status', () => {
 
   it('renders the windows before the money budgets', () => {
     const storage = { stores: [], lastPrune: null };
-    const text = renderStatus({ daemon: null, budgets: [], subscription, storage });
+    const text = renderStatus({ daemon: null, budgets: [], subscription, storage, waiting: [] });
     expect(text).toContain(
       'Subscription windows:\n  codex pro weekly 54% of 90% ceiling, resets 2026-12-10T07:33:05.000Z; tolva 1 calls, 21.3k in, 5 out',
     );
