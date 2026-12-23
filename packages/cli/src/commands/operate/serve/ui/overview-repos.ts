@@ -40,7 +40,7 @@ export function repositoriesBody(
     }),
     'Open counts pull requests run on in the last two weeks with no outcome yet.',
   )}
-  ${section('Waiting for you', waitingList(decisions, links))}`;
+  ${section('Decisions waiting for you', waitingList(decisions, links))}`;
 }
 
 function waitingList(decisions: OpenEntry[], links: ForgeLinks): Html {

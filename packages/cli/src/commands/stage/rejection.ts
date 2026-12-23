@@ -2,7 +2,7 @@ import { rejectionOf, reviseAttemptPrefix } from '@tolva/core';
 import { gateNote, type Gate } from '@tolva/forge';
 
 /** The origins of tolva's own changes, the only ones Land closes when Verify rejects them. */
-export const ownOrigins: readonly string[] = ['improve', 'build'];
+export const ownOrigins: readonly string[] = ['improve', 'build', 'learn'];
 const verdictStatuses: readonly string[] = ['tolva/verify', 'tolva/review'];
 
 /** Why `tolva/verify` rejected tolva's own change on this head; undefined for any other. */

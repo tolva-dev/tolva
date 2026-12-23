@@ -11,12 +11,11 @@ import { loadRegistry } from '@tolva/runtime/plugins.ts';
 import { originOf } from '@tolva/ci/commands/stage/verify/origin.ts';
 import type { RepairAgent } from './pushed.ts';
 import { rebaseRequest } from './repairs.ts';
-import { rejectedBy, repairableFailures, reviseAttempts } from '../rejection.ts';
+import { ownOrigins, rejectedBy, repairableFailures, reviseAttempts } from '../rejection.ts';
 import { baseDistance, type BaseDistance } from './behind.ts';
 import { headMarks, type HeadMarks } from './marks.ts';
 
-const defaultPush = ['build', 'improve'];
-const ownOrigins = ['build', 'improve'];
+const defaultPush = ownOrigins;
 const defaultAttempts = 3;
 
 /** Facts Revise decides on; settings come from the base branch policy. */
@@ -30,7 +29,7 @@ export interface ReviseSnapshot extends Observed, HeadMarks {
   pushable: boolean;
   /** How the update bot that owns the pull request is asked to rebase it, if one can be. */
   rebase?: RebaseRequest;
-  /** tolva opened it (Build, Improve) and may push to it. */
+  /** tolva opened it (Build, Improve, Learn) and may push to it. */
   owned: boolean;
   /** How many base commits the head lacks; counted for owned pull requests only. */
   behind: number;

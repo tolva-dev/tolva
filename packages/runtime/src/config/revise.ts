@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** `revise:` in `.tolva/config.yml`: what Revise pushes and fixes, and the repository's commands. */
 export const reviseConfig = z
   .strictObject({
-    push: z.array(z.enum(['human', 'build', 'improve'])).optional(),
+    push: z.array(z.enum(['human', 'build', 'improve', 'learn'])).optional(),
     fix: z.array(z.string()).optional(),
     lockfile: z.string().optional(),
     test: z.string().optional(),
@@ -26,7 +26,7 @@ export const reviseConfig = z
       .positive()
       .optional()
       .describe(
-        "Bring the base into tolva's own green pull requests (Build, Improve) once they are this many commits behind it, so Verify judges them against the current base. Off when unset.",
+        "Bring the base into tolva's own green pull requests (Build, Improve, Learn) once they are this many commits behind it, so Verify judges them against the current base. Off when unset.",
       ),
   })
   .optional();

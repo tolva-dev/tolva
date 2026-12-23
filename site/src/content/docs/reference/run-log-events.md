@@ -205,7 +205,7 @@ Version 1.
 | Field | Type | Required |
 | --- | --- | --- |
 | `outcome` | `'merged' \| 'closed' \| 'reverted'` | yes |
-| `origin` | `'build' \| 'improve' \| 'dependency' \| 'human'` | yes |
+| `origin` | `'build' \| 'improve' \| 'learn' \| 'dependency' \| 'human'` | yes |
 | `rule` | `string` | no |
 | `at` | `string` | yes |
 | `commit` | `string` | no |
@@ -330,7 +330,7 @@ Version 1.
 | Field | Type | Required |
 | --- | --- | --- |
 | `status` | `string` | yes |
-| `origin` | `'build' \| 'improve' \| 'dependency' \| 'human'` | no |
+| `origin` | `'build' \| 'improve' \| 'learn' \| 'dependency' \| 'human'` | no |
 | `verdict` | `'pass' \| 'fail' \| 'reject' \| 'pending' \| 'needs-decision' \| 'skipped' \| 'waiting'` | yes |
 | `findings` | `map of string[] by 'reject' \| 'block' \| 'decide' \| 'inform'` | yes |
 

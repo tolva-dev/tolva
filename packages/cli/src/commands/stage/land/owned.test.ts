@@ -90,6 +90,14 @@ describe('stage:land settles tolva’s own pull requests by policy', () => {
     });
   });
 
+  it('settles a Learn pull request by the same policy', async () => {
+    const learn = { number: 546, author: 'tolva[bot]', headRef: 'tolva/learn/improve' };
+    const asked = deciding(': review/unavailable: the reviewer was rate limited', hoursAgo(25));
+    const { out, forge } = await land(learn, [asked]);
+    expect(out).toContain('settled (no decision within 24 hours (owned.decideAfter))');
+    expect(forge.closePullRequest).toHaveBeenCalledWith(546);
+  });
+
   it.each([
     ['before owned.decideAfter', '', hoursAgo(2)],
     ['when owned.decideAfter is off', 'owned:\n  decideAfter: null\n', hoursAgo(200)],
