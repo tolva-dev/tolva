@@ -2,7 +2,7 @@
 # The tolva daemon: site/src/content/docs/guides/container.md. TOOLS selects optional analysis tools
 # from deploy/container/tools.txt ("all", or names separated by spaces); the default image has none.
 
-FROM --platform=$BUILDPLATFORM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
+FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 ARG PNPM_VERSION=12.18.0
 WORKDIR /src
 RUN npm install --global --no-audit --no-fund "pnpm@${PNPM_VERSION}"
@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target,id=tolva-engine-${TARGETARCH} \
     build-engine "${TARGETARCH}" /opt/tolva/bin
 
-FROM --platform=$BUILDPLATFORM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS tools
+FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS tools
 ARG TOOLS=""
 ARG TARGETARCH
 RUN apt-get update \
@@ -33,7 +33,7 @@ RUN apt-get update \
 COPY --chmod=755 deploy/container/tools.txt deploy/container/fetch-tools.sh /opt/tolva/
 RUN /opt/tolva/fetch-tools.sh "${TOOLS}" "${TARGETARCH}" /opt/tolva/bin
 
-FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ARG TOOLS=""
 LABEL org.opencontainers.image.title="tolva" \
       org.opencontainers.image.description="The tolva daemon" \
