@@ -48,6 +48,10 @@ improve:
     complexity: 2
     duplicates: 2
     unused: 2
+  ignore:
+    - rule: coverage/lines
+      fingerprint: 68b817edf0aec7c7
+      reason: 'improvement closed unmerged: #490 (tolva/verify rejected it: `coverage/lines` before 98.9 %, after 98.9 %)'
 
 # Each workspace package is measured, recorded, and verified on its own beside the repository.
 packages:
